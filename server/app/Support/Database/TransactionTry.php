@@ -19,9 +19,8 @@ use App\Services\RateLimits\AfterTransactions;
  * A try that did something a rollback does not undo is marked, and is never run again: a call to a plugin,
  * which reaches an outside system ({@see PluginGuard}), and a write kept through a rollback
  * ({@see RollbackProofWrites}). While the step rolls back a try it will run again, a count that waits for
- * the transaction to end is dropped, since the next try asks it again ({@see AfterTransactions}).
- *
- * One per request, held in memory, and nothing is open outside the step. The services that hold it are
+ * the transaction to end is dropped, since the next try asks it again ({@see AfterTransactions}). One
+ * per request, held in memory, and nothing is open outside the step. The services that hold it are
  * shared for the life of the process, which is safe: only {@see WrapInTransaction}
  * begins a try, on an HTTP request, so a job or a command never sees its state.
  */

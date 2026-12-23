@@ -8,10 +8,9 @@ use App\Services\Checkouts\MethodCheckoutWorker;
 
 /**
  * Every ten minutes, hands each checkout that saves a method and waits on its plugin back to the worker
- * (PAY-16; decision 31 of the plan): one completed and never sent, and one sent longer ago
+ * (PAY-16): one completed and never sent, and one sent longer ago
  * than the setting with no answer recorded. It decides nothing and calls no plugin in the tick. A charge
- * of a checkout is settled with every other charge, by the payments part's own settling job. The
- * checkouts part's service provider schedules it.
+ * of a checkout is settled with every other charge, by the payments part's own settling job.
  */
 final readonly class SettleMethodCheckouts
 {

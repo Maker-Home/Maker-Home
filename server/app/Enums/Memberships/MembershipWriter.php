@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * What is writing a membership's paid spans. The memberships part checks the writer against who bills
- * the membership before any such write (MIG-14, MIG-25), and refuses every other.
+ * What is writing a membership's paid spans.
+ *
+ * The memberships part checks the writer against who bills the membership before any such write (MIG-14,
+ * MIG-25), and refuses every other.
  */
 enum MembershipWriter: string
 {
@@ -20,7 +22,7 @@ enum MembershipWriter: string
     case Payment = 'payment';
 
     /**
-     * An admin settling a record the import source no longer gives (MIG-3, R117): it corrects the spans
+     * An admin settling a record that is here and that the import source does not give (MIG-3): it corrects the spans
      * of a membership the source bills, as the import would, in the admin's own name, and announces
      * nothing. The biller guard allows it only where the source bills the membership.
      */

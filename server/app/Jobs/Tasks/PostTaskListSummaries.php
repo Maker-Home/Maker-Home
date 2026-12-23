@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
  * Posts each task list's daily summary to the admin channels it is set to (QUE-4, SLK-6). It
  * decides nothing about the tasks, which are worked out when asked. Safe to run twice: a summary goes
  * to a place once a day, and a summary a place could not take is handed over again by a later run that
- * day. The task lists part's service provider schedules it hourly; it takes no
+ * day. It runs hourly; it takes no
  * parameters, so a person may also schedule it. It is not a queued job: the scheduler runs it in the
  * tick.
  */

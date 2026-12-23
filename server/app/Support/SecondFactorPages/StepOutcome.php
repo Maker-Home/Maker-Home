@@ -8,11 +8,11 @@ use App\Enums\FrontendSignIn\FrontendSignInState;
 use App\Support\Refusal;
 
 /**
- * Where a step after the first factor leaves a browser (SEC-2, API-13, R270): the state a
+ * Where a step after the first factor leaves a browser (SEC-2, API-13): the state a
  * first-party operation answers and, beside it, the address the step's page sends the browser to. It is
  * one of three. The step was passed: the state says what comes next, signed in or a new password to
  * choose. The answer was wrong: the refusal says what was not right, and the page draws the step again.
- * The step has ended: the sign-in in progress ran out, or the link it was for no longer works, and the
+ * The step has ended: the sign-in in progress ran out, or the link it was for has stopped working, and the
  * refusal says so; the page goes on to its address with the notice, where there is one, as its status line.
  * A wrong answer held by a wait after too many carries the wait's seconds, which an operation answers as
  * `Retry-After` and a page, which says the wait in words, does not read.
@@ -61,7 +61,7 @@ final readonly class StepOutcome
     }
 
     /**
-     * The step can no longer be passed.
+     * The step cannot be passed any more.
      *
      * @param  Refusal  $refusal  Why: a refusal with code `signInRanOut`.
      * @param  string  $url  Where the page sends the browser instead.

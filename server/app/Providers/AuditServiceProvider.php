@@ -48,16 +48,14 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
- * context and the command line's actors, the working store, the trail's reader and verifier, and the
- * types of record whose kept-apart values are a person's and the names the trail gives records, which each
- * part registers its own models with,
- * the listeners told at each commit which records changed, the change lines of a person's activity, and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
- * AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31, SEC-64).
+ * The audit part (AUD-1, AUD-6, AUD-7, AUD-9, OPS-31, SEC-64): the one path a record is written by, the
+ * guard that makes it the only one, the actor context, the working store, the trail's reader and
+ * verifier, and the registries each part adds its own models to.
  *
  * Every PostgreSQL connection the application makes is an {@see AuditedConnection}, each with its own
  * {@see WriteGuard}; the record services it hands to models are made at their first use. The migration
- * window is opened and closed from the migrator's own events.
+ * window is opened and closed from the migrator's own events. The kept-apart values are a store
+ * `mh oneoff reencrypt-secrets` encrypts again.
  */
 final class AuditServiceProvider extends ServiceProvider
 {
@@ -121,9 +119,7 @@ final class AuditServiceProvider extends ServiceProvider
     }
 
     /**
-     * Open the migration window while the migrator runs, register the kept-apart values as a
-     * re-encryptable store, and add the activity source of the changes to a person's record, which asks
-     * the caller of the request it is asked in.
+     * Join the registries the part takes part in, and open the migration window while the migrator runs.
      */
     public function boot(): void
     {

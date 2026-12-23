@@ -10,7 +10,7 @@ namespace App\Enums\Referrals;
  */
 enum ReferralStatus: string
 {
-    /** The new member has not yet stayed long enough, and nothing has ended the referral. */
+    /** The new member has still to stay long enough, and nothing has ended the referral. */
     case Pending = 'pending';
 
     /** The referring member was given the reward. */

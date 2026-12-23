@@ -16,12 +16,11 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads the charges and refunds, one by one, of the payment plugins that report them (docs/design.md
- * PAY-14, SEC-45): each written once, from each plugin's mark up to now, at most half a year of a plugin a
+ * Reads the charges and refunds, one by one, of the payment plugins that report them (PAY-14,
+ * SEC-45): each written once, from each plugin's mark up to now, at most half a year of a plugin a
  * run ({@see ProviderTransactionReading}). It decides nothing derived, and writes nothing to the ledger.
  * Safe to run twice: a transaction read again is the one already written. A plugin's refusal, fault or
- * slow answer stops the reading of that plugin alone, and leaves its mark for the next run. The read-in
- * part's service provider schedules it daily; it takes no parameters, so a person may also schedule it, or
+ * slow answer stops the reading of that plugin alone, and leaves its mark for the next run. It runs daily; it takes no parameters, so a person may also schedule it, or
  * run it by hand. It is not a queued job: the scheduler runs it in the tick, and a run started while
  * another is at work finds the first's lock and reads nothing.
  */

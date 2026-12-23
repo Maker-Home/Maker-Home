@@ -12,12 +12,11 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Brings the engine's copy of what can be searched back in step with the records (ADM-13,
- * D212): for each group it makes the collection fit its declared fields, remaking and refilling one that
+ * Brings the engine's copy of what can be searched back in step with the records (ADM-13): for each group it makes the collection fit its declared fields, remaking and refilling one that
  * does not, then writes what is missing or different and removes what has no record. So it converges an
  * outage, an import, a lost job and a new version's fields. It decides nothing and writes no record.
  *
- * The search part's service provider schedules it hourly; it takes no parameters, so a person may also
+ * It runs hourly; it takes no parameters, so a person may also
  * schedule it, or run it with `mh search catch-up`. It runs in the tick and calls the engine there, under
  * a claim: a run started while another is at work ends at once. Where search is not set up it does
  * nothing.

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Contract;
 
 /**
- * The types of change that break a client built on the released contract (API-2, D171).
+ * The types of change that break a client built on the released contract (API-2).
+ *
  * Adding an operation, an optional input, an answer field or a value of a list passes. One more type,
  * {@see self::Looser}, breaks no client: it is a protection made weaker, which the check fails too, until
  * a release of the contract accepts it.
@@ -33,7 +34,7 @@ enum BreakingType: string
     /** The permission, a scope, the reauthentication or a field's visibility asks more of the caller. */
     case Stricter = 'stricter';
 
-    /** A status the operation answered is no longer answered. */
+    /** A status the operation answered is answered no more. */
     case StatusRemoved = 'statusRemoved';
 
     /** An input's default is another, or is gone, or is given where there was none: a caller who leaves the input out is answered otherwise. */

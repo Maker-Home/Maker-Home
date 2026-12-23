@@ -43,8 +43,8 @@ final class StandardRefusals
     }
 
     /**
-     * A key alone called an operation that does not yet record a key as the one who did it, which it
-     * will (PRM-14, API-22): until then it is called with a person's token. Answered by {@see NoKeyYet}.
+     * A key alone called an operation that records a person alone as the one who did it (PRM-14, API-22),
+     * so it is called with a person's token. Answered by {@see NoKeyYet}.
      */
     public static function noKeyYet(): Refusal
     {
@@ -57,7 +57,7 @@ final class StandardRefusals
 
     /**
      * The caller does not hold the permission the operation requires; the answer names it in its own field,
-     * and the devMessage names it too (PRM-8, R238).
+     * and the devMessage names it too (PRM-8).
      *
      * @param  Permission|string  $permission  The permission required, or the key a route's form worked out
      *                                         that no case of the catalogue is, which nobody holds.

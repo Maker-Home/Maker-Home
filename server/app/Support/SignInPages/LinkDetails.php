@@ -7,8 +7,8 @@ namespace App\Support\SignInPages;
 use App\Enums\SignInPages\LinkType;
 
 /**
- * What a page or an operation says about a link a browser opened and has not pressed (docs/design.md
- * SEC-14, SEC-20, SEC-32, MEM-21, R96, R99, R242): whose it is and what a press would do there. Opening a
+ * What a page or an operation says about a link a browser opened and has not pressed (SEC-14, SEC-20,
+ * SEC-32, MEM-21): whose it is and what a press would do there. Opening a
  * link never acts, so these are read and nothing is changed. A link that undoes a change of sign-in
  * address, and one that confirms an address for messages, name nobody: the address it went to may be
  * somebody else's now.

@@ -11,17 +11,14 @@ use App\Support\Api\PageRequest;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Every include of every record's read, each with what gives it (API-25, R578, P12). The
- * part that keeps an include's records adds it once, under its name, from its own service provider's
- * `boot()`, and the read changes no line when a part lands.
+ * Every include of every record's read, each with what gives it (API-25, P12): the part that keeps an
+ * include's records adds it once, under its name, and the read changes no line when a part lands.
  *
- * A part adds a closure that makes its include, so nothing an include depends on is built at boot in
- * every process: it is made the first time its read is asked, and once. An include declares itself
- * whole or is refused when it is made: under the name it was added with, with a reauthentication of none or a
- * recent one, and as a list, with the operation that continues it and a size from 1 to 200, or as an
- * object, with its resource class, and never both.
- *
- * One per process, so what the parts added is kept.
+ * A part adds a closure that makes its include, so nothing an include depends on is made at boot in every
+ * process: it is made the first time its read is asked, and once. An include declares itself whole or is
+ * refused when it is made: under the name it was added with, with a reauthentication of none or a recent
+ * one, and as a list, with the operation that continues it and a size from 1 to 200, or as an object, with
+ * its resource class, and never both. One per process, so what the parts added is kept.
  */
 #[Singleton]
 final class RecordIncludes

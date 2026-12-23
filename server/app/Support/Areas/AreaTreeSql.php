@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Areas;
 
 /**
- * The tree of areas as SQL (D285, ACC-12, P6): what a list asks of an area's chain, worked
+ * The tree of areas as SQL (ACC-12, P6): what a list asks of an area's chain, worked
  * out in the statement that lists, so a page costs one statement however deep its areas sit. Nothing is
  * copied down the tree.
  */

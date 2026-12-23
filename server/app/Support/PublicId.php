@@ -8,20 +8,17 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Sessions\PracticeIds;
 
 /**
- * The id a record is known by outside the server (SEC-10, SSO-12).
+ * The id a record is known by outside the server (SEC-10, SSO-12): exactly {@see LENGTH} characters of `0-9`,
+ * `A-Z` and `a-z`, each drawn from random bytes, kept in a record's `public_id` column.
  *
- * Exactly {@see LENGTH} characters of `0-9`, `A-Z` and `a-z`, each drawn from random bytes, kept in a record's
- * `public_id` column. It is never a counter and never a database key, so nobody can count records or guess the
- * next one. A value object: two ids are the same id when their text is the same.
- *
- * Each character comes from one byte by rejection sampling: a byte below {@see USABLE_BELOW}, the largest
- * multiple of 62 a byte holds (4 × 62 = 248), gives the character at its value modulo 62, and a byte at or above
- * it is dropped and the next one taken. So every character is as likely as every other, with no bias from the
- * modulo. An id that would begin with {@see RESERVED_PREFIX} is dropped whole and drawn again: ids that begin so
- * are the code's own fixed ids ({@see PracticeIds}), which no drawn id may be.
- *
- * Made only by {@see PublicIdGenerator}, derived from a message under a key with {@see derived()}, or read back
- * with {@see fromText()}, which refuses anything that is not the shape a generator writes.
+ * It is never a counter and never a database key, so nobody can count records or guess the next one. A value
+ * object: two ids are the same id when their text is the same. Each character comes from one byte by rejection
+ * sampling: a byte below {@see USABLE_BELOW}, the largest multiple of 62 a byte holds (4 × 62 = 248), gives the
+ * character at its value modulo 62, and a byte at or above it is dropped and the next one taken, so every
+ * character is as likely as every other, with no bias from the modulo. An id that would begin with
+ * {@see RESERVED_PREFIX} is dropped whole and drawn again: ids that begin so are the code's own fixed ids
+ * ({@see PracticeIds}), which no drawn id may be. Text read back that is not the shape a generator writes is
+ * refused.
  */
 final readonly class PublicId
 {

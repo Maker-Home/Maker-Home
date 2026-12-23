@@ -25,9 +25,9 @@ use Psr\Log\LoggerInterface;
  *
  * A run's work cannot be split, so the job does not keep the job queue's own bounds: it is given the
  * seconds of the setting {@see SECONDS_SETTING}, held below what lets the default connection hand a job
- * on, and is tried once. A definition that throws, or a run the catalogue no longer holds, leaves the run
+ * on, and is tried once. A definition that throws, or a run whose report the catalogue does not hold, leaves the run
  * failed and its person told. A job that fails for good, killed for its time or its memory where no
- * catch sees it, is failed by the reports part's service provider, which tells the person the same way.
+ * catch sees it, is failed as the queue reports it, and the person is told the same way.
  * A run found done already is told again, which the notifier sends once; one found failed or gone is
  * left as it is, so the job worked twice works nothing twice.
  */

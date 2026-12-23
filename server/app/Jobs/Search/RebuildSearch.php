@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Rebuilds the search copy from the records, as an admin ordered it (ADM-13, R602): fits
+ * Rebuilds the search copy from the records, as an admin ordered it (ADM-13): fits
  * each group's collection, writes every one of its documents again and removes what has no record, under
  * the claim on the copy, and for every group removes the collections no group declares, as `mh search
  * rebuild` does. It carries the group's key alone, never a value. A

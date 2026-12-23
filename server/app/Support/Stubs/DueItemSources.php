@@ -10,10 +10,10 @@ use App\Enums\Ledger\InvoiceLineType;
 /**
  * The parts that bill something (PAY-33): each registers its {@see DueItemSource} here once,
  * from its own service provider's `boot()`, with the types of line it answers, and the billing schedule
- * asks every one. No list of sources is kept in one file, and a source of a later round adds itself
- * without editing this.
+ * asks every one. No list of sources is kept in one file, and a new source adds itself without editing
+ * this.
  *
- * A part registers a closure that makes its source, so nothing it depends on is built at boot in every
+ * A part registers a closure that makes its source, so nothing it depends on is made at boot in every
  * process: the source is made the first time the schedule asks, and once. A type of line has one source,
  * so two parts that would each bill one type are refused at boot, not found out on an invoice.
  */

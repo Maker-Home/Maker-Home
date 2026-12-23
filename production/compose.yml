@@ -75,7 +75,7 @@ x-journal: &journal
 
 # The backup drive's mount point on the host, seen at the same path inside. The drive may be mounted after
 # the services start, so the mount is passed through (rslave). The folder backup destination writes only
-# where the drive's own marker file is (OPS-34, R85), so an unmounted drive is refused and nothing lands on
+# where the drive's own marker file is (OPS-34), so an unmounted drive is refused and nothing lands on
 # the server's own disk.
 x-backups: &backups
     type: bind
@@ -222,7 +222,7 @@ services:
         logging: *journal
 
     # The scheduler: artisan schedule:work, which starts each minute's schedule:run as a new process, so
-    # every tick reads the code as it is then (OPS-12, D163). No cron runs in a container or on the host.
+    # every tick reads the code as it is then (OPS-12). No cron runs in a container or on the host.
     # Each run's output, its log among it, goes straight to the container's own standard error
     # (--run-output-file), where schedule:work would otherwise copy it to its standard output; a row's run
     # in the background goes there too (App\Services\Scheduling\ScheduledJobEvents).
@@ -280,7 +280,7 @@ services:
 
     # The long worker: the long jobs alone, import runs among them, on the long queue connection, so a
     # long job's claim neither holds up the job queue nor slows how soon it hands on a job a killed worker
-    # held (OPS-20, MIG-3, R86). Same restart; its PHP may take 1 GB, since one import run reads a whole
+    # held (OPS-20, MIG-3). Same restart; its PHP may take 1 GB, since one import run reads a whole
     # account's documents, where a request's PHP keeps the 128 MB limit. One copy by default;
     # docker compose ... up -d --scale mh-long-worker=<n> runs more, which is safe because one run of an
     # import source goes at a time, by a lock.

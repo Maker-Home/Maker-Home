@@ -6,14 +6,14 @@ namespace App\Console\Commands\Lint;
 
 /**
  * The known vulnerabilities in the dependencies that the project has accepted, each with its reason
- * (SEC-27): the one place an advisory is set aside, so `mh lint dependencies` passes while
- * it is reported. An advisory is named by the id its database gives it on GitHub (`GHSA-...`), which the
- * PHP and the JavaScript advisory databases both carry, or by its CVE. An acceptance is for one package,
- * and no other package's advisory of that id passes.
+ * (SEC-27): the one place an advisory is set aside, so `mh lint dependencies` passes while it is
+ * reported.
  *
- * Adding one is a review point, as adding a package is (docs/codingStandards.md, Dependencies): it says
- * why the hazard does not reach this system and what ends the acceptance. One that no longer matches an
- * advisory is reported, to be removed.
+ * An advisory is named by the id its database gives it on GitHub (`GHSA-...`), which the PHP and the
+ * JavaScript advisory databases both carry, or by its CVE. An acceptance is for one package, and no other
+ * package's advisory of that id passes. Adding one is a review point, as adding a package is
+ * (docs/codingStandards.md, Dependencies): it says why the hazard does not reach this system and what
+ * ends the acceptance. One that matches no reported advisory is reported, to be removed.
  */
 final readonly class AcceptedAdvisories
 {

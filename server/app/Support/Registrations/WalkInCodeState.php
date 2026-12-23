@@ -18,7 +18,7 @@ final readonly class WalkInCodeState
      * @param  list<Registration>  $registrations  The confirmed registrations made with it, in the order made, for one used; empty for any other.
      * @param  list<?int>  $payers  For one being paid for, the row key of the person each open purchase is
      *                              bought by, null for a buyer not signed in, and of whoever registered
-     *                              each registration not yet confirmed, null for an integration key;
+     *                              each registration still unconfirmed, null for an integration key;
      *                              empty for any other.
      */
     public function __construct(

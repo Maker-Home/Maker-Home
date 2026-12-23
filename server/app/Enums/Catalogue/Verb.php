@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The catalogue of verbs (API-1, API-10): each verb a custom method's path may end in, the
- * catalogue `x-catalogues.verbs`. A custom method is a POST whose path's last word is a case of this enum,
- * and a word that is not one is never a verb. The verb is the action of the permission the operation asks.
+ * The catalogue of verbs (API-1, API-10): each verb a custom method's path may end in, the catalogue
+ * `x-catalogues.verbs`.
  *
- * A verb's name is an imperative verb in lowerCamelCase, with its noun where the verb alone would not say
- * what. It holds none of the words with, for, by, from, of, to and at as a word of its own, and it does not
- * begin with get, list, create, update or delete; three keep a preposition by name, which the standards test
- * lists. Adding a verb is adding a case here, kept by hand.
+ * A custom method is a POST whose path's last word is a case of this enum, and a word that is not one is
+ * never a verb. The verb is the action of the permission the operation asks. A verb's name is an
+ * imperative verb in lowerCamelCase, with its noun where the verb alone would not say what. It holds none
+ * of the words with, for, by, from, of, to and at as a word of its own, and it does not begin with get,
+ * list, create, update or delete; three keep a preposition by name, which the standards test lists.
+ * Adding a verb is adding a case here, kept by hand.
  */
 enum Verb: string
 {

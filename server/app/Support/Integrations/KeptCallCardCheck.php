@@ -10,12 +10,12 @@ use App\Contracts\Capabilities\WebhookReceiver;
 
 /**
  * How what a payment plugin keeps of an incoming call is read for the card check (PAY-1,
- * R317, INT-9, R350), in the reading for any text that is not a payer's entry ({@see PaymentCardDigits::otherText()}).
+ * INT-9), in the reading for any text that is not a payer's entry ({@see PaymentCardDigits::otherText()}).
  *
  * What is kept of a form-encoded call, the whole form as it came, is read field by field: each name and
  * each value is decoded as a form writes it and judged alone, so a number of one field is never read
  * across into the next. The values of the fields the receiver names as its payment company's own ids
- * ({@see ProviderIdFields}) are set apart, as R317 sets such an id apart; their names are still read. Any
+ * ({@see ProviderIdFields}) are set apart, as PAY-1 sets such an id apart; their names are still read. Any
  * other kept text is judged whole. A receiver whose list cannot be had sets nothing apart, so the check
  * is never laxer than it says.
  */

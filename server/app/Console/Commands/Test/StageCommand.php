@@ -23,9 +23,9 @@ use Tests\TestRun;
 
 /**
  * `mh:test:stage <folder>`: holds one browser stage for `mh test e2e`, inside the server container, until
- * the run that asked for it ends ({@see BrowserStage}). Started by the front, never by hand.
+ * the run that asked for it ends ({@see BrowserStage}).
  *
- * The stage's world is made the way a PHPUnit run makes its own ({@see TestRun}): a name, a temp
+ * Started by the front, never by hand. The stage's world is made the way a PHPUnit run makes its own ({@see TestRun}): a name, a temp
  * directory, Laravel's storage, a log and a master key of its own, the testing environment, and a
  * database of the run's name, which `mh:db:install` fills with every migration. On that database, on
  * free ports of the container's loopback, it starts the server under PHP's built-in web server, as
@@ -38,9 +38,7 @@ use Tests\TestRun;
  * run's folder ({@see StageStatus}): starting, then ready with both addresses as the browser names them
  * (`server.localhost` and `frontend.localhost`, each with its port), or failed with why. Ready means
  * answered: the server's health address and the frontend's home page have each answered 200, and the
- * worker is still running.
- *
- * Then it watches. The front holds the folder's run lock for as long as the run lasts ({@see
+ * worker is still running. Then it watches. The front holds the folder's run lock for as long as the run lasts ({@see
  * StageRunFolder}), so once that lock can be taken the run has ended or its front is gone; and a process
  * of the stage that stops ends the stage too. Either way it stops its three processes, publishes both
  * logs (`tests/e2e/serverLog` and `tests/e2e/frontendLog`), drops the database, removes the temp
@@ -112,9 +110,6 @@ final class StageCommand extends Command
 
     /**
      * Build the stage, hold it until the run ends, and take it down.
-     *
-     * @param  RuntimeEnvironment  $environment  Where this runs.
-     * @param  Application  $app  The application, for its paths.
      */
     public function handle(RuntimeEnvironment $environment, Application $app): int
     {
@@ -201,8 +196,6 @@ final class StageCommand extends Command
      * Make the database, fill it, and start the server, the frontend and the worker. On success the
      * status is ready with both addresses.
      *
-     * @param  TestRun  $run  The stage's world.
-     * @param  Application  $app  The application, for its paths.
      * @param  string  $repository  The checkout's root.
      * @return ?string Null when the stage is up; otherwise why it is not.
      */
@@ -338,7 +331,6 @@ final class StageCommand extends Command
     /**
      * Watch the run until it ends.
      *
-     * @param  string  $folder  The run's folder.
      * @return ?string Null when the run ended; why the stage stopped when one of its processes did.
      */
     private function watch(string $folder): ?string
@@ -359,8 +351,6 @@ final class StageCommand extends Command
      * Stop the processes, publish the frontend's log, end the test run, which publishes the server's log,
      * drops the database and removes the temp directory, and report the stage stopped. Once only.
      *
-     * @param  TestRun  $run  The stage's world.
-     * @param  string  $folder  The run's folder.
      * @param  string  $repository  The checkout's root.
      * @param  ?string  $reason  Why the stage stopped by itself; null when the run ended.
      */
@@ -386,9 +376,6 @@ final class StageCommand extends Command
     /**
      * Report a status in the run's folder. A folder that is gone means its front is gone, and nobody is
      * left to tell.
-     *
-     * @param  string  $folder  The run's folder.
-     * @param  StageStatus  $status  The status.
      */
     private function report(string $folder, StageStatus $status): void
     {
@@ -401,7 +388,8 @@ final class StageCommand extends Command
     }
 
     /**
-     * The run's folder named on the command line, when it is one that the front made and holds.
+     * The run's folder named on the command line, when it is one that the front made and holds; null
+     * otherwise.
      *
      * @param  string  $repository  The checkout's root.
      */
@@ -467,10 +455,7 @@ final class StageCommand extends Command
     }
 
     /**
-     * A server's address for the browser.
-     *
-     * @param  string  $host  Its name.
-     * @param  int  $port  Its port.
+     * A server's address for the browser, from its name and its port.
      */
     private function url(string $host, int $port): string
     {
@@ -500,8 +485,6 @@ final class StageCommand extends Command
 
     /**
      * The frontend's storage folder inside the stage's temp directory, with the folders Laravel writes in.
-     *
-     * @param  TestRun  $run  The stage's world.
      */
     private function frontendStorage(TestRun $run): string
     {

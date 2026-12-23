@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 /**
- * Where an invoice came from (PAY-5, PAY-19, PAY-33): what raised it, which a list of
- * invoices can be kept to. What each of its lines is for is the line's own type.
+ * Where an invoice came from (PAY-5, PAY-19, PAY-33): what raised it, which a list of invoices can be kept
+ * to.
+ *
+ * What each of its lines is for is the line's own type.
  */
 enum LedgerInvoiceType: string
 {

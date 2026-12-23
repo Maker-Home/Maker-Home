@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
  * agreements part's setting gives, once for the day it runs out, while the setting that turns it on is on
  * (AGR-10). It decides nothing derived: who is current is worked out from the signatures
  * whenever it is asked, and a signature stops counting at the end of its lifetime whether or not this has
- * run. Safe to run twice. The agreements part's service provider schedules it daily, in the organization's
+ * run. Safe to run twice. It runs daily, in the organization's
  * time zone; it takes no parameters, so a person may also schedule it.
  */
 final readonly class AnnounceExpiringSignatures implements SchedulableJob

@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 
 /**
  * The five settings that give a session its terms for registering and canceling (EVT-3,
- * EVT-7, EVT-44; proposal N3 of the plan): how many hours before it starts a person may cancel for a full
+ * EVT-7, EVT-44): how many hours before it starts a person may cancel for a full
  * refund, the cancellation fee after that, in whole percent of what was paid, which starts at all of it, whether
  * a cancel after that keeps the materials fee whole, which starts at no, how many hours before it starts
  * registration closes, which starts at the start, and until how many hours before it a person changes the

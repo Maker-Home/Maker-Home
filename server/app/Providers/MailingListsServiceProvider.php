@@ -43,13 +43,9 @@ use Illuminate\Support\ServiceProvider;
  * subscribed, the addresses messages go to, sign-ups and their confirming, subscriptions and the
  * unsubscribes kept for ever.
  *
- * It resolves the path parameter `mailingListId`, and answers a list as its read gives it, and an
- * address's subscriptions as the page of a link gives them, for the check of a write's `If-Match`; finds the records of its two types of single-purpose
- * link, the request a link that confirms a sign-up is for and the address a link that manages
- * subscriptions is for, each going to its address alone, and answers whether each still stands; answers
- * which records a holding may be limited to as a mailing list; and declares its notice, the email that
- * asks for a sign-up to be confirmed. Its operations are in `routes/api/mailingLists.php`; the recipients a
- * broadcast goes to are answered by `MailingListRecipients`.
+ * An address's subscriptions are answered for the check of a write's `If-Match` as the page of a link
+ * gives them. Its two types of single-purpose link, the one that confirms a sign-up and the one that
+ * manages subscriptions, each go to their address alone. A holding may be limited to a mailing list.
  */
 final class MailingListsServiceProvider extends ServiceProvider
 {
@@ -72,7 +68,7 @@ final class MailingListsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the path parameter, the records' answers, the links' records, the limit's records and the notice.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

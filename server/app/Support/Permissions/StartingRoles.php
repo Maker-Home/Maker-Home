@@ -7,22 +7,24 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The roles the system starts with (PRM-3): ordinary roles, made once at install, which a system
- * admin then changes or retires like any other. Each holds the permissions PRM-3's table gives it, one by one,
- * found by its starting key: a cell of the table held is every permission drawn in it, and an extra tick held is
- * every permission under it. The system admin holds the global admin permission, which gives every permission a
- * role can give ({@see GrantedPermissions}, D295), and beside it only the two marks of a frontend's key, stating a
- * caller's address and passing on sign-ins, which no person uses, so that a system admin can make a frontend's key
- * under the rule that a key never holds more than its maker (PRM-12, API-17, API-13). The instructor's and the shop
- * steward's roles of the table are left out until a holding can carry its limit to the holder's own classes or
- * shop (PRM-5, R59): given without one, either would reach every person.
+ * The roles the system starts with (PRM-3): ordinary roles, made once at install, which a system admin
+ * then changes or retires like any other.
+ *
+ * Each holds the permissions PRM-3's table gives it, one by one, found by its starting key: a cell of the
+ * table held is every permission drawn in it, and an extra tick held is every permission under it. The
+ * system admin holds the global admin permission, which gives every permission a role can give
+ * ({@see GrantedPermissions}), and beside it only the two marks of a frontend's key, stating a caller's
+ * address and passing on sign-ins, which no person uses, so that a system admin can make a frontend's key
+ * under the rule that a key never holds more than its maker (PRM-12, API-17, API-13). The instructor's and
+ * the shop steward's roles of the table are not among them, since a holding carries no limit to the
+ * holder's own classes or shop (PRM-5): given without one, either would reach every person.
  */
 final class StartingRoles
 {
     /** The name of the starting role that holds every power over the system. */
     public const string SYSTEM_ADMIN = 'System admin';
 
-    /** The name of the starting role of the board, which is told of the actions D127 names. */
+    /** The name of the starting role of the board, which is told of the highest-impact admin actions (NTF-5). */
     public const string BOARD = 'Board member';
 
     /**
@@ -39,14 +41,14 @@ final class StartingRoles
 
     /**
      * The starting roles the system sends notices to, by their starting names: each is never retired, so
-     * no change of roles can silence what they are told (R211). Its holdings may all end.
+     * no change of roles can silence what they are told. Its holdings may all end.
      *
      * @var list<string>
      */
     public const array TOLD = [self::BOARD, self::MEMBERSHIP, self::EVENTS, self::TREASURER];
 
     /**
-     * The key kept with each starting role when it is made (`roles.starting_key`, R108), by the role's
+     * The key kept with each starting role when it is made (`roles.starting_key`), by the role's
      * starting name: what finds a starting role whatever an admin has since called it. No operation sets
      * or changes a key, and a role an admin makes has none.
      */

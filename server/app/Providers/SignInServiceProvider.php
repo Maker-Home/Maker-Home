@@ -105,8 +105,8 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\ResourceServer;
 
 /**
- * The sign-in part (docs/design.md section 5.3, API-13 to API-18, API-24, SSO-12 to SSO-18, SEC-21,
- * SEC-59, D167): Passport, used narrowly, under it the sign-in sessions, the caller identifier,
+ * The sign-in part (`reference/identityAndSignIn.md`, API-13 to API-18, API-24, SSO-12 to SSO-18,
+ * SEC-21, SEC-59): Passport, used narrowly, under it the sign-in sessions, the caller identifier,
  * reauthentications, personal tokens and the registered clients.
  *
  * Passport is set up here and nowhere else. Its own routes are off, and two are registered with this
@@ -124,12 +124,10 @@ use League\OAuth2\Server\ResourceServer;
  * from the file the keyring seals ({@see SigningKeys}), so the one master key starts the server. With
  * no sealed pair in place nothing is signed or checked, and Passport's own key file is never read.
  * Passport's service provider is registered here, without its console commands
- * ({@see PassportWithoutCommands}).
- *
- * The part binds the caller identifier and the reauthentication records the API layer stands on, resolves
- * `signInSessionId`, `personalTokenId` and `clientId`, registers its holder for a merge and its sealed
- * signing pair as a store the master key's replacement walks, declares its settings, and registers its listeners for a suspension and a changed sign-in address
- * ({@see EndSessionsOnSuspension}, {@see EndSessionsOnSignInAddressChange}).
+ * ({@see PassportWithoutCommands}). The caller identifier and the reauthentication records the API layer
+ * stands on are bound here, and the sealed signing pair is a store the master key's replacement walks.
+ * A suspension and a changed sign-in address end the person's sessions ({@see EndSessionsOnSuspension},
+ * {@see EndSessionsOnSignInAddressChange}).
  */
 final class SignInServiceProvider extends ServiceProvider
 {
@@ -194,15 +192,12 @@ final class SignInServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, give Passport its scopes, lifetimes, keys and user provider, register the two
-     * OAuth addresses, resolve the part's path parameters and register the client's answer a write's If-Match
-     * is compared with, schedule the daily purge of the library's rows, and forget a reauthentication named
-     * for a call that ended without claiming it.
+     * Declare the settings with their checks, set Passport up with its two addresses, and join the
+     * registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A use of an emailed link is named by the link's person, and a confirming by the sign-in's person.
         $recordNames->addNamedBy(LinkExchange::class, $recordNames->byWayOf(LinkExchange::class, 'single_purpose_link_id', 'person_id'));
         $recordNames->addNamedBy(Reauthentication::class, $recordNames->byWayOf(Reauthentication::class, 'sign_in_session_id', 'person_id'));
         $recordNames->addThroughParent(SinglePurposeLink::class);

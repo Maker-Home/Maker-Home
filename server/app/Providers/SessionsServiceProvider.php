@@ -97,28 +97,21 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The events part and the calendar (docs/design.md section 11.1, EVT-25, EVT-26): sessions, the areas they book,
- * their age lines and categories, and the public calendar of them.
+ * The events part and the calendar (EVT-25, EVT-26): sessions, the areas they book, their age lines and
+ * categories, and the public calendar of them.
  *
- * It keeps the one registry of what takes a session's seats ({@see SeatsTaken}), to which the later slices
- * add their counters; reads the areas events are held in through {@see SessionAreas}; declares the setting
- * at which seats stand as few; resolves the path parameters `sessionId`, with the event's answer for the
- * check of a write's `If-Match` ({@see SessionRecordResource}), and `sessionPictureId`, and declares the purpose
- * an event's picture is kept under ({@see SessionPictures}); and schedules, hourly, the job that
- * records what each class that is over ran at ({@see RecordWhatSessionsRanAt}), and, daily at midnight where
- * the organization is, the job that makes the next sessions of each recurrence that never ends
- * ({@see MakeRecurringSessions}). Who teaches a session names
- * a person, so it registers that holder of references to people, and answers whether a person teaches now
- * ({@see Teaching}). It answers the access part the spans a door is kept unlocked by itself for
- * ({@see AccessUnlocks}). It declares the notice to the events role of a class an instructor scheduled
- * ({@see SessionScheduledNotice}). It counts for the categories part the coming sessions that name each
- * category ({@see ComingSessionCounts}).
+ * {@see SeatsTaken} is the one registry of what takes a session's seats, to which other parts add their
+ * counters. The setting says at which seats stand as few. What each class that is over ran at is
+ * recorded hourly ({@see RecordWhatSessionsRanAt}), and the next sessions of each recurrence that never
+ * ends are made daily at midnight where the organization is ({@see MakeRecurringSessions}). The access
+ * part reads the spans a door is kept unlocked by itself for ({@see AccessUnlocks}), the categories part
+ * the count of coming sessions that name each category ({@see ComingSessionCounts}), and whoever asks
+ * whether a person teaches now reads {@see Teaching}.
  */
 final class SessionsServiceProvider extends ServiceProvider
 {
     /**
-     * Keep one registry of what takes a seat, read the areas sessions are held in, answer who teaches, and
-     * answer the spans a door is kept unlocked for.
+     * Bind the part's services once, and what other parts read of sessions.
      */
     #[\Override]
     public function register(): void
@@ -191,9 +184,7 @@ final class SessionsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameters, the pictures' purpose and the notice, offer the events to search, add the metric
-     * of the seats filled this week, and schedule the record of what classes ran at and the making of the
-     * next events of recurrences that never end.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

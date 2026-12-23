@@ -18,8 +18,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Collects what no longer stands (REP-8): every kept run that {@see ReportRuns} says no
- * longer stands, which was already not found, and the file of every download made longer ago than the
+ * Removes what has lapsed (REP-8): every kept run that {@see ReportRuns} says has
+ * lapsed, which a find already misses, and the file of every download made longer ago than the
  * setting's hours, whose export is kept as the record that the rows left. It decides nothing of its own.
  * Removing a file's record goes through the audit path, so the job acts as the system, with its key as
  * the cause; the scheduler runs it in the tick, with nobody acting.

@@ -7,7 +7,7 @@ namespace App\Support\SessionListings;
 use App\Models\Sessions\Session;
 
 /**
- * A session's run as its one listing sees it (EVT-13, EVT-15, R421): the first session of the
+ * A session's run as its one listing sees it (EVT-13, EVT-15): the first session of the
  * run, which holds the listing, the sessions of the run that still stand (published, not canceled), and
  * whether every session of the run is over. A session with no repeats is a run of one.
  */

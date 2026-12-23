@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * How a line about a plugin reads (R575): a line with no tone is plain.
+ * How a line about a plugin reads (INT-6): a line with no tone is plain.
  */
 enum DetailTone: string
 {

@@ -8,7 +8,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * The shapes the payment contract's values are held to (docs/design.md section 8.2, PAY-1), in one place
+ * The shapes the payment contract's values are held to (PAY-1), in one place
  * so a request the core builds and an answer a plugin gives are checked alike. Each answers whether a
  * value fits; the value's own constructor says what is thrown when it does not.
  */
@@ -31,7 +31,7 @@ final class PaymentFields
      * the key a call is made under: {@see REFERENCE_MIN_LENGTH} to {@see REFERENCE_MAX_LENGTH} letters,
      * digits, dots, dashes, underscores and colons, never digits alone, and holding no card number. It is
      * made from a row's random public id, so a row's key, a counter, is
-     * refused where the request is built and never reaches the payment company (SEC-10).
+     * refused as the request is made and never reaches the payment company (SEC-10).
      *
      * @param  string  $value  The text.
      */

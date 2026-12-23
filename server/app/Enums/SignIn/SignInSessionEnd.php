@@ -6,8 +6,10 @@ namespace App\Enums\SignIn;
 
 /**
  * Why a sign-in session ended (SEC-21, API-14, API-15, API-18, SEC-29), as its record
- * keeps it. Running out by itself (idle, greatest age, a personal token's end) is derived when asked and
- * never written.
+ * keeps it.
+ *
+ * Running out by itself (idle, greatest age, a personal token's end) is derived when asked and never
+ * written.
  */
 enum SignInSessionEnd: string
 {
@@ -47,6 +49,6 @@ enum SignInSessionEnd: string
     /** The sign-in it belonged to was not the one kept when two records were merged (MEM-14). */
     case MergedAway = 'mergedAway';
 
-    /** Everyone was signed out from the server (SEC-29, D177). */
+    /** Everyone was signed out from the server (SEC-29). */
     case EveryoneSignedOut = 'everyoneSignedOut';
 }

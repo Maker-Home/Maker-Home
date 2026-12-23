@@ -11,10 +11,9 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Pushes a job that bills each account due today (PAY-6, PAY-33; decision 31 of the plan),
+ * Pushes a job that bills each account due today (PAY-6, PAY-33),
  * from the hour of the organization's day a setting gives. It decides nothing: the billing schedule says
- * who has something due. Safe to run twice, and a day it missed is billed by its next run. The billing
- * part's service provider schedules it hourly; it takes no parameters, so a person may also schedule it.
+ * who has something due. Safe to run twice, and a day it missed is billed by its next run. It runs hourly; it takes no parameters, so a person may also schedule it.
  */
 final readonly class ChargeDueAccounts implements SchedulableJob
 {

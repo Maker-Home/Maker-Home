@@ -33,15 +33,15 @@ use Illuminate\Support\ServiceProvider;
  * POR-12): Start session, End session, the stops that submitting a session's attendance records, an admin's correction and a
  * class's list of them.
  *
- * It registers its holder of references to people for a merge, removes a class's entries before the
- * events part gives it another start, and records the stops as the registrations part submits attendance. Its paths name a session and a person,
- * which the sessions and the people parts resolve.
+ * A class's entries are removed before the events part gives it another start, and the stops are
+ * recorded as the registrations part submits attendance. Its paths name a session and a person, which
+ * the sessions and the people parts resolve.
  */
 final class TimeEntriesServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the events part's contracts for a class given another start and for how long each instructor
-     * of a class taught it.
+     * Bind the part's services once, and the events part's contracts for a class given another start and
+     * for how long each instructor of a class taught it.
      */
     #[\Override]
     public function register(): void
@@ -60,12 +60,11 @@ final class TimeEntriesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's holder of references to people, what it records as a session ends, and its include of the read of a session.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A time entry is named by its person and its session.
         $recordNames->addNamedBy(TimeEntry::class, $recordNames->joining(TimeEntry::class, 'person_id', ' for ', 'session_id'));
         $this->app->make(SessionEndings::class)->register(fn (): SessionEnding => $this->app->make(TimeEntrySessionEnding::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TimeEntryReferenceHolder::class));

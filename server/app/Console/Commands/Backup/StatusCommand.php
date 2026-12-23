@@ -12,8 +12,10 @@ use Illuminate\Console\Command;
 
 /**
  * `mh backup status`: the last good backup, the last backup that holds every stored file whole, the last
- * tested restore, and whether the backup is stale (OPS-36). It changes nothing, so it names nobody. It exits with a failure when the
- * backup is stale or the last restore test failed, so a monitor can run it.
+ * tested restore, and whether the backup is stale (OPS-36).
+ *
+ * It changes nothing, so it names nobody. It exits with a failure when the backup is stale or the last
+ * restore test failed, so a monitor can run it.
  */
 #[Signature('mh:backup:status')]
 #[Description('Show the last good backup and the last tested restore')]
@@ -21,8 +23,6 @@ final class StatusCommand extends Command
 {
     /**
      * Show the state.
-     *
-     * @param  BackupStatus  $status  The state of the backups.
      */
     public function handle(BackupStatus $status): int
     {

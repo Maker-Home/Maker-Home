@@ -7,11 +7,10 @@ namespace App\Support\SignIn;
 use App\Enums\SignIn\SignInSessionType;
 
 /**
- * The rule of each type of sign-in session (SEC-21, API-18 to API-20, R56): the one place
- * that says what a type's tokens carry and what keeps a session of it alive. The sign-in part registers
- * its own types, a browser's, a personal token's and a link's, and the part that issues a type's tokens
- * adds its rule from its own service provider (the hand-over's, for one). A type with no rule has no live
- * session: its tokens are refused.
+ * The rule of each type of sign-in session (SEC-21, API-18 to API-20): the one place that says what a
+ * type's tokens carry and what keeps a session of it alive. The sign-in part registers its own types, a
+ * browser's, a personal token's and a link's, and the part that issues a type's tokens adds its rule from
+ * its own service provider. A type with no rule has no live session: its tokens are refused.
  */
 final class SignInSessionTypes
 {

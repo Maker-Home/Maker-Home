@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\JobQueue;
 
 /**
- * Where an item of the job queue stands. No item is ever answered as `done`, since a job leaves the
- * job queue when it is done, and a list filtered by it is empty.
+ * Where an item of the job queue stands.
+ *
+ * No item is ever answered as `done`, since a job leaves the job queue when it is done, and a list filtered
+ * by it is empty.
  */
 enum JobQueueItemState: string
 {

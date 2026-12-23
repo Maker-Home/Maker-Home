@@ -66,8 +66,6 @@ final class DiskProbeCommand extends Command
 
     /**
      * Write SQL as it is, never read for the console's style tags.
-     *
-     * @param  string  $text  One or more lines of SQL.
      */
     private function sql(string $text): void
     {
@@ -76,8 +74,6 @@ final class DiskProbeCommand extends Command
 
     /**
      * A name as PostgreSQL reads it quoted, whatever it holds.
-     *
-     * @param  string  $name  A schema's or an account's name.
      */
     private static function identifier(string $name): string
     {

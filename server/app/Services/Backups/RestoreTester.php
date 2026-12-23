@@ -40,32 +40,28 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The tested restore (OPS-35, OPS-30, AUD-6): a backup taken back from the destination,
- * decrypted with the backups' key, restored into a scratch database and checked there.
+ * The tested restore (OPS-35, OPS-30, AUD-6): a backup taken back from the destination, decrypted with the
+ * backups' key, restored into a scratch database and checked there.
  *
  * The backup is the newest good one of the database sent to the destination, or the one named. Its file
- * must match the SHA-256 recorded when it was made (or, for one this server has no row of, the one the
- * destination lists), its sealed header must say it holds the database, and it is decrypted as a stream
- * straight into `pg_restore`. In the scratch database the migrations must be there, every one this code has
- * among them, or the test stops before it reads a row and says that the backup was made by an earlier
- * version, which restores and tests it ({@see EarlierVersion}); every table must hold
- * the rows it held in the backup's own snapshot, the audit trail's chain must verify and end where the
- * copy of the trail made with the backup ends, and one value the keyring encrypted must open with the
- * master key. The stored files made with the backup are taken back too and read through: they must hold,
- * whole, the bytes of every file the restored database records, and the test fails naming each one they do
- * not ({@see StoredFilesBackup}).
- * Then every copy of the audit trail the destination still keeps is taken back and read
- * through, and the server's trail must still hold the last entry of each, so entries removed from the end
- * of the trail show for as long as a copy made before the removal is kept.
- *
- * The keys are the server's own, from its environment, or ones given by hand for the test, so the sealed
- * copies kept off the premises are proven too (OPS-30); the detail says which keys were proven.
- *
- * A test holds the backup work's lock ({@see BackupWork}) for its whole length, and one that finds it taken
- * is recorded as failed and does nothing. The scratch database has one name for each live database, so a
- * test first drops whatever a killed test left under it; it is made only when the database host has room
- * for a copy of the live database above the disk guard's margin, and is dropped again whatever happens,
- * and so are the files taken back into the temporary folder. Each test is a row of `backup_runs`; one that
+ * must match the SHA-256 recorded when it was made, or the one the destination lists for a backup this
+ * server has no row of, its sealed header must say it holds the database, and it is decrypted as a stream
+ * straight into `pg_restore`. In the scratch database every migration this code has must be there, or the
+ * test stops before it reads a row and says that the backup is restored and tested by the version that
+ * made it ({@see EarlierVersion}); every table must hold the rows it held in the backup's own snapshot, the
+ * audit trail's chain must verify and end where the copy of the trail made with the backup ends, and one
+ * value the keyring encrypted must open with the master key. The stored files made with the backup are
+ * taken back and read through, and must hold whole the bytes of every file the restored database records,
+ * the test failing with the name of each one they do not ({@see StoredFilesBackup}); then every copy of the
+ * trail the destination still keeps is read through, and the server's trail must still hold the last entry
+ * of each, so entries removed from the end of the trail show for as long as a copy made before the removal
+ * is kept. The keys are the server's own, from its environment, or ones given by hand for the test, so the
+ * sealed copies kept off the premises are proven too (OPS-30), and the detail says which were proven. A
+ * test holds the backup work's lock ({@see BackupWork}) for its whole length, and one that finds it taken
+ * is recorded as failed and does nothing; the scratch database has one name for each live database, so a
+ * test first drops whatever a killed test left under it, is made only when the database host has room for
+ * a copy of the live database above the disk guard's margin, and is dropped again whatever happens, as
+ * the files taken back into the temporary folder are. Each test is a row of `backup_runs`, and one that
  * fails is also logged at error, which reaches the system faults list.
  */
 final readonly class RestoreTester
@@ -411,7 +407,7 @@ final readonly class RestoreTester
      * @param  list<string>  $files  The files taken back, to remove; these are added.
      * @return string What was found, in words.
      *
-     * @throws BackupFailure When a copy does not read or the trail no longer holds its last entry.
+     * @throws BackupFailure When a copy does not read or the trail does not hold its last entry.
      */
     private function checkAuditCopies(ChosenDestination $destination, BackupKeys $keys, string $batch, array &$files): string
     {

@@ -10,14 +10,14 @@ namespace App\Console\Front;
 final readonly class SystemHostDetails implements HostDetails
 {
     /**
+     * The facts of this process.
+     *
      * @param  array<string, string>  $environment  The process's environment, as `getenv()` gives it.
      */
     public function __construct(private array $environment) {}
 
     /**
-     * Whether this PHP has an extension loaded.
-     *
-     * @param  string  $extensionName  The extension's name.
+     * Whether this PHP has an extension loaded, by its name.
      */
     #[\Override]
     public function hasExtension(string $extensionName): bool
@@ -117,9 +117,8 @@ final readonly class SystemHostDetails implements HostDetails
     }
 
     /**
-     * One variable of the process's environment.
+     * One variable of the process's environment, by its name.
      *
-     * @param  string  $variableName  The variable's name.
      * @return ?string Null when it is unset or empty.
      */
     #[\Override]

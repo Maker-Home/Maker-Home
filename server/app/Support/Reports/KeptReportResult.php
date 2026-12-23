@@ -14,7 +14,7 @@ use App\Support\Refusal;
  * a run keeps, whether there were more, the rows of the period before where they were asked for, and the
  * totals of its money columns as its definition gave them, each currency apart, for the run and for the
  * period before. It is written to the run's row as JSON and read back the same way. A row that asks a
- * permission keeps it; a row kept with none, as every row kept before rows could ask one, asks none.
+ * permission keeps it; a row kept with none asks none.
  */
 final readonly class KeptReportResult
 {

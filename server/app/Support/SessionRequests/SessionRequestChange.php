@@ -9,7 +9,7 @@ use App\Enums\SessionRequests\Weekday;
 use App\Models\Areas\Area;
 
 /**
- * A change of a session request (EVT-17): each field null where it was not sent.
+ * A change of a session request (EVT-17): each field null when the caller left it out.
  */
 final readonly class SessionRequestChange
 {

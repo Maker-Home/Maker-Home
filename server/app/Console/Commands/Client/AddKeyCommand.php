@@ -22,13 +22,12 @@ use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Makes a frontend's integration key for a client on file, from the server itself (docs/design.md
- * API-17, API-13, OPS-31): how a frontend registered before its key could pass on sign-ins is given one
- * that can, since a key's permissions and its client never change, and nobody can sign in on that
- * frontend to make one on a screen while its key cannot; and how a frontend whose key leaked is given a
- * new one.
+ * Makes a frontend's integration key for a client on file, from the server itself (API-17, API-13,
+ * OPS-31).
  *
- * The key holds the mark of a first-party frontend, `system.signIn.pass`, beside stating the caller's
+ * A key's permissions and its client never change, and nobody can sign in on a frontend to make a key on
+ * a screen while its key passes on no sign-in, so this is how such a frontend is given a key that does,
+ * and how a frontend whose key leaked is given a new one. The key holds the mark of a first-party frontend, `system.signIn.pass`, beside stating the caller's
  * address, and names the client as the one it serves, since that is what a frontend's key is for. With
  * `--no-sign-in` it is a frontend's key with no mark that names no client, the shape
  * `mh client add --frontend-key` makes. `--own-sign-in-pages` asks for the mark in so many words and
@@ -37,9 +36,8 @@ use Illuminate\Database\ConnectionInterface;
  * the command line: holding the permission to make keys and each permission the key is given, the mark
  * among them, and not suspended; or holding global admin with no limit, since the operator at this
  * terminal is the root of trust. The client is one registered and not removed, read again in the
- * transaction that makes the key, which holds it against a removal. Its text is printed once.
- *
- * Every other live frontend's key is named before anything is asked. On a terminal the person is asked,
+ * transaction that makes the key, which holds it against a removal. Its text is printed once. Every
+ * other live frontend's key is named before anything is asked. On a terminal the person is asked,
  * one question each, whether to revoke the keys that name this client and whether to revoke the keys of
  * its name that name no client, which may belong to another frontend registered under the same name. A
  * key that signs people in is never offered for revoking while a key with no mark is made, so a frontend
@@ -62,14 +60,6 @@ final class AddKeyCommand extends Command
 {
     /**
      * Make the key and print it, revoking the client's other frontend's keys where the person says so.
-     *
-     * @param  ClientService  $clients  Finds the client.
-     * @param  IntegrationKeyService  $keys  Makes the key and revokes the others.
-     * @param  ConnectionInterface  $database  The one transaction of the key and the revoking.
-     * @param  PersonRepository  $people  Finds the person named.
-     * @param  KeyGrantRules  $rules  Whether that person may have the key made, and for this client.
-     * @param  ActorContext  $actors  Who is acting, set for the write.
-     * @param  CommandLineActors  $commandLine  Makes the command line's actor.
      */
     public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRepository $people, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine): int
     {
@@ -152,8 +142,6 @@ final class AddKeyCommand extends Command
      * as the client they serve, and those of its name that name no client. Every other live frontend's
      * key is named, and offered for nothing.
      *
-     * @param  Client  $client  The client.
-     * @param  IntegrationKeyService  $keys  The keys.
      * @return array{0: list<IntegrationKey>, 1: list<IntegrationKey>}
      */
     private function otherKeys(Client $client, IntegrationKeyService $keys): array
@@ -220,8 +208,6 @@ final class AddKeyCommand extends Command
     /**
      * An option's value, asked for on a terminal when it was not given.
      *
-     * @param  string  $option  The option's name.
-     * @param  string  $question  What to ask.
      * @return ?string Null when it was not given and cannot be asked for.
      */
     private function given(string $option, string $question): ?string
@@ -240,8 +226,6 @@ final class AddKeyCommand extends Command
 
     /**
      * Say why nothing was done.
-     *
-     * @param  string  $reason  Why.
      */
     private function refuse(string $reason): int
     {

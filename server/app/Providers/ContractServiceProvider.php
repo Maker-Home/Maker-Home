@@ -27,9 +27,9 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The contract part (API-1, API-2, D153, D171): the generator of `api/openapi.json` and of
- * the reference frontend's client, the check against the released contract, and the check of an answer
- * against what its operation declares.
+ * The contract part (API-1, API-2): the generator of `api/openapi.json` and of the reference frontend's
+ * client, the check against the released contract, and the check of an answer against what its
+ * operation declares.
  *
  * A part whose path has a parameter that is not an id declares what it holds in its own
  * service provider, through {@see PathParameterSchemas}, and a part that calls outside addresses declares each

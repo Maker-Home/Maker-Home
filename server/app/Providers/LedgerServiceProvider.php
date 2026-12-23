@@ -82,13 +82,10 @@ use Illuminate\Support\ServiceProvider;
  * payments, refunds, credits and payouts of credit, written by {@see Ledger} alone and read through
  * {@see LedgerReader}, every figure derived from the rows when asked.
  *
- * It declares how long an order to pay credit out waits; binds the writer, the reader and the registry of
- * what follows a paid line; resolves the path
- * parameters `invoiceId`, `paymentId` and `creditPayoutOrderId`; registers its holder of references to
- * people for a merge; declares the treasurer's task list of payments kept as credit awaiting a decision
- * ({@see PaymentsAwaitingDecision}); declares its three notices; and gives the reauthentication's page the words of a payout
- * order, its amount and its payer, so the person proving knows what they confirm (SEC-59), to a person
- * who may confirm it and be given its payer alone (SEC-10).
+ * An order to pay credit out waits a set time, a setting. The treasurer's task list holds the payments
+ * kept as credit awaiting a decision ({@see PaymentsAwaitingDecision}). The reauthentication's page is
+ * given the words of a payout order, its amount and its payer, so the person proving knows what they
+ * confirm (SEC-59), to a person who may confirm it and be given its payer alone (SEC-10).
  */
 final class LedgerServiceProvider extends ServiceProvider
 {
@@ -123,13 +120,11 @@ final class LedgerServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's settings with their floors, resolve its path parameters, add its activity sources,
-     * and register its holder, its notices and its words for a reauthentication.
+     * Declare the settings with their floors, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // Credit is named by its amount and its payer, a refund by its payment, and a row of an invoice's line by the line's invoice.
         $recordNames->addNamedBy(Credit::class, $recordNames->withReference(Credit::class, static fn (Credit $credit): string => LedgerAmounts::words(new Money($credit->amount, $credit->currency)), ' for ', 'payer_person_id'));
         $recordNames->addNamedBy(CreditPayoutOrder::class, $recordNames->withReference(CreditPayoutOrder::class, static fn (CreditPayoutOrder $order): string => LedgerAmounts::words(new Money($order->amount, $order->currency)), ' to ', 'payer_person_id'));
         $recordNames->addNamedBy(Refund::class, $recordNames->byReference(Refund::class, 'payment_id'));

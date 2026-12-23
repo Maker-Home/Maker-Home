@@ -21,10 +21,10 @@ use Illuminate\Http\Client\Response;
 /**
  * `mh dev check-sign-in`: walks signing in on the development site as the sample admin
  * ({@see SampleAdmin}), the way a browser does, on the frontend's own sign-in form, and says whether each
- * step worked. It is run after `docker compose up -d` and `mh db install --load-samples` (or
- * `mh db load-samples`), and it is refused anywhere but a developer's machine.
+ * step worked.
  *
- * The steps: the frontend's sign-in page shows its form; the sample admin's address and password are
+ * It is run after `docker compose up -d` and `mh db install --load-samples` (or `mh db load-samples`),
+ * and it is refused anywhere but a developer's machine. The steps: the frontend's sign-in page shows its form; the sample admin's address and password are
  * typed into it, which the frontend passes on to the server's first-party operations under its own key,
  * is given the one-time code and exchanges it, and sends the browser on to the portal; the portal shows
  * the sample admin signed in; and the frontend signs the sample admin out, after which the portal asks
@@ -38,25 +38,21 @@ use Illuminate\Http\Client\Response;
  * cookie is kept for its own host, as a browser keeps it, and no walk keeps another's. Where an address is
  * set it says first, in one line, that the site is reached from other machines, naming each address, and
  * in a line each, that a loopback address cannot be used for signing in or that the second address
- * cannot be used as it is given, and walks it all the same ({@see DevelopmentSite::notices()}).
- *
- * It changes what a sign-in changes and nothing else: a sign-in session for the sample admin, which
- * the sign-out at the end ends, and the counts the rate limits keep. A run that stops after the
- * password and before the sign-out leaves that sign-in session to end as an idle one does.
- *
- * Where it runs. Run through `mh`, it runs in the server's container, where an HTTP library answers
- * `frontend.localhost` with the container itself. So where the web server's
- * service name `mh-web` resolves, each request goes to that service on the same port, still addressed
- * as a browser addresses it: the same host name and port in the request, in the name the certificate is
- * checked against and in the cookies. Elsewhere (a host whose PHP runs the server, where the ports are
- * published) the requests go where they are addressed. The certificate is checked against the
- * development certificate itself, `dev/certificates/development.crt` unless `--certificate` names
- * another, and is never left unchecked. What this proves: the site's configuration, the web server's
- * routing to the frontend and the frontend's to the API, the frontend's and the server's sign-in code,
- * the frontend's key and its mark, the registered client and the sample admin, as seen from inside the
- * stack.
- * What it cannot prove: what a browser on the host sees, whether the host trusts the certificate or
- * reaches the published ports, and anything a script on the pages does.
+ * cannot be used as it is given, and walks it all the same ({@see DevelopmentSite::notices()}). It
+ * changes what a sign-in changes and nothing else: a sign-in session for the sample admin, which the
+ * sign-out at the end ends, and the counts the rate limits keep; a run that stops after the password and
+ * before the sign-out leaves that sign-in session to end as an idle one does. Run through `mh`, it runs
+ * in the server's container, where an HTTP library answers `frontend.localhost` with the container
+ * itself, so where the web server's service name `mh-web` resolves, each request goes to that service on
+ * the same port, still addressed as a browser addresses it: the same host name and port in the request,
+ * in the name the certificate is checked against and in the cookies. Elsewhere (a host whose PHP runs the
+ * server, where the ports are published) the requests go where they are addressed. The certificate is
+ * checked against the development certificate itself, `dev/certificates/development.crt` unless
+ * `--certificate` names another, and is never left unchecked. It proves the site's configuration, the
+ * web server's routing to the frontend and the frontend's to the API, the frontend's and the server's
+ * sign-in code, the frontend's key and its mark, the registered client and the sample admin, as seen
+ * from inside the stack; it cannot prove what a browser on the host sees, whether the host trusts the
+ * certificate or reaches the published ports, or anything a script on the pages does.
  *
  *     mh dev check-sign-in
  */
@@ -85,12 +81,6 @@ final class CheckSignInCommand extends Command
 
     /**
      * Walk signing in.
-     *
-     * @param  RuntimeEnvironment  $environment  Where this runs: a developer's machine only.
-     * @param  Factory  $http  Laravel's HTTP client.
-     * @param  Repository  $config  The server's own address.
-     * @param  Application  $app  Where the checkout is, for the certificate.
-     * @param  DevelopmentSite  $site  The frontend's address in use, and the address the site is reached by.
      */
     public function handle(RuntimeEnvironment $environment, Factory $http, Repository $config, Application $app, DevelopmentSite $site): int
     {
@@ -140,7 +130,6 @@ final class CheckSignInCommand extends Command
     /**
      * The steps, in order, stopping at the first that fails.
      *
-     * @param  Factory  $http  Laravel's HTTP client.
      * @param  string  $server  The server's origin, such as `https://server.localhost:8192`, which the
      *                          browser never visits.
      * @param  string  $frontend  The frontend's origin.
@@ -195,9 +184,7 @@ final class CheckSignInCommand extends Command
      * Make one request as the browser would, with the cookies kept for its host, and keep the ones the
      * answer sets. Redirects are not followed: each one is a step to look at.
      *
-     * @param  Factory  $http  Laravel's HTTP client.
      * @param  string  $method  GET or POST.
-     * @param  string  $url  The full address.
      * @param  array<string, string>  $form  The form's fields, for a POST.
      *
      * @throws HttpClientException When the request cannot be made at all.
@@ -225,8 +212,6 @@ final class CheckSignInCommand extends Command
     /**
      * Where an answer redirects to, as a full address: a path is taken on the origin that answered.
      *
-     * @param  Response  $response  The answer.
-     * @param  string  $origin  The origin that answered.
      * @return ?string Null when the answer is not a redirect.
      */
     private function redirectTo(Response $response, string $origin): ?string
@@ -241,9 +226,6 @@ final class CheckSignInCommand extends Command
 
     /**
      * Print a step that worked.
-     *
-     * @param  string  $step  The step.
-     * @param  string  $what  What it did.
      */
     private function passed(string $step, string $what): void
     {
@@ -253,8 +235,6 @@ final class CheckSignInCommand extends Command
     /**
      * Print a step that failed.
      *
-     * @param  string  $step  The step.
-     * @param  string  $why  What went wrong.
      * @return string The step, for the summary.
      */
     private function failed(string $step, string $why): string
@@ -266,9 +246,6 @@ final class CheckSignInCommand extends Command
 
     /**
      * An answer as a person reads it: its status, and where it redirects.
-     *
-     * @param  Response  $response  The answer.
-     * @param  string  $origin  The origin that answered.
      */
     private function described(Response $response, string $origin): string
     {
@@ -280,7 +257,6 @@ final class CheckSignInCommand extends Command
     /**
      * The secret in a form's `_token` field, read from the first form sent to an address.
      *
-     * @param  string  $html  The page.
      * @param  string  $action  The form's action, as the page writes it.
      * @return ?string Null when the page has no such form with a secret.
      */
@@ -294,7 +270,6 @@ final class CheckSignInCommand extends Command
     /**
      * An address's origin, its host and its port, when it is an https address.
      *
-     * @param  string  $url  The address.
      * @return ?array{origin: string, host: string, port: int} Null when it is not an https address with a host.
      */
     private static function origin(string $url): ?array
@@ -310,8 +285,6 @@ final class CheckSignInCommand extends Command
 
     /**
      * The host an address names, which its cookies are kept under.
-     *
-     * @param  string  $url  The full address.
      */
     private static function hostOf(string $url): string
     {
@@ -322,8 +295,6 @@ final class CheckSignInCommand extends Command
 
     /**
      * An address without its query, which is not printed.
-     *
-     * @param  string  $url  The address.
      */
     private static function withoutQuery(string $url): string
     {
@@ -334,7 +305,6 @@ final class CheckSignInCommand extends Command
      * The HTTP client's options: the development certificate as the one authority trusted, and, inside
      * the stack, each origin's connection made to the web server's service on the origin's own port.
      *
-     * @param  string  $certificate  The development certificate's path.
      * @param  list<array{origin: string, host: string, port: int}>  $through  The origins to connect to the web server's service.
      * @return array<string, mixed>
      */

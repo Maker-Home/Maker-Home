@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The record a single-purpose link is for, as the part that owns it answers it (SEC-32,
- * API-19, R56): the record, and whom a link for it goes to, the person, or an address that belongs to no
+ * API-19): the record, and whom a link for it goes to, the person, or an address that belongs to no
  * person on record.
  */
 final readonly class LinkSubject

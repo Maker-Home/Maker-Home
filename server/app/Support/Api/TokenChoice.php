@@ -23,12 +23,10 @@ use App\Support\Refusal;
  * whether it changes (any method but GET) or only reads. A changing entry includes its area's reading. A
  * permission that only a role or a certification gives (no relationship gives it but `taskListRole`,
  * `agreementManager` or `certificationSteward`, and it is not held in good standing) also asks for the entry of
- * the person's admin work. Every other credential is not narrowed: a
- * token of everything is its person whole, a link's token and a hand-over's are held to the scopes an
- * operation declares, and a key alone consults no scope.
- *
- * The choice only narrows: what the token reaches is still asked of the one permission function for its
- * person at each call, so an entry for something the person cannot do now gives nothing.
+ * the person's admin work. Every other credential is not narrowed: a token of everything is its person
+ * whole, a link's token and a hand-over's are held to the scopes an operation declares, and a key alone
+ * consults no scope. The choice only narrows: what the token reaches is still asked of the one permission
+ * function for its person at each call, so an entry for something the person cannot do now gives nothing.
  */
 final readonly class TokenChoice
 {
@@ -70,7 +68,7 @@ final readonly class TokenChoice
     /**
      * Why a narrowed token does not reach an operation, as the step for scopes asks it, or null where it does and for
      * every caller that is not a narrowed token: the area of its permission, and the admin work unless the operation
-     * is built in for someone a role does not make, read from what the operation declares and not from the other
+     * has built in someone a role does not make, read from what the operation declares and not from the other
      * operations of its resource ({@see self::operationNeedsRolePowers()}).
      *
      * @param  Caller  $caller  Who is calling.
@@ -222,10 +220,10 @@ final readonly class TokenChoice
 
     /**
      * Whether an operation asks the admin work of a narrowed token beside its area, read from what it declares: it does
-     * unless it is built in for a member in good standing, for any person signed in, or for a relationship other than
+     * unless it has built in a member in good standing, for any person signed in, or for a relationship other than
      * `taskListRole`, `agreementManager`, `certificationSteward` and `student`, which only a role, a certification or an
-     * instructor's work gives (docs/design.md section 6). An operation that asks an every-record key alone asks it,
-     * whoever another operation of its resource is built in for.
+     * instructor's work gives. An operation that asks an every-record key alone asks it,
+     * whoever another operation of its resource has built in.
      *
      * @param  OperationDeclaration  $declared  The operation.
      */
@@ -240,7 +238,7 @@ final readonly class TokenChoice
     }
 
     /**
-     * Whether an operation is built in for the relationship `student`, so that a person with students reaches it
+     * Whether an operation has the relationship `student` built in, so that a person with students reaches it
      * without the admin work.
      *
      * @param  OperationDeclaration  $declared  The operation.
@@ -262,7 +260,7 @@ final readonly class TokenChoice
     }
 
     /**
-     * The relationships a resource's mine key is built in for, read for one of its keys: a mine key's own, or an
+     * The relationships a resource's mine key has built in, read for one of its keys: a mine key's own, or an
      * every-record key's mine twin's; none where it has no mine twin.
      *
      * @param  Permission  $permission  The key.

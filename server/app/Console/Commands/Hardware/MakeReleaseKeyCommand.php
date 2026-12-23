@@ -11,11 +11,10 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Makes the key a type of hardware's releases are signed with, or replaces it (HW-15,
- * SEC-4), and prints its public half as the block each piece of the type installs, `release.pub` on a
- * reader. The private half is never printed.
+ * Makes the key a type of hardware's releases are signed with, or replaces it (HW-15, SEC-4), and
+ * prints its public half as the block each piece of the type installs, `release.pub` on a reader.
  *
- * Without `--replace` it makes a key only where the type has none; where the type has one, it makes
+ * The private half is never printed. Without `--replace` it makes a key only where the type has none; where the type has one, it makes
  * nothing and prints the public half in place, so a piece installed later can be given it. With
  * `--replace` it makes a new one: every piece of that type then refuses every release until the new
  * block is installed on it by hand.
@@ -31,8 +30,6 @@ final class MakeReleaseKeyCommand extends Command
 {
     /**
      * Make or replace the key, and print its public half.
-     *
-     * @param  HardwareReleaseKeys  $keys  The keys.
      */
     public function handle(HardwareReleaseKeys $keys): int
     {

@@ -13,9 +13,8 @@ use Illuminate\Http\Request;
  * The first-party frontend a link caused by a call lands on (API-13, SEC-20): every link a
  * call causes, for the caller or, as an admin's, for another person, lands on the frontend that made the
  * call. The one place a part reads it; where the link then lands is {@see LinkLandings}, which checks the
- * origin again when the link is sent.
- *
- * A call of a first-party operation states the frontend's own origin, which the first-party step checked
+ * origin again when the link is sent. A call of a first-party operation states the frontend's own
+ * origin, which the first-party step checked
  * and kept ({@see FirstPartyCall::ORIGIN_ATTRIBUTE}). Any other call through a frontend's key lands on the
  * origin it stated for itself, where that passed the check against the client its live marked key names
  * when the call came in, and otherwise on that client's home ({@see FrontendHome::originThrough()}). The

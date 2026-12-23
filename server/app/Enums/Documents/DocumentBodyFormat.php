@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace App\Enums\Documents;
 
 /**
- * How the body of a version of a document is drawn (CNT-1, CNT-7, AGR-1). Each version keeps
- * its own, so a version is always drawn as it was drawn when it was published, and signed. A version given as a
- * PDF has no body to draw: what is read is its file. A version that is a link has none either: it is a title and
- * a web address.
+ * How the body of a version of a document is drawn (CNT-1, CNT-7, AGR-1).
+ *
+ * Each version keeps its own, so a version is always drawn as it was drawn when it was published, and
+ * signed. A version given as a PDF has no body to draw: what is read is its file. A version that is a link
+ * has none either: it is a title and a web address.
  */
 enum DocumentBodyFormat: string
 {
-    /**
-     * Written in Markdown, the subset the body of createDocument defines, read as CommonMark. Every version of a
-     * document's text published now is.
-     */
+    /** Written in Markdown, the subset the body of createDocument defines, read as CommonMark: the format of every version of a document's text published now. */
     case Markdown = 'markdown';
 
     /**

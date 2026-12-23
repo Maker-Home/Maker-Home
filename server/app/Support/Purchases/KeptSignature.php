@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Purchases;
 
 /**
- * A signature kept with a purchase before its person is on record (AGR-2, D243): the
+ * A signature kept with a purchase before its person is on record (AGR-2): the
  * agreement and version signed, for which attendee, the name as typed and the moment it was signed. It is
  * recorded for its person when the purchase is completed, held to the version current at that moment.
  */

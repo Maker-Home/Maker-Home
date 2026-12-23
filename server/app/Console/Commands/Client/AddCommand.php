@@ -28,43 +28,34 @@ use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Registers a client from the server itself (API-14, OPS-31, D185): how the first client
- * comes to exist, since a person's token is issued only through a registered client and so no operation
- * can register the first; and how a development client is made.
+ * Registers a client from the server itself (API-14, OPS-31), and with `--frontend-key` makes the
+ * frontend's integration key for it in the same step (API-17).
  *
- * It registers through the same service as registerClient, with the same rule for each return address
- * ({@see RedirectUri}), and prints the client's id and its secret this once: the secret is kept only
- * as a hash. The write is made as the command line acting for the person named with `--for`, who must
- * be a system admin, one whose roles give `system.client.create`, and who is not suspended; the audit
- * trail records it as the command line's, on this host and account, for that person. The name and the
- * return addresses are asked for on a terminal when they are not given, and refused off one, and so is
- * `--for`.
- *
- * With `--frontend-key` it also makes the frontend's integration key for the client (API-17), which a
- * frontend needs for its first call and which otherwise only a signed-in system admin can make, through
- * a frontend: the key holds the one permission a frontend's key holds, stating the caller's address, is
- * made for the same person and is named as the client is. Whether that person may have it made is
- * {@see KeyGrantRules}' answer for a person named on the command line, the rules every key is made by.
- * Its text is printed once beside the client's id and secret. Whoever holds that key states callers'
- * addresses that the API believes, so before it asks or refuses anything the command names every live
- * frontend's key, whatever it is called. Where a registered client or a live frontend's key already has
- * the name, it asks on a terminal whether to make another, and off one refuses; and where a live
- * frontend's key has the name, it offers to revoke those keys in the same step (R250), as the recovery of
- * a lost server does with the lost host's key. The client, the key and any revoking are one transaction,
- * so none is left without the others, each written on the audit path as the command line's, for that
- * person (OPS-31). The transaction holds a named lock from the check of the name to the commit, and
- * makes nothing where what has the name changed since it was shown, so two runs at once never both pass
- * the check. The client is a frontend
- * then, so beside each return address given it is registered with the two addresses a checkout brings the
- * payer back to on the same host ({@see FrontendRedirectUris}), as the sample data's frontend is, since a
- * checkout is refused for an address the client did not register. Without the option nothing but the
- * client is made.
- *
- * With `--own-sign-in-pages` beside `--frontend-key`, the key is a first-party frontend's (API-13): it
- * also holds `system.signIn.pass`, so the frontend may sign people in on its own pages and pass on what
- * they type, and it names the client registered in the same step as the one it serves. The person named
- * must hold the mark by their roles, as the starting system admin role does. A client on file is given
- * such a key by `mh client add-key` ({@see AddKeyCommand}).
+ * A person's token is issued only through a registered client, so no operation can register the first;
+ * this command does, and makes a development client. It registers through the same service as
+ * registerClient, with the same rule for each return address ({@see RedirectUri}), and prints the client's
+ * id and its secret this once: the secret is kept only as a hash. The write is made as the command line
+ * acting for the person named with `--for`, who must be a system admin, one whose roles give
+ * `system.client.create`, and who is not suspended; the audit trail records it as the command line's, on
+ * this host and account, for that person. The name, the return addresses and `--for` are asked for on a
+ * terminal when they are not given, and refused off one. The frontend's key holds the one permission a
+ * frontend's key holds, stating the caller's address, is made for the same person where {@see KeyGrantRules}
+ * allows it for a person named on the command line, and is named as the client is; its text is printed
+ * once beside the client's id and secret. Whoever holds that key states callers' addresses that the API
+ * believes, so before it asks or refuses anything the command names every live frontend's key, whatever
+ * it is called. Where a registered client or a live frontend's key already has the name, it asks on a
+ * terminal whether to make another, and off one refuses; and where a live frontend's key has the name, it
+ * offers to revoke those keys in the same step, as the recovery of a lost server does with the lost host's
+ * key. The client, the key and any revoking are one transaction, so none is left without the others, each
+ * written on the audit path as the command line's, for that person. The transaction holds a named lock
+ * from the check of the name to the commit, and makes nothing where what has the name changed since it was
+ * shown, so two runs at once never both pass the check. The client is a frontend then, so beside each
+ * return address given it is registered with the two addresses a checkout brings the payer back to on the
+ * same host ({@see FrontendRedirectUris}), since a checkout is refused for an address the client did not
+ * register. With `--own-sign-in-pages` beside `--frontend-key`, the key is a first-party frontend's
+ * (API-13): it also holds `system.signIn.pass`, so the frontend may sign people in on its own pages and
+ * pass on what they type, and it names the client registered in the same step as the one it serves; the
+ * person named must hold the mark by their roles, as the starting system admin role does.
  *
  *     mh client add --for=<person id> --name="Members' app" --return-address=https://app.example.org/signedIn
  *     mh client add --for=<person id>        Asks for the name and the return addresses
@@ -100,17 +91,6 @@ final class AddCommand extends Command
 
     /**
      * Register the client and print its id and secret, and make and print the frontend's key when asked.
-     *
-     * @param  ClientService  $clients  Registers the client.
-     * @param  IntegrationKeyService  $keys  Makes the frontend's key.
-     * @param  ConnectionInterface  $database  The one transaction of the client and its key.
-     * @param  PersonRepository  $people  Finds the person named.
-     * @param  RoleGrantReader  $grants  What that person's roles give.
-     * @param  SuspensionRepository  $suspensions  Whether that person is suspended.
-     * @param  KeyGrantRules  $rules  Whether that person may have the frontend's key made.
-     * @param  ActorContext  $actors  Who is acting, set for the write.
-     * @param  CommandLineActors  $commandLine  Makes the command line's actor.
-     * @param  NamedLock  $locks  Holds the name from its check to the commit.
      */
     public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRepository $people, RoleGrantReader $grants, SuspensionRepository $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine, NamedLock $locks): int
     {
@@ -223,9 +203,6 @@ final class AddCommand extends Command
      * What has a name: the registered clients and the live frontend's keys that carry it, each by its id
      * as the command names it, in the order they were made.
      *
-     * @param  string  $name  The name of the client and its key.
-     * @param  ClientService  $clients  The registered clients.
-     * @param  IntegrationKeyService  $keys  The keys.
      * @return list<string>
      */
     private function namedAs(string $name, ClientService $clients, IntegrationKeyService $keys): array
@@ -247,9 +224,7 @@ final class AddCommand extends Command
      * Where a live frontend's key has the name, that person is also asked whether to revoke those keys in
      * the same step.
      *
-     * @param  string  $name  The name of the client and its key.
      * @param  list<string>  $named  What has the name ({@see namedAs()}).
-     * @param  IntegrationKeyService  $keys  The keys.
      * @return ?bool Whether to revoke the live frontend's keys of the name; null when nothing may be made.
      */
     private function mayMakeUnder(string $name, array $named, IntegrationKeyService $keys): ?bool
@@ -281,8 +256,6 @@ final class AddCommand extends Command
     /**
      * An option's value, asked for on a terminal when it was not given.
      *
-     * @param  string  $option  The option's name.
-     * @param  string  $question  What to ask.
      * @return ?string Null when it was not given and cannot be asked for.
      */
     private function given(string $option, string $question): ?string
@@ -322,8 +295,6 @@ final class AddCommand extends Command
 
     /**
      * Say why nothing was done.
-     *
-     * @param  string  $reason  Why.
      */
     private function refuse(string $reason): int
     {

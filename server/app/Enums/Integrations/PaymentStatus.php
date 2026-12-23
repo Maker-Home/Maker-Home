@@ -6,7 +6,7 @@ namespace App\Enums\Integrations;
 
 /**
  * Where a charge or a refund stands at a payment company, in the system's own terms whatever the
- * payment company calls it (docs/design.md section 8.2).
+ * payment company calls it (INT-1).
  */
 enum PaymentStatus: string
 {

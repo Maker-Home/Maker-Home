@@ -20,7 +20,6 @@ use Psr\Clock\ClockInterface;
  * step that makes mh-server again can leave it; elsewhere asked of the server's PHP, where it runs (here
  * on a server, in the container on a developer's machine). The front's own shell is never asked, since a
  * developer's has no such variable.
- *
  * The update names no person (OPS-31), from the menu or the terminal: its record names who ran it as the
  * operating-system account at the terminal and the host ({@see Workplace::operatorAt()}), with the
  * system admin's own account where `mh` switched to the service account for them. One update runs at a
@@ -28,7 +27,6 @@ use Psr\Clock\ClockInterface;
  * started meanwhile is refused before it stops, starts or writes anything. What can be known before
  * anything stops is checked first, and a run that would fail at it stops nothing: the checkout is on a
  * branch with an upstream, which `git pull` needs and going back leaves it without.
- *
  * A production update then fetches, and reads what the pull brings before it stops or records anything:
  * the migration files the pull adds or changes in the folders the migrator reads
  * ({@see MIGRATION_FOLDERS}), and the migrations `mh db status` counts as pending. An update that brings
@@ -37,7 +35,6 @@ use Psr\Clock\ClockInterface;
  * brings, or the database what is pending, the update is full. Should the pull bring a migration the
  * fetch did not show, as a push between the two can, a light update stops the door there and goes on as
  * a full one.
- *
  * Then the commit the checkout is on is the version left, and one line saying when, the version left,
  * whether a backup is taken, who ran it and whether the tunnel's connector is to be stopped is added to
  * {@see HISTORY_FILE}, marked unfinished, before anything is stopped, so a run killed at any later step
@@ -47,7 +44,6 @@ use Psr\Clock\ClockInterface;
  * dump reads the whole database as one consistent snapshot. A backup that fails stops the update, having changed nothing, and the line
  * says the backup is made once it is. Without `--backup` no backup is taken and the line says so. The
  * update's last step marks the line finished, with the version reached.
- *
  * An unfinished line is resumed only where the facts say that update is still under way: on a
  * production host whose door is found stopped, as a failure or a kill after the stop leaves it. The run is then a full update under that line: it keeps that line's version left
  * and its connector, says it is resuming and adds no second line. It takes a backup only where the line
@@ -59,14 +55,11 @@ use Psr\Clock\ClockInterface;
  * but a backup, so its line is taken out again. The version left is printed at the end and in any
  * failure after the pull. Going back is the old code, with the newest backup made before the update
  * where it migrated, as production/goingBack.md says.
- *
  * Once the migrations have applied, or where none is applied once the routes and views are built,
  * `mh plugins waiting` lists each plugin in use that is handed to nothing, which an update placed in its
  * folder can make (INT-12, SEC-25); it is shown and never fails the update. So is
  * `mh stubs waiting --once-whole`, which, once the code declares its phase whole, lists each contract still
- * at its default and each registration still missing (R312), and before then says only that nothing is
- * checked.
- *
+ * at its default and each registration still missing, and before then says only that nothing is checked.
  * On a production host, the one that runs production's containers, a full update stops the door
  * ({@see DOOR}) before the backup, so no request is served on a mix of old and new files or on a schema
  * half changed; mh-server and mh-frontend stay up, since every step runs in them. The scheduler and the
@@ -81,7 +74,6 @@ use Psr\Clock\ClockInterface;
  * again last, by the run that finishes the update, or at once when the update fails before the pull; a
  * connector that was not running is left so, since that is how the system is taken off the internet. A
  * light update stops none of them.
- *
  * After the pull the images are built again. A full update makes the server and the frontend again on
  * them where anything changed, so the packages are installed for, and the migrations run on, the PHP
  * the services will run; a light one only builds them, and brings the two up on them at its end, once
@@ -94,7 +86,6 @@ use Psr\Clock\ClockInterface;
  * new code serves, and before every service is brought up, the frontend's changelog is written from git
  * on the host, with the notes of the remote the pull reads fetched first; a failure of either is said
  * and fails nothing ({@see writeChangelog()}).
- *
  * Production's PHP code cache looks at a file's time once a minute (production/opcache.ini), so the two
  * PHP-FPMs serve the new code, routes and views within a minute of their writing, with no restart. A
  * full update restarts the server and the frontend once the migrations have run and while the door is
@@ -117,21 +108,18 @@ use Psr\Clock\ClockInterface;
  * update, what the update stopped is stopped again, so the state is the one a rerun resumes. A failure
  * before the pull starts again only the services the update stopped, since nothing changed; a failure at
  * or after it leaves them as they are, and says so with the version left.
- *
  * Once the packages are installed, each Go program whose folder the pull changed, or whose `bin/` is
- * missing, is built again with the host's `go` into its own `bin/`, and the camera barcode reader's user
+ * missing, is compiled again with the host's `go` into its own `bin/`, and the camera barcode reader's user
  * service is restarted where the service account has it ({@see buildGoPrograms()}). A host whose checkout
  * holds a Go program and has no Go is refused before anything stops, saying how to install it; the step
  * asks again before it builds.
- *
  * On a host that runs the server's PHP itself, packages are installed and the routes and views built
  * here, and the workers are told to restart. PHP-FPM there reads the new files on its next request, since
  * only production's containers take production/opcache.ini, and the scheduler starts each minute's run
  * as a new process.
- *
  * On a developer's machine packages are installed where each app's PHP runs, and the worker containers
  * are brought up, which makes one that is missing, and restarted. The migrations run through `mh db upgrade`, which adds the deferred steps.
- * No route, view or configuration cache is built there: the code changes under the running site, and a
+ * No route, view or configuration cache is made there: the code changes under the running site, and a
  * route added and not built again would answer 404.
  *
  *     mh update
@@ -148,8 +136,8 @@ final readonly class UpdateCommand
     public const string LOCK_FILE = 'production/updateHistory.lock';
 
     /**
-     * The architecture each Go program is built for on Linux, as its README names it: the reader and the
-     * wall display for their boards, the camera barcode reader for the server host.
+     * The architecture each Go program targets on Linux, as its README names it: the reader and the wall
+     * display for their boards, the camera barcode reader for the server host.
      */
     private const array GO_TARGETS = ['referenceReader' => 'arm64', 'referenceWallDisplay' => 'arm64', 'referenceRTSPBarcodeReader' => 'amd64'];
 
@@ -207,8 +195,8 @@ final readonly class UpdateCommand
      * The caches production builds for each app, by folder, once its packages are found: the routes and
      * the compiled views, and the server's compiled catalogue of its answers' fields, built from its code
      * as the routes are (`mh catalogues cache`). The configuration is never cached, since `env()` then
-     * answers null and a restart would no longer take a changed environment, and the sessions are not,
-     * since discovery is off.
+     * answers null and a restart would not take a changed environment, and the sessions are not, since
+     * discovery is off.
      */
     private const array CACHES = [
         'server' => ['route:cache', 'view:cache', 'mh:catalogues:cache'],
@@ -247,9 +235,9 @@ final readonly class UpdateCommand
 
     /**
      * An unfinished line of the record: when, the version left, the backup, who ran it, whether the
-     * connector is stopped. A line the earlier code wrote names the person it was made for
-     * (`after a backup made for <id>`, `before its backup, for <id>`) and is read too, so that the update
-     * which brings this code, stopped part way by the earlier code, is resumed (production/hostThatRanEarlierCode.md).
+     * connector is stopped. A line that names the person it was made for (`after a backup made for <id>`,
+     * `before its backup, for <id>`) is read too, so that an update stopped part way under such a line is
+     * resumed (production/hostThatRanEarlierCode.md).
      */
     private const string UNFINISHED_LINE = '/^(\S+ \S+) UTC left ([0-9a-f]{40,64}), (after a backup made,?|before its backup,|with no backup,) (?:by|for) (.+?)((?:, with the connector stopped)?); unfinished$/';
 
@@ -267,10 +255,9 @@ final readonly class UpdateCommand
     private const string JOBS_IN_FLIGHT = 'A job a worker is still running 90 seconds after the stop is ended, and is tried again once the job queue\'s retry wait has passed. An import run gets ten minutes to finish: one still going then is ended, failed by the next start of its source, and its job\'s second try leaves it. A scheduled run still going after 75 seconds is ended.';
 
     /**
-     * @param  Workplace  $workplace  Where the server's PHP runs.
-     * @param  ProcessRunner  $processes  How git and docker compose are run.
-     * @param  Terminal  $terminal  Where the front writes.
-     * @param  ClockInterface  $clock  The time written in the record of an update.
+     * The workplace, how git and docker compose are run, where the front writes, the clock the record's
+     * time is taken from, and the camera barcode reader's service.
+     *
      * @param  string  $cameraReaderUnit  The camera barcode reader's user unit in the service account's own
      *                                    folder of user units, where its install writes it; empty for none.
      * @param  string  $runtimeFolder  The account's runtime folder, where its user service manager listens,
@@ -858,7 +845,7 @@ final readonly class UpdateCommand
      * program is never seen half written.
      *
      * @param  string  $folder  The program's folder, from the checkout's root.
-     * @param  string  $architecture  The `GOARCH` it is built for.
+     * @param  string  $architecture  The `GOARCH` it targets.
      * @param  string  $version  The linker's flag that sets its version.
      * @return bool Whether it built and every file was moved into place.
      */
@@ -1169,7 +1156,7 @@ final readonly class UpdateCommand
 
     /**
      * The record's last line, when it is an update that did not finish. Its backup is made, pending where
-     * the update was asked for one and had not made it, or none where it was asked for none.
+     * the update was asked for one and had not made it, or none where none was asked for.
      *
      * @return ?array{at: string, left: string, backup: 'made'|'pending'|'none', ranBy: string, connector: bool}
      */

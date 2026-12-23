@@ -21,7 +21,7 @@ use App\Support\Api\Caller;
 final readonly class PersonMerge
 {
     /**
-     * @param  Person  $from  The person merged, who stands no longer once the merge commits.
+     * @param  Person  $from  The person merged, whose record ends once the merge commits.
      * @param  Person  $to  The person kept.
      * @param  ?Person  $keepSignInOf  Whose sign-in is kept, `from` or `to`; null when neither had one.
      * @param  ?Caller  $by  Who asked for the merge through the API; null where nobody calls it, as a

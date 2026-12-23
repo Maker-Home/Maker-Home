@@ -31,43 +31,19 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one way a price rule, a tax rule or a plugin's access rule is asked (INT-10, D103).
- *
- * A price rule or a tax rule that throws has
- * denied the price, with the reason {@see PriceDenialReason::RuleFailed}, and is never skipped, so a
- * charge whose price a rule could not work out is never made.
- *
- * A rule that throws is a fault that stops charges, so it is logged at error, which alerts and reaches the
- * system faults task list (INT-10, LOG-5), with the rule's name and the class of what it threw and never its
- * message: a query's message carries its statement with the values bound in, and an outside call's its
- * address and body (LOG-3).
+ * The one way a price rule, a tax rule or a plugin's access rule is asked (INT-10).
  *
  * A rule reads and never writes (INT-10), and that is held here rather than trusted: each rule is asked
  * under a transaction of this class's own, a savepoint inside the caller's or a transaction of its own
- * where none is open, and that is rolled back whatever the rule answers, so nothing it wrote is kept. A
- * rule whose read failed leaves the caller's transaction usable, so the caller can still record why the
- * price was denied. A rule that leaves the level of transactions other than it found it, by opening one
- * it does not close or by closing one it did not open, has failed: the level is put back where it can be,
- * its fault is logged as a throw's is, and the price is denied.
- *
- * A rule cannot say that it failed: a verdict it returns with the reason {@see PriceDenialReason::RuleFailed},
- * which only {@see PriceVerdict::failed()} and {@see TaxVerdict::failed()} give, is a fault like a throw,
- * logged at error and answered with this class's own failure.
- *
- * A plugin's access rule is asked the same way, under a transaction of this class's own that is rolled
- * back whatever it answers, made and then asked inside it through the plugin's guard
- * ({@see PluginGuard::call()}, the action {@see ACCESS_RULE_CHECK}, the limit `pluginCallSeconds`), so a
- * throw, a call past its limit or an answer that is not a verdict is a fault the guard records. Each part
- * of the call, the making and the check, runs under a savepoint of its own that is READ ONLY, whether the
- * caller has a transaction open or not ({@see readOnly()}), so the database refuses any write, and a rule
- * that writes, or that answers after one of its statements was refused, has failed. Inside that savepoint
- * a statement, and a wait for a lock, may take no longer than what is left of the time the rule is given,
- * and never less than {@see LEAST_WAIT_MILLISECONDS}: a rule the database stops for it has timed out. A
- * rule that changes the level of transactions, leaves the transaction it was asked in, or answers
- * {@see AccessRuleVerdict::failed()} itself, has failed too, and its fault is recorded here.
- * Each fault outlasts the rollback ({@see PluginFaults}). A rule that failed is answered this class's own
- * failure, which counts as a denial, and is logged at error by its plugin's name and the class of what it
- * threw, never its message.
+ * where none is open, and that is rolled back whatever the rule answers, so nothing it wrote is kept and
+ * the caller's transaction stays usable. A rule that throws, that leaves the level of transactions other
+ * than it found it, or that answers the failure only this class gives ({@see PriceDenialReason::RuleFailed},
+ * {@see AccessRuleVerdict::failed()}) has failed: the level is put back where it can be, the failure is
+ * answered as this class's own, which denies the price or counts as a denial of access, so a charge
+ * whose price a rule could not work out is never made, and the fault is logged at error, which alerts
+ * and reaches the system faults task list (LOG-5), with the rule's or its plugin's name and the class of
+ * what it threw and never its message: a query's message carries its statement with the values bound
+ * in, and an outside call's its address and body (LOG-3).
  */
 final readonly class RuleCalls
 {
@@ -102,9 +78,17 @@ final readonly class RuleCalls
     ) {}
 
     /**
-     * A plugin's access rule's answer for one request. The rule is made inside the call, so what its
-     * constructor writes is rolled back with what its check writes. A rule that cannot be made, or whose
-     * plugin does not fit, has failed as one that cannot answer has: it is never left out.
+     * A plugin's access rule's answer for one request. The rule is made and then asked inside a transaction
+     * of this class's own, through the plugin's guard ({@see PluginGuard::call()}, the action
+     * {@see ACCESS_RULE_CHECK}, the limit `pluginCallSeconds`), so a throw, a call past its limit or an
+     * answer that is not a verdict is a fault the guard records, and what the rule's constructor writes is
+     * rolled back with what its check writes. The making and the check each run under a savepoint that is
+     * READ ONLY ({@see readOnly()}), so the database refuses any write, and a rule that writes, or that
+     * answers after one of its statements was refused, has failed; inside it a statement, and a wait for a
+     * lock, may take no more than what is left of the rule's time, never less than
+     * {@see LEAST_WAIT_MILLISECONDS}, and a rule the database stops for it has timed out. A rule that cannot
+     * be made, or whose plugin does not fit, has failed as one that cannot answer has: it is never left out.
+     * Each fault outlasts the rollback ({@see PluginFaults}).
      *
      * @param  InstalledPlugin  $plugin  The plugin whose rule it is, which is on.
      * @param  \Closure(\Closure(\Closure(): mixed): mixed, \Closure(string): void): (AccessRule|Refusal)  $make  Makes the rule inside the guard, the making wrapped in the first closure given and a fault's id told to the second; a refusal where it does not fit or could not be made.

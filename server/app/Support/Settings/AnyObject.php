@@ -14,10 +14,8 @@ use Illuminate\Translation\PotentiallyTranslatedString;
  *
  * Laravel hands a rule the body decoded into PHP arrays, where `{"0": 5}` and `{}` are lists. Given the
  * field as sent, decoded with objects kept apart ({@see SettingValues::tree()}), the rule decides object
- * or list from that; without it, from the array alone.
- *
- * The contract writes it as an object of any properties, marked `x-freeForm`, since its properties belong
- * to the setting.
+ * or list from that; without it, from the array alone. The contract writes it as an object of any
+ * properties, marked `x-freeForm`, since its properties belong to the setting.
  */
 final readonly class AnyObject implements DeclaresSchema, ValidationRule
 {

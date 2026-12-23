@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * Where the purchase a place on a session's waitlist opened when it took its seat stands (docs/design.md
- * EVT-31), read from the purchase when asked and never stored.
+ * Where the purchase a place on a session's waitlist opened when it took its seat stands (EVT-31),
+ * read from the purchase when asked and never stored.
  */
 enum WaitlistPurchaseState: string
 {

@@ -12,13 +12,28 @@ namespace App\Enums\Imports;
  */
 enum ImportLinkType: string
 {
+    /** A person's record. */
     case Person = 'person';
+
+    /** A household, which the source calls a bundle or a group. */
     case Household = 'household';
+
+    /** A membership. */
     case Membership = 'membership';
+
+    /** A session, which the source calls an event. */
     case Event = 'event';
+
+    /** A registration for a session. */
     case Registration = 'registration';
+
+    /** A certification a run made from the source's plans and groups (CERT-12). */
     case Certification = 'certification';
+
+    /** A plan a run made from the source's plans. */
     case Plan = 'plan';
+
+    /** A program a run made from the source's sessions, linked from its title. */
     case Program = 'program';
 
     /**

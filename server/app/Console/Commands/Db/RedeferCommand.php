@@ -12,8 +12,10 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * `mh db redefer [name]`: schedule a migration's deferred steps again, every one of them and then its
- * cleanup, with the disk guard in force. For steps that failed or were refused, once the cause is
- * fixed. Each step is safe to run again, so steps that had succeeded run again too.
+ * cleanup, with the disk guard in force.
+ *
+ * It is for steps that failed or were refused, once the cause is fixed. Each step is safe to run again,
+ * so steps that had succeeded run again too.
  */
 #[Signature('mh:db:redefer
     {name? : The migration, or enough of its name to pick it out}
@@ -23,10 +25,6 @@ final class RedeferCommand extends DatabaseCommand
 {
     /**
      * Schedule again.
-     *
-     * @param  MigrationCatalogue  $catalogue  The migrations.
-     * @param  DeferredStepStore  $store  The deferred steps.
-     * @param  DeferredStepScheduler  $scheduler  Schedules them.
      */
     public function handle(MigrationCatalogue $catalogue, DeferredStepStore $store, DeferredStepScheduler $scheduler): int
     {

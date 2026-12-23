@@ -19,6 +19,6 @@ enum RegistrationBlockState: string
     /** An admin let it go, with a reason. */
     case Declined = 'declined';
 
-    /** The system withdrew it while it waited, since the no-show that called for it no longer does. */
+    /** The system withdrew it while it waited, since the no-show that called for it stopped counting. */
     case Withdrawn = 'withdrawn';
 }

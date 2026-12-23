@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * The group a notification to people is listed under where a person chooses how they are told (docs/design.md
- * NTF-1, NTF-3, POR-9): a fact of the notification, declared by the part that owns it, so a screen groups by
- * what the server says and never by a key's first word. Each group says what its notices are about: a notice
- * to a role is in the group its part declares, as a notice to a person is, and a post to a destination is in
- * none, since nobody chooses for it.
+ * The group a notification to people is listed under where a person chooses how they are told (NTF-1,
+ * NTF-3, POR-9): a fact of the notification, declared by the part that owns it, so a screen groups by what
+ * the server says and never by a key's first word.
+ *
+ * Each group says what its notices are about: a notice to a role is in the group its part declares, as a
+ * notice to a person is, and a post to a destination is in none, since nobody chooses for it.
  */
 enum NotificationGroup: string
 {

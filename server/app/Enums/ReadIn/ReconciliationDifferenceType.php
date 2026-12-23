@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\ReadIn;
 
 /**
- * The types of difference between what the payment companies report and the ledger (docs/design.md
- * PAY-14): each difference the reconciliation names has one. Each is worked out when a report is run, and
- * none is stored.
+ * The types of difference between what the payment companies report and the ledger (PAY-14): each
+ * difference the reconciliation names has one.
+ *
+ * Each is worked out when a report is run, and none is stored.
  */
 enum ReconciliationDifferenceType: string
 {
@@ -29,7 +30,7 @@ enum ReconciliationDifferenceType: string
     /** A report the payment company sent that is kept, since it matched no charge here (INT-16). */
     case ReportUnmatched = 'reportUnmatched';
 
-    /** A report the payment company sent against a charge or a refund settled here otherwise (R646). */
+    /** A report the payment company sent against a charge or a refund settled here otherwise (PAY-16). */
     case ReportContradicts = 'reportContradicts';
 
     /** A plugin whose payouts, or whose listed charges and refunds, are not read up to the end of the period. */

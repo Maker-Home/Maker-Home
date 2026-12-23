@@ -23,17 +23,15 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 
 /**
- * Brings the storage the store bills, by a count of the racks (MIG-28, OPS-15): each row
- * of a CSV file of the count is one holding, recorded as billed by the store, paid there through a day,
- * its first term here from the day after, and announced to nobody. It is billed here only once it is
- * switched, one holding at a time, in the step that stops the charge at the store.
+ * Brings the storage the store bills, by a count of the racks (MIG-28, OPS-15): each row of a CSV file
+ * of the count is one holding, recorded as billed by the store, paid there through a day, its first term
+ * here from the day after, and announced to nobody.
  *
- * The file has a header row naming these six columns, in any order: `personId`, the holder's public id,
+ * A holding is billed here only once it is switched, one at a time, in the step that stops the charge at
+ * the store. The file has a header row naming these six columns, in any order: `personId`, the holder's public id,
  * who pays for it too; `itemId` and `itemPriceId`, the item and the recurring price it is billed on;
  * `unitId`, the unit's public id, empty for an item without numbered units; `startedOn` and `paidThrough`,
- * the day it began and the last day paid at the store, `Y-m-d`.
- *
- * Each row says brought, brought already or refused with the reason: a person not on file or merged into
+ * the day it began and the last day paid at the store, `Y-m-d`. Each row says brought, brought already or refused with the reason: a person not on file or merged into
  * another, an item, a price or a unit not found or not of that item, a price that does not recur, a unit
  * held by someone else or deleted, a unit missing or given where the item has none, or a day that does not
  * read, or a row that repeats an earlier row's unit, or its holder and item with no unit. A row refused
@@ -61,12 +59,7 @@ final class BringRecurringItemsCommand extends OneOffCommand
     private const string TO_BRING = 'to bring';
 
     /**
-     * @param  PersonRepository  $people  The holders.
-     * @param  Items  $items  The items and their prices.
-     * @param  ItemUnits  $units  The units.
-     * @param  RecurringItemReader  $reader  Who holds a unit.
-     * @param  RecurringItems  $holdings  Brings each holding.
-     * @param  BroughtRecurringItems  $brought  What an earlier run brought.
+     * The services a run reads the file against and brings each holding through.
      */
     public function __construct(
         private readonly PersonRepository $people,
@@ -81,8 +74,6 @@ final class BringRecurringItemsCommand extends OneOffCommand
 
     /**
      * Read the file, say what each row would do, and, when told to, bring each row that can be.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int
@@ -133,7 +124,6 @@ final class BringRecurringItemsCommand extends OneOffCommand
     /**
      * The file's rows by their line, each by its column, or why the file does not read.
      *
-     * @param  string  $path  The file's path.
      * @return array<int, array<string, string>>|string
      */
     private function rows(string $path): array|string
@@ -227,7 +217,6 @@ final class BringRecurringItemsCommand extends OneOffCommand
      * file names the same unit, or the same holder and item with no unit, or where its unit is held by
      * someone else or deleted; null where it would be brought.
      *
-     * @param  int  $line  The row's line in the file.
      * @param  array{holder: Person, term: ItemPrice, unit: ?ItemUnit, startedOn: string, paidThrough: string}  $row  The row.
      * @param  array<string, int>  $planned  The line of each earlier row that would be brought, by its unit or its holder and item; added to.
      */
@@ -273,8 +262,6 @@ final class BringRecurringItemsCommand extends OneOffCommand
 
     /**
      * Whether a text is a day written `Y-m-d`.
-     *
-     * @param  string  $text  The text.
      */
     private static function isDay(string $text): bool
     {
@@ -285,8 +272,6 @@ final class BringRecurringItemsCommand extends OneOffCommand
 
     /**
      * A refusal of bringing a row, in the words a row is refused with.
-     *
-     * @param  Refusal  $refusal  The refusal.
      */
     private static function refusalWords(Refusal $refusal): string
     {

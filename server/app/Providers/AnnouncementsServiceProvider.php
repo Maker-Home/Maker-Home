@@ -34,10 +34,9 @@ use Illuminate\Support\ServiceProvider;
  * The announcements part (MSG-12): a title and a body shown on the homes from its start to its
  * end, sent once beyond them at its start by one broadcast where that is ticked.
  *
- * It resolves the path parameter `announcementId`, and answers an announcement as its read gives it for the
- * check of a write's `If-Match`, by the read's one rule of who reads which, to a caller signed in, which
- * every writer is; registers its references to people for a merge; and schedules each minute the job that
- * keeps the announcements in their pinned destinations. Its operations are in `routes/api/announcements.php`.
+ * An announcement is answered for the check of a write's `If-Match` as its read gives it, by the read's
+ * one rule of who reads which, to a caller signed in, which every writer is. The job that keeps the
+ * announcements in their pinned destinations runs each minute.
  */
 final class AnnouncementsServiceProvider extends ServiceProvider
 {
@@ -57,7 +56,7 @@ final class AnnouncementsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the path parameter, its record's answer, the references and the job.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

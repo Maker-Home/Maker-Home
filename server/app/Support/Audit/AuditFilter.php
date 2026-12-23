@@ -29,7 +29,7 @@ final readonly class AuditFilter
      * @param  ?string  $requestId  Only entries this request led to (LOG-2).
      * @param  ?string  $aboutPersonId  Only entries about this person: done to their record (of type `$personRecordType`), by them, or for them.
      * @param  string  $personRecordType  The type of record a person is.
-     * @param  list<string>  $mergedPersonIds  The ids of the records merged into that person, whose entries are theirs too (MEM-14, R73).
+     * @param  list<string>  $mergedPersonIds  The ids of the records merged into that person, whose entries are theirs too (MEM-14).
      * @param  list<string>  $mergedActorIds  The ids of the records merged into the person `$actorPersonId` names, whose doings are theirs too.
      * @param  list<string>  $mergedRecordIds  Where the record asked for is a person, the ids of the records merged into theirs, whose history is theirs too.
      * @param  ?array{type: string, field: string, value: string}  $recordNamed  Only entries about records of this type that this naming field named, before or after, in any of their entries: one record's history across the rows that replaced one another, such as a setting's by its key.

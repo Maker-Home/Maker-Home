@@ -85,7 +85,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The integrations part (docs/design.md section 6.1, INT-1 to INT-6, INT-11 to INT-13, INT-15): the
+ * The integrations part (`reference/pluginsAndHooks.md`, INT-1 to INT-6, INT-11 to INT-13, INT-15): the
  * plugin registry over the folders in `server/plugins` (and, on a developer's machine and on the
  * browser stage, the development plugins' folder), the guard every plugin call goes through, the
  * faults it records and their daily purge, the plugins' settings and secrets, what still depends on a
@@ -127,11 +127,8 @@ final class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bind the registry and the folders it reads, the rules plugins add to the access decision, the lists of what depends on a plugin and of what
-     * goes on once it is handed out again, the mailers a plugin may build, the calls to the services the
-     * environment names as the system's own, and the stand-in takers of
-     * delivery reports, payment reports and subscription reports until the parts that take them bind
-     * their own.
+     * Bind the part's services once, and the stand-in takers of delivery, payment and subscription reports
+     * until the parts that take them bind their own.
      */
     #[\Override]
     public function register(): void
@@ -227,14 +224,11 @@ final class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, each whole number with a floor of 1, resolve `pluginId` and answer a plugin's
-     * page for the check of a write's `If-Match`, register the
-     * secrets' re-encryptable store, and schedule the purge of the faults.
+     * Declare the settings, each whole number with a floor of 1, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $this->app->make(AuditRecordNames::class)->add(PluginRecord::class, PluginSetting::class);
-        // A value a plugin keeps is named by its plugin's name and its key, the plugins read in one statement.
         $this->app->make(AuditRecordNames::class)->addNamedBy(PluginStoreEntry::class, function (array $entries): array {
             /** @var list<PluginStoreEntry> $entries */
             $plugins = $this->app->make(PluginRecords::class)->byId(array_map(static fn (PluginStoreEntry $entry): int => $entry->plugin_id, $entries));
@@ -249,7 +243,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         });
         $this->app->make(SearchSources::class)->add(SearchGroup::Plugins, fn (): SearchSource => $this->app->make(PluginSearchSource::class));
 
-        // A notice to the board names a plugin by its name, with its id beside it (D127).
+        // A notice to the board names a plugin by its name, with its id beside it (P10).
         $this->app->make(RecordNames::class)->add('pluginId', fn (string $id): ?string => $this->app->make(PluginRegistry::class)->find($id)?->name());
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);

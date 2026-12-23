@@ -9,8 +9,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * The sessions for members, as the permission function is asked about them (EVT-2, PRM-11;
- * decisions 12 and 13 of the plan): a record for the set of members as sessions count them, which a
+ * The sessions for members, as the permission function is asked about them (EVT-2, PRM-11): a record for the set of members as sessions count them, which a
  * caller in the set reaches through `audience` by the key `events.session.mine.view`, and any other caller is
  * refused with that set named. Every session for members has this one audience, so one ask a call answers
  * for all of them.

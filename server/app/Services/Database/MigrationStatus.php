@@ -48,7 +48,7 @@ final readonly class MigrationStatus
     /**
      * The migrations applied, in the order they applied, each with the number of its upgrade.
      *
-     * @return array<string, int> The upgrade's number, by migration's name; empty on a database not yet installed.
+     * @return array<string, int> The upgrade's number, by migration's name; empty on a database with no install.
      */
     public function applied(): array
     {
@@ -167,7 +167,6 @@ final readonly class MigrationStatus
         if ($stepsState === null) {
             return $matching;
         }
-        // Kept to how their steps stand: the steps of every migration in the state are read.
         $steps = $this->steps(array_map(static fn (MigrationEntry $entry): string => $entry->name, $matching));
         $kept = [];
         foreach ($matching as $entry) {

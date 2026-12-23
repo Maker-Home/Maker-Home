@@ -8,14 +8,13 @@ use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
 
 /**
- * One setting as a part declares it: its name, its type, its default, and whether it is a secret. A text
- * setting may say what its text names: the id of a plugin of one capability, or a destination at the
- * message transport another setting names, so a screen can show and offer the plugin's or the
- * destination's name. A structured setting whose value is a list of plain values may say their type, so a
- * screen can edit it a line to a value.
+ * One setting as a part declares it: its name, its type, its default, and whether it is a secret.
  *
- * Nothing about the organization is ever a default (OPS-9): a name, an address or a plan
- * defaults to a plain placeholder or to nothing.
+ * A text setting may say what its text names: the id of a plugin of one capability, or a destination at
+ * the message transport another setting names, so a screen can show and offer the plugin's or the
+ * destination's name. A structured setting whose value is a list of plain values may say their type, so a
+ * screen can edit it a line to a value. Nothing about the organization is ever a default (OPS-9): a name,
+ * an address or a plan defaults to a plain placeholder or to nothing.
  */
 final readonly class SettingDeclaration
 {

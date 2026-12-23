@@ -41,67 +41,62 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as BaseResponse;
 
 /**
- * Turns what an operation returned into its answer (API-1, API-3, API-6, SEC-10, R129).
+ * Turns what an operation returned into its answer (API-1, API-3, API-6, SEC-10).
  *
  * An operation returns a resource, null, or a {@see Refusal}. A resource is a `final readonly` class
  * whose public typed properties are the answer's fields, in their order: a string, number, boolean or
  * null as it is, a backed enum as its value, a {@see PublicId} as its text, a moment in UTC ISO 8601, a
  * list item by item, a map (`array<string, T>`) as an object of its values, empty or not, a JSON object
  * kept as a `\stdClass` as the object it is, keyed by numbers or empty, and another resource as an
- * object, empty or not. A null field marked {@see MayBeLeftOut} is left out.
- *
- * A record is read by its own permission, its own limits and its own relationships, which its operation
- * asked: a record it only mentions never hides it, drops its row or blanks its fields. A mention of a person
- * ({@see Reference}) is given to a person signed in and to an integration key; a caller not signed in (a
- * frontend's key alone, a link's or a hand-over's token, no credential) is given it only of its own person,
- * as a field with no class of a person's record is, so such a caller is answered no person it was not before.
- * A mention of a person carries the address of their picture, `photoUrl`, read for the whole answer before it is
- * written ({@see MentionPhotos}): null where they have none, and left out where the caller is not given it.
- * A resource that is one person's record ({@see PersonRecordResource}) may carry a {@see Visibility} on a
- * private field, and that field leaves only when the permission function says the caller may see its class
- * for that person; a nested record is judged for its own person. A person read whole ({@see ReadAsWhole}) is
- * given only to a caller who reaches the person as the list of people does ({@see PersonReads}). A record read for its caller with a page of people
- * ({@see PersonRecordVisibility}) carries the classes the permission function gave it, and a field marked
- * {@see VisibleOutsideClass} leaves too where that record says the caller is given it. A record billed to the caller
+ * object, empty or not. A null field marked {@see MayBeLeftOut} is left out. A record is read by its own
+ * permission, its own limits and its own relationships, which its operation asked: a record it only
+ * mentions never hides it, drops its row or blanks its fields. A mention of a person ({@see Reference})
+ * is given to a person signed in and to an integration key; a caller not signed in (a frontend's key
+ * alone, a link's or a hand-over's token, no credential) is given it only of its own person, as a field
+ * with no class of a person's record is, so such a caller is answered no person it was not before. A
+ * mention of a person carries the address of their picture, `photoUrl`, read for the whole answer before
+ * it is written ({@see MentionPhotos}): null where they have none, and left out where the caller is not
+ * given it. A resource that is one person's record ({@see PersonRecordResource}) may carry a
+ * {@see Visibility} on a private field, and that field leaves only when the permission function says the
+ * caller may see its class for that person; a nested record is judged for its own person. A person read
+ * whole ({@see ReadAsWhole}) is given only to a caller who reaches the person as the list of people does
+ * ({@see PersonReads}). A record read for its caller with a page of people ({@see PersonRecordVisibility})
+ * carries the classes the permission function gave it, and a field marked {@see VisibleOutsideClass}
+ * leaves too where that record says the caller is given it. A record billed to the caller
  * ({@see BilledRecordResource}) is judged as the caller's own, and so is each record it holds of its own
- * person, whether or not the caller is related to that person now. A record is given whole or not at all, by
- * construction: a person's record whose field marked {@see AlwaysPresent} the caller may not see, or
- * whose such field holds a record that is not given, is not given; and a resource that is not a person's
- * is not given when a field that is neither nullable nor {@see MayBeLeftOut} holds a record that is not
- * given, since the contract requires that field. Such a field that is nullable is answered null, and one
- * marked {@see MayBeLeftOut} is left out. Which field is always there is {@see FieldPresence}'s rule,
- * the one the contract is written from. In a list a record not given is left out of the list; as the
- * whole answer it is refused at the records, as a record the caller may not reach is, naming the key that shows
- * the class of the field it could not leave out ({@see RecordPermissions::notPermitted()}), and the API layer then rolls back whatever the operation wrote
- * and counts the refusal against the caller, as it counts one for a record it may not reach ({@see ResponseWithheld}).
- *
- * A field marked {@see ShownWith} leaves only for a caller who holds its permission for the record the
- * resource names ({@see ShownForRecord}), or for every record where the resource names none, and is
- * otherwise left out, never written null.
- *
- * Each item of a page of a list ({@see Page}) is a row, and a row leaves out every field marked
- * {@see ReadAlone} without reading it, so a list builds its rows without those fields, null in PHP. Anywhere
- * else such a field is written as any other, and one the caller may see that is null where its `@var` says
- * it holds a value is a mistake. A field marked {@see IncludeDependent} is left out of every row, and
- * wherever it is null, which it is unless the call sent `include`. A field marked {@see ShownWith} is never
- * always there.
- *
- * Each field's marks and doc type are read from its class's plan ({@see ResourceFieldCatalogue}), once for each class
- * in a process, never again for each item of a list.
- *
- * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
- * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
- * gives) is its own response: its bytes as an attachment, marked as nothing along the way may keep,
- * typed as its bytes are and in a sandbox (SEC-17, SEC-62); a file of a person's record is given only
- * where the caller may see the class its purpose declares of that person, and counts as that person
- * answered. A text document ({@see TextResource}) is its text, sent as its class's media type in UTF-8,
- * and counts as no person answered. The status of a success is set afterwards by the route's {@see SetResponseStatus}, where one is
- * declared. The people the written answer holds, counting only the person records actually
- * written, are kept on the request ({@see ResponsePeople}) for a repeat of an idempotency key, with each
- * person named whom a rule of their part gave the caller ({@see Reference::onRoster()}) for a repeat to ask
- * again; and the
- * classes of another person's fields that left in it are told to the permissions part
- * ({@see FieldsShownByRole}), which stamps the roles that showed them as used (PRM-8).
+ * person, whether or not the caller is related to that person now. A record is given whole or not at
+ * all, by construction: a person's record whose field marked {@see AlwaysPresent} the caller may not
+ * see, or whose such field holds a record that is not given, is not given; and a resource that is not a
+ * person's is not given when a field that is neither nullable nor {@see MayBeLeftOut} holds a record
+ * that is not given, since the contract requires that field. Such a field that is nullable is answered
+ * null, and one marked {@see MayBeLeftOut} is left out. Which field is always there is
+ * {@see FieldPresence}'s rule, the one the contract is written from. In a list a record not given is left
+ * out of the list; as the whole answer it is refused at the records, as a record the caller may not
+ * reach is, naming the key that shows the class of the field it could not leave out
+ * ({@see RecordPermissions::notPermitted()}), and the API layer then rolls back whatever the operation
+ * wrote and counts the refusal against the caller, as it counts one for a record it may not reach
+ * ({@see ResponseWithheld}). A field marked {@see ShownWith} leaves only for a caller who holds its
+ * permission for the record the resource names ({@see ShownForRecord}), or for every record where the
+ * resource names none, and is otherwise left out, never written null; it is never always there. Each
+ * item of a page of a list ({@see Page}) is a row, and a row leaves out every field marked
+ * {@see ReadAlone} without reading it, so a list builds its rows without those fields, null in PHP;
+ * anywhere else such a field is written as any other, and one the caller may see that is null where its
+ * `@var` says it holds a value is a mistake. A field marked {@see IncludeDependent} is left out of every
+ * row, and wherever it is null, which it is unless the call sent `include`. Each field's marks and doc
+ * type are read from its class's plan ({@see ResourceFieldCatalogue}), once for each class in a process,
+ * never again for each item of a list. Null is an answer with no body, 204 unless the operation declares
+ * otherwise. A refusal is the one envelope. A stored file ({@see StoredFileDownload}, what
+ * {@see StoredFiles::download()} gives) is its own response: its bytes as an attachment, marked as
+ * nothing along the way may keep, typed as its bytes are and in a sandbox (SEC-17, SEC-62); a file of a
+ * person's record is given only where the caller may see the class its purpose declares of that person,
+ * and counts as that person answered. A text document ({@see TextResource}) is its text, sent as its
+ * class's media type in UTF-8, and counts as no person answered. The status of a success is set
+ * afterwards by the route's {@see SetResponseStatus}, where one is declared. The people the written
+ * answer holds, counting only the person records actually written, are kept on the request
+ * ({@see ResponsePeople}) for a repeat of an idempotency key, with each person named whom a rule of their
+ * part gave the caller ({@see Reference::onRoster()}) for a repeat to ask again; and the classes of
+ * another person's fields that left in it are told to the permissions part ({@see FieldsShownByRole}),
+ * which stamps the roles that showed them as used (PRM-8).
  */
 final readonly class ResponseWriter
 {
@@ -337,7 +332,7 @@ final readonly class ResponseWriter
                 default => $this->visibleClasses($caller, $owner),
             };
             // A personal token its person narrowed sees a person's fields of another area than members, their
-            // money, roles and messages, only where it was given that area (API-18). The members fields are
+            // money, roles and messages, only in an area it was given (API-18). The members fields are
             // the person's own, which every record of theirs is told by.
             $visible = TokenChoice::isNarrowed($caller)
                 ? array_values(array_filter($visible, static fn (VisibilityClass $seen): bool => $seen->getVisibilityPermission()->area() === Area::Members || TokenChoice::isGrantedInAreaOf($caller, $seen->getVisibilityPermission())))
@@ -349,7 +344,7 @@ final readonly class ResponseWriter
                     return null;
                 }
             } else {
-                // A caller not signed in sees a person only as its own: nothing of anyone else, as before.
+                // A caller not signed in sees a person only as its own: nothing of anyone else.
                 $mentionsHidden = $visible === [];
             }
         }

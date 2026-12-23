@@ -11,7 +11,7 @@
 # serves once this has finished. A vendor/ folder that is already there is never touched: after a change
 # to a lock file, mh test and mh update install again.
 # The backups volume (compose.yml) is the folder backup destination's folder, and a folder is used only
-# when it holds the marker file .mh-backup-folder (R85), so this places it on the development volume and
+# when it holds the marker file .mh-backup-folder (OPS-34), so this places it on the development volume and
 # opens the folder to every account that runs PHP here, as phpEntrypoint.sh does for storage. The files
 # volume, the local disk storage plugin's folder, is opened the same way.
 # Production: production/phpEntrypoint.sh, then PHP-FPM; the packages are installed by the mh-composer

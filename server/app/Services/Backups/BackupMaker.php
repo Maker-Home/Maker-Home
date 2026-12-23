@@ -32,38 +32,29 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Makes a backup (OPS-3, OPS-30, OPS-34, AUD-6, D156): the database, dumped by `pg_dump`
- * in its custom format, the copy of the audit trail, and the stored files the database records, each
- * encrypted as a stream with the backups' own key and handed to the destination.
- *
- * The run is two steps. The first is the database and the audit trail: dumped and copied in one
- * snapshot, stored, and recorded as two rows written in one insert. The second, once the first is
- * recorded, is the stored files the snapshot records, read from their storage plugins, as
- * {@see StoredFilesBackup} writes them, and stored: its failure is its own failed row and error, and never
- * costs the night's backup of the database. A backup of the files that does not hold every file whole is
- * a failure of the files, which names them, and is never counted among the backups of the files that
- * are kept (OPS-3, R346). Their archive is written only where the temporary folder has room for it above
- * the disk guard's margin ({@see TemporaryRoom}); where it has not, the stored files' row alone is
- * recorded as failed, saying so.
+ * Makes a backup (OPS-3, OPS-30, OPS-34, AUD-6): the database, dumped by `pg_dump` in its custom format,
+ * the copy of the audit trail, and the stored files the database records, each encrypted as a stream with
+ * the backups' own key and handed to the destination.
  *
  * The database and the trail are read in one snapshot, which a read-only transaction exports for
- * `pg_dump`, and in the same snapshot each table's rows are counted, for the restore test to compare, and the trail
- * is checked against the last good copy of it sent to the same destination: it must still hold that copy's last entry, at its place and
- * with its fingerprint, or the run fails, so entries removed from the end of the trail show at the next
- * backup. The dump goes from `pg_dump`'s output straight into the encrypting writer, so the only file it
- * makes is encrypted, in the temporary folder, and is removed once the destination has its copy, whatever
- * happens. Each file carries under its seal the commit of the code that made it ({@see CheckoutVersion}),
- * which a restore prints.
- *
- * A run holds the backup work's lock ({@see BackupWork}) for its whole length, and one that finds it
- * taken is recorded as failed and makes nothing. Each run is three rows of `backup_runs`, one a file,
- * sharing the run's batch; a run whose first step fails is one row for the database, and whatever it had
- * stored that no succeeded row records is removed again from a destination that removes. A failure is logged at error before it is recorded,
- * which is how it reaches the system faults list (LOG-4, QUE-3) even when the database is what failed.
- * The destination keeps the newest of each type as the setting says, when it declares that it lists and
- * removes; which to keep is the core's decision, never the destination's. When it refuses a file, the
- * older backups beyond one fewer than the setting keeps are removed first and the file is offered once
- * more, so a full folder makes room for the night's backup; a file of the run itself is never removed.
+ * `pg_dump`; in that snapshot each table's rows are counted, for the restore test to compare, and the trail
+ * is checked against the last good copy sent to the same destination, which it must still hold at its
+ * place and with its fingerprint, so entries removed from the end of the trail show at the next backup.
+ * The dump goes straight into the encrypting writer, so the only file made is encrypted, in the temporary
+ * folder, and is removed once the destination has its copy, whatever happens; each file carries under its
+ * seal the commit of the code that made it. The stored files are a second step, once the database's rows
+ * are recorded, read from their storage plugins as {@see StoredFilesBackup} writes them: its failure is its
+ * own failed row and never costs the night's backup of the database, a backup of the files that does not
+ * hold every file whole is a failure that names them and is never counted among the kept backups of the
+ * files, and the archive is written only where the temporary folder has room above the disk guard's margin
+ * ({@see TemporaryRoom}). A run holds the backup work's lock ({@see BackupWork}) for its whole length, and
+ * one that finds it taken is recorded as failed and makes nothing; each run is one row of `backup_runs` a
+ * file, sharing the run's batch, whatever a failed run stored that no succeeded row records is removed
+ * again from a destination that removes, and a failure is logged at error before it is recorded, so it
+ * reaches the system faults list (LOG-4, QUE-3) even when the database is what failed. Which backups the
+ * destination keeps is the core's decision, never the destination's: the newest of each type as the
+ * setting says, and when the destination refuses a file, the older backups beyond one fewer than the
+ * setting keeps are removed first and the file is offered once more, a file of the run itself never removed.
  */
 final readonly class BackupMaker
 {
@@ -288,7 +279,7 @@ final readonly class BackupMaker
      * @param  string  $destination  The destination, whose last good copy of the trail is compared.
      * @return array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}, storedFiles: list<RecordedFile>}
      *
-     * @throws BackupFailure When the connection is not PostgreSQL's, the trail no longer holds the last
+     * @throws BackupFailure When the connection is not PostgreSQL's, the trail does not hold the last
      *                       entry of its last good copy, or a tool or a file fails.
      */
     private function readInOneSnapshot(string $pgDump, EncryptedBackupWriter $database, EncryptedBackupWriter $audit, string $destination): array
@@ -483,7 +474,7 @@ final readonly class BackupMaker
     /**
      * Report and record a run that failed, after removing what it had stored and no succeeded row
      * records: a file a row records as good is never removed, so the status never names a good backup the
-     * destination no longer holds, and one whose row cannot be read is left. The report is logged first,
+     * destination does not hold, and one whose row cannot be read is left. The report is logged first,
      * so a fault of the database itself still reaches the system faults list; a row that cannot then be
      * written is logged too, and the record is still answered.
      *

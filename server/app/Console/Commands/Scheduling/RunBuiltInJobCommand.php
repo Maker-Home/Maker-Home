@@ -20,12 +20,13 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
 
 /**
- * Runs one built-in job now, by hand, with the row every run gets (OPS-12, D163): what
- * `mh cron run-job` runs. Laravel's own `schedule:test` runs an event without the scheduled-task events
- * the run rows are written from ({@see RecordSchedulerRuns}); this fires them around the run, as a tick
- * does. The tick runs every built-in job through it, each in a process of its own
- * ({@see BuiltInJobProcesses}), so a job that dies takes only its own run with it. A job a person scheduled is not run here: it runs at its time, or is scheduled once through the
- * API.
+ * Runs one built-in job now, by hand, with the row every run gets (OPS-12): what `mh cron run-job` runs.
+ *
+ * Laravel's own `schedule:test` runs an event without the scheduled-task events the run rows are written
+ * from ({@see RecordSchedulerRuns}); this fires them around the run, as a tick does. The tick runs every
+ * built-in job through it, each in a process of its own ({@see BuiltInJobProcesses}), so a job that dies
+ * takes only its own run with it. A job a person scheduled is not run here: it runs at its time, or is
+ * scheduled once through the API.
  */
 #[Signature('mh:scheduling:run-job
     {job : The key of a built-in job, as mh cron list shows it}')]
@@ -38,10 +39,6 @@ final class RunBuiltInJobCommand extends Command
 
     /**
      * Run the job.
-     *
-     * @param  Schedule  $schedule  Laravel's schedule.
-     * @param  ScheduledJobEvents  $rows  Tells a row's event from a built-in one.
-     * @param  Dispatcher  $events  Fires the scheduled-task events.
      */
     public function handle(Schedule $schedule, ScheduledJobEvents $rows, Dispatcher $events): int
     {
@@ -69,11 +66,7 @@ final class RunBuiltInJobCommand extends Command
     }
 
     /**
-     * The built-in event of a key.
-     *
-     * @param  Schedule  $schedule  Laravel's schedule.
-     * @param  ScheduledJobEvents  $rows  Tells a row's event from a built-in one.
-     * @param  string  $key  The job's key.
+     * The built-in event of a key; null where no built-in job has it.
      */
     private function builtIn(Schedule $schedule, ScheduledJobEvents $rows, string $key): ?Event
     {

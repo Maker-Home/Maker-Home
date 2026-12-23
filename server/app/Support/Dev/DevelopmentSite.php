@@ -21,11 +21,10 @@ use Illuminate\Contracts\Config\Repository;
  * to the server's container as it is (config `app.development.second_address`). It is used only beside
  * the first and when it is another IPv4 address of this machine; the server's own address stays the
  * first. Set alone, Compose still publishes the web ports on it, and the web server refuses to start
- * (dev/webCertificate.sh), so it is refused here too, with a line that says why.
- *
- * An address is used for signing in only where the server's own rule for a return address allows it
- * ({@see RedirectUri}, R62), which refuses a loopback IP address. The sample admin signs in with a
- * password everyone knows (D192), which is acceptable only while nothing outside the machine reaches the
+ * (dev/webCertificate.sh), so it is refused here too, with a line that says why. An address is used for
+ * signing in only where the server's own rule for a return address allows it ({@see RedirectUri}), which
+ * refuses a loopback IP address. The sample admin signs in with a password everyone knows (OPS-37),
+ * which is acceptable only while nothing outside the machine reaches the
  * site, so the commands a developer runs against the site say so when it does ({@see self::notices()}).
  */
 final readonly class DevelopmentSite

@@ -16,7 +16,7 @@ enum SinglePurposeLinkSubject: string
     /** A request to subscribe an address to a mailing list. */
     case SubscriptionRequest = 'subscriptionRequest';
 
-    /** An address messages go to, with no person needed (R56). */
+    /** An address messages go to, with no person needed (API-19). */
     case MessageAddress = 'messageAddress';
 
     /** A registration for a session. */

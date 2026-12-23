@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 /**
- * Where the search engine is and the key it takes (ADM-13, D261, OPS-21): the host name, the
+ * Where the search engine is and the key it takes (ADM-13, OPS-21): the host name, the
  * port and the key from the server's environment block, as the database's come from it. The server calls
  * the engine at {@see url()}, on the system's own network, with that key, which is the engine's own.
  *

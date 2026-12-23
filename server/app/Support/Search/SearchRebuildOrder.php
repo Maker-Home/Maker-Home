@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Enums\Catalogue\SearchGroup;
 
 /**
- * A rebuild of the search copy that was ordered (ADM-13, R602): what it rebuilds, and when
+ * A rebuild of the search copy that was ordered (ADM-13, ADM-15): what it rebuilds, and when
  * it was ordered.
  */
 final readonly class SearchRebuildOrder

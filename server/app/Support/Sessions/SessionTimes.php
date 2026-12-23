@@ -6,7 +6,7 @@ namespace App\Support\Sessions;
 
 /**
  * A session's times as they are to be written (EVT-1, EVT-25): its span, and the areas it books,
- * in the order named. {@see TimeSpan} stays blind to areas (section 22.2); this carries both.
+ * in the order named. {@see TimeSpan} stays blind to areas (BKG-5); this carries both.
  */
 final readonly class SessionTimes
 {

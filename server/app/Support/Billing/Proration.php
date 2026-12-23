@@ -10,7 +10,7 @@ use App\Support\Money\Rounding;
 
 /**
  * Proration, the one piece of arithmetic that turns part of a term into money (PAY-38,
- * PAY-42, PAY-43, PAY-44, D47, D306): a change of plan part way through a term, of the same term length or
+ * PAY-42, PAY-43, PAY-44): a change of plan part way through a term, of the same term length or
  * between monthly and yearly; a service taken part way through, charged for the days up to the next billing
  * day (PAY-33); and a service ended part way through, the days not used.
  *

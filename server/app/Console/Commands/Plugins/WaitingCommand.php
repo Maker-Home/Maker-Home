@@ -10,11 +10,14 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * `mh plugins waiting`: each plugin an admin has switched on that the registry hands to nothing, because it does not fit or because its folder is not found at all, with why (docs/design.md
- * INT-12, OPS-6, R220). After an update that is first of all a plugin the update left built for another
- * version of its interface, or one whose folder the update removed. It also names each setting that sends
- * work to a plugin that cannot take it, off or not fitting, so the work it sends has stopped (INT-15). It changes nothing, so it names nobody, and it
- * exits with a failure while any plugin or setting is waiting, so an update or a monitor can run it.
+ * `mh plugins waiting`: each plugin an admin has switched on that the registry hands to nothing, because
+ * it does not fit or because its folder is not found at all, with why (INT-12, OPS-6).
+ *
+ * After an update that is first of all a plugin the update left built for another version of its
+ * interface, or one whose folder the update removed. It also names each setting that sends work to a
+ * plugin that cannot take it, off or not fitting, so the work it sends has stopped (INT-15). It changes
+ * nothing, so it names nobody, and it exits with a failure while any plugin or setting is waiting, so an
+ * update or a monitor can run it.
  *
  *     mh plugins waiting
  */
@@ -24,8 +27,6 @@ final class WaitingCommand extends Command
 {
     /**
      * List them.
-     *
-     * @param  PluginsWaiting  $waiting  The plugins and settings that wait on an admin.
      */
     public function handle(PluginsWaiting $waiting): int
     {

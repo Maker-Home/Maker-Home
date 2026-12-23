@@ -21,8 +21,8 @@ use Psr\Clock\ClockInterface;
  * It is working state, kept so the steps can be run and shown, not a record: it is written here and
  * nowhere else, through the query builder on the default connection. Recording happens inside the
  * migration's own transaction, so a migration and its steps' rows are made together; every other write
- * is one statement in autocommit, since the steps themselves run outside any transaction. A database not
- * yet installed has no table, and is read as having no steps.
+ * is one statement in autocommit, since the steps themselves run outside any transaction. A database with
+ * no install has no table, and is read as having no steps.
  */
 final readonly class DeferredStepStore
 {
@@ -188,7 +188,7 @@ final readonly class DeferredStepStore
     }
 
     /**
-     * Show every step of a migration not yet succeeded as failed, with the disk guard's reason. The
+     * Show every step of a migration that has not succeeded as failed, with the disk guard's reason. The
      * cleanup is left waiting: it never started.
      *
      * @param  string  $migration  The migration's name.
@@ -253,7 +253,7 @@ final readonly class DeferredStepStore
     }
 
     /**
-     * Whether the table is there: a database not yet installed has none, and is read as having no steps.
+     * Whether the table is there: a database with no install has none, and is read as having no steps.
      */
     private function recordExists(): bool
     {
@@ -264,8 +264,8 @@ final readonly class DeferredStepStore
 
     /**
      * The name of the column that says whether a row is a step or the cleanup: `type`, or `kind` on a
-     * database the migration that renamed it has not reached yet, as on a fresh install, whose earlier
-     * migrations record their steps on the code of today.
+     * database whose migrations stop short of the one that names it `type`, as on a fresh install while
+     * its earlier migrations record their steps on the code of today.
      */
     private function typeColumn(): string
     {

@@ -59,7 +59,7 @@ final class MigrationTables
     private array $variables = [];
 
     /**
-     * @param  string  $source  The migration file's PHP.
+     * The tokens of a migration file's PHP.
      */
     private function __construct(string $source)
     {
@@ -72,7 +72,6 @@ final class MigrationTables
     /**
      * The tables a migration's source touches, each once, in the order the file first names it.
      *
-     * @param  string  $source  The migration file's PHP.
      * @return list<string> Empty where none is read.
      */
     public static function in(string $source): array
@@ -369,8 +368,6 @@ final class MigrationTables
 
     /**
      * A literal string's text, its quotes taken off and its escaped quotes and backslashes read.
-     *
-     * @param  string  $literal  The literal as written, quotes and all.
      */
     private static function unquoted(string $literal): string
     {

@@ -22,7 +22,7 @@ final readonly class PersonField
     /**
      * @param  class-string  $resource  The resource class that answers the field.
      * @param  string  $property  Its property that carries the field, with its `#[Visibility]`.
-     * @param  ?string  $onlyWhere  A yes-or-no column of the record: the answer field carries the value only where it was yes at the entry. Null for always.
+     * @param  ?string  $onlyWhere  A yes-or-no column of the record: the answer field carries the value only while that column is yes, read as it stood at the entry. Null for always.
      * @param  ?VisibilityClass  $readAs  The class its earlier values are read under in the trail, for a field an answer carries with its record and no class (a person's display name); null where the property declares one.
      */
     public function __construct(

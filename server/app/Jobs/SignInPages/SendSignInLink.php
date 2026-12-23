@@ -20,9 +20,8 @@ use App\Services\SignInPages\SignInAccounts;
  * here, in the worker. The link is made here too, so its secret is never in the queue. A job tried again
  * after a failure sends a new link, which leaves the first one working. An address on the do-not-send
  * list asked for from a browser that has not signed in with it is sent one link a day at most
- * ({@see LinkAsks::mayGoTo()}), decided here, so the page answers the same (MSG-6, R79). The link lands
- * where it was asked from, on the origin the job carries, as {@see LinkLandings} decides when it is sent
- * (API-13, SEC-20, R271). An address that signs nobody in is sent nothing.
+ * ({@see LinkAsks::mayGoTo()}), decided here, so the page answers the same (MSG-6). The link lands
+ * on the origin the job carries, as {@see LinkLandings} decides when it is sent (API-13, SEC-20). An address that signs nobody in is sent nothing.
  */
 final class SendSignInLink extends QueuedJob
 {

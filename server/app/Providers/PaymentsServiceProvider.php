@@ -69,13 +69,13 @@ use Illuminate\Support\ServiceProvider;
  * the worker that carries each charge out on the queue of calls to a payment company and the job that
  * settles what waits on a plugin every ten minutes.
  *
- * It binds the registries later parts add to: who bills a line's thing elsewhere ({@see BilledElsewhere},
- * to which it adds memberships), what follows a charge's outcome by its origin ({@see ChargeFollowUps}),
- * and what follows a method becoming the saved one ({@see SavedMethodFollowUps}). It resolves `chargeId`
- * and `paymentMethodId`, declares its settings, the matrix of what each payment plugin is used for with its
- * check, keeps a plugin the matrix gives a yes from being switched off, keeps a plugin of a
- * payment company that keeps a saved method, or one that has work not yet settled, from being switched off, registers the tokens as a re-encryptable store, and moves a merged
- * person's methods and charges to the person kept.
+ * Who bills a line's thing elsewhere ({@see BilledElsewhere}), what follows a charge's outcome by its
+ * origin ({@see ChargeFollowUps}) and what follows a method becoming the saved one
+ * ({@see SavedMethodFollowUps}) are registries other parts add to; this part adds memberships to the
+ * first. The matrix of what each payment plugin is used for is a setting with its check. A plugin the
+ * matrix gives a yes, one of a payment company that keeps a saved method, and one with work unsettled
+ * are not switched off. The tokens are a re-encryptable store, and a merge moves a person's methods and
+ * charges to the person kept.
  */
 final class PaymentsServiceProvider extends ServiceProvider
 {
@@ -116,8 +116,7 @@ final class PaymentsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameters, the dependents, the store of tokens, the holder of
-     * references to people, who bills a membership, and the settling job's schedule.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
@@ -164,8 +163,8 @@ final class PaymentsServiceProvider extends ServiceProvider
 
         $this->app->make(PersonFieldRecords::class)->add(PaymentMethod::class);
 
-        // A plugin of a payment company that keeps a saved method, or one that has a charge, a removal or a hand-over not yet settled,
-        // is not switched off under it (INT-15, R150, R213).
+        // A plugin of a payment company that keeps a saved method, or one that has a charge, a removal or a
+        // hand-over unsettled, is not switched off under it (INT-15).
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;

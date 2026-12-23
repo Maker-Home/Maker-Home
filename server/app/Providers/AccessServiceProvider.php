@@ -59,23 +59,20 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 
 /**
- * The access part (ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and
- * its record, each made by the container as it is asked for, none keeping state. It gives the decider
- * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
- * of age lines ({@see PlaceAgeLines}), the hours of areas ({@see AreaAccessHours}), and who is present ({@see AccessRecordPresence}), declares how long a
- * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
- * building, from when imported members are asked for the agreements, and the longest a session keeps a door unlocked ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
- * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. It schedules the job that
- * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}),
- * and queues the moments a door or a tool begins or stops being kept unlocked ({@see AnnounceUnlockChanges}). The types of
- * credential add their resolvers to the registry from their own parts; this part adds none.
+ * The access part (ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and its record, each
+ * made by the container as it is asked for, none keeping state.
+ *
+ * The settings say how long a guardian's scan counts as their being present, how long a person stays on
+ * the roster of who is in the building, from when imported members are asked for the agreements, and the
+ * longest a session keeps a door unlocked ({@see AccessSettings}). Every minute the end of each tool
+ * session whose limit passed with no end heard is announced ({@see AnnounceEndedToolSessions}), and so
+ * are the moments a door or a tool begins or stops being kept unlocked ({@see AnnounceUnlockChanges}).
+ * The types of credential add their resolvers to the registry from their own parts; this part adds none.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
     /**
-     * Bind which doors are outside doors, what the decider reads of certifications, of age lines and of areas' hours, the
-     * one answers of whether the age lines' tables and the tool sessions' table are there yet, and the
-     * one function of who is present.
+     * Bind what the decider reads and the part's services, once a process.
      */
     #[\Override]
     public function register(): void
@@ -110,10 +107,7 @@ final class AccessServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, with their checks, register the holder of references to people, add the
-     * activity sources of the scans and of the tool sessions, which ask the caller of the request they are
-     * asked in, resolve a tool session named in a path, and schedule the job that announces the ends of
-     * sessions past their limit every minute.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

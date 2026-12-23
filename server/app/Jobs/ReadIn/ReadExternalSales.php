@@ -21,8 +21,7 @@ use Psr\Log\LoggerInterface;
  * and what was given back of it since as its own refund, from each plugin's mark up to now
  * ({@see ExternalSaleReading}). It decides nothing derived, writes nothing to the ledger and changes nobody's
  * standing. Safe to run twice: a sale read again is the one already written. A plugin's refusal, fault or
- * slow answer stops the reading of that plugin alone, and leaves its mark for the next run. The read-in
- * part's service provider schedules it daily; it takes no parameters, so a person may also schedule it, or run it by hand. It is
+ * slow answer stops the reading of that plugin alone, and leaves its mark for the next run. It runs daily; it takes no parameters, so a person may also schedule it, or run it by hand. It is
  * not a queued job: the scheduler runs it in the tick, and a run started while another is at work finds
  * the first's lock and reads nothing.
  */

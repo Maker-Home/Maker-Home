@@ -15,14 +15,12 @@ use Illuminate\Http\Request;
  * id, never by the key.
  *
  * Where a key was good and the token beside it was not, the caller identifier keeps the key on the
- * request, so the refused token is counted against the address the key may state (docs/design.md
- * SEC-54, API-17) and not against the frontend's own; so too where a frontend's key was good and the
- * key it carried beside it was not (HW-13).
- *
- * Where a frontend carries another key for a browser (HW-13), the caller is the carried key, and the
- * frontend's key is kept on the request only as what vouches for the address it states: the address
- * step asks it, and not the caller, whether it may state one, and the rule by network holds the carried
- * key to that address.
+ * request, so the refused token is counted against the address the key may state (SEC-54, API-17) and
+ * not against the frontend's own; so too where a frontend's key was good and the key it carried beside
+ * it was not (HW-13). Where a frontend carries another key for a browser (HW-13), the caller is the
+ * carried key, and the frontend's key is kept on the request only as what vouches for the address it
+ * states: the address step asks it, and not the caller, whether it may state one, and the rule by
+ * network holds the carried key to that address.
  */
 final readonly class VerifiedIntegrationKey
 {

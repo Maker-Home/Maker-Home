@@ -19,7 +19,7 @@ use Monolog\LogRecord;
  *
  * Context is kept as JSON. A value that is not plain is written as what it is: a failure as its class,
  * the description {@see DatabaseFailure} gives every stored or logged failure (so a row's values in the
- * database's own message never reach the table), where it was thrown, its frames without their
+ * database's own message never reach the table), the place it was thrown, its frames without their
  * arguments, and the failures before it; a moment in UTC; an enum as its value; any other object
  * as its class alone. Nesting is cut at a few levels. A secret never reaches a log call in the first
  * place (LOG-3); nothing here can tell one from other text, so nothing here is trusted to remove one.
@@ -107,7 +107,7 @@ final readonly class LogLine
     }
 
     /**
-     * A failure as the stored log writes it: its class and description, where it was thrown, its frames
+     * A failure as the stored log writes it: its class and description, the place it was thrown, its frames
      * as file, line and function (never their arguments, which may hold a row's values), and each
      * failure before it, so the stored log alone says where a fault is.
      *

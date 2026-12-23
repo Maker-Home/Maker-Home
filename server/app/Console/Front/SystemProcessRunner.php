@@ -10,6 +10,8 @@ namespace App\Console\Front;
 final readonly class SystemProcessRunner implements ProcessRunner
 {
     /**
+     * The runner for this machine.
+     *
      * @param  array<string, string>  $environment  The front's own environment, which every program
      *                                              inherits, as `getenv()` gives it.
      */

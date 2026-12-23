@@ -18,7 +18,7 @@ final readonly class AreaDetails
      * @param  string  $id  The area's public id.
      * @param  string  $name  The area's name.
      * @param  bool  $retired  Whether the area is retired.
-     * @param  ?PostalAddress  $address  Its own address, or the nearest one above that has one; null where none has one, or where it was not read.
+     * @param  ?PostalAddress  $address  Its own address, or the nearest one above that has one; null where none has one, or where the address was left unread.
      */
     public function __construct(
         public int $key,

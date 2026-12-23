@@ -13,13 +13,13 @@ use Illuminate\Process\Factory;
 use Symfony\Component\Process\Exception\ProcessStartFailedException;
 
 /**
- * `mh lint dependencies`: the pinned dependencies checked for known vulnerabilities (docs/design.md
- * SEC-27), from their lock files as committed: the server's and the frontend's Composer packages with
- * `composer audit`, and the browser tests' npm packages with `npm audit`. Each reported advisory fails
- * the check unless {@see AcceptedAdvisories} accepts it for that package, where its reason is written;
- * an accepted one is still shown, and an acceptance that matches nothing is reported to be removed.
+ * `mh lint dependencies`: the pinned dependencies checked for known vulnerabilities (SEC-27), from their
+ * lock files as committed: the server's and the frontend's Composer packages with `composer audit`, and
+ * the browser tests' npm packages with `npm audit`.
  *
- * The advisory databases are asked over the network once a day. The front alone judges which kept reports
+ * Each reported advisory fails the check unless {@see AcceptedAdvisories} accepts it for that package,
+ * where its reason is written; an accepted one is still shown, and an acceptance that matches nothing is
+ * reported to be removed. The advisory databases are asked over the network once a day. The front alone judges which kept reports
  * are fresh, less than a day old for the lock files as they are now, and names each with `--kept=<audit>`
  * for `mh lint`; an audit named is read from its kept report as given, never judged for its age again, and
  * one not named asks ({@see KeptReports}). `mh lint dependencies` alone is named none and always asks. Every report the databases answer is
@@ -28,9 +28,7 @@ use Symfony\Component\Process\Exception\ProcessStartFailedException;
  * that passes when it could not look would say nothing is wrong when nobody knows. So does an advisory Composer set aside itself, by an `audit` block in a
  * `composer.json`, and a package source it could not reach: the one place an advisory is accepted is
  * {@see AcceptedAdvisories}, with its reason. A lock file or a frontend that is not there fails too, since
- * nothing was checked.
- *
- * The server's container has no `npm`, and that is where `mh lint` usually runs. So `mh` runs the npm
+ * nothing was checked. The server's container has no `npm`, and that is where `mh lint` usually runs. So `mh` runs the npm
  * audit where npm is, on the developer's machine or in the Playwright container, which holds the
  * browser tests' packages, and hands its report here as a file (`--npm-report`), which is judged as
  * npm's own answer would be. Where npm is neither here nor given by a report, the browser tests'
@@ -67,11 +65,6 @@ final class DependenciesCommand extends Command
 
     /**
      * Run each audit and judge what it reports.
-     *
-     * @param  Factory  $processes  Laravel's process runner.
-     * @param  FrontendCheckout  $frontend  The frontend's folder.
-     * @param  KeptReports  $kept  The reports kept for a day.
-     * @param  AcceptedAdvisories  $accepted  The advisories the project has accepted.
      */
     public function handle(Factory $processes, FrontendCheckout $frontend, KeptReports $kept, AcceptedAdvisories $accepted): int
     {
@@ -136,7 +129,6 @@ final class DependenciesCommand extends Command
     /**
      * The advisories `composer audit` reports for one folder's lock file.
      *
-     * @param  Factory  $processes  Laravel's process runner.
      * @param  string  $folder  The folder of the `composer.json`.
      * @param  string  $audit  Whose packages, as the report is kept: `server` or `frontend`.
      * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read.
@@ -199,7 +191,6 @@ final class DependenciesCommand extends Command
     /**
      * The advisories `npm audit` reports for one folder's lock file, without installing anything.
      *
-     * @param  Factory  $processes  Laravel's process runner.
      * @param  string  $folder  The folder of the `package-lock.json`.
      * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read: npm missing among the reasons.
      */
@@ -292,8 +283,6 @@ final class DependenciesCommand extends Command
     /**
      * Run one tool in a folder within the time an audit may take.
      *
-     * @param  Factory  $processes  Laravel's process runner.
-     * @param  string  $folder  Where it runs.
      * @param  list<string>  $command  The tool and its arguments.
      * @return ProcessResult|string What it did, or why it could not be run.
      */
@@ -308,8 +297,6 @@ final class DependenciesCommand extends Command
 
     /**
      * The GitHub advisory id at the end of an advisory's link, if it is one.
-     *
-     * @param  string  $link  The link.
      */
     private static function githubId(string $link): ?string
     {

@@ -9,8 +9,8 @@ use App\Models\Memberships\GraceExtension;
 use App\Models\People\Person;
 
 /**
- * An admin's extension of a membership's grace in force, with what its answer names (docs/design.md
- * PAY-26): the row, the admin who made it and the public id of the integration key that made it.
+ * An admin's extension of a membership's grace in force, with what its answer names (PAY-26):
+ * the row, the admin who made it and the public id of the integration key that made it.
  */
 final readonly class GraceExtensionView
 {

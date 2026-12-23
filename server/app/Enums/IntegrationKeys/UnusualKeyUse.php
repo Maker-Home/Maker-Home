@@ -20,8 +20,6 @@ enum UnusualKeyUse: string
 
     /**
      * The use a security event of a type counted, or null for a type that is no use of a key.
-     *
-     * @param  SecurityEventType  $type  The event's type.
      */
     public static function counted(SecurityEventType $type): ?self
     {

@@ -19,11 +19,6 @@ use Illuminate\Database\ConnectionInterface;
  * as one transaction and hold every lock to the last. A step that builds an index again checks first
  * that no invalid one of that name was left by an interrupted build, since `IF NOT EXISTS` passes over
  * an invalid index.
- *
- * `needsFreeBytes` is the free disk the step needs beyond the standing margin, as a whole number of
- * bytes or as text such as `3GB` (units `B K KB M MB G GB T TB`, a bare number being bytes). None means
- * the margin is enough, which is right for a step that only writes rows. It is read when the steps run,
- * and a figure that cannot be read refuses the run ({@see ByteSize}).
  */
 final readonly class DeferredStep
 {
@@ -32,7 +27,12 @@ final readonly class DeferredStep
      * @param  ?literal-string  $statement  The SQL of an SQL step, written in the migration.
      * @param  bool  $chunked  Whether the statement runs again until it changes no row.
      * @param  ?\Closure(ConnectionInterface): void  $work  The work of a closure step.
-     * @param  string|int|null  $needsFreeBytes  The free disk it needs beyond the margin.
+     * @param  string|int|null  $needsFreeBytes  The free disk the step needs beyond the standing margin, as a
+     *                                           whole number of bytes or as text such as `3GB` (units `B K KB M
+     *                                           MB G GB T TB`, a bare number being bytes). Null means the margin
+     *                                           is enough, which is right for a step that only writes rows. It
+     *                                           is read when the steps run, and a figure that cannot be read
+     *                                           refuses the run ({@see ByteSize}).
      *
      * @throws \InvalidArgumentException When the description is empty.
      */

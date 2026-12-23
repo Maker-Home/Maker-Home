@@ -15,8 +15,9 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * `mh backup restore`: restore a backup of the database, taken back from the destination, into a named
- * empty database on the database server, for the day a backup is needed (OPS-35, R84). The
- * live database is refused, and so is one that is not empty. What the backup holds and when it was made
+ * empty database on the database server, for the day a backup is needed (OPS-35, R84).
+ *
+ * The live database is refused, and so is one that is not empty. What the backup holds and when it was made
  * are printed from its sealed header before the restore starts. The server is then moved to the restored
  * database by its environment, `MH_DB`.
  *
@@ -31,8 +32,6 @@ final class RestoreCommand extends RestoringCommand
 {
     /**
      * Restore.
-     *
-     * @param  BackupRestorer  $restorer  Restores it.
      */
     public function handle(BackupRestorer $restorer): int
     {

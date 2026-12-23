@@ -8,7 +8,9 @@ use App\Enums\Integrations\PaymentFailureReason;
 
 /**
  * Why a case of a failed payment is opened (PAY-21, PAY-22): the cause picks the response,
- * so a case is opened with one. Four are the reasons a charge fails, as the payment plugin reports
+ * so a case is opened with one.
+ *
+ * Four are the reasons a charge fails, as the payment plugin reports
  * them; the fifth is that there was nothing to charge; the sixth, that a subscription its payment company
  * runs itself was not paid, which nothing here can charge or retry (PAY-56, PAY-58); the seventh, that a
  * renewal by invoice was still not paid the day after its due day, where no charge was made (PAY-22).

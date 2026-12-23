@@ -26,10 +26,9 @@ use Illuminate\Support\ServiceProvider;
  * purchase, a donation toward an item added to another purchase, a donation item's price asked of the price
  * quote, and the receipt of a donation.
  *
- * It fulfils the purchases part's contract {@see DonationOffers} with {@see ItemDonationOffers}, bound with
- * `singleton()`, so it stands over the default whichever service provider runs first. It adds the type of
- * purchase `item`, the quotable type `donation`, the setting of how long a purchase of an item stays
- * payable, and the notice `donation.received`.
+ * {@see ItemDonationOffers} fulfils the purchases part's {@see DonationOffers}, bound with `singleton()`,
+ * so it stands over the default whichever service provider runs first. The setting is how long a
+ * purchase of an item stays payable.
  */
 final class ItemPurchasesServiceProvider extends ServiceProvider
 {
@@ -43,7 +42,7 @@ final class ItemPurchasesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the type of purchase and the quotable type, and declare the setting and the notice.
+     * Declare the setting with its check, and join the registries the part takes part in.
      */
     public function boot(): void
     {

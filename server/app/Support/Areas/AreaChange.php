@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Support\People\PostalAddress;
 
 /**
- * What a general change of an area changes (ACC-29, D285): its name, where one is given,
+ * What a general change of an area changes (ACC-29): its name, where one is given,
  * the area it is inside, only where the change names it, to an area or to the top, and its own address,
  * only where the change names it, to an address or to none.
  */

@@ -11,8 +11,9 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * The scheduler's own command for one row of `scheduled_jobs` (OPS-12): the event each
- * tick makes for a row runs it, in a process of its own, so that a one-off row runs in the background.
+ * The scheduler's own command for one row of `scheduled_jobs` (OPS-12): the event each tick makes for a
+ * row runs it, in a process of its own, so that a one-off row runs in the background.
+ *
  * It is not a person's command and is left out of the menu; a person runs a built-in job with
  * `mh cron run-job` and schedules one through the API.
  */
@@ -27,8 +28,6 @@ final class RunScheduledJobCommand extends Command
 
     /**
      * Run the row.
-     *
-     * @param  ScheduledJobRunner  $runner  Runs it.
      */
     public function handle(ScheduledJobRunner $runner): int
     {

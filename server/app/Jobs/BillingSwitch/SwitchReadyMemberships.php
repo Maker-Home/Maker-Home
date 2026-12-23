@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
  * turned the automatic switch on (MIG-16): the work is {@see AutomaticBillerSwitches}'s,
  * which decides nothing itself and switches by the admin's own step, under its locks. Only production
  * reads the setting; everywhere else the job does nothing. Safe to run twice at once and to stop part way.
- * The billing switch part's service provider schedules it hourly at half past, and the scheduler runs it in the tick,
+ * It runs hourly at half past, and the scheduler runs it in the tick,
  * as the system (AUD-4), with no key or token and nothing asked of a person; it takes no parameters, so a
  * person may also schedule it.
  */

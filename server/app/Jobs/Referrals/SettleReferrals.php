@@ -19,8 +19,7 @@ use Psr\Log\LoggerInterface;
  * Settles each referral that has qualified and gives its reward once (REF-3, REF-4). It
  * decides nothing a referral's standing waits for: where a referral stands is worked out at each read whether
  * or not this has run, and it writes only the settlement and the reward. Safe to run twice, or twice at once,
- * and a run after days without one settles what those days brought within the window. The referrals part's
- * service provider schedules it daily at midnight in the organization's time zone; it takes no parameters, so
+ * and a run after days without one settles what those days brought within the window. It runs daily at midnight in the organization's time zone; it takes no parameters, so
  * a person may also schedule it. It is not a queued job: the scheduler runs it in the tick.
  */
 final readonly class SettleReferrals implements SchedulableJob

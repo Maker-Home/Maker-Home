@@ -16,9 +16,9 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * `mh db reapply [name]`: run one applied migration's `up()` again, then schedule its deferred steps
- * again. For development only, and refused in production.
+ * again.
  *
- * Nothing makes `up()` safe to run twice, so this usually needs the migration's changes taken out by
+ * For development only, and refused in production. Nothing makes `up()` safe to run twice, so this usually needs the migration's changes taken out by
  * hand first. A migration that runs again is recorded with the moment of that run. When `up()` fails,
  * the migration is put back in Laravel's record as it was, with the moment it had.
  */
@@ -30,14 +30,6 @@ final class ReapplyCommand extends DatabaseCommand
 {
     /**
      * Run it again.
-     *
-     * @param  RuntimeEnvironment  $environment  Where this runs.
-     * @param  NamedLock  $locks  The upgrade lock.
-     * @param  MigrationCatalogue  $catalogue  The migrations.
-     * @param  MigrationRecord  $record  Laravel's record of applied migrations.
-     * @param  RecordedSteps  $recorded  What the run recorded.
-     * @param  DeferredStepScheduler  $scheduler  Schedules the steps.
-     * @param  MigrationWindow  $migrations  Lets the migration's statements through.
      */
     public function handle(
         RuntimeEnvironment $environment,

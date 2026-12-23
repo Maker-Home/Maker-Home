@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Enums\Payments;
 
 /**
- * Why a charge was dropped without anything being taken (PAY-16, PAY-9, MIG-14): read again
- * by the worker in the transaction that would have sent it, or found never to have reached its payment
- * company. It is kept as the charge's detail, so its origin's follow-up can tell an order to make again
- * on the method saved now from one to make no more.
+ * Why a charge was dropped without anything being taken (PAY-16, PAY-9, MIG-14): read again by the worker
+ * in the transaction that would have sent it, or found never to have reached its payment company.
+ *
+ * It is kept as the charge's detail, so its origin's follow-up can tell an order to make again on the
+ * method saved now from one to make no more.
  */
 enum PaymentsDropReason: string
 {
@@ -30,7 +31,7 @@ enum PaymentsDropReason: string
     /** What a line it pays is for ended before it was sent: a membership lapsed or a service expired, so the term is not paid (PAY-29). */
     case TermEnded = 'termEnded';
 
-    /** It was not yet sent when its payer paid the same lines themselves, so it gave way to that payment. */
+    /** It was unsent when its payer paid the same lines themselves, so it gave way to that payment. */
     case Replaced = 'replaced';
 
     /** An invoice it pays passed to another payer before it was sent, as a household's invoice does when the household's payer changes, so the former payer's method is not charged for it (MEM-2). */

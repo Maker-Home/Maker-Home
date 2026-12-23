@@ -8,8 +8,8 @@ use App\Enums\Certifications\CertificationState;
 use App\Services\Certifications\CertificationStatuses;
 
 /**
- * Where one holding of a certification stands on a day, with the days of its latest period (docs/design.md
- * CERT-6, CERT-7), as {@see CertificationStatuses} works it out. Every day is `Y-m-d`, in the
+ * Where one holding of a certification stands on a day, with the days of its latest period
+ * (CERT-6, CERT-7), as {@see CertificationStatuses} works it out. Every day is `Y-m-d`, in the
  * organization's time zone, and every range includes both its ends.
  */
 final readonly class CertificationStatus

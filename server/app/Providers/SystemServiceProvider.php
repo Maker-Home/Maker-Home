@@ -71,10 +71,9 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Input\ArgvInput;
 
 /**
- * The system part (OPS-4, OPS-9, API-9, LOG-4, LOG-6, SEC-31): what the organization
- * calls itself and its logo, whose files' purpose it declares and whose id in a path it resolves
- * (`organizationLogoId`), the health address, the published specification and its page, the security contact at
- * its well-known address, and the stored log with its daily purge.
+ * The system part (OPS-4, OPS-9, API-9, LOG-4, LOG-6, SEC-31): what the organization calls itself and
+ * its logo, the health address, the published specification and its page, the security contact at its
+ * well-known address, and the stored log with its daily purge.
  *
  * The stored log is one more destination of the configured log channel, added as a tap on it, so the
  * channel and where it writes stay as the environment says (LOG-7). It writes on a connection of its
@@ -82,10 +81,9 @@ use Symfony\Component\Console\Input\ArgvInput;
  * transaction commits. The alert is another tap (LOG-5), added only in a web process and in the worker,
  * the scheduler and the process that runs a scheduled row, and never in a test run ({@see alerted()}): it
  * posts each error to the place the settings name. The transport alerts go by is checked against the
- * installed transports when it is set, and cannot be switched off while the setting names it.
- *
- * It registers the one function PHP runs as a process ends ({@see ShutdownSteps}), once a process and
- * never in a test run, which calls each step there. Its own come first: the default connection's
+ * installed transports when it is set, and cannot be switched off while the setting names it. The one
+ * function PHP runs as a process ends ({@see ShutdownSteps}) is registered once a process and never in a
+ * test run, and calls each step there; this part's own come first: the default connection's
  * transaction, still open in a request stopped at its time limit or a job ended at its own, is rolled
  * back, so the alerts that wait for it are posted; then the alert lets go of what it holds.
  */
@@ -210,13 +208,12 @@ final class SystemServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and their checks, the logo's purpose and its path parameter, serve the
-     * specification's page and the security contact, and schedule the purge of the stored log.
+     * Declare the settings with their checks, serve the specification's page and the security contact,
+     * and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // The logo is named by its size.
         $recordNames->addNamedBy(OrganizationLogo::class, AuditRecordNames::each(static fn (OrganizationLogo $logo): string => $logo->width.' × '.$logo->height));
         $this->app->make(PathRecords::class)->register('organizationLogoId', fn (): PathRecordResolver => $this->app->make(OrganizationLogoPathResolver::class));
         $this->app->make(FilePurposes::class)->declare(OrganizationLogos::purpose());
@@ -230,7 +227,7 @@ final class SystemServiceProvider extends ServiceProvider
                 ? fn (string|int|bool|array $value): ?string => $check($value) ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel) : null)
                 : $check);
         }
-        // Alerts go by the transport the setting names, so it cannot be disabled while the setting names it (INT-15, R213).
+        // Alerts go by the transport the setting names, so it cannot be disabled while the setting names it (INT-15).
         $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $this->app->make(SettingsReader::class)->storedText(SystemSettings::ALERT_TRANSPORT) === $plugin->id->value
             ? 'Alerts are posted at it; change the setting '.SystemSettings::ALERT_TRANSPORT.' first.' : null);
         $this->app->make(PluginDependents::class)->choosingSetting(SystemSettings::ALERT_TRANSPORT, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel)));

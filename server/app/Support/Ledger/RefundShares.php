@@ -8,8 +8,8 @@ use App\Support\Memberships\Money;
 use App\Support\Money\Rounding;
 
 /**
- * How a refund of part of a line is split between the line's price and its taxes (docs/design.md
- * PAY-69): each tax gives back its share of the amount, as it holds that share of the line's total,
+ * How a refund of part of a line is split between the line's price and its taxes (PAY-69):
+ * each tax gives back its share of the amount, as it holds that share of the line's total,
  * rounded to the nearest minor unit, a half up ({@see Money::fraction()}); the price gives back the rest.
  */
 final class RefundShares

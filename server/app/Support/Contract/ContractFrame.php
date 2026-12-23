@@ -18,13 +18,13 @@ use App\Support\Lists\DatePreset;
 use App\Support\PublicId;
 
 /**
- * The parts of the API contract that are not operations (API-1, D153): the document's
+ * The parts of the API contract that are not operations (API-1): the document's
  * information, its server, its tags, its two security schemes, and the headers, parameters, answers
  * and schemas that every operation shares. The generator writes the operations, the schemas they
  * declare, and the catalogues around these; nothing here is inferred from code.
  *
  * An operation's tag is the folder of its controller, and a tag must be one of {@see TAGS}, which holds
- * every tag with its area, its title and what it covers, those no operation carries yet included. A tag lies
+ * every tag with its area, its title and what it covers, a tag no operation carries included. A tag lies
  * in one area (PRM-1), so an operation's area is its tag's. The contract lists only the tags
  * an operation carries, in this order, each with its area as `x-area` and its title as `x-displayName`.
  */
@@ -137,7 +137,7 @@ alone, is refused in every field but one whose whole value is the caller's own, 
 a field with nothing to say is left out, or sent as null where it takes null. A field the
 operation requires is never empty: a required text, list or object carries something.
 
-**Credentials** (design section 5.3). A person's token is a signed token and travels as `Authorization: Bearer`.
+**Credentials** (API-13 to API-17). A person's token is a signed token and travels as `Authorization: Bearer`.
 A personal token travels the same way. An integration key travels in `MH-Integration-Key`.
 A frontend presents its own key on every call: alone for a public operation, beside the
 person's token for a signed-in one (API-17). It states the address of the person it is
@@ -257,7 +257,7 @@ TEXT;
      * what it covers.
      */
     public const array TAGS = [
-        'people' => ['area' => Area::Members, 'title' => 'People', 'description' => 'The people on record, their households, their profile fields and their photos, what a person still needs to use the space, a person brought up to date from the old member system, and the link that confirms a person\'s email address (design section 7, MEM-13).'],
+        'people' => ['area' => Area::Members, 'title' => 'People', 'description' => 'The people on record, their households, their profile fields and their photos, what a person still needs to use the space, a person brought up to date from the old member system, and the link that confirms a person\'s email address (MEM-1, MEM-13).'],
         'guardians' => ['area' => Area::Members, 'title' => 'Guardians', 'description' => 'A guardian of a person under 18 added and taken off (AGE-8).'],
         'identityChecks' => ['area' => Area::Members, 'title' => 'ID checks', 'description' => 'The record that a person\'s identity document was looked at in person, in onboarding or on the admin\'s page of a person: recording a check and listing a person\'s checks (MEM-18).'],
         'affiliations' => ['area' => Area::Members, 'title' => 'Affiliations', 'description' => 'A person\'s affiliations for a lower price, such as student or educator: recording one, ending one early and listing a person\'s affiliations, and the affiliation types the organization names (MEM-23).'],
@@ -285,7 +285,7 @@ TEXT;
         'frontendSecurity' => ['area' => Area::Members, 'title' => 'Sign-in security', 'description' => 'A person\'s own password and sign-in address, read and changed on a first-party frontend (API-13, SEC-20).'],
         'frontendAuthenticators' => ['area' => Area::Members, 'title' => 'Authenticators', 'description' => 'A person\'s own authenticator apps and recovery codes, on a first-party frontend (API-13, SEC-2).'],
         'frontendPasskeys' => ['area' => Area::Members, 'title' => 'Passkeys', 'description' => 'A person\'s own passkeys and security keys, each of the address it was made at, on a first-party frontend (API-13, SEC-2).'],
-        'signIn' => ['area' => Area::Members, 'title' => 'Sign-in', 'description' => 'Tokens, sign-in sessions, personal tokens and reauthentication (design section 5.3).'],
+        'signIn' => ['area' => Area::Members, 'title' => 'Sign-in', 'description' => 'Tokens, sign-in sessions, personal tokens and reauthentication (API-13 to API-17).'],
         'invoices' => ['area' => Area::Money, 'title' => 'Invoices', 'description' => 'Invoices, their lines and what they come to, listed, read and raised by hand (PAY-5, PAY-12, PAY-13).'],
         'invoiceAdjustments' => ['area' => Area::Money, 'title' => 'Invoice adjustments', 'description' => 'A void or an amount waived of part of a line of an invoice, made as a record of its own beside the line, which is never changed (PAY-5, P7).'],
         'payments' => ['area' => Area::Money, 'title' => 'Payments', 'description' => 'Payments with their receipts, a payment made outside recorded, the payment company\'s reference of a payment brought over, and credit held for a decision released (PAY-10, PAY-12, PAY-19).'],
@@ -293,7 +293,7 @@ TEXT;
         'pricing' => ['area' => Area::Money, 'title' => 'Pricing', 'description' => 'The price quote, discount codes and the tax table (PAY-17, PAY-65 to PAY-72, INT-10).'],
         'discountCodeClaims' => ['area' => Area::Money, 'title' => 'Discount code claims', 'description' => 'The claims of a discount code listed, and one released (PAY-17).'],
         'charges' => ['area' => Area::Money, 'title' => 'Charges', 'description' => 'Saved payment methods and the charges made with them (PAY-1 to PAY-4, PAY-45 to PAY-51).'],
-        'checkouts' => ['area' => Area::Money, 'title' => 'Checkouts', 'description' => 'Paying with a payment company\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).'],
+        'checkouts' => ['area' => Area::Money, 'title' => 'Checkouts', 'description' => 'Paying with a payment company\'s own fields or pages: starting, completing and retrying a checkout (PAY-4).'],
         'purchases' => ['area' => Area::Money, 'title' => 'Purchases', 'description' => 'What a person buys before an invoice exists, a seat at a session or a membership: read, signed for, paid at a checkout or completed with nothing to pay, and canceled (PAY-2).'],
         'billing' => ['area' => Area::Money, 'title' => 'Billing', 'description' => 'A payer\'s account, the billing day and the billing runs (PAY-6 to PAY-8, PAY-32, PAY-33).'],
         'membershipRenewals' => ['area' => Area::Money, 'title' => 'Renewals', 'description' => 'How a membership renews: by invoice, and resumed where a term given back held it (PAY-32, PAY-33).'],
@@ -337,7 +337,7 @@ TEXT;
         'hardware' => ['area' => Area::Access, 'title' => 'Hardware', 'description' => 'What the organization attaches or places, such as a reader: adding it, where it is located, what it reads, what it shows and retiring it. A piece is set up by making an integration key tied to it (D38, HW-3, HW-4).'],
         'tools' => ['area' => Area::Access, 'title' => 'Tools', 'description' => 'The tools that access is controlled to, each in one area or in none, and taking one out of service (ACC-29, ACC-12, D284).'],
         'areas' => ['area' => Area::Access, 'title' => 'Areas', 'description' => 'The places that access is controlled to, each inside another area or at the top, where it is a building or a site, and taking one out of service with everything inside it (ACC-29, ACC-12, D284, D285).'],
-        'messages' => ['area' => Area::Messages, 'title' => 'Notifications', 'description' => 'The catalogue of notifications, and the record of messages sent (design section 14).'],
+        'messages' => ['area' => Area::Messages, 'title' => 'Notifications', 'description' => 'The catalogue of notifications, and the record of messages sent (MSG-1, NTF-1).'],
         'chatAccounts' => ['area' => Area::Messages, 'title' => 'Chat accounts', 'description' => 'A person\'s chat account tied and untied (SLK-2).'],
         'textConsents' => ['area' => Area::Messages, 'title' => 'Text consents', 'description' => 'A person\'s consent to texts given, read and withdrawn (MSG-5, MSG-9).'],
         'mailingLists' => ['area' => Area::Messages, 'title' => 'Mailing lists', 'description' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).'],
@@ -348,14 +348,14 @@ TEXT;
         'reports' => ['area' => Area::Reports, 'title' => 'Reports', 'description' => 'The catalogue of reports, saved views and schedules (REP-1 to REP-9).'],
         'reportRuns' => ['area' => Area::Reports, 'title' => 'Report runs', 'description' => 'A report run for any day or period, a run read, and its personal data exported (REP-2, REP-3, REP-8, REP-9).'],
         'metrics' => ['area' => Area::Reports, 'title' => 'Metrics', 'description' => 'The numbers to watch, each one count with its written definition, worked out when asked (REP-1, REP-6).'],
-        'roles' => ['area' => Area::System, 'title' => 'Roles', 'description' => 'Permissions, roles and who holds them (design section 13.3).'],
-        'tasks' => ['area' => Area::System, 'title' => 'Tasks', 'description' => 'What needs a person (design section 13.1).'],
-        'clients' => ['area' => Area::System, 'title' => 'Client apps', 'description' => 'The registered clients that ask people to sign in to them, each with its return addresses and its secret (API-14, design section 15.3).'],
+        'roles' => ['area' => Area::System, 'title' => 'Roles', 'description' => 'Permissions, roles and who holds them (PRM-1 to PRM-15).'],
+        'tasks' => ['area' => Area::System, 'title' => 'Tasks', 'description' => 'What needs a person (QUE-1 to QUE-4).'],
+        'clients' => ['area' => Area::System, 'title' => 'Client apps', 'description' => 'The registered clients that ask people to sign in to them, each with its return addresses and its secret (API-14, SEC-2).'],
         'integrationKeys' => ['area' => Area::System, 'title' => 'API keys', 'description' => 'Named keys for callers that are not people, and the health of each (API-22, INT-14).'],
-        'plugins' => ['area' => Area::System, 'title' => 'Plugins', 'description' => 'The plugin registry (design section 6.1).'],
-        'hooks' => ['area' => Area::System, 'title' => 'Webhooks', 'description' => 'Outgoing webhook subscriptions and their delivery log, and incoming webhooks (design section 6.4).'],
-        'jobs' => ['area' => Area::System, 'title' => 'Scheduled jobs', 'description' => 'Scheduled jobs, their runs and the job queue (design section 5.5, OPS-12).'],
-        'audit' => ['area' => Area::System, 'title' => 'Audit', 'description' => 'The audit trail and the logs (design section 15.8).'],
+        'plugins' => ['area' => Area::System, 'title' => 'Plugins', 'description' => 'The plugin registry (INT-1).'],
+        'hooks' => ['area' => Area::System, 'title' => 'Webhooks', 'description' => 'Outgoing webhook subscriptions and their delivery log, and incoming webhooks (INT-8, INT-9).'],
+        'jobs' => ['area' => Area::System, 'title' => 'Scheduled jobs', 'description' => 'Scheduled jobs, their runs and the job queue (OPS-12, OPS-20).'],
+        'audit' => ['area' => Area::System, 'title' => 'Audit', 'description' => 'The audit trail and the logs (AUD-1, LOG-1).'],
         'rateLimits' => ['area' => Area::System, 'title' => 'Rate limits', 'description' => 'What is being limited (SEC-7).'],
         'blockedAddresses' => ['area' => Area::System, 'title' => 'Blocked addresses', 'description' => 'The blocked addresses listed, an address blocked and unblocked (SEC-7, SEC-29).'],
         'settings' => ['area' => Area::System, 'title' => 'Settings', 'description' => 'System settings (OPS-9, OPS-16).'],

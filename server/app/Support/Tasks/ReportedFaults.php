@@ -8,7 +8,7 @@ use App\Services\Tasks\Details\SystemFaults;
 
 /**
  * What a fault that Laravel's handler is about to report is shown as in the system faults task list
- * (LOG-5, R107): each fault shows once. A queued job's failed try is reported by the
+ * (LOG-5, LOG-4): each fault shows once. A queued job's failed try is reported by the
  * handler, and the job is the task once it fails for good, so the report of the try carries
  * {@see SystemFaults::SHOWN_AS} and is not a second task. The mark is kept on the failure itself, by
  * identity, and is gone with it, so it reaches the report of that failure and no other line.

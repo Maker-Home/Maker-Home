@@ -6,11 +6,13 @@ namespace App\Console\Commands\Test;
 
 /**
  * The reference frontend's whole environment on a browser stage ({@see StageCommand}), as `env -i` gives
- * it: its own short block (OPS-20, OPS-21) and nothing of the server's, so the frontend
- * holds no database credential and no master key. Its key and its client are the stage's own ({@see
- * FrontendCredentials}), which the stage registers on its server; so is its session store's key. Its storage folder is
- * the stage's, which the frontend reads only because the built-in server is started to put the
- * environment where Laravel looks for it ({@see BuiltInServer}).
+ * it: its own short block (OPS-20, OPS-21) and nothing of the server's, so the frontend holds no database
+ * credential and no master key.
+ *
+ * Its key and its client are the stage's own ({@see FrontendCredentials}), which the stage registers on
+ * its server; so is its session store's key. Its storage folder is the stage's, which the frontend reads
+ * only because the built-in server is started to put the environment where Laravel looks for it
+ * ({@see BuiltInServer}).
  */
 final readonly class FrontendEnvironment
 {

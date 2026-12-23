@@ -7,11 +7,11 @@ namespace App\Support\Notifications;
 use App\Enums\Notifications\WordingVersion;
 
 /**
- * Fills one version of a notification's wording in (NTF-1, D201, SEC-19).
+ * Fills one version of a notification's wording in (NTF-1, SEC-19).
  *
  * The subject and the text are plain text, every character as it was written, in both versions: the
  * core knows no product's markup, and a chat transport escapes what its own product reads as markup or
- * as a mention (MSG-1, R82). The long version, which email carries, is the one the core makes another
+ * as a mention (MSG-1). The long version, which email carries, is the one the core makes another
  * form of besides: its HTML form is the text
  * with every character that means something in HTML escaped, the wording an admin wrote as well as
  * each parameter's value, and line breaks kept. A subject is one line: line breaks in it are spaces. A

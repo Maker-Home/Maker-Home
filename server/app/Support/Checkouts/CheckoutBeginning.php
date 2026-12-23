@@ -11,17 +11,15 @@ use App\Enums\Payments\PaymentPluginUse;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Services\Checkouts\Checkouts;
 use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * A checkout to begin (PAY-2, PAY-24, PAY-25; decisions 23 and 24 of the plan): whose
- * money, the invoices it pays (none for one that only saves a method or pays a purchase), the purchase
+ * A checkout to begin (PAY-2, PAY-24, PAY-25): whose money, the invoices it pays (none for one that only saves a method or pays a purchase), the purchase
  * it pays, if any, the plugin, the column of the payment settings that offered it, what it is for, what it
  * does with the method entered, what the payer's statement may say, a redirect's two addresses and its
  * state, who starts it as the checkout guard counts it, the answer to the guard's challenge, the person
- * who starts it and the admin who starts it for the payer. {@see Checkouts::begin()} begins it.
+ * who starts it and the admin who starts it for the payer.
  */
 final readonly class CheckoutBeginning
 {

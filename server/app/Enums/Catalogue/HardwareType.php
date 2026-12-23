@@ -20,23 +20,17 @@ use App\Support\HardwareReleases\ReleaseDetails;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
- * The types of hardware (D38, HW-2, HW-3, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
- *
- * Each case is a type's value in the API, and names the class that states the type's facts
- * ({@see definition()}), one class for each type in `app/Support/Hardware/Types/`; the methods here answer
- * from it, and work out once for every type what follows from it.
+ * The types of hardware (HW-2, HW-3, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
  *
  * Hardware is what the organization attaches or places, and each piece is of one type. A type is the one
- * place its facts are said: its own permissions; the types of thing it may be located at; the layouts it
- * draws, where it states them (HW-9); the types of credential a new piece reads; the preset of its
- * device's key ({@see preset()}), which a page sends to make that key as for any key; whether it takes
- * releases from the server, with what its releases are signed as ({@see releases()}, HW-15); the types of
- * credential a piece of it may read ({@see credentialTypes()}); and whether it may call over plain HTTP
- * ({@see plainHttp()}, SEC-68), which makes it legacy hardware; how a piece of it is given its key
- * ({@see keyDelivery()}, HW-4); and the settings a piece of it takes ({@see settings()}, HW-17). A page and
- * an operation ask a fact the type states, never its name, so a type added here is served by every
- * operation as it is. A path that names a type, as the upload of a release
- * does, names no record.
+ * place its facts are said, in a class of its own in `app/Support/Hardware/Types/`: its own permissions;
+ * the types of thing it may be located at; the layouts it draws, where it states them (HW-9); the types
+ * of credential a piece of it may read, and what a new piece starts with; the preset of its device's key,
+ * which a page sends to make that key as for any key; whether it takes releases from the server, and what
+ * they are signed as (HW-15); whether it may call over plain HTTP (SEC-68), which makes it legacy
+ * hardware; how a piece of it is given its key (HW-4); and the settings a piece of it takes (HW-17). A
+ * page and an operation ask a fact the type states, never its name, so a type added here is served by
+ * every operation as it is. A path that names a type, as the upload of a release does, names no record.
  */
 enum HardwareType: string implements CatalogueEntryInPath
 {
@@ -98,8 +92,7 @@ enum HardwareType: string implements CatalogueEntryInPath
     }
 
     /**
-     * The types of thing hardware of this type may be located at. Until tools and areas are records,
-     * every piece has no location.
+     * The types of thing hardware of this type may be located at.
      *
      * @return list<HardwareLocationType>
      */

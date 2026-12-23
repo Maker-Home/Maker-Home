@@ -37,16 +37,13 @@ use Illuminate\Support\ServiceProvider;
  * The referrals part (REF-1 to REF-4): members' referral codes, and a join that carries one
  * recorded as a referral of the member who holds it.
  *
- * It binds what joining records a referral through ({@see JoinReferrals}) and what a person's record reads
- * of their referrals ({@see PersonReferrals}), declares the settings of referrals with their checks, resolves
- * the path parameter `referralId`, registers its references to people for a merge, declares the notice of a
- * referral's reward, and registers and schedules the daily job that settles referrals. Its operations are in
- * `routes/api/referrals.php`.
+ * Joining records a referral through {@see JoinReferrals}, and a person's record reads their referrals
+ * through {@see PersonReferrals}. Referrals are settled daily, in the organization's time zone.
  */
 final class ReferralsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's contracts.
+     * Bind the part's services once, and its contracts.
      */
     #[\Override]
     public function register(): void
@@ -65,7 +62,7 @@ final class ReferralsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameter and the notice, register the references, and schedule the job.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

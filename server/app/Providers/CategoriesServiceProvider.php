@@ -23,14 +23,12 @@ use Illuminate\Support\ServiceProvider;
  * The categories of session part (EVT-29): the organization's own categories, each a name it
  * enters, which the calendar is filtered by.
  *
- * It fulfils the parts of sessions' book of categories, {@see CategoryRepository}, with
- * {@see Categories}, and resolves the path parameter `categoryId`. No column of its table refers
- * to a person, so it holds nothing a merge moves.
+ * No column of its table refers to a person, so it holds nothing a merge moves.
  */
 final class CategoriesServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the book of categories.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -41,7 +39,7 @@ final class CategoriesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's path parameter.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

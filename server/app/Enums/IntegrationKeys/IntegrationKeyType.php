@@ -14,8 +14,8 @@ use App\Enums\Catalogue\Permission;
  * first-party frontend, passing on what a person typed (`system.signIn.pass`, API-13); every other key is
  * general, a device's key among them, which is a general key given its hardware type's preset. The mark
  * fits a frontend's key and nothing else: beside any other permission, or without the address, it fits no
- * type. This is the one place a type is added, and {@see self::of()} the one place a key's type is told
- * from its permissions.
+ * type. This is the one place a type is added, and the one place a key's type is told from its
+ * permissions.
  */
 enum IntegrationKeyType: string
 {
@@ -49,8 +49,6 @@ enum IntegrationKeyType: string
      * Whether a permission belongs to the fixed shape of a type of key and to no general key: given alone,
      * it makes a key that is not general ({@see self::of()}), as stating the caller's address and the mark of
      * a first-party frontend do.
-     *
-     * @param  Permission  $permission  The permission.
      */
     public static function ownToAFixedShape(Permission $permission): bool
     {

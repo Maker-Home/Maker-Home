@@ -7,8 +7,7 @@ namespace App\Support\Activity;
 use App\Enums\Activity\ActivityType;
 
 /**
- * One line of a page of a person's activity, with the type of the source that gave it (docs/design.md
- * ADM-2, R525).
+ * One line of a page of a person's activity, with the type of the source that gave it (ADM-2).
  */
 final readonly class ActivityEntry
 {

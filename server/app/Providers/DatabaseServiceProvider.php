@@ -47,8 +47,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The database part: database migrations with deferred steps (OPS-11, D162), the disk
- * guard, the named lock, the try of an API write that is open now, and the `mh db` commands.
+ * The database part (OPS-11): database migrations with deferred steps, the disk guard, the named lock,
+ * the try of an API write that is open now, and the `mh db` commands.
  *
  * Laravel's record of migrations is {@see MigrationRecord}, which keeps when each one applied. The
  * scheduler of deferred steps is bound only when no part has bound one; this part's own runs the
@@ -79,7 +79,6 @@ final class DatabaseServiceProvider extends ServiceProvider
         $this->app->singleton(MigrationCatalogue::class, function (): MigrationCatalogue {
             return new MigrationCatalogue($this->app->make('migrator'), $this->app->make(Filesystem::class), database_path('migrations'));
         });
-        // Laravel's record of migrations, which its migrator writes, keeps the moment each one applied.
         $this->app->extend('migration.repository', function (): MigrationRecord {
             $table = config('database.migrations.table');
 
@@ -99,8 +98,8 @@ final class DatabaseServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the disk margin, listen for migrations that have applied and base files loaded, and report a
-     * failed database statement as {@see DatabaseFailure} describes it: the driver's message can carry a
+     * Declare the disk margin, wire the part's listeners, and report a failed database statement as
+     * {@see DatabaseFailure} describes it: the driver's message can carry a
      * row's values, and Laravel's own report would log it whole (LOG-3). That holds for a driver's
      * failure thrown bare (a deferred constraint failing at commit) and for one inside another exception,
      * whose previous messages Laravel's report also writes whole: the outer class is logged, and the

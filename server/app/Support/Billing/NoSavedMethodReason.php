@@ -11,7 +11,7 @@ use App\Support\Notifications\NotificationTarget;
 
 /**
  * Whether a payer told they hold no saved method that can be charged before a renewal still holds none
- * (PAY-20, R669, NTF-4): a payer who saved one meanwhile is told nothing.
+ * (PAY-20, NTF-4): a payer who saved one meanwhile is told nothing.
  */
 final readonly class NoSavedMethodReason implements NotificationReason
 {

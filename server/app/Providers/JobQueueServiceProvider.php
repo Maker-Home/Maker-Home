@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The job queue part (docs/design.md section 5.5, AUD-4, LOG-2, OPS-23): Laravel's queue on the
+ * The job queue part (`reference/architecture.md`, AUD-4, LOG-2, OPS-23): Laravel's queue on the
  * database, with what this system adds to every job.
  *
  * Every payload gets the queue's facts and bounds as it is made ({@see QueuePayloads}); a worker reads
@@ -45,7 +45,7 @@ use Illuminate\Support\ServiceProvider;
  * change part way ({@see StoredSettings::refresh()}); a worker acts as each job while it runs
  * ({@see ActAsQueuedJob}); a job that fails for good keeps its attempts, and its
  * failure as a person may read it, in its failed row ({@see CountedFailedJobs}). The watch on stuck jobs runs every minute in the scheduler, not
- * on the queue it watches, and only reports; it also ends a scheduled run left running ({@see StuckSchedulerRuns}). `jobQueueItemId` is resolved here.
+ * on the queue it watches, and only reports; it also ends a scheduled run left running ({@see StuckSchedulerRuns}).
  */
 final class JobQueueServiceProvider extends ServiceProvider
 {
@@ -90,8 +90,7 @@ final class JobQueueServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the watch's setting, add the payload hook and the worker's listeners, resolve
-     * `jobQueueItemId`, and schedule the watch.
+     * Declare the watch's setting, and wire the payload hook, the worker's listeners and the watch.
      */
     public function boot(): void
     {

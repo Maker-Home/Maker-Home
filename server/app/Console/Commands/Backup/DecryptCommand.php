@@ -19,8 +19,9 @@ use Symfony\Component\Console\Output\StreamOutput;
 
 /**
  * `mh backup decrypt`: write a backup's decrypted contents, taken back from the destination, to standard
- * output (OPS-35, R84): the dump of the database in `pg_dump`'s custom format, for
- * `pg_restore` or `pg_restore --list`, or the copy of the audit trail as one line of JSON for each entry.
+ * output (OPS-35, R84): the dump of the database in `pg_dump`'s custom format, for `pg_restore` or
+ * `pg_restore --list`, or the copy of the audit trail as one line of JSON for each entry.
+ *
  * It refuses to write to a terminal, which the bytes would only scramble. What the backup holds and when it
  * was made are said on the error stream before the first byte, and that it ran is logged. It changes
  * nothing, so it names nobody.
@@ -35,8 +36,6 @@ final class DecryptCommand extends Command
 {
     /**
      * Decrypt.
-     *
-     * @param  BackupDecrypter  $decrypter  Reads the backup.
      */
     public function handle(BackupDecrypter $decrypter): int
     {
@@ -67,8 +66,6 @@ final class DecryptCommand extends Command
 
     /**
      * Whether an output is a terminal.
-     *
-     * @param  OutputInterface  $output  The command's standard output.
      */
     public static function isTerminal(OutputInterface $output): bool
     {

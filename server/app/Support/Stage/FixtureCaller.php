@@ -10,8 +10,8 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Runs one method of a fixture class by name, for the browser stage's fixture address
- * (App\Http\Controllers\Stage\RunFixture), and turns what it made into plain values.
+ * Runs one method of a fixture class by name, for the browser stage's fixture address, and turns what
+ * it made into plain values.
  *
  * A fixture is any class `<Name>Fixture` in the fixtures' namespace, named here in lowerCamelCase
  * (`person` is `PersonFixture`), so a part that adds a fixture adds nothing here. A method can be called

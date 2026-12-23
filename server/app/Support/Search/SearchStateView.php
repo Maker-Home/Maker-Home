@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 /**
- * How search stands now (ADM-13, R602): whether it is set up, whether the engine answers,
+ * How search stands now (ADM-13, ADM-15): whether it is set up, whether the engine answers,
  * whether a run is bringing the copy in step, and each group's counts.
  */
 final readonly class SearchStateView

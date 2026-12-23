@@ -38,19 +38,17 @@ use Illuminate\Support\ServiceProvider;
  * organization names, and the record that a person holds one, until the day it expires, which a
  * discount limited to it reads.
  *
- * It resolves `affiliationTypeId` and `affiliationId` in a path, adds the include `affiliations` to a person's read,
- * registers its holder of references to people, so a merge moves the affiliations that name a person, and
- * declares and schedules the notice before an affiliation expires. Its setting is the people part's.
+ * The notice before an affiliation expires is announced daily, in the organization's time zone. Its
+ * setting is the people part's.
  */
 final class AffiliationsServiceProvider extends ServiceProvider
 {
     /**
-     * Add the resolvers, the include, the holder, the notice and its daily job.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // An affiliation is named by its person and its type.
         $recordNames->addNamedBy(Affiliation::class, $recordNames->joining(Affiliation::class, 'person_id', ': ', 'affiliation_type_id'));
         $this->app->make(AuditRecordNames::class)->add(AffiliationType::class);
         $paths = $this->app->make(PathRecords::class);

@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
  * is told by it; and tells the events role of each class close to its start that still has no instructor
  * (EVT-18, W-51). It decides nothing derived: whether a teacher is needed is worked out
  * whenever it is asked, and the events role's list holds such a program or class whether or not this has
- * run. Safe to run twice. The teaching offers part's service provider schedules it hourly; it takes no
+ * run. Safe to run twice. It takes no
  * parameters, so a person may also schedule it.
  */
 final readonly class AnnounceTeacherNeeded implements SchedulableJob

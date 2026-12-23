@@ -7,7 +7,7 @@ namespace App\Jobs\Backups;
 use App\Services\Backups\BackupWatch;
 
 /**
- * Reports a stale backup (OPS-36), once. The backups part's service provider schedules it
+ * Reports a stale backup (OPS-36), once. It runs
  * every hour, beside the work it watches and never in place of it: it makes no backup. It is not a
  * queued job: the scheduler runs it in the tick.
  */

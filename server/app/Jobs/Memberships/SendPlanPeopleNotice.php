@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Memberships\PlanPeopleNotices;
 
 /**
- * Sends one of the notices of a plan's other people (MEM-2, D271, MSG-2): an invitation to the
+ * Sends one of the notices of a plan's other people (MEM-2, MSG-2): an invitation to the
  * address invited, its answer to the payer, or a person's taking off to that person. Pushed in the
  * transaction that caused it, so a change rolled back leaves no job, and run in the worker, outside any
  * transaction, as the notifier needs. An invitation's link is made there, in the worker, and nowhere else.

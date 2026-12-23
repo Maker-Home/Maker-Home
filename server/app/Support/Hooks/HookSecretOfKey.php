@@ -7,8 +7,8 @@ namespace App\Support\Hooks;
 use App\Support\IntegrationKeys\KeyText;
 
 /**
- * The signing secret of a piece of hardware's own subscription, worked out from its key (docs/design.md
- * HW-7, RFC 5869): HKDF with SHA-256 over the key's whole text as its bytes, with no salt and the label
+ * The signing secret of a piece of hardware's own subscription, worked out from its key (HW-7,
+ * RFC 5869): HKDF with SHA-256 over the key's whole text as its bytes, with no salt and the label
  * {@see INFO}, 32 bytes written as 64 lowercase hexadecimal characters. Those characters are the HMAC key of
  * every delivery's signature, as a subscription's random secret is ({@see WebhookSignature}). The hardware
  * works out the same value from the key it holds, so nothing new is sent to it.

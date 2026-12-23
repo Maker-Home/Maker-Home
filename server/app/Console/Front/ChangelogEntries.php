@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 /**
- * The entries of the admin home's What's new band, read from `git log` (QUE-1,
- * docs/codingStandards.md Git): one for each commit whose body carries a `Changelog:` trailer, or whose
- * git note carries one, the trailer winning where both do. An entry's text is everything after
- * `Changelog:` to the end of its paragraph, its spaces and line breaks made one space. Its type is the
- * subject's prefix, and its subject the rest; a subject with no known prefix is an update.
+ * The entries of the admin home's What's new band, read from `git log` (QUE-1, docs/codingStandards.md,
+ * Git): one for each commit whose body carries a `Changelog:` trailer, or whose git note carries one, the
+ * trailer winning where both do.
+ *
+ * An entry's text is everything after `Changelog:` to the end of its paragraph, its spaces and line
+ * breaks made one space. Its type is the subject's prefix, and its subject the rest; a subject with no
+ * known prefix is an update.
  */
 final readonly class ChangelogEntries
 {
@@ -25,7 +27,6 @@ final readonly class ChangelogEntries
     /**
      * The entries of a `git log` written in {@see FORMAT}, in its order, newest first as git writes them.
      *
-     * @param  string  $log  What git wrote.
      * @return list<array{commit: string, committedOn: string, type: string, subject: string, text: string}>
      *                                                                                                       The day is the committer's, in UTC.
      */
@@ -87,9 +88,8 @@ final readonly class ChangelogEntries
     }
 
     /**
-     * A subject's prefix and the rest of it.
+     * A commit subject's prefix and the rest of it.
      *
-     * @param  string  $subject  The commit's subject.
      * @return array{0: string, 1: string}
      */
     private static function typeOf(string $subject): array

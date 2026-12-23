@@ -1,5 +1,5 @@
 # The web server's site file in production. nginx's image fills it in at start from its environment
-# (MH_SERVER_HOST and MH_FRONTEND_HOST, the two real host names, D138) and writes it as its default site;
+# (MH_SERVER_HOST and MH_FRONTEND_HOST, the two real host names, OPS-20) and writes it as its default site;
 # only variables beginning MH_ are filled in, so nginx's own $-variables are left as they are.
 #
 # The same arrangement as dev/site.conf: the API and the sign-in pages on the server's name, the
@@ -20,7 +20,7 @@
 # rule for legacy hardware, so a listener whose name is lost takes the three calls and never the whole API.
 #
 # The request log records the method, the path and the status, never the query string (LOG-1), as
-# dev/site.conf does. A link's secret travels in the query string and never in the path (R191, LOG-3),
+# dev/site.conf does. A link's secret travels in the query string and never in the path (SEC-32, LOG-3),
 # so the path alone carries none. nginx's own error log writes the whole request line, so it keeps only
 # what stops the server (crit and worse).
 

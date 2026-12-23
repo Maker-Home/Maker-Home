@@ -7,8 +7,10 @@ namespace App\Enums\Files;
 use App\Support\Files\StoredFileDownload;
 
 /**
- * The types of file the system keeps (SEC-17), each decided from the file's own bytes and
- * never from its name or from what the sender says it is. A binary type is known by the bytes it begins
+ * The types of file the system keeps (SEC-17), each decided from the file's own bytes and never from its
+ * name or from what the sender says it is.
+ *
+ * A binary type is known by the bytes it begins
  * with; a text type is a file whose every byte is UTF-8 text with no control character but tab, line
  * feed, form feed and carriage return, which only reading the whole file can show. No type here is one a
  * browser runs as a page or a script: no markup type and no drawing format that carries script. A text

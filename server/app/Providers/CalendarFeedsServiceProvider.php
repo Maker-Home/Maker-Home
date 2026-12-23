@@ -19,13 +19,12 @@ use Illuminate\Support\ServiceProvider;
  * The calendar feeds part (EVT-14, API-23): the public feed of the sessions, and each person's
  * private feed at a secret address.
  *
- * It gives the addresses the server's own address, and registers its holder of references to people, so a
- * merge deletes the merged person's feed.
+ * The addresses are the server's own. A merge deletes the merged person's feed.
  */
 final class CalendarFeedsServiceProvider extends ServiceProvider
 {
     /**
-     * Give the addresses the server's own address.
+     * Bind the part's services once, the addresses on the server's own.
      */
     #[\Override]
     public function register(): void
@@ -38,7 +37,7 @@ final class CalendarFeedsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the holder.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

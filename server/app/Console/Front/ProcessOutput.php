@@ -10,8 +10,8 @@ namespace App\Console\Front;
 final readonly class ProcessOutput
 {
     /**
-     * @param  int  $exitCode  The program's exit code; 127 when it could not be started.
-     * @param  string  $output  Everything it wrote to standard output.
+     * The program's exit code, 127 when it could not be started, and everything it wrote to standard
+     * output.
      */
     public function __construct(
         public int $exitCode,

@@ -9,7 +9,7 @@ use App\Support\Money\Rounding;
 
 /**
  * A share of an amount, for a rate kept as a whole count of millionths (PAY-66, PAY-68,
- * PAY-17; the plan's decisions 15 and 16): 7.5% is 75000. The share is the amount's fraction rounded to the
+ * PAY-17): 7.5% is 75000. The share is the amount's fraction rounded to the
  * nearest minor unit, a half up ({@see Money::fraction()}), and worked the same way on either side of
  * nothing, so a credit line gives back to the minor unit what the same charge took.
  */

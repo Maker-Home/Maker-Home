@@ -23,8 +23,8 @@ use App\Support\Notifications\Recipient;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends one notice of a directory sync about a person (SLK-4, SLK-9, NTF-5, R211):
- * pushed by the run that removed the person, or that the chat service refused a change for. A notice to
+ * Sends one notice of a directory sync about a person (SLK-4, SLK-9, NTF-5):
+ * pushed when a run removed the person, or when the chat service refused a change for them. A notice to
  * the person goes to them; one to the role goes to every holder of the role the notice names, or, where
  * none of them can be reached, to the system admins who can be, each with the person's name and a link
  * to their page at the frontend. The person is read again here, so their name is never in the queue, and

@@ -13,9 +13,8 @@ namespace App\Console\Commands\Test;
  * `LARAVEL_STORAGE_PATH`, from those two arrays alone, so an app started there without more would write
  * its sessions, its session locks and its compiled views into its own `storage/` in the checkout,
  * shared by every stage at once. So the server is started with `variables_order=EGPCS`, which puts the
- * environment in `$_ENV`, and each app takes the storage folder its stage gives it.
- *
- * The server takes a request with no TLS whole only where the web server names the listener `direct` in
+ * environment in `$_ENV`, and each app takes the storage folder its stage gives it. The server takes a
+ * request with no TLS whole only where the web server names the listener `direct` in
  * `MH_LISTENER` (App\Support\Api\PlainHttp), a server variable that no caller can set. The built-in
  * server has no such parameter, so the stage serves the server through a router of its own that names the
  * listener before Laravel's router runs ({@see listenerRouter()}).
@@ -54,9 +53,7 @@ final readonly class BuiltInServer
     }
 
     /**
-     * Laravel's router for an app.
-     *
-     * @param  string  $appRoot  The app's root folder.
+     * Laravel's router for an app, from its root folder.
      */
     public static function router(string $appRoot): string
     {

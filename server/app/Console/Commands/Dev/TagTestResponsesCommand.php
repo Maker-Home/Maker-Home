@@ -13,10 +13,10 @@ use Illuminate\Console\Command;
 
 /**
  * `mh dev tag-test-responses`: gives every record a test scripts or reads its version tag, `etag`
- * (API-26), in the tests of both applications, `referenceFrontend/tests/` and
- * `server/tests/`, as {@see TestResponseTags} says, writing only what it adds. Every package that joins
- * the main line runs it over its own tests, and a second run changes nothing.
+ * (API-26), in the tests of both applications, `referenceFrontend/tests/` and `server/tests/`, as
+ * {@see TestResponseTags} says, writing only what it adds.
  *
+ * Every package that joins the main line runs it over its own tests, and a second run changes nothing.
  * With `--check` it writes nothing, and fails, naming each file, where a run would change one. It is
  * refused outside a developer's machine and the tests.
  *
@@ -33,9 +33,6 @@ final class TagTestResponsesCommand extends Command
 
     /**
      * Tag the tests' answers, or say which files a run would change.
-     *
-     * @param  RuntimeEnvironment  $environment  Where this runs: a developer's machine or a test run only.
-     * @param  ContractFiles  $files  Where the contract and the repository are.
      */
     public function handle(RuntimeEnvironment $environment, ContractFiles $files): int
     {
@@ -85,7 +82,6 @@ final class TagTestResponsesCommand extends Command
     /**
      * The PHP files under a folder, in a fixed order.
      *
-     * @param  string  $folder  The folder.
      * @return list<string>
      */
     private static function phpFiles(string $folder): array

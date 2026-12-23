@@ -20,12 +20,11 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The demand for each program (EVT-18, EVT-20, REP-10): worked out when asked, by
- * {@see Demand}, and never stored.
+ * The demand for each program (EVT-18, EVT-20, REP-10): worked out when asked, by {@see Demand}, and
+ * never stored.
  *
- * It declares the four settings the demand is judged by, each number with its check, the events role's task list
- * of the programs that need a teacher or have unmet demand, and the report of the demand for each
- * program over a span of days.
+ * The settings the demand is judged by are the task list's and the report's alike; the task list is the
+ * events role's, of the programs that need a teacher or have unmet demand.
  */
 final class DemandServiceProvider extends ServiceProvider
 {

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * Where a message to a person came from (MSG-8): worked out from the message's own notification
- * and broadcast, never stored. The part that owns a notification declares its source in the catalogue.
+ * Where a message to a person came from (MSG-8): worked out from the message's own notification and
+ * broadcast, never stored.
+ *
+ * The part that owns a notification declares its source in the catalogue.
  */
 enum MessageSource: string
 {

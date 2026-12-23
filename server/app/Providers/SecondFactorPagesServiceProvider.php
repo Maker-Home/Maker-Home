@@ -16,19 +16,16 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\ViewErrorBag;
 
 /**
- * The second factor's pages (API-13, SEC-2, SEC-21, SEC-59, SEC-61, OPS-31, D117, D170):
- * the step after the first factor, in a sign-in, a reauthentication and before a change on the security page,
- * and the pages where a person sets up and removes their second factors. Their routes are
- * `routes/signIn/secondFactor.php`, in the sign-in pages' own group, and their one script is
- * `public/assets/signIn/passkey.js`.
+ * The second factor's pages (API-13, SEC-2, SEC-21, SEC-59, SEC-61, OPS-31): the step after the first
+ * factor, in a sign-in, a reauthentication and before a change on the security page, and the pages where
+ * a person sets up and removes their second factors.
  *
- * The part binds the step after the first factor that the sign-in pages ask ({@see SecondFactorStep}),
- * made afresh wherever it is asked for, since it holds nothing of its own.
- *
- * One browser's requests to the pages and to the authorization address are answered one at a time, each
- * holding a lock on the browser's session (config/session.php, R128). A request that waited its time for
- * the one before it is answered with a page that says to try again, and nothing is checked, counted or
- * kept: it is an expected answer, not a failure for the error log.
+ * The step after the first factor that the sign-in pages ask ({@see SecondFactorStep}) is made afresh
+ * wherever it is asked for, since it holds nothing of its own. One browser's requests to the pages and
+ * to the authorization address are answered one at a time, each holding a lock on the browser's session
+ * (config/session.php, SEC-21). A request that waited its time for the one before it is answered with a
+ * page that says to try again, and nothing is checked, counted or kept: it is an expected answer, not a
+ * failure for the error log.
  */
 final class SecondFactorPagesServiceProvider extends ServiceProvider
 {

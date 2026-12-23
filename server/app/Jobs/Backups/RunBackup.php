@@ -13,7 +13,7 @@ use App\Support\Scheduling\JobParameter;
 
 /**
  * Makes the nightly backup (OPS-3, AUD-6): the database and the copy of the audit trail,
- * encrypted and sent to the destination. The backups part's service provider schedules it every night;
+ * encrypted and sent to the destination. It runs every night;
  * it takes no parameters, so a person may also schedule it, and a run for a person's row names that
  * person on its record. It is not a queued job: the scheduler runs it in the tick, so the run row the
  * tick writes is the backup's own. A backup that fails is recorded and reported by the run itself.

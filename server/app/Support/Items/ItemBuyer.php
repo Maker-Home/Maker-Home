@@ -9,7 +9,7 @@ use App\Models\People\Person;
 /**
  * Who a read of items answers each offered price's checkout for (PAY-4): the buyer a
  * purchase started by the same caller would have, the person signed in, or nobody for a visitor and for
- * a key alone, as startItemPurchase treats each.
+ * a key alone.
  */
 final readonly class ItemBuyer
 {

@@ -32,7 +32,7 @@ use Illuminate\Console\Attributes\Signature;
 final class RewritePublicIdsCommand extends OneOffCommand
 {
     /**
-     * @param  PublicIdRewrite  $rewrite  Does the work.
+     * The rewrite the run surveys and runs.
      */
     public function __construct(private readonly PublicIdRewrite $rewrite)
     {
@@ -50,8 +50,6 @@ final class RewritePublicIdsCommand extends OneOffCommand
 
     /**
      * Survey, then write on a write run.
-     *
-     * @param  OneOffRun  $run  Whether this is a dry run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int

@@ -258,7 +258,7 @@ final class SystemSettings
     }
 
     /**
-     * Whether a value is text of one line, with no break of any type, and no longer than it may be. Text
+     * Whether a value is text of one line, with no break of any type, and no more than it may be. Text
      * that is not UTF-8 is not a line.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value.
@@ -271,7 +271,7 @@ final class SystemSettings
 
     /**
      * Whether a value is plain text of any number of lines, each ended by a line feed alone, with no other
-     * control character, and no longer than it may be; or empty. Text that is not UTF-8 is not plain text.
+     * control character, and no more than it may be; or empty. Text that is not UTF-8 is not plain text.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value.
      * @param  int  $most  The most characters it may hold.
@@ -297,7 +297,7 @@ final class SystemSettings
 
     /**
      * Whether a value is a postal address: text of a few lines, each ended by a line feed alone, with no
-     * other control character and no blank line, and no longer than it may be; or empty.
+     * other control character and no blank line, and no more than it may be; or empty.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value.
      */

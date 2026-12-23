@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * What an audit entry may hold of a field (AUD-9). Every field of an audited record is in
- * one of the four.
+ * What an audit entry may hold of a field (AUD-9).
+ *
+ * Every field of an audited record is in one of the four.
  */
 enum AuditClass: string
 {

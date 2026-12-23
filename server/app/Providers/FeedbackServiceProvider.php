@@ -39,10 +39,8 @@ use Illuminate\Support\ServiceProvider;
  * Feedback (ADM-19): the reports a signed-in person sends about a page, and the admins who read and close
  * them.
  *
- * It resolves the path parameter `feedbackReportId`, declares the two purposes of a report's files, registers
- * its holder of references to people for a merge, declares the Feedback task list, the setting of whether the
- * Feedback button is drawn and the setting of how long a closed report keeps its files, and schedules the
- * daily job that deletes them.
+ * The settings say whether the Feedback button is drawn and how long a closed report keeps its files,
+ * which a daily job deletes after.
  */
 final class FeedbackServiceProvider extends ServiceProvider
 {
@@ -61,7 +59,7 @@ final class FeedbackServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter with its record's answer, files, holder, task list, settings and job.
+     * Declare the settings with their check, and join the registries the part takes part in.
      */
     public function boot(): void
     {

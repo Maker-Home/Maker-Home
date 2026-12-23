@@ -7,7 +7,9 @@ namespace App\Enums\Permissions;
 /**
  * Why a certification a role needs does not count for one holder of the role now (PRM-7,
  * PRM-8, CERT-6, CERT-9): the state of their holding of it, that they never held it, or that the
- * certification is deleted. Worked out at each read and never stored.
+ * certification is deleted.
+ *
+ * It is worked out at each read and never stored.
  */
 enum UnmetNeedReason: string
 {

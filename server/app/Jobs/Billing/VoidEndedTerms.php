@@ -16,10 +16,9 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Every hour, voids what is left of each term that has ended unpaid (PAY-29, D269), each by
+ * Every hour, voids what is left of each term that has ended unpaid (PAY-29), each by
  * a void of its own ({@see EndedTermVoids}). It decides nothing derived: whether a term has ended is asked
- * as it runs, and a line voided owes nothing, so a second run voids nothing twice. The billing part
- * schedules it, from its service provider; it takes no parameters, so a person may also schedule it, or
+ * as it runs, and a line voided owes nothing, so a second run voids nothing twice. It takes no parameters, so a person may also schedule it, or
  * run it by hand.
  */
 final readonly class VoidEndedTerms implements SchedulableJob

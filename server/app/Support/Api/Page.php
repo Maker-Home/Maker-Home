@@ -62,7 +62,7 @@ final readonly class Page
      * @param  ?string  $previousCursor  The sealed cursor of the page before; null on the first page.
      * @param  PageRequest  $page  The page asked for.
      * @param  ?int  $count  How many items the whole list holds for this caller, after every filter and every
-     *                       cut and before the cursor; null where it was not counted.
+     *                       cut and before the cursor; null where no count was made.
      * @param  bool  $more  Whether the source holds more than was counted: the total then says it is more.
      * @return self<TOne>
      */

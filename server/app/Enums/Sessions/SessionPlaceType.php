@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * Where a session is (EVT-29, D305).
+ * Where a session is (EVT-29).
  */
 enum SessionPlaceType: string
 {
@@ -15,6 +15,6 @@ enum SessionPlaceType: string
     /** Online, at a link given to admins alone. */
     case Online = 'online';
 
-    /** At a place that is no area of the organization, said in one line of words. It holds no area. */
+    /** At a place that is no area of the organization, said in one line of words, holding no area. */
     case Elsewhere = 'elsewhere';
 }

@@ -13,6 +13,8 @@ namespace App\Console\Front;
 final readonly class TestTimings
 {
     /**
+     * The timings, one a test case.
+     *
      * @param  array<string, array{class: string, name: string, time: float}>  $cases  Each test case by its class
      *                                                                                 and name, the data set
      *                                                                                 included.
@@ -29,8 +31,6 @@ final readonly class TestTimings
 
     /**
      * The test cases a JUnit log holds, at any depth of its suites; none where the text is not a JUnit log.
-     *
-     * @param  string  $junit  The log's text.
      */
     public static function fromJunit(string $junit): self
     {
@@ -52,9 +52,7 @@ final readonly class TestTimings
     }
 
     /**
-     * These timings with another's laid over them: a test both hold takes the other's time.
-     *
-     * @param  self  $later  The timings of a later run.
+     * These timings with a later run's laid over them: a test both hold takes the later time.
      */
     public function merge(self $later): self
     {

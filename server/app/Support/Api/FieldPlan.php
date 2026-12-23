@@ -16,9 +16,9 @@ use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
 
 /**
- * What the answer writer reads of one field of one resource class ({@see ResponseWriter}), read once from the
- * field's marks and its doc type ({@see ResourceFieldCatalogue}): the marks the contract is written from, kept
- * as plain values so a compiled catalogue can hold them.
+ * What the answer writer reads of one field of one resource class, read once from the field's marks and
+ * its doc type ({@see ResourceFieldCatalogue}): the marks the contract is written from, kept as plain
+ * values so a compiled catalogue can hold them.
  */
 final readonly class FieldPlan
 {

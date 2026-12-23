@@ -29,25 +29,20 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A restore for real (OPS-35, R84): a backup of the database taken back from the
- * destination, decrypted with the backups' keys and restored into a named database, for the day a
- * backup is needed. It reads a backup exactly as the restore test does.
+ * A restore for real (OPS-35, R84): a backup of the database taken back from the destination, decrypted
+ * with the backups' keys and restored into a named database, read exactly as the restore test reads it.
  *
  * The database is on the live database's server, reached with its account, and must exist and be empty:
  * the live database itself is refused, and so is one that holds any table, so a restore never mixes with
  * or overwrites what is there. What the backup holds and when it was made are read from its sealed header
- * and told before the restore starts. A restore holds the backup work's lock ({@see BackupWork}); each is
- * a row of `backup_runs`, and one that fails is also logged.
- *
- * The stored files made with a backup are put back by a second step, once the server runs on the
- * restored database ({@see restoreFiles()}): their records and their plugins' records are that
- * database's, so only then is each file put back at the plugin its record names. A restore therefore
- * writes its own row into the database it restored into, under the batch of the run that made the
- * backup, and putting the files back is refused on a database that neither made the backup nor holds
- * that row, which is a server not yet moved to the restored database, and on a database that lacks a
- * migration this code has, before a row of it is read ({@see EarlierVersion}). It puts back every whole file the
- * plugin does not hold whole, changes no record, can be run again, and holds every record's file to its
- * size and SHA-256 at the end.
+ * and told before the restore starts. A restore holds the backup work's lock ({@see BackupWork}), is a row
+ * of `backup_runs`, and is also logged where it fails. The stored files made with a backup are put back by
+ * a second step, once the server runs on the restored database, since their records and their plugins'
+ * records are that database's: a restore writes its own row into the database it restored into, under the
+ * batch of the run that made the backup, and putting the files back is refused on a database that neither
+ * made the backup nor holds that row, and on one that lacks a migration this code has, before a row of it
+ * is read ({@see EarlierVersion}). It puts back every whole file the plugin does not hold whole, changes no
+ * record, can be run again, and holds every record's file to its size and SHA-256 at the end.
  */
 final readonly class BackupRestorer
 {

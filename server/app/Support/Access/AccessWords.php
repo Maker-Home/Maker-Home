@@ -6,10 +6,9 @@ namespace App\Support\Access;
 
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
-use App\Services\Access\AccessDecision;
 
 /**
- * The words a reader shows for an answer of {@see AccessDecision} (ACC-3, ACC-8, PAY-23):
+ * The words a reader shows for the one decider's answer (ACC-3, ACC-8, PAY-23):
  * the one place they are written. They are read by whoever stands at the door, so they are plain words,
  * and a refusal says nothing of who the person is. An allowed answer's first line is the person's display
  * name, never split into a first and a last name: white space within it made one space, shown whole where

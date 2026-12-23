@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * PostgreSQL's own tools for a backup and its restore (OPS-3, OPS-35, D156): `pg_dump`,
+ * PostgreSQL's own tools for a backup and its restore (OPS-3, OPS-35): `pg_dump`,
  * which writes the database in its custom format, and `pg_restore`, which reads it back.
  *
  * Each tool is looked for in the folders it is given, in order, and refused plainly when it is in none.

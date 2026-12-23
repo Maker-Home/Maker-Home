@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The price quote until the pricing part binds its own (INT-10, D103): nothing is priced,
+ * The price quote until the pricing part binds its own (INT-10): nothing is priced,
  * so nothing is charged at a price no rule worked out.
  */
 final readonly class RefusingPriceQuotes implements PriceQuotes, StubBinding

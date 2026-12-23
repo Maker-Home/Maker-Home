@@ -101,7 +101,7 @@ enum RefusalCode: string
     /** The role is still given to someone. */
     case RoleStillHeld = 'roleStillHeld';
 
-    /** The system sends notices to this starting role, the board's, so it is not retired (R211). */
+    /** The system sends notices to this starting role, the board's, so it is not retired. */
     case NoticesGoToRole = 'noticesGoToRole';
 
     /** The person holds the role already, until another time: its end is changed instead (PRM-6). */
@@ -181,7 +181,7 @@ enum RefusalCode: string
     /** Nobody does this to their own record: another person does (PRM-7, PRM-10). */
     case OwnRecord = 'ownRecord';
 
-    /** The two records hold different dates of birth. Correct one of them, then merge (MEM-14, R74). */
+    /** The two records hold different dates of birth. Correct one of them, then merge (MEM-14). */
     case DateOfBirthConflict = 'dateOfBirthConflict';
 
     /**
@@ -190,7 +190,7 @@ enum RefusalCode: string
      */
     case DateOfBirthOnRecord = 'dateOfBirthOnRecord';
 
-    /** The person is suspended already, and the suspension that holds stays as it is (MEM-10, R77). */
+    /** The person is suspended already, and the suspension that holds stays as it is (MEM-10). */
     case AlreadySuspended = 'alreadySuspended';
 
     /** The affiliation was ended already, or has expired, and stays as it is (MEM-23). */
@@ -202,7 +202,7 @@ enum RefusalCode: string
     /** There is an affiliation type of that name already, in any case (MEM-23). */
     case NameTaken = 'nameTaken';
 
-    /** The chat account is tied to another person already (SLK-2, R78). */
+    /** The chat account is tied to another person already (SLK-2). */
     case ChatAccountTaken = 'chatAccountTaken';
 
     /** The person has no second factor set up, so there is nothing to reset (SEC-61). */
@@ -211,31 +211,27 @@ enum RefusalCode: string
     /** A membership's end moves earlier, never later: it ended already, or the day asked is after the end it has (MEM-11). */
     case EndOnlyEarlier = 'endOnlyEarlier';
 
-    /** The chat plugin is off, after it was on, and takes no new chat account or directory sync (INT-15, R212). */
+    /** The chat plugin is off, after it was on, and takes no new chat account or directory sync (INT-15). */
     case ChatTransportOff = 'chatTransportOff';
 
-    /** The person changed their own sign-in address, and its undo can still be pressed from the old address: their own further change waits until that time ends (MEM-21, R241). */
+    /** The person changed their own sign-in address, and its undo can still be pressed from the old address: their own further change waits until that time ends (MEM-21). */
     case UndoPending = 'undoPending';
 
     /**
      * A notice the system sends to a starting role, such as the board's, keeps every parameter its
-     * default wording names, so it cannot be reworded to say nothing of the act it tells (D127, NTF-5).
+     * default wording names, so it cannot be reworded to say nothing of the act it tells (NTF-5).
      * fields names the wording at fault and the parameters it leaves out.
      */
     case WordingDropsParameter = 'wordingDropsParameter';
 
-    /** The setting is kept by key, one entry at a time, so it is changed in place with changeSetting and never replaced whole (R244). */
+    /** The setting is kept by key, one entry at a time, so it is changed in place with changeSetting and never replaced whole. */
     case KeyedSetting = 'keyedSetting';
-
-    // The checkout guard part.
 
     /** Checkout is paused for now, while too many attempts are failing. Try again later (SEC-12). */
     case CheckoutPaused = 'checkoutPaused';
 
     /** The check that the caller is a person must be answered before this checkout or step of signing in goes on (SEC-15). */
     case ChallengeNeeded = 'challengeNeeded';
-
-    // The pricing part.
 
     /** The price cannot be worked out now, so nothing is charged. Try again shortly (INT-10). */
     case PriceUnavailable = 'priceUnavailable';
@@ -246,13 +242,11 @@ enum RefusalCode: string
     /** The amount is not in the currency the organization charges in. */
     case CurrencyRefused = 'currencyRefused';
 
-    /** A tax class is taxed once it holds a rate: add the rate first, which may start on a later day (PAY-66, D103). */
+    /** A tax class is taxed once it holds a rate: add the rate first, which may start on a later day (PAY-66). */
     case TaxRateNeeded = 'taxRateNeeded';
 
     /** The discount code is one there is already: choose another (PAY-17). */
     case CodeTaken = 'codeTaken';
-
-    // The payments part.
 
     /** A payment method is saved already: it is replaced, not added to (PAY-46). */
     case MethodAlreadySaved = 'methodAlreadySaved';
@@ -269,8 +263,6 @@ enum RefusalCode: string
     /** The charge is still being settled by the system, so it is not settled by hand (PAY-16). */
     case ChargeNotStuck = 'chargeNotStuck';
 
-    // The payment reports part.
-
     /** The refund is more than what is left of the payment to refund (PAY-10). */
     case RefundTooLarge = 'refundTooLarge';
 
@@ -286,17 +278,13 @@ enum RefusalCode: string
     /** The payment was not taken through a payment plugin here, so it is not given back through one (PAY-10, PAY-50). */
     case NotRefundableHere = 'notRefundableHere';
 
-    /** The paid-through day moves back only with a refund of the whole of a term's dues (PAY-10, R567). */
+    /** The paid-through day moves back only with a refund of the whole of a term's dues (PAY-10). */
     case PaidThroughStays = 'paidThroughStays';
 
-    // The sign-in part.
-
-    /** The link is unknown, used or run out, or what it was for no longer stands (SEC-32). */
+    /** The link is unknown, used or run out, or what it was for does not stand (SEC-32). */
     case LinkRefused = 'linkRefused';
 
-    // The agreements part.
-
-    /** That version of the agreement is no longer the current one: sign the current one (AGR-1). */
+    /** That version of the agreement is not the current one: sign the current one (AGR-1). */
     case VersionNotCurrent = 'versionNotCurrent';
 
     /** A person under 18 signs with a guardian on record (AGR-8). */
@@ -325,8 +313,6 @@ enum RefusalCode: string
 
     /** The session takes no guests, or not that many: only one registered for here, with nothing to pay, no agreements asked, no certification required, and open to every age alone, takes them (R569). */
     case GuestsNotAllowed = 'guestsNotAllowed';
-
-    // The services part.
 
     /** No unit of the service is free. A place in the wait for one can be taken (SVC-10). */
     case NoUnitFree = 'noUnitFree';
@@ -361,18 +347,14 @@ enum RefusalCode: string
     /** The holding is of a donation, which is not renewed; the person gives again from the Store (SVC-4, PAY-18). */
     case RecurringItemNotRenewable = 'recurringItemNotRenewable';
 
-    /** The item is no longer offered at that price, or no longer to anyone, so nothing is charged for it. Start again from the Store (POR-20). */
+    /** The item is not offered at that price now, or not to anyone, so nothing is charged for it. Start again from the Store (POR-20). */
     case ItemNotOffered = 'itemNotOffered';
-
-    // The reports part.
 
     /** The person has a saved view of that report under that name already (REP-3). */
     case SavedViewNameTaken = 'savedViewNameTaken';
 
     /** The run found more rows than one run keeps, so it is not exported; a narrower run is (REP-3). */
     case RunTruncated = 'runTruncated';
-
-    // The membership changes part.
 
     /** This is for a person in good standing (SVC-5, DIR-2). */
     case NotInGoodStanding = 'notInGoodStanding';
@@ -385,8 +367,6 @@ enum RefusalCode: string
 
     /** It is assigned already: to this person, or to another (SVC-12). */
     case AlreadyAssigned = 'alreadyAssigned';
-
-    // The pages part.
 
     /** The page is for an audience the caller is not in (CNT-2). */
     case AudienceExcludes = 'audienceExcludes';
@@ -421,8 +401,6 @@ enum RefusalCode: string
     /** Someone has signed the version, whatever has become of the signature since, so it is kept (AGR-1, AGR-2). */
     case DocumentVersionSigned = 'documentVersionSigned';
 
-    // The notifications part.
-
     /** The person has no channel this can be sent by (NTF-6). */
     case ChannelNeeded = 'channelNeeded';
 
@@ -444,10 +422,8 @@ enum RefusalCode: string
     /** No code stands for the number on record: none was asked, it ran out, it had five wrong answers, it was used, or the number changed since it was sent. Ask for a new one (SEC-14). */
     case PhoneCodeRanOut = 'phoneCodeRanOut';
 
-    // The broadcasts part.
-
     /**
-     * The broadcast's send was set, started or finished, so it is no longer changed (MSG-4): cancel a send that
+     * The broadcast's send was set, started or finished, so it is not changed (MSG-4): cancel a send that
      * has not started to change the broadcast again. A broadcast with a message on record, a test among them, is
      * kept, and one whose send finished has nothing left to cancel.
      */
@@ -459,14 +435,12 @@ enum RefusalCode: string
      */
     case BroadcastOfAnnouncement = 'broadcastOfAnnouncement';
 
-    // The permissions part.
-
     /** A holding of this role cannot be limited to that record (PRM-5). */
     case LimitNotAllowed = 'limitNotAllowed';
 
     /**
      * The role carries the global admin permission, so it has all permissions and the permissions it holds
-     * cannot be changed (D295).
+     * cannot be changed.
      */
     case RoleHasAllPermissions = 'roleHasAllPermissions';
 
@@ -476,17 +450,11 @@ enum RefusalCode: string
      */
     case GlobalAdminOnCertification = 'globalAdminOnCertification';
 
-    // The hand-overs part.
-
     /** The hand-over has ended: the admin took the screen back, or it ran out (SEC-33). */
     case HandOverEnded = 'handOverEnded';
 
-    // The billing part.
-
     /** Both records pay for a membership that has not ended, each on its own billing day. End the one made by mistake, then merge (PAY-33, MEM-14). */
     case BillingDayConflict = 'billingDayConflict';
-
-    // Signing in on a frontend.
 
     /**
      * The address and the password do not go together. It never says which, and it is the same for an
@@ -496,30 +464,30 @@ enum RefusalCode: string
     case SignInRefused = 'signInRefused';
 
     /**
-     * The password is right and shorter than the least length that applies to the person now, so it no
-     * longer signs them in (R99).
+     * The password is right and shorter than the least length that applies to the person now, so it does
+     * not sign them in.
      */
     case PasswordTooShort = 'passwordTooShort';
 
-    /** The link was used already, has run out, or was sent for another browser (SEC-20, R91). */
+    /** The link was used already, has run out, or was sent for another browser (SEC-20). */
     case LinkNotWorking = 'linkNotWorking';
 
     /**
      * Another emailed link was opened in the browser since the page that pressed was shown, so the press
-     * names an opening the browser no longer holds, and nothing was done (SEC-32). The frontend shows the
+     * names an opening the browser does not hold, and nothing was done (SEC-32). The frontend shows the
      * page again, naming the link open now.
      */
     case AnotherLinkOpened = 'anotherLinkOpened';
 
     /**
-     * The sign-in in progress waited too long for its next step, or its person may no longer sign in. The
+     * The sign-in in progress waited too long for its next step, or its person may not sign in now. The
      * person starts again (SEC-2).
      */
     case SignInRanOut = 'signInRanOut';
 
     /**
-     * The browser the call is made for is not signed in to the sign-in session the call is for (SEC-21,
-     * R91). The frontend signs the person in again.
+     * The browser the call is made for is not signed in to the sign-in session the call is for (SEC-21).
+     * The frontend signs the person in again.
      */
     case SignInNeeded = 'signInNeeded';
 
@@ -529,26 +497,20 @@ enum RefusalCode: string
     /** The person is a system admin, whose sign-in is restored from the server's command line and never by a temporary password (SEC-69, OPS-31). */
     case SystemAdminRecord = 'systemAdminRecord';
 
-    // The ledger part.
-
     /** That is more than the person has in credit, so it cannot be paid out (PAY-41), or a credit given for a reimbursement is spent in part, so it cannot be taken back whole (PAY-77). */
     case NotEnoughCredit = 'notEnoughCredit';
 
     /**
-     * The order to pay credit out was made longer ago than the ledger's setting allows, so it is no longer
+     * The order to pay credit out was made longer ago than the ledger's setting allows, so it is not
      * confirmed: the payout is ordered again (PAY-41).
      */
     case PayoutOrderLapsed = 'payoutOrderLapsed';
 
-    // The recovery part.
-
     /**
-     * The payment problem is no longer open: it was paid, an admin closed it, or what it was for ended. It
+     * The payment problem is not open: it was paid, an admin closed it, or what it was for ended. It
      * is not tried again, held or closed (PAY-22).
      */
     case CaseNotOpen = 'caseNotOpen';
-
-    // The API layer.
 
     /**
      * The operation is refused without an Idempotency-Key, and none came (API-4). A repeat of it would
@@ -569,8 +531,6 @@ enum RefusalCode: string
      */
     case ChangedSinceRead = 'changedSinceRead';
 
-    // The incoming webhooks part.
-
     /**
      * Nothing of the call's body is kept, so it cannot be played again: it was refused, or the daily
      * purge cleared it once it was done with (OPS-13).
@@ -583,11 +543,9 @@ enum RefusalCode: string
      */
     case PluginSwitchedOff = 'pluginSwitchedOff';
 
-    // The sessions part.
-
     /**
      * The area is held at that time by another session that is not canceled, a draft's or a private one's
-     * included. The message names that session and its time, and nothing was saved (EVT-25, R396).
+     * included. The message names that session and its time, and nothing was saved (EVT-25).
      */
     case AreaClash = 'areaClash';
 
@@ -633,8 +591,6 @@ enum RefusalCode: string
      * class alone has was sent for it, or asked of one of its sessions. fields names each sent (EVT-1).
      */
     case NotAClass = 'notAClass';
-
-    // The registrations part.
 
     /** Every seat of the session is taken, so nobody more can register (EVT-6). */
     case SessionFull = 'sessionFull';
@@ -737,8 +693,8 @@ enum RefusalCode: string
     case CredentialNotAccepted = 'credentialNotAccepted';
 
     /**
-     * The walk-in code sent does not let the person in: it is wrong, it is another session's, or it no
-     * longer works, having run out, been used or been replaced by a newer one. One answer whatever the
+     * The walk-in code sent does not let the person in: it is wrong, it is another session's, or it does
+     * not work now, having run out, been used or been replaced by a newer one. One answer whatever the
      * cause, and the instructor makes a new one (EVT-40).
      */
     case WalkInCodeRefused = 'walkInCodeRefused';
@@ -760,7 +716,7 @@ enum RefusalCode: string
 
     /**
      * The signature request does not let the person sign: it ran out, was signed already, was replaced by
-     * a newer code, or the session or its maker no longer takes attendance. One answer whatever the cause,
+     * a newer code, or the session or its maker takes attendance no more. One answer whatever the cause,
      * and the instructor makes a new one (AGR-6).
      */
     case SignatureRequestRefused = 'signatureRequestRefused';
@@ -787,15 +743,11 @@ enum RefusalCode: string
      */
     case TooEarly = 'tooEarly';
 
-    // The session requests part.
-
     /** A session of the program is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
     case SessionScheduled = 'sessionScheduled';
 
     /** The person has an open request for the program already (EVT-17). */
     case AlreadyRequested = 'alreadyRequested';
-
-    // The teaching offers part.
 
     /** The program has no need of a teacher now, or the session has an instructor or is not coming (EVT-18). */
     case TeacherNotNeeded = 'teacherNotNeeded';
@@ -806,8 +758,6 @@ enum RefusalCode: string
     /** The offer to teach was accepted, declined or withdrawn already (EVT-18). */
     case OfferEnded = 'offerEnded';
 
-    // The instructor applications part.
-
     /** The person is on the program's list of instructors already, so they do not apply to teach it (EVT-41). */
     case AlreadyInstructor = 'alreadyInstructor';
 
@@ -817,8 +767,6 @@ enum RefusalCode: string
     /** The instructor application was accepted, declined or withdrawn already (EVT-41). */
     case ApplicationEnded = 'applicationEnded';
 
-    // The session change requests part.
-
     /**
      * The session has a request to move or cancel it waiting for an admin already, so a second is not made.
      * The refusal carries the pending one, by its id and type (EVT-11).
@@ -827,8 +775,6 @@ enum RefusalCode: string
 
     /** The request to move or cancel the session was approved, declined or withdrawn already (EVT-11). */
     case ChangeRequestDecided = 'changeRequestDecided';
-
-    // The no-shows part.
 
     /**
      * The block from registering was approved, declined or withdrawn already, so it is not decided again;
@@ -854,12 +800,10 @@ enum RefusalCode: string
     case NotANoShow = 'notANoShow';
 
     /**
-     * The no-show is not appealed now: appeals of it closed, it is appealed already, or it no longer
-     * counts; or, to decline an appeal, it was decided or withdrawn already (EVT-22).
+     * The no-show is not appealed now: appeals of it closed, it is appealed already, or it counts no
+     * more; or, to decline an appeal, it was decided or withdrawn already (EVT-22).
      */
     case AppealClosed = 'appealClosed';
-
-    // The session reviews part.
 
     /** The session review was answered already, and a review is answered once and never changed (EVT-47). */
     case AlreadyAnswered = 'alreadyAnswered';
@@ -873,8 +817,6 @@ enum RefusalCode: string
     /** The session review has as many pictures as a review may have, five. Remove one first (EVT-47). */
     case ReviewPictureLimitReached = 'reviewPictureLimitReached';
 
-    // The time entries part.
-
     /**
      * Start session or End session was pressed for a session that is not timed, or outside the time a session's times are taken:
      * Start session earlier than it is taken where the organization refuses an early one outright, End
@@ -883,8 +825,6 @@ enum RefusalCode: string
      * after that (INS-2).
      */
     case NotTeachingTime = 'notTeachingTime';
-
-    // The plugins part.
 
     /**
      * A setting that is needed is not set: one the plugin's manifest marks as needed, so the plugin cannot
@@ -899,11 +839,9 @@ enum RefusalCode: string
      */
     case ConnectionStateRefused = 'connectionStateRefused';
 
-    // The accounting export part.
-
     /**
      * The accounting package refused a posting for something a person must mend: a mapping to an account,
-     * item or vendor it no longer holds, a vendor to pick, or a connection to make again (PAY-15, QBO-5).
+     * item or vendor it does not hold, a vendor to pick, or a connection to make again (PAY-15, QBO-5).
      * The posting waits for Retry.
      */
     case NeedsPerson = 'needsPerson';
@@ -920,11 +858,9 @@ enum RefusalCode: string
     /** Post again was asked while the object the posting made is still in the accounting package (QBO-5). */
     case AlreadyExists = 'alreadyExists';
 
-    // The job queue part.
-
     /**
-     * A failed item cannot be tried again: the work it names is no longer in the code, so it would only
-     * fail again, or its task list is one no worker takes, so it would wait for good (R370). It stays failed.
+     * A failed item cannot be tried again: the work it names is not in the code, so it would only
+     * fail again, or its task list is one no worker takes, so it would wait for good. It stays failed.
      */
     case NotRunnable = 'notRunnable';
     /**
@@ -944,7 +880,7 @@ enum RefusalCode: string
 
     /**
      * Another run is bringing the search copy in step with the records now, a rebuild or the hourly catch-up,
-     * so no rebuild is ordered (ADM-13, R602). Order it again once that run ends.
+     * so no rebuild is ordered (ADM-13). Order it again once that run ends.
      */
     case SearchRunInProgress = 'searchRunInProgress';
 
@@ -963,11 +899,11 @@ enum RefusalCode: string
 
     /**
      * The area cannot go inside the area named: that is the area itself or an area inside it, or the area,
-     * or an area inside it, would then be more than four levels deep. Choose another (D285).
+     * or an area inside it, would then be more than four levels deep. Choose another.
      */
     case ParentNotAllowed = 'parentNotAllowed';
 
-    /** This purchase is no longer open: its time ran out, it was canceled, or it is paid already. The words say which (PAY-2). */
+    /** This purchase is not open now: its time ran out, it was canceled, or it is paid already. The words say which (PAY-2). */
     case PurchaseExpired = 'purchaseExpired';
 
     /** What this is for has ended, a membership lapsed or a service expired, so it is not paid now. Come back with a new term (PAY-29). */
@@ -979,11 +915,9 @@ enum RefusalCode: string
     /** This purchase has something to pay, so it is completed by paying it at a checkout (PAY-2). */
     case PaymentNeeded = 'paymentNeeded';
 
-    // The joining part.
-
     /**
      * The email address given is on file already, so nobody joins with it as someone new. Sign in with it,
-     * with a password or a link, and join as yourself (MEM-4, D224).
+     * with a password or a link, and join as yourself (MEM-4).
      */
     case AccountExists = 'accountExists';
 
@@ -993,15 +927,11 @@ enum RefusalCode: string
     /** The membership's first term starts when its holder completes the program its plan names, so its plan does not change until then (MEM-24). */
     case TermNotStarted = 'termNotStarted';
 
-    // The money fixes to the ledger.
-
     /** A refund of this is on its way at the payment company, so it is not voided or decided now. Wait until the refund is settled (PAY-10). */
     case RefundUnderWay = 'refundUnderWay';
 
     /** The payment's charge is disputed at the payment company, open or lost, so it is not refunded here (PAY-11). */
     case PaymentDisputed = 'paymentDisputed';
-
-    // The membership changes part.
 
     /** This membership has ended, so it is not changed now. A person whose membership ended joins again (MEM-9, MEM-4). */
     case MembershipEnded = 'membershipEnded';
@@ -1011,7 +941,7 @@ enum RefusalCode: string
 
     /**
      * The date of birth puts the person outside the age group they were added or invited as, on the day they
-     * were. The payer adds or invites them again in the right age group (MEM-2, D271).
+     * were. The payer adds or invites them again in the right age group (MEM-2).
      */
     case AgeBandMismatch = 'ageBandMismatch';
 
@@ -1024,20 +954,14 @@ enum RefusalCode: string
     /** A renewal has used a month of this grant of free months, so it is not taken back (PAY-73). */
     case FreeMonthsUsed = 'freeMonthsUsed';
 
-    // The refund of a payment the old system took.
-
-    /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.providerReference` names the fact (PAY-10, D217). */
+    /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.providerReference` names the fact (PAY-10). */
     case ChargeNotMatched = 'chargeNotMatched';
-
-    // The badges part.
 
     /** The person has as many phones enrolled for the badge as a person may have. Revoke one first (ACC-26). */
     case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
 
     /** That public key is enrolled already, so it is not enrolled again. Make a new key (ACC-5). */
     case PublicKeyTaken = 'publicKeyTaken';
-
-    // The certifications part.
 
     /** The person holds this certification already, and its renewal has not opened yet. Grant it again once it is due for renewal (CERT-7). */
     case CertificationHeld = 'certificationHeld';
@@ -1057,20 +981,14 @@ enum RefusalCode: string
     /** The person does not meet every requirement of the certification, those it takes from an area that marks it as required among them, so it is not granted. The refusal names each certification with what is missing (CERT-15). */
     case RequirementsNotMet = 'requirementsNotMet';
 
-    // The access cards part.
-
     /** That card is assigned to someone already, so it is not assigned again. Unassign it first, or use another card (ACC-18). */
     case AccessCardTaken = 'accessCardTaken';
 
-    /** The person has not set up their own way to sign in, so they are given no card yet: they come in with their parent (D273). */
+    /** The person has not set up their own way to sign in, so they are given no card yet: they come in with their parent. */
     case SignInNotSetUp = 'signInNotSetUp';
-
-    // The legacy subscriptions part.
 
     /** A payment the payment company took after that day is on record, so the subscription did not end then. Check the day at the payment company (PAY-56, INT-16). */
     case PaidAfterEnd = 'paidAfterEnd';
-
-    // The channels part.
 
     /** The channel is synced already, so it is not made a directory sync again: stop syncing that one first to follow another set of people (SLK-4). */
     case ChannelAlreadySynced = 'channelAlreadySynced';
@@ -1081,15 +999,11 @@ enum RefusalCode: string
     /** The channel cannot be synced: the chat plugin does not add or remove people in channels, the chat service does not list the channel, or its app may not join it (SLK-4). */
     case ChannelNotSyncable = 'channelNotSyncable';
 
-    // The legal name part.
-
     /** The legal name was accepted at an ID check, and only an admin who may correct names changes it, by setPersonLegalName (MEM-13). */
     case LegalNameLocked = 'legalNameLocked';
 
     /** The two records have different legal names, and an ID check accepted the one of the record merged. Correct the legal name first, then merge (MEM-13, MEM-14). */
     case LegalNameConflict = 'legalNameConflict';
-
-    // The instructor pay part.
 
     /** A line named for a person payment waits for approval, is another person's, or is on a payment that is not voided (INS-6). */
     case EarningNotPayable = 'earningNotPayable';
@@ -1097,10 +1011,8 @@ enum RefusalCode: string
     /** The person payment is voided already (INS-6). */
     case PaymentVoided = 'paymentVoided';
 
-    /** The reimbursement request no longer waits: it was approved, declined or withdrawn already; or, for a void, it is not approved, or is voided already (PAY-76, PAY-77). */
+    /** The reimbursement request waits no more: it was approved, declined or withdrawn already; or, for a void, it is not approved, or is voided already (PAY-76, PAY-77). */
     case ReimbursementRequestEnded = 'reimbursementRequestEnded';
-
-    // The billing switch part.
 
     /** The import source has not brought the membership in the last 15 minutes: refresh it from the source, then switch it (MIG-14). */
     case SourceRecordStale = 'sourceRecordStale';
@@ -1108,12 +1020,8 @@ enum RefusalCode: string
     /** The import source still renews the membership automatically, or does not say: stop the renewal there, then refresh it (MIG-14). */
     case SourceStillRenews = 'sourceStillRenews';
 
-    // The referrals part.
-
     /** Referrals are not offered now, so no referral code is given (REF-1). */
     case ReferralsOff = 'referralsOff';
-
-    // The feedback part.
 
     /** The feedback report is of a version of the Feedback widget's protocol the server does not take: the page is out of date (ADM-19). */
     case ReportVersionUnsupported = 'reportVersionUnsupported';
@@ -1127,15 +1035,13 @@ enum RefusalCode: string
     /** The feedback report is closed already (ADM-19). */
     case ReportClosed = 'reportClosed';
 
-    // The violations part.
-
     /** The violation was withdrawn, and a withdrawn violation is not changed, reviewed or withdrawn again (VIO-8). */
     case ViolationWithdrawn = 'violationWithdrawn';
 
     /** The violation carries a review already, and one review is recorded on a violation (VIO-5). */
     case AlreadyReviewed = 'alreadyReviewed';
 
-    /** The violation no longer counts, and a review is recorded only on one that counts (VIO-5). */
+    /** The violation counts no more, and a review is recorded only on one that counts (VIO-5). */
     case ViolationNotCounting = 'violationNotCounting';
 
     /** The violation has as many files as a violation may have. Remove one first (VIO-2). */
@@ -1209,31 +1115,25 @@ enum RefusalCode: string
             self::ChatAccountTaken,
             self::NoSecondFactor,
             self::UndoPending => RefusalType::Conflict,
-            // The checkout guard part.
             self::CheckoutPaused => RefusalType::Unavailable,
             self::ChallengeNeeded => RefusalType::Rule,
-            // The pricing part.
             self::PriceUnavailable => RefusalType::Unavailable,
             self::CodeRefused,
             self::CurrencyRefused,
             self::TaxRateNeeded => RefusalType::Rule,
             self::CodeTaken => RefusalType::Conflict,
-            // The payments part.
             self::MethodAlreadySaved,
             self::NothingOwed,
             self::ChargeNotStuck => RefusalType::Conflict,
             self::NoSavedMethod,
             self::PluginNotOffered => RefusalType::Rule,
-            // The payment reports part.
             self::RefundTooLarge,
             self::PartRefundNotOffered,
             self::RefundOrderLapsed,
             self::NotRefundableHere,
             self::PaidThroughStays => RefusalType::Rule,
             self::RefundNotStuck => RefusalType::Conflict,
-            // The sign-in part.
             self::LinkRefused => RefusalType::NoCredential,
-            // The agreements part.
             self::VersionNotCurrent,
             self::ScanNotTaken => RefusalType::Conflict,
             self::GuardianNeeded,
@@ -1241,7 +1141,6 @@ enum RefusalCode: string
             self::AgeNeeded,
             self::AgreementNeeded,
             self::GuestsNotAllowed => RefusalType::Rule,
-            // The services part.
             self::NoUnitFree,
             self::OfferRanOut,
             self::UnitNumberTaken,
@@ -1254,15 +1153,12 @@ enum RefusalCode: string
             self::ItemNotFull => RefusalType::Conflict,
             self::ItemNotNumbered,
             self::ItemPictureLimitReached => RefusalType::Rule,
-            // The reports part.
             self::SavedViewNameTaken => RefusalType::Conflict,
             self::RunTruncated => RefusalType::Rule,
-            // The membership changes part.
             self::NotInGoodStanding => RefusalType::Rule,
             self::HouseholdFull,
             self::PlanChangeWaiting,
             self::AlreadyAssigned => RefusalType::Conflict,
-            // The pages part.
             self::AudienceExcludes => RefusalType::Forbidden,
             self::FileRefused => RefusalType::Rule,
             self::DocumentRetired,
@@ -1272,7 +1168,6 @@ enum RefusalCode: string
             self::DocumentInUse,
             self::DocumentVersionCurrent,
             self::DocumentVersionSigned => RefusalType::Conflict,
-            // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,
             self::PhoneNotConfirmed,
@@ -1280,37 +1175,27 @@ enum RefusalCode: string
             self::PhoneCodeWrong => RefusalType::Rule,
             self::ConsentWordingChanged,
             self::PhoneCodeRanOut => RefusalType::Conflict,
-            // The broadcasts part.
             self::AlreadySent,
             self::BroadcastOfAnnouncement => RefusalType::Conflict,
-            // The permissions part.
             self::LimitNotAllowed,
             self::RoleHasAllPermissions,
             self::GlobalAdminOnCertification => RefusalType::Rule,
-            // The hand-overs part.
             self::HandOverEnded => RefusalType::Conflict,
-            // The billing part.
             self::BillingDayConflict => RefusalType::Conflict,
-            // Signing in on a frontend.
             self::SignInRefused,
             self::PasswordTooShort,
             self::LinkNotWorking => RefusalType::Rule,
             self::SignInRanOut,
             self::AnotherLinkOpened => RefusalType::Conflict,
             self::SignInNeeded => RefusalType::NoCredential,
-            // The ledger part.
             self::NotEnoughCredit,
             self::PayoutOrderLapsed => RefusalType::Rule,
-            // The recovery part.
             self::CaseNotOpen => RefusalType::Conflict,
-            // The API layer.
             self::IdempotencyKeyNeeded => RefusalType::InvalidArgument,
             self::IfMatchNeeded => RefusalType::PreconditionRequired,
             self::ChangedSinceRead => RefusalType::PreconditionFailed,
-            // The incoming webhooks part.
             self::CallNotKept,
             self::PluginSwitchedOff => RefusalType::Conflict,
-            // The events part.
             self::AreaClash,
             self::SessionCanceled,
             self::SessionEnded,
@@ -1322,7 +1207,6 @@ enum RefusalCode: string
             self::ProgramHasRegistrations,
             self::NotProgramInstructor,
             self::NotAClass => RefusalType::Rule,
-            // The registrations part.
             self::SessionFull,
             self::PricingLevelSoldOut,
             self::PricingLevelChangeClosed,
@@ -1352,111 +1236,81 @@ enum RefusalCode: string
             self::SignatureRequestRefused,
             self::EmailNeeded,
             self::AgeLineExcludes => RefusalType::Rule,
-            // The session requests part.
             self::SessionScheduled,
             self::AlreadyRequested => RefusalType::Conflict,
-            // The teaching offers part.
             self::TeacherNotNeeded,
             self::AlreadyOffered,
             self::OfferEnded => RefusalType::Conflict,
-            // The instructor applications part.
             self::AlreadyInstructor,
             self::AlreadyApplied,
             self::ApplicationEnded => RefusalType::Conflict,
-            // The class change requests part.
             self::ChangeRequestPending,
             self::ChangeRequestDecided => RefusalType::Conflict,
-            // The no-shows part.
             self::RegistrationBlockDecided => RefusalType::Conflict,
             self::RegistrationBlocked,
             self::EmailRefused,
             self::NotANoShow => RefusalType::Rule,
             self::AppealClosed => RefusalType::Conflict,
-            // The session reviews part.
             self::AlreadyAnswered => RefusalType::Conflict,
             self::ReviewClosed,
             self::ReviewPictureLimitReached => RefusalType::Rule,
-            // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,
-            // The plugins part.
             self::SettingsNeeded,
             self::ConnectionStateRefused => RefusalType::Rule,
-            // The accounting export part.
             self::NeedsPerson => RefusalType::Rule,
             self::GoneThere,
             self::PostingStateRefused,
             self::AlreadyExists => RefusalType::Conflict,
-            // The job queue part.
             self::NotRunnable => RefusalType::Rule,
-            // The hardware part.
             self::AddressNotAllowed,
             self::HttpsRequired => RefusalType::Forbidden,
-            // The search part.
             self::SearchRunInProgress => RefusalType::Conflict,
-            // The tools and areas part.
             self::StillInUse,
             self::LocationFull => RefusalType::Rule,
             self::CannotUnlock => RefusalType::Rule,
             self::ParentNotAllowed => RefusalType::Rule,
-            // The purchases part.
             self::PurchaseExpired,
             self::PaymentNeeded => RefusalType::Conflict,
-            // The joining part.
             self::AccountExists,
             self::AlreadyMember => RefusalType::Conflict,
             self::TermNotStarted => RefusalType::Conflict,
-            // The money fixes to billing.
             self::TermEnded => RefusalType::Conflict,
             self::CheckoutExpired => RefusalType::Conflict,
-            // The money fixes to the ledger.
             self::RefundUnderWay,
             self::PaymentDisputed => RefusalType::Conflict,
-            // The membership changes part.
             self::MembershipEnded,
             self::NotRenewing => RefusalType::Conflict,
             self::AgeBandMismatch => RefusalType::Rule,
             self::NoGraceExtension,
             self::NotInGrace,
             self::FreeMonthsUsed => RefusalType::Conflict,
-            // The refund of a payment the old system took.
             self::ChargeNotMatched => RefusalType::Rule,
-            // The badges part.
             self::BadgeEnrollmentLimitReached => RefusalType::Rule,
             self::PublicKeyTaken => RefusalType::Conflict,
-            // The certifications part.
             self::CertificationHeld => RefusalType::Conflict,
             self::RenewalMethodNotAllowed,
             self::CertificationInUse,
             self::ProgramGrantsNothing,
             self::CertificationRequired,
             self::RequirementsNotMet => RefusalType::Rule,
-            // The access cards part.
             self::AccessCardTaken => RefusalType::Conflict,
             self::SignInNotSetUp => RefusalType::Rule,
-            // The legacy subscriptions part.
             self::PaidAfterEnd => RefusalType::Rule,
-            // The channels part.
             self::ChannelAlreadySynced,
             self::ChannelNameTaken => RefusalType::Conflict,
             self::ChannelNotSyncable => RefusalType::Rule,
-            // The legal name part.
             self::LegalNameLocked => RefusalType::Rule,
             self::LegalNameConflict => RefusalType::Conflict,
-            // The instructor pay part.
             self::EarningNotPayable,
             self::PaymentVoided => RefusalType::Conflict,
             self::ReimbursementRequestEnded => RefusalType::Conflict,
-            // The billing switch part.
             self::SourceRecordStale => RefusalType::Conflict,
             self::SourceStillRenews => RefusalType::Rule,
-            // The referrals part.
             self::ReferralsOff => RefusalType::Rule,
-            // The feedback part.
             self::ReportVersionUnsupported => RefusalType::InvalidArgument,
             self::AttachmentTooLarge => RefusalType::TooLarge,
             self::AttachmentRefused => RefusalType::Rule,
             self::ReportClosed => RefusalType::Conflict,
-            // The violations part.
             self::ViolationWithdrawn,
             self::AlreadyReviewed,
             self::ViolationNotCounting => RefusalType::Conflict,

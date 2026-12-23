@@ -79,21 +79,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The recovery part (PAY-9, PAY-21 to PAY-25, PAY-28 to PAY-30, PAY-34, MSG-2): the
- * cases of failed payments, their retries, holds and closings, and their sequences of messages with the
- * link of each case. The admins' work on cases is added to the part later.
+ * The recovery part (PAY-9, PAY-21 to PAY-25, PAY-28 to PAY-30, PAY-34, MSG-2): the cases of failed
+ * payments, their retries, holds and closings, and their sequences of messages with the link of each
+ * case.
  *
- * It fulfils the contract {@see RecoveryCaseRepository}, by which the follow-up of a failed charge opens a case. It
- * declares its settings, its notices and its sequences; resolves `recoveryCaseId`; owns the type of link
- * `payOverdue` and finds the case a link is for, whose invoices and charges are under it for the link's
- * token; registers what follows a retry's outcome and what follows a method saved, which retries every
- * open case of its payer at once; moves a merged person's references; and schedules the hourly retries
- * and the daily moments.
+ * The follow-up of a failed charge opens a case through {@see RecoveryCaseRepository}. The type of link
+ * `payOverdue` is this part's: it finds the case a link is for, whose invoices and charges are under it
+ * for the link's token. A method saved retries every open case of its payer at once. Retries run hourly,
+ * and the moments are announced daily.
  */
 final class RecoveryServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's own class to the contract.
+     * Bind the part's services once, and its contract.
      */
     #[\Override]
     public function register(): void
@@ -130,12 +128,11 @@ final class RecoveryServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare and register everything the part adds to the parts before it.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A recovery case is named by its payer.
         $recordNames->addNamedBy(RecoveryCase::class, $recordNames->byReference(RecoveryCase::class, 'payer_person_id'));
         $recordNames->addThroughParent(RecoveryCaseLine::class, RecoveryCaseNote::class, RecoveryClosure::class, RecoveryHold::class);
         $settings = $this->app->make(SettingDeclarations::class);
@@ -175,7 +172,7 @@ final class RecoveryServiceProvider extends ServiceProvider
 
             return $case !== null && $reader->standing($case)->isOpen();
         });
-        // The task list of payments to recover (QUE-3, PAY-26) with its own daily summary (PAY-27), and the includes of a case's read (R577).
+        // The task list of payments to recover (QUE-3, PAY-26) with its own daily summary (PAY-27), and the includes of a case's read (API-25).
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::PaymentsToRecover, 'Payments to recover', [TaskListKey::PaymentsToRecover->startingRole()], fn (): TaskListReader => $this->app->make(PaymentsToRecover::class), fn (): TaskListSummary => $this->app->make(RecoveryDailySummary::class)));
         $includes = $this->app->make(RecordIncludes::class);
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));

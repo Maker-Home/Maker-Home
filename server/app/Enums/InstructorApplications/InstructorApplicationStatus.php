@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\InstructorApplications;
 
 /**
- * Where an instructor application stands (EVT-41): open, or how it ended. Worked out from
- * how it ended, never stored apart.
+ * Where an instructor application stands (EVT-41): open, or how it ended.
+ *
+ * Worked out from how it ended, never stored apart.
  */
 enum InstructorApplicationStatus: string
 {

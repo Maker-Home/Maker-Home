@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Settings;
 
-use App\Services\Settings\SettingsStore;
 use Closure;
 
 /**
- * What a setting's value must be beyond its type, as the part that declares it says (docs/design.md
- * OPS-16): a time zone that exists, a currency code, a level of the log. One check a setting at most,
- * registered in the declaring part's service provider beside the declaration, and asked by
- * {@see SettingsStore} before every write. One per process, bound as a singleton.
+ * What a setting's value must be beyond its type, as the part that declares it says (OPS-16): a time
+ * zone that exists, a currency code, a level of the log. One check a setting at most, registered in the
+ * declaring part's service provider beside the declaration, and asked before every write. One per
+ * process, bound as a singleton.
  */
 final class SettingChecks
 {

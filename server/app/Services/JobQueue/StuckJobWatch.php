@@ -17,20 +17,20 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The watch on stuck jobs (docs/design.md section 5.5, R86; docs/codingStandards.md, Watchdogs alert and
- * reclaim): a job a worker has held longer than it may is reported, and nothing more. A job may be held
- * for the setting's seconds, or, for a job whose own time limit is longer, such as an import run, for
- * that limit and the grace a worker takes to stop a job that ran over, as the health address judges a
- * claim ({@see JobQueueItems::oldestUntakenSince()}): a run working within its limit is not stuck, and
- * one killed is reported once it is past it. The watch
- * never runs the job, never restarts it and never takes it from its worker.
+ * The watch on stuck jobs (OPS-4; docs/codingStandards.md, Watchdogs alert and reclaim): a job a worker
+ * has held longer than it may is reported, and nothing more.
  *
- * The report is one log line at error, with the item's id, its type and how long it has been held. The
- * system faults list reads the held jobs themselves ({@see stuck()}), so a job is there while it is
- * stuck and not for the hours a logged error stays, and the line says so, which keeps it out of that
- * queue as an error of its own (LOG-5). The watch keeps no table of its own. Each holding of a job is reported once: the watch remembers it in Laravel's
- * cache for as long as a holding can last, so a job still stuck at the next tick is not reported again,
- * and one taken again later by another worker is a new holding.
+ * A job may be held for the setting's seconds, or, for a job whose own time limit is longer, such as an
+ * import run, for that limit and the grace a worker takes to stop a job that ran over, as the health
+ * address judges a claim ({@see JobQueueItems::oldestUntakenSince()}): a run working within its limit is
+ * not stuck, and one killed is reported once it is past it. The watch never runs the job, never restarts
+ * it and never takes it from its worker. The report is one log line at error, with the item's id, its
+ * type and how long it has been held; the system faults list reads the held jobs themselves, so a job is
+ * there while it is stuck and not for the hours a logged error stays, and the line says so, which keeps it
+ * out of that list as an error of its own (LOG-5). The watch keeps no table of its own: each holding of a
+ * job is reported once, remembered in Laravel's cache for as long as a holding can last, so a job still
+ * stuck at the next tick is not reported again, and one taken again later by another worker is a new
+ * holding.
  */
 final readonly class StuckJobWatch
 {

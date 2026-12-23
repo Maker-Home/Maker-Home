@@ -9,18 +9,16 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the agreements part reads (MEM-6, MIG-24, AGR-10, the plan's decision 44).
+ * The settings the agreements part reads (MEM-6, MIG-24, AGR-10).
  *
  * `agreementsHoldMembershipsFrom` is the day agreements took effect here: a membership whose cover began
  * on or after it is held at pending until each agreement required on that day is signed for the person
  * it covers, and one whose cover began before it is never held. Empty, its default, agreements hold no
  * membership, so nothing is held until an admin says from when. A new day is tomorrow or later, so a hold
  * only ever starts ahead and nobody whose cover has begun turns pending mid-term; the day stored may be
- * written again, and emptied.
- *
- * `agreementsExpiringNoticesEnabled` and `agreementsExpiringNoticeDays` say whether, and how many days
- * ahead, a person whose signature of an agreement runs out is told so, with a link to sign it again
- * (AGR-10).
+ * written again, and emptied. `agreementsExpiringNoticesEnabled` and `agreementsExpiringNoticeDays` say
+ * whether, and how many days ahead, a person whose signature of an agreement runs out is told so, with a
+ * link to sign it again (AGR-10).
  */
 final class AgreementsSettings
 {

@@ -24,8 +24,7 @@ use Psr\Log\LoggerInterface;
  * nobody and sends nothing ({@see SignReminders}). It decides nothing derived and stores nothing: who is
  * reminded is worked out at each run, and the notifier sends nothing twice for one origin, so it is safe to
  * run twice, and a run after a gap reminds whoever is due then. It is not a queued job: the scheduler runs
- * it in the tick, and a reminder a transport could not take now is handed over again by the next run. The
- * registrations part's service provider schedules it; it takes no parameters, so a person may also
+ * it in the tick, and a reminder a transport could not take now is handed over again by the next run. It takes no parameters, so a person may also
  * schedule it.
  */
 final readonly class RemindToSign implements SchedulableJob

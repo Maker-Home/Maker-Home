@@ -13,8 +13,8 @@ use App\Support\Notifications\NotificationPage;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Sends one page of a hook's notification (NTF-1, INT-7): pushed by the notifications
- * part's listener for each page its receivers hand out ({@see PagedNotificationReceivers}), naming the
+ * Sends one page of a hook's notification (NTF-1, INT-7): pushed for each page
+ * the notification's receivers hand out ({@see PagedNotificationReceivers}), naming the
  * notification, the hook and the page, so no address or word is in the queue. The page is read when the
  * job runs, and each message names the hook as its cause, so a page run again, after it was cut short or
  * after it ended, tells nobody twice and leaves nobody out.

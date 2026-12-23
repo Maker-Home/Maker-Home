@@ -66,10 +66,8 @@ final readonly class TestCommand
     private FeatureRuns $featureRuns;
 
     /**
-     * @param  Workplace  $workplace  Where PHPUnit runs.
-     * @param  HostDetails  $host  Whether this PHP has a coverage driver.
-     * @param  Terminal  $terminal  Where the front writes.
-     * @param  ?BrowserTestRunner  $browserTests  The browser stage, or null where there is none.
+     * The workplace PHPUnit runs in, the host, where the front writes, and the browser stage, null where
+     * there is none.
      */
     public function __construct(
         private Workplace $workplace,

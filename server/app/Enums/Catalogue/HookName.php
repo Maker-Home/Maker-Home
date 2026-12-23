@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The names of hooks as the API carries them (docs/design.md section 6.3, API-10): the catalogue
- * `x-catalogues.hooks`. A hook is announced by its name and never by a string.
+ * The names of hooks as the API carries them (INT-7, API-10): the catalogue `x-catalogues.hooks`.
+ *
+ * A hook is announced by its name and never by a string.
  */
 enum HookName: string
 {
-    /** A person's record was made. It carries the id and the names of the fields it was made with (R152). */
+    /** A person's record was made. It carries the id and the names of the fields it was made with. */
     case PersonCreated = 'person.created';
 
-    /** A person's record changed. It carries the id and the names of the fields that changed (R152). */
+    /** A person's record changed. It carries the id and the names of the fields that changed. */
     case PersonUpdated = 'person.updated';
 
-    /** Two records of one person were merged into one. It carries the id kept and the id merged (MEM-14, R152). */
+    /** Two records of one person were merged into one. It carries the id kept and the id merged (MEM-14). */
     case PersonMerged = 'person.merged';
 
     /**
@@ -86,7 +87,7 @@ enum HookName: string
     /** A person's password changed (MSG-2, NTF-9). */
     case PasswordChanged = 'password.changed';
 
-    /** A person's sign-in address changed. It carries the ids of the change (MEM-21, R152). */
+    /** A person's sign-in address changed. It carries the ids of the change (MEM-21). */
     case SignInAddressChanged = 'signInAddress.changed';
 
     /** A person set up a second factor (MSG-2, NTF-9). */
@@ -121,7 +122,7 @@ enum HookName: string
     /** An integration key was revoked (SEC-28). */
     case IntegrationKeyRevoked = 'integrationKey.revoked';
 
-    /** An integration key was replaced by a new one (SEC-28, R72). */
+    /** An integration key was replaced by a new one (SEC-28). */
     case IntegrationKeyReplaced = 'integrationKey.replaced';
 
     /** A phone was enrolled for a person's badge. It carries the person's id, the enrollment's, and `replacedBadgeEnrollmentId`, the id of the person's enrollment under the same device id that it replaced, or null where it replaced none (ACC-26, NTF-9). */
@@ -136,10 +137,8 @@ enum HookName: string
     /** A personal token was revoked through the API. It carries the person's id, the token's, whether someone other than the person revoked it, and whether an integration key alone did (API-18). */
     case PersonalTokenRevoked = 'personalToken.revoked';
 
-    /** An outgoing webhook subscription was added, changed or removed (INT-8, R143, R219). */
+    /** An outgoing webhook subscription was added, changed or removed (INT-8). */
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
-
-    // The agreements part.
 
     /**
      * A person signed a version of an agreement, for themselves or a child (AGR-2). Where the signature
@@ -164,11 +163,9 @@ enum HookName: string
     /**
      * A person's signature of an agreement runs out within the days the organization tells them ahead,
      * announced once for the day it runs out (AGR-10). It carries the person's id, the agreement's key,
-     * the number of the version current then and the first day they are no longer current.
+     * the number of the version current then and the first day they are not current.
      */
     case AgreementSignatureExpiring = 'agreement.signatureExpiring';
-
-    // The services part.
 
     /** A person began to hold an extra service (SVC-2). */
     case RecurringItemStarted = 'recurringItem.started';
@@ -188,8 +185,6 @@ enum HookName: string
     /** A unit of an extra service was offered to a person on its waitlist, held for them for a while (SVC-10). */
     case ItemWaitlistOffered = 'item.waitlistOffered';
 
-    // The payments part.
-
     /** A payment was taken (PAY-5). */
     case PaymentSucceeded = 'payment.succeeded';
 
@@ -205,8 +200,6 @@ enum HookName: string
     /** A saved method will run out before its next renewal (PAY-20). */
     case PaymentMethodExpiring = 'paymentMethod.expiring';
 
-    // The recovery part.
-
     /** A case of a failed payment was opened (PAY-22). */
     case RecoveryCaseOpened = 'recoveryCase.opened';
 
@@ -216,15 +209,11 @@ enum HookName: string
     /** A case of a failed payment was recovered or closed (PAY-22). */
     case RecoveryCaseClosed = 'recoveryCase.closed';
 
-    // The mailing lists part.
-
     /** An address was subscribed to a mailing list (MSG-5). */
     case MailingListSubscribed = 'mailingList.subscribed';
 
     /** An address was unsubscribed from a mailing list (MSG-5). */
     case MailingListUnsubscribed = 'mailingList.unsubscribed';
-
-    // The sessions part.
 
     /** A session was published, so it is on the calendar. It carries the session's id (EVT-2, EVT-8). */
     case SessionPublished = 'session.published';
@@ -254,8 +243,6 @@ enum HookName: string
      * checked in from the session (EVT-47).
      */
     case SessionAttendanceSubmitted = 'session.attendanceSubmitted';
-
-    // The registrations part.
 
     /**
      * A registration for a session was confirmed: at once for one with nothing to pay, or once its payment
@@ -289,8 +276,6 @@ enum HookName: string
      */
     case RegistrationWaitlistOffered = 'registration.waitlistOffered';
 
-    // The session requests part.
-
     /**
      * A person asked for a program to be scheduled, or suggested a program that does not exist yet. It carries
      * the request's, the person's and the program's ids, whether it is a suggestion, and the id of the area a
@@ -309,8 +294,6 @@ enum HookName: string
      * person's and the program's ids (EVT-17).
      */
     case SessionRequestClosed = 'sessionRequest.closed';
-
-    // The teaching offers part.
 
     /**
      * A program began to need a teacher: as many people want it as the threshold says, and no session of it is
@@ -346,8 +329,6 @@ enum HookName: string
     /** An instructor withdrew their offer to teach. It carries the offer's, the instructor's and the program's ids (EVT-18). */
     case TeachingOfferWithdrawn = 'teachingOffer.withdrawn';
 
-    // The instructor applications part.
-
     /** A person applied to teach a program. It carries the application's, the person's and the program's ids (EVT-41). */
     case InstructorApplicationCreated = 'instructorApplication.created';
 
@@ -366,8 +347,6 @@ enum HookName: string
     /** A person withdrew their instructor application. It carries the application's, the person's and the program's ids (EVT-41). */
     case InstructorApplicationWithdrawn = 'instructorApplication.withdrawn';
 
-    // The instructor pay part.
-
     /** A person asked for a reimbursement, with the receipt. It carries the request's and the person's ids, and the session's where it names one (PAY-74). */
     case ReimbursementRequestCreated = 'reimbursementRequest.created';
 
@@ -383,8 +362,6 @@ enum HookName: string
     /** The treasurer voided an approved reimbursement request whose line was not paid or whose credit was not spent, with a reason. It carries the request's and the person's ids, and the session's where it names one (PAY-77). */
     case ReimbursementRequestVoided = 'reimbursementRequest.voided';
 
-    // The closures part.
-
     /**
      * The board declared the organization closed for a period, the sessions of it it chose were canceled, and
      * the closure's announcement was posted with it. It carries the closure's id and its period (EVT-27).
@@ -396,8 +373,6 @@ enum HookName: string
      * closure's id and its period (EVT-27).
      */
     case ClosureLifted = 'closure.lifted';
-
-    // The no-shows part.
 
     /**
      * A registration became a no-show that counts on the ladder, when its session's attendance was
@@ -424,21 +399,17 @@ enum HookName: string
      */
     case RegistrationBlockEnded = 'registrationBlock.ended';
 
-    // The reports part.
-
     /**
      * A report's rows left the system and were recorded as an export (REP-7): ids and counts alone, and
-     * whether it was a person's download of personal data, of which the board is told (D127).
+     * whether it was a person's download of personal data, of which the board is told (REP-7).
      */
     case ReportExported = 'report.exported';
 
     /**
      * A report schedule was made (REP-5): ids alone, and whether it sends a report that holds personal
-     * data to the holders of a role, of which the board is told (D127).
+     * data to the holders of a role, of which the board is told (REP-7).
      */
     case ReportScheduleCreated = 'reportSchedule.created';
-
-    // The certifications part.
 
     /**
      * A certification was granted to a person, as a first grant, a renewal or a grant after it lapsed. It
@@ -471,8 +442,6 @@ enum HookName: string
      */
     case CertificationPermissionsChanged = 'certification.permissionsChanged';
 
-    // The access part.
-
     /**
      * A tool session started: an allowed check at a tool opened it (ACC-9). It carries the tool session's
      * id, the tool's, the person's and the hardware's whose key opened it, how it runs, when it started and
@@ -497,8 +466,6 @@ enum HookName: string
      * subscription is delivered only those that name it, and reads its state.
      */
     case HardwareChanged = 'hardware.changed';
-
-    // The violations part.
 
     /**
      * An admin recorded a violation on a person (VIO-2). It carries the violation's, the person's and the type's ids, and
@@ -561,25 +528,21 @@ enum HookName: string
             self::AccessCardAssigned,
             self::AccessCardUnassigned,
             self::PersonalTokenRevoked => HookArea::SignInAndSecurity,
-            // The agreements part.
             self::AgreementSigned,
             self::AgreementVersionPublished,
             self::AgreementSignAgainDue,
             self::AgreementSignatureExpiring => HookArea::People,
-            // The services part.
             self::RecurringItemStarted,
             self::RecurringItemRenewed,
             self::RecurringItemExpiring,
             self::RecurringItemExpired,
             self::RecurringItemEnded,
             self::ItemWaitlistOffered => HookArea::Store,
-            // The payments part.
             self::PaymentSucceeded,
             self::PaymentFailed,
             self::PaymentRefunded,
             self::PaymentDisputed,
             self::PaymentMethodExpiring => HookArea::Payments,
-            // The recovery part.
             self::RecoveryCaseOpened,
             self::RecoveryCaseNeedsContact,
             self::RecoveryCaseClosed => HookArea::Payments,
@@ -588,26 +551,21 @@ enum HookName: string
             self::ReimbursementRequestDeclined,
             self::ReimbursementRequestWithdrawn,
             self::ReimbursementRequestVoided => HookArea::Payments,
-            // The mailing lists part.
             self::MailingListSubscribed,
             self::MailingListUnsubscribed => HookArea::Messages,
-            // The events part.
             self::SessionPublished,
             self::SessionChanged,
             self::SessionCanceled,
             self::SessionAttendanceDue,
             self::SessionAttendanceSubmitted => HookArea::Events,
-            // The registrations part.
             self::RegistrationConfirmed,
             self::RegistrationCanceled,
             self::RegistrationCheckedIn,
             self::RegistrationCompleted,
             self::RegistrationWaitlistOffered => HookArea::Events,
-            // The session requests part.
             self::SessionRequestCreated,
             self::SessionRequestScheduled,
             self::SessionRequestClosed => HookArea::Events,
-            // The teaching offers part.
             self::ProgramTeacherNeeded,
             self::SessionTeacherNeeded,
             self::TeachingOfferCreated,
@@ -618,28 +576,23 @@ enum HookName: string
             self::InstructorApplicationAccepted,
             self::InstructorApplicationDeclined,
             self::InstructorApplicationWithdrawn => HookArea::Events,
-            // The closures part.
             self::ClosureDeclared,
             self::ClosureLifted => HookArea::Events,
-            // The no-shows part.
             self::NoShowRecorded,
             self::NoShowAppealed,
             self::RegistrationBlockApproved,
             self::RegistrationBlockEnded => HookArea::Events,
-            // The reports part: what leaves the system is a matter of its security.
+            // What leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,
-            // The certifications part.
             self::CertificationGranted,
             self::CertificationRevoked,
             self::CertificationExpiring,
             self::CertificationExpired,
             self::CertificationPermissionsChanged => HookArea::Certifications,
-            // The access part.
             self::ToolSessionStarted,
             self::ToolSessionEnded,
             self::HardwareChanged => HookArea::Access,
-            // The violations part.
             self::ViolationRecorded,
             self::ViolationWithdrawn,
             self::ViolationReviewed,

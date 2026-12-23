@@ -7,10 +7,10 @@ namespace App\Support\Notifications;
 use App\Contracts\Notifications\SequenceReceivers;
 
 /**
- * A notification that is a series of steps over days, each on more channels than the last (docs/design.md
- * NTF-4, PAY-23), as the part it belongs to declares it in {@see NotificationSequences}: its key, who its
+ * A notification that is a series of steps over days, each on more channels than the last (NTF-4,
+ * PAY-23), as the part it belongs to declares it in {@see NotificationSequences}: its key, who its
  * steps tell about the record it is about, and its default steps. The steps are a structured setting of
- * their own, so an admin can change the days and the channels (decision 34); its name is made from the
+ * their own, so an admin can change the days and the channels; its name is made from the
  * key ({@see settingName()}).
  *
  * A sequence anchored to a day of its record is started with that day, its anchor, and its steps may be due
@@ -18,7 +18,7 @@ use App\Contracts\Notifications\SequenceReceivers;
  * reminded a week before that day, however long its item gives to clear it.
  *
  * Each step sends a notification of the catalogue that names the check that its reason still holds, as
- * any notice sent later than what caused it does: a step whose reason no longer holds for anyone is not
+ * any notice sent later than what caused it does: a step whose reason holds for nobody now is not
  * sent, and no later step is.
  */
 final readonly class NotificationSequence

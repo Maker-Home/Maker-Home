@@ -18,7 +18,7 @@ enum DeferredRunOutcome: string
     /** A step failed; it and the steps after it are left for the next run. */
     case Failed = 'failed';
 
-    /** The disk guard refused the run, and every step not yet done is shown as failed. */
+    /** The disk guard refused the run, and every step not done is shown as failed. */
     case Refused = 'refused';
 
     /** Another process holds the migration's lock and is running its steps. */

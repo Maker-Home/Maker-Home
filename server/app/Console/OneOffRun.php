@@ -13,6 +13,8 @@ use App\Support\PublicId;
 final readonly class OneOffRun
 {
     /**
+     * How the run was asked for.
+     *
      * @param  bool  $dryRun  Whether to write nothing and only say what would change.
      * @param  ?PublicId  $forPerson  The person the change is made for; always set when not a dry run, but for a script that acts for nobody.
      * @param  bool  $forNobody  Whether the script acts for nobody, writing no record through the audit path.

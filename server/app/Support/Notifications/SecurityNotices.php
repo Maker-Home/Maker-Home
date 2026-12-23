@@ -20,8 +20,8 @@ use App\Services\Notifications\Receivers\SignInAddressChangeReceivers;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices of this phase (MSG-2, NTF-3, NTF-5, NTF-9, D127): the security notices,
- * each told to the person it is about, what a merge tells, and what the board is told.
+ * The security notices (MSG-2, NTF-3, NTF-5, NTF-9): each told to the person it is about, what a merge
+ * tells, and what the board is told.
  *
  * None can be switched off, since each is about the person's own security; a changed sign-in address
  * and a reset second factor go on every channel the person has, whatever they chose, since the one
@@ -30,9 +30,7 @@ use App\Support\Permissions\StartingRoles;
  * message, and is filled with the person's name, the organization's name and when it happened. None
  * carries a link. A notice of a person's goes to their sign-in address as well as to the address their
  * messages go to ({@see PersonOfHook}); one about an integration key goes to its maker
- * ({@see KeyMakerOfHook}).
- *
- * The board's role is told, after the fact, of the actions D127 names (NTF-5, SEC-59): someone made a
+ * ({@see KeyMakerOfHook}). The board's role is told, after the fact, of these acts (NTF-5, SEC-59): someone made a
  * system admin, a plugin's keys changed, a person's download of personal data, and a schedule made that
  * sends a report holding personal data to the holders of a role; and of a key made that signs people in
  * (API-13, SEC-28), which makes its client's site a place where passwords are rightly typed, named with
@@ -41,7 +39,7 @@ use App\Support\Permissions\StartingRoles;
  * by name, with the name of the person it is about or, for a plugin, of the person who did it, and with
  * the id of the role, key or plugin it is about, so two such actions of one
  * person in one minute are two notices, each saying which. The board's role is found by the key it keeps
- * (R108), never by its name.
+ * (NTF-5), never by its name.
  */
 final readonly class SecurityNotices
 {
@@ -145,7 +143,7 @@ final readonly class SecurityNotices
     }
 
     /**
-     * One notice to the board's role about what a hook of the facts given says (D127).
+     * One notice to the board's role about what a hook of the facts given says (NTF-5).
      *
      * @param  string  $key  Its key.
      * @param  HookName  $hook  The hook that causes it.

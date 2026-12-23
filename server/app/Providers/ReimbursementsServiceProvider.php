@@ -42,10 +42,8 @@ use Illuminate\Support\ServiceProvider;
  * Reimbursements (PAY-74 to PAY-78): a person's ask to be paid back against the receipt, answered
  * by the treasurer, paid out by the payment that pays instructors or given as credit on the ledger.
  *
- * It declares the purpose a receipt is kept under, resolves `reimbursementRequestId` with its record's answer and
- * `receiptId`, registers the requests' holder of references to people, names a request in a notice to a role by
- * what it was for, declares the treasurer's task list Reimbursements and the four notices. Its paths name a
- * person, which the people part resolves.
+ * A notice to a role names a request by what it was for. The task list is the treasurer's. Its paths name
+ * a person, which the people part resolves.
  */
 final class ReimbursementsServiceProvider extends ServiceProvider
 {
@@ -68,13 +66,11 @@ final class ReimbursementsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the receipts' purpose, the holder of references to people, the path parameters with the request's
-     * answer, the name a notice gives a request, the treasurer's task list and the notices.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A request is named by its amount and its person.
         $recordNames->addNamedBy(ReimbursementRequest::class, $recordNames->withReference(ReimbursementRequest::class, static fn (ReimbursementRequest $request): string => LedgerAmounts::words(new Money($request->amount, $request->currency)), ' for ', 'person_id'));
         $recordNames->addThroughParent(ReimbursementReceipt::class);
         $this->app->make(FilePurposes::class)->declare(ReimbursementReceipts::purpose());

@@ -62,10 +62,9 @@ use Illuminate\Support\ServiceProvider;
  * frontends, checked when presented, stamped when they call, and announced when they go quiet and when
  * they are heard from again.
  *
- * It binds the two contracts the API layer and the permission function stand on, the key verifier and
- * what a key holds, in place of their stand-ins; resolves the path parameter `integrationKeyId`;
- * registers and schedules its announcing job; declares its settings; and schedules, daily, the purge of
- * the addresses each key has called from and the alert on a volume far from a key's norm (SEC-28).
+ * The key verifier and what a key holds, which the API layer and the permission function stand on, are
+ * bound here in place of their stand-ins. The addresses each key has called from are purged daily, and a
+ * volume far from a key's norm is raised daily (SEC-28).
  */
 final class IntegrationKeysServiceProvider extends ServiceProvider
 {
@@ -105,14 +104,13 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, resolve the part's path parameter and register the key's answer a write's If-Match
-     * is compared with, register its job, and schedule the jobs.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $this->app->make(AuditRecordNames::class)->add(IntegrationKey::class);
         // A notice to the board names a key by what its admin called it, with its id beside it, and a key
-        // that signs people in by the client it serves as well (D127).
+        // that signs people in by the client it serves as well (P10).
         $this->app->make(RecordNames::class)->add('integrationKeyId', fn (string $id): ?string => $this->app->make(IntegrationKeyService::class)->shownName($id));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (IntegrationKeySettings::declarations() as $declaration) {

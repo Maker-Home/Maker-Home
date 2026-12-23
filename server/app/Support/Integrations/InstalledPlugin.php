@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * state an admin gave it, and whether it fits the contracts this server has. A plugin that does not
  * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody. So is one
  * that may reach an outside system, on a developer's machine (OPS-6): it fits nowhere there,
- * unless its manifest gives it a dev mode (D278, D289).
+ * unless its manifest gives it a dev mode.
  */
 final readonly class InstalledPlugin
 {
@@ -34,9 +34,9 @@ final readonly class InstalledPlugin
      *                               production site and in a test run, and for a plugin with no such
      *                               setting.
      * @param  bool  $readsOnlyInDevMode  Whether this development site uses it in a dev mode that is reading
-     *                                    alone, as it is (D289).
+     *                                    alone, as it is.
      * @param  ?string  $devModeCredentials  The manifest's words on which credentials to give it, where this
-     *                                       development site uses it by them (D290, D292); null elsewhere.
+     *                                       development site uses it by them; null elsewhere.
      */
     public function __construct(
         public PluginManifest $manifest,
@@ -60,8 +60,8 @@ final readonly class InstalledPlugin
     }
 
     /**
-     * Whether this site runs it in its dev mode: reaching only its company's test account (D278), reading
-     * alone (D289), or by the credentials its manifest says to give it (D292).
+     * Whether this site runs it in its dev mode (OPS-6): reaching only its company's test account, reading
+     * alone, or by the credentials its manifest says to give it.
      */
     public function devMode(): bool
     {

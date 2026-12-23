@@ -16,13 +16,12 @@ use App\Contracts\Capabilities\SessionPublisherInterface;
 use App\Contracts\Capabilities\StorageInterface;
 
 /**
- * The capabilities (docs/design.md section 6.2): each a type of thing the core needs done by an outside
- * system, defined by one contract and never by a product (INT-1). A plugin's manifest names the one
- * it implements.
+ * The capabilities, each a type of thing the core needs done by an outside system, defined by one
+ * contract and never by a product (INT-1, INT-2).
  *
- * A capability whose contract is not built yet has none here, and a manifest naming it is refused. Each
- * contract carries its version as its `VERSION` constant (INT-12) and names its optional abilities as an
- * enum (INT-4).
+ * A plugin's manifest names the one it implements. A capability that has no contract class here is
+ * refused in a manifest. Each contract carries its version as its `VERSION` constant (INT-12) and names
+ * its optional abilities as an enum (INT-4).
  */
 enum Capability: string
 {
@@ -39,7 +38,7 @@ enum Capability: string
     case AgreementSignerInterface = 'agreementSignerInterface';
 
     /**
-     * The contract a plugin of this capability implements; null while it is not built.
+     * The contract a plugin of this capability implements; null for a capability that has no contract class.
      *
      * @return ?class-string<PluginInterface>
      */
@@ -63,7 +62,7 @@ enum Capability: string
      * system on a developer's machine or in a test run. An import source's reads a page and runs its own
      * test (MIG-2); its one write, of the source's roll, is made in production alone, and its guard refuses
      * it everywhere else before the plugin is asked (OPS-6, MIG-42). So a plugin of it may say its dev mode
-     * is reading alone (D289). Every other capability's contract writes, sends or takes money.
+     * is reading alone (INT-2, OPS-6). Every other capability's contract writes, sends or takes money.
      */
     public function onlyReads(): bool
     {
@@ -71,7 +70,7 @@ enum Capability: string
     }
 
     /**
-     * The version of its contract (INT-12); null while it is not built.
+     * The version of its contract (INT-12); null for a capability that has no contract class.
      */
     public function contractVersion(): ?string
     {

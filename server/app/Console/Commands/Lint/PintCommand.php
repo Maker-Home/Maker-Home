@@ -11,8 +11,9 @@ use Illuminate\Process\Factory;
 /**
  * `mh lint pint`: Laravel's formatter over the server's code (pint.json: the Laravel preset plus
  * `declare(strict_types=1)`), and then over the two entry points with no suffix, `artisan` and the
- * repository's `mh`, which its own search for `*.php` files never finds. Then the frontend's own Pint
- * over the frontend with its own pint.json, and over its `artisan`. It only reports, unless told to fix,
+ * repository's `mh`, which its own search for `*.php` files never finds.
+ *
+ * Then the frontend's own Pint runs over the frontend with its own pint.json, and over its `artisan`. It only reports, unless told to fix,
  * and fails when any pass does. Every pass, the fixing one too, runs in Pint's parallel mode, in at most
  * {@see MOST_PROCESSES} processes, as `phpstan.neon` caps the code checker's workers, so that copies checked
  * at once do not take the whole machine.
@@ -32,9 +33,6 @@ final class PintCommand extends ToolCommand
 
     /**
      * Run Pint.
-     *
-     * @param  Factory  $processes  Laravel's process runner.
-     * @param  FrontendCheckout  $frontend  The frontend's folder.
      */
     public function handle(Factory $processes, FrontendCheckout $frontend): int
     {

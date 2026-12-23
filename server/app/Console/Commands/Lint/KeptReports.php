@@ -18,7 +18,8 @@ final readonly class KeptReports
     public KeptAudits $audits;
 
     /**
-     * @param  Application  $app  The server application, whose folder is in the checkout.
+     * The kept reports under the checkout's root, the one that holds the server's folder unless another is given.
+     *
      * @param  ClockInterface  $clock  When it is now, against which a report's age is read.
      * @param  ?string  $root  Another folder to take as the checkout's root; null for the one that holds the server's.
      */

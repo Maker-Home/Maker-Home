@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Support\Access;
 
 use App\Enums\SessionRequests\Weekday;
-use App\Services\Access\AccessDecision;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 
 /**
- * Weekly hours worked out at a moment (ACC-16, ACC-2 step 4), read by {@see AccessDecision}
- * alone. A period holds on the wall clock in the organization's time zone: on its weekday, from the minute
+ * Weekly hours worked out at a moment (ACC-16, ACC-2 step 4). A period holds on the wall clock in the organization's time zone: on its weekday, from the minute
  * it opens up to, but not including, the minute it closes, `24:00` being the next midnight. The moment is
  * read as that clock shows it, so on the day the clock goes forward the hour it skips is never shown, and on
  * the day it goes back the hour it repeats is inside a period both times or neither. Hours with no period

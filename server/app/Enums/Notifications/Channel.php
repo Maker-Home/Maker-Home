@@ -53,8 +53,8 @@ enum Channel: string
     }
 
     /**
-     * Which version of a notification's wording a message on this channel is made from (D201, R277): a
-     * fact of the channel, never chosen for one notification. A channel added later says which.
+     * Which version of a notification's wording a message on this channel is made from (NTF-1): a
+     * fact of the channel, never chosen for one notification. Every channel says which.
      */
     public function carries(): WordingVersion
     {

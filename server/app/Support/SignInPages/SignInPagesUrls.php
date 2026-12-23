@@ -9,16 +9,16 @@ use App\Support\FrontendPaths;
 use App\Support\SignIn\SignInPageUrls;
 
 /**
- * The paths of the server's sign-in pages (API-13, R37), and the full address of a link
+ * The paths of the server's sign-in pages (API-13), and the full address of a link
  * the pages send, on the server's own address, which is set at install.
  *
- * A link's address carries its secret in its query string, never in its path (SEC-32, R191, LOG-3), so
+ * A link's address carries its secret in its query string, never in its path (SEC-32, LOG-3), so
  * nothing that records a path records a secret. The pages answer that address by keeping the link in the
  * browser's session and sending the browser on to a page whose address carries no secret.
  *
  * A link lands on a first-party frontend wherever one is registered, at {@see FRONTEND_LINK} on its
  * origin, or at {@see FRONTEND_REAUTHENTICATION_LINK} for a reauthentication's link (API-13, SEC-20,
- * R271): the same secret, in the same query field, at another address ({@see landedAt()}). Which
+ * SEC-32): the same secret, in the same query field, at another address ({@see landedAt()}). Which
  * frontend that is, is decided by {@see LinkLandings} or, for a reauthentication's link asked through a
  * frontend's call, where the call is passed; here the origin is only joined to the path. The server's own
  * address for a link is the landing of last resort: for a reauthentication's link asked on the server's

@@ -8,7 +8,7 @@ use App\Models\People\Person;
 
 /**
  * What the website directory shows of one person now (DIR-1, DIR-4): only what they chose,
- * only while they are listed, in good standing or grace and known to be 18 or older (D231).
+ * only while they are listed, in good standing or grace and known to be 18 or older (DIR-1).
  */
 final readonly class ShownEntry
 {

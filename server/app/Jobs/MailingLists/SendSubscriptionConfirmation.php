@@ -20,8 +20,8 @@ use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends the email that asks the owner of an address to confirm a sign-up to a mailing list (docs/design.md
- * MSG-3, SEC-14): pushed in the transaction of the public request, so the request answers the same way and
+ * Sends the email that asks the owner of an address to confirm a sign-up to a mailing list (MSG-3,
+ * SEC-14): pushed in the transaction of the public request, so the request answers the same way and
  * in the same time whatever is on file, and everything that reads the address is done here, in the worker.
  *
  * The list is read again, and an address that is on it already is sent nothing. Otherwise the request is

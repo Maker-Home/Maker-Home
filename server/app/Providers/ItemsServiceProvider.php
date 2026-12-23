@@ -99,8 +99,7 @@ use Illuminate\Support\ServiceProvider;
 final class ItemsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the stub of the part's contract. Its items hold nothing between calls, so each is made where
-     * it is asked for.
+     * Bind the part's services once, and the stub of its contract.
      */
     #[\Override]
     public function register(): void
@@ -165,8 +164,7 @@ final class ItemsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register an item's recurring price and its price paid once as things to quote, the pictures'
-     * purpose, and the part's path parameters.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

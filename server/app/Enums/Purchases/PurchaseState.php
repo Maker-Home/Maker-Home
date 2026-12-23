@@ -9,13 +9,13 @@ namespace App\Enums\Purchases;
  */
 enum PurchaseState: string
 {
-    /** It may still be paid or completed: its time is ahead, or a charge for it is not yet settled. */
+    /** It may still be paid or completed: its time is ahead, or a charge for it awaits settlement. */
     case Open = 'open';
 
     /** It was paid, or had nothing to pay, and what it bought is made. */
     case Completed = 'completed';
 
-    /** Its time ran out with nothing paid. It is never open again. */
+    /** Its time ran out with nothing paid, and it is never open again. */
     case Expired = 'expired';
 
     /** The buyer canceled it before it was paid. */

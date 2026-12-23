@@ -33,9 +33,8 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The accounting export part (PAY-15): its services, its money settings, what holds an
- * accounting plugin on, the path's posting, the treasurer's task list of postings to mend, and its job, every
- * five minutes.
+ * The accounting export part (PAY-15): the records of money posted to the accounting plugin the setting
+ * names, every five minutes, with the treasurer's task list of postings to mend.
  */
 final class AccountingServiceProvider extends ServiceProvider
 {
@@ -56,7 +55,7 @@ final class AccountingServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and their checks, what depends on the plugin, the path's posting, the task list and the job.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

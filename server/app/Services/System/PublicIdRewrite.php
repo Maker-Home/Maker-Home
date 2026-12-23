@@ -16,39 +16,27 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Gives every id that is not {@see PublicId::LENGTH} characters a new one of that length, once, in one
- * transaction (docs/codingStandards.md, Database and data; `mh oneoff rewrite-public-ids`). Nothing resolves
- * an old id afterwards.
+ * transaction (docs/codingStandards.md, Database and data; `mh oneoff rewrite-public-ids`). Nothing
+ * resolves an old id afterwards.
  *
- * It runs as a migration's work ({@see MigrationWindow::during()}), since it writes every table and the audit
- * trail around the audit path, and it writes no entry. In the one transaction:
- *
- * 1. Every row of every table that has a `public_id` column, and every job queue item (whose id is
- *    kept in its payload), whose id is not of the length is given a new id from {@see PublicIdGenerator},
- *    one that no row carries, kept in a temporary map of old to new. So is every record the audit trail
- *    names that is no longer on file, so its history and every mention of it move with the rest. An id
- *    that two tables both carry is given one new id in both.
- * 2. The `cache` table is emptied: the server's cache store is the database (server/config/cache.php),
- *    what it holds is made again when next asked for, and a cached value is PHP serialized text that a
- *    later read would refuse if a length in it were wrong.
- * 3. The map is applied to every text and JSON column of every table that names a record by its id, found
- *    by value and not by a list: a whole value that is an old id is replaced, and so is every old id that
- *    stands alone inside a longer value (`referral:<id>`, a hook's ids, a setting keyed by person, a queued
- *    job's payload). A PHP serialized string, `s:<length>:"<text>"`, is read whole, its quote escaped once
- *    for each JSON text it sits in (a queued job's command is serialized text inside the payload's JSON),
- *    and its length is written again for the text it holds after the ids in it are replaced. A `body` or
- *    `kept_body` column is left, since it holds prose or what was sent or received, which is kept as it was;
- *    so are a column the keyring encrypted (`encrypted_…`), a token, a hash and a fingerprint, since no id
- *    stands in them as text. Only an id in the map is replaced, and every id in the map is one a row
- *    carried, so no other text of the length is touched: a request's id is kept as it was.
- * 4. The audit trail's chain is made again from its first changed entry (AUD-6): every
- *    fingerprint is taken again over the entry as it now reads, with the one before. The chain is walked
- *    first and the run is refused where it is broken, so the run never hides a break. A record of a backup
- *    that names the trail's last place is given that place's new fingerprint, so the next backup's check
- *    against its copy holds; a copy of the trail made before the run holds the old fingerprints.
- *
- * The refusing triggers of the trail and the ledger stand down for the transaction and stand again in it,
- * and every foreign key that names a `public_id` is dropped and made again with the same definition, so it
- * is checked whole at the end.
+ * It runs as a migration's work ({@see MigrationWindow::during()}), since it writes every table and the
+ * audit trail around the audit path, and it writes no entry. Every row of every table that has a
+ * `public_id` column, every job queue item, whose id is kept in its payload, and every record the audit
+ * trail names that is not on file is given a new id from {@see PublicIdGenerator}, one that no row
+ * carries, in a temporary map of old to new, and an id that two tables both carry gets one new id in
+ * both. The `cache` table is emptied, since a cached value is PHP serialized text that a later read would
+ * refuse if a length in it were wrong. The map is then applied to every text and JSON column of every
+ * table that names a record by its id, found by value and not by a list: a whole value that is an old id,
+ * and every old id that stands alone inside a longer value; a PHP serialized string is read whole, its
+ * quote escaped once for each JSON text it sits in, and its length written again for the text it holds. A
+ * `body` or `kept_body` column is left, since it holds prose or what was sent or received, and so are a
+ * column the keyring encrypted, a token, a hash and a fingerprint, since no id stands in them as text; only
+ * an id in the map is replaced, so no other text of the length is touched. The audit trail's chain is made
+ * again from its first changed entry (AUD-6), walked first and the run refused where it is broken, so the
+ * run never hides a break, and a record of a backup that names the trail's last place is given that
+ * place's new fingerprint. The refusing triggers of the trail and the ledger stand down for the
+ * transaction and stand again in it, and every foreign key that names a `public_id` is dropped and made
+ * again with the same definition, so it is checked whole at the end.
  */
 final readonly class PublicIdRewrite
 {
@@ -205,7 +193,7 @@ final readonly class PublicIdRewrite
     }
 
     /**
-     * Give each of some old ids not yet in the map a new id, drawing again any that is taken.
+     * Give each of some old ids not in the map a new id, drawing again any that is taken.
      *
      * @param  ConnectionInterface  $connection  The run's connection.
      * @param  list<string>  $olds  The old ids.

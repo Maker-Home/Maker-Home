@@ -15,7 +15,7 @@ use Closure;
 final readonly class RecordShape
 {
     /**
-     * @param  class-string  $class  The resource class the shape is built as.
+     * @param  class-string  $class  The resource class of the shape.
      * @param  bool  $row  Whether its tag is marked as a row's, as an item of a page of a list ({@see Page}) is;
      *                     false for a read, and for an item of a list of its own class, which is written as a
      *                     read is.
@@ -33,7 +33,7 @@ final readonly class RecordShape
      *
      * @return ?object The resource, of {@see self::$class}; null where the caller is not given it.
      *
-     * @throws \LogicException When what is built is not of the shape's class.
+     * @throws \LogicException When the resource made is not of the shape's class.
      */
     public function build(): ?object
     {

@@ -9,17 +9,17 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the sign-in part reads (SEC-21, API-15, API-18, SEC-59, R27, R52): numbers
+ * The settings the sign-in part reads (SEC-21, API-15, API-18, SEC-59, R27): numbers
  * of seconds.
  *
  * A token lasts a short time and is renewed. A renewal value lasts as long as a session may sit idle,
  * so the idle limit is its life: a year to start with, so a person stays signed in while they use the
  * site at all (SEC-21). A session also ends at its greatest age, a year as well to start with. A role's powers last a set time after the second factor, thirty days to start
- * with, and a shorter time idle, seventy-two hours (SEC-21, R27). A personal token's life is read when it is made (R52). A recent
- * reauthentication is one given within its setting, an hour to start with (R423). A reauthentication for one call, which
+ * with, and a shorter time idle, seventy-two hours (SEC-21, R27). A personal token's life is read when it is made. A recent
+ * reauthentication is one given within its setting, an hour to start with. A reauthentication for one call, which
  * an action that changes how the person signs in asks each time, is used within a few minutes of its own
- * (R424), and a reauthentication asked for can be given within its own. The one-time code's ten minutes are Passport's and not a setting (R53).
- * The token address is counted by the sign-in rate limit class's own numbers (R109).
+ * (R424), and a reauthentication asked for can be given within its own. The one-time code's ten minutes are Passport's and not a setting (API-14).
+ * The token address is counted by the sign-in rate limit class's own numbers (API-17).
  */
 final class SignInSettings
 {

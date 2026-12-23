@@ -21,15 +21,15 @@ use Illuminate\Routing\Router;
 /**
  * `mh api generate`: write the API contract, `api/openapi.json`, from the code's routes, form requests and
  * resource classes, and then the reference frontend's client, `referenceFrontend/app/ApiClient`, from
- * that contract (API-1, R45), and the map of the records the reads answer,
- * `server/bootstrap/recordResources.php`, which the version tags read so that no request reads the routes
- * ({@see RecordTag}), and the two enums of the permissions the operations declare,
- * `server/app/Enums/Catalogue/Permission.php` and `PermissionResource.php` ({@see PermissionCatalogue}),
- * written from the list the generator works out and never from the enum the process loaded. All are committed, and none is edited by hand: a change is made in the code and the
- * command is run again. The same code always writes the same bytes, so a
- * second run changes nothing.
+ * that contract (API-1), with the map of the records the reads answer, `server/bootstrap/recordResources.php`,
+ * and the two enums of the permissions the operations declare, `server/app/Enums/Catalogue/Permission.php`
+ * and `PermissionResource.php`.
  *
- * Nothing is written unless both the contract and the client were built: each thing the code does not
+ * The map is what the version tags read so that no request reads the routes ({@see RecordTag}). The enums
+ * are written from the list the generator works out and never from the enum the process loaded
+ * ({@see PermissionCatalogue}). All are committed, and none is edited by hand: a change is made in the
+ * code and the command is run again. The same code always writes the same bytes, so a second run changes
+ * nothing. Nothing is written unless both the contract and the client were built: each thing the code does not
  * declare, or that the client cannot carry, is printed, and the command fails. Each file is written
  * under a name of its own beside its place, and only once every one is written are they renamed into
  * place, so a file that cannot be written leaves every file as it was. A rename that fails after others
@@ -45,14 +45,9 @@ final class GenerateCommand extends Command
     /**
      * Generate the contract and its client, then write both.
      *
-     * @param  Router  $router  The application's routes.
-     * @param  ContractGenerator  $generator  Writes the contract.
-     * @param  ClientGenerator  $client  Writes the reference frontend's client.
-     * @param  ContractFiles  $files  Where the files are.
      * @param  ContractFrame  $frame  What is not an operation.
      * @param  OperationDeclarations  $declarations  Says which route is an operation, for the map of the records the reads answer.
      * @param  DeclaredTypes  $types  Reads the item of a page a list's controller declares, for that map.
-     * @param  PermissionCatalogue  $permissions  Writes the two enums of the permissions.
      */
     public function handle(Router $router, ContractGenerator $generator, ClientGenerator $client, ContractFiles $files, ContractFrame $frame, OperationDeclarations $declarations, DeclaredTypes $types, PermissionCatalogue $permissions): int
     {

@@ -7,8 +7,8 @@ namespace App\Support\Programs;
 use App\Enums\Programs\InstructorEditableField;
 
 /**
- * One item of a program's list of the fields its instructors may set for its students (docs/design.md
- * EVT-1): a built-in field, or one of the organization's fields named by its key.
+ * One item of a program's list of the fields its instructors may set for its students (EVT-1): a
+ * built-in field, or one of the organization's fields named by its key.
  */
 final readonly class EditableFieldItem
 {

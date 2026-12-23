@@ -9,7 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * The base of a job on the job queue (docs/design.md section 5.5, AUD-4, LOG-2).
+ * The base of a job on the job queue (`reference/architecture.md`, AUD-4, LOG-2).
  *
  * A job is pushed with Laravel's dispatcher, which the pushing class takes by its constructor. The queue
  * is Laravel's on the database, on the default connection, so a job pushed inside a transaction is a row

@@ -56,65 +56,57 @@ use Illuminate\Validation\Rules\In;
  * itself with route middleware, and the middleware that declares is the middleware that enforces: four
  * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckReauthentication},
  * {@see CheckScope}) and four it carries when they apply ({@see KeepIdempotency},
- * {@see DeclareRefusals}, {@see SetResponseStatus}, and {@see ChangesCredentials} on an operation that changes how
- * its caller's own person signs in or makes a credential, which no public operation declares), with the
- * permission's marks beside its form ({@see PermissionRoute}). This class is the one reader of those
- * declarations: the steps of the layer, the route walk and the contract generator all read a route
- * through it.
- *
- * Whether an operation is about the person its path names (R129, SEC-10) is read once here, for the step
- * for records and the contract alike. An operation whose answer is one person's record
- * ({@see PersonRecordResource}) that is not given to every caller, and whose path names a person or a record
- * of one person ({@see RecordOfPerson}), as its controller's parameters say, is about that person, and a caller must see what {@see FieldPresence::classesToGive()} says of them to
- * be answered at all: that is read
- * from the return type of its controller, and never marked. An operation whose answer is not one
- * person's record, a list of a person's records or an answer with no body, says so with
- * `addressesPerson` beside its permission's form, with the private classes of that person it needs besides, and a
- * caller must reach the person its path names as the list of people does ({@see PersonReads}).
- * A record of a person that the path names is read by its own permission alone; only a private class the
- * operation needs of its person is asked of it besides.
- *
- * Two more declarations are made where they apply, each a middleware that takes no value (API-10, API-13).
- * First-party only ({@see self::FIRST_PARTY_ONLY}) says that only a first-party frontend's marked key may
- * call the operation. It is held three ways: a route file named `frontend*.php` is loaded under it
- * ({@see self::routeFileMiddleware()}); an operation whose controller is in a `Frontend…` folder, or whose
- * form request declares a secret input ({@see SecretInput}), is a problem without it, but for the public
- * operations that take a link's secret ({@see self::PUBLIC_LINK_SECRETS}); and the tables of the
- * route walk hold it as a fact of each row. Keeping its own transactions ({@see self::KEEPS_OWN_TRANSACTIONS})
- * says that the layer opens no transaction around the operation's code, which counts a guess outside any
- * transaction and opens its own after the check (SEC-20, R97). It is a problem on an operation that is not
- * first-party, beside a reauthentication and beside an idempotency key, since the layer's one transaction is
- * where a reauthentication is claimed and a first answer kept; and no first-party operation takes an idempotency key
- * (API-4). The two are named here as text: the middleware are the first-party step's own. A file body or
- * a form body ({@see FileBodyRequest}, {@see FormBodyRequest}) is never a first-party operation's.
- *
- * Two more are made where they apply. A limit also counted by what the call is aimed at
- * ({@see CountTarget}) is a problem on a rate limit class that counts no target, and where it names a field
- * the form request does not declare or a parameter the path does not have. An idempotency key the
- * operation is refused without ({@see RequireIdempotencyKey}) is a problem on an operation that does not
- * keep idempotency, and keeping idempotency ({@see KeepIdempotency}) is a problem on an operation whose
- * answer may be a stored file ({@see StoredFileDownload}), which is streamed and cannot be kept. A field a
- * limit is counted by is one of one spelling at the top of the input, never a secret, and always has a
- * value ({@see self::fieldTargetProblems()}).
- *
- * A write declares whether it takes its record's version tag in `If-Match` ({@see RequireIfMatch}, API-26):
- * `of` the record one name stands for, or `none` with one of the reasons of {@see NoIfMatch}. Declaring it
- * twice, a value outside those forms, declaring it on a GET, and `of` beside keeping its own transactions,
- * where the layer opens no transaction to hold the record's lock in, are problems. A write that declares
- * neither is no problem here, so the layer still serves it: the route walk holds that every write declares
- * one, and that the name `of` gives has a record's answer registered.
- *
- * The rate limit class takes one second word where it applies: an operation whose ordinary answers may be
- * failures declares that its step counts an answer its code marks as one
- * ({@see RateLimit::countingMarkedResponses()}), and any other second word is a problem.
- *
- * A permission may be declared by a form that names no key ({@see PermissionRoute}): the key is worked out
- * from the route ({@see RoutePermission}), with whom it is built in for, and the keys the operation also asks
- * ({@see AlsoAsks}). A form it cannot read, a holder that is neither a relationship of the catalogue nor a
- * {@see BuiltInHolder}, a relationship to a path parameter the path does not have, a key it cannot work out,
- * built in as well beside built in alone, good standing beside built in alone, a holder the path cannot give
- * and a part's record the path does not name above the part are problems, as is a key also asked that is not
- * one ({@see self::listAuthorizationProblems()}).
+ * {@see DeclareRefusals}, {@see SetResponseStatus}, and {@see ChangesCredentials} on an operation that
+ * changes how its caller's own person signs in or makes a credential, which no public operation
+ * declares), with the permission's marks beside its form ({@see PermissionRoute}). This class is the one
+ * reader of those declarations: the steps of the layer, the route walk and the contract generator all
+ * read a route through it. Whether an operation is about the person its path names (SEC-10) is read once
+ * here, for the step for records and the contract alike. An operation whose answer is one person's
+ * record ({@see PersonRecordResource}) that is not given to every caller, and whose path names a person
+ * or a record of one person ({@see RecordOfPerson}), as its controller's parameters say, is about that
+ * person, and a caller must see what {@see FieldPresence::classesToGive()} says of them to be answered at
+ * all: that is read from the return type of its controller, and never marked. An operation whose answer
+ * is not one person's record, a list of a person's records or an answer with no body, says so with
+ * `addressesPerson` beside its permission's form, with the private classes of that person it needs
+ * besides, and a caller must reach the person its path names as the list of people does
+ * ({@see PersonReads}). A record of a person that the path names is read by its own permission alone;
+ * only a private class the operation needs of its person is asked of it besides. Two more declarations
+ * are made where they apply, each a middleware that takes no value (API-10, API-13). First-party only
+ * ({@see self::FIRST_PARTY_ONLY}) says that only a first-party frontend's marked key may call the
+ * operation. It is held three ways: a route file named `frontend*.php` is loaded under it
+ * ({@see self::routeFileMiddleware()}); an operation whose controller is in a `Frontend…` folder, or
+ * whose form request declares a secret input ({@see SecretInput}), is a problem without it, but for the
+ * public operations that take a link's secret ({@see self::PUBLIC_LINK_SECRETS}); and the tables of the
+ * route walk hold it as a fact of each row. Keeping its own transactions
+ * ({@see self::KEEPS_OWN_TRANSACTIONS}) says that the layer opens no transaction around the operation's
+ * code, which counts a guess outside any transaction and opens its own after the check (SEC-20). It is a
+ * problem on an operation that is not first-party, beside a reauthentication and beside an idempotency
+ * key, since the layer's one transaction is where a reauthentication is claimed and a first answer kept;
+ * and no first-party operation takes an idempotency key (API-4). The two are named here as text: the
+ * middleware are the first-party step's own. A file body or a form body ({@see FileBodyRequest},
+ * {@see FormBodyRequest}) is never a first-party operation's. A limit also counted by what the call is
+ * aimed at ({@see CountTarget}) is a problem on a rate limit class that counts no target, and where it
+ * names a field the form request does not declare or a parameter the path does not have. An idempotency
+ * key the operation is refused without ({@see RequireIdempotencyKey}) is a problem on an operation that
+ * does not keep idempotency, and keeping idempotency ({@see KeepIdempotency}) is a problem on an
+ * operation whose answer may be a stored file ({@see StoredFileDownload}), which is streamed and cannot
+ * be kept. A field a limit is counted by is one of one spelling at the top of the input, never a secret,
+ * and always has a value ({@see self::fieldTargetProblems()}). A write declares whether it takes its
+ * record's version tag in `If-Match` ({@see RequireIfMatch}, API-26): `of` the record one name stands
+ * for, or `none` with one of the reasons of {@see NoIfMatch}. Declaring it twice, a value outside those
+ * forms, declaring it on a GET, and `of` beside keeping its own transactions, where the layer opens no
+ * transaction to hold the record's lock in, are problems. A write that declares neither is no problem
+ * here, so the layer still serves it: the route walk holds that every write declares one, and that the
+ * name `of` gives has a record's answer registered. The rate limit class takes one second word where it
+ * applies: an operation whose ordinary answers may be failures declares that its step counts an answer
+ * its code marks as one ({@see RateLimit::countingMarkedResponses()}), and any other second word is a
+ * problem. A permission may be declared by a form that names no key ({@see PermissionRoute}): the key is
+ * worked out from the route ({@see RoutePermission}), with whom it has built in, and the keys the
+ * operation also asks ({@see AlsoAsks}). A form it cannot read, a holder that is neither a relationship
+ * of the catalogue nor a {@see BuiltInHolder}, a relationship to a path parameter the path does not have,
+ * a key it cannot work out, built in as well beside built in alone, good standing beside built in alone,
+ * a holder the path cannot give and a part's record the path does not name above the part are problems,
+ * as is a key also asked that is not one ({@see self::listAuthorizationProblems()}).
  */
 final readonly class OperationDeclarations
 {
@@ -466,7 +458,7 @@ final readonly class OperationDeclarations
 
     /**
      * Where a limit counted by target breaks the rules: on a class that counts no target, whose limit would
-     * pass it over in silence (SEC-7, R181); naming a field the form request does not declare at the top of
+     * pass it over in silence (SEC-7); naming a field the form request does not declare at the top of
      * its input; naming a parameter the path does not have.
      *
      * @param  Route  $route  The route.
@@ -491,7 +483,7 @@ final readonly class OperationDeclarations
     }
 
     /**
-     * Where a limit counted by a field breaks the rules (SEC-7, R181, LOG-3): a field the form request does
+     * Where a limit counted by a field breaks the rules (SEC-7, LOG-3): a field the form request does
      * not declare, or not at the top of its input, which the step for the target does not read; a secret
      * input, which is never counted by its value; one that may be left out with no value declared for it
      * ({@see InputDefault}), or sent as null, so every caller who leaves it out would share one count; and
@@ -750,14 +742,14 @@ final readonly class OperationDeclarations
 
     /**
      * A permission declared by a form that names no key ({@see PermissionRoute}): the key worked out from the
-     * route, which may be no case of the catalogue, with whom it is built in for and today's marks beside it.
+     * route, which may be no case of the catalogue, with whom it has built in and today's marks beside it.
      *
      * @param  Route  $route  The route.
      * @param  list<string>  $values  The middleware's parameters: the form's word, then its parts.
      * @param  list<string>  $problems  The problems met so far.
      * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool, 4: bool, 5: list<VisibilityClass>, 6: ?string, 7: ?string, 8: list<string>, 9: array<string, string>, 10: bool, 11: bool, 12: bool}
-     *                                                                                                                                                                                              As {@see self::readPermission()}, then the form's word, whom it is built in for,
-     *                                                                                                                                                                                              the relationship to each path parameter's record, whether it is built in alone, and whether good
+     *                                                                                                                                                                                              As {@see self::readPermission()}, then the form's word, whom it has built in,
+     *                                                                                                                                                                                              the relationship to each path parameter's record, whether its built-in holders are the only ones, and whether good
      *                                                                                                                                                                                              standing gives its every-record key.
      *
      * @param-out list<string> $problems
@@ -813,7 +805,7 @@ final readonly class OperationDeclarations
      * relationship is to a record, so on a path that names no record it reaches nothing, unless the operation's
      * own code asks each record (`eachRecord`), or, for a relationship of
      * {@see PermissionRoute::OWN_RECORD_RELATIONSHIPS}, it acts on the caller's own records alone (`ownRecords`),
-     * where the person themselves is the caller. Any signed-in person is built in only where the
+     * where the person themselves is the caller. Any signed-in person has the operation built in only where the
      * path names no record, or the operation acts on the caller's own records alone: anywhere else it would give
      * every signed-in person another's records. A part of a record names the record of the path above its own
      * part: a word of the path, in the singular, that an id or `current` follows before the part's own word, or a

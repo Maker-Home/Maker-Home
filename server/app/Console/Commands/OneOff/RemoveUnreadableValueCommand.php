@@ -19,20 +19,19 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Removes one stored value that no key this process holds can decrypt, of the two types nothing else
- * removes (SEC-64): a value the audit trail keeps apart from an entry, or a kept first
- * answer to an idempotency key. `mh oneoff reencrypt-secrets` lists each value it could not read with its
- * store and id and goes on; such a value is mended by putting back the key it names, and only where that
- * key is gone for good, by this.
+ * removes (SEC-64): a value the audit trail keeps apart from an entry, or a kept first answer to an
+ * idempotency key.
  *
- * A value that decrypts is refused, and so is an id that names nothing. So is a value under a master key
+ * `mh oneoff reencrypt-secrets` lists each value it could not read with its store and id and goes on;
+ * such a value is mended by putting back the key it names, and only where that key is gone for good, by
+ * this. A value that decrypts is refused, and so is an id that names nothing. So is a value under a master key
  * this process does not hold, naming the version to put back: from a container made before the
  * environment changed, a value the sealed copy still reads, or one a newer key made, looks the same as one
  * whose key is lost. It is removed only when the operator says that key is lost, `--key-lost=<version>`,
  * with the version it names. The confirm shows why the value does not read, the record and the field it
  * belongs to. The removal decides again under the lock the value is encrypted again under, inside the
- * removal's transaction, and is refused when what it reads then differs from what was shown.
- *
- * The person the removal is made for holds the global admin permission, as for the run that encrypts
+ * removal's transaction, and is refused when what it reads then differs from what was shown. The person
+ * the removal is made for holds the global admin permission, as for the run that encrypts
  * again. A kept-apart value is removed through the audit path, as the command line acting for the person
  * named, and its removal is an entry on the record that names the field; the entry it belonged to stays
  * and shows the change without values, as one whose values were removed. A kept answer is working state
@@ -54,12 +53,7 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
     public const string STORED_RESPONSE = 'storedResponse';
 
     /**
-     * @param  AuditSensitiveValueSecrets  $keptApart  The values the audit trail keeps apart.
-     * @param  IdempotentResponseSecrets  $answers  The kept idempotent answers.
-     * @param  AuditPath  $auditPath  Removes a kept-apart value with its entry.
-     * @param  ConnectionResolverInterface  $connections  The database, for the removal's transaction.
-     * @param  KeyReplacementAdmins  $admins  Whom a removal may be made for: a system admin.
-     * @param  LoggerInterface  $log  Where a kept answer's removal is recorded.
+     * The two stores, and what a removal from each goes through.
      */
     public function __construct(
         private readonly AuditSensitiveValueSecrets $keptApart,
@@ -74,8 +68,6 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
 
     /**
      * Refuse to remove for a person who is not a system admin, as the run that encrypts again does.
-     *
-     * @param  Person  $person  The person named with `--for`.
      */
     #[\Override]
     protected function refuseFor(Person $person): ?string
@@ -86,8 +78,6 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
     /**
      * Find the value, refuse one that reads or whose key may only be missing here, show the removal and,
      * when told to, make it.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int
@@ -144,7 +134,6 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
      * How a value of one of the two stores reads.
      *
      * @param  string  $store  The store, as the command names it.
-     * @param  string  $valueId  The value.
      * @param  bool  $locked  Whether to read it under its lock, inside the removal's transaction.
      * @return ?KeptValueReading Null when there is no such value.
      *
@@ -160,7 +149,6 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
      * the operator has not said that key, by its version, is lost.
      *
      * @param  string  $store  The store, as the command names it.
-     * @param  string  $valueId  The value.
      * @param  ?KeptValueReading  $reading  How it reads; null when there is none.
      * @param  ?int  $keyLost  The version said to be lost, or null.
      * @return ?string The reason, ending in a full stop; null to remove it.

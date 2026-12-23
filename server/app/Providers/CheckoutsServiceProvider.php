@@ -37,21 +37,19 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The checkouts part (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12; decisions 23 to 25 of the
- * plan): checkouts begun at a payment plugin and completed with the payer's entry, the charge each orders
- * through the charger, and the worker of a checkout that only saves a method.
+ * The checkouts part (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12): checkouts begun at a payment plugin
+ * and completed with the payer's entry, the charge each orders through the charger, and the worker of a
+ * checkout that only saves a method.
  *
- * It binds the registry later parts add to: what follows a paid checkout by its purpose
- * ({@see CheckoutPurposes}). It registers what follows a charge of origin `checkout`
- * ({@see ChargeFollowUps}), resolves `checkoutId`, keeps a
- * plugin that has a checkout's saving not yet settled from being switched off, registers the payers'
- * entries waiting as a re-encryptable store, moves a merged person's checkouts to the person kept, and
- * schedules the job that hands back a saving that waits.
+ * What follows a paid checkout by its purpose is a registry other parts add to ({@see CheckoutPurposes}).
+ * A plugin that has a checkout's saving unsettled is not switched off under it, and the payers' entries
+ * waiting are a re-encryptable store. A saving that waits is handed back every ten minutes. A merge
+ * moves a person's checkouts to the person kept.
  */
 final class CheckoutsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's registry.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -71,13 +69,11 @@ final class CheckoutsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the path parameter, the follow-up, the dependents, the store of entries, the
-     * holder of references to people and the settling job's schedule.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A checkout is named by its amount and its person.
         $recordNames->addNamedBy(Checkout::class, $recordNames->withReference(Checkout::class, static fn (Checkout $checkout): string => LedgerAmounts::words(new Money($checkout->amount, $checkout->currency)), ' for ', 'person_id'));
         $recordNames->addThroughParent(CheckoutLine::class);
         $this->app->make(PathRecords::class)->register('checkoutId', fn (): PathRecordResolver => $this->app->make(CheckoutPathResolver::class));
@@ -86,8 +82,8 @@ final class CheckoutsServiceProvider extends ServiceProvider
             $this->app->make(CheckoutOutcomes::class)->charged($charge);
         });
 
-        // A plugin that has a checkout's saving completed and not yet settled is not switched off under
-        // it; its charges are the payments part's to count (INT-15, R150).
+        // A plugin that has a checkout's saving completed and unsettled is not switched off under it; its
+        // charges are the payments part's to count (INT-15).
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\Feedback;
 
 /**
- * Where a feedback report stands (ADM-19): new, or how it was closed. Worked out from how it
- * was closed, never stored apart.
+ * Where a feedback report stands (ADM-19): new, or how it was closed.
+ *
+ * Worked out from how it was closed, never stored apart.
  */
 enum FeedbackStatus: string
 {

@@ -19,9 +19,8 @@ namespace App\Support\HardwareReleases;
  * The first line is the type's own ({@see ReleaseDetails}). The size is decimal with no leading zero, the
  * SHA-256 64 lower-case hexadecimal characters, and `backFrom` is there only for a release that goes back,
  * naming the one higher version it may replace, as the order wrote it. The signature is standard base64,
- * padded, of the 64-byte Ed25519 signature over every byte before its line, {@see body()}.
- *
- * It holds the reader's own refusals, so the server never signs what a reader would refuse to sign.
+ * padded, of the 64-byte Ed25519 signature over every byte before its line, {@see body()}. It holds the
+ * reader's own refusals, so the server never signs what a reader would refuse to sign.
  */
 final readonly class ReleaseStatement
 {

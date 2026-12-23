@@ -71,7 +71,7 @@ final class ImportedMoneyFigures
     /** How many payments of payers placed here wait for a full read by a later run. */
     public int $paymentsToBring = 0;
 
-    /** How many payments read are a donation's, which is not brought yet. */
+    /** How many payments read are a donation's, which the import does not bring. */
     public int $donations = 0;
 
     /** How many payments read the source says it refunded in part or whole. */

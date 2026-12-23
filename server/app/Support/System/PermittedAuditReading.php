@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * answer for the person says which values in it the caller reads.
  *
  * It asks the permission function once for each person a page names, and asks for the person kept
- * where the trail names a record merged since (R73). Made for one caller and one read.
+ * where the trail names a record merged since (MEM-14). Made for one caller and one read.
  */
 final class PermittedAuditReading implements AuditReadAllowance
 {

@@ -10,7 +10,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * One task list as the part that owns its fact declares it (QUE-1, QUE-3, D155): its key
+ * One task list as the part that owns its fact declares it (QUE-1, QUE-3): its key
  * from the catalogue, its name as people read it, the names of the roles it is given to when the system
  * starts, and its reader, made only when its tasks are asked for. It may name its own daily summary,
  * posted in place of the plain line of its name and count (QUE-4); one that names none posts that line.

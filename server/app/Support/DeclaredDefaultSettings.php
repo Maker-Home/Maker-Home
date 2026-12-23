@@ -8,10 +8,11 @@ use App\Contracts\SettingsReader;
 use App\Enums\SettingType;
 
 /**
- * The settings reader until settings are stored: every declared setting answers with its default.
+ * A settings reader that answers every declared setting with its default, for a process that has no
+ * stored settings.
  *
- * Each getter answers only for a setting declared with its own type, as the stored reader will, so code
- * written against this reader keeps working when the settings part replaces it.
+ * Each getter answers only for a setting declared with its own type, as the stored reader does, so code
+ * written against either reader behaves alike.
  */
 final readonly class DeclaredDefaultSettings implements SettingsReader
 {

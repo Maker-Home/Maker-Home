@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Enums\DirectorySyncs;
 
 /**
- * What stopped a directory sync's last run, or held part of it over to the next (docs/design.md
- * SLK-4, SLK-11): each is said to an admin in one sentence, and the next run tries again.
+ * What stopped a directory sync's last run, or held part of it over to the next (SLK-4, SLK-11): each is
+ * said to an admin in one sentence, and the next run tries again.
  */
 enum DirectorySyncProblem: string
 {
     /** The chat service could not be asked, or did not answer as its documentation says, so nothing was changed. */
     case Unavailable = 'unavailable';
 
-    /** The chat plugin no longer keeps the members of its channels, or is switched off. */
+    /** The chat plugin does not keep the members of its channels, or is switched off. */
     case NotKept = 'notKept';
 
     /** The chat service would not let the channel be read: it was deleted or archived, or the app is not in it. */

@@ -27,11 +27,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The sign-in part's single-purpose links (SEC-32, API-19, API-24, R56): it fulfils the
- * contracts `SinglePurposeLinks` and `ScopeSubjectResolver`, binds the registry of the types of sign-in session with
- * the rules of its own three types and the registry of the records links are for, declares the links'
- * settings, and registers the links' references to people for a merge. The operation that exchanges a
- * link is in `routes/api/links.php`.
+ * The sign-in part's single-purpose links (SEC-32, API-19, API-24): the links, the types of sign-in
+ * session with the rules of the part's own three, and the records links are for.
+ *
+ * {@see SinglePurposeLinkRepository} and {@see ScopeSubjectResolver} are fulfilled here. The registry of
+ * the records links are for is one other parts add to.
  */
 final class SinglePurposeLinksServiceProvider extends ServiceProvider
 {
@@ -49,7 +49,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and register the references to people.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

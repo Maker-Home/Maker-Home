@@ -20,32 +20,26 @@ use Illuminate\Console\Command;
 use Psr\Log\LoggerInterface;
 
 /**
- * Signs everyone out (SEC-29, D160, D177, API-18): the one-step response after a breach,
- * run on the server, and reachable from nowhere else. It ends every sign-in session and every personal
- * token, and with them every token, renewal value and code issued under them, and uses up every link
- * of the sign-in pages not yet used (R94), and revokes every phone enrolled for a badge, as ending every
- * sign-in session of a person does (ACC-28, R30). It ends no integration key: keys are revoked one by one.
+ * Signs everyone out (SEC-29, API-18): the one-step response after a breach, run on the server and
+ * reachable from nowhere else.
  *
- * The order puts what cuts off the most first. The sessions are ended first, with every token, renewal
- * value and code issued under them, so the people signed in now are signed out at once, however many
- * unused links a site has kept. Every token, renewal value and code left is revoked second, in one
- * statement each. The links are used up third and the phones revoked last. A session started from a link
- * pressed before its link was used up is ended by the next pass. A link asked for afterwards works.
- *
- * It always finishes. A row is ended at its own moment where the clock was set back past it. The four
- * parts run as passes, and the passes are repeated until one ends nothing and refuses nothing new, so
- * anything made while an earlier pass ran (a session started by a request already under way, a personal
- * token, a link, a phone) is ended by a later one. Whatever one row or one chunk throws stops nothing
- * else, a part that throws stops none of the others, and a row refused once is not tried again in the
- * same run. The passes have a most: where every one of them still ends something, as when a browser is
- * given new tokens in each, the command stops after the last and names each part still finding new rows.
- * The command names each row not ended by its table and row key, and each part that stopped by its table,
- * and then exits with a failure. Running it again ends what is left. A request already under way when its
- * session is ended can still make something after the last pass, so a run that finishes says to run it
- * again if people were using the site while it ran.
- *
- * The writes name the person they are made for with `--for`, as every write from the command line does,
- * and the trail records each as the command line's, for that person. On a terminal it asks first.
+ * It ends every sign-in session and every personal token, with every token, renewal value and code issued
+ * under them, uses up every unused link of the sign-in pages, and revokes every phone enrolled
+ * for a badge, as ending every sign-in session of a person does (ACC-28). It ends no integration key: keys
+ * are revoked one by one. The order puts what cuts off the most first: the sessions, so the people signed
+ * in now are signed out at once however many unused links a site has kept; then every token, renewal value
+ * and code left, in one statement each; then the links; then the phones. The four parts run as passes,
+ * repeated until one ends nothing and refuses nothing new, so anything made while an earlier pass ran (a
+ * session started by a request already under way, a personal token, a link, a phone) is ended by a later
+ * one. A row is ended at its own moment where the clock was set back past it. Whatever one row or one
+ * chunk throws stops nothing else, a part that throws stops none of the others, and a row refused once is
+ * not tried again in the same run. The passes have a most: where every one of them still ends something,
+ * as when a browser is given new tokens in each, the command stops after the last, names each part still
+ * finding new rows and each row not ended by its table and row key, and exits with a failure; running it
+ * again ends what is left. A request already under way when its session is ended can still make something
+ * after the last pass, so a run that finishes says to run it again if people were using the site while it
+ * ran. The writes name the person they are made for with `--for`, and the trail records each as the
+ * command line's, for that person. On a terminal it asks first.
  *
  *     mh admin sign-everyone-out --for=<person id>
  */
@@ -74,14 +68,6 @@ final class SignEveryoneOutCommand extends Command
 
     /**
      * End every session.
-     *
-     * @param  SignInSessionRepository  $sessions  Ends them.
-     * @param  PersonRepository  $people  Finds the person `--for` names.
-     * @param  ActorContext  $actors  Sets the command line as acting.
-     * @param  CommandLineActors  $commandLine  Makes that actor.
-     * @param  SignInLinks  $links  Uses up every unused link.
-     * @param  BadgeEnrollments  $enrollments  Revokes every phone.
-     * @param  LoggerInterface  $log  Says how the run went, and what stopped.
      */
     public function handle(SignInSessionRepository $sessions, PersonRepository $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): int
     {
@@ -145,10 +131,6 @@ final class SignEveryoneOutCommand extends Command
      * parts that did are kept as still finding new rows.
      *
      * @param  array{tokens: int, sign_in_links: int, sign_in_sessions: int, badge_enrollments: int, refused: list<array{table: string, id: int}>, stopped: list<string>, still: list<string>, passes: int}  $done  What was done, added to as it goes.
-     * @param  SignInSessionRepository  $sessions  Revokes the tokens and ends the sessions.
-     * @param  SignInLinks  $links  Uses up the links.
-     * @param  BadgeEnrollments  $enrollments  Revokes the phones.
-     * @param  LoggerInterface  $log  Where a part that stopped is logged.
      */
     private function signOutEveryone(array &$done, SignInSessionRepository $sessions, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): void
     {

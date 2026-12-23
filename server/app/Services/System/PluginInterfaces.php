@@ -50,7 +50,7 @@ use App\Support\Integrations\PluginManifest;
  * method takes or answers is followed through the fields of the plugin interfaces' own objects until no
  * new class is reached. Nothing of an installed plugin is read.
  *
- * The code does not change while a process runs, so the answer is built once, when the container first
+ * The code does not change while a process runs, so the answer is made once, when the container first
  * makes this service.
  */
 final readonly class PluginInterfaces
@@ -92,7 +92,7 @@ final readonly class PluginInterfaces
         PluginCache::class => PluginInterfaceRole::Context,
     ];
 
-    /** What adding a plugin looks like (docs/design.md section 6.6), in order, one sentence each. */
+    /** What adding a plugin looks like (INT-19), in order, one sentence each. */
     public const array STEPS = [
         'Read the interface of the capability the plugin is for, its methods and the objects they take and answer.',
         'Copy the capability\'s fake plugin into a new folder under server/plugins as a starting point.',

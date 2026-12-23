@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The visibility classes of a person's private fields (SEC-10): the catalogue
- * `x-catalogues.visibilityClasses`. A private field of a person's record carries one, and an answer carries
- * only the private fields whose class the caller may see. A field with no class goes with its record, which is
- * read by its own permission; the person it belongs to or mentions never hides it. Who may see a class is what `seenBy` says, and the one
- * permission function is what decides it for a caller and a person.
+ * The visibility classes of a person's private fields (SEC-10): the catalogue `x-catalogues.visibilityClasses`.
+ *
+ * A private field of a person's record carries one, and an answer carries only the private fields whose
+ * class the caller may see. A field with no class goes with its record, which is read by its own
+ * permission; the person it belongs to or mentions never hides it. Who may see a class is what `seenBy`
+ * says, and the one permission function is what decides it for a caller and a person.
  */
 enum VisibilityClass: string
 {
     /** Contact details, emergency contact, guardians and whether each channel works (MEM-13, PRM-15). */
     case Profile = 'profile';
 
-    /** Memberships, plans, paid-through dates, standing and the household (PRM-15, D142). */
+    /** Memberships, plans, paid-through dates, standing and the household (PRM-15). */
     case Account = 'account';
 
     /**
@@ -41,11 +42,9 @@ enum VisibilityClass: string
     /** A person's tally of violations (VIO-3, VIO-7) and, in the audit trail, the texts of their violations (AUD-7, VIO-8), seen only with the permission to read violations for every person and never through a relationship. */
     case Violations = 'violations';
 
-    // The ledger part.
-
     /**
      * Money: what a payer was invoiced and paid, what they owe, their credit and their saved method's
-     * hints (PAY-5, PAY-32). A person under 18 on the account sees none of it (D187).
+     * hints (PAY-5, PAY-32). A person under 18 on the account sees none of it.
      */
     case Money = 'money';
 
@@ -65,14 +64,13 @@ enum VisibilityClass: string
             self::Admin => [],
             self::Note => [],
             self::Violations => [],
-            // The ledger part.
             self::Money => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
         };
     }
 
     /**
      * The permission by which a caller sees the class for any person. Every admin who can look a person
-     * up sees the whole of that person's record (D219): the profile, the private class and what admins
+     * up sees the whole of that person's record: the profile, the private class and what admins
      * record for their own work are all seen with the one permission to view people. The account, the
      * roles, the messages, an admin's note, the violations and the money are other records, and keep permissions of their own.
      */
@@ -87,7 +85,6 @@ enum VisibilityClass: string
             self::Admin => Permission::MembersPersonView,
             self::Note => Permission::MembersPersonNoteView,
             self::Violations => Permission::MembersViolationView,
-            // The ledger part.
             self::Money => Permission::MoneyAccountView,
         };
     }

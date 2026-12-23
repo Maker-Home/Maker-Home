@@ -15,8 +15,7 @@ use Psr\Log\LoggerInterface;
  * begins or stops being kept unlocked, for a session or by an admin's unlock (HW-7, EVT-39,
  * HW-16), each to be made at its own second ({@see UnlockMoments}). It changes nothing, calls no
  * outside system and messages nobody: the hooks go to the hardware there, and to the subscriptions an admin
- * set up. A run by hand queues a window twice, which costs one more read of the hardware there. The access
- * part's service provider schedules it; it takes no parameters, so a person may also schedule it.
+ * set up. A run by hand queues a window twice, which costs one more read of the hardware there. It takes no parameters, so a person may also schedule it.
  */
 final readonly class AnnounceUnlockChanges implements SchedulableJob
 {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * The answer a person gives to an invitation to take a place on a plan (MEM-2, D271).
+ * The answer a person gives to an invitation to take a place on a plan (MEM-2).
  */
 enum MembershipInvitationResponse: string
 {

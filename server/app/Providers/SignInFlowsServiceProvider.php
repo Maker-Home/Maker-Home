@@ -14,13 +14,12 @@ use App\Support\SignInPages\KeyAttemptSettings;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The flows of signing in and of links (API-13, SEC-63, R270): the rules a sign-in page
- * and an operation of a first-party frontend both run, in {@see SignInFlows}, with the counts by target
- * of a link ({@see SignInLinkLimits}) and the numbers a frontend's key is held to ({@see
- * KeyAttemptLimits}).
+ * The flows of signing in and of links (API-13, SEC-63, SSO-13): the rules a sign-in page and an
+ * operation of a first-party frontend both run, in {@see SignInFlows}, with the counts by target of a
+ * link ({@see SignInLinkLimits}) and the numbers a frontend's key is held to ({@see KeyAttemptLimits}).
  *
- * It binds nothing: a flow keeps no state and is made anew wherever it is asked for, as the standards
- * have it. It declares the settings of the key's numbers.
+ * It binds nothing: a flow keeps no state and is made anew wherever it is asked for. The settings are
+ * the key's numbers.
  */
 final class SignInFlowsServiceProvider extends ServiceProvider
 {

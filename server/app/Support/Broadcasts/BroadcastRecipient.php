@@ -7,8 +7,8 @@ namespace App\Support\Broadcasts;
 use App\Enums\Broadcasts\BroadcastChannel;
 
 /**
- * One recipient of a send on one channel, as it was worked out when the send started (docs/design.md
- * MSG-4): an email address in lower case, a number in its international form, or a destination at its
+ * One recipient of a send on one channel, as it was worked out when the send started
+ * (MSG-4): an email address in lower case, a number in its international form, or a destination at its
  * transport, written as the transport's row key, a colon and the destination's name, so one name at two
  * transports is two destinations; the person on record it is for, where one is; and for a destination, the
  * transport.

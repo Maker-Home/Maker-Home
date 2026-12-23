@@ -52,15 +52,15 @@ enum SecurityEventType: string
     // Signing in on a frontend.
 
     /**
-     * A frontend's key past its number of password checks a minute made for browsers not yet known to the
+     * A frontend's key past its number of password checks a minute made for browsers unknown to the
      * address typed (SEC-28, SEC-63): checks it passes on from a connection address new to it are refused
      * until the minute is over, those from the frontend's own server go on, and a known browser goes on.
      */
     case KeyPasswordChecksOverLimit = 'keyPasswordChecksOverLimit';
 
     /**
-     * A frontend's key past its number of sign-in and reset links an hour asked for browsers not yet known
-     * to the address typed (SEC-28, SEC-63): such requests from a connection address new to it are refused
+     * A frontend's key past its number of sign-in and reset links an hour asked for browsers unknown to
+     * the address typed (SEC-28, SEC-63): such requests from a connection address new to it are refused
      * until the hour is over but for each address's one link an interval, those from the frontend's own
      * server go on, and a known browser goes on.
      */
@@ -74,7 +74,7 @@ enum SecurityEventType: string
 
     /**
      * A first-party frontend's key, which passes on what people type to sign in, still working after its
-     * maker is gone, suspended or no longer holds every permission it was given (SEC-28, API-17): it goes
+     * maker is gone, suspended or lacks a permission it was given (SEC-28, API-17): it goes
      * on working, so that nobody is locked out, and is counted once, naming the key, for a current system
      * admin to make a new key and revoke this one.
      */
@@ -94,8 +94,8 @@ enum SecurityEventType: string
 
     /**
      * A public checkout refused because the answer to its challenge could not be checked: the challenge
-     * plugin's service could not be reached, failed, or refused the plugin's key (SEC-12, SEC-15). Written
-     * once a minute while it lasts, against the challenge's form, and nothing the caller sent: public
+     * plugin's service could not be reached, failed, or refused the plugin's key (SEC-12, SEC-15), written
+     * once a minute while it lasts, against the challenge's form, and nothing the caller sent, since public
      * checkout takes no payment that asks a challenge until it can be checked again.
      */
     case ChallengeNotChecked = 'challengeNotChecked';

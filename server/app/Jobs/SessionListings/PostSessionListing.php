@@ -10,7 +10,7 @@ use App\Support\SessionListings\ListingNotPostedYet;
 
 /**
  * Sends what one listing of a session needs to its place (EVT-13, EVT-38, INT-7, P8):
- * pushed by the sessions' listeners for each listing of a run published, changed or canceled. What is due is
+ * pushed for each listing of a run published, changed or canceled. What is due is
  * worked out when it runs, so a job run twice, or after a later one, sends nothing twice. A place that
  * cannot take it now makes the job try again.
  */

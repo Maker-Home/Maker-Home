@@ -69,19 +69,14 @@ use Illuminate\Support\ServiceProvider;
  * The programs part (EVT-1, EVT-5, AGE-4, PRM-13): the reusable definitions of classes, with
  * their defaults and their lines for the age bands.
  *
- * It answers the programs to the other parts through {@see ProgramRepository}, and who may teach each through
- * {@see ProgramInstructorList}, whom their instructors see through {@see ProgramStudents}, makes a person newly
- * certified to teach a program active for it ({@see NewlyCertified}), and resolves the path parameters
- * `programId`, which names its record, with its answer for the check of a write's `If-Match`
- * ({@see ProgramRecordResource}), and `programPictureId`, its picture, whose purpose it declares
- * ({@see ProgramPictures}). A merge of
- * two people moves who is active for each program. It declares how few active instructors a program may have
- * before it needs more (EVT-41), a whole number never under zero.
+ * A person newly certified to teach a program is made active for it ({@see NewlyCertified}). The setting
+ * is how few active instructors a program may have before it needs more (EVT-41), a whole number never
+ * under zero. A merge of two people moves who is active for each program.
  */
 final class ProgramsServiceProvider extends ServiceProvider
 {
     /**
-     * Answer the programs, and who may teach each, to the other parts.
+     * Bind the part's services once, and what the other parts read of programs.
      */
     #[\Override]
     public function register(): void
@@ -127,8 +122,7 @@ final class ProgramsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's setting with its check, the path parameters and the pictures' purpose, offer the
-     * programs to search, and hold who is active for each program as references to people.
+     * Declare the setting with its check, and join the registries the part takes part in.
      */
     public function boot(): void
     {

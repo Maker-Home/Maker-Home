@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * Where the money a move down made at once gives back goes (PAY-41, D306).
+ * Where the money a move down made at once gives back goes (PAY-41).
  */
 enum PlanChangeRefundTo: string
 {

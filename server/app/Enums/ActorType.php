@@ -21,8 +21,6 @@ enum ActorType: string
     /** The command line on the server, for a named person. */
     case CommandLine = 'commandLine';
 
-    // The sign-in part.
-
-    /** A single-purpose link that stands for an address and no person (R56). */
+    /** A single-purpose link that stands for an address and no person. */
     case Link = 'link';
 }

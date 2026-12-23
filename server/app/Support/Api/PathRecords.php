@@ -15,13 +15,11 @@ use Closure;
  *     $this->app->make(PathRecords::class)->register('personId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
  *
  * A parameter means one thing everywhere, so registering a name twice is a bug in a part and throws. The
- * route walk fails an operation whose path has a parameter that nothing resolves.
- *
- * Beside its resolver, a part registers the answer of each record a write's `If-Match` may name
- * ({@see PathRecordResource}, API-26): under the path parameter that names the record, or, for a
- * record named by nothing of its own, under its type in lowerCamelCase (`checkoutState`). One name means one
- * thing everywhere here too, so it is registered once, and the route walk fails a write that declares
- * `If-Match` of a name with no answer.
+ * route walk fails an operation whose path has a parameter that nothing resolves. Beside its resolver, a
+ * part registers the answer of each record a write's `If-Match` may name ({@see PathRecordResource},
+ * API-26): under the path parameter that names the record, or, for a record named by nothing of its own,
+ * under its type in lowerCamelCase (`checkoutState`). One name means one thing everywhere here too, so it
+ * is registered once, and the route walk fails a write that declares `If-Match` of a name with no answer.
  */
 final class PathRecords
 {
@@ -81,7 +79,7 @@ final class PathRecords
      *
      * @param  string  $name  The path parameter that names the record, `documentId`, or the record's type in
      *                        lowerCamelCase where nothing of its own names it, `checkoutState`.
-     * @param  Closure(): PathRecordResource  $factory  Makes the answer each time a write needs it, so it is built
+     * @param  Closure(): PathRecordResource  $factory  Makes the answer each time a write needs it, so it is made
      *                                                  from the services as they stand.
      *
      * @throws \LogicException When the name is registered already.

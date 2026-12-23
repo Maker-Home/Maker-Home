@@ -7,11 +7,11 @@ namespace App\Enums\Payments;
 use App\Models\Ledger\InvoiceLine;
 
 /**
- * What a payment plugin is used for, the three columns of the payment settings (PAY-4,
- * ADM-18): offered to customers at checkout for recurring charges, offered to customers at checkout for
- * single payments, and charged to by an admin for someone else. A plugin has a yes or a no in each.
+ * What a payment plugin is used for, the three columns of the payment settings (PAY-4, ADM-18): offered to
+ * customers at checkout for recurring charges, offered to customers at checkout for single payments, and
+ * charged to by an admin for someone else.
  *
- * Which column a checkout asks is decided here and nowhere else ({@see forCheckout()}).
+ * A plugin has a yes or a no in each. Which column a checkout asks is decided here and nowhere else.
  */
 enum PaymentPluginUse: string
 {

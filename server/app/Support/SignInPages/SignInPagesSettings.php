@@ -9,18 +9,18 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the sign-in pages read (SEC-20, SEC-32, SEC-63, R28, R33), each a whole
+ * The settings the sign-in pages read (SEC-20, SEC-32, SEC-63), each a whole
  * number.
  *
  * Each type of link lives a number of seconds of its own: a sign-in or reset link minutes, a set-up
  * link days, an undo and the link that confirms an address for messages a week. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about types of character: one length where the
- * password is the only factor, a shorter one where a second factor is always used (R28). Past a set
+ * password is the only factor, a shorter one where a second factor is always used (SEC-20). Past a set
  * number of wrong passwords for one address from one source in a window, each makes that source's next
  * guess wait a short while, never longer than a set longest wait, so the address is never locked out;
  * past a day's ceiling of wrong passwords from all sources together, only a browser that has signed in
- * with the address checks a password there (SEC-63, R202, R240). Links emailed to one address are held
+ * with the address checks a password there (SEC-63). Links emailed to one address are held
  * to a number an hour and a number a day, past which one link in each set interval still goes, whoever
- * asks, since it lands in the owner's mailbox (R240); a browser that has signed in with the address, to
+ * asks, since it lands in the owner's mailbox (SEC-63); a browser that has signed in with the address, to
  * a larger day's number of its own; and a signed-in browser's links to its person's own sign-in address,
  * to a day's number of their own (SEC-14, NTF-7). The links that confirm an address for messages are held
  * to a number a day for one person, and a person's own asks for a new sign-in address to a number a day
@@ -45,21 +45,21 @@ final class SignInPagesSettings
 
     /**
      * The least length of a password that is the only factor. Raising it stops a shorter password from
-     * signing in or proving until its holder chooses a new one from an emailed link (R99).
+     * signing in or proving until its holder chooses a new one from an emailed link (SEC-20).
      */
     public const string PASSWORD_LEAST_LENGTH = 'passwordLeastLength';
 
     /**
      * The least length of a password beside a second factor. Raising it stops a shorter password from
-     * signing in or proving until its holder chooses a new one from an emailed link (R99).
+     * signing in or proving until its holder chooses a new one from an emailed link (SEC-20).
      */
     public const string PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR = 'passwordLeastLengthWithSecondFactor';
 
-    /** How long a person may undo their own change of sign-in address, from the old address (MEM-21, R95). */
+    /** How long a person may undo their own change of sign-in address, from the old address (MEM-21). */
     public const string SIGN_IN_ADDRESS_UNDO_SECONDS = 'signInAddressUndoSeconds';
 
     /**
-     * How long a browser's session at the sign-in pages lives without a visit (R93): never less than a
+     * How long a browser's session at the sign-in pages lives without a visit (SEC-21): never less than a
      * sign-in session's greatest age, so a browser signed in there can give a reauthentication all its
      * sign-in session's life, and stays known to its person's address long after.
      */
@@ -91,7 +91,7 @@ final class SignInPagesSettings
 
     /**
      * Past an address's hour's or day's number of links, the seconds of each interval in which one link
-     * still goes to it, whoever asks (R240).
+     * still goes to it, whoever asks (SEC-63).
      */
     public const string LINK_LAST_WAY_INTERVAL_SECONDS = 'signInLinkLastWayIntervalSeconds';
 

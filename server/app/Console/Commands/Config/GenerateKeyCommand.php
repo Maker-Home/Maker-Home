@@ -28,9 +28,6 @@ final class GenerateKeyCommand extends Command
 {
     /**
      * Print a new master key.
-     *
-     * @param  MasterKeyGenerator  $keys  Makes the key.
-     * @param  Repository  $config  The key the environment has now, if any.
      */
     public function handle(MasterKeyGenerator $keys, Repository $config): int
     {
@@ -63,8 +60,6 @@ final class GenerateKeyCommand extends Command
 
     /**
      * The version of the key the environment has now: 0 where it has none, or none that can be read.
-     *
-     * @param  Repository  $config  The configuration.
      */
     private function currentVersion(Repository $config): int
     {

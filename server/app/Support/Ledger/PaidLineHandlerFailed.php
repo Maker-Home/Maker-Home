@@ -7,14 +7,14 @@ namespace App\Support\Ledger;
 use App\Models\Ledger\InvoiceLine;
 
 /**
- * A handler of a paid line threw (decision 11 of the plan): the payment is recorded again without any
+ * A handler of a paid line threw: the payment is recorded again without any
  * handler, as a payment and a credit to the payer awaiting a decision. It carries the line whose handler
  * threw, whose words say what could not be completed (PAY-24), and what the handler threw.
  */
 final class PaidLineHandlerFailed extends \RuntimeException
 {
     /**
-     * @param  InvoiceLine  $invoiceLine  The line whose handler threw; named so, since an exception's own `line` is where it was thrown.
+     * @param  InvoiceLine  $invoiceLine  The line whose handler threw; named so, since an exception's own `line` is a line of code.
      * @param  string  $message  What happened, for the log.
      * @param  ?\Throwable  $previous  What the handler threw.
      */

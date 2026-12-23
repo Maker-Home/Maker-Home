@@ -39,10 +39,12 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
 
 /**
- * The search part (ADM-13, D212, D261): the registry of what can be searched, which each
- * part that offers a type adds its source to from its own service provider, the search engine, the
- * settings of search, the groups and the results a path names, the listener that keeps the engine's copy
- * in step after each change, and the hourly catch-up. The search part names no other part.
+ * The search part (ADM-13): the registry of what can be searched, which each part that offers a type adds
+ * its source to from its own service provider, the search engine, the settings of search, the groups and
+ * the results a path names, the listener that keeps the engine's copy in step after each change, and the
+ * hourly catch-up.
+ *
+ * The search part names no other part.
  */
 final class SearchServiceProvider extends ServiceProvider
 {
@@ -78,9 +80,8 @@ final class SearchServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings: the limit on one search, and when search pauses before asking an engine
-     * that does not answer. Resolve a group and a result a path names; listen to changed records;
-     * schedule the catch-up hourly.
+     * Declare the settings, the limit on one search and when search pauses before asking an engine that
+     * does not answer, and join the registries the part takes part in.
      */
     public function boot(): void
     {

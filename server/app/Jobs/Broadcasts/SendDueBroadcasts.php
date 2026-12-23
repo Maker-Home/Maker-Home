@@ -19,8 +19,7 @@ use Psr\Log\LoggerInterface;
  * Paces the sends of broadcasts (MSG-4): starts each send that is due, reaches the next of each
  * send's recipients and finishes each send that is done ({@see BroadcastSending}). It decides nothing about who
  * a send goes to beyond what that service works out. Safe to run twice: a run started while another is at
- * work finds its lock and does nothing, and a recipient is reached once. The broadcasts part's service provider
- * schedules it each minute; it takes no parameters, so a person may also schedule it, or run it by hand.
+ * work finds its lock and does nothing, and a recipient is reached once. It runs each minute; it takes no parameters, so a person may also schedule it, or run it by hand.
  */
 final readonly class SendDueBroadcasts implements SchedulableJob
 {

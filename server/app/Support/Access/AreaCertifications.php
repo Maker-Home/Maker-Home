@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Access;
 
-use App\Contracts\Access\AccessCertifications;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 
 /**
  * What one area on the way to a place asks of whoever comes in (CERT-2, ACC-2 step 7): the
  * certifications it marks as required, and the certifications attached to it or to any tool or area inside
- * it, not retired, any one of which lets a person come in. Read at the check through
- * {@see AccessCertifications}; nothing of it is kept (P6).
+ * it, not retired, any one of which lets a person come in. Nothing of it is kept (P6).
  */
 final readonly class AreaCertifications
 {

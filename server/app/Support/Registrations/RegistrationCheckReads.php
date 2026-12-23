@@ -9,7 +9,6 @@ use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\SessionWaitlistEntry;
 use App\Models\Sessions\Session;
-use App\Services\Registrations\RegistrationDetailsReader;
 use App\Support\People\AgeOnRecord;
 use App\Support\Sessions\SessionRuleSet;
 
@@ -17,8 +16,7 @@ use App\Support\Sessions\SessionRuleSet;
  * What the checks of registering read about some sessions and some people, each fact read the first time a
  * check asks it, for every session of the set at once, and kept only as long as this object: one call of
  * the checks for one session, or one page of the calendar that asks them of each of its sessions for one
- * person ({@see RegistrationDetailsReader::listForPerson()}). So a page of sessions costs the
- * checks as many statements as one session does, and a check for one session reads what it read before. It is
+ * person. So a page of sessions costs the checks as many statements as one session does, and a check for one session reads what it read before. It is
  * never kept beyond the call that made it, and nothing in it is stored.
  */
 final class RegistrationCheckReads

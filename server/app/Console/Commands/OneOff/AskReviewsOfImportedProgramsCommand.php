@@ -16,17 +16,14 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Has the sessiones of each program an import made ask their attendees for a review (EVT-47,
- * MIG-6): a program asks from the day it is made, and one the import made before that does not, until this
- * is run. It is run by a person, once, after the import.
+ * Has the sessions of each program an import made ask their attendees for a review (EVT-47, MIG-6).
  *
- * Which programs: each in use that a live link of type `program` from any source leads to
- * ({@see ImportedProgramReviews}). One that asks already, or follows the organization's setting, is listed as
- * unchanged. Each other is turned on
- * through the ordinary change of a program, which records and announces it as any change does. Nothing is
- * read from a source.
- *
- * It prints one line a program left unchanged, by name and id, a table of those it turns on, and ends with
+ * A program asks from the day it is made; one the import made that does not ask stays so until this is
+ * run, by a person, once, after the import. Which programs: each in use that a live link of type
+ * `program` from any source leads to ({@see ImportedProgramReviews}). One that asks already, or follows
+ * the organization's setting, is listed as unchanged. Each other is turned on through the ordinary change
+ * of a program, which records and announces it as any change does. Nothing is read from a source. It
+ * prints one line a program left unchanged, by name and id, a table of those it turns on, and ends with
  * the counts.
  *
  *     mh oneoff ask-reviews-of-imported-programs
@@ -40,10 +37,7 @@ final class AskReviewsOfImportedProgramsCommand extends OneOffCommand
 {
     /**
      * Artisan makes every command when it starts, before a run is asked for, and the programs part's
-     * services need the master key, so they are made when the script runs, as
-     * {@see RefreshImportedProgramDescriptionsCommand} makes its own.
-     *
-     * @param  Container  $container  Makes the services the run uses.
+     * services need the master key, so they are made from the container when the script runs.
      */
     public function __construct(private readonly Container $container)
     {
@@ -52,8 +46,6 @@ final class AskReviewsOfImportedProgramsCommand extends OneOffCommand
 
     /**
      * Find the programs an import made that do not ask for reviews and, when told to, turn it on.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int

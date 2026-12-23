@@ -11,7 +11,7 @@ use App\Support\Api\RefusalResponse;
 /**
  * What the library's stores of codes and renewal values found during one call to the token address,
  * for the step around that call to act on once the call's transaction has ended (API-14,
- * API-15, R60, SEC-7).
+ * API-15, SEC-7).
  *
  * The call's transaction is rolled back whenever no token is issued, so what must outlast a refused call
  * is noted here and done after the rollback: the end of a sign-in session whose code or renewal value

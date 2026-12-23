@@ -16,21 +16,20 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**
- * The form request of an operation that takes a file as its body (SEC-17, API-1, decision
- * 51 of the plan): an upload is a PUT, or a POST, whose body is the file's bytes and nothing else. The
- * contract writes it as a binary body, and the generated client sends the bytes as they are.
+ * The form request of an operation that takes a file as its body (SEC-17, API-1): an upload is a PUT,
+ * or a POST, whose body is the file's bytes and nothing else, which the contract writes as a binary body
+ * and the generated client sends as they are.
  *
  * It declares no field, and any field of the query is refused. What the sender says the file is, its
  * Content-Type and any name, is never read: the part that keeps the file decides its type from its bytes
- * and holds it to its purpose's size ({@see StoredFiles::keep()}), and the size of
- * the whole request is the layer's limit. Unlike an opaque body, the caller is identified as any caller
- * is, so a file sent with a token is the person's doing.
- *
- * It is made from the request by {@see taken()}, never by Laravel's own copy of a request, which reads
- * the whole body into a string and tries it as JSON: it holds the body as the stream PHP gives, and
- * {@see sentFile()} reads it once, no further than one byte past the purpose's largest file. A body
- * that arrives shorter than its stated length is one PHP could not hold, its requests' memory folder
- * being full, and is answered as unavailable for now, never as an empty or a cut file.
+ * and holds it to its purpose's size ({@see StoredFiles::keep()}), and the size of the whole request is
+ * the layer's limit. Unlike an opaque body, the caller is identified as any caller is, so a file sent
+ * with a token is the person's doing. It is made from the request by {@see taken()}, never by Laravel's
+ * own copy of a request, which reads the whole body into a string and tries it as JSON: it holds the
+ * body as the stream PHP gives, and {@see sentFile()} reads it once, no further than one byte past the
+ * purpose's largest file. A body that arrives shorter than its stated length is one PHP could not hold,
+ * its requests' memory folder being full, and is answered as unavailable for now, never as an empty or a
+ * cut file.
  */
 abstract class FileBodyRequest extends ApiRequest
 {

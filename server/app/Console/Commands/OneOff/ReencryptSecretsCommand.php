@@ -22,58 +22,47 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Encrypts again under the current keys what is kept under the master key (SEC-64), for
- * when the master key or a part's derived key is replaced: every value of every re-encryptable store the
- * parts registered ({@see ReencryptableStores}) made under a retired master key (one given in
- * `MH_ENCRYPTION_KEY_PREVIOUS`) or an older version of its purpose.
+ * Encrypts again under the current keys what is kept under the master key (SEC-64), for when the master
+ * key or a part's derived key is replaced: every value of every re-encryptable store the parts registered
+ * ({@see ReencryptableStores}) made under a retired master key (one given in `MH_ENCRYPTION_KEY_PREVIOUS`)
+ * or an older version of its purpose.
  *
  * It is given the version of the master key the environment now carries, and first says which master key
- * this process runs on and which retired ones it holds. A process made before the environment changed
- * (a service restarted rather than made again, so it still reads the old environment) runs on a lower
+ * this process runs on and which retired ones it holds. A process made before the environment changed (a
+ * service restarted rather than made again, so it still reads the old environment) runs on a lower
  * version than the one given: the run is refused, nothing is listed and nothing is said about a retired
  * key leaving. A version given below the one this process runs on is not the environment's current one,
  * and is refused as that. Only one run goes at a time: a second is refused while the first holds its
- * lock.
- *
- * It then walks every store and lists what it would encrypt again with the keys that made it, one value
- * a row while they are few and a count for each store and set of keys past that, and changes nothing in a
- * dry run. A value that names a master key this process does not hold is counted by its version: nothing
- * here can read it. A value not in the encrypted form is named by its store and id, and the walk goes on.
- * The walk reads each store a chunk at a time and keeps counts, so a store of any size is never held in
- * memory.
- *
- * A write run encrypts them again through the audit path, as the command line acting for the person
- * named, who must hold the global admin permission. It commits a batch of values at a time ({@see BATCH}),
- * since a store holds a lock for each value until its transaction ends and the database's table of locks,
- * shared by every connection, holds a few thousand; a batch takes its locks in the order of their names.
- * Each value is read again under its store's lock, so one changed meanwhile is encrypted as it is now, and
- * each is encrypted inside a savepoint of its own: a value that no key this process holds can decrypt is
- * rolled back alone, listed with its store and id, and the run goes on to every value and store after it.
- * Any other failure, a lock not taken in time or the database's, stops the run and is shown in its own
- * words; the batches committed before it are kept, and a run again goes on from what is left. The token
- * signing pair is a file, sealed again in its own batch. A write run then walks every store again, and
- * only that walk says whether anything is left under an old key.
- *
- * This process runs in the server's own container, whose web server it shares; every worker and scheduler
- * says which master key it encrypts under as it runs ({@see ProcessMasterKeys}), and they are read after
- * the last walk, so one that started or first spoke during a long write run is seen. Every one heard
- * from is listed with its key, for the operator to compare with the containers running. The run fails
- * while one is on another version, since what it writes after the last walk is lost once that key
- * leaves; while no scheduler or no worker was heard from on the version given, since silence proves
- * nothing; and while the table they say it in is missing.
- *
- * Every store of values kept under the master key is registered and encrypts its values again: the
- * settings, plugin settings and stores, authenticator secrets, webhook signing secrets, the token signing
- * pair, the audit trail's kept-apart values, the kept idempotent answers, the stored files' own keys, the
- * kept incoming calls and the saved payment methods' tokens. A store whose part could only count its
- * values would have them listed as not covered, and the run, dry or not, would end in failure, because
- * the retired key still decrypts them. A run, dry or not, ends in failure while the processes do not let
- * a key leave, a value names a master key this process does not hold, a value is not in the encrypted
- * form, or a value did not decrypt. Only a run on the expected version, holding a retired key, that ends
- * with none of those and nothing left under any key but the current ones says that the retired versions
- * can leave the environment; a process that holds no retired key says it can say nothing about one. The
- * steps of a replacement are in the header of config/app.php: this dry run, after the retired key has
- * left and every process has been made again, is the last act before its sealed copy may be destroyed.
+ * lock. It then walks every store and lists what it would encrypt again with the keys that made it, one
+ * value a row while they are few and a count for each store and set of keys past that, and changes
+ * nothing in a dry run; a value that names a master key this process does not hold is counted by its
+ * version, since nothing here can read it, and a value not in the encrypted form is named by its store and
+ * id, and the walk goes on. The walk reads each store a chunk at a time and keeps counts, so a store of
+ * any size is never held in memory. A write run encrypts them again through the audit path, as the
+ * command line acting for the person named, who must hold the global admin permission. It commits a batch
+ * of values at a time ({@see BATCH}), since a store holds a lock for each value until its transaction ends
+ * and the database's table of locks, shared by every connection, holds a few thousand; a batch takes its
+ * locks in the order of their names. Each value is read again under its store's lock, so one changed
+ * meanwhile is encrypted as it is now, and each is encrypted inside a savepoint of its own: a value that
+ * no key this process holds can decrypt is rolled back alone, listed with its store and id, and the run
+ * goes on to every value and store after it. Any other failure, a lock not taken in time or the
+ * database's, stops the run and is shown in its own words; the batches committed before it are kept, and
+ * a run again goes on from what is left. The token signing pair is a file, sealed again in its own batch.
+ * A write run then walks every store again, and only that walk says whether anything is left under an old
+ * key. Every worker and scheduler says which master key it encrypts under as it runs
+ * ({@see ProcessMasterKeys}), and they are read after the last walk, so one that started or first spoke
+ * during a long write run is seen; every one heard from is listed with its key, for the operator to
+ * compare with the containers running. The run fails while one is on another version, since what it
+ * writes after the last walk is lost once that key leaves; while no scheduler or no worker was heard from
+ * on the version given, since silence proves nothing; and while the table they say it in is missing. A
+ * store whose part could only count its values has them listed as not covered, and the run, dry or not,
+ * ends in failure, because the retired key still decrypts them; so does a run while a value names a master
+ * key this process does not hold, a value is not in the encrypted form, or a value did not decrypt. Only
+ * a run on the expected version, holding a retired key, that ends with none of those and nothing left
+ * under any key but the current ones says that the retired versions can leave the environment; a process
+ * that holds no retired key says it can say nothing about one. The steps of a replacement are in the
+ * header of config/app.php: this dry run, after the retired key has left and every process has been made
+ * again, is the last act before its sealed copy may be destroyed.
  *
  *     mh oneoff reencrypt-secrets 8                                  What would be encrypted again, on master key version 8
  *     mh oneoff reencrypt-secrets 8 --dry-run=no --for=<person id>   Encrypt them again
@@ -101,12 +90,8 @@ final class ReencryptSecretsCommand extends OneOffCommand
     private int $unreadableCount = 0;
 
     /**
-     * @param  ReencryptableStores  $stores  Every place values are kept encrypted.
-     * @param  ConnectionResolverInterface  $connections  The database, for the run's transactions.
-     * @param  Keyring  $keyring  The master keys this process holds; made at the first use, so listing the commands needs no key.
-     * @param  KeyReplacementAdmins  $admins  Whom a write may be made for: a system admin.
-     * @param  ProcessMasterKeys  $processes  The master key each worker and scheduler says it encrypts under.
-     * @param  NamedLock  $locks  The run's own lock.
+     * The stores, the keys and the lock a run works with; the keyring is made at its first use, so listing
+     * the commands needs no key.
      */
     public function __construct(
         private readonly ReencryptableStores $stores,
@@ -146,8 +131,6 @@ final class ReencryptSecretsCommand extends OneOffCommand
     /**
      * Encrypt again every value one store keeps under old keys, a batch to a transaction, as its walk
      * gives them, counting each batch once it is committed.
-     *
-     * @param  ReencryptableStore  $store  A store that can encrypt again.
      */
     private function reencryptStore(ReencryptableStore $store): void
     {
@@ -170,7 +153,6 @@ final class ReencryptSecretsCommand extends OneOffCommand
      * meanwhile, or encrypted again already, is not counted. A value that does not decrypt is rolled back
      * alone and noted, and the batch goes on.
      *
-     * @param  ReencryptableStore  $store  The store.
      * @param  list<StoredSecret>  $batch  Its values.
      */
     private function commitBatch(ReencryptableStore $store, array $batch): void
@@ -201,8 +183,6 @@ final class ReencryptSecretsCommand extends OneOffCommand
 
     /**
      * Refuse to write for a person who is not a system admin: replacing the master key is theirs (SEC-29).
-     *
-     * @param  Person  $person  The person named with `--for`.
      */
     #[\Override]
     protected function refuseFor(Person $person): ?string
@@ -213,8 +193,6 @@ final class ReencryptSecretsCommand extends OneOffCommand
     /**
      * Say which keys this process holds, list the values under old keys and, when told to, encrypt again
      * those it covers, holding the run's lock throughout.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int
@@ -250,7 +228,6 @@ final class ReencryptSecretsCommand extends OneOffCommand
     /**
      * The run itself, under its lock.
      *
-     * @param  OneOffRun  $run  The run.
      * @param  int  $current  The master key's version this process runs on, the one expected.
      * @param  list<int>  $retired  The retired versions it holds.
      */

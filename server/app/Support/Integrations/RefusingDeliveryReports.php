@@ -10,9 +10,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The stand-in for the core's taker of delivery reports until the messages part binds its own (docs/design.md
- * section 14.1): it takes none, so a transport's incoming call that carries one fails and holds its record
- * on the webhook queue, to be replayed once reports are taken.
+ * The stand-in for the core's taker of delivery reports (MSG-6): it takes none, so a transport's incoming
+ * call that carries one fails and holds its record on the webhook queue, to be replayed once reports are
+ * taken.
  */
 final readonly class RefusingDeliveryReports implements DeliveryReports
 {

@@ -11,9 +11,8 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Bills one payer for one day (PAY-6, PAY-7, PAY-33; decision 31 of the plan): raises the
- * invoice for what fell due and orders its charge, through the billing schedule. Pushed by
- * {@see ChargeDueAccounts}; run twice, it raises one invoice and orders one charge.
+ * Bills one payer for one day (PAY-6, PAY-7, PAY-33): raises the
+ * invoice for what fell due and orders its charge, through the billing schedule. Run twice, it raises one invoice and orders one charge.
  */
 final class ChargeAccount extends QueuedJob
 {

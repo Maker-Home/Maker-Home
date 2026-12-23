@@ -1,6 +1,6 @@
 # production
 
-How MakerHome runs on a real host. Production runs the same containers as development, from the same pinned images, under `compose.yml` with `production/compose.yml` merged on top (D196, OPS-19, OPS-20).
+How MakerHome runs on a real host. Production runs the same containers as development, from the same pinned images, under `compose.yml` with `production/compose.yml` merged on top (OPS-19, OPS-20).
 This file is the install, from a bare host to the first system admin signed in (`docs/workflows.md` W-113), then covers updating, backups and going back.
 Before the first real install, also work through [firstInstallChecks.md](firstInstallChecks.md).
 
@@ -340,4 +340,4 @@ A backup is restored into a new database, never over the live one (OPS-35). Rest
 
 ## The reasons
 
-The reasons behind production are in `docs/design.md` (D196, OPS-19 and the requirements named above) and `docs/threatReview.md`.
+The reasons behind production are in `docs/requirements/operations.md` (OPS-19 and the requirements named above) and `docs/threatReview.md`.

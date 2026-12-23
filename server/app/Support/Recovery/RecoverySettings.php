@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of recovery (PAY-21, PAY-23, PAY-26, D63): the days after a case opens on
+ * The settings of recovery (PAY-21, PAY-23, PAY-26): the days after a case opens on
  * which a charge that may work later is tried again, the day the admins step in personally, how many
  * days before grace ends the final notice goes, and whether it also goes by text, which starts off. The steps of each sequence are the notifications part's
  * settings, one for each sequence, declared with it.
@@ -27,10 +27,10 @@ final readonly class RecoverySettings
     /** Whether the final notice before a membership's grace ends also goes by text, to a payer who agreed to texts. */
     public const string FINAL_NOTICE_BY_TEXT = 'recoveryFinalNoticeByText';
 
-    /** The default days of the retries (D63). */
+    /** The default days of the retries (PAY-21). */
     public const array DEFAULT_RETRY_DAYS = [3, 7];
 
-    /** The default day for a personal contact (D63). */
+    /** The default day for a personal contact (PAY-26). */
     public const int DEFAULT_NEEDS_CONTACT_DAY = 7;
 
     /** The default days before grace ends of the final notice. */

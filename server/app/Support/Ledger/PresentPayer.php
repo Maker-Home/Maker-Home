@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Ledger;
 
 /**
- * Who pays a household's invoice and its case of a failed payment now (MEM-2, R207, R245,
- * R292, D218): the one rule, as the SQL every read of it uses. A household's membership is answered as
+ * Who pays a household's invoice and its case of a failed payment now (MEM-2, R207): the
+ * one rule, as the SQL every read of it uses. A household's membership is answered as
  * its present payer's, and so is what is billed for it: an invoice that holds a line for a membership that
  * covers a household, its dues or a change of its plan, is the household's present payer's to pay, and so
  * is a case opened for such a membership. Nothing is rewritten: the payer written on the invoice and on

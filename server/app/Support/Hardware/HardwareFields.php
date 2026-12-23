@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HardwareType;
 use Illuminate\Validation\Rule;
 
 /**
- * The bounds of a piece of hardware's fields (D38, ACC-24), held by its input and by its
+ * The bounds of a piece of hardware's fields (HW-2, ACC-24), held by its input and by its
  * table.
  */
 final readonly class HardwareFields
@@ -38,8 +38,8 @@ final readonly class HardwareFields
     /**
      * The types of credential a checked input names.
      *
-     * @param  ?array<mixed>  $validated  The field as it was checked: a list of values of the catalogue, or null where it was left out.
-     * @return ?list<AccessCredentialType> Null where it was left out.
+     * @param  ?array<mixed>  $validated  The field as checked: a list of values of the catalogue, or null where it is left out.
+     * @return ?list<AccessCredentialType> Null where the field is left out.
      */
     public static function credentialTypes(?array $validated): ?array
     {

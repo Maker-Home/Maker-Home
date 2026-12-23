@@ -6,7 +6,9 @@ namespace App\Enums\Sessions;
 
 /**
  * What a program, a session, a tool or an area allows a person of one age band (AGE-4): one
- * line for each band, named by the age the band starts at. A band with no line reads alone.
+ * line for each band, named by the age the band starts at.
+ *
+ * A band with no line reads alone.
  */
 enum AgeLine: string
 {

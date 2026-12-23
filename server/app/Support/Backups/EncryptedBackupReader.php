@@ -9,8 +9,7 @@ use App\Enums\Integrations\BackupType;
 /**
  * Reads one encrypted backup file a part at a time (OPS-30, OPS-35), in the form
  * {@see EncryptedBackupFile} describes, so a backup is decrypted as a stream and never written to disk
- * unencrypted. Every way a backup is read goes through it: the restore test, a restore into a named
- * database and a decryption to standard output.
+ * unencrypted.
  *
  * The key is the one of the version the file names, among the keys held. The first part is read when
  * the file is opened, so what the header says the backup holds and when it was made is proven by the
@@ -50,7 +49,7 @@ final class EncryptedBackupReader
     /** Whether a part has been read. */
     private bool $started = false;
 
-    /** The first part's plain bytes, read when the file was opened and not yet given; null once given. */
+    /** The first part's plain bytes, read when the file was opened and still to give; null once given. */
     private ?string $first;
 
     /**

@@ -12,9 +12,10 @@ namespace App\Enums\Notifications;
  * declares it under in the catalogue of notifications. A notification of any other key that names the text channel is refused when the
  * application boots, and is never sent a text.
  *
- * The payment problem and the final notice are declared by the recovery part, and the waitlist place by
- * the registrations part (R170). A closure has no notice of its own: the announcement posted with it is
- * sent by text where it is ticked (EVT-27, MSG-12).
+ * Each case's value is the key the part that sends it declares it under in the catalogue of
+ * notifications. A notification of any other key that names the text channel is refused when the
+ * application boots, and is never sent a text. A closure has no notice of its own: the announcement
+ * posted with it is sent by text where it is ticked (EVT-27, MSG-12).
  */
 enum TextNotice: string
 {

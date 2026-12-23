@@ -21,13 +21,10 @@ use Illuminate\Pagination\Cursor;
  * before the place: an offset into a list, a query's backward cursor, or the section's start, and is
  * filled toward the first section, each earlier section entered from its end. Where fewer items are
  * before it than a page holds, the first page is answered whole in its place. Each query must be ordered
- * by columns that make the order total, the last of them unique.
- *
- * A page's cursor back is null exactly where no section holds an item before the page's first, and its
- * cursor on is null exactly where no section holds an item after its last. A cursor another list sealed is
- * refused as `invalidArgument`.
- *
- * Its total, where the caller asks for it, is the sum of its sections: a query counted as
+ * by columns that make the order total, the last of them unique. A page's cursor back is null exactly
+ * where no section holds an item before the page's first, and its cursor on is null exactly where no
+ * section holds an item after its last. A cursor another list sealed is refused as `invalidArgument`. Its
+ * total, where the caller asks for it, is the sum of its sections: a query counted as
  * {@see CursorPager::countUpTo()} counts it, a list in memory by its length.
  */
 final readonly class SectionPager
@@ -69,7 +66,7 @@ final readonly class SectionPager
      * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections, in order.
      * @param  ?array{0: int, 1: int|string|null, 2: bool}  $opened  The section, the place and the direction the cursor names; null for the first page.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?int  $total  The list's total, where it was asked.
+     * @param  ?int  $total  The list's total, where the caller asked for it.
      * @return Page<mixed>
      *
      * @throws \UnexpectedValueException Laravel's, for a query's cursor that lacks a column the section is ordered by.

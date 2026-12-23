@@ -16,7 +16,7 @@ enum WaitlistEntryState: string
     /** It ended as the person left the list, or an admin removed it; leaving with an offer declines the seat. */
     case Left = 'left';
 
-    /** The session no longer takes registrations, so the place waits for nothing. */
+    /** The session has stopped taking registrations, so the place waits for nothing. */
     case Closed = 'closed';
 
     /** A seat is held for it until its offer runs out. */

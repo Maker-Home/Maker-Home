@@ -10,9 +10,7 @@ namespace App\Console\Front;
 interface HostDetails
 {
     /**
-     * Whether this PHP has an extension, such as `pdo_pgsql` or `xdebug`.
-     *
-     * @param  string  $extensionName  The extension's name.
+     * Whether this PHP has an extension, by its name, such as `pdo_pgsql` or `xdebug`.
      */
     public function hasExtension(string $extensionName): bool;
 
@@ -62,9 +60,8 @@ interface HostDetails
     public function processorCount(): int;
 
     /**
-     * One environment variable of the front's process.
+     * One environment variable of the front's process, by its name, such as `MH_ENVIRONMENT`.
      *
-     * @param  string  $variableName  Such as `MH_ENVIRONMENT`.
      * @return ?string Null when it is unset or empty.
      */
     public function variable(string $variableName): ?string;

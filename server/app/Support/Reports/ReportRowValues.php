@@ -9,8 +9,8 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * One row as a report's definition gives it, before anything is taken out for the caller (docs/design.md
- * REP-7): the person it is about, where it is about one, and a value for each column, by key. A row
+ * One row as a report's definition gives it, before anything is taken out for the caller (REP-7):
+ * the person it is about, where it is about one, and a value for each column, by key. A row
  * about a person is shown only to a caller the permission function lets see that person, and its cells
  * only in the classes the caller sees on them. A row that asks a permission is shown only to a reader who
  * holds it for every record, and is left out whole otherwise, as a column that asks one is emptied

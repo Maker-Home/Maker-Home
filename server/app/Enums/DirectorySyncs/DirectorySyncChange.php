@@ -12,6 +12,6 @@ enum DirectorySyncChange: string
     /** Adding a person who qualifies. */
     case Add = 'add';
 
-    /** Removing a person who no longer qualifies. */
+    /** Removing a person who does not qualify now. */
     case Remove = 'remove';
 }

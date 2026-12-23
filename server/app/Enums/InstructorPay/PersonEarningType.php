@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\InstructorPay;
 
 /**
- * The type of a line of what an instructor earned for a session (INS-4, INS-5, PAY-76). A
- * reimbursement is money paid back against a receipt and not pay: the working out of what an instructor
+ * The type of a line of what an instructor earned for a session (INS-4, INS-5, PAY-76).
+ *
+ * A reimbursement is money paid back against a receipt and not pay: the working out of what an instructor
  * earned reads the `pay` and `correction` lines alone.
  */
 enum PersonEarningType: string

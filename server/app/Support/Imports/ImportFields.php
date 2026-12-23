@@ -35,9 +35,8 @@ use App\Support\Documents\DocumentText;
  * comparison alone, whether the source counts it as held now (a yes or no; a record that does not carry
  * it is in force), the first day the person ever became a member, as the source says (`Y-m-d`), and
  * whether the source says it renews automatically (a yes or no). The last two are kept as the source's
- * word and never acted on.
- *
- * A record of invoices: the source's id for the person who pays it, required; the type of invoice, as a
+ * word and never acted on. A record of invoices: the source's id for the person who pays it, required;
+ * the type of invoice, as a
  * {@see LedgerInvoiceType} value, where it is given (an invoice raised by hand otherwise); the day it was
  * raised and the day it is due (`Y-m-d`), at least one of them; the day the source voided it (`Y-m-d`),
  * where it did; its currency, the organization's where
@@ -56,20 +55,15 @@ use App\Support\Documents\DocumentText;
  * the amount the source allocated to each under `pays.<n>.amount`, in minor units, where it gives one; and
  * each refund that gave back part of it, under `refunds.<n>.` from 0: the source's id for the refund, what
  * it gave back of this payment in minor units, and the day it did. Of a card nothing but its last four digits is
- * ever taken: a record that holds more is refused whole.
- *
- * A record of groups: the name of the group, under {@see NAME}, and its description, plain text, under
- * {@see DESCRIPTION}, each where the source gives one.
- *
- * A record of plans: its name, required; its description, plain text; its price for one term in minor
+ * ever taken: a record that holds more is refused whole. A record of groups: the name of the group, under
+ * {@see NAME}, and its description, plain text, under {@see DESCRIPTION}, each where the source gives
+ * one. A record of plans: its name, required; its description, plain text; its price for one term in minor
  * units and its currency; its term, {@see TERM_MONTHLY}, {@see TERM_YEARLY} or the source's own word for a
  * period a plan here cannot hold (`never`, `quarterly`, `twiceAYear`, `everyNYears` for a count of years
  * other than one); whether that term was read as yearly from a period of some years with no count of them;
  * whether it renews from the day joined, as against on fixed dates; how many people one membership on it
  * covers, not given for a bundle with no limit; and whether an admin approves an application (yes or no
- * each).
- *
- * A record of sessions: its title; its description, Markdown of the subset a document's text is written in
+ * each). A record of sessions: its title; its description, Markdown of the subset a document's text is written in
  * ({@see DocumentText::MARKDOWN}), with no file and no picture; its place, the words
  * of where it is; who it is for, as {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or
  * {@see AUDIENCE_ADMINS}; a member's price and a nonmember's, each a whole number of minor units of the
@@ -170,7 +164,7 @@ final readonly class ImportFields
     /** What type of payment it is, where the source says. */
     public const string PAYMENT_TYPE = 'paymentType';
 
-    /** The type of a donation's payment, which the import does not bring until donations are brought. */
+    /** The type of a donation's payment, which the import does not bring. */
     public const string DONATION = 'donation';
 
     /** The day the source voided an invoice, where it did. */

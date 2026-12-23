@@ -11,11 +11,10 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Announces the changes of standing the dates have made true (MEM-6, docs/design.md section 6.3, R67):
+ * Announces the changes of standing the dates have made true (MEM-6, INT-7):
  * started, grace, lapsed and ended, each once. It decides nothing and stores no
  * standing; standing is right whether or not it has run. Safe to run twice: a change already announced
- * is not announced again, and a run after days without one announces what those days made true. The
- * memberships part's service provider schedules it daily at midnight in the organization's time zone,
+ * is not announced again, and a run after days without one announces what those days made true. It runs daily at midnight in the organization's time zone,
  * when the organization's day turns; it takes no parameters, so a person may also schedule it. It is
  * not a queued job: the scheduler runs it in the tick.
  */

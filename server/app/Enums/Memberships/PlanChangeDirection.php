@@ -7,9 +7,10 @@ namespace App\Enums\Memberships;
 use App\Support\Billing\ProratedChange;
 
 /**
- * Which way a change of a membership's plan goes (MEM-7, PAY-40, PAY-41, D306): up costs
- * more, down gives money back, and the same moves no money. A member makes a move up or the same for their
- * own membership; a move down is made by an admin alone.
+ * Which way a change of a membership's plan goes (MEM-7, PAY-40, PAY-41): up costs more, down gives money
+ * back, and the same moves no money.
+ *
+ * A member makes a move up or the same for their own membership; a move down is made by an admin alone.
  */
 enum PlanChangeDirection: string
 {

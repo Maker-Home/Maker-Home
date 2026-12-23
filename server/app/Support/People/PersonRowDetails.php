@@ -9,11 +9,10 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
-use App\Services\People\PersonViews;
 
 /**
- * What an answer says of one person beyond their standing, read for a whole page of people at once
- * ({@see PersonViews}): each fact read once for the page, so a page costs the same however many people it
+ * What an answer says of one person beyond their standing, read for a whole page of people at once:
+ * each fact read once for the page, so a page costs the same however many people it
  * holds. It is never kept beyond the read that made it, and nothing in it is stored.
  */
 final readonly class PersonRowDetails

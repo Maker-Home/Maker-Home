@@ -25,12 +25,11 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Brings the description of each program an import made up to what its source holds now (docs/design.md
- * MIG-6, MIG-25, EVT-1, CNT-7): a program is written once, so one the import made before the source's
- * descriptions were read as Markdown keeps the text it was made with, until this is run. It is run by a
- * person, once, after the import.
+ * Brings the description of each program an import made up to what its source holds now (MIG-6, MIG-25,
+ * EVT-1, CNT-7).
  *
- * Which programs: each in use that a live link of type `program` from the source leads to
+ * A program is written once, so one the import made keeps the description it was made with until this is
+ * run, by a person, once, after the import. Which programs: each in use that a live link of type `program` from the source leads to
  * ({@see ImportedProgramDescriptions}). One whose description a person has changed since the import made
  * it is left as it is and listed as such. For each other, the source's events that are classes of it are
  * read in full by their ids, as the import reads an event in full, and the description of the one with the
@@ -38,15 +37,13 @@ use Illuminate\Contracts\Container\Container;
  * trimmed as the import keeps one. Where it is the program's already, the program is listed as unchanged. One
  * the source gives none of the sessions of is listed as not read, and a description over a program's limit or
  * holding a character a description does not take is listed as refused and not written. Each other program
- * is written through the ordinary change of a program, which announces it as any change does.
- *
- * One source at a time: where one import source is in use it is the one read; where several are, the
+ * is written through the ordinary change of a program, which announces it as any change does. One
+ * source at a time: where one import source is in use it is the one read; where several are, the
  * script refuses and lists them unless `--source` names one by its plugin id. A read the source refuses
  * as unavailable, as one over its limit of requests is, is read again after a wait, saying so on the
  * terminal ({@see ImportedProgramDescriptions::read()}); any other refusal, or one past the last try, stops
- * the run before anything is written.
- *
- * It prints one line a program, by name and id, saying what is or would be done, and ends with the counts.
+ * the run before anything is written. It prints one line a program, by name and id, saying what is or
+ * would be done, and ends with the counts.
  *
  *     mh oneoff refresh-imported-program-descriptions
  *         What would be written
@@ -83,10 +80,7 @@ final class RefreshImportedProgramDescriptionsCommand extends OneOffCommand
 
     /**
      * Artisan makes every command when it starts, before a run is asked for, and the programs part's
-     * services need the master key, so they are made when the script runs, as
-     * {@see GrantStartingCertificationsCommand} makes its own.
-     *
-     * @param  Container  $container  Makes the services the run uses.
+     * services need the master key, so they are made from the container when the script runs.
      */
     public function __construct(private readonly Container $container)
     {
@@ -95,8 +89,6 @@ final class RefreshImportedProgramDescriptionsCommand extends OneOffCommand
 
     /**
      * Find the source, read what each program's newest session says now, and, when told to, write it.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int
@@ -219,7 +211,6 @@ final class RefreshImportedProgramDescriptionsCommand extends OneOffCommand
      * @param  bool  $changedByPerson  Whether a person changed its description.
      * @param  list<string>  $sessionIds  The source's ids for its sessions.
      * @param  array<string, ImportedRecord>  $records  The sessions read, by the source's id.
-     * @param  Program  $program  The program.
      * @return array{0: string, 1: ?string} The outcome, and the description where it is written.
      */
     private function outcome(bool $changedByPerson, array $sessionIds, array $records, Program $program): array

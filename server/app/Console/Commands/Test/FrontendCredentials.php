@@ -8,9 +8,10 @@ use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 
 /**
- * What a browser stage's frontend is given to reach the server as itself (API-14, API-17):
- * its client id and secret and its integration key, new for each stage and of the shapes the server
- * gives out. The stage hands them to the frontend in its environment ({@see FrontendEnvironment}) and
+ * What a browser stage's frontend is given to reach the server as itself (API-14, API-17): its client id
+ * and secret and its integration key, new for each stage and of the shapes the server gives out.
+ *
+ * The stage hands them to the frontend in its environment ({@see FrontendEnvironment}) and
  * registers them on the stage's server through the fixture address once it knows the frontend's port
  * ({@see StageCommand}), so a person can sign in through the stage's frontend and its calls are accepted.
  * The server makes the key a first-party frontend's, serving that client alone, so the stage's frontend
@@ -23,9 +24,7 @@ final readonly class FrontendCredentials
     public const string FIXTURE_PATH = '/stage/fixtures/frontend/registered';
 
     /**
-     * @param  string  $clientId  The client id, a public id.
-     * @param  string  $clientSecret  The client secret.
-     * @param  string  $frontendKey  The integration key's text.
+     * The three credentials: the client id, a public id; the client secret; and the integration key's text.
      */
     public function __construct(
         public string $clientId,
@@ -63,9 +62,7 @@ final readonly class FrontendCredentials
     }
 
     /**
-     * Random base62 text.
-     *
-     * @param  int  $length  How many characters.
+     * Random base62 text of a length in characters.
      */
     private static function base62(int $length): string
     {

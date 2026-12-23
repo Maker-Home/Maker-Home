@@ -7,7 +7,7 @@ namespace App\Support\Contract;
 /**
  * The contract cannot be written because the code does not declare something it needs: a rule with no
  * translation, a field with no type, a declaration the generator does not know. The message names each
- * operation and the thing; nothing is guessed in its place (API-1, D171).
+ * operation and the thing; nothing is guessed in its place (API-1).
  */
 final class ContractError extends \RuntimeException
 {

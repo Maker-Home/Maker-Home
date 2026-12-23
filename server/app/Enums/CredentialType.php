@@ -24,8 +24,6 @@ enum CredentialType: string
     /** No credential: the system by itself, or a public call. */
     case None = 'none';
 
-    // The sign-in part.
-
     /** A single-purpose link's token, for one record (SEC-32). */
     case Link = 'link';
 

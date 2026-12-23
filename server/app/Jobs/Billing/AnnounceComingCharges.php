@@ -12,8 +12,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tells a yearly renewal coming, and a saved card that expires before its renewal, each once
- * (PAY-20; decision 31 of the plan). It decides nothing: the billing schedule says when
- * each renews. Safe to run twice. The billing part's service provider schedules it daily; it takes no
+ * (PAY-20). It decides nothing: the billing schedule says when
+ * each renews. Safe to run twice. It runs daily; it takes no
  * parameters, so a person may also schedule it.
  */
 final readonly class AnnounceComingCharges implements SchedulableJob

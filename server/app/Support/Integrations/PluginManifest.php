@@ -39,60 +39,48 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "devModeCredentials": null
  *     }
  *
- * A payment plugin's manifest also says how its checkout is shown (docs/design.md section 8.2, PAY-2,
- * SEC-18): `presents`, `fields` or `redirect`; for fields, `checkoutScript`, the file name of its own small
- * script in its folder, which the frontend serves from its own origin (R179); and the outside hosts a
- * checkout page must allow for it, by directive, `scriptHosts`, `frameHosts`, `connectHosts`,
- * `imageHosts`, `styleHosts` and `fontHosts`, each a list of host names. A checkout of that plugin never asks a page to allow more.
- * A plugin that sends the payer away names no script and none of those, and names instead, in
- * `redirectHosts`, the hosts of the pages it may send the payer to, at least one: a redirect to any
- * other host is nonsense. No other capability names any of these.
- *
- * A payment plugin that declares it reports the subscriptions its company runs itself
- * (`reportsSubscriptions`) also says how a payer cancels such a subscription at the company themselves,
- * since the core names no company (PAY-59, P3): `cancelUrl`, the https address of the
- * company's own page for it, and `cancelInstructions`, the steps in plain words. Reading refuses such a
- * plugin that gives either not, or not of its shape, and any other plugin that gives either.
- *
- * A setting marked `needed`, false when it is left out, must be set before the plugin is put in use.
- *
- * A plugin that declares {@see PluginOwnAbility::AddsAccessRule} gives the version of the
- * {@see AccessRule} contract it was built for beside it, `"accessRuleVersion": "2"`, and reading refuses
- * one that gives either without the other (INT-10, INT-12). Such a plugin may leave `capability` out, and
- * `contractVersion` with it, when it brings only its rule; every other plugin names a capability and its
- * version, and reading refuses a `contractVersion` given with no capability.
- *
- * `webhook` is null or left out for a plugin that receives no calls, and its `headers` name the headers
- * the plugin needs of a call after the door, which are kept with the stored call, and its `resendDays`
- * the longest, in whole days, its sender may send a call again, which the sender's id of a stored call
- * outlives (R205); a receiver of the current contract says it, and reading refuses one that is not a
- * whole number of days from 1 to {@see RESEND_DAYS_MOST}; `abilities` may hold
- * those of its capability, those any plugin may declare ({@see PluginOwnAbility}) and, for one that
- * receives calls, those of the webhook receiver. `services`
- * names each core service the plugin's classes take besides their context (SEC-25, INT-6): the
- * registry compares it with what their constructors ask for and with the services a plugin may take
- * at all. `local`, false when it is left out, says the plugin reaches nothing beyond this machine
- * whatever library it uses, so it may run on a developer's machine (OPS-6); review checks the claim, and
- * the registry still holds one that names a way out. `devModeSetting`, left out or null for a plugin that
- * has none, names the key of one of its own yes-or-no settings: the one that, on, confines every call to
- * its outside company's test account, such as a payment company's sandbox (OPS-6, D278, R675). A
- * development site forces that setting on and an admin does not change it there; on a production site it
- * is an ordinary setting an admin switches ({@see InstalledPlugin::$devModeValue}); whether it
- * names a yes-or-no setting of its own is a question the registry asks. `devModeReadsOnly`, false when it
- * is left out, says instead that its dev mode is reading alone (D289): a development site uses it as it
- * is, and a write it could make in production, as an import source's of its roll, is refused there
- * before it is asked (OPS-6, MIG-42). Only a plugin whose type of work writes nothing outside production
- * may say it ({@see Capability::onlyReads()}), which the registry asks too. `devModeCredentials`, left out or null for
- * a plugin that has none, is the words that say which credentials a development site is to give it, for a
- * plugin whose company marks no account as a test one (D290, D292): a development site uses it by them,
- * and nothing checks them. A manifest names a dev mode setting or dev mode credentials, never both, and
- * reading refuses one that names both. Reading refuses a manifest whose fields are missing or of the wrong type, whose name is not its
- * folder's, whose capability, ability, setting type or hook is not one there is, or whose settings repeat
- * a key; a payment plugin's that does not say how it presents, or whose script or hosts are not of
- * their shape; one with a secret setting that states no least authority (INT-6); one that keeps a header that
- * carries a credential; and one that listens to hooks, since nothing yet hands a hook to a plugin.
- * Whether its versions, its class and its services fit is a separate question the registry asks, so a
- * plugin built for another version is listed and refused, never hidden.
+ * Reading refuses a manifest whose fields are missing or of the wrong type, whose name is not its folder's,
+ * whose capability, ability, setting type or hook is not one there is, or whose settings repeat a key; one
+ * with a secret setting that states no least authority (INT-6); one that keeps a header that carries a
+ * credential; and one that listens to hooks, since nothing hands a hook to a plugin. Whether its versions,
+ * its class and its services fit is a separate question the registry asks (SEC-25, INT-12), so a plugin
+ * built for another version is listed and refused, never hidden. A setting marked `needed`, false when it
+ * is left out, must be set before the plugin is put in use. A payment plugin's manifest also says how its
+ * checkout is shown (PAY-2, SEC-18): `presents`, `fields` or `redirect`; for fields, `checkoutScript`, the
+ * file name of its own small script in its folder, which the frontend serves from its own origin, and the
+ * outside hosts a checkout page must allow for it, by directive (`scriptHosts`, `frameHosts`,
+ * `connectHosts`, `imageHosts`, `styleHosts`, `fontHosts`), each a list of host names; for a redirect, no
+ * script and none of those, and in `redirectHosts` the hosts of the pages it may send the payer to, at
+ * least one, since a redirect to any other host is nonsense. No other capability names any of these. A
+ * payment plugin that declares `reportsSubscriptions` also gives `cancelUrl`, the https address of the
+ * company's own page where a payer cancels such a subscription, and `cancelInstructions`, the steps in
+ * plain words, since the core names no company (PAY-59, P3); reading refuses such a plugin that gives
+ * either not, or not of its shape, and any other plugin that gives either. A plugin that declares
+ * {@see PluginOwnAbility::AddsAccessRule} gives the version of the {@see AccessRule} contract it implements
+ * beside it, `"accessRuleVersion": "2"`, and reading refuses one that gives either without the other
+ * (INT-10, INT-12); such a plugin may leave `capability` out, and `contractVersion` with it, when it brings
+ * only its rule, and every other plugin names a capability and its version. `webhook` is null or left out
+ * for a plugin that receives no calls; its `headers` name the headers the plugin needs of a call after
+ * the door, kept with the stored call, and its `resendDays`, a whole number from 1 to
+ * {@see RESEND_DAYS_MOST}, the longest its sender may send a call again, which the sender's id of a stored
+ * call outlives. `abilities` may hold those of its capability, those any plugin may declare
+ * ({@see PluginOwnAbility}) and, for one that receives calls, those of the webhook receiver. `services`
+ * names each core service the plugin's classes take besides their context (SEC-25, INT-6): the registry
+ * compares it with what their constructors ask for and with the services a plugin may take at all.
+ * `local`, false when it is left out, says the plugin reaches nothing beyond this machine whatever library
+ * it uses, so it may run on a developer's machine (OPS-6); review checks the claim, and the registry still
+ * holds one that names a way out. A plugin's dev mode (OPS-6) is given one of three ways, and a manifest
+ * names a dev mode setting or dev mode credentials, never both: `devModeSetting` names the key of one of
+ * its own yes-or-no settings, the one that, on, confines every call to its outside company's test account,
+ * such as a payment company's sandbox, which a development site forces on and a production site's admin
+ * switches as any other setting ({@see InstalledPlugin::$devModeValue}); `devModeReadsOnly`, false when
+ * it is left out, says instead that its dev mode is reading alone, so a development site uses it as it is
+ * and a write it could make in production, as an import source's of its roll, is refused there before it
+ * is asked (MIG-42), which only a plugin whose type of work writes nothing outside production may say
+ * ({@see Capability::onlyReads()}); `devModeCredentials` is the words that say which credentials a
+ * development site is to give a plugin whose company marks no account as a test one, and nothing checks
+ * them. Whether the dev mode setting names a yes-or-no setting of its own, and whether reading alone fits
+ * the capability, are questions the registry asks.
  */
 final readonly class PluginManifest
 {
@@ -145,12 +133,12 @@ final readonly class PluginManifest
      * @param  string  $name  The plugin's name, which is its folder's.
      * @param  string  $version  Its own version.
      * @param  ?Capability  $capability  The capability it implements; null for a plugin that brings only an access rule.
-     * @param  ?string  $contractVersion  The version of that capability's contract it was built for; null where it names no capability.
+     * @param  ?string  $contractVersion  The version of that capability's contract it implements; null where it names no capability.
      * @param  string  $class  Its class, which implements the contract.
      * @param  list<PluginAbility>  $abilities  The optional abilities it declares.
      * @param  list<ManifestSetting>  $settings  The settings and secrets it needs.
      * @param  ?string  $leastAuthority  The least authority its key needs at the outside system.
-     * @param  ?string  $webhookContractVersion  The webhook receiver contract's version it was built for;
+     * @param  ?string  $webhookContractVersion  The webhook receiver contract's version it implements;
      *                                           null when it receives no calls.
      * @param  list<HookName>  $listensTo  The hooks it listens to.
      * @param  list<string>  $services  The core services its classes take besides their context, by class or PHP interface name.
@@ -166,7 +154,7 @@ final readonly class PluginManifest
      * @param  ?string  $devModeCredentials  The words that say which credentials a development site is to give it; null where it has none.
      * @param  ?string  $cancelUrl  The https address of the payment company's page where a payer cancels a subscription it runs itself; null for a plugin that reports none.
      * @param  ?string  $cancelInstructions  The steps there, in plain words; null for a plugin that reports none.
-     * @param  ?string  $accessRuleVersion  The version of the access rule contract it was built for; null for a plugin that brings no access rule.
+     * @param  ?string  $accessRuleVersion  The version of the access rule contract it implements; null for a plugin that brings no access rule.
      */
     public function __construct(
         public string $name,
@@ -309,7 +297,7 @@ final readonly class PluginManifest
     }
 
     /**
-     * The version of the access rule contract a plugin that declares it adds an access rule was built for.
+     * The version of the access rule contract a plugin that declares it adds an access rule implements.
      *
      * @param  array<array-key, mixed>  $data  The manifest.
      * @param  bool  $addsAccessRule  Whether it declares it adds an access rule.

@@ -24,22 +24,21 @@ use Illuminate\Queue\Failed\FailedJobProviderInterface;
 
 /**
  * The items of the job queue, read from Laravel's own tables, `jobs` and `failed_jobs`, which Laravel
- * writes (docs/design.md section 5.5): the one place they are listed, found and tried again.
+ * writes: the one place they are listed, found and tried again.
  *
  * An item is named by the id the queue wrote into its payload ({@see QueuedJobDetails}); a job without one
- * is not listed. A row of `jobs` is waiting, or running once a worker has taken it; a row of
- * `failed_jobs` is failed. Laravel deletes a job that is done, so none is ever listed as done. The list is
- * the failed items first, the newest first, then the queue in the order it is worked. Trying a failed
- * item again, where its work is still in the code and a worker takes its queue, removes its failed row,
- * and only when that removed it pushes its payload back as it was, with
- * its attempts and error set back to none, both on the one database, so inside the operation's transaction
- * they happen together or not at all, and two retries of one item at once push it once; it keeps its id.
- *
- * A payload is never cast to JSON in the database: a job, or an object it carries, with a private or
- * protected property holds an escaped NUL, which PostgreSQL refuses in `json` and `jsonb`. The rows are
- * matched by the fixed text the facts block opens with ({@see QueuedJobDetails::opening()}) and read in
- * PHP. The error shown is the one the facts block keeps ({@see CountedFailedJobs}); the `exception`
- * column, Laravel's text with the values a statement bound, is never read.
+ * is not listed. A row of `jobs` is waiting, or running once a worker has taken it, a row of `failed_jobs`
+ * is failed, and Laravel deletes a job that is done, so none is ever listed as done. The list is the failed
+ * items first, the newest first, then the queue in the order it is worked. Trying a failed item again,
+ * where its work is still in the code and a worker takes its queue, removes its failed row and only then
+ * pushes its payload back as it was, with its attempts and error set back to none, both on the one
+ * database, so inside the operation's transaction they happen together or not at all, two retries of one
+ * item at once push it once, and it keeps its id. A payload is never cast to JSON in the database: a job,
+ * or an object it carries, with a private or protected property holds an escaped NUL, which PostgreSQL
+ * refuses in `json` and `jsonb`, so the rows are matched by the fixed text the facts block opens with
+ * ({@see QueuedJobDetails::opening()}) and read in PHP. The error shown is the one the facts block keeps
+ * ({@see CountedFailedJobs}); the `exception` column, Laravel's text with the values a statement bound, is
+ * never read.
  */
 final readonly class JobQueueItems
 {
@@ -80,8 +79,8 @@ final readonly class JobQueueItems
     ) {}
 
     /**
-     * Since when the job that has waited longest has been due on a queue no worker is taking (OPS-4,
-     * R148): a job held back to be tried later is not due until its time. A worker's claim on a job is
+     * Since when the job that has waited longest has been due on a queue no worker is taking (OPS-4):
+     * a job held back to be tried later is not due until its time. A worker's claim on a job is
      * judged by the job's own time limit, the one its payload names or else the worker's: within it, and
      * a short grace while the worker stops a job that ran over, a worker holds the job, and its queue has a
      * worker at it that is behind and has not stopped. Past it no worker holds the job, since a worker
@@ -274,8 +273,8 @@ final readonly class JobQueueItems
      * Try a failed item again: it waits in its queue from now, with no attempts behind it. An import run
      * waits on the connection and queue of import runs, whichever it failed on.
      *
-     * An item whose work is no longer in the code, such as one failed under a name a rename took away,
-     * would only fail again, and one whose queue no worker takes would wait for good: either stays failed,
+     * An item whose work is not in the code would only fail again, and one whose queue no worker takes
+     * would wait for good: either stays failed,
      * and is refused before anything is removed. Otherwise its failed row is removed first, and the
      * payload pushed only when this call removed it: a second retry of the item at the same time waits on
      * the first's removal and then finds nothing to remove.
@@ -304,9 +303,8 @@ final readonly class JobQueueItems
         if (! is_array($payload)) {
             throw new \JsonException('A failed job keeps its payload as a JSON object.');
         }
-        // An import run goes to the connection and queue of long jobs, wherever it failed: one that
-        // failed on the default connection, before runs had their own, would there be handed to a second
-        // worker part way through.
+        // An import run goes to the connection and queue of long jobs, wherever it failed: the default
+        // connection's `retry_after` would hand it to a second worker part way through.
         $importRun = ($payload['displayName'] ?? null) === RunImport::class;
         $queue = $importRun ? LongQueue::CONNECTION : (string) $row->queue;
         $notRunnable = $this->notRunnable($payload, $queue);

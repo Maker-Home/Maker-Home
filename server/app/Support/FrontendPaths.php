@@ -6,10 +6,9 @@ namespace App\Support;
 
 /**
  * Every path of the reference frontend that the server names in a message, a link or an answer, in one place
- * (POR-24; docs/codingStandards.md, Pages). A link is built from the frontend's address setting
+ * (POR-24; docs/codingStandards.md, Pages). A link is made from the frontend's address setting
  * and one of these. A path is lowercase words with hyphens between them, as the frontend's routes are. A path
  * that ends in `/` is followed by a record's id. A path with `{name}` in it is filled by {@see with()}.
- *
  * The server's own sign-in pages are the server's and are not named here.
  */
 final class FrontendPaths

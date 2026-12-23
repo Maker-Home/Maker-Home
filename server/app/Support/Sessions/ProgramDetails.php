@@ -8,7 +8,7 @@ use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionRegistration;
 
 /**
- * What the events part knows of a program, what is taught (EVT-1, R570): its name, its
+ * What the events part knows of a program, what is taught (EVT-1): its name, its
  * description and its categories, its rules, how a person comes to its sessions, its pricing levels with their prices and the tax class each of
  * their lines is set apart in, the length of a class and its seats, which every session of it reads from here,
  * and what a session's registrations open, which a class takes when it is made. A value left out is null, and null is not zero: a session of a program with a
@@ -25,10 +25,10 @@ final readonly class ProgramDetails
      * @param  list<PricingLevelDetails>  $pricingLevels  The pricing levels of every session of it, those offered first in their order, then the retired; one offered at least (EVT-43).
      * @param  ?int  $lengthSeconds  The length of every session of it, in seconds, or null for none.
      * @param  ?int  $seats  The seats of every session of it, counting the people who attend and never an instructor, or null for no limit.
-     * @param  WhoCanCome  $whoCanCome  Who can come to every session of it: who it is for and the line for each age band that has one (AGE-4, R570).
+     * @param  WhoCanCome  $whoCanCome  Who can come to every session of it: who it is for and the line for each age band that has one (AGE-4).
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  bool  $retired  Whether the program is retired.
-     * @param  SessionAccess  $access  What a session's registrations open, a usual arrangement a class takes when it is made (EVT-34, R392).
+     * @param  SessionAccess  $access  What a session's registrations open, a usual arrangement a class takes when it is made (EVT-34).
      * @param  ProgramType  $type  Whether it is a class or an event.
      * @param  ?string  $rosterType  The key of the roster type it stores, declared or not; null for a program read while the migration that adds it is pending.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration, as the program states it; null for the setting where a change is allowed (EVT-44).

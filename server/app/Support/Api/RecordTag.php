@@ -19,8 +19,8 @@ use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The version tag of a record, as one caller was given it (API-26, D314, P6): the one
- * place a tag is made, called by the answer writer alone ({@see ResponseWriter}).
+ * The version tag of a record, as one caller was given it (API-26, P6): the one place a tag is made,
+ * called by the answer writer alone ({@see ResponseWriter}).
  *
  * A tag is a mark of the shape it was made from, `r` for a read or a nested record and `l` for a row of a
  * page of a list (written without its fields read alone, {@see ReadAlone}), then the first 128 bits of the
@@ -28,25 +28,22 @@ use Symfony\Component\HttpFoundation\Response;
  * quotes, unmarked (strong): `"r3f0c…"`. The fingerprint is the record's fields exactly as the writer
  * wrote them for that caller, encoded with {@see ResponseWriter::JSON_FLAGS}, without each field marked
  * {@see Derived} at every depth, each field marked {@see IncludeDependent}, and the `etag` of each nested
- * record, whose content stays in. It hashes what is in memory and reads nothing.
- *
- * Every record a read or a list answers carries a tag, the same wherever it stands: a read, a row, a
- * nested record, a record of an include, a record a refusal carries. A resource class carries one where it
- * has a public field `id`, or a key (a public field `key`, or the field the path parameter of its read
- * names, as `{lineType}` names a tax class's `lineType`), or where it is the answer of a read of one
- * record or the row of a list, read once from the return types of the controllers of the routes. The
- * field `etag` is written right after `id`, or right after the key, or first where the record has neither.
- * A page of a list carries none, whether it is a {@see Page} or a resource of its own whose field `items`
- * holds the list and that has no `id` or key; the items of such a list are records a list answers, and
- * carry a tag as those of a page do. A file carries none, whatever answers it: a resource that says what
- * type of file its bytes are ({@see StoredFileType}) is one, and the record that holds it names it. A
- * webhook's body carries none.
- *
+ * record, whose content stays in. It hashes what is in memory and reads nothing. Every record a read or a
+ * list answers carries a tag, the same wherever it stands: a read, a row, a nested record, a record of an
+ * include, a record a refusal carries. A resource class carries one where it has a public field `id`, or a
+ * key (a public field `key`, or the field the path parameter of its read names, as `{lineType}` names a tax
+ * class's `lineType`), or where it is the answer of a read of one record or the row of a list, read once
+ * from the return types of the controllers of the routes. The field `etag` is written right after `id`, or
+ * right after the key, or first where the record has neither. A page of a list carries none, whether it is
+ * a {@see Page} or a resource of its own whose field `items` holds the list and that has no `id` or key;
+ * the items of such a list are records a list answers, and carry a tag as those of a page do. A file
+ * carries none, whatever answers it: a resource that says what type of file its bytes are
+ * ({@see StoredFileType}) is one, and the record that holds it names it. A webhook's body carries none.
  * One per process: what the reads answer is read the first time a record named by nothing of its own is
- * asked about, and once. The one the answer writer is given reads it from a map `mh api generate` writes from the routes'
- * controllers ({@see self::fromMap()}), so a request reflects no route; the contract's generator reads the
- * routes themselves ({@see self::fromRoutes()}), and a test fails where the committed map is not what the
- * routes give. A record named by an id or a key never asks.
+ * asked about, and once. The one the answer writer is given reads it from a map `mh api generate` writes
+ * from the routes' controllers ({@see self::fromMap()}), so a request reflects no route; the contract's
+ * generator reads the routes themselves ({@see self::fromRoutes()}), and a test fails where the committed
+ * map is not what the routes give. A record named by an id or a key never asks.
  */
 final class RecordTag
 {

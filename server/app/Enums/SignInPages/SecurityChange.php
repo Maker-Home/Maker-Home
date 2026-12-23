@@ -6,8 +6,9 @@ namespace App\Enums\SignInPages;
 
 /**
  * A change a signed-in person makes on the security pages, each asking for a reauthentication each time
- * (SEC-59, API-13): a new password, a new sign-in address, or a change to their second
- * factors. An emailed link of the type {@see LinkType::SecurityReauthentication} allows exactly one of them.
+ * (SEC-59, API-13): a new password, a new sign-in address, or a change to their second factors.
+ *
+ * An emailed link of the type {@see LinkType::SecurityReauthentication} allows exactly one of them.
  */
 enum SecurityChange: string
 {

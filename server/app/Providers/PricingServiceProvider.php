@@ -47,17 +47,14 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The pricing part (PAY-17, PAY-65 to PAY-72, INT-10, D95, D103): the tax table, discount
- * codes and their uses, and the price quote.
+ * The pricing part (PAY-17, PAY-65 to PAY-72, INT-10): the tax table, discount codes and their uses, and
+ * the price quote.
  *
- * It fulfils the contract {@see PriceQuotes} with its own quote, bound with `singleton()` so it replaces the
- * refusing default whichever service provider runs first. The rules run in the order given here: the
- * discount code, then the tax table. It registers a membership plan in {@see QuotableThings}, which the
- * parts that sell other things add to; holds {@see ClaimingOrders}, where each part that claims codes
- * registers how its type of order answers whether an order is live; resolves and declares the path
- * parameters `discountCodeId`, `discountCodeClaimId`, `taxClassKey` and `lineType`, and answers the records
- * a code and a class name, and the tax table, for the check of a write's `If-Match`; and registers its holder of
- * references to people for a merge.
+ * The quote fulfils {@see PriceQuotes}, bound with `singleton()` so it replaces the refusing default
+ * whichever service provider runs first. The rules run in the order given here: the free months and the
+ * discount code, then the tax table. {@see QuotableThings} is a registry the parts that sell things add
+ * to, and {@see ClaimingOrders} is where each part that claims codes registers how its type of order
+ * answers whether an order is live.
  */
 final class PricingServiceProvider extends ServiceProvider
 {
@@ -93,7 +90,7 @@ final class PricingServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the plan as a thing to quote, the part's path parameters and its holder of references.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

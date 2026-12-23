@@ -34,7 +34,7 @@ final readonly class Menu
     ];
 
     /**
-     * @param  Prompter  $prompter  How the person is asked.
+     * How the person is asked.
      */
     public function __construct(private Prompter $prompter) {}
 
@@ -71,7 +71,6 @@ final readonly class Menu
     /**
      * Ask for one command of a group that was named without its command.
      *
-     * @param  string  $group  The group's word.
      * @param  list<ArtisanCommand>  $commands  The group's commands.
      * @return ?list<string> The words to run after `mh`; null when the person cancelled.
      */
@@ -107,7 +106,6 @@ final readonly class Menu
     /**
      * Ask for one entry of a list, with a way back.
      *
-     * @param  string  $label  The question.
      * @param  array<string, string>  $entries  The words after `mh` to the description.
      * @return ?list<string> The chosen words; null for the way back.
      */

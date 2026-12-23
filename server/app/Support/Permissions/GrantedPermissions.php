@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
  * one place the global admin permission is turned into what it gives. A holder gives each permission it holds
  * that a role may hold; a mine key or a permission built in alone is given by its relationships or by good
  * standing, never by a holder, so it is given by none. A holder of the global admin permission gives every
- * permission a role can hold, whatever else it holds and whatever the catalogue adds later (D295): nothing is
+ * permission a role can hold, whatever else it holds and whatever the catalogue adds later (PRM-3): nothing is
  * listed for it, so nothing can be left out of it. Every reader of what a role or a person holds reads it here:
  * the permission function, who holds a permission, what a person may do, and what a key's maker may give it. It
  * lifts no limit that is not a permission: a holding's limit, the second factor a role's powers need, a
@@ -36,7 +36,7 @@ final class GrantedPermissions
     }
 
     /**
-     * Every permission a role can hold, in the catalogue's order: each every-record key that is not built in alone.
+     * Every permission a role can hold, in the catalogue's order: each every-record key but those built in alone.
      *
      * @return list<Permission>
      */

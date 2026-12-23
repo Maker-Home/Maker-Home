@@ -16,7 +16,6 @@ use App\Contracts\RandomSource;
  * and a 16-byte tag, written as `{enc:<masterVersion>.<purposeVersion>}` and then the base64 of nonce,
  * tag and ciphertext. The two versions in front say which keys made the value, so either key can be
  * replaced: a value is decrypted with the keys it names and encrypted again under the current ones.
- *
  * During a replacement of the master key the retired versions are given in `MH_ENCRYPTION_KEY_PREVIOUS`,
  * comma-separated in the same form, and are used only to decrypt. A value whose master version is in
  * neither variable cannot be read, and saying so is an exception, never a fallback.

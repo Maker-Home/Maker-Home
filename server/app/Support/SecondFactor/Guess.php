@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SecondFactor;
 
 /**
- * One second-factor answer, counted before it is checked (SEC-20, R97, R98): what it is
+ * One second-factor answer, counted before it is checked (SEC-2, SEC-20): what it is
  * counted against, so a right answer clears that count and no other.
  */
 final readonly class Guess

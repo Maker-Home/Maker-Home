@@ -8,8 +8,9 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The reports of the check of the dependencies kept for a day (docs/codingStandards.md, Enforcement and
- * review), so `mh lint` asks the advisory databases once a day and not on every run. The three audits,
- * Composer's of the server's and the frontend's lock files and npm's of the browser tests', are kept under
+ * review), so `mh lint` asks the advisory databases once a day and not on every run.
+ *
+ * The three audits, Composer's of the server's and the frontend's lock files and npm's of the browser tests', are kept under
  * {@see FOLDER}, in a folder named by the hashes of the three lock files, each report as its tool wrote it.
  * A kept report is fresh only while its folder's name is that of the lock files as they are now and it was
  * written less than a day ago; a lock file changed, or a day passed, and the audit asks again. The front is
@@ -36,8 +37,8 @@ final readonly class KeptAudits
     private string $folder;
 
     /**
-     * @param  string  $root  The checkout's root, as the process that reads the reports sees it.
-     * @param  ClockInterface  $clock  When it is now, against which a report's age is read.
+     * The kept reports under a checkout's root, as the process that reads them sees it, aged against a
+     * clock.
      */
     public function __construct(
         private string $root,
@@ -47,8 +48,8 @@ final readonly class KeptAudits
     }
 
     /**
-     * The kept report of an audit, whole, where it was kept for the lock files as they are now less than a
-     * day ago; null where there is none.
+     * The kept report of an audit, whole, where one for the lock files as they are now is less than a day
+     * old; null where there is none.
      *
      * @param  string  $audit  The audit, a key of {@see LOCK_FILES}.
      */

@@ -32,15 +32,13 @@ use Illuminate\Support\ServiceProvider;
  * The badges part (ACC-5, ACC-26, ACC-28, POR-5, MEM-14): the phones enrolled for people's
  * badges, and the badge as a type of credential.
  *
- * It adds the badge to the types of credential, so the access check finds whose a scanned code is through
- * the registry and never names this part; resolves the path parameter `badgeEnrollmentId`; declares the
- * limit of enrollments; and registers its holder of references to people, so a merge revokes and moves a
- * person's enrollments.
+ * The access check finds whose a scanned code is through the registry of credential types and never
+ * names this part. A merge revokes and moves a person's enrollments.
  */
 final class BadgesServiceProvider extends ServiceProvider
 {
     /**
-     * Keep one answer of whether a use of a badge keeps the notice of a new phone owed yet, for the process.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -54,7 +52,7 @@ final class BadgesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the type of credential, the path parameter, the setting and the holder.
+     * Declare the limit of enrollments, and join the registries the part takes part in.
      */
     public function boot(): void
     {

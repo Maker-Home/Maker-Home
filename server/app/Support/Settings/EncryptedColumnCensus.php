@@ -10,7 +10,7 @@ use App\Support\Secrets\Keyring;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A column of values encrypted under the master key whose part has not yet said how they are encrypted
+ * A column of values encrypted under the master key whose part has not said how they are encrypted
  * again (SEC-64). It only counts: it reads the column and names each value still under an
  * old key, so `mh oneoff reencrypt-secrets` reports it and refuses to call the job done, and a retired key
  * is not taken out of the environment while anything still needs it. It never writes.

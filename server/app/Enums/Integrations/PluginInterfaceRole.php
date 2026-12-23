@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a published plugin interface is to a plugin (INT-19, docs/design.md section 6.2): what every plugin
+ * What a published plugin interface is to a plugin (INT-19): what every plugin
  * implements, a capability's own interface, one a plugin implements beside its capability, or what the
  * core hands it.
  */

@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Activity;
 
 /**
- * The types of line in a person's activity (ADM-2, R525): each type is given by the one
- * part that keeps its records, and lines at one moment come in the order of these values. A type no
- * part gives yet has no line and is not offered.
+ * The types of line in a person's activity (ADM-2).
+ *
+ * Each type is given by the one part that keeps its records, and lines at one moment come in the order
+ * of these values. A type no part gives has no line and is not offered.
  */
 enum ActivityType: string
 {

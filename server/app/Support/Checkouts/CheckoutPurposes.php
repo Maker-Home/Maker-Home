@@ -9,7 +9,7 @@ use App\Models\Checkouts\Checkout;
 use App\Support\Payments\ChargeFollowUps;
 
 /**
- * What follows a checkout that was paid, by its purpose (decision 24 of the plan): the part that starts
+ * What follows a checkout that was paid, by its purpose: the part that starts
  * checkouts of a purpose registers here, from its own service provider's `boot()`, how it makes its
  * records once the payment is taken, as joining makes its person and membership. It is told through the
  * charge's follow-up ({@see ChargeFollowUps}), in the transaction that records the payment, so it writes

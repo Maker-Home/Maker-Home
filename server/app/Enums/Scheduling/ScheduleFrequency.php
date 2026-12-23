@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Scheduling;
 
 /**
- * How often a built-in job runs, as it is declared in code, by the scheduler's own words (docs/design.md
- * OPS-12).
+ * How often a built-in job runs, as it is declared in code, by the scheduler's own words (OPS-12).
  */
 enum ScheduleFrequency: string
 {

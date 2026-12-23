@@ -12,7 +12,7 @@ use App\Console\Front\FeatureRuns;
  * was last written.
  *
  * A browser stage keeps both apps' storage in its own temp directory, so a run writes nothing there. The
- * front looks before the stage is built and again once it is down, and a run whose look differs fails
+ * front looks before the stage goes up and again once it is down, and a run whose look differs fails
  * ({@see BrowserStage}): a session file, a lock folder or a compiled view written into the checkout would
  * be shared by every run at once, and left behind.
  */
@@ -25,6 +25,8 @@ final readonly class CheckoutStorage
     public const string OWN_RUNS = 'server/'.FeatureRuns::FOLDER;
 
     /**
+     * One look.
+     *
      * @param  array<string, string>  $entries  Each entry's path from the checkout's root, to `folder` or
      *                                          to a file's size and last write.
      */
@@ -33,8 +35,6 @@ final readonly class CheckoutStorage
     /**
      * Look at the storage folders of a checkout now. A folder that is not there holds nothing, and the
      * test runs' own folder is passed over: a run beside this one writes its logs there.
-     *
-     * @param  string  $root  The checkout's root.
      */
     public static function look(string $root): self
     {
@@ -69,7 +69,6 @@ final readonly class CheckoutStorage
     /**
      * What is new, changed or gone now against an earlier look.
      *
-     * @param  self  $before  The earlier look.
      * @return list<string> Each such entry's path from the checkout's root, with what happened to it.
      */
     public function changesSince(self $before): array

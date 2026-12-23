@@ -9,7 +9,7 @@ use App\Enums\BillingSwitch\SourceRollWriteOutcome;
 
 /**
  * What the hourly write of the import source's roll last did for one person (MIG-42): what
- * came of it, what it was to make their record show, the last day paid it carried, why where it was
+ * came of it, what it was to make their record show, the last day paid it carried, why, for one
  * refused or left, and when. It names no address and no name.
  */
 final readonly class SourceRollWriteDetails
@@ -18,7 +18,7 @@ final readonly class SourceRollWriteDetails
      * @param  SourceRollWriteOutcome  $outcome  What came of it.
      * @param  SourceRollWanted  $wanted  What the record was to show.
      * @param  ?string  $paidThrough  The last day paid it carried, `Y-m-d`; null for a write that carries none.
-     * @param  ?string  $detail  Why, where it was refused or left; null otherwise.
+     * @param  ?string  $detail  Why, for a write refused or left; null otherwise.
      * @param  \DateTimeImmutable  $at  When.
      */
     public function __construct(

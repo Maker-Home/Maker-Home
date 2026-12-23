@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\OneOff;
 
-use App\Console\Commands\Db\LoadSamplesCommand;
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -25,17 +24,16 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * Grants every member the import brought the tour and orientation certifications a new member would have
- * had to earn, so on the day the doors change over no existing member is refused (MIG-24),
- * and announces it to nobody (MIG-22). It is run by a person, once, after the import.
+ * had to earn, so on the day the doors change over no existing member is refused (MIG-24), and announces
+ * it to nobody (MIG-22).
  *
- * Who is granted: each person who is a member now, in good standing or in grace (MEM-6), as the people
+ * It is run by a person, once, after the import. Who is granted: each person who is a member now, in good standing or in grace (MEM-6), as the people
  * sets say, and whom a person's record of an import leads to by a link that has not ended. A member who
  * joined here is left out, and counted. Each is granted each certification named as an import grants one
  * ({@see CertificationHoldings::grantFromImport()}): by the method `import`, by nobody, its period starting
  * today, with no ID check asked (CERT-15). A person who holds it or ever held it is left as they are, so a
  * second run grants nothing again and nothing revoked is given back. Each person's grants are one
  * transaction of their own, so a failure leaves the others' standing and a second run finishes the rest.
- *
  * It takes no certification but the two it names. Before anything is read or written, dry run or not, it
  * refuses an id that names no certification or a deleted one, one id given for both, a certification any
  * program names as its instructor certification, retired or not (CERT-11), since granting it makes
@@ -67,10 +65,7 @@ final class GrantStartingCertificationsCommand extends OneOffCommand
 
     /**
      * Artisan makes every command when it starts, before a run is asked for, and the certifications
-     * part's services need the master key, so they are made when the script runs, as
-     * {@see LoadSamplesCommand} makes its fixtures.
-     *
-     * @param  Container  $container  Makes the services the run uses.
+     * part's services need the master key, so they are made from the container when the script runs.
      */
     public function __construct(private readonly Container $container)
     {
@@ -79,8 +74,6 @@ final class GrantStartingCertificationsCommand extends OneOffCommand
 
     /**
      * Check what was named, count who would be granted, and, when told to, grant them.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int
@@ -226,7 +219,6 @@ final class GrantStartingCertificationsCommand extends OneOffCommand
     /**
      * Grant one person their certifications, in one transaction of their own, as an import grants one.
      *
-     * @param  Person  $person  The person.
      * @param  array<string, Certification>  $certifications  What to grant, by its option.
      * @param  array<string, int>  $granted  How many are granted each, by its option; added to.
      * @param  array<string, int>  $already  How many hold or held each, by its option; added to where a holding came since the plan.

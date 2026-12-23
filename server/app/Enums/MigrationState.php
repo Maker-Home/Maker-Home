@@ -12,6 +12,6 @@ enum MigrationState: string
     /** Applied: Laravel's record of migrations holds it. */
     case Applied = 'applied';
 
-    /** Held by the code and not yet applied: the next upgrade applies it. */
+    /** Held by the code and unapplied: the next upgrade applies it. */
     case Waiting = 'waiting';
 }

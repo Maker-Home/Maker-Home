@@ -54,8 +54,7 @@ use Illuminate\Support\ServiceProvider;
 final class RateLimitsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the caller-address function, the failure limit, the limit by
-     * target, the count of what is made and the part's services.
+     * Bind the part's services once, and the contracts the API layer stands on.
      */
     #[\Override]
     public function register(): void
@@ -78,15 +77,14 @@ final class RateLimitsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, each whole number with a floor of 1, each class's failures from 1 to
-     * {@see RateLimitSettings::MOST_FAILURES_PER_MINUTE} and each type's count with the bounds that keep it alerting and the front's scheme header a header's name, resolve `blockedAddressId`, give every
-     * class its limiter, schedule the purge of the security events, declare their task list, and forget the blocks read at the end of
-     * every request and job and whenever a block changes or a transaction is rolled back.
+     * Declare the settings with their checks, each whole number with a floor of 1 where no check of its own
+     * is given, give every class its limiter, and join the registries the part takes part in. The blocks
+     * read are forgotten at the end of every request and job, and whenever a block changes or a
+     * transaction is rolled back.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A block is named by the range it blocks.
         $recordNames->addNamedBy(BlockedAddress::class, AuditRecordNames::each(static fn (BlockedAddress $address): string => $address->range));
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);

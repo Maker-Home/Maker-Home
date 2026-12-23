@@ -12,7 +12,7 @@ use App\Support\Settings\SettingChecks;
 use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
- * The settings of single-purpose links (SEC-32, R33): how long each type of link lives
+ * The settings of single-purpose links (SEC-32): how long each type of link lives
  * from when it is made, and how long the token it is exchanged for lives and may sit idle. Lifetimes are
  * numbers of seconds.
  *
@@ -21,7 +21,7 @@ use App\Support\Stubs\SinglePurposeLinkTypes;
  * mailing list sign-up lives some days. A link to manage an address's subscriptions lives while the
  * address is on a list. Whether a
  * link works once is no setting: once means one completed act, never one opening, and follows from the
- * record, whose owner answers that it no longer stands once the act is done ({@see SinglePurposeLinkTypes}).
+ * record, whose owner answers whether it still stands, and it does not once the act is done ({@see SinglePurposeLinkTypes}).
  * A link may so be opened any number of times, by a mail scanner first, until its act is done.
  */
 final class SinglePurposeLinkSettings
@@ -101,8 +101,8 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::MembershipInvitation => 2_592_000,
             // A signature request's link stops once the request is signed or ended, which its owner answers; this is the most.
             SinglePurposeLinkType::SignatureRequest => 86_400,
-            // A no-show's link stops once it is appealed, once appeals of it close or once it no longer
-            // counts, which its owner answers; this is the most, as long as the longest time to appeal.
+            // A no-show's link stops once it is appealed, once appeals of it close or once it stops
+            // counting, which its owner answers; this is the most, as long as the longest time to appeal.
             SinglePurposeLinkType::NoShowAppeal => 7_776_000,
             // A review's link stops once it is answered or closes, which its owner answers; this is the
             // most, as long as the longest a review stays open.

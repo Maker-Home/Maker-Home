@@ -35,7 +35,7 @@ enum CertificationState: string
 
     /**
      * Whether the holder of a holding in this state still reads what the certification gives its holders
-     * to read (CNT-7): held, and not yet to be earned again, so current, due for renewal or expired
+     * to read (CNT-7): held, and not to be earned again from the start, so current, due for renewal or expired
      * (CERT-6, CERT-7); never lapsed or revoked.
      */
     public function renewable(): bool

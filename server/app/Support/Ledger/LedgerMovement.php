@@ -19,7 +19,7 @@ use App\Support\Memberships\Money;
  *
  * A sale read in from a payment company outside this system (PAY-61, PAY-63), at its register or on one of
  * its invoices (PAY-64), and what was given back of it, is counted beside the ledger's rows, never as one of
- * them: its source says so ({@see isOutside()}), and its channel where it was taken. Its
+ * them: its source says so ({@see isOutside()}), and its channel says where the sale was taken. Its
  * price has no type, its tax no name and no rate, since the company reports a sum and neither, and its
  * donation has the type Donation; it names the sale, or the sale's refund, and no payment, invoice or line,
  * and its payer is the member the sale belongs to, or nobody.

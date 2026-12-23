@@ -13,17 +13,17 @@ use App\Support\Notifications\Wording;
 
 /**
  * The messages the sign-in pages send by themselves (SEC-20, SEC-32, MEM-21, SEC-59,
- * NTF-1, R42, R95): a sign-in link, a reset link, a link for a reauthentication, a link that allows one
+ * NTF-1, MSG-8): a sign-in link, a reset link, a link for a reauthentication, a link that allows one
  * change on the security pages, the link that confirms a new sign-in address, the link that undoes a
  * person's own change of it, sent to the address it replaced, the link that confirms an address a
  * person's messages go to, sent to that address, a set-up link, which chooses a first password (MEM-4,
  * W-4). Each goes by email only, at once, to the one address it is about, and none can be switched off,
  * since each is asked for by the person or for them. Each but the set-up link is sent to an address on
- * the do-not-send list as well: using the link takes the address off the list (MSG-6, R79). The set-up
+ * the do-not-send list as well: using the link takes the address off the list (MSG-6). The set-up
  * link is sent by the system, not asked for on the pages, so a listed address is not sent it. The undo's
  * link and the link that confirms an address for messages carry no name at all, since the address the
- * first goes to may be nobody's now and the second's may be somebody else's (R242). Those two links work for days, so each
- * is tried again when it cannot be handed over at once (R249). The link is a secret parameter, so
+ * first goes to may be nobody's now and the second's may be somebody else's (SEC-14). Those two links work for days, so each
+ * is tried again when it cannot be handed over at once (NTF-7). The link is a secret parameter, so
  * it is put in the message and kept in no record of it, no log line and no audit entry; the message's
  * record keeps the person's name, the organization's name and the minutes the link lives.
  */
@@ -98,9 +98,9 @@ final readonly class SignInPagesNotices
      * @param  string  $key  Its key.
      * @param  string  $subject  Its subject.
      * @param  string  $body  Its body.
-     * @param  bool  $lasting  Whether its link works for days, so it is tried again when it cannot be handed over now (R249).
+     * @param  bool  $lasting  Whether its link works for days, so it is tried again when it cannot be handed over now (NTF-7).
      * @param  bool  $askedFor  Whether it is a link a person asks for on the pages, which goes to an address
-     *                          on the do-not-send list as well (MSG-6, R79).
+     *                          on the do-not-send list as well (MSG-6).
      */
     private static function notice(string $key, string $subject, string $body, bool $lasting = false, bool $askedFor = true): NotificationEntry
     {

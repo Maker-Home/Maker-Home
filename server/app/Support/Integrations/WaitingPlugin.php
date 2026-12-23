@@ -7,7 +7,7 @@ namespace App\Support\Integrations;
 use App\Enums\Integrations\PluginState;
 
 /**
- * A plugin in use that is handed to nothing, with why (INT-12, R220): it does not fit, or
+ * A plugin in use that is handed to nothing, with why (INT-12): it does not fit, or
  * its folder is missing.
  */
 final readonly class WaitingPlugin

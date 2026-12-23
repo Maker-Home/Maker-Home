@@ -6,11 +6,9 @@ namespace App\Support\Referrals;
 
 use App\Enums\Referrals\ReferralDetail;
 use App\Enums\Referrals\ReferralStatus;
-use App\Services\Referrals\ReferralStatusService;
 
 /**
- * Where one referral stands now, as {@see ReferralStatusService} works it out at each read (docs/design.md
- * REF-3, REF-4, P6): its status, why it earned nothing where it did not, the day it qualifies, the
+ * Where one referral stands now, worked out at each read (REF-3, REF-4, P6): its status, why it earned nothing where it did not, the day it qualifies, the
  * reward it gave, and whether it has qualified and waits to be settled.
  */
 final readonly class ReferralStatusView

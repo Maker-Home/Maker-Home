@@ -8,8 +8,8 @@ use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Support\Database\RequestWaits;
 
 /**
- * How long a worker of the default queue connection may wait on the database (R86,
- * OPS-13): one statement, and one wait for a lock, each end in time for the job's own limit and that
+ * How long a worker of the default queue connection may wait on the database (OPS-13):
+ * one statement, and one wait for a lock, each end in time for the job's own limit and that
  * longest wait together to stay under the connection's `retry_after`.
  *
  * A job's limit is acted on only when the statement it is in returns, so a job held on the database,

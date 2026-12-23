@@ -7,7 +7,7 @@ namespace App\Enums\SecondFactor;
 use App\Enums\SignIn\SignInFactor;
 
 /**
- * A way a person proves their second factor (SEC-2, D117): a code from an authenticator
+ * A way a person proves their second factor (SEC-2): a code from an authenticator
  * app, a passkey or security key, or a recovery code given when a factor was set up.
  */
 enum SecondFactorType: string

@@ -11,7 +11,7 @@ use App\Support\PublicId;
 
 /**
  * Whether a field of an answer is always in it: the one rule the contract writes as `required` and the
- * answer writer keeps (API-1, SEC-10, R129).
+ * answer writer keeps (API-1, SEC-10).
  *
  * A field of a person's record ({@see PersonRecordResource}) is always there only where it says
  * {@see AlwaysPresent}; any other may be left out, where the caller may not see its visibility class, the

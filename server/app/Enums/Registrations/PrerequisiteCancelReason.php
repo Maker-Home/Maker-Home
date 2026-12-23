@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * Why the system cancels a later registration whose prerequisite session was not passed (docs/design.md
- * CERT-5).
+ * Why the system cancels a later registration whose prerequisite session was not passed (CERT-5).
  */
 enum PrerequisiteCancelReason: string
 {

@@ -24,9 +24,9 @@ final readonly class PurchaseView
      * @param  list<PurchaseAgreementState>  $agreements  Each agreement it asks, by agreement, then attendee.
      * @param  ?PublicId  $checkoutId  The checkout last begun for it; null for none.
      * @param  list<PurchaseMadeItem>  $made  What completing it made.
-     * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and not yet settled.
+     * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and unsettled.
      * @param  bool  $discountCodeApplied  Whether a discount code is kept with it and its lines are priced
-     *                                     with it; false where the code no longer holds and they are priced without it.
+     *                                     with it; false where the code has stopped holding and they are priced without it.
      * @param  ?PurchaseRefund  $refund  Where its money is, for one unfulfilled; null otherwise.
      * @param  int  $creditApplied  What of its buyer's credit comes off its total, in minor units.
      */

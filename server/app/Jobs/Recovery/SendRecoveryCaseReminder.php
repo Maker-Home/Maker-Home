@@ -9,8 +9,8 @@ use App\Services\Recovery\RecoveryReminders;
 
 /**
  * Send a reminder about a case of a failed payment, once, with a new link (PAY-26): pushed
- * when an admin sends one, and sent under the reminder's own origin, so it goes once. A case no longer
- * followed up sends nothing. It carries the case's id and the reminder's, and no link: the link is made as
+ * when an admin sends one, and sent under the reminder's own origin, so it goes once. A case whose
+ * follow-up has ended sends nothing. It carries the case's id and the reminder's, and no link: the link is made as
  * it is sent.
  */
 final class SendRecoveryCaseReminder extends QueuedJob

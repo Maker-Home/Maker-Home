@@ -8,10 +8,9 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Models\People\Person;
-use App\Services\Access\CredentialScan;
 
 /**
- * What {@see CredentialScan} found a scanned text to be (ACC-4, ACC-5, SEC-10): nobody's,
+ * What a scanned text was found to be (ACC-4, ACC-5, SEC-10): nobody's,
  * with no person, no type and no reason; a person's credential that does not work now, with the person,
  * the type and the reason, a reason of a credential alone; a person's credential that works and was
  * used once, with the person, the type and what an allowed answer would also tell; or, for an ask, a
@@ -25,8 +24,8 @@ final readonly class ScannedCredential
     /**
      * @param  ?Person  $person  The person who stands, whose the credential is; null for nobody's.
      * @param  ?AccessCredentialType  $type  The type of credential; null for nobody's.
-     * @param  ?AccessReason  $refusal  Why the person's credential does not work now; null where it was used, and for nobody's.
-     * @param  ?AccessNotice  $notice  What using it also tells; null for nothing, and always where it was not used.
+     * @param  ?AccessReason  $refusal  Why the person's credential does not work now; null for one that was used, and for nobody's.
+     * @param  ?AccessNotice  $notice  What using it also tells; null for nothing, and always for one not used.
      * @param  ?int  $credentialKey  The row key of the credential's record; null for nobody's, and where its type keeps none.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
@@ -50,7 +49,7 @@ final readonly class ScannedCredential
     }
 
     /**
-     * The text is nobody's: no credential, a credential nobody holds, or one of a person no longer on record.
+     * The text is nobody's: no credential, a credential nobody holds, or one of a person whose record is gone.
      */
     public static function nobody(): self
     {

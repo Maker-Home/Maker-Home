@@ -11,8 +11,8 @@ use App\Console\Front\Terminal;
 use App\Console\Front\Workplace;
 
 /**
- * `mh test e2e [project]`: the browser tests, on a stage of their own that is built for the run and
- * taken down after it (docs/codingStandards.md, Browser tests; OPS-27, R41).
+ * `mh test e2e [project]`: the browser tests, on a stage of their own, made for the run and taken down
+ * after it (docs/codingStandards.md, Browser tests; OPS-27).
  *
  * A run takes a folder of its own under `tests/e2e/runs/` and holds its two locks ({@see StageRunFolder}).
  * The server container then starts the stage's holder, `artisan mh:test:stage`, detached, under a
@@ -28,20 +28,18 @@ use App\Console\Front\Workplace;
  * (tests/e2e/phone/views.spec.js). Playwright runs in a container of its own for each run
  * (`docker compose run --rm mh-playwright`), told the two addresses and the folder. The front does not
  * block on it but looks at it every tenth of a second, so a signal sent to the front alone, as a
- * harness's timeout sends one, is handled at once.
- *
- * When Playwright ends, passing or failing, or the front is interrupted, the front lets the run lock go.
+ * harness's timeout sends one, is handled at once. When Playwright ends, passing or failing, or the
+ * front is interrupted, the front lets the run lock go.
  * The holder sees that, stops what it started, drops its database and reports that it stopped; the front
  * waits for that, says why when the stage had stopped by itself during the run, moves the run's HTML
  * report to `tests/e2e/report/`, removes the folder and only then lets the folder lock go. Beside the
  * report a run leaves only the stage's two logs, and it removes an earlier run's before it starts, so the
  * logs there are always the last run's. It writes nothing in either app's storage folder in the
- * checkout: the front looks at both before the stage is built and again after it is down, and a run
- * that changed them fails, naming what changed ({@see CheckoutStorage}). A front that dies without a word lets both go, so its stage still comes down, and the
- * next run removes its folder. Two runs at once share nothing: each has its own folder, database, ports
- * and Playwright container.
- *
- * The packages under `tests/e2e/node_modules/` are installed in the Playwright container whenever the
+ * checkout: the front looks at both before the stage goes up and again after it is down, and a run
+ * that changed them fails, naming what changed ({@see CheckoutStorage}). A front that dies without a
+ * word lets both go, so its stage still comes down, and the next run removes its folder. Two runs at
+ * once share nothing: each has its own folder, database, ports and Playwright container. The packages
+ * under `tests/e2e/node_modules/` are installed in the Playwright container whenever the
  * lock file is newer than what is installed. Every run holds a shared lock on `node_modules.lock` beside
  * them for its whole life, and an install takes it exclusively, so packages are never replaced under a
  * run that is using them, and two runs never install at once. Everything runs in the containers, whatever
@@ -126,12 +124,10 @@ final readonly class BrowserStage implements BrowserTestRunner
     private const array INTERRUPTS = [SIGINT, SIGTERM, SIGHUP];
 
     /**
-     * @param  Workplace  $workplace  The checkout's root, and the server container's name and mount.
-     * @param  ProcessRunner  $processes  How docker compose is run to its end.
-     * @param  Terminal  $terminal  Where the front writes.
+     * The workplace, how programs are run, where the front writes, and how long the stage is given.
+     *
      * @param  float  $startSeconds  How long the stage may take to come up.
      * @param  float  $stopSeconds  How long the stage may take to come down once the run has ended.
-     * @param  ProcessStarter  $starter  How Playwright's container is started without waiting for it.
      */
     public function __construct(
         private Workplace $workplace,
@@ -203,8 +199,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * Remove the logs an earlier run published, so the ones there after this run are this run's: the
      * stage publishes the frontend's only when it wrote something.
-     *
-     * @param  string  $folder  The browser tests' folder.
      */
     private function removeLastLogs(string $folder): void
     {
@@ -216,9 +210,8 @@ final readonly class BrowserStage implements BrowserTestRunner
     }
 
     /**
-     * Whether the run left the checkout's storage folders as it found them, said when it did not.
-     *
-     * @param  CheckoutStorage  $before  How they stood before the stage was built.
+     * Whether the run left the checkout's storage folders as it found them before the stage went up, said
+     * when it did not.
      */
     private function checkoutUntouched(CheckoutStorage $before): bool
     {
@@ -235,8 +228,6 @@ final readonly class BrowserStage implements BrowserTestRunner
      * Take the stage down when the front is interrupted: remove the run's Playwright container if it has
      * one, and end the run as {@see run()} does. What the signal handler does before the front exits.
      *
-     * @param  StageRunFolder  $run  The run.
-     * @param  int  $signal  The signal received.
      * @return int The exit code the front ends with: 128 plus the signal.
      */
     public function interrupt(StageRunFolder $run, int $signal): int
@@ -259,7 +250,6 @@ final readonly class BrowserStage implements BrowserTestRunner
      * the lock file it takes the lock alone to install them: at once when no other run is going, and not
      * at all while one is, since an install deletes the packages that run is using.
      *
-     * @param  string  $folder  The browser tests' folder.
      * @return ?\SplFileObject The lock, held shared; null when the packages are not in place, which has been said.
      */
     private function packagesInstalled(string $folder): ?\SplFileObject
@@ -300,8 +290,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * Whether what is installed is as new as the lock file: asked of the disk each time.
      *
-     * @param  string  $folder  The browser tests' folder.
-     *
      * @phpstan-impure
      */
     private function packagesAreCurrent(string $folder): bool
@@ -313,9 +301,7 @@ final readonly class BrowserStage implements BrowserTestRunner
     }
 
     /**
-     * Whether a run's front still holds its folder.
-     *
-     * @param  string  $runs  The runs' folders.
+     * Whether a run's front still holds its folder, among the runs' folders.
      */
     private function anotherRunIsGoing(string $runs): bool
     {
@@ -331,7 +317,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * Have the server container start the stage's holder, and wait for it to say the stage is up.
      *
-     * @param  StageRunFolder  $run  The run.
      * @return ?StageStatus The ready stage; null when it could not be built, which has been said.
      */
     private function startStage(StageRunFolder $run): ?StageStatus
@@ -367,8 +352,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * Write the frontend's GET routes in the run's folder, where the phone project's guard reads them. A
      * list that cannot be made is said, and the guard then fails naming the missing file.
-     *
-     * @param  StageRunFolder  $run  The run.
      */
     private function writeRoutes(StageRunFolder $run): void
     {
@@ -385,8 +368,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * Playwright's run in a container of its own, removed when it ends.
      *
-     * @param  StageRunFolder  $run  The run.
-     * @param  StageStatus  $stage  The ready stage.
      * @param  list<string>  $projects  The Playwright projects; every one when empty.
      * @param  list<string>  $passThrough  Further arguments for Playwright.
      * @return list<string>
@@ -413,7 +394,6 @@ final readonly class BrowserStage implements BrowserTestRunner
      * stopped by itself, keep the report, and remove the run's folder. A stage that never reported is not
      * waited for, nor one whose holder has ended.
      *
-     * @param  StageRunFolder  $run  The run.
      * @param  bool  $wasUp  Whether the stage had said it was up, so a reason it gives now is news.
      */
     private function takeDown(StageRunFolder $run, bool $wasUp): void
@@ -443,7 +423,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * Wait for the stage to reach one of some states, or for its holder to end.
      *
-     * @param  StageRunFolder  $run  The run.
      * @param  list<StageState>  $states  The states waited for.
      * @param  float  $seconds  How long to wait at most.
      * @return ?StageStatus The status in one of them; null when none came in time or the holder ended
@@ -468,7 +447,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * What to tell a person when the holder has ended: its exit code and its last lines.
      *
-     * @param  StageRunFolder  $run  The run.
      * @return ?string Null while the holder runs.
      */
     private function holderEnding(StageRunFolder $run): ?string
@@ -486,8 +464,6 @@ final readonly class BrowserStage implements BrowserTestRunner
 
     /**
      * What the holder last said; a file that is not a status counts as nothing said.
-     *
-     * @param  StageRunFolder  $run  The run.
      */
     private function statusOf(StageRunFolder $run): ?StageStatus
     {
@@ -501,7 +477,6 @@ final readonly class BrowserStage implements BrowserTestRunner
     /**
      * Take the stage down when the front is interrupted, before it exits, where the platform has signals.
      *
-     * @param  StageRunFolder  $run  The run.
      * @return array<int, mixed> Each signal's handler before, to put back.
      */
     private function catchInterrupts(StageRunFolder $run): array
@@ -535,8 +510,6 @@ final readonly class BrowserStage implements BrowserTestRunner
 
     /**
      * The run's folder as the containers see it.
-     *
-     * @param  StageRunFolder  $run  The run.
      */
     private function inContainer(StageRunFolder $run): string
     {
@@ -545,8 +518,6 @@ final readonly class BrowserStage implements BrowserTestRunner
 
     /**
      * The name of the run's Playwright container.
-     *
-     * @param  StageRunFolder  $run  The run.
      */
     private function playwrightContainer(StageRunFolder $run): string
     {

@@ -16,12 +16,11 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Every hour, orders the retries of the cases of failed payments that are due (PAY-21, D63;
- * decision 31 of the plan): of each open case held by no admin whose latest failure may work later, the
+ * Every hour, orders the retries of the cases of failed payments that are due (PAY-21): of each open case held by no admin whose latest failure may work later, the
  * retry day of the setting that has come and was not tried ({@see RecoveryRetries::retryDue()}). It decides
  * nothing derived: where a case stands is asked as it runs. Safe to run twice: a retry is ordered under a
  * key made from the case and its day, so a second run orders nothing more. It calls no plugin: the worker
- * carries each charge out. The recovery part's service provider schedules it; it takes no parameters, so
+ * carries each charge out. It takes no parameters, so
  * a person may also schedule it, or run it by hand.
  */
 final readonly class RetryFailedCharges implements SchedulableJob

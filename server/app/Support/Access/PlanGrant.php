@@ -6,14 +6,13 @@ namespace App\Support\Access;
 
 use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Plan;
-use App\Services\Access\AccessDecision;
 use App\Support\Hours\WeeklyHours;
 
 /**
  * What one membership that covers a person at a moment grants them there (MEM-3, ACC-16,
  * ACC-2 step 4): its status for the person then, good or grace; its plan on the organization's day of the
  * moment; the areas the plan grants and the areas above them, the way in to them; and the plan's hours. It
- * works out nothing: whether it lets the person in somewhere is {@see AccessDecision}'s alone.
+ * works out nothing: whether it lets the person in somewhere is the one decider's alone (P5).
  */
 final readonly class PlanGrant
 {

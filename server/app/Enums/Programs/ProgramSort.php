@@ -6,9 +6,10 @@ namespace App\Enums\Programs;
 
 /**
  * The orders a list of programs can be asked for in (ADM-1, API-5): by name, or by when its
- * last session started, a leading minus from last to first. A program never offered stands as the oldest:
- * first from first to last, last from last to first. Programs alike in the order come by their row, in the
- * same direction, so the order is total.
+ * last session started, a leading minus from last to first.
+ *
+ * A program never offered stands as the oldest: first from first to last, last from last to first. Programs
+ * alike in the order come by their row, in the same direction, so the order is total.
  */
 enum ProgramSort: string
 {

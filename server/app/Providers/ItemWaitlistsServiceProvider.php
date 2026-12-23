@@ -38,7 +38,7 @@ use Illuminate\Support\ServiceProvider;
 final class ItemWaitlistsServiceProvider extends ServiceProvider
 {
     /**
-     * Declare the part's path parameter with its record's answer, holder, setting, notices and job.
+     * Declare the setting with its check, and join the registries the part takes part in.
      */
     public function boot(): void
     {

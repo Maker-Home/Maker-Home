@@ -9,7 +9,7 @@ use App\Http\Requests\ApiRequest;
 /**
  * The form request of an operation whose body is a form, `application/x-www-form-urlencoded`, and not
  * JSON (API-1, SEC-17): for a caller that cannot send JSON, such as a mail application
- * pressing a one-click unsubscribe (decision 47 of the plan). Its rules declare the form's fields as any
+ * pressing a one-click unsubscribe. Its rules declare the form's fields as any
  * request's do, and each is text; the contract writes the body as a form of those fields, and the
  * generated client sends it as one.
  *

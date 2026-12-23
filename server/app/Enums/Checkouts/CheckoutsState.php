@@ -5,21 +5,22 @@ declare(strict_types=1);
 namespace App\Enums\Checkouts;
 
 /**
- * Where a checkout stands (PAY-2, PAY-24, docs/design.md section 8.2), derived from what it ordered and
- * never stored: open until the payer's entry completes it, or expired once the time the payment company
- * gave it has passed with no entry; then pending until the charge it ordered, or the saving of its method,
- * is settled at the payment company, and then succeeded, failed or dropped. A checkout that failed may be
- * tried again with a fresh presentation until it expires.
+ * Where a checkout stands (PAY-2, PAY-24), derived from what it ordered and never stored: open until the
+ * payer's entry completes it, or expired once the time the payment company gave it has passed with no
+ * entry; then pending until the charge it ordered, or the saving of its method, is settled at the payment
+ * company, and then succeeded, failed or dropped.
+ *
+ * A checkout that failed may be tried again with a fresh presentation until it expires.
  */
 enum CheckoutsState: string
 {
     /** Begun at the payment company, and waiting for the payer's entry. */
     case Open = 'open';
 
-    /** Not completed by the time the payment company gave it, so it can no longer be paid. A new one is started. */
+    /** Not completed by the time the payment company gave it, so it cannot be paid. A new one is started. */
     case Expired = 'expired';
 
-    /** Completed with the payer's entry, and not yet settled at the payment company. */
+    /** Completed with the payer's entry, and waiting to be settled at the payment company. */
     case Pending = 'pending';
 
     /** Paid, or its method saved. */

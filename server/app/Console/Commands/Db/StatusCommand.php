@@ -19,7 +19,6 @@ use Illuminate\Console\Attributes\Signature;
  *
  * When a migration applied is shown in the organization's time zone, with its offset from UTC, and in
  * UTC where that zone cannot be read. A migration applied before the record kept the moment shows none.
- *
  * A step recorded as running whose migration's lock nobody holds was interrupted, and is shown so; the
  * next run of its migration starts it again.
  */
@@ -30,11 +29,6 @@ final class StatusCommand extends DatabaseCommand
 {
     /**
      * Show the status.
-     *
-     * @param  MigrationCatalogue  $catalogue  Where the folders given are registered.
-     * @param  MigrationStatus  $status  Where the migrations and their steps stand.
-     * @param  DiskGuard  $guard  The free disk.
-     * @param  SettingsReader  $settings  The organization's time zone.
      */
     public function handle(MigrationCatalogue $catalogue, MigrationStatus $status, DiskGuard $guard, SettingsReader $settings): int
     {
@@ -92,8 +86,6 @@ final class StatusCommand extends DatabaseCommand
 
     /**
      * The organization's time zone, or UTC where it cannot be read.
-     *
-     * @param  SettingsReader  $settings  The system's settings.
      */
     private static function zone(SettingsReader $settings): \DateTimeZone
     {

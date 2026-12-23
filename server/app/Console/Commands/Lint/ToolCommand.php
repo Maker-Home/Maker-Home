@@ -38,7 +38,6 @@ abstract class ToolCommand extends Command
     /**
      * Run the tool in the server's folder.
      *
-     * @param  Factory  $processes  Laravel's process runner.
      * @param  list<string>  $arguments  The tool's path under the server folder, then its arguments.
      * @return int The tool's exit code.
      */
@@ -50,8 +49,6 @@ abstract class ToolCommand extends Command
     /**
      * Run the tool in the frontend's folder, with its own packages; nothing when there is no frontend app.
      *
-     * @param  Factory  $processes  Laravel's process runner.
-     * @param  FrontendCheckout  $frontend  The frontend's folder.
      * @param  list<string>  $arguments  The tool's path under the frontend's folder, then its arguments.
      * @param  bool  $bootsTheApp  Whether the tool boots the frontend app, and so needs a storage of its own.
      * @return int The tool's exit code, success when there is no frontend, or failure when its packages
@@ -91,8 +88,6 @@ abstract class ToolCommand extends Command
     /**
      * Run a tool with this PHP in a folder.
      *
-     * @param  Factory  $processes  Laravel's process runner.
-     * @param  string  $folder  Where it runs.
      * @param  list<string>  $arguments  The tool's path under the folder, then its arguments.
      * @param  array<string, string>  $environment  Variables to set for it.
      * @return int The tool's exit code.
@@ -125,8 +120,6 @@ abstract class ToolCommand extends Command
 
     /**
      * Delete a folder this command made, and everything in it.
-     *
-     * @param  string  $folder  The folder.
      */
     private static function removeTree(string $folder): void
     {

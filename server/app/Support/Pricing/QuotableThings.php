@@ -8,13 +8,12 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Ledger\DueItem;
 
 /**
- * The things anyone may ask the price of (PAY-17, PAY-70; the plan's P2-08 block): a
- * registry by type of line, by which the part that owns a type turns the id of one of its things, or an
- * amount a payer chose, into the {@see DueItem} it would bill. The pricing part registers a membership
- * plan; the services part and the donations part each register their own, from their own
- * service providers' `boot()`, and no list of types is kept in one file.
+ * The things anyone may ask the price of (PAY-17, PAY-70): a registry by type of line, by which the part
+ * that owns a type turns the id of one of its things, or an amount a payer chose, into the {@see DueItem}
+ * it would bill.
  *
- * Each entry answers only what the public may buy, because the operation that asks is public: a thing
+ * Each part registers its own types from its own service provider's `boot()`, and no list of types is kept
+ * in one file. Each entry answers only what the public may buy, because the operation that asks is public: a thing
  * that does not exist, or that the public cannot buy, is answered null, and the asker cannot tell the
  * two apart. A type has one entry, so a second part that would answer it is refused at boot.
  */

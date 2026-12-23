@@ -8,8 +8,8 @@ use App\Enums\Programs\InstructorEditableField;
 use App\Support\Programs\EditableFieldItem;
 
 /**
- * The fields of one person a caller may set through the programs they teach the person in (docs/design.md
- * EVT-1, MEM-13), as the permission function decides it: each item once, in the order the programs list
+ * The fields of one person a caller may set through the programs they teach the person in (EVT-1,
+ * MEM-13), as the permission function decides it: each item once, in the order the programs list
  * them.
  */
 final readonly class ProgramFieldAccess

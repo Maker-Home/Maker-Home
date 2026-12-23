@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\Api\ResponseWriter;
 
 /**
- * A field that only a caller who holds a permission is given (R581, R585,
+ * A field that only a caller who holds a permission is given (API-25;
  * docs/codingStandards.md, Declaring an operation): `#[ShownWith(Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate)]
  * public ?array $people`. Where it names several, a caller who holds any one of them is given it. Where
  * the resource names a record ({@see ShownForRecord}), the permission is asked of that record; where it

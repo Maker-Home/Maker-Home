@@ -7,9 +7,11 @@ namespace App\Enums\Recovery;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of a case's read (API-25, R577, PAY-26): what a caller may ask for by name in
- * `include`, answered beside the case under `included`. Each is the first page of a list that has an
- * operation of its own, which goes on from the page's `nextCursor`.
+ * The includes of a case's read (API-25, PAY-26): what a caller may ask for by name in
+ * `include`, answered beside the case under `included`.
+ *
+ * Each is the first page of a list that has an operation of its own, which goes on from the page's
+ * `nextCursor`.
  */
 enum RecoveryCaseInclude: string implements RecordIncludeName
 {

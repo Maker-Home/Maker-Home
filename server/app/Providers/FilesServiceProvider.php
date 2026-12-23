@@ -34,11 +34,12 @@ use Illuminate\Support\ServiceProvider;
  * and belonging to one record of that purpose's type. The part declares no purpose and no operation of
  * its own: each part that keeps files declares its purposes, and the operations that take or give them.
  *
- * It declares its settings, the storage plugin new files go to among them, which is not switched off
- * while it names one ({@see PluginDependents::namedBySetting()}); a plugin that keeps a file is not
- * switched off. The files' own keys are a re-encryptable store, and the part moves a merged person's
- * files to the person kept. A record of a type some purpose names is not deleted while it holds a file:
- * the audited delete asks the part ({@see DeleteGuards}) and throws, and the part that owns the record
+ * The part declares no purpose and no operation of its own: each part that keeps files declares its
+ * purposes, and the operations that take or give them. The storage plugin new files go to is a setting,
+ * and that plugin is not switched off while the setting names it; a plugin that keeps a file is not
+ * switched off. The files' own keys are a re-encryptable store, and a merge moves a person's files to
+ * the person kept. A record of a type some purpose names is not deleted while it holds a file: the
+ * audited delete asks the part ({@see DeleteGuards}) and throws, and the part that owns the record
  * removes its files first ({@see StoredFiles::removeAllOf()}).
  */
 final class FilesServiceProvider extends ServiceProvider
@@ -63,8 +64,7 @@ final class FilesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the plugin's two dependents, the store of keys and the holder of references
-     * to people.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

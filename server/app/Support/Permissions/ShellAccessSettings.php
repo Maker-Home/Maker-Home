@@ -10,15 +10,15 @@ use App\Support\SettingDeclaration;
 use Closure;
 
 /**
- * Who may have a shell on the server (PRM-8, OPS-31, R244): a structured setting a system
- * admin keeps by hand, an object keyed by person id, each with the value true, starting empty, read by
- * the report of who may do what beside the holders of the system admin role. It is changed in place with
- * changeSetting, a person added by setting their id to true and taken off by setting it to null, so an
- * admin's change never puts back a list another admin changed meanwhile; it is never read, changed and
- * written back whole. It is a setting and not a mark on a holding, because a mark would go with the role,
- * and the moment a role ends is the moment the list matters most: a person on it who no longer holds the
- * role is shown apart, to be taken off once their shell is gone. The server grants and checks nothing by
- * it; the shell is the host's.
+ * Who may have a shell on the server (PRM-8, OPS-31): a structured setting a system admin keeps by hand,
+ * an object keyed by person id, each with the value true, starting empty.
+ *
+ * It is changed in place, a person added by setting their id to true and taken off by setting it to null,
+ * so an admin's change never puts back a list another admin changed meanwhile; it is never read, changed
+ * and written back whole. It is a setting and not a mark on a holding, because a mark would go with the
+ * role, and the moment a role ends is the moment the list matters most: a person on it who holds the role
+ * no more is shown apart, to be taken off once their shell is gone. The server grants and checks nothing
+ * by it; the shell is the host's.
  */
 final readonly class ShellAccessSettings
 {
@@ -38,7 +38,7 @@ final readonly class ShellAccessSettings
     /**
      * The check of the setting: an object keyed by person id, each key the id of a person who stands, and
      * each value true; empty where nobody is on it. An id typed wrong, and the id of a record merged into
-     * another, which leads to the person kept and names nobody on the list (MEM-14, R73), are refused,
+     * another, which leads to the person kept and names nobody on the list (MEM-14), are refused,
      * saying which; one stored before is still taken off by setting it to null, since the check reads the
      * value as it would be stored.
      *

@@ -20,7 +20,7 @@ final class CarryOutCharge extends QueuedJob
     /**
      * @param  string  $chargeId  The charge's public id.
      * @param  int  $putBacks  How many times in a row the worker put it back as ordered and pushed it
-     *                         again soon; 0 where it was ordered or pushed by the settling job.
+     *                         again soon; 0 for a charge just ordered, or pushed by the settling job.
      */
     public function __construct(public readonly string $chargeId, public readonly int $putBacks = 0) {}
 

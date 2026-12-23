@@ -14,9 +14,10 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The challenges part (SEC-15): the one way the core asks a challenge on a public form
- * ({@see Challenges}), for a checkout and a step of signing in alike, and its setting, the challenge plugin
- * it asks through, which is not switched off while the setting names it
- * ({@see PluginDependents::namedBySetting()}) and is checked as it is saved.
+ * ({@see Challenges}), for a checkout and a step of signing in alike.
+ *
+ * The challenge plugin the setting names is not switched off while the setting names it, and the setting
+ * is checked as it is saved.
  */
 final class ChallengesServiceProvider extends ServiceProvider
 {
@@ -40,7 +41,7 @@ final class ChallengesServiceProvider extends ServiceProvider
         }
 
         $dependents = $this->app->make(PluginDependents::class);
-        // The public forms' challenge is asked through the plugin the setting names, or the one in use (INT-15, R213).
+        // The public forms' challenge is asked through the plugin the setting names, or the one in use (INT-15).
         $dependents->namedBySetting(
             ChallengeSettings::PLUGIN,
             static fn (InstalledPlugin $plugin): bool => Challenges::serves($plugin),

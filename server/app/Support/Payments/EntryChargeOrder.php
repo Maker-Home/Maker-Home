@@ -7,7 +7,6 @@ namespace App\Support\Payments;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
-use App\Services\Payments\Charger;
 use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
@@ -16,8 +15,8 @@ use App\Support\Integrations\PaymentFields;
  * A charge to order with what a payer's entry gave at a checkout (PAY-2, PAY-16, PAY-24):
  * whose money, the plugin the checkout was begun at, the id the checkout was begun under, which the charge
  * takes, the lines it pays with the part of each fixed when the checkout was begun, what ordered it and
- * the admin who orders it for the payer. The payer is always there. {@see Charger} keeps every guard of an
- * order of a saved method for it; the entry itself is the checkout's, and never on the order.
+ * the admin who orders it for the payer. The payer is always there. Every guard of an order of a saved
+ * method holds for it; the entry itself is the checkout's, and never on the order.
  */
 final readonly class EntryChargeOrder
 {

@@ -6,8 +6,10 @@ namespace App\Enums\Reimbursements;
 
 /**
  * Where a reimbursement request stands (PAY-76, PAY-77, P6): waiting, or how it ended, or
- * voided where its approval was voided. Worked out from how it ended and from the line that voids its line or the
- * void of its credit, never stored apart.
+ * voided where its approval was voided.
+ *
+ * It is worked out from how it ended and from the line that voids its line or the void of its credit, never
+ * stored apart.
  */
 enum ReimbursementRequestState: string
 {

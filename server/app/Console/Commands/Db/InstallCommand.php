@@ -33,14 +33,6 @@ final class InstallCommand extends DatabaseCommand
 {
     /**
      * Install.
-     *
-     * @param  NamedLock  $locks  The upgrade lock.
-     * @param  MigrationCatalogue  $catalogue  The migrations.
-     * @param  RecordedSteps  $recorded  What `migrate` recorded.
-     * @param  DeferredStepRunner  $runner  Runs the steps.
-     * @param  RuntimeEnvironment  $environment  Where this runs.
-     * @param  ConnectionResolverInterface  $connections  The database.
-     * @param  MigrationWindow  $migrations  Lets the migrations' statements through.
      */
     public function handle(
         NamedLock $locks,

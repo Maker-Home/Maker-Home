@@ -795,7 +795,7 @@ final readonly class PermissionDetails
 
     /**
      * The resources that are a part of a word of a path, by the resource: the word, in the singular, a route
-     * declared a part of the resource names above its own part (docs/design.md section 7).
+     * declared a part of the resource names above its own part (PRM-1).
      *
      * @var array<string, string>
      */

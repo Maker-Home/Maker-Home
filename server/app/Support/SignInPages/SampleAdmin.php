@@ -116,7 +116,7 @@ final readonly class SampleAdmin
     }
 
     /**
-     * Whether a right password shorter than the least length still signs in and proves (R99): only a
+     * Whether a right password shorter than the least length still signs in and proves (OPS-37): only a
      * sample admin's, by their sample address, and only where the short sign-in is offered.
      *
      * @param  ?string  $signInAddress  The sign-in address of the person whose password it is.

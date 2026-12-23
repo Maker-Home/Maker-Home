@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * A removal pressed twice (SEC-2, R128): the factor a removal took away, noted in the
+ * A removal pressed twice (SEC-2): the factor a removal took away, noted in the
  * browser's session for its sign-in session and for the seconds a press counts as the same one
  * ({@see SecondPress::SECONDS}), with what the page said. A second press for that factor in that time
  * finds no factor and is answered as the first was; any other id, another person's among them, is still

@@ -25,23 +25,19 @@ use Psr\Log\LoggerInterface;
  * which never leave the server. The cursor a caller is given is that cursor sealed with the keyring:
  * encrypted and authenticated under its own derived key, then written in URL-safe base64. A cursor that
  * was changed, or made under a retired key, is refused as invalidArgument, never read, and so is one sealed
- * here for another list, which lacks a column this list is ordered by. The query must be
- * ordered by columns that make the order total, the last of them unique. A page's cursor forward is made
- * from its last row, and its cursor back from its first; each carries its direction inside the seal, so
- * both are sent back in the one `cursor` field ({@see page()}).
- *
- * It also answers where one row stands in a list, for stepping from a record to the next and the previous
- * of the list a person came from ({@see neighbors()}): nothing is kept, and the list is worked out afresh
- * under its own filter and order each time.
- *
- * It counts a list where the caller asks for its total (API-5, SEC-48): one statement, counted to one past
- * {@see COUNT_LIMIT}, under a time limit of its own, {@see COUNT_MILLISECONDS}, set inside a savepoint
- * that is rolled back either way. A count the database stops is left out, and a warning names the
- * operation and the filters sent, since it is a filter without its index.
- *
- * Laravel writes a moment into its cursor as text to the second, so a list ordered by a moment would
- * skip, on the next page, the rows made in the same second as the page's last row. A moment is written
- * here with its microseconds and its offset instead.
+ * here for another list, which lacks a column this list is ordered by. The query must be ordered by
+ * columns that make the order total, the last of them unique. A page's cursor forward is made from its
+ * last row, and its cursor back from its first; each carries its direction inside the seal, so both are
+ * sent back in the one `cursor` field ({@see page()}). It also answers where one row stands in a list,
+ * for stepping from a record to the next and the previous of the list a person came from
+ * ({@see neighbors()}): nothing is kept, and the list is worked out afresh under its own filter and order
+ * each time. It counts a list where the caller asks for its total (API-5, SEC-48): one statement, counted
+ * to one past {@see COUNT_LIMIT}, under a time limit of its own, {@see COUNT_MILLISECONDS}, set inside a
+ * savepoint that is rolled back either way. A count the database stops is left out, and a warning names
+ * the operation and the filters sent, since it is a filter without its index. Laravel writes a moment
+ * into its cursor as text to the second, so a list ordered by a moment would skip, on the next page, the
+ * rows made in the same second as the page's last row. A moment is written here with its microseconds
+ * and its offset instead.
  */
 final readonly class CursorPager
 {
@@ -279,7 +275,7 @@ final readonly class CursorPager
     }
 
     /**
-     * Where one item stands in a list held whole (ADM-1, R526), as {@see slice()} pages it: the
+     * Where one item stands in a list held whole (ADM-1), as {@see slice()} pages it: the
      * item before it, the item after it, its place from 1 and the list's length. The list is the whole list as
      * this caller is given it, after every filter and every cut, in its order, so an item the caller is not
      * given is never a neighbor and is not counted. An item whose key the list does not hold has no place and
@@ -384,7 +380,7 @@ final readonly class CursorPager
     }
 
     /**
-     * Where one row stands in a list (ADM-1, R526): the row before it, the row after it,
+     * Where one row stands in a list (ADM-1): the row before it, the row after it,
      * its place and the total, under the list's own filter and order, in four queries. Two read the rows
      * on either side, the second of them at most two rows, the first of which may be the row itself. Two
      * count, the rows ahead of it and the whole list, and each stops past {@see COUNT_LIMIT}.

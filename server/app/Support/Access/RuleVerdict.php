@@ -7,12 +7,11 @@ namespace App\Support\Access;
 use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Enums\Access\AccessReason;
 use App\Enums\Integrations\AccessRuleDecision;
-use App\Services\Access\AccessDecision;
 
 /**
  * One plugin's access rule's answer to one request (INT-10, ACC-2 step 8), with the name of
- * the plugin whose rule it is: what {@see AccessDecision} reads at step 8. A denial refuses with
- * `ruleDenied` and a failure with `ruleFailed`; an allow and no opinion change nothing.
+ * the plugin whose rule it is. A denial refuses with `ruleDenied` and a failure with `ruleFailed`; an
+ * allow and no opinion change nothing.
  */
 final readonly class RuleVerdict
 {

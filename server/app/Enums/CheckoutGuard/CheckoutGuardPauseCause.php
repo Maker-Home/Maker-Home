@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\CheckoutGuard;
 
 /**
- * What paused public checkout (SEC-12, SEC-29). Who did is the audit trail's.
+ * What paused public checkout (SEC-12, SEC-29).
+ *
+ * Who did is the audit trail's.
  */
 enum CheckoutGuardPauseCause: string
 {

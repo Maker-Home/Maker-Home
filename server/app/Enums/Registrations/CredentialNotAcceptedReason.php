@@ -8,12 +8,13 @@ use App\Enums\Access\AccessReason;
 
 /**
  * Why a code scanned at a session's check-in was not taken as anyone's (POR-12, EVT-9,
- * ACC-5): the refusal `credentialNotAccepted` carries one. Each is a reason the scan of a credential gives
- * by itself, and none says whose the code is.
+ * ACC-5): the refusal `credentialNotAccepted` carries one.
+ *
+ * Each is a reason the scan of a credential gives by itself, and none says whose the code is.
  */
 enum CredentialNotAcceptedReason: string
 {
-    /** No code was found in what was scanned, or the code belongs to nobody: never made, replaced, or of a person no longer on record. */
+    /** No code was found in what was scanned, or the code belongs to nobody: never made, replaced, or of a person removed from the records. */
     case CredentialUnknown = 'credentialUnknown';
 
     /** The badge's code was made too long before the scan, or too far after it (ACC-5). */
@@ -22,7 +23,7 @@ enum CredentialNotAcceptedReason: string
     /** The badge's code, or a later one of the same phone, was taken already (ACC-5). */
     case BadgeReplayed = 'badgeReplayed';
 
-    /** The badge's code is signed by a phone that is no longer enrolled (ACC-28). */
+    /** The badge's code is signed by a phone whose enrollment was revoked (ACC-28). */
     case EnrollmentRevoked = 'enrollmentRevoked';
 
     /**

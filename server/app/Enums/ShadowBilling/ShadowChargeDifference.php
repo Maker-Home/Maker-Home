@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\ShadowBilling;
 
 /**
- * How what this system would have charged differs from what the import source charged (docs/design.md
- * MIG-15, MIG-40). A charge that agrees has none.
+ * How what this system would have charged differs from what the import source charged (MIG-15,
+ * MIG-40).
+ *
+ * A charge that agrees has none.
  */
 enum ShadowChargeDifference: string
 {

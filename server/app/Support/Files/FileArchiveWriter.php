@@ -7,9 +7,8 @@ namespace App\Support\Files;
 /**
  * Writes the stored files of a backup as one stream (OPS-3, OPS-30, SEC-17), each file in
  * the form its storage plugin keeps it, so a file kept encrypted stays under its own key and the whole
- * stream is then sealed with the backups' key by the writer it is handed to.
- *
- * The form: {@see MAGIC}; then for each file the byte `F`, its description (four bytes of length,
+ * stream is then sealed with the backups' key by the writer it is handed to. The form: {@see MAGIC};
+ * then for each file the byte `F`, its description (four bytes of length,
  * big-endian, then JSON: the plugin's record, the location, and the size and SHA-256 its record holds of
  * what is kept), its bytes in parts (each four bytes of length and the part, a part of no length ending
  * them) and one byte saying what was read: {@see WHOLE} when the bytes are what its record says,

@@ -52,16 +52,13 @@ use Illuminate\Support\ServiceProvider;
  * and a class that is coming with no instructor, need a teacher; the program's instructors are told, one
  * offers, and an admin who manages events accepts or declines.
  *
- * It keeps one answer of whether the offers' table is there yet, resolves the path parameter
- * `teachingOfferId`, registers its holder of references to people for a merge, names an offer in a notice
- * to a role by its program, declares the setting of the warning days with its check, the events role's
- * task lists of what needs a teacher and of offers to teach, the six notices, and the hourly job that
- * announces what needs a teacher.
+ * A notice to a role names an offer by its program. The setting is the warning days. The two task lists
+ * are the events role's, and what needs a teacher is announced hourly.
  */
 final class TeachingOffersServiceProvider extends ServiceProvider
 {
     /**
-     * Keep one answer of whether the table is there.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -85,12 +82,11 @@ final class TeachingOffersServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter with its record's answer, holder, names, setting, task lists, notices and job.
+     * Declare the setting with its check, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // An offer is named by its person and its program.
         $recordNames->addNamedBy(TeachingOffer::class, $recordNames->joining(TeachingOffer::class, 'person_id', ' for ', 'program_id'));
         $this->app->make(PathRecords::class)->register('teachingOfferId', fn (): PathRecordResolver => $this->app->make(TeachingOfferPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('teachingOfferId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'teachingOfferId', TeachingOffer::class, ListPersonTeachingOffers::class, fn (TeachingOffer $offer): TeachingOfferResource => $this->app->make(TeachingOfferResources::class)->of([$offer])[0]));

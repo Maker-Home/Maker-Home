@@ -23,28 +23,24 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one class that gives a record's includes (API-25, R578, R579, PRM-11): a read's
- * controller hands it the caller, the record and the names asked for, and asks no include's permission,
- * scope or reauthentication itself.
+ * The one class that gives a record's includes (API-25, PRM-11): a read's controller hands it the caller,
+ * the record and the names asked for, and asks no include's permission, scope or reauthentication itself.
  *
- * For every include of the read, in the order of its enum: the one permission function is asked for its
- * permission on the record, by the question that stamps no use of a role (PRM-8): building the answer is no use, and the
- * read's own check stamped the use that matters. Held, it goes on. Held by a role whose powers are not live, it may be given
- * and waits on the second factor. Otherwise it is left out of everything. One held that names a private class
- * of the person ({@see RecordInclude::getVisibilityClass()}) is left out of everything too where the caller is not shown
- * that class, as its list refuses that caller the person; the classes are asked once a call. A person's token that holds
- * none of its scopes, or a narrowed token whose choice does not include reading its permission's area, leaves
- * it out too ({@see TokenChoice}); a key alone consults no scope. It may then be given, and one not
- * named stops there. One that asks a recent reauthentication waits for it where the caller has not given one for
- * the read and the record, which is asked once a call. The rest are given. One that is not for every caller its
- * permission reaches ({@see GrantedToSome}) and answers that this caller is not given it is left out of everything
- * before that, with no fault logged. One whose list is public declares no permission and no scope: the read's own
- * gate decides, and {@see GrantedToSome} where its list refuses some callers in its own code.
- *
- * An include reads and never writes, and that is held: each is asked under a savepoint inside the
- * caller's transaction, which is rolled back whatever it answers. One that throws, or answers a refusal,
- * is left out, logged at error with its name and the class of what went wrong and never its message
- * (LOG-3), while the others answer; it may still be given, so a caller may ask for it again.
+ * For every include of the read, in the order of its enum, the one permission function is asked for its
+ * permission on the record by the question that stamps no use of a role (PRM-8), since the read's own
+ * check stamped the use that matters. One held goes on; one held by a role whose powers are not live may be
+ * given and waits on the second factor; one not held is left out of everything. One that names a private
+ * class of the person ({@see RecordInclude::getVisibilityClass()}) is left out where the caller is not shown
+ * that class, the classes asked once a call; a person's token that holds none of its scopes, or a narrowed
+ * token whose choice does not include its permission's area, leaves it out too ({@see TokenChoice}), and a
+ * key alone consults no scope. One that asks a recent reauthentication waits for it where the caller has
+ * not given one for the read and the record, asked once a call. One that is not for every caller its
+ * permission reaches ({@see GrantedToSome}) and answers that this caller is not given it is left out before
+ * that, with no fault logged; one whose list is public declares no permission and no scope, and the read's
+ * own gate decides. An include reads and never writes, and that is held: each is asked under a savepoint
+ * inside the caller's transaction, rolled back whatever it answers, and one that throws or answers a
+ * refusal is left out and logged at error with its name and the class of what went wrong and never its
+ * message (LOG-3), while the others answer.
  */
 final readonly class IncludeReader
 {

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\TeachingOffers;
 
 /**
- * Where an offer to teach stands (EVT-18): open, or how it ended. Worked out from how it
- * ended, never stored apart.
+ * Where an offer to teach stands (EVT-18): open, or how it ended.
+ *
+ * It is worked out from how it ended, never stored apart.
  */
 enum TeachingOfferStatus: string
 {

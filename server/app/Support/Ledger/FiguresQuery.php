@@ -11,8 +11,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one decider of what a line and an invoice come to (PAY-5, PAY-24, P6; decision 11 of
- * the plan), as the SQL every figure of the ledger reads through: {@see LedgerReader} for its figures and
+ * The one decider of what a line and an invoice come to (PAY-5, PAY-24, P6), as the SQL every figure of the ledger reads through: {@see LedgerReader} for its figures and
  * lists, and an invoice for whose it is ({@see PresentPayer::whoseInvoice()}). Nothing it answers is
  * stored: each figure is added up from the rows when it is asked.
  */
@@ -102,7 +101,7 @@ final readonly class FiguresQuery
      * Each row has `id`, `invoice_id`, `total`, `tax`, `voided`, `waived`, `paid`, `received`, `refunded`,
      * `credited`, `charged`, `owed`, and `paid_in_full` and `void` as 1 or 0.
      *
-     * At a moment, each row is read only where it was made by then: the line itself, its taxes, its voids
+     * At a moment, each row is read only if it was made by then: the line itself, its taxes, its voids
      * and amounts waived, what paid it, what refunds gave back of it and what voids gave back as credit.
      *
      * @param  ConnectionInterface  $database  The database the rows are in.

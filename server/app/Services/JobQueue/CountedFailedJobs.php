@@ -17,17 +17,13 @@ use Psr\Http\Client\ClientExceptionInterface;
 /**
  * Laravel's store of failed jobs, `failed_jobs`, with two things added to a failed job's payload details:
  * the attempts it had when it failed for good, since the database queue keeps them beside the payload and
- * the failed row keeps only the payload, and what it failed with, as a person may read it (docs/design.md
- * section 5.5, LOG-3). Everything else is the store's own.
+ * the failed row keeps only the payload, and what it failed with, as a person may read it (LOG-3).
  *
  * The failure a person reads is never Laravel's text in the `exception` column: that holds a failed
  * statement with its bound values, the connection's host, and the address an HTTP call was made to. It is
- * worded here ({@see describe()}): a database failure as {@see DatabaseFailure} describes it, an HTTP
- * client's failure by its status alone, and anything else by its message's first line, cut to a length.
- *
- * The job queue's service provider wraps Laravel's database store, the one the configuration names, in
- * this. The worker's listener tells it each job's attempts and failure as the job fails ({@see note()}),
- * before Laravel stores the job.
+ * worded here: a database failure as {@see DatabaseFailure} describes it, an HTTP client's failure by its
+ * status alone, and anything else by its message's first line, cut to a length. Everything else is the
+ * store's own.
  */
 final class CountedFailedJobs implements CountableFailedJobProvider, FailedJobProviderInterface, PrunableFailedJobProvider
 {

@@ -1,6 +1,6 @@
 # First install checks
 
-Nothing in this folder has been run on a real host yet. Tests read the files, and a test checks `mh update`'s steps without running them. On the first real install, walk [README.md](README.md) on a scratch host and see each of these.
+Tests read the files, and a test checks `mh update`'s steps without running them. On the first real install, walk [README.md](README.md) on a scratch host and see each of these.
 
 | Check | What must be seen |
 |---|---|

@@ -11,9 +11,8 @@ use Closure;
 /**
  * A piece of hardware's settings against its type's list (HW-17): the check of what is sent,
  * which replaces the whole, and the values as they are kept and answered, every name the type states
- * present, a name left out at the value it starts from.
- *
- * A secret is the one exception to the whole: left out, it keeps what it holds; null clears it; a text sets
+ * present, a name left out at the value it starts from. A secret is the one exception to the whole: left
+ * out, it keeps what it holds; null clears it; a text sets
  * it. Its text is kept apart, encrypted, and the values here hold in its place true where it is set and
  * null where it is empty, which is how it is answered to everyone but the piece's own key.
  */
@@ -103,7 +102,7 @@ final readonly class HardwareSettingValues
     /**
      * The values as they are answered: every name the type states, from what is kept, a name kept nowhere
      * at the value it starts from, and a secret as true where it is set and null where it is empty. A name
-     * kept that the type no longer states is left out.
+     * kept that the type does not state is left out.
      *
      * @param  HardwareType  $type  The piece's type.
      * @param  ?array<array-key, mixed>  $stored  What the piece's record keeps; null for nothing set.

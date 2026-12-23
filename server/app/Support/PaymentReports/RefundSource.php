@@ -9,7 +9,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 
 /**
- * Where a refund of a payment goes back through (PAY-10, PAY-50, D217): the plugin that
+ * Where a refund of a payment goes back through (PAY-10, PAY-50): the plugin that
  * gives it back, the charge here that took the payment, or none for a payment that the import brought,
  * the payment company's own id for the charge, and what the charge took.
  */

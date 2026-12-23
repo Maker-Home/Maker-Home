@@ -17,11 +17,9 @@ use Psr\Log\LoggerInterface;
  * ({@see DatabaseHostDiskProbe}) over the default connection.
  *
  * Inside a caller's transaction the question is asked under a savepoint, so a missing probe leaves the
- * transaction usable.
- *
- * What a failed probe says is stored as a deferred step's error and answered to an admin, so it holds the
- * SQLSTATE alone: the database's own message names the data directory and the probe's statement, and goes
- * to the log and nowhere else.
+ * transaction usable. What a failed probe says is stored as a deferred step's error and answered to an
+ * admin, so it holds the SQLSTATE alone: the database's own message names the data directory and the
+ * probe's statement, and goes to the log and nowhere else.
  */
 final readonly class PostgresHostDisk implements DatabaseHostDisk
 {

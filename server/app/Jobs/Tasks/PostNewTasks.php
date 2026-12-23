@@ -16,9 +16,9 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Posts each new task of a task list set to post each task to the admin channels it is set to (docs/design.md
- * QUE-4, SLK-6). It decides nothing about the tasks, which are worked out when asked. Safe to run twice:
- * a task goes to a place once. The task lists part's service provider schedules it every minute; it takes no
+ * Posts each new task of a task list set to post each task to the admin channels it is set to (QUE-4,
+ * SLK-6). It decides nothing about the tasks, which are worked out when asked. Safe to run twice:
+ * a task goes to a place once. It runs every minute; it takes no
  * parameters, so a person may also schedule it. It is not a queued job: the scheduler runs it in the tick.
  */
 final readonly class PostNewTasks implements SchedulableJob

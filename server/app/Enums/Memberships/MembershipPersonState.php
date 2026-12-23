@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * Where a person on a plan stands with their own sign-in (MEM-2, D273).
+ * Where a person on a plan stands with their own sign-in (MEM-2, MEM-20).
  */
 enum MembershipPersonState: string
 {

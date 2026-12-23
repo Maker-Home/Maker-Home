@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Checkouts;
 
 /**
- * A checkout just begun (decision 24 of the plan): as read, with how it is shown, and its secret, shown
+ * A checkout just begun: as read, with how it is shown, and its secret, shown
  * this once. Only the secret's fingerprint is kept.
  */
 final readonly class StartedCheckout

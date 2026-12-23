@@ -15,8 +15,8 @@ use App\Services\SignInPages\SignInAccounts;
  * Makes a person's set-up link and sends it to their sign-in address (MEM-4, W-4): the
  * worker of {@see SetUpLinks}. The link is made here, so its secret is never in the queue. It lands on
  * the first-party frontend whose call caused it, whose origin the job carries, else on the frontend on
- * file, or on the server's page while none is registered ({@see LinkLandings}). A person who may no
- * longer sign in, merged or suspended since, is sent nothing. A job tried again after a failure sends a
+ * file, or on the server's page while none is registered ({@see LinkLandings}). A person who may not
+ * sign in now, merged or suspended since, is sent nothing. A job tried again after a failure sends a
  * new link, which leaves the first one working.
  */
 final class SendSetUpLink extends QueuedJob

@@ -7,10 +7,12 @@ namespace App\Enums\SignIn;
 use App\Support\SignIn\SignInSessionTypes;
 
 /**
- * What a sign-in session is (SEC-21, API-18, API-19, API-20, D167, R56): a browser signed
+ * What a sign-in session is (SEC-21, API-18, API-19, API-20): a browser signed
  * in at the sign-in pages, or a record of the same type for a token that was issued and not signed in
- * for, where no factor is ever proven. What each type's tokens carry, how long a session of it lives and
- * whether it is listed as where its person is signed in are its rule in {@see SignInSessionTypes}.
+ * for, where no factor is ever proven.
+ *
+ * What each type's tokens carry, how long a session of it lives and whether it is listed as where its
+ * person is signed in are its rule in {@see SignInSessionTypes}.
  */
 enum SignInSessionType: string
 {
@@ -22,7 +24,7 @@ enum SignInSessionType: string
 
     /**
      * A single-purpose link exchanged for a token of its type's scope (API-19, SEC-32), for its person
-     * or, where it went to an address that belongs to no person on record, for that address (R56).
+     * or, where it went to an address that belongs to no person on record, for that address.
      */
     case Link = 'link';
 

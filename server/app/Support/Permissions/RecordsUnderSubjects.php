@@ -9,10 +9,10 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What is under a subject of a scoped token, said by the part that owns the subject (docs/design.md
- * API-24, SEC-32, SEC-33): a recovery case's part says that the case's invoices and charges are under it,
- * though the ledger and the payments part were built before it and know nothing of cases. A record of a
- * part built after its subject says so itself ({@see ScopedRecord}). Each part registers, from its own
+ * What is under a subject of a scoped token, said by the part that owns the subject (API-24,
+ * SEC-32, SEC-33): a recovery case's part says that the case's invoices and charges are under it, which the
+ * ledger and the payments part know nothing of. A record whose part knows its subject says so itself
+ * ({@see ScopedRecord}). Each part registers, from its own
  * service provider, for the type of record its subjects are; the permission function asks the record
  * first and then here, and a record no entry answers for is under no subject.
  */

@@ -8,7 +8,7 @@ use App\Models\People\Person;
 
 /**
  * Who one notification goes to (NTF-1, MSG-2): a person, at the addresses they have; a
- * person at one email address of theirs that is no longer where messages go, as the notice of a changed
+ * person at one email address of theirs that messages do not go to now, as the notice of a changed
  * sign-in address is sent to the old address; a person by text at one number of theirs that nobody has
  * confirmed yet, as the code that confirms it is sent; an email address that is no person's, as the email
  * that asks the owner of an address a stranger typed to confirm a mailing list sign-up is (MSG-3, SEC-14),
@@ -54,7 +54,7 @@ final readonly class Recipient
     }
 
     /**
-     * A person, by text at one number only, which is not yet confirmed as theirs (MSG-9, SEC-14).
+     * A person, by text at one number only, which nobody has confirmed as theirs (MSG-9, SEC-14).
      *
      * @param  Person  $person  The person.
      * @param  string  $phone  The number, in full form ({@see PhoneNumbers}).

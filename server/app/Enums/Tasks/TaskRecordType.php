@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\Tasks;
 
 /**
- * What type of record a task's fact is about: the record
- * a person opens to work the task. A note or a take on a task is kept by the task list, this type and the
- * record's id.
+ * What type of record a task's fact is about: the record a person opens to work the task.
+ *
+ * A note or a take on a task is kept by the task list, this type and the record's id.
  */
 enum TaskRecordType: string
 {

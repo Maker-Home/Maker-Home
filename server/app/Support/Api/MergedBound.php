@@ -8,24 +8,21 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Where one source's items of a merged list's page begin ({@see MergedPager}, API-5): the
- * point a page goes on from, said in that source's own terms.
+ * Where one source's items of a merged list's page begin ({@see MergedPager}, API-5): the point a page
+ * goes on from, said in that source's own terms.
  *
  * A source's items come by their moment, newest first, and at one moment by their key, byte by byte, the
  * greater first. That order is total and never changes, so the items after one of a source's own are
  * found again from that item's moment and key. A source whose items are rows keeps to the bound with
  * {@see keep()} and {@see ordered()}, and one that works items out in code with {@see admits()} and
- * {@see compare()}.
- *
- * There are four bounds toward the older items, which a source answers newest first. From the newest, for
- * a first page. Before a moment, every item at it excluded, for a source that comes before the point's
- * own among items at one moment. At or before a moment, every item at it included, for a source that
- * comes after it. And after one of the source's own items: every item older than that item's moment, and
- * the items at that moment whose key comes after it.
- *
- * Each of the last three has a mirror toward the newer items, for the page before a point: after a
- * moment, at or after a moment, and before one of the source's own items. Under a mirror a source answers
- * the items newer than the point, oldest first.
+ * {@see compare()}. There are four bounds toward the older items, which a source answers newest first:
+ * from the newest, for a first page; before a moment, every item at it excluded, for a source that comes
+ * before the point's own among items at one moment; at or before a moment, every item at it included, for
+ * a source that comes after it; and after one of the source's own items, every item older than that
+ * item's moment and the items at that moment whose key comes after it. Each of the last three has a mirror
+ * toward the newer items, for the page before a point: after a moment, at or after a moment, and before
+ * one of the source's own items. Under a mirror a source answers the items newer than the point, oldest
+ * first.
  */
 final readonly class MergedBound
 {

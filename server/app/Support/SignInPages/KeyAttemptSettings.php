@@ -11,7 +11,7 @@ use App\Support\Settings\SettingChecks;
 /**
  * The numbers a first-party frontend's key is held to whatever it states (SEC-28, SEC-63),
  * each a whole number: the password checks it passes on a minute, and the sign-in and reset links it asks
- * an hour, each for browsers not yet known to the address typed. A frontend's key states the browser's
+ * an hour, each for browsers not known to the address typed. A frontend's key states the browser's
  * address, so every count by source is in its holder's hands; these are counted by the key itself. Each
  * is set well above what the people of one organization signing in do, so reaching one is a sign of a
  * key in the wrong hands, and alerts.

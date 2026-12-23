@@ -7,9 +7,11 @@ namespace App\Enums\Certifications;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of the read of a certification (API-25, R577, CERT-6): what a caller may ask for by
- * name in `include`, answered beside the certification under `included`. Each is the first page of a list that has
- * an operation of its own, which goes on from the page's `nextCursor`.
+ * The includes of the read of a certification (API-25, CERT-6): what a caller may ask for by name in
+ * `include`, answered beside the certification under `included`.
+ *
+ * Each is the first page of a list that has an operation of its own, which goes on from the page's
+ * `nextCursor`.
  */
 enum CertificationInclude: string implements RecordIncludeName
 {

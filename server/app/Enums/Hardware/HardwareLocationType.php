@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Hardware;
 
 /**
- * What type of thing a piece of hardware is located at (D38, HW-11).
+ * What type of thing a piece of hardware is located at (HW-11).
  */
 enum HardwareLocationType: string
 {

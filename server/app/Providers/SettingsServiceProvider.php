@@ -41,9 +41,9 @@ use Psr\Clock\ClockInterface;
  * write goes through, the checks the parts add to their settings, the list of stores of values kept
  * under the master key that `mh oneoff reencrypt-secrets` walks, with the settings' own first (every
  * other part adds its own once the parts have booted), the master key each worker and scheduler says it
- * encrypts under, for that one-off ({@see ProcessMasterKeys}), and `settingKey` in a path.
+ * encrypts under, for that one-off ({@see ProcessMasterKeys}).
  *
- * Each part still declares its own settings in its own service provider; this part declares none.
+ * Each part declares its own settings in its own service provider; this part declares none.
  */
 final class SettingsServiceProvider extends ServiceProvider
 {
@@ -124,9 +124,8 @@ final class SettingsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the settings' re-encryptable store, hear from each worker and scheduler which master key
-     * it holds, resolve `settingKey` in a path, say what it holds, and register the setting's answer a write's
-     * If-Match is compared with.
+     * Hear from each worker and scheduler which master key it holds, and join the registries the part
+     * takes part in.
      */
     public function boot(): void
     {

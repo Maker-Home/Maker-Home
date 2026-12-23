@@ -122,16 +122,16 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
 /**
- * The people part (docs/design.md section 7, AGE-1, AGE-8, SSO-12, PRM-15): people and the ways to
- * reach them, the sign-in address rule, households, guardians, suspensions, likely duplicates, merging,
- * ages, and the relationships the permission function asks about.
+ * The people part (AGE-1, AGE-8, SSO-12, PRM-15): people and the ways to reach them, the sign-in address
+ * rule, households, guardians, suspensions, likely duplicates, merging, ages, and the relationships the
+ * permission function asks about.
  *
- * Each service is bound by the contract later parts call. What the part reads from parts that come later
- * (chat accounts, the import source's charge, and the confirmation of a new sign-in
- * address) is a contract here with a stand-in, bound only if that part has not bound its own. The part resolves the path parameters
- * `personId`, `guardianPersonId` and `householdId`, holds the registry every part with a reference to
- * a person adds its holder to, adds its own holder first, and declares the age bands with their check.
- * It schedules the daily notice ahead of a birthday that moves a person into another band (AGE-7).
+ * Each service is bound by the contract other parts call. What the part reads from other parts (chat
+ * accounts, the import source's charge, and the confirmation of a new sign-in address) is a contract
+ * here with a stand-in, bound only if that part has not bound its own. The registry every part with a
+ * reference to a person adds its holder to is held here, and this part adds its own holder first. The
+ * notice ahead of a birthday that moves a person into another band goes daily, in the organization's
+ * time zone (AGE-7).
  */
 final class PeopleServiceProvider extends ServiceProvider
 {
@@ -216,16 +216,12 @@ final class PeopleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and their checks, resolve the part's path parameters and register the answers a
-     * write's If-Match is compared with (the person's, the person a merge keeps, and an admin's note on the person),
-     * register the part's own holders, name the records whose kept-apart values in the trail are a person's fields, offer the people to
-     * search, declare and schedule the notice ahead of a change of age band, and declare the onboarding tool's
-     * roster type, whose reads the part owns.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A guardianship is named by its two people, a household by its payer, and a contact point by its type and what it is for, under its person, never by its address.
+        // A contact point is named by its type and what it is for, never by its address.
         $recordNames->addNamedBy(Guardianship::class, $recordNames->joining(Guardianship::class, 'guardian_person_id', ', guardian of ', 'person_id'));
         $recordNames->addNamedBy(Household::class, $recordNames->byReference(Household::class, 'payer_person_id'));
         $recordNames->addNamedBy(ContactPoint::class, AuditRecordNames::each(static fn (ContactPoint $point): string => Str::ucfirst($point->type->words()).match (true) {

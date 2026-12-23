@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
  * is still read (MIG-42): each item of the list Out of step with the source, as
  * {@see SourceRollWrites} says. It decides nothing: the roll does. Only production writes; everywhere else
  * the source's guard refuses the first write before the source is asked, and the job stops. Safe to run
- * twice at once and to stop part way. The billing switch part's service provider schedules it hourly, and
+ * twice at once and to stop part way. It runs hourly, and
  * the scheduler runs it in the tick, as the system (AUD-4), with no key or token and nothing asked of a person; it
  * takes no parameters, so a person may also schedule it.
  */

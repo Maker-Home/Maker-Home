@@ -23,15 +23,8 @@ namespace App\Console\Front;
 final readonly class Front
 {
     /**
-     * @param  CommandCatalogue  $catalogue  The commands artisan knows.
-     * @param  Workplace  $workplace  Where artisan runs.
-     * @param  Menu  $menu  The menu.
-     * @param  UpdateCommand  $update  `mh update`.
-     * @param  TestCommand  $test  `mh test`.
-     * @param  ChangelogCommand  $changelog  `mh changelog`.
-     * @param  HostDetails  $host  Whether a person is at the terminal.
-     * @param  Terminal  $terminal  Where the front writes.
-     * @param  BrowserTestsAudit  $browserTestsAudit  The npm half of the check of the dependencies.
+     * The catalogue, the workplace, the menu, the front's own three commands, the host, where the front
+     * writes, and the npm half of the check of the dependencies.
      */
     public function __construct(
         private CommandCatalogue $catalogue,

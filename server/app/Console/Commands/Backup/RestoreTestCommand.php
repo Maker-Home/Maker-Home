@@ -15,11 +15,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * `mh backup restore-test`: take a backup back from the destination, decrypt it, restore it into a
- * scratch database, check it there and drop it (OPS-35, OPS-30). The newest good backup
- * of the database, or the one named. The weekly test is the same, made by the scheduler, and like it names
- * no person (OPS-31).
+ * scratch database, check it there and drop it (OPS-35, OPS-30).
  *
- * The keys are the server's own unless the sealed copies are given, to prove them (OPS-30): typed at the
+ * It takes the newest good backup of the database, or the one named. The weekly test is the same, made by
+ * the scheduler, and like it names no person (OPS-31). The keys are the server's own unless the sealed
+ * copies are given, to prove them (OPS-30): typed at the
  * terminal with `--ask-keys`, or read from a file with `--keys-from`, which holds lines of the
  * environment's form (`MH_BACKUP_KEY=`, `MH_BACKUP_KEY_PREVIOUS=`, `MH_ENCRYPTION_KEY=`,
  * `MH_ENCRYPTION_KEY_PREVIOUS=`; blank lines and lines starting with `#` are skipped). A key left out is
@@ -43,10 +43,7 @@ final class RestoreTestCommand extends BackupCommand
     /**
      * Test a restore.
      *
-     * @param  RestoreTester  $tester  Tests it.
      * @param  RandomSource  $random  The given master keys' keyring's random source.
-     * @param  OperatorDetails  $operator  Where the command was run from.
-     * @param  LoggerInterface  $log  The log.
      */
     public function handle(RestoreTester $tester, RandomSource $random, OperatorDetails $operator, LoggerInterface $log): int
     {

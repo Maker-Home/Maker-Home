@@ -13,8 +13,8 @@ use Webauthn\AuthenticatorAttestationResponseValidator;
 use Webauthn\CeremonyStep\CeremonyStepManagerFactory;
 
 /**
- * The address a passkey ceremony is made for, read from the request in hand at each call (docs/design.md
- * SEC-2, R274, API-17): the first-party frontend's address where the first-party step kept one on the
+ * The address a passkey ceremony is made for, read from the request in hand at each call (SEC-2,
+ * API-17): the first-party frontend's address where the first-party step kept one on the
  * request, under {@see FIRST_PARTY_ORIGIN}, and otherwise the server's own. A passkey belongs to the
  * address it was made at, and a check offers and accepts only the passkeys of the address it is made at.
  *

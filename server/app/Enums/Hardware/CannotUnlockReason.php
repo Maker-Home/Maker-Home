@@ -9,8 +9,9 @@ use App\Models\Hardware\Hardware;
 
 /**
  * Why a piece of hardware cannot be unlocked by hand now (HW-16), worked out by the server
- * once, so the refusal of an unlock and the choices a form draws disabled both read it. The first that
- * fits is the reason, in the order of the cases.
+ * once, so the refusal of an unlock and the choices a form draws disabled both read it.
+ *
+ * The first that fits is the reason, in the order of the cases.
  */
 enum CannotUnlockReason: string
 {
@@ -35,9 +36,6 @@ enum CannotUnlockReason: string
     /**
      * The reason a piece cannot be unlocked now; null where it can.
      *
-     * @param  Hardware  $hardware  The piece.
-     * @param  HardwareType  $type  Its type.
-     * @param  HardwareState  $state  Where it stands now.
      * @param  bool  $inService  Whether its place is in service now.
      */
     public static function of(Hardware $hardware, HardwareType $type, HardwareState $state, bool $inService): ?self

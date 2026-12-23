@@ -22,8 +22,7 @@ use Psr\Log\LoggerInterface;
  * Renews the tokens of every plugin connected by OAuth that holds them (INT-17, QBO-1), so a
  * renewal value that ends when unused, as one company's does after 100 days, is used each week. Each renewal
  * is made under the plugin's connection lock ({@see PluginConnections}), which a run started while another
- * is at work waits for. A refused renewal is logged, and the plugin's page says to connect it again. The
- * integrations part's service provider schedules it weekly; it takes no parameters.
+ * is at work waits for. A refused renewal is logged, and the plugin's page says to connect it again. It runs weekly; it takes no parameters.
  */
 final readonly class RenewPluginConnections implements SchedulableJob
 {

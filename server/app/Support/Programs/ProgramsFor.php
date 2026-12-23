@@ -10,8 +10,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Sessions\SessionsForMembers;
 
 /**
- * The programs offered for one audience, as the permission function is asked about them (docs/design.md
- * EVT-17, EVT-2): every program for that audience has this one, so a list asks once for each audience
+ * The programs offered for one audience, as the permission function is asked about them (EVT-17,
+ * EVT-2): every program for that audience has this one, so a list asks once for each audience
  * whether the caller reaches its programs through `audience`, as a program read by its id is asked. A
  * program for members is for the set the sessions for members are for ({@see SessionsForMembers}), so who is
  * a member for a program is the one rule that says it for a session.

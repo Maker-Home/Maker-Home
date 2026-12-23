@@ -55,15 +55,11 @@ use Illuminate\Support\ServiceProvider;
  * fan-out to each part's listeners and each outgoing subscription, the signed deliveries and their log,
  * and the one way the server calls an address from a setting or a person.
  *
- * A part registers a listener for a hook in its own service provider's `boot()`:
+ * A delivery whose job failed for good fails with it, and the outbox and the delivery log are purged
+ * daily, the log kept for the days a setting gives. A part registers a listener for a hook in its own
+ * service provider's `boot()`:
  *
  *     $this->app->make(HookListeners::class)->listen(HookName::PersonCreated, WelcomeNewPerson::class);
- *
- * Here the announcer, the call out and its resolver are bound, the settings of calls out declared with
- * their checks, `webhookSubscriptionId` and `webhookDeliveryId` resolved, the signing secrets registered for
- * re-encryption, the delivery to a receiver declared for the contract, a delivery whose job failed for
- * good failed with it, and the daily purge of the outbox and the delivery log scheduled, the log kept for
- * the days a setting gives.
  */
 final class HooksServiceProvider extends ServiceProvider
 {
@@ -98,9 +94,7 @@ final class HooksServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings of calls out and of the delivery log, resolve the two path ids and answer a
-     * subscription as its read gives it for the check of a write's `If-Match`, register the signing secrets, declare the delivery for the contract, listen for a delivery's job failing, and
-     * schedule the purge.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

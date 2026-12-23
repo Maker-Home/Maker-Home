@@ -29,7 +29,7 @@ final readonly class BackupSettings
 
     /**
      * The seconds storing one backup at the destination, or giving one back, may take: a whole backup
-     * moves, so the limit of an ordinary plugin call does not fit it (R83).
+     * moves, so the limit of an ordinary plugin call does not fit it (OPS-34, INT-11).
      */
     public const string TRANSFER_SECONDS = 'backupTransferSeconds';
 

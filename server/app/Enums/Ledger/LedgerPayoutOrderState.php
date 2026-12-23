@@ -16,6 +16,6 @@ enum LedgerPayoutOrderState: string
     /** Confirmed as made: the credit was spent by its amount. */
     case Confirmed = 'confirmed';
 
-    /** Not confirmed, and older than an order may wait: it can no longer be confirmed, and a new order is made instead. */
+    /** Not confirmed, and older than an order may wait: confirming it is refused, and a new order is made instead. */
     case Lapsed = 'lapsed';
 }

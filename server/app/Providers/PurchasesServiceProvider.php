@@ -47,11 +47,10 @@ use Illuminate\Support\ServiceProvider;
  * The purchases part (PAY-2, SEC-13, AGR-2): what a person buys before an invoice exists,
  * its operations, and its placing when its charge succeeds or when it has nothing to pay.
  *
- * It binds the registry the parts that sell a type add to ({@see PurchaseTypes}). It declares its
- * settings, resolves `purchaseId`, registers what follows a paid checkout of a purchase
- * ({@see CheckoutPurposes}), registers what was typed as a re-encryptable store, moves a merged person's
- * purchases to the person kept, answers whether a purchase that claimed a discount code is still live
- * ({@see ClaimingOrders}), and schedules the purge of what was typed for purchases left behind.
+ * {@see PurchaseTypes} is a registry the parts that sell a type add to. What was typed is a
+ * re-encryptable store, purged hourly for purchases left behind. A purchase that claimed a discount code
+ * answers whether it is still live ({@see ClaimingOrders}). A merge moves a person's purchases to the
+ * person kept.
  */
 final class PurchasesServiceProvider extends ServiceProvider
 {
@@ -80,14 +79,11 @@ final class PurchasesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameter, what follows a paid checkout, the store of
-     * what was typed, the holder of references to people, the answer for a purchase's claims of codes and
-     * the purge's schedule.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A purchase is named by what it is for and its buyer.
         $recordNames->addNamedBy(Purchase::class, $recordNames->withReference(Purchase::class, static fn (Purchase $purchase): string => $purchase->subject_name, ' for ', 'buyer_person_id'));
         $recordNames->addThroughParent(PurchaseLine::class, PurchaseMade::class);
         foreach (PurchasesSettings::declarations() as $declaration) {

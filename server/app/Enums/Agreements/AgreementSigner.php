@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\Agreements;
 
 /**
- * Who gives a signature of an agreement for a person (AGR-2, AGR-8). A person under 18 is
- * current only once both have signed; an adult signs alone.
+ * Who gives a signature of an agreement for a person (AGR-2, AGR-8).
+ *
+ * A person under 18 is current only once both have signed; an adult signs alone.
  */
 enum AgreementSigner: string
 {

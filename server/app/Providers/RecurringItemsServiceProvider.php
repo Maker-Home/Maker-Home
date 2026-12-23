@@ -72,8 +72,7 @@ use Illuminate\Support\ServiceProvider;
 final class RecurringItemsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the contract of which units are held, and keep one answer to whether the included units are
-     * there yet.
+     * Bind the contract of which units are held, and the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -83,8 +82,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register with the billing schedule, the ledger and the charger, and declare the part's path
-     * parameter with its record's answer, holder, setting, notices, task list and daily job.
+     * Declare the setting with its check, and join the registries the part takes part in.
      */
     public function boot(): void
     {

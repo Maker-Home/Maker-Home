@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 /**
- * Where one record stands in a list (ADM-1, R526): the row before it and the row after it
+ * Where one record stands in a list (ADM-1): the row before it and the row after it
  * under the list's own filter and order, its place and the list's total. Nothing of it is kept: it is
  * worked out afresh each time it is asked.
  *

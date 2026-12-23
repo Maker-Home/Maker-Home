@@ -12,10 +12,11 @@ use App\Services\Reports\ReportDefinitions;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The reports of failed payments (PAY-31, REP-4, REP-1, REP-2): the recovery part adds to
- * the catalogue of reports the cases open at a day's end, the results of the cases opened in a period, and
- * which step led to each payment recovered in a period. Each is a definition the report engine runs, and
- * every figure is worked out from the ledger and the cases' records when it is run.
+ * The reports of failed payments (PAY-31, REP-4, REP-1, REP-2): the cases open at a day's end, the
+ * results of the cases opened in a period, and which step led to each payment recovered in a period.
+ *
+ * Each is a definition the report engine runs, and every figure is worked out from the ledger and the
+ * cases' records when it is run.
  */
 final class RecoveryReportsServiceProvider extends ServiceProvider
 {

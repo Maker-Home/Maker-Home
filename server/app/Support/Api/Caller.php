@@ -13,13 +13,13 @@ use App\Support\PublicId;
 use Illuminate\Http\Request;
 
 /**
- * Who is calling one request (docs/design.md section 5.3, API-17, API-24): what the API layer's first
+ * Who is calling one request (API-13 to API-17, API-24): what the API layer's first
  * step after routing found, kept on the request for every later step.
  *
  * A token is named by the sign-in session it belongs to and carries its scopes: a person's from signing
  * in, a personal one, a hand-over's, or a single-purpose link's (API-19, API-20). Every token names its
  * person but a link's that went to an address belonging to no person on record, which names its session
- * and no person (R56). A key comes alone, or beside a person's token when a frontend calls for a person.
+ * and no person (SEC-32). A key comes alone, or beside a person's token when a frontend calls for a person.
  * Nobody is a call that sent no credential. Every id is a public id.
  */
 final readonly class Caller
@@ -164,8 +164,8 @@ final readonly class Caller
     }
 
     /**
-     * Whether the caller is somebody, whom a check that the caller is a person is never asked of (docs/design.md
-     * SEC-12, SEC-15, API-18, API-22): a person signed in, by a token of everything they may do or a personal
+     * Whether the caller is somebody, whom a check that the caller is a person is never asked of (SEC-12,
+     * SEC-15, API-18, API-22): a person signed in, by a token of everything they may do or a personal
      * token, alone or beside a key, or an integration key that calls for itself. Nobody is a call with no
      * credential, a single-purpose link's or a hand-over's token, which signs nobody in, and a key that states
      * the address of the visitor it calls for (a frontend's key, {@see AddressVoucher::FrontendKey}), which

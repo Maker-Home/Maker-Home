@@ -15,13 +15,12 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * Lists every person who, through one frontend's key since a moment, signed in, set a password, or was
- * shown a new authenticator's secret or new recovery codes (SEC-29, SEC-19, API-13): the
- * people whose secrets a frontend's host that was read may have learned, for the written response to it.
+ * shown a new authenticator's secret or new recovery codes (SEC-29, SEC-19, API-13): the people whose
+ * secrets a frontend's host that was read may have learned, for the written response to it.
+ *
  * They are found in the audit trail by the key that vouched for each call ({@see AuditReader::vouchedBy()}),
  * and the response then switches off their passwords and removes their second factors. A passkey is not
- * listed, since a read frontend cannot copy one.
- *
- * It only reads, so a run with `--dry-run=no` reads the same and writes nothing. The key is named by its
+ * listed, since a read frontend cannot copy one. It only reads, so a run with `--dry-run=no` reads the same and writes nothing. The key is named by its
  * public id, revoked or not, and the moment in ISO 8601; a key not on file or a moment that does not read
  * is refused. Each person is one row, with what was done through the key and when it was last done.
  *
@@ -43,8 +42,7 @@ final class PeopleThroughKeyCommand extends OneOffCommand
     private const string CREATED = 'created';
 
     /**
-     * @param  AuditReader  $trail  Reads what the key vouched for.
-     * @param  IntegrationKeyService  $keys  Finds the key, revoked or not.
+     * The trail the key's calls are read from, and the keys.
      */
     public function __construct(
         private readonly AuditReader $trail,

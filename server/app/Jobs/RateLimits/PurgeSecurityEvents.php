@@ -10,8 +10,8 @@ use App\Support\RateLimits\RateLimitSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * Removes the security events last counted longer ago than the setting keeps them (docs/design.md
- * SEC-28, AUD-1). The rate limits part's service provider schedules it daily; it carries no data, so a
+ * Removes the security events last counted longer ago than the setting keeps them (SEC-28,
+ * AUD-1). It runs daily; it carries no data, so a
  * run is the same whenever it comes. It is not a queued job: the scheduler runs it in the tick, so the
  * run row the tick writes is the purge's own, with its real end and its error.
  */

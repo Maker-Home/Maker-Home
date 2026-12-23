@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Support\Ledger\PricedLine;
 
 /**
- * What a change of a membership's plan would do, written nowhere (PAY-39, PAY-41, D306): the
+ * What a change of a membership's plan would do, written nowhere (PAY-39, PAY-41): the
  * plan it moves from and to, which way it goes, and the two priced lines of the change made today. A move up
  * or the same takes effect today. A move down is offered both ways, for an admin to choose: at the end of the
  * paid term, with nothing given back, or today, with the lines' total given back, how much of it goes back to

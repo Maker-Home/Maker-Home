@@ -8,9 +8,9 @@ namespace App\Console\Commands\Test;
  * One program a browser stage runs beside itself ({@see StageCommand}): started with no terminal and the
  * holder's own environment, unless the command sets its own with `env -i`; what it writes, output and
  * errors both, kept in a file of the stage's temp directory; stopped with SIGTERM and, if it lingers,
- * killed. A command is a list of words, never a shell line.
+ * killed.
  *
- * Its life is tied to the holder's: it is started under `setpriv --pdeathsig`, which asks the kernel to
+ * A command is a list of words, never a shell line. Its life is tied to the holder's: it is started under `setpriv --pdeathsig`, which asks the kernel to
  * send it SIGTERM the moment the process that started it ends, however that ends, so a holder killed
  * outright or out of memory leaves no server or worker running behind it.
  */
@@ -26,9 +26,9 @@ final class StageProcess
     private ?int $exitCode = null;
 
     /**
-     * @param  string  $name  What the program is, for a person: `the server`.
+     * A started program, by its name for a person, such as `the server`.
+     *
      * @param  resource  $process  The running program.
-     * @param  string  $outputFile  Where what it writes is kept.
      */
     private function __construct(
         public readonly string $name,
@@ -91,10 +91,8 @@ final class StageProcess
     }
 
     /**
-     * Stop the program: SIGTERM, then SIGKILL if it is still running after a grace time. Nothing when it
-     * has ended already.
-     *
-     * @param  float  $graceSeconds  How long it is given to end by itself.
+     * Stop the program: SIGTERM, then SIGKILL if it is still running after a grace time, in seconds.
+     * Nothing when it has ended already.
      */
     public function stop(float $graceSeconds): void
     {
@@ -114,8 +112,6 @@ final class StageProcess
 
     /**
      * The last lines the program wrote, for a person to see why it failed.
-     *
-     * @param  int  $lines  How many.
      */
     public function lastLines(int $lines = 15): string
     {

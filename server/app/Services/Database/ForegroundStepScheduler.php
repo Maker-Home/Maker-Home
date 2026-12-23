@@ -19,7 +19,7 @@ final readonly class ForegroundStepScheduler implements DeferredStepScheduler
     public function __construct(private DeferredStepRunner $runner) {}
 
     /**
-     * Run the migration's steps that are not yet done, now.
+     * Run the migration's steps still to run, now.
      *
      * @param  string  $migration  The migration's name.
      * @param  bool  $everyStepAgain  Whether every step and the cleanup run again.

@@ -139,25 +139,14 @@ use Illuminate\Support\ServiceProvider;
  * and their paid spans, standing derived for any moment, and the announcement of what the
  * dates make true, daily as the organization's day turns.
  *
- * It also keeps a plan's other people: the invitations, their link and their path parameter
- * `membershipInvitationId`, the setting of how long one waits, and the notices of an invitation, its answer
- * and a person taken off a plan.
- *
- * It binds the writer and the standing by the contracts later parts call, the plan a term is billed at
- * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it, and the
- * admins' extensions of a membership's grace ({@see GraceExtensions}) to its own record of them, the free
- * months of memberships ({@see FreeMonths}) to their one writer, and what a
- * person's plans grant at a moment, which the access decision reads ({@see AccessPlans}). It resolves the
- * path parameters `planId`, `membershipId`, `planChangeId` and `freeMonthGrantId`, registers its holder of references to people
- * for a merge and the notices of a membership canceled and kept, of a change of plan that failed and of free
- * months given, adds
- * its metrics of standing and its lines of a person's activity, registers the handler of a change's charge
- * line paid in full and what follows a charge of the origin `membershipChange`, and registers and schedules
- * its three daily jobs: the one that announces changes of standing, the one that applies scheduled
- * changes of plan and the one that starts the first terms that waited for a program and are due. It declares
- * the setting of the limit on the first term's start, the notice of a first term started, the listener of
- * `certification.granted` that starts a first term when its holder completes the plan's program, and the task
- * list Members without access yet (MEM-24).
+ * A plan's other people are kept here too: the invitations, each waiting a set time, a setting. The plan
+ * a term is billed at ({@see TermPlans}) is the plan on the day the term begins, as the changes of plan
+ * make it; the admins' extensions of a membership's grace ({@see GraceExtensions}) are its own record of
+ * them, and the free months of memberships ({@see FreeMonths}) have one writer. What a person's plans
+ * grant at a moment is what the access decision reads ({@see AccessPlans}). The three daily jobs, in the
+ * organization's time zone, announce changes of standing, apply scheduled changes of plan and start the
+ * first terms that waited for a program and are due; a first term also starts when its holder completes
+ * the plan's program (MEM-24). The task list is Members without access yet (MEM-24).
  */
 final class MembershipsServiceProvider extends ServiceProvider
 {
@@ -231,17 +220,14 @@ final class MembershipsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Resolve the part's path parameters, register its holder, its record's person fields and its job,
-     * and schedule the job.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A correction to a paid period is named by the period's membership.
         $recordNames->addNamedBy(MembershipPeriodCorrection::class, $recordNames->byWayOf(MembershipPeriodCorrection::class, 'membership_period_id', 'membership_id'));
         $recordNames->addThroughParent(FreeMonthGrant::class, GraceExtension::class, MembershipInvitation::class, MembershipPlanChange::class, PlanArea::class, PlanGracePeriod::class, PlanHoursPeriod::class);
         $this->app->make(AuditRecordNames::class)->add(Plan::class);
-        // A membership is named by its person and its plan, and a paid period through its membership.
         $this->app->make(AuditRecordNames::class)->addNamedBy(Membership::class, $this->app->make(AuditRecordNames::class)->joining(Membership::class, 'person_id', ': ', 'plan_id'));
         $this->app->make(AuditRecordNames::class)->addThroughParent(MembershipPeriod::class);
         $this->app->make(SearchSources::class)->add(SearchGroup::Plans, fn (): SearchSource => $this->app->make(PlanSearchSource::class));

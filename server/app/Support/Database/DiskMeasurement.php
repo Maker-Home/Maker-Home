@@ -11,7 +11,7 @@ final readonly class DiskMeasurement
 {
     /**
      * @param  ?int  $freeBytes  Free bytes on the filesystem that holds the data; null when unknown.
-     * @param  string  $detail  Where it was measured, or why it could not be.
+     * @param  string  $detail  The filesystem measured, or why there is no figure.
      */
     private function __construct(
         public ?int $freeBytes,
@@ -22,7 +22,7 @@ final readonly class DiskMeasurement
      * A figure the host reported.
      *
      * @param  int  $freeBytes  Free bytes, zero or more.
-     * @param  string  $where  Where it was measured.
+     * @param  string  $where  The filesystem measured.
      */
     public static function measured(int $freeBytes, string $where): self
     {

@@ -32,7 +32,7 @@ On a database that is already installed, `./mh db load-samples` loads the sample
 
 Open <https://frontend.localhost:8191/>, press Sign in, and type `admin` as the address and `admin` as the password. That is the sample admin, who exists on a development machine only (OPS-37). No one is asked for a second factor on a development machine: a password alone signs anyone in.
 
-A sign-in lands on the member's home, and the switch in the header leads to the admin pages. How the frontend signs a person in is D199.
+A sign-in lands on the member's home, and the switch in the header leads to the admin pages. How the frontend signs a person in is API-13.
 
 `./mh dev check-sign-in` walks the same path as a browser does and prints one line for each step: the form shown, the password taken, a signed-in page, and signing out. It stops at the first step that fails and names it. It checks from inside the stack, so it does not prove what a browser on the host sees of the certificate.
 

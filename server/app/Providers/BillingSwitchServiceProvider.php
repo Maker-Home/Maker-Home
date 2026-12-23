@@ -41,13 +41,14 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The billing switch part (MIG-14, MIG-16, MIG-17): the list of the move off the import
- * source, the one decider of whether a membership can be switched to this system now, and the step that
- * switches one or hands it back. It asks the import part for what the source says, and names no source.
- * While the source's roll is still read, it decides what the source should show of each membership this
- * system bills, declares the task list of those the source shows otherwise, and writes the source's roll to
- * match each hour, in production alone (MIG-42). Once an admin turns it on, it switches each ready membership
- * to this system each hour, in production alone (MIG-16).
+ * The billing switch part (MIG-14, MIG-16, MIG-17): the list of the move off the import source, the one
+ * decider of whether a membership can be switched to this system now, and the step that switches one or
+ * hands it back.
+ *
+ * It asks the import part for what the source says, and names no source. While the source's roll is
+ * still read, it decides what the source should show of each membership this system bills, and writes
+ * the source's roll to match each hour, in production alone (MIG-42). Once an admin turns it on, it
+ * switches each ready membership to this system each hour, in production alone (MIG-16).
  */
 final class BillingSwitchServiceProvider extends ServiceProvider
 {
@@ -78,10 +79,7 @@ final class BillingSwitchServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the task list of memberships out of step with the source, the holder of what the write of the
-     * roll did for each person, the answer of a membership's switch row that a switch's `If-Match` is
-     * compared with, the settings that turn writing and the automatic switch on, and the jobs that write the
-     * source's roll and switch the ready memberships, each hourly, the second at half past.
+     * Declare the settings, and join the registries the part takes part in.
      */
     public function boot(): void
     {

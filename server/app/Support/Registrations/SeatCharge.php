@@ -12,11 +12,9 @@ use App\Support\Memberships\Money;
  * What one seat at a session is billed, before tax and any discount (EVT-3, EVT-5, EVT-40,
  * PAY-67, EVT-43): the seat of a pricing level at the price the person pays, and the level's materials fee
  * beside it where it has one, each with the tax class the level sets it apart in, and each line's words
- * naming the level where the session offers several. Every line of a seat or a
- * materials fee billed for an event is built here, so each names its class: both ways of registering bill
- * a seat's lines from it, the price quote's entries for a session's seat and materials ask it for theirs,
- * and the read of a walk-in code asks the price quote of the same lines ({@see items()}), so what it
- * answers is what is charged. It works out no tax: the price quote's tax rule taxes each line by its class.
+ * naming the level where the session offers several. It is the one maker of the lines of a seat and of a
+ * materials fee ({@see items()}), so each names its class and what a quote answers is what is charged. It
+ * works out no tax: the price quote's tax rule taxes each line by its class.
  */
 final readonly class SeatCharge
 {

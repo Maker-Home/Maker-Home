@@ -9,7 +9,7 @@ namespace App\Enums\Scheduling;
  */
 enum SchedulerRunStatus: string
 {
-    /** Started and not yet ended, or ended by a process that died before it could say. */
+    /** Started and still to end, or ended by a process that died before it could say. */
     case Running = 'running';
 
     /** Ended without an error. */

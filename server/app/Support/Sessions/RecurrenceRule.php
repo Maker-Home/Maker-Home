@@ -382,7 +382,7 @@ final class RecurrenceRule
      * it, as the usual calendars make the sessions of a series from a moved one on a series of their own: the
      * start is the new one, the caller's to put on the pattern moved; a weekly one's weekdays each move on by
      * the days moved, modulo seven; a monthly one by date takes the new day of the month, and by weekday
-     * the new day's weekday and its place in the month, the last where it was the last and still is; a daily
+     * the new day's weekday and its place in the month, the last where the old day was the last and the new one is too; a daily
      * or a yearly one keeps only the new start. A count becomes the number of sessions from the moved one on,
      * and an end day moves by the days moved, no earlier than the new start's; a count of one is the new
      * start's own day as the end.

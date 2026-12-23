@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Access;
 
-use App\Contracts\Access\AccessUnlocks;
-use App\Services\Access\AccessDecision;
-
 /**
- * One span a door or a tool might be kept unlocked for, as {@see AccessUnlocks} reads it (docs/design.md
- * EVT-39): a session whose access names an area or a tool with a set time, with the session's state facts as they
- * stand, the moment the session's window opens and the time as it is stored. It decides nothing: whether
- * the span unlocks anything, and for how long once the limit cuts it, is {@see AccessDecision}'s alone.
+ * One span a door or a tool might be kept unlocked for (EVT-39): a session whose access names an area or
+ * a tool with a set time, with the session's state facts as they stand, the moment the session's window
+ * opens and the time as it is stored. It decides nothing: whether the span unlocks anything, and for how
+ * long once the limit cuts it, is the one decider's alone (P5).
  */
 final readonly class UnlockCandidate
 {

@@ -10,13 +10,12 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * One hook, as it was announced (docs/design.md section 6.3, INT-7): its name, its own id, the version of
+ * One hook, as it was announced (INT-7, `reference/pluginsAndHooks.md`): its name, its own id, the version of
  * its payload, when it happened, the payload, the request it came from, who caused it and the first-party
  * frontend the call came through. What a listener is given, and what every delivery to an outgoing
  * webhook is made from; the frontend is a listener's alone, so a link it sends lands there (API-13), and
- * no delivery carries it.
- *
- * The payload is what the announcer was told ({@see HookAnnouncer}), split by one rule: a key ending in
+ * no delivery carries it. The payload is what the announcer was told ({@see HookAnnouncer}), split by one
+ * rule: a key ending in
  * `Id` is an id of a record the hook is about and holds a public id, or null for none, which is left out;
  * every other key is a plain detail. The names of the fields that changed are given by the part that
  * announces, where it knows them, as the API names them; each is a lowerCamelCase name, given once.
@@ -55,7 +54,7 @@ final readonly class HookAnnouncement
         public ?string $frontendOrigin = null,
     ) {}
 
-    /** What a changed field's name looks like: the API's lowerCamelCase (D64). */
+    /** What a changed field's name looks like: the API's lowerCamelCase. */
     private const string FIELD_NAME = '/^[a-z][A-Za-z0-9]*$/';
 
     /**

@@ -16,8 +16,9 @@ use Illuminate\Routing\Router;
 
 /**
  * `mh api release`: make the generated contract the released one, `api/openapi.released.json`, which the
- * breaking-change test holds every later contract to (API-2, D171). Run only when the
- * project lead asks, and so refused without `--confirm`. It releases only a contract that is committed:
+ * breaking-change test holds every later contract to (API-2).
+ *
+ * Run only when the project lead asks, and so refused without `--confirm`. It releases only a contract that is committed:
  * `api/openapi.json` must be what the code generates. It is held to the check like any other change: a
  * contract that would break a client of the contract released before is refused, and so is any release
  * once {@see ContractFiles::RELEASED} records one and the released file is missing. The first release
@@ -35,11 +36,7 @@ final class ReleaseCommand extends Command
     /**
      * Release the contract.
      *
-     * @param  Router  $router  The application's routes.
-     * @param  ContractGenerator  $generator  Writes the contract.
-     * @param  ContractFiles  $files  Where the files are.
      * @param  ContractFrame  $frame  What is not an operation.
-     * @param  BreakingChanges  $breaking  Holds the contract to the one released before.
      */
     public function handle(Router $router, ContractGenerator $generator, ContractFiles $files, ContractFrame $frame, BreakingChanges $breaking): int
     {

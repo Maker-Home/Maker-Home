@@ -8,7 +8,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\WordingVersion;
 
 /**
- * A channel a broadcast goes by (MSG-4, D102, D206): by email to the lists' addresses, by text to
+ * A channel a broadcast goes by (MSG-4): by email to the lists' addresses, by text to
  * those of the lists' people who agreed to texts, or as one post to each destination chosen.
  */
 enum BroadcastChannel: string
@@ -45,8 +45,6 @@ enum BroadcastChannel: string
     /**
      * The broadcast channel a channel of the record of messages is; null for a direct message, which a broadcast
      * sends only as a test.
-     *
-     * @param  Channel  $channel  The channel.
      */
     public static function ofChannel(Channel $channel): ?self
     {

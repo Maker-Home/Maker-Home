@@ -8,8 +8,8 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\People\AffiliationNotices;
 
 /**
- * Sends the notice before an affiliation for a lower price expires to the person who holds it (docs/design.md
- * MEM-23, MSG-2), once the transaction that claimed it has committed, since the notifier refuses inside
+ * Sends the notice before an affiliation for a lower price expires to the person who holds it (MEM-23,
+ * MSG-2), once the transaction that claimed it has committed, since the notifier refuses inside
  * one. Its reason is checked as it is sent.
  */
 final class SendAffiliationNotice extends QueuedJob

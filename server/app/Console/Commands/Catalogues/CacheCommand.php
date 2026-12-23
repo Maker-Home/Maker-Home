@@ -13,13 +13,13 @@ use Illuminate\Filesystem\Filesystem;
 
 /**
  * `mh catalogues cache`: build the server's compiled catalogue, `catalogues.php` beside the route cache,
- * as `route:cache` builds the routes: the file is removed, then written whole under a temporary name and
- * renamed into place. It holds the answer writer's plan of every resource class's fields
- * ({@see ResourceFieldCatalogue}), code metadata only, exported as a PHP array that the code cache keeps.
- * `mh update` runs it with the routes and views, and going back runs it again on the old code.
+ * as `route:cache` builds the routes.
  *
- * Only production reads the file. In development and in a test run the catalogue is read from the code
- * as it is, so there the command writes nothing and says so.
+ * The file is removed, then written whole under a temporary name and renamed into place. It holds the
+ * answer writer's plan of every resource class's fields ({@see ResourceFieldCatalogue}), code metadata
+ * only, exported as a PHP array that the code cache keeps. Only production reads the file. In development
+ * and in a test run the catalogue is read from the code as it is, so there the command writes nothing and
+ * says so.
  *
  *     mh catalogues cache
  */
@@ -29,10 +29,6 @@ final class CacheCommand extends Command
 {
     /**
      * Build it.
-     *
-     * @param  RuntimeEnvironment  $environment  The environment this process runs in.
-     * @param  ResourceFieldCatalogue  $catalogue  Reads each class's plan from its code.
-     * @param  Filesystem  $files  Writes the file under a temporary name and renames it.
      */
     public function handle(RuntimeEnvironment $environment, ResourceFieldCatalogue $catalogue, Filesystem $files): int
     {

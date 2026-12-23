@@ -22,7 +22,7 @@ final readonly class PricingLevelChanged
      * @param  ?Money  $givenBack  What went back to the method that paid, tax included; null for nothing.
      * @param  ?Money  $heldAsCredit  What went back as credit the payer can spend at once; null for nothing.
      * @param  ?StartedPurchase  $purchase  The purchase that pays the difference, with its secret; null where it changed at once or the saved method pays it.
-     * @param  ?Charge  $charge  The charge of the payer's saved method that pays the difference, not yet settled; null where none was ordered.
+     * @param  ?Charge  $charge  The charge of the payer's saved method that pays the difference, unsettled; null where none was ordered.
      */
     public function __construct(
         public Registration $registration,

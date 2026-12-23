@@ -9,8 +9,8 @@ use App\Models\Hardware\Hardware;
 use App\Models\Sessions\Session;
 
 /**
- * A piece of hardware that may be pointed at an event, named by a path under that event (docs/design.md
- * HW-11, SEC-10): a record of the event, so who may point a tablet at a class is asked of the class, as a
+ * A piece of hardware that may be pointed at an event, named by a path under that event (HW-11,
+ * SEC-10): a record of the event, so who may point a tablet at a class is asked of the class, as a
  * check-in is, and never of the hardware. An instructor of the class reaches it through the relationship
  * `instructor`, and an admin by a role that gives the permission for every class; seeing hardware is not
  * asked.

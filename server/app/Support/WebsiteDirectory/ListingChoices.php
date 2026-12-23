@@ -16,7 +16,7 @@ final readonly class ListingChoices
     /**
      * @param  bool  $listed  Whether they are in the website directory.
      * @param  bool  $showPhoto  Whether their photo shows.
-     * @param  bool  $showCertifications  Whether their certifications show, once a later phase records them.
+     * @param  bool  $showCertifications  Whether their certifications show.
      * @param  list<string>  $shownFields  The keys of the fields whose values show, in key order.
      */
     public function __construct(

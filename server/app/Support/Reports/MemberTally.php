@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Reports;
 
-use App\Services\Reports\Membership\MemberCounts;
-
 /**
  * The members counted at some moments, in order, with the joins and the departures between each moment
- * and the next (REP-4, MEM-6), as {@see MemberCounts} counts them. The members at one
- * moment, with the joins and less the departures after it, are the members at the next. Nothing of it is
+ * and the next (REP-4, MEM-6). The members at one moment, with the joins and less the departures after it, are the members at the next. Nothing of it is
  * stored (P6).
  */
 final readonly class MemberTally

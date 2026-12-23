@@ -17,7 +17,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * Only an operation that keeps no answer to an idempotency key uses it, since that answer is kept in the same
  * transaction, and only once every refusal it can give before the call out has been given, since a refusal
- * after it no longer undoes what was saved. The try is marked, so it is never run again, and the transaction
+ * after it does not undo what was saved. The try is marked, so it is never run again, and the transaction
  * step answers with what the operation answers, neither committing nor rolling back ({@see WrapInTransaction}).
  */
 final readonly class CommitBeforeCallOut

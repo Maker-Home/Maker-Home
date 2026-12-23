@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a payment plugin's incoming call reports, as it hands it to the core's PaymentReports
- * (docs/design.md section 8.2, INT-16). A report is a prompt: where the plugin can be asked, the core
- * reads the charge itself and acts on what it reads.
+ * What a payment plugin's incoming call reports, as it hands it to the core's PaymentReports (INT-16).
+ *
+ * A report is a prompt: where the plugin can be asked, the core reads the charge itself and acts on what it
+ * reads.
  */
 enum PaymentReportType: string
 {

@@ -22,12 +22,10 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The joining part (MEM-4, MEM-5, D224): a membership as a type of purchase, for a visitor
- * with no record and for a person on record who joins as themselves.
+ * The joining part (MEM-4, MEM-5): a membership as a type of purchase, for a visitor with no record and
+ * for a person on record who joins as themselves.
  *
- * It adds the membership's class to the registry of purchase types, declares its settings and the notices
- * a membership's start sends, and listens for a membership's start to invite the new member to chat
- * (SLK-3).
+ * A membership's start invites the new member to chat (SLK-3).
  */
 final class JoiningServiceProvider extends ServiceProvider
 {
@@ -43,7 +41,7 @@ final class JoiningServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the type, declare the settings and the notices, and listen for a membership's start.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

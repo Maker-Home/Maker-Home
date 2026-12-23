@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\System;
 
-use App\Services\Audit\WorkingStore;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The database as one named connection: handed to a {@see WorkingStore} so that it writes on that
- * connection and never on the default one, and so never inside the default connection's transaction.
+ * The database as one named connection: every call gets that connection and never the default one, so
+ * a writer handed this never writes inside the default connection's transaction.
  */
 final readonly class NamedConnectionResolver implements ConnectionResolverInterface
 {

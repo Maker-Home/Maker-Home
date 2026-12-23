@@ -14,11 +14,12 @@ use App\Services\Reports\ReportDefinitions;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The treasurer's reports on instructor pay (INS-8, REP-1, REP-2, REP-5): the instructor
- * pay part adds to the catalogue of reports what is owed now, each instructor's activity over a period,
- * what each class took in and paid, what each instructor was paid in a year, and what to look at. Each is
- * a definition the report engine runs for any day or period, exports and sends on a schedule, and every
- * figure is worked out from the records on file when it is run.
+ * The treasurer's reports on instructor pay (INS-8, REP-1, REP-2, REP-5): what is owed now, each
+ * instructor's activity over a period, what each class took in and paid, what each instructor was paid
+ * in a year, and what to look at.
+ *
+ * Each is a definition the report engine runs for any day or period, exports and sends on a schedule,
+ * and every figure is worked out from the records on file when it is run.
  */
 final class InstructorPayReportsServiceProvider extends ServiceProvider
 {

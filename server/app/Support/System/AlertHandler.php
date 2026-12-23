@@ -19,57 +19,20 @@ use Psr\Log\LoggerInterface;
 /**
  * The alert as a destination of the one logger (LOG-5, SLK-6, codingStandards Logging):
  * every line at error or above is also posted to the place the settings name, beside the configured
- * destination, which keeps every line whatever happens here. It always lets a line pass on.
- *
- * An alert says what the organization calls itself, that an error was logged, what, when, what it is
- * about, and the request it belongs to, so the line is found in the stored log; never the rest of the
- * line's context, which may name a person (SLK-9). What is the line's own message where it is one of the
- * project's own constant lines; where the line reports an exception, it is the exception's class and the
- * file and line it was thrown at, and never the exception's message, which may carry a value it failed on;
- * where a plugin wrote the line through the log it is given ({@see PLUGIN_LINE}), it is one constant
- * text, since its message is the plugin's and may carry anything. What it is about is the one context
- * field {@see ABOUT}, which a line that many faults share fills with a value that names no person (a
- * plugin's name, a job's type, a migration, an operation's id, a subscription's id), so two such faults
- * are two alerts, each saying which; a plugin's line is about that plugin.
- *
- * A line logged while the database's default connection is inside a transaction is posted once that
- * transaction has ended: after a failed statement the transaction is aborted, and reading where alerts go
- * would fail on it. The line's facts are taken at once, so the alert says what the line said. The posts
- * that wait are kept here: a process that ends with the transaction still open, a request stopped at its
- * time limit or a job ended at its own, has it rolled back by the step the system part adds to
- * {@see ShutdownSteps}, so they are posted then, and {@see shutDown()} counts as left out any that still
- * wait.
- *
- * The repeat guard is shared working state, kept in Laravel's cache, so it holds across requests, workers
- * and scheduler ticks alike: one fault is posted once in the seconds a setting gives
- * ({@see SystemSettings::ALERT_REPEAT_SECONDS}), counted from the moment it was first posted, by whichever
- * process claims it first. The span's start is kept beside the claim, and the idempotency key is the
- * fault and that start, so a retry of the same post is the same post. A claim is taken for a little longer
- * than one call to a plugin may take ({@see IntegrationSettings::CALL_SECONDS}) and lengthened to the
- * span's end only once the post is taken, so a process that dies while it posts holds the fault back for
- * moments, not for the span; one that ends in the post lets its claim go at {@see shutDown()}. Each fault
- * keeps two entries, and the minute's count is one entry that holds its minute of the clock, so the cache
- * keeps a few entries for each fault and a few more. No more than {@see MOST_A_MINUTE} alerts of any faults
- * are posted in one minute of the clock, so at the turn of a minute up to twice that can go within
- * seconds; the first error past it posts one more line, which says more are being logged and points to
- * the system faults list.
- *
- * Posting must never fail the work that logged the error. When the transport refuses, every process
- * stops trying for a minute; when the settings, the cache or the transport cannot be read, this process
- * alone does. Either is said once, at error, while this handler takes no line, so it reaches the system
- * faults list and alerts nothing. Every error that is not posted, by the cap, a pause or a failed post,
- * is counted in the cache, and once posts go again one line says how many errors were left out and points
- * to the system faults list: it is posted before the next alert, or by the scheduler's minute
- * ({@see postMissed()}), whichever comes first, by one process at a time. While the cache cannot be
- * reached the count is kept in this process and added to the cache's at its next line that reaches it,
- * which a worker and the scheduler live to see; a web process that ends first loses it. While no place is
- * set nothing is posted; in production that is said once a span, the same way, when an error comes, since
- * an install with no alert place is a fault of its own.
- *
- * Where alerts go, and the guard, are read from the database. So when the database is down nothing is
- * posted, and the health address is what reports it (OPS-4). A line logged while an alert is posted,
- * such as the fault of the transport itself, is not posted, so an alert can never alert its way into
- * another.
+ * destination, which keeps every line whatever happens here. It always lets a line pass on, and posting
+ * never fails the work that logged the error. An alert carries nothing of the line's context but what it
+ * is about and its request, since the context may name a person (SLK-9), and never an exception's
+ * message, which may carry a value it failed on. The repeat guard is shared working state, kept in
+ * Laravel's cache, so it holds across requests, workers and scheduler ticks alike: one fault is posted
+ * once in the seconds a setting gives ({@see SystemSettings::ALERT_REPEAT_SECONDS}), by whichever process
+ * claims it first, and no more than {@see MOST_A_MINUTE} alerts of any faults go in one minute of the
+ * clock. Every error that is not posted, by the cap, a pause or a failed post, is counted in the cache and
+ * said in one line once posts go again. Where alerts go, and the guard, are read from the database, so
+ * when the database is down nothing is posted, and the health address is what reports it (OPS-4); a line
+ * logged while the database's default connection is inside a transaction is posted once that transaction
+ * has ended, since after a failed statement the transaction is aborted and reading where alerts go would
+ * fail on it. A line logged while an alert is posted, such as the fault of the transport itself, is not
+ * posted, so an alert can never alert its way into another.
  */
 final class AlertHandler implements HandlerInterface
 {
@@ -112,7 +75,7 @@ final class AlertHandler implements HandlerInterface
     /** The cache's name for the mark that the unset place was said in this window. */
     private const string UNSET_NAME = 'alert.unset';
 
-    /** The cache's name for how many errors were left out and not yet said. */
+    /** The cache's name for how many errors were left out and are unsaid. */
     private const string MISSED_NAME = 'alert.missed';
 
     /** The cache's name for the claim of the process that says the count of errors left out. */
@@ -133,7 +96,7 @@ final class AlertHandler implements HandlerInterface
     /** Whether this process holds the claim to say the count of errors left out. */
     private bool $sayingMissed = false;
 
-    /** Errors left out while the cache could not be reached, not yet added to its count. */
+    /** Errors left out while the cache could not be reached, still to add to its count. */
     private int $missedHere = 0;
 
     /** @var array<int, true> The posts that wait for the default connection's transaction, by number. */
@@ -196,7 +159,11 @@ final class AlertHandler implements HandlerInterface
 
     /**
      * Post the line as an alert, if it is one to post, now or once the request's transaction has ended.
-     * The line always passes on to the next destination.
+     * The line always passes on to the next destination. The line's facts are taken at once, so the alert
+     * says what the line said. A post that waits for a transaction is kept here: a process that ends with
+     * the transaction still open, a request stopped at its time limit or a job ended at its own, has it
+     * rolled back by the step the system part adds to {@see ShutdownSteps}, so it is posted then, and
+     * {@see shutDown()} counts as left out any that still wait.
      *
      * @param  LogRecord  $record  The line.
      */
@@ -292,8 +259,11 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * Post the line that says how many errors were left out, when any were and posts go again: the
-     * scheduler's minute calls this, so a fault that happened once in a pause is still said.
+     * Post the line that says how many errors were left out, when any were and posts go again, so a fault
+     * that happened once in a pause is still said. It is posted before the next alert or by the scheduler's
+     * minute, whichever comes first, by one process at a time. While the cache cannot be reached the count
+     * is kept in this process and added to the cache's at its next line that reaches it, which a worker and
+     * the scheduler live to see; a web process that ends first loses it.
      */
     public function postMissed(): void
     {
@@ -316,7 +286,17 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * Post one fault, if the guard lets it.
+     * Post one fault, if the guard lets it. The span of a fault is counted from the moment it was first
+     * posted; the span's start is kept beside the claim, and the idempotency key is the fault and that
+     * start, so a retry of the same post is the same post. A claim is taken for a little longer than one
+     * call to a plugin may take ({@see IntegrationSettings::CALL_SECONDS}) and lengthened to the span's end
+     * only once the post is taken, so a process that dies while it posts holds the fault back for moments,
+     * not for the span; one that ends in the post lets its claim go at {@see shutDown()}. Each fault keeps
+     * two cache entries, and the minute's count is one entry that holds its minute of the clock. At the
+     * turn of a minute up to twice {@see MOST_A_MINUTE} can go within seconds; the first error past the cap
+     * posts one more line, which says more are being logged and points to the system faults list. While no
+     * place is set nothing is posted; in production that is said once a span when an error comes, since an
+     * install with no alert place is a fault of its own.
      *
      * @param  string  $what  What was logged, on one line.
      * @param  string  $about  What it is about; empty for nothing named.
@@ -541,8 +521,10 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * What an alert says was logged, on one line: a constant text for a plugin's line, an exception's
-     * class and where it was thrown, or else the line's own message.
+     * What an alert says was logged, on one line: a constant text ({@see PLUGIN_LINE_TEXT}) for a line a
+     * plugin wrote through the log it is given ({@see PLUGIN_LINE}), since its message is the plugin's and
+     * may carry anything; an exception's class and the file and line it was thrown at, never its message;
+     * or else the line's own message, one of the project's constant lines.
      *
      * @param  LogRecord  $record  The line.
      */
@@ -565,8 +547,10 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * What a line says it is about, on one line: the plugin that wrote it, or else its {@see ABOUT};
-     * empty when it names nothing.
+     * What a line says it is about, on one line: the plugin that wrote it, or else its {@see ABOUT}, which
+     * a line that many faults share fills with a value that names no person (a plugin's name, a job's
+     * type, a migration, an operation's id, a subscription's id), so two such faults are two alerts, each
+     * saying which; empty when it names nothing.
      *
      * @param  LogRecord  $record  The line.
      */
@@ -580,7 +564,8 @@ final class AlertHandler implements HandlerInterface
 
     /**
      * Stop trying for a while, in this process always and, for a transport's refusal, in every process
-     * where the cache can be written, and say why on the configured destination.
+     * where the cache can be written, and say why once, at error, on the configured destination, while this
+     * handler takes no line, so it reaches the system faults list and alerts nothing.
      *
      * @param  string  $why  What went wrong, with nothing of the line.
      * @param  bool  $shared  Whether every process stops: only for a transport's refusal, so a fault of

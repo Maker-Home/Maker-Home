@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * A right answer to a step pressed twice (R96, R128): an answer that arrives twice within
+ * A right answer to a step pressed twice (SEC-2, SEC-20): an answer that arrives twice within
  * ten seconds is one answer. One browser's requests are answered one at a time, so the second press
  * reads what the first left in the browser's session: what the first was given for, and, on the pages,
  * where it sent the browser. The second is answered as the first was, and nothing is checked, counted or

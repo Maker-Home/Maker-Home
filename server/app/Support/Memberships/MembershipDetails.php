@@ -8,8 +8,8 @@ use App\Contracts\Memberships\GraceExtensions;
 use App\Enums\Memberships\MembershipStatus;
 
 /**
- * Everything a membership's standing follows from, and the one function that derives it (docs/design.md
- * MEM-6, MEM-10, MEM-17, PAY-26, P6): its paid spans, its plan's grace periods with the day each began,
+ * Everything a membership's standing follows from, and the one function that derives it (MEM-6,
+ * MEM-10, MEM-17, PAY-26, P6): its paid spans, its plan's grace periods with the day each began,
  * the admins' extensions of its grace with the day each was made, the day it ends and the day it was
  * canceled, if either. Nothing here is stored or cached; the same function answers for any day, past,
  * present or to come, from the facts as they stand.
@@ -33,7 +33,7 @@ use App\Enums\Memberships\MembershipStatus;
  * of the same day reads the facts {@see asOf()} that moment, which leave it out.
  *
  * One more input is given beside the suspension: whether a standing condition holds the person at
- * pending (the plan's decision 44, {@see StatusConditions}). Held, a day that would stand good or in
+ * pending ({@see StatusConditions}). Held, a day that would stand good or in
  * grace is pending; every other answer stands as it is, so a suspension, an end and a lapse are never
  * hidden by it. A membership's own standing, which billing reads, is asked with nobody held.
  */
@@ -43,7 +43,7 @@ final readonly class MembershipDetails
      * @param  list<PaidSpan>  $spans  The paid spans, in any order.
      * @param  GracePeriods  $grace  The plan's grace periods, in whole days, each with the day it began.
      * @param  ?string  $endsOn  The last day it runs, where one is set.
-     * @param  ?string  $canceledOn  The day it was canceled on, where it was.
+     * @param  ?string  $canceledOn  The day it was canceled on; null for one not canceled.
      * @param  list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>  $extensions  The admins' extensions of its grace and their clearings, the oldest first: each row's key, the moment and the day it was made, and its last day of grace, null for a clearing ({@see GraceExtensions}).
      */
     public function __construct(
@@ -291,7 +291,7 @@ final readonly class MembershipDetails
 
     /**
      * The last day paid for, across every span, and never past the day it ends where one is set (MEM-11):
-     * a membership ended early is paid for no longer. Null while no span is recorded, null for a
+     * a membership ended early is paid for only to that day. Null while no span is recorded, null for a
      * membership without charge with a span that has no end and no end of its own, and a first term that
      * waits for a program pays for no day yet (MEM-24).
      */

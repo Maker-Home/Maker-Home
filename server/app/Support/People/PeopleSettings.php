@@ -13,10 +13,10 @@ use App\Support\System\SystemSettings;
  * The settings the people part reads (AGE-2, OPS-9).
  *
  * `ageBands` is declared here: the age each band starts at, youngest first, starting at 0, with the
- * default bands under 16, 16 to 17, and 18 and over (D42). Its check and its reader are one function,
+ * default bands under 16, 16 to 17, and 18 and over. Its check and its reader are one function,
  * {@see self::ageBands()}, so a value the check lets through is always one the reader can read.
  * `idCheckSeconds` is how long an ID check seen for a change of another person's sign-in address allows
- * that change to be confirmed (MEM-21, D119), at least ten minutes, by default two days, which outlasts
+ * that change to be confirmed (MEM-21), at least ten minutes, by default two days, which outlasts
  * the confirming link. `ageBandNoticeDays` is how many days ahead of a birthday that moves a person into
  * another band the person and their guardians are told of it (AGE-7), at least one, by default thirty.
  * `affiliationExpiringNoticeDays` is how many days ahead of the day an affiliation for a lower price expires its

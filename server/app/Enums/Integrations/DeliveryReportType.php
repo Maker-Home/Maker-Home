@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a transport reports back about a message it carried (docs/design.md section 14.1, MSG-6).
+ * What a transport reports back about a message it carried (MSG-6).
  */
 enum DeliveryReportType: string
 {

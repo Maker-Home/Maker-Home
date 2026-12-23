@@ -11,9 +11,11 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * `mh search status`: whether the search engine answers and, for each group, its documents against its
- * records (ADM-13). It changes nothing. It fails where search is not set up, naming the
- * variable to set, while the engine does not answer, and while any group's copy differs from its records,
- * so `mh update` and a monitor can run it.
+ * records (ADM-13).
+ *
+ * It changes nothing. It fails where search is not set up, naming the variable to set, while the engine
+ * does not answer, and while any group's copy differs from its records, so `mh update` and a monitor can
+ * run it.
  *
  *     mh search status
  */
@@ -23,8 +25,6 @@ final class StatusCommand extends SearchCommand
 {
     /**
      * Compare.
-     *
-     * @param  SearchCopy  $copy  Compares the copy.
      */
     public function handle(SearchCopy $copy): int
     {

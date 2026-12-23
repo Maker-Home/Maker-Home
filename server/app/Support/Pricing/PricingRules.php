@@ -8,9 +8,9 @@ use App\Contracts\Pricing\PriceRule;
 use App\Contracts\Pricing\TaxRule;
 
 /**
- * The rules the price quote runs, in their fixed order (INT-10; the plan's decision 14):
- * every price rule, then every tax rule. The pricing part's service provider gives the order; a rule a
- * plugin brings later is added there, never chosen at a call.
+ * The rules the price quote runs, in their fixed order (INT-10): every price rule,
+ * then every tax rule. The pricing part's service provider gives the order; a rule a plugin brings is
+ * added there, never chosen at a call.
  */
 final readonly class PricingRules
 {

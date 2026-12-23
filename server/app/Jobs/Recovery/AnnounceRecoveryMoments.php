@@ -17,11 +17,10 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every day, announces the moments of the cases of failed payments that have come, each once
- * (PAY-22, PAY-23, PAY-26, PAY-28, PAY-29; decision 31 of the plan): a case over, a case
+ * (PAY-22, PAY-23, PAY-26, PAY-28, PAY-29): a case over, a case
  * that needs a personal contact, the final notice before grace ends, and the start of the come-back after
  * a lapse ({@see RecoveryMoments}). It decides nothing derived: where each case stands is asked as it
- * runs, and each moment is claimed so a second run tells nobody twice. The recovery part schedules it,
- * from its service provider; it takes no parameters, so a person may also schedule it, or run it by hand.
+ * runs, and each moment is claimed so a second run tells nobody twice. It takes no parameters, so a person may also schedule it, or run it by hand.
  */
 final readonly class AnnounceRecoveryMoments implements SchedulableJob
 {

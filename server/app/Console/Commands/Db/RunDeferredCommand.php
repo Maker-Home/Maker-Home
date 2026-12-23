@@ -28,11 +28,6 @@ final class RunDeferredCommand extends DatabaseCommand
 {
     /**
      * Run them.
-     *
-     * @param  MigrationCatalogue  $catalogue  The migrations.
-     * @param  DeferredStepStore  $store  The deferred steps.
-     * @param  DeferredStepRunner  $runner  Runs them.
-     * @param  DiskGuard  $guard  The free disk and the figures.
      */
     public function handle(MigrationCatalogue $catalogue, DeferredStepStore $store, DeferredStepRunner $runner, DiskGuard $guard): int
     {

@@ -19,7 +19,8 @@ final readonly class StageStatus
     public const string FILE = 'stage.json';
 
     /**
-     * @param  StageState  $state  Where the stage stands.
+     * One status.
+     *
      * @param  ?string  $serverUrl  The server's address for the browser, once the stage is ready.
      * @param  ?string  $frontendUrl  The frontend's address for the browser, once the stage is ready.
      * @param  ?string  $reason  Why it failed or stopped by itself; null for none.
@@ -34,7 +35,6 @@ final readonly class StageStatus
     /**
      * The status last written in a run's folder.
      *
-     * @param  string  $folder  The run's folder.
      * @return ?self Null when nothing has been written there yet.
      *
      * @throws \UnexpectedValueException When the file holds something that is not a status.
@@ -62,7 +62,6 @@ final readonly class StageStatus
     /**
      * The same stage, in another state.
      *
-     * @param  StageState  $state  The new state.
      * @param  ?string  $reason  Why, for a stage that failed or stopped by itself.
      */
     public function becoming(StageState $state, ?string $reason = null): self
@@ -72,8 +71,6 @@ final readonly class StageStatus
 
     /**
      * Write this status into a run's folder, whole.
-     *
-     * @param  string  $folder  The run's folder.
      *
      * @throws \RuntimeException When the folder cannot be written, as when the run has been removed.
      */

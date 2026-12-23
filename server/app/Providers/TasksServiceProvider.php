@@ -59,17 +59,16 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The task lists part (QUE-1 to QUE-4, LOG-5, SLK-6, D155): work that needs a person, each
- * item there because of a fact and gone when the fact changes, never stored.
+ * The task lists part (QUE-1 to QUE-4, LOG-5, SLK-6): work that needs a person, each item there because
+ * of a fact and gone when the fact changes, never stored.
  *
- * Each task list is declared by the part that owns its fact, from that part's own service provider, through
- * {@see TaskListDeclarations}, which this part binds before any part boots. This part keeps what people set
- * on a task list (its roles and where it posts) and what they leave on an item (notes and takes); resolves
- * `taskListKey` and `taskId`; declares its settings and the summary it posts; marks the report of a
- * queued job's failed try so that the job shows once ({@see ReportedFaults}); moves its takes and notes
- * in a merge; says which transports its posts go by, so none is switched off under them (INT-15); and
- * schedules the summaries, tried each hour and posted once a day, and the posts of new
- * items.
+ * Each task list is declared by the part that owns its fact, from that part's own service provider,
+ * through {@see TaskListDeclarations}, which this part binds before any part boots. This part keeps what
+ * people set on a task list (its roles and where it posts) and what they leave on an item (notes and
+ * takes). The report of a queued job's failed try is marked so that the job shows once
+ * ({@see ReportedFaults}). The transports its posts go by are not switched off under them (INT-15). The
+ * summaries are tried each hour and posted once a day, and new items are posted every minute. A merge
+ * moves a person's takes and notes.
  */
 final class TasksServiceProvider extends ServiceProvider
 {
@@ -101,14 +100,11 @@ final class TasksServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the summary and the post of a new item, resolve the path parameters and answer
-     * their records for the check of a write's `If-Match`, hold the
-     * part's references to people for a merge, and register and schedule the two posting jobs.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A resolution is named by its task list.
         $recordNames->addNamedBy(TaskResolution::class, AuditRecordNames::each(static fn (TaskResolution $resolution): string => $resolution->task_list_key->value));
         $recordNames->addThroughParent(TaskAssignment::class, TaskNote::class, TaskListDestination::class, TaskListRole::class);
         $this->app->make(AuditRecordNames::class)->add(TaskList::class);
@@ -135,7 +131,7 @@ final class TasksServiceProvider extends ServiceProvider
             }
         });
 
-        // Each post goes to the destinations people set on a task list, new work their transport takes on (INT-15, R213).
+        // Each post goes to the destinations people set on a task list, new work their transport takes on (INT-15).
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             $taskLists = $plugin->recordId === null ? [] : $this->app->make(TaskListSettings::class)->postingAt($plugin->recordId);
 

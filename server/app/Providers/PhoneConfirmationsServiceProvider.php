@@ -16,15 +16,16 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Confirming a phone number by a texted code, in the notifications part (SEC-14, MSG-9):
- * the settings of a code's life and of the limits on asking, with their checks; the text that carries the code, in
- * the catalogue of notifications; and the removal of a merged person's code. Nothing is bound: every class
- * of it is made as it is asked for.
+ * Confirming a phone number by a texted code, in the notifications part (SEC-14, MSG-9): a code's life
+ * and the limits on asking, each a setting, the text that carries the code, and the removal of a merged
+ * person's code.
+ *
+ * Nothing is bound: every class of it is made as it is asked for.
  */
 final class PhoneConfirmationsServiceProvider extends ServiceProvider
 {
     /**
-     * Declare the settings, their checks and the notice, and register the holder of references.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

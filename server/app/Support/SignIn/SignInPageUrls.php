@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SignIn;
 
 /**
- * Where the server's sign-in pages are (API-13, R37): the server's own address, set at
+ * Where the server's sign-in pages are (API-13): the server's own address, set at
  * install, and the paths of the pages under it.
  */
 final readonly class SignInPageUrls

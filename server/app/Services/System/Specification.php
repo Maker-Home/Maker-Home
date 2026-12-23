@@ -316,8 +316,8 @@ final readonly class Specification
     }
 
     /**
-     * What an operation asks, as the page prints it: its permission, or `public`; for an operation built in alone,
-     * which declares no permission, whom it is built in for, from `x-builtIn`.
+     * What an operation asks, as the page prints it: its permission, or `public`; for an operation that
+     * declares no permission, whom `x-builtIn` says it is for.
      *
      * @param  array<array-key, mixed>  $operation  The operation, decoded.
      */

@@ -48,15 +48,14 @@ final readonly class FeatureRuns
     /** The groups whose tests run as one run whatever is asked: each is a world of its own already, or long. */
     private const array SINGLE_GROUPS = ['races', 'longRun', 'sandbox', 'stage'];
 
-    /** The run reaches both suites: the unit suite first, as before, then the integration suite in runs. */
+    /** The run reaches both suites: the unit suite first, then the integration suite in runs. */
     public const string BOTH = 'both';
 
     /** The run reaches the integration suite alone. */
     public const string FEATURE = 'feature';
 
     /**
-     * @param  Workplace  $workplace  Where PHPUnit runs.
-     * @param  Terminal  $terminal  Where the front writes.
+     * The workplace PHPUnit runs in, and where the front writes.
      */
     public function __construct(
         private Workplace $workplace,
@@ -64,9 +63,8 @@ final readonly class FeatureRuns
     ) {}
 
     /**
-     * The default number of runs: half the machine's processors, at most {@see MOST_RUNS}, at least one.
-     *
-     * @param  int  $processors  How many processors the machine has.
+     * The default number of runs for a machine's processors: half of them, at most {@see MOST_RUNS}, at
+     * least one.
      */
     public static function defaultRuns(int $processors): int
     {
@@ -75,8 +73,8 @@ final readonly class FeatureRuns
 
     /**
      * Which suites the server's arguments reach in runs: {@see BOTH} for no argument, {@see FEATURE} for the
-     * integration suite with its choosing options or folders under it; null to run as one PHPUnit run as
-     * before: a file named, another option, the unit suite, or a group that stays one run.
+     * integration suite with its choosing options or folders under it; null to run as one PHPUnit run: a
+     * file named, another option, the unit suite, or a group that stays one run.
      *
      * @param  list<string>  $arguments  Arguments for PHPUnit, the suite's own among them.
      */

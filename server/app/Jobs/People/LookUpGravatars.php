@@ -17,9 +17,9 @@ use App\Support\Scheduling\JobParameter;
 /**
  * Looks up the Gravatar of the people due (MEM-13, SEC-65): at most fifty a run, by the
  * hash of each one's address alone, and keeps each picture, or the answer that there is none, for seven
- * days ({@see PersonGravatars}). Each run first removes what was kept of people who may no longer be
- * looked up. It decides nothing derived: who is due is worked out from what is on file at each run, and a
- * second run inside seven days asks nobody again. The person profile part's service provider schedules it every
+ * days ({@see PersonGravatars}). Each run first removes what was kept of people who may not be
+ * looked up now. It decides nothing derived: who is due is worked out from what is on file at each run, and a
+ * second run inside seven days asks nobody again. It runs every
  * ten minutes; it takes no parameters, so a person may also schedule it, or run it by hand. It is not a
  * queued job: the scheduler runs it in the tick, and a run started while another is at work finds the
  * first's lock and asks nobody.

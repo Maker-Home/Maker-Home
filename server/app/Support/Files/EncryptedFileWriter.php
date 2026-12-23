@@ -9,9 +9,7 @@ namespace App\Support\Files;
  * file kept encrypted reaches a disk unencrypted; the request that carried it was held in memory by the
  * web server and PHP before it got here ({@see FileIntake}). Each file has a key of its own, which the
  * core keeps under the keyring beside the file's record, so a replaced master key encrypts again only
- * that key and never the file.
- *
- * The form: the four bytes {@see MAGIC}, the secret stream's header, then the file in parts of
+ * that key and never the file. The form: the four bytes {@see MAGIC}, the secret stream's header, then the file in parts of
  * {@see PART_BYTES}, each written as its sealed length (four bytes, big-endian) and the part sealed with
  * XChaCha20-Poly1305 as libsodium's secret stream seals it, the magic as every part's additional data.
  * The last part carries the stream's final tag, so a file cut short, changed or carrying more after its

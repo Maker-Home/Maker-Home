@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Enums\Access;
 
 /**
- * Why the access check refused, as a fixed code (ACC-3): empty when it allowed. A reader
- * branches on whether it was allowed alone and shows the two lines of any reason, one it does not know
- * among them, since more reasons are added as more checks are built.
+ * Why the access check refused, as a fixed code (ACC-3), empty when it allowed.
+ *
+ * A reader branches on whether it was allowed alone and shows the two lines of any reason, one it does
+ * not know among them.
  */
 enum AccessReason: string
 {
     /** Nothing refused: the check allowed. */
     case None = '';
 
-    /** The credential belongs to nobody: text that is no code, a code never made or no longer working, or a code of a person no longer on record. */
+    /** The credential belongs to nobody: text that is no code, a code never made or one that has stopped working, or a code of a person who is not on record. */
     case CredentialUnknown = 'credentialUnknown';
 
     /** The badge's code was made more than 15 seconds before the check, or more than 5 after it (ACC-5). */
@@ -70,7 +71,7 @@ enum AccessReason: string
     /** A session pass shown at a door before the address its registration's confirmation went to was proven (EVT-4, EVT-34). */
     case AddressNotConfirmed = 'addressNotConfirmed';
 
-    /** A place its session sets to wait for an instructor, and no instructor is there (EVT-34, D122). */
+    /** A place its session sets to wait for an instructor, and no instructor is there (EVT-34). */
     case InstructorNotPresent = 'instructorNotPresent';
 
     /**

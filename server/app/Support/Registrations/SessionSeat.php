@@ -9,8 +9,8 @@ use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 
 /**
- * A registration of a person with what the rule of a certification on its way reads of it (docs/design.md
- * CERT-5): its session, when that session starts and ends, what its person was
+ * A registration of a person with what the rule of a certification on its way reads of it (CERT-5): its
+ * session, when that session starts and ends, what its person was
  * marked as having earned there, and whether its session was passed over for attendance. It is worked out
  * when asked and never stored (P6).
  */

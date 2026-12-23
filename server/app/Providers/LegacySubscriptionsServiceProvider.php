@@ -50,15 +50,15 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The legacy subscriptions part (docs/design.md section 8.8, PAY-52 to PAY-57, PAY-59): the subscriptions
- * a payment company runs itself for a membership, recorded here and never run here, what the company
- * reports of them, and the payments it reports that match no member.
+ * The legacy subscriptions part (PAY-52 to PAY-57, PAY-59): the subscriptions a payment company runs
+ * itself for a membership, recorded here and never run here, what the company reports of them, and the
+ * payments it reports that match no member.
  *
- * It binds its taker of subscription reports in place of the stand-in that takes none
- * ({@see SubscriptionReports}); registers the hold that keeps a membership a subscription still pays for
- * from being renewed here ({@see RenewalHoldReason::LegacySubscription}); adds the held payments to the
- * treasurer's task list of unmatched payments; declares its three settings; resolves `legacySubscriptionId` and
- * `heldPaymentId` in a path; moves a merged person's references; and schedules the daily run that follows up a payment that did not come (PAY-58).
+ * Its taker of subscription reports stands in place of the stand-in that takes none
+ * ({@see SubscriptionReports}). A membership a subscription still pays for is held from being renewed
+ * here ({@see RenewalHoldReason::LegacySubscription}). The held payments join the treasurer's task list
+ * of unmatched payments. A payment that did not come is followed up daily, in the organization's time
+ * zone (PAY-58).
  */
 final class LegacySubscriptionsServiceProvider extends ServiceProvider
 {
@@ -91,13 +91,11 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, register the hold, the task list's reader, the path's records and the holder of
-     * references to people, and schedule the daily run.
+     * Declare the settings with their check, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // Each is named by the payment company's own id for it.
         $recordNames->addNamedBy(HeldPayment::class, AuditRecordNames::each(static fn (HeldPayment $payment): string => $payment->payment_reference));
         $recordNames->addNamedBy(LegacySubscription::class, AuditRecordNames::each(static fn (LegacySubscription $subscription): ?string => $subscription->provider_reference));
         $recordNames->addNamedBy(LegacySubscriptionReport::class, AuditRecordNames::each(static fn (LegacySubscriptionReport $report): string => $report->subscription_reference));

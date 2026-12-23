@@ -11,10 +11,12 @@ use Illuminate\Console\Command;
 
 /**
  * Lists the access cards assigned now that have the same number as another once leading zeros and the
- * case of letters are ignored (ACC-4, ACC-6), the cards that stop the upgrade bringing each
- * card's digest to the number's one form. It only reads. Each line is a pair of cards by their ids, the
- * card assigned first and another of the same number, so an admin can unassign or replace one of each
- * pair by hand and run the upgrade again. It never prints a number, a digest or whose a card is.
+ * case of letters are ignored (ACC-4, ACC-6), the cards that stop the upgrade bringing each card's digest
+ * to the number's one form.
+ *
+ * It only reads. Each line is a pair of cards by their ids, the card assigned first and another of the
+ * same number, so an admin can unassign or replace one of each pair by hand and run the upgrade again. It
+ * never prints a number, a digest or whose a card is.
  *
  *     mh access card-clashes
  */
@@ -24,8 +26,6 @@ final class CardClashesCommand extends Command
 {
     /**
      * List the pairs.
-     *
-     * @param  AccessCardClashes  $clashes  Finds them.
      */
     public function handle(AccessCardClashes $clashes): int
     {

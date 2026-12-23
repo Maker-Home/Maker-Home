@@ -7,9 +7,11 @@ namespace App\Enums\Sessions;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of the read of a session (API-25, R577, EVT-9): what a caller may ask for by name in
- * `include`, answered beside the session under `included`. Each is the first page of a list of the session's that has
- * an operation of its own, which goes on from the page's `nextCursor`.
+ * The includes of the read of a session (API-25, EVT-9): what a caller may ask for by name in
+ * `include`, answered beside the session under `included`.
+ *
+ * Each is the first page of a list of the session's that has an operation of its own, which goes on from
+ * the page's `nextCursor`.
  */
 enum SessionInclude: string implements RecordIncludeName
 {
@@ -38,7 +40,7 @@ enum SessionInclude: string implements RecordIncludeName
     case AccessRecords = 'accessRecords';
 
     /**
-     * The read of an event.
+     * The read of a session.
      */
     #[\Override]
     public static function read(): string

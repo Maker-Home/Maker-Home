@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * none of the run's events is made, and the job logs it at error with the run's first event, the day and
  * the refusal, so the alert and the system faults list carry it (LOG-5, QUE-2), on every run until an
  * admin settles it or ends the rule. It decides nothing derived: run twice on one day, the second run makes
- * nothing. The events part's service provider schedules it daily; it takes no parameters, so a person may
+ * nothing. It takes no parameters, so a person may
  * also schedule it.
  */
 final readonly class MakeRecurringSessions implements SchedulableJob

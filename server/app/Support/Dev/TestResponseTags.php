@@ -44,42 +44,28 @@ use PhpParser\ParserFactory;
  *
  * In the reference frontend's tests, an array that stands for a record the contract answers gains
  * `'etag' => '"r…"'` where the answer writer writes it ({@see RecordTag}): after `id`, after the key, or
- * first, as the contract places it. The tag is the first 32 hex of the SHA-256 of the path of the file the
- * array is written in and the source text of the item it follows, or of the array's first item, so every
- * run writes the same text. Two rules find them:
- * - a body given to a scripted transport, a call whose arguments are a method, a path, a status and a
- *   body, is walked beside the operation's answer in the contract, and every object the schema gives an
- *   `etag` gains one, whatever names it. The walk follows a body written as a constant, or as what a method
- *   returns, of the test's own class, its parents or a support class of the tests, and an argument such a
- *   method puts in what it returns; an array spread into a record, or added to one, is a part of it and
- *   gains no tag of its own;
- * - any other array that holds an item `'id' => …` gains one after it, as does one of four keys or more
- *   that fit only records the contract tags, in its place, and an array a support method of
- *   answers returns for a record named by a key or by nothing ({@see self::SUPPORT_RECORDS}) gains one in
- *   its place.
- *
- * An array that has an `etag` already is left. An array the contract's walk found to be no record, such as
- * a file, is left, and so is what a test expects (the first argument of an assertion) and what it puts in
- * a session. An array with an `'id'` that is not an answer, as a body a test asserts was sent, is
- * named in {@see self::LEAVES} by its file and the source text of its `'id'` item, and is left.
- *
- * In the server's tests, a list of field names that a test compares with the keys of an answer
- * (`array_keys(…)`) gains `'etag'` where the contract writes it, where every record of the contract the
- * names can be the fields of carries a tag; and in a test of the operations, what is compared with a
- * literal of an object's fields that names no tag (`assertSame(['id' => …], $response->json('…'))`,
- * `assertContains`) is compared through `withoutTags()`, which leaves anything with no tag as it is, where
- * it reads an answer: a response's `json()` or its content, directly or through a variable set from one
- * in the same function. The call is written as the formatter writes a name: `self::withoutTags(` in a
- * class that extends the test case that has it, and otherwise `ApiTestCase::withoutTags(` with its import
- * added in the order of the imports. What is not an answer, a hook's body above all, is compared as it is, so a tag
- * that ever appears in it fails its test. A comparison in another form is mended by hand.
- *
- * The files are parsed one at a time and a tree is kept only while it is in use: a first pass keeps of each
- * file the names of its classes and of their parents, and the walk parses a file again where it reaches it,
- * holding the last {@see self::TREES_KEPT} trees by default, so a run over every test of both applications stays
- * within the command line's memory however many files there are. What the walk has decided of a node, and
- * where it has put a tag, is kept by the node's file, type and place in its file, which a second parse of
- * the file gives again.
+ * first, as the contract places it, the tag being the first 32 hex of the SHA-256 of the file's path and
+ * the source text of the item it follows, or of the array's first item, so every run writes the same text.
+ * A body given to a scripted transport (a call whose arguments are a method, a path, a status and a body)
+ * is walked beside the operation's answer in the contract, following a constant or a method's return of
+ * the test's class, its parents or a support class, and every object the schema gives an `etag` gains one;
+ * an array spread or added into a record is a part of it and gains none of its own. Any other array with
+ * an item `'id' => …` gains one after it, as does one of four keys or more that fit only records the
+ * contract tags, and an array a support method of answers returns for a record ({@see self::SUPPORT_RECORDS}).
+ * Left as they are: an array that has an `etag`, one the walk found to be no record, such as a file, what a
+ * test expects (the first argument of an assertion), what it puts in a session, and the places named in
+ * {@see self::LEAVES} by file and the source text of their `'id'` item. In the server's tests, a list of
+ * field names compared with the keys of an answer (`array_keys(…)`) gains `'etag'` where every record of
+ * the contract the names fit carries a tag, and in a test of the operations a literal of an object's
+ * fields that names no tag, compared with a read of an answer (a response's `json()` or its content,
+ * directly or through a variable set from one in the same function), is compared through
+ * `withoutTags()`, written as the formatter writes a name: `self::withoutTags(` in a class that extends
+ * the test case that has it, and otherwise `ApiTestCase::withoutTags(` with its import added in the order
+ * of the imports; what is not an answer, a hook's body above all, is compared as it is, so a tag that ever
+ * appears in it fails its test, and a comparison in another form is mended by hand. The files are parsed
+ * one at a time: a first pass keeps of each file the names of its classes and their parents, the walk
+ * parses a file again where it reaches it and holds the last {@see self::TREES_KEPT} trees, and what it has
+ * decided of a node is kept by the node's file, type and place in its file, which a second parse gives again.
  */
 final class TestResponseTags
 {
@@ -250,7 +236,6 @@ final class TestResponseTags
                 $expected = $call->args[0] instanceof Arg ? $call->args[0]->value : null;
                 $actual = $call->args[1] instanceof Arg ? $call->args[1]->value : null;
                 if ($expected instanceof ClassConstFetch && $actual !== null && self::calls($actual, 'array_keys')) {
-                    // A list of names kept as a constant of the test's class is given the tag where it is written.
                     foreach ($this->followed($expected, $file, []) as [$written, $writtenFile]) {
                         if ($written instanceof Array_) {
                             $this->nameTag($written, $writtenFile);
@@ -263,7 +248,6 @@ final class TestResponseTags
                     continue;
                 }
                 if (self::calls($actual, 'array_keys')) {
-                    // One list of names, or a list of them, one for each record.
                     $lists = $expected->items !== [] && $expected->items[0]->value instanceof Array_ ? array_map(static fn (ArrayItem $item): Expr => $item->value, $expected->items) : [$expected];
                     foreach ($lists as $names) {
                         if ($names instanceof Array_) {
@@ -611,7 +595,7 @@ final class TestResponseTags
 
     /**
      * The schema of a class of the generated client, by its full name: the contract's schema of its name;
-     * none for any other session.
+     * none for any other class.
      *
      * @param  string  $class  The class's full name.
      * @return ?array<array-key, mixed>
@@ -715,7 +699,6 @@ final class TestResponseTags
             return;
         }
         if ($value instanceof Variable && is_string($value->name)) {
-            // A variable of the function it is written in: what it is set to, and what is added to it as a list.
             foreach ($this->assigned($value, $file) as [$assigned, $added]) {
                 $inner = $added ? $this->resolved($schema, $assigned) : $schema;
                 $itemSchema = $added ? (is_array($inner['items'] ?? null) ? $inner['items'] : null) : $inner;
@@ -969,7 +952,6 @@ final class TestResponseTags
         if ($listed === [] || isset($this->tagged[$file][self::place($names)]) || in_array($this->text($names, $file), $this->leaves[$file] ?? [], true)) {
             return;
         }
-        // The records of the contract the names can be the fields of: each it requires is named, and each named is its.
         $place = false;
         foreach (is_array($this->contract['components']['schemas'] ?? null) ? $this->contract['components']['schemas'] : [] as $schema) {
             $properties = is_array($schema) && is_array($schema['properties'] ?? null) ? array_map('strval', array_keys($schema['properties'])) : null;

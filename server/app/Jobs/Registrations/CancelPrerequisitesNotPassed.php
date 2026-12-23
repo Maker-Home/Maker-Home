@@ -18,8 +18,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Every hour, cancels each later registration whose prerequisite class was not passed and whose window to
  * register for another class has passed, or that has no window (CERT-5), as the system's own
- * act, under the run's claim ({@see PrerequisiteCancels}). The registrations part's service provider
- * schedules it hourly; it takes no parameters, so a person may also schedule it. The built-in schedule sets
+ * act, under the run's claim ({@see PrerequisiteCancels}). It takes no parameters, so a person may also schedule it. The built-in schedule sets
  * nobody acting, and the job then acts as the system, with its key as the cause (AUD-4).
  */
 final readonly class CancelPrerequisitesNotPassed implements SchedulableJob

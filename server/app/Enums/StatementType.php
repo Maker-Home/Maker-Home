@@ -18,7 +18,7 @@ enum StatementType: string
     /** Settings and locks for the session: changes no row. */
     case Control = 'control';
 
-    /** Changes the schema: CREATE, ALTER, DROP and the like. Passes only in a migration. */
+    /** Changes the schema, CREATE, ALTER, DROP and the like, which passes only in a migration. */
     case Schema = 'schema';
 
     /** May write, but the text does not say what: DO, CALL, EXECUTE, transaction control, or anything not recognised. */

@@ -9,7 +9,7 @@ namespace App\Enums;
  */
 enum DeferredStepState: string
 {
-    /** Recorded and not yet started, or set back to run again. */
+    /** Recorded and not started, or set back to run again. */
     case Waiting = 'waiting';
 
     /** Started and not finished. Without a living holder of the migration's lock it was interrupted. */

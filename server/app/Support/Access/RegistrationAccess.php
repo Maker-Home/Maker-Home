@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Access;
 
-use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Sessions\RegistrationState;
 use App\Models\People\Person;
-use App\Services\Access\AccessDecision;
 use App\Support\Sessions\SessionAccess;
 use App\Support\Sessions\TimeSpan;
 
@@ -16,12 +14,10 @@ use App\Support\Sessions\TimeSpan;
  * where it stands, whether its session is canceled, whether the address its confirmation went to is
  * proven, whether it is refunded, what its class lets its holder into, the session's start and end with the
  * areas it books and for which part, who teaches the class, and when one of them checked the registration
- * in. Every fact is read from
- * the registration's and the session's own moments, its instructors, its check-ins and the ledger as they
- * stand at the scan, so a move, a cancel, a refund and a change of instructor need no step of their own.
- * Whether an instructor was let in at a place is not here: the decider asks the access record. It decides
- * nothing:
- * {@see AccessDecision} does. Read only through {@see AccessRegistrations}.
+ * in. Every fact is read from the registration's and the session's own moments, its instructors, its
+ * check-ins and the ledger as they stand at the scan, so a move, a cancel, a refund and a change of
+ * instructor need no step of their own. Whether an instructor was let in at a place is not here: the
+ * decider asks the access record. It decides nothing (P5).
  */
 final readonly class RegistrationAccess
 {

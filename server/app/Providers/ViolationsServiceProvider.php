@@ -85,7 +85,7 @@ final class ViolationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare what the part adds.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

@@ -10,9 +10,8 @@ use Illuminate\Http\Request;
  * Plain HTTP for legacy hardware (SEC-68, SEC-54): the one home of the three calls the
  * server takes over plain HTTP, and of the rule that says which requests are held to it.
  *
- * This is not secure, it is known not to be, and it is kept only until the legacy hardware is removed.
- *
- * A request that came with no TLS is taken whole only on a listener the web server names `direct`, which
+ * This is not secure, it is known not to be, and it is kept only until the legacy hardware is removed. A
+ * request that came with no TLS is taken whole only on a listener the web server names `direct`, which
  * it says in `MH_LISTENER` and no caller can set: the one inside the containers, by which a frontend
  * reaches the API, and a development machine's. Any other request with no TLS, under another name or
  * under none, is held to the rule for legacy hardware, so a listener whose name is lost closes to the

@@ -8,8 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Checkouts\MethodCheckoutWorker;
 
 /**
- * Complete one checkout that saves a method and charges nothing at its payment company (docs/design.md
- * PAY-9, section 8.2): pushed in the transaction that completed it, onto the queue of calls to a payment
+ * Complete one checkout that saves a method and charges nothing at its payment company (PAY-9): pushed in the transaction that completed it, onto the queue of calls to a payment
  * company, and pushed again by the job that settles such checkouts for one sent long ago. It carries the
  * checkout's id and nothing else: never the payer's entry. A run twice saves once, since the worker holds
  * the checkout's lock and calls under a key made from its reference.

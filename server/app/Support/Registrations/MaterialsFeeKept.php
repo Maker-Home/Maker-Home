@@ -12,8 +12,7 @@ use App\Support\Sessions\SessionRuleSet;
  * its sessions, a cancel after the full-refund deadline gives back nothing of the
  * materials fee, since the supplies are bought by then, and the seat less the cancellation fee. Until the
  * deadline, wherever the setting is off, and where the organization moved the session after the seat was
- * taken or canceled it (EVT-8), the fee is given back as the seat is. The cancel itself and the answers of a
- * registration both ask it here.
+ * taken or canceled it (EVT-8), the fee is given back as the seat is.
  */
 final class MaterialsFeeKept
 {

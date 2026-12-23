@@ -8,7 +8,7 @@ use App\Enums\Activity\ActivityType;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of a person's activity (ADM-2, R525, API-5): the lines, newest first and at one
+ * One page of a person's activity (ADM-2, API-5): the lines, newest first and at one
  * moment in the order of the types, the cursor of the next page, the types this caller is offered and the
  * types of this page that were held back for want of a reauthentication.
  */

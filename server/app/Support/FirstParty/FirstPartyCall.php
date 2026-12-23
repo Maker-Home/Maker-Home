@@ -11,9 +11,8 @@ use Illuminate\Http\Request;
  * The names a call of a first-party frontend is read by (API-13, API-16, API-17, SEC-54),
  * the one place they are written: the three headers a marked key states, the request attributes the
  * first-party step keeps what it read under, and the mark a browser's session carries of the key it was
- * opened through. A part that stands on the step reads these by name.
- *
- * The device a browser says it is, kept under {@see DEVICE_ATTRIBUTE}, is a string of at most
+ * opened through. A part that stands on the step reads these by name. The device a browser says it is,
+ * kept under {@see DEVICE_ATTRIBUTE}, is a string of at most
  * {@see DEVICE_LENGTH} characters, kept only where the frontend stated one; it is shown to the person
  * as text and used for nothing else. The frontend's address, kept under {@see ORIGIN_ATTRIBUTE}, is
  * the origin as text in canonical form ({@see FrontendOrigin::text()}): its scheme and host in lower

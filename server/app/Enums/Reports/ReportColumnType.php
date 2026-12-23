@@ -23,7 +23,7 @@ enum ReportColumnType: string
 
     /**
      * An amount of money: a cell's value is a whole count of minor units, and its `currency` the ISO 4217
-     * code. Each currency is totaled apart, by the report from the ledger's reader, never by adding cells.
+     * code, each currency being totaled apart, by the report from the ledger's reader, never by adding cells.
      */
     case Money = 'money';
 }

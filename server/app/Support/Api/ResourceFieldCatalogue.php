@@ -10,8 +10,7 @@ use Illuminate\Contracts\Foundation\CachesRoutes;
 
 /**
  * The answer writer's plan of every resource class's fields ({@see FieldPlan}), read once per class per
- * process, so a list writes each of its items without reading a mark or parsing a doc type again
- * ({@see ResponseWriter}).
+ * process, so a list writes each of its items without reading a mark or parsing a doc type again.
  *
  * In production it is seeded from the compiled file, {@see FILE} beside the route cache, which
  * `mh catalogues cache` builds and `mh update` builds again with the routes; a class the file does not

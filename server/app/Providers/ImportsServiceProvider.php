@@ -103,8 +103,7 @@ use Illuminate\Support\ServiceProvider;
 final class ImportsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind whether an import source is in charge of a person's details, when a membership was last
-     * brought, and whether a person came from the import, as access reads it.
+     * Bind the part's services once, and the answers other parts read of the import.
      */
     #[\Override]
     public function register(): void
@@ -154,8 +153,7 @@ final class ImportsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and the notices, resolve `importRunId`, register the holder and the jobs, and
-     * schedule the purge, the asking and the start of the due runs.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

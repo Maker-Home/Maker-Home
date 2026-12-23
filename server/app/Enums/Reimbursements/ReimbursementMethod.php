@@ -6,8 +6,9 @@ namespace App\Enums\Reimbursements;
 
 /**
  * How a reimbursement reaches its person (PAY-75): handed over outside the system and recorded,
- * or given as credit on their account. The person chooses one when asking, and the treasurer may change it at
- * approval.
+ * or given as credit on their account.
+ *
+ * The person chooses one when asking, and the treasurer may change it at approval.
  */
 enum ReimbursementMethod: string
 {

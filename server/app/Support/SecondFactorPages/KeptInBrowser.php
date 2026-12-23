@@ -16,7 +16,7 @@ use Illuminate\Contracts\Session\Session;
  * kept for the sign-in session they were made in and for a few minutes, and are shown to that sign-in
  * session alone: a person who signs in next on the same browser is never shown them. Once shown they stay
  * for the seconds a press counts as the same one, and are drawn again in that time only for a set-up's
- * confirm pressed again (R128); a reload of the page shows nothing.
+ * confirm pressed again (SEC-2); a reload of the page shows nothing.
  */
 final readonly class KeptInBrowser
 {
@@ -95,7 +95,7 @@ final readonly class KeptInBrowser
     /**
      * The new recovery codes to show to this sign-in session; null when none are kept for it in their
      * time, once they have been shown, and for another sign-in session, the codes being forgotten then.
-     * Codes not yet shown come with no Done, which the page works out and gives {@see shownRecoveryCodes()};
+     * Codes that are still to be shown come with no Done, which the page works out and gives {@see shownRecoveryCodes()};
      * codes shown moments ago and pressed for again come with the Done they were shown with, this once.
      *
      * @param  Session  $browser  The browser's session.

@@ -20,29 +20,23 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Runs the deferred steps of one migration that are not yet done, in order, then its cleanup
- * (OPS-11, D162). The one place they run: the scheduled job, the command line and a
- * fresh install all come here.
+ * Runs the deferred steps of one migration that are still to run, in order, then its cleanup (OPS-11):
+ * the one place they run, for the scheduled job, the command line and a fresh install alike.
  *
- * - One process at a time per migration: the run holds the session lock `database.deferredSteps:<name>`
- *   for its whole length and does nothing when another process holds it. The lock lives in the
- *   connection's session, so while it is held the connection does not reconnect: a lost session fails
- *   the statement in flight and ends the run, leaving its step recorded as running, which status shows
- *   as interrupted, rather than going on unlocked in a new session.
- * - Every step runs outside any transaction, so its chunks' locks are released as each finishes; a run
- *   started inside a transaction is a bug and throws, and a step that leaves a transaction open fails.
- * - The disk guard comes first ({@see DiskGuard}). A refusal runs nothing and shows every step not yet
- *   done as failed, with the reason; they run again once there is room. Only `mh db run-deferred` and a
- *   fresh install waive it.
- * - A step that succeeded is not run again by this run. A failure stops the run there; the steps after
- *   it stay as they were. `mh db redefer` and `mh db run-deferred` ask for every step again: the rows are
- *   set back to waiting under the lock, as the run's first act, so a run that finds the lock taken
- *   changes nothing, and every step runs again, which each is safe to.
- * - The cleanup runs only once every step has succeeded. Its error is recorded and logged and halts
- *   nothing.
- *
- * Each step's state, attempts, error, start and end are kept in `migration_steps` ({@see DeferredStepStore});
- * a failure is kept as {@see DatabaseFailure} describes it, so no row value reaches the record or the log.
+ * One process at a time runs a migration's steps: the run holds the session lock
+ * `database.deferredSteps:<name>` for its whole length and does nothing when another process holds it,
+ * and because the lock lives in the connection's session, a lost session fails the statement in flight and
+ * ends the run, leaving its step recorded as running, which status shows as interrupted, rather than going
+ * on unlocked in a new session. Every step runs outside any transaction, so its chunks' locks are released
+ * as each finishes; a run started inside a transaction throws, and a step that leaves a transaction open
+ * fails. The disk guard comes first ({@see DiskGuard}): a refusal runs nothing and shows every step still
+ * to run as failed, with the reason, and only `mh db run-deferred` and a fresh install waive it. A step
+ * that succeeded is not run again by this run, a failure stops the run there and leaves the steps after it
+ * as they were, and the commands that ask for every step again set the rows back to waiting under the lock,
+ * as the run's first act, so a run that finds the lock taken changes nothing. The cleanup runs only once
+ * every step has succeeded, and its error is recorded and logged and halts nothing. Each step's state,
+ * attempts, error, start and end are kept in `migration_steps` ({@see DeferredStepStore}), and a failure is
+ * kept as {@see DatabaseFailure} describes it, so no row value reaches the record or the log.
  */
 final readonly class DeferredStepRunner
 {
@@ -79,7 +73,7 @@ final readonly class DeferredStepRunner
     }
 
     /**
-     * Run what is not yet done of one migration's deferred steps, then its cleanup.
+     * Run the deferred steps of one migration still to run, then its cleanup.
      *
      * @param  string  $migration  The migration's name.
      * @param  bool  $waiveDiskGuard  Run whatever the disk guard says: for a person who has chosen the

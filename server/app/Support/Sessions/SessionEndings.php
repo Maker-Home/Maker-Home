@@ -9,16 +9,13 @@ use App\Models\Sessions\Session;
 use Closure;
 
 /**
- * Every part's {@see SessionEnding}, asked as one when a session's attendance is submitted (docs/design.md
- * INS-2, INS-3): the class times record each stop, and the instructor pay part keeps the arrangement in
+ * Every part's {@see SessionEnding}, asked as one when a session's attendance is submitted (INS-2,
+ * INS-3): the class times record each stop, and the instructor pay part keeps the arrangement in
  * force. Each part registers its own once, in its service provider's `boot()`, and none of them knows
  * another; they are asked in the order registered, inside the submission's transaction. What is worked out
  * from what the others record, as what each instructor earned is worked from the arrangement kept and the
  * stops recorded (INS-4), is registered to come last, and is asked after every other, in the order
  * registered.
- *
- *     $this->app->make(SessionEndings::class)->register(fn (): SessionEnding => $this->app->make(TimeEntrySessionEnding::class));
- *     $this->app->make(SessionEndings::class)->registerLast(fn (): SessionEnding => $this->app->make(EarningsAtSubmission::class));
  */
 final class SessionEndings implements SessionEnding
 {

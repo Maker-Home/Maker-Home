@@ -15,19 +15,16 @@ use Illuminate\Contracts\Session\Session;
  * was given when it began, so what follows needs none, but only in that browser, for that sign-in
  * session, and for a few minutes.
  *
- * An authenticator app's new secret waits here, in the server-side session of the browser that began it
- * and nowhere else, until the person confirms it with a first code; it is then taken out, and no later
- * page can show it. The secret is drawn on the page once: a later load of the page, and the page after a
- * wrong code, show the form for the code alone. A passkey's registration waits as a mark that it may go
- * on.
- *
- * One set-up waits at a time, and each has an id of its own that its page puts in its form. A set-up
- * begun in another tab replaces the one before it, and a form drawn for the one replaced is known by its
- * id and sent back, its answer not checked or counted.
- *
- * A set-up keeps whether the person had a second factor when it began. One begun on the password alone
- * is not confirmed once they have one, set up meanwhile somewhere else: the reauthentication it began with no
- * longer counts for a person who must give their second factor before a change (SEC-59).
+ * An authenticator app's new secret waits in the server-side session of the browser that began it and
+ * nowhere else, until the person confirms it with a first code; it is then taken out, and no later page
+ * can show it. The secret is drawn on the page once: a later load of the page, and the page after a wrong
+ * code, show the form for the code alone. A passkey's registration waits as a mark that it may go on. One
+ * set-up waits at a time, each with an id of its own that its page puts in its form: a set-up begun in
+ * another tab replaces the one before it, and a form drawn for the one replaced is known by its id and
+ * sent back, its answer not checked or counted. A set-up keeps whether the person had a second factor
+ * when it began, and one begun on the password alone is not confirmed once they have one, set up
+ * meanwhile somewhere else: the reauthentication it began with does not count for a person who must give
+ * their second factor before a change (SEC-59).
  */
 final readonly class WaitingSetUp
 {

@@ -7,8 +7,9 @@ namespace App\Enums\Search;
 use App\Support\Search\SearchCondition;
 
 /**
- * How a condition of a search compares a field with its value (ADM-13;
- * {@see SearchCondition}). The conditions of one ask are joined by and.
+ * How a condition of a search compares a field with its value (ADM-13; {@see SearchCondition}).
+ *
+ * The conditions of one ask are joined by and.
  */
 enum SearchConditionType: string
 {

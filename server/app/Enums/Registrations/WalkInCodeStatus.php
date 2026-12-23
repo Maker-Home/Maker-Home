@@ -18,6 +18,6 @@ enum WalkInCodeStatus: string
     /** A person registered with it, and is on the roster. */
     case Used = 'used';
 
-    /** It lets nobody in any more: it ran out, a newer code of its maker's for the session ended it, its maker no longer teaches the session, or attendance is submitted. */
+    /** It lets nobody in any more: it ran out, a newer code of its maker's for the session ended it, its maker has stopped teaching the session, or attendance is submitted. */
     case Ended = 'ended';
 }

@@ -14,8 +14,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Removes the deliveries of outgoing webhooks kept longer than the setting keeps them, and then the
- * hooks in the outbox that have been fanned out and that no delivery names any more (docs/design.md
- * INT-7, INT-8, D154). The hooks part's service provider schedules it daily; it carries no data, so a run
+ * hooks in the outbox that have been fanned out and that no delivery names any more (INT-7,
+ * INT-8, AUD-1). It runs daily; it carries no data, so a run
  * is the same whenever it comes. It is not a queued job: the scheduler runs it in the tick, so the run row
  * the tick writes is the purge's own.
  */

@@ -21,8 +21,7 @@ use Psr\Log\LoggerInterface;
  * (EVT-1, P6): a class that has ended, or that is canceled, and that has no
  * record yet. A change of a program and a cancel record first, so this finds only the classes that ended
  * since. It decides nothing derived: until a class is recorded it reads what its program says, which is
- * what it ran at. Safe to run twice: a class recorded already is left. The events part's service provider
- * schedules it hourly; it takes no parameters, so a person may also schedule it.
+ * what it ran at. Safe to run twice: a class recorded already is left. It takes no parameters, so a person may also schedule it.
  */
 final readonly class RecordWhatSessionsRanAt implements SchedulableJob
 {

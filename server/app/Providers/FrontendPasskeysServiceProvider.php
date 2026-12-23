@@ -13,16 +13,16 @@ use App\Support\Api\PathRecords;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The operations of the tag `frontendPasskeys` (SEC-2, API-13, R274): a person's own
- * passkeys and security keys, begun, registered and removed through a first-party frontend, each of the
- * address it was made at. Their routes are `routes/api/frontendPasskeys.php`, loaded behind the
- * first-party step. This service provider resolves `passkeyId` in a path ({@see PasskeyPathResolver}), and
- * gives the words a reauthentication's dialog names a passkey by: its name, for its owner ({@see OwnFactorWords}).
+ * The operations of the tag `frontendPasskeys` (SEC-2, API-13): a person's own passkeys and security
+ * keys, begun, registered and removed through a first-party frontend, each of the address it was made at.
+ *
+ * The routes load behind the first-party step. A reauthentication's dialog names a passkey by its name,
+ * for its owner ({@see OwnFactorWords}).
  */
 final class FrontendPasskeysServiceProvider extends ServiceProvider
 {
     /**
-     * Resolve the path parameter, and give the words of the passkey it names.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

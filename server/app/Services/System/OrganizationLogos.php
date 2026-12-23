@@ -19,19 +19,18 @@ use App\Support\System\OrganizationLogoRefused;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The organization's logo (OPS-9, SEC-17), which every page's header and the sign-in pages
- * draw in place of its name: kept, replaced, removed and given through the stored files as a program's
- * picture is, under the purpose {@see PURPOSE}, whose file belongs to its {@see OrganizationLogo} record. It
- * takes a PNG, a JPEG or a WebP picture of at most {@see MAX_BYTES} bytes and {@see MAX_SIDE} pixels on a
- * side. Its type is decided from its bytes, so an SVG is refused, and its width and height are read from its
- * own header ({@see PictureMeasure}); it is not decoded, so it is kept as it was sent, its transparency with
- * it.
+ * The organization's logo (OPS-9, SEC-17), which every page's header and the sign-in pages draw in place
+ * of its name: kept, replaced, removed and given through the stored files as a program's picture is.
  *
- * There is at most one. A logo set in place of another is a new record with a new id, and the earlier
- * record loses its file and then goes, in the same change, so a logo's bytes never change under its id. The
- * organization has no row to lock, so every change takes the named lock {@see LOCK} in its transaction.
- *
- * A logo is not personal data: its purpose names no class of a person and is not kept encrypted.
+ * The file is kept under the purpose {@see PURPOSE} and belongs to its {@see OrganizationLogo} record. A
+ * logo is a PNG, a JPEG or a WebP of at most {@see MAX_BYTES} bytes and {@see MAX_SIDE} pixels on a side;
+ * its type is decided from its bytes, so an SVG is refused, and its width and height are read from its
+ * own header ({@see PictureMeasure}), so it is never decoded and is kept as it was sent, its transparency
+ * with it. There is at most one: a logo set in place of another is a new record with a new id, and the
+ * earlier record loses its file and then goes, in the same change, so a logo's bytes never change under its
+ * id; the organization has no row to lock, so every change takes the named lock {@see LOCK} in its
+ * transaction. A logo is not personal data: its purpose names no class of a person and is not kept
+ * encrypted.
  */
 final readonly class OrganizationLogos
 {

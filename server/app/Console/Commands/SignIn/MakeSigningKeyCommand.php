@@ -29,8 +29,6 @@ final class MakeSigningKeyCommand extends Command
 {
     /**
      * Make or replace the pair.
-     *
-     * @param  SigningKeys  $keys  The pair.
      */
     public function handle(SigningKeys $keys): int
     {

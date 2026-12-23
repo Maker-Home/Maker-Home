@@ -20,8 +20,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * the server too, so it is written for a stranger: it never says whether another record exists and
  * never carries a query, a path or a secret (API-3). `fields` names, for each input field at fault,
  * what is wrong with it. A refusal for a missing permission names that permission in a field of its own,
- * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one. A refusal that a
- * record is for a set of people the caller is not in names that set the same way (CNT-2, R168), and one
+ * so a screen can say which one was missing (PRM-8); no other refusal carries one. A refusal that a
+ * record is for a set of people the caller is not in names that set the same way (CNT-2), and one
  * that a class asks certifications the person does not hold names those (CERT-5), and one that a person does
  * not meet the requirements of certifications names those, each with what is missing (CERT-15); one that a
  * class's attendance is not submitted for want of such requirements names the registrations, each with its

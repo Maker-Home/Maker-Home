@@ -31,7 +31,7 @@ final readonly class ReportQuery
     ) {}
 
     /**
-     * A parameter's value; null where it was not given.
+     * A parameter's value; null where none was given.
      *
      * @param  string  $name  Its name.
      */

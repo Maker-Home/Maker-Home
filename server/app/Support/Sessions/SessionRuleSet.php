@@ -8,7 +8,7 @@ use App\Enums\Sessions\SessionPriceFor;
 
 /**
  * What a session is, who can come and what it costs, as it is read at this moment (EVT-1,
- * EVT-2, EVT-6, EVT-43, R570, P6): its title, its text, its categories, who can come, whether its place's
+ * EVT-2, EVT-6, EVT-43, P6): its title, its text, its categories, who can come, whether its place's
  * agreements are asked, its pricing levels and its seats. They are its program's until it is over or
  * canceled, and then what it ran at, recorded on it once. The prices of each level and the seats
  * are as how a person comes and who it is for leave them ({@see SessionDetails::pricesOf()}). The tax class each

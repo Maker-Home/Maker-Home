@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of a plan's other people (MEM-2, D271): how long an invitation to take a place
+ * The settings of a plan's other people (MEM-2): how long an invitation to take a place
  * on a plan waits for its answer, and so holds that place, from when it was last sent.
  */
 final readonly class PlanPeopleSettings

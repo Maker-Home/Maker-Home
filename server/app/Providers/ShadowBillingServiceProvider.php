@@ -21,11 +21,12 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The shadow billing part (MIG-15, MIG-40): what this system would have charged for each
- * membership the import source bills, written each day and never charged, and how it compares with what
- * the source charged. It binds nothing, and registers: the holder of references to people, so a merge
- * moves a person's shadow charges to the person kept (MEM-14); its two reports, shadow billing by day and
- * what the source taxes; and its daily job, run at the start of the organization's day.
+ * The shadow billing part (MIG-15, MIG-40): what this system would have charged for each membership the
+ * import source bills, written each day and never charged, and how it compares with what the source
+ * charged.
+ *
+ * It binds nothing. The daily job runs at the start of the organization's day, and a merge moves a
+ * person's shadow charges to the person kept (MEM-14).
  */
 final class ShadowBillingServiceProvider extends ServiceProvider
 {
@@ -44,7 +45,7 @@ final class ShadowBillingServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the holder of references to people, the reports and the job with its schedule.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

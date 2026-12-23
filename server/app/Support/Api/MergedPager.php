@@ -9,9 +9,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Pagination\Cursor;
 
 /**
- * The shared pager of a list merged from several sources in time order (API-5), as a
- * person's activity is: it owns the cursor, the bound each source is given, the merge and the cut, and
- * the caller keeps what decides which sources are asked and how many items they hold.
+ * The shared pager of a list merged from several sources in time order (API-5), as a person's activity
+ * is: it owns the cursor, the bound each source is given, the merge and the cut, and the caller keeps what
+ * decides which sources are asked and how many items they hold.
  *
  * The order is the moment, newest first, then the source, in the order the sources are given, then each
  * source's own order ({@see MergedBound}). A cursor is the point of an item: its moment to the
@@ -20,10 +20,9 @@ use Illuminate\Pagination\Cursor;
  * limit, from where the point stands in that source's terms, toward the older items or, for the page
  * before, toward the newer under a mirror of the bound, and the items are merged and cut: one small read
  * for each source, and two pages neither repeat nor skip an item. Where fewer items are before the point
- * than a page holds, the first page is answered whole in its place.
- *
- * The cursor's parts begin with an underscore, as the framework's own does, so none is a column's name
- * and no other list's cursor is read as this one's.
+ * than a page holds, the first page is answered whole in its place. The cursor's parts begin with an
+ * underscore, as the framework's own does, so none is a column's name and no other list's cursor is read
+ * as this one's.
  */
 final readonly class MergedPager
 {
@@ -57,7 +56,7 @@ final readonly class MergedPager
      * @param  \Closure(TItem): \DateTimeImmutable  $momentOf  An item's moment.
      * @param  \Closure(TItem): string  $keyOf  An item's key within its source.
      * @param  ?int  $count  How many items the sources hold together for this caller, where the caller
-     *                       asked for the total; null where it was not counted.
+     *                       asked for the total; null where no count was made.
      * @return Page<TItem>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(array $sources, PageRequest $page, \Closure $momentOf, \Closure $keyOf, ?int $count): Page|Refusal

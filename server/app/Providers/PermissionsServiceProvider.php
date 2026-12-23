@@ -109,26 +109,21 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The permissions part (docs/design.md section 13.3, PRM-1 to PRM-11, PRM-14, PRM-15): the one permission
- * function, the roles and who holds them, and the starting roles, made after the migrations of an
- * install have run.
+ * The permissions part (PRM-1 to PRM-11, PRM-14, PRM-15): the one permission function, the roles and who
+ * holds them, and the starting roles, made after the migrations of an install have run.
  *
  * The permission function is bound for the whole server, and Laravel's gate is pointed at it: every
  * `can`, `authorize` and `@can` is answered by it, with a permission key as the ability and the record
  * as the first argument, and it always answers, so no policy and no gate definition is ever reached. A
  * check that names no record, or names something that is not one, is answered yes only for a caller who
- * holds the permission for every record. The
- * gate asks no guard for a user: the caller is the one the API layer identified on the request.
- * What a key alone was given is the integration keys part's to bind, and until it binds its own a key
- * holds nothing. Whether a role's powers are live is the second factor part's alone (SEC-21): nothing
- * here stands in for it, so without that part's binding the permission function cannot be made and
- * nothing is allowed. The part resolves the path parameters `roleId`, `roleGrantId` and
- * `permissionKey`, moves its references to a person in a merge, and declares the list of who may have a
- * shell on the server ({@see ShellAccessSettings}).
- *
- * It also holds what later parts add to: the sets of people, with the four it answers itself
- * ({@see PeopleSets}); the records a holding can be limited to, by type ({@see GrantLimitRecords});
- * and what is under a scoped token's subject ({@see RecordsUnderSubjects}). The subject of a scoped token
+ * holds the permission for every record. The gate asks no guard for a user: the caller is the one the
+ * API layer identified on the request. What a key alone was given is the integration keys part's to
+ * bind, and until it binds its own a key holds nothing. Whether a role's powers are live is the second
+ * factor part's alone (SEC-21): nothing here stands in for it, so without that part's binding the
+ * permission function cannot be made and nothing is allowed. The list of who may have a shell on the
+ * server is a setting ({@see ShellAccessSettings}). The sets of people ({@see PeopleSets}), the records
+ * a holding can be limited to, by type ({@see GrantLimitRecords}), and what is under a scoped token's
+ * subject ({@see RecordsUnderSubjects}) are registries other parts add to. The subject of a scoped token
  * is the sign-in part's to bind, and until it does no token has one ({@see NoScopeSubjectResolver}).
  */
 final class PermissionsServiceProvider extends ServiceProvider
@@ -205,9 +200,8 @@ final class PermissionsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Point the gate at the permission function, resolve the part's path parameters and register the role's
-     * answer a write's If-Match is compared with, register the part's holder of references to people, make the starting roles after every run of migrations, forget the people the permission function keeps when a person is saved, forget what the makers of keys hold at the end of every request and job and on every change it was read from, and
-     * register and schedule the job that announces the holdings that reached their end.
+     * Point the gate at the permission function, declare the setting with its check, and join the
+     * registries the part takes part in.
      */
     public function boot(): void
     {
@@ -217,7 +211,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->make(AuditRecordNames::class)->addThroughParent(RolePermission::class, RoleGrant::class);
         $this->app->make(SearchSources::class)->add(SearchGroup::Roles, fn (): SearchSource => $this->app->make(RoleSearchSource::class));
 
-        // A notice to the board names a role by its name, with its id beside it (D127).
+        // A notice to the board names a role by its name, with its id beside it (P10).
         $this->app->make(RecordNames::class)->add('roleId', fn (string $id): ?string => $this->app->make(RoleService::class)->find($id)?->name);
         Gate::before(function (mixed $user, string $ability, array $arguments = []): bool {
             $permission = Permission::tryFrom($ability);

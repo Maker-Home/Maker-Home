@@ -41,6 +41,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `requirements/members.md` | The requirements of people and memberships: joining, households, status, the names and the profile, the identity check, onboarding, agreements and the liability waiver, the website directory, age, referrals and violations, one row an id. Read to check a rule by its id |
 | `requirements/events.md` | The requirements of events, classes and sessions, instructors' time and pay, and online classes, one row an id. Read to check a rule by its id |
 | `reference/programsAndSessions.md` | How a program and its sessions work: registration and the nonmember checkout, check-in, no-shows, instructors' pay, closures and publishing to other calendars. Read to learn the mechanism |
+| `requirements/operations.md` | The operating requirements: the machine and its keeping, backups and keys, watching, updates, environments, the command line, what is carried over on top of Laravel, the libraries and the containers, one row an id. Read to check a rule by its id |
 | `workflows/README.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md`, `workflows/events.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
@@ -81,7 +82,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `AUD-` | Audit | `design.md` section 15.8 |
 | `LOG-` | Logs | `design.md` section 15.8 |
 | `MIG-` | Leaving Wild Apricot | `requirements/migration.md` |
-| `OPS-` | Operating requirements | `design.md` section 17 |
+| `OPS-` | Operating requirements | `requirements/operations.md` |
 | `D` | Decisions left for their areas' packages; every other is written where it belongs | `design.md` section 19 |
 | `R` | Proposals that wait for the project lead | `questions.md` |
 | A number | Open questions | `questions.md` |

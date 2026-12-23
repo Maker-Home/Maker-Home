@@ -12,10 +12,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every day, tells each holder of a certification when renewal opens, again 14 days before the end, and
- * once it has expired, each once for a period (CERT-8, D150). It decides nothing derived:
+ * once it has expired, each once for a period (CERT-8). It decides nothing derived:
  * where a holding stands is worked out from its grants whenever it is asked, and a reader refuses an
- * expired certification whether or not this has run. Safe to run twice. The certifications part's
- * service provider schedules it daily; it takes no parameters, so a person may also schedule it.
+ * expired certification whether or not this has run. Safe to run twice. It takes no parameters, so a person may also schedule it.
  */
 final readonly class AnnounceCertificationMoments implements SchedulableJob
 {

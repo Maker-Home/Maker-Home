@@ -13,17 +13,15 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
- * Works out the permission a route's form asks (API-10, PRM-1, PRM-15): the one reader of the
- * rule, for the permission middleware, the reader of declarations and the generator of the catalogue alike.
+ * Works out the permission a route's form asks (API-10, PRM-1, PRM-15): the one reader of the rule, so
+ * no two readers of a declaration disagree.
  *
  * A key is `area.resource.action` for every record, or `area.resource.mine.action` for a record that is the
  * caller's. The path is read after `api/v1`. A word that is a case of {@see Verb}, the path's last word under
  * POST, is the action, and the resource is read from the words before it; otherwise the action is the
  * method's: GET is view, POST create, PUT and PATCH edit, DELETE delete. The resource is the last word of the
  * path that is not an id in braces and not `current`, in the singular, unless the form names it. The area is
- * the area of the tag the route's controller is filed under.
- *
- * A preview asks what the route of the operation it names works out, found once among the router's routes
+ * the area of the tag the route's controller is filed under. A preview asks what the route of the operation it names works out, found once among the router's routes
  * and kept for the process.
  */
 #[Singleton]
@@ -263,7 +261,7 @@ final class RoutePermission
     }
 
     /**
-     * The key a route's form asks, or what a route of today's forms names; null for a public route or one
+     * The key a route's form asks, or the key a route declares outright; null for a public route or one
      * that declares no permission.
      *
      * @param  Route  $route  The route.

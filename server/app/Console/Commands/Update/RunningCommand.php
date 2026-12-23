@@ -15,10 +15,12 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What runs now, for `mh update` to say before it migrates while the scheduler and the workers run on
- * (OPS-5): each job a worker holds, by its type as the job queue's list names it, with the
- * name it waits under in the job queue and how long it has been held, and each import run waiting or
- * running, with its source and how long. It changes nothing, so it names nobody. `mh update` starts it, since the front's own PHP on a
- * host has no database driver, and it is never typed.
+ * (OPS-5): each job a worker holds, by its type as the job queue's list names it, with the name it waits
+ * under in the job queue and how long it has been held, and each import run waiting or running, with its
+ * source and how long.
+ *
+ * It changes nothing, so it names nobody. `mh update` starts it, since the front's own PHP on a host has
+ * no database driver, and it is never typed.
  */
 #[Signature('mh:update:running')]
 #[Description('Show the jobs the workers hold and the import runs in progress')]
@@ -27,10 +29,6 @@ final class RunningCommand extends Command
 {
     /**
      * Print them, a line for each.
-     *
-     * @param  JobQueueItems  $items  The job queue.
-     * @param  ImportRuns  $runs  The import runs.
-     * @param  ClockInterface  $clock  The time now.
      */
     public function handle(JobQueueItems $items, ImportRuns $runs, ClockInterface $clock): int
     {
@@ -68,9 +66,6 @@ final class RunningCommand extends Command
 
     /**
      * How long since a moment, in the largest unit that reads plainly: seconds, minutes or hours.
-     *
-     * @param  CarbonImmutable  $since  The moment.
-     * @param  CarbonImmutable  $now  The time now.
      */
     private static function howLong(CarbonImmutable $since, CarbonImmutable $now): string
     {

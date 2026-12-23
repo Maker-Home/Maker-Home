@@ -19,12 +19,12 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Publishes each class an import brought as a draft that people registered for at the source (docs/design.md
- * MIG-6, EVT-18): an import now publishes such a class as the source shows it, whether or not one of its hosts
- * is on its program's list of instructors, and one brought before that rule stays a draft until this is run.
- * It is run by a person, once, after the import.
+ * Publishes each class an import brought as a draft that people registered for at the source (MIG-6,
+ * EVT-18).
  *
- * Which classes: each linked to a source's event, not canceled, not private and not published, that nobody is
+ * An import publishes such a class as the source shows it, whether or not one of its hosts is on its
+ * program's list of instructors; one left a draft stays one until this is run, by a person, once, after
+ * the import. Which classes: each linked to a source's event, not canceled, not private and not published, that nobody is
  * named to teach and that holds a registration not canceled ({@see SessionImport::registeredDrafts()}); a class
  * the source shows to its admins alone cannot be told apart here, so one that nobody teaches is published too. Each is
  * published as a run publishes it ({@see SessionImport::publishRegistered()}), over or not, acting as the
@@ -32,7 +32,6 @@ use Illuminate\Contracts\Container\Container;
  * is announced (MIG-22); a class still to come tells the people waiting on its program, as a run does. One the
  * sessions part refuses, as one whose program lacks a price, is left a draft and printed with the refusal's
  * words, and the others are published. A second run finds nothing to publish. Nothing is read from a source.
- *
  * It prints a table of the classes, by name, start and id, and ends with the count.
  *
  *     mh oneoff publish-registered-sessions
@@ -49,10 +48,7 @@ final class PublishRegisteredSessionsCommand extends OneOffCommand
 
     /**
      * Artisan makes every command when it starts, before a run is asked for, and the sessions part's
-     * services need the master key, so they are made when the script runs, as
-     * {@see AskReviewsOfImportedProgramsCommand} makes its own.
-     *
-     * @param  Container  $container  Makes the services the run uses.
+     * services need the master key, so they are made from the container when the script runs.
      */
     public function __construct(private readonly Container $container)
     {
@@ -61,8 +57,6 @@ final class PublishRegisteredSessionsCommand extends OneOffCommand
 
     /**
      * Find the drafts and, when told to, publish them.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int

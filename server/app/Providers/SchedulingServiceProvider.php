@@ -40,15 +40,15 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The scheduling part (OPS-12, D163, D134, AUD-4): Laravel's scheduler with a row for every
- * run, and jobs a person schedules.
+ * The scheduling part (OPS-12, AUD-4): Laravel's scheduler with a row for every run, and jobs a person
+ * schedules.
  *
- * It listens to Laravel's scheduled-task events for the run rows; registers the schedulable jobs of its
- * own; schedules the daily purge of run rows, which runs in the tick itself, so its run row is the
- * purge's own; adds every row of `scheduled_jobs` to the schedule each time it is built, in this
- * plugin's callback, so among the built-in jobs, each row in the background so that no row's run holds
- * up the jobs after it; in the tick, runs each built-in job in a process of its own ({@see BuiltInJobProcesses}); resolves `scheduledJobId`; and binds the scheduler of a migration's deferred
- * steps, so that they run as a one-off scheduled job at the next tick.
+ * The run rows come from Laravel's scheduled-task events. The daily purge of run rows runs in the tick
+ * itself, so its run row is the purge's own. Every row of `scheduled_jobs` is added to the schedule each
+ * time it is made, in this part's callback, so among the built-in jobs, each row in the background so
+ * that no row's run holds up the jobs after it; in the tick, each built-in job runs in a process of its
+ * own ({@see BuiltInJobProcesses}). A migration's deferred steps run as a one-off scheduled job at the
+ * next tick.
  */
 final class SchedulingServiceProvider extends ServiceProvider
 {
@@ -85,13 +85,11 @@ final class SchedulingServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's schedulable jobs, its listeners, its path parameter with its record's answer,
-     * and its schedule.
+     * Wire the listeners and the schedule, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A scheduled job is named by its job.
         $recordNames->addNamedBy(ScheduledJobRecord::class, AuditRecordNames::each(static fn (ScheduledJobRecord $job): string => $job->job));
         $schedulable = $this->app->make(SchedulableJobs::class);
         $schedulable->register(PurgeSchedulerRuns::class);

@@ -8,7 +8,9 @@ use Monolog\Level;
 
 /**
  * The levels of a stored log line (docs/codingStandards.md, Logging), from the least serious to the
- * most. A finer level of the logger is stored as the one of these it means.
+ * most.
+ *
+ * A finer level of the logger is stored as the one of these it means.
  */
 enum LogLevel: string
 {
@@ -27,8 +29,6 @@ enum LogLevel: string
     /**
      * The level a Monolog level is stored as: a notice is information, and everything above a warning
      * is an error.
-     *
-     * @param  Level  $level  Monolog's level.
      */
     public static function fromMonolog(Level $level): self
     {

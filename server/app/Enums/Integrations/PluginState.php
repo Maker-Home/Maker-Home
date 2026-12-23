@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * Whether a plugin is on or off (INT-15), and nothing else is its state. What a plugin
- * still has to do is worked out from the records. A plugin whose folder is in place and that no admin
- * has enabled is off.
+ * Whether a plugin is on or off (INT-15), and nothing else is its state.
+ *
+ * What a plugin still has to do is worked out from the records. A plugin whose folder is in place and that
+ * no admin has enabled is off.
  */
 enum PluginState: string
 {

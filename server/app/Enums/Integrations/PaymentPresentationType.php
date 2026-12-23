@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * How a payment company takes a payer's details at a checkout (PAY-2, docs/design.md section 8.2):
- * always in fields it serves or on its own page, so no card reaches the system (PAY-1). A plugin's
- * manifest names the one it uses, as `presents`.
+ * How a payment company takes a payer's details at a checkout (PAY-2): always in fields it serves or on its
+ * own page, so no card reaches the system (PAY-1).
+ *
+ * A plugin's manifest names the one it uses, as `presents`.
  */
 enum PaymentPresentationType: string
 {

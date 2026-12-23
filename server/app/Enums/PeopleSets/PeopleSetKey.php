@@ -7,8 +7,9 @@ namespace App\Enums\PeopleSets;
 use App\Contracts\PeopleSets\PeopleSetOfDocument;
 
 /**
- * The sets of people a record can name (MSG-3, CNT-1, SLK-4): a computed mailing list, a
- * page's audience and a directory sync each name one, with the record it needs where it needs one.
+ * The sets of people a record can name (MSG-3, CNT-1, SLK-4): a computed mailing list, a page's audience
+ * and a directory sync each name one, with the record it needs where it needs one.
+ *
  * Whether a person is in a set is worked out when asked, and never stored (P6).
  */
 enum PeopleSetKey: string

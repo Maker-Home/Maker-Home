@@ -64,17 +64,15 @@ use Illuminate\Support\ServiceProvider;
  * class, and each instructor's share of a class. A program and a class answer the arrangement in force,
  * and the events part asks it whether a class is timed.
  *
- * It registers its holders of references to people for a merge, keeps what is in force for a class as
- * the registrations part submits its attendance and works out what each instructor earned then, works it
- * out again when a fact it is worked from changes, resolves `personEarningId` and
- * `personPaymentId`, and declares the treasurer's task list of instructor pay. Its paths name a program and
- * a class, which the events part resolves.
+ * What is in force for a class is kept as the registrations part submits its attendance, the arrangement
+ * first, the class times' stops next and the earnings last, and each instructor's earning is worked out
+ * again when a fact it is worked from changes. The task list is the treasurer's. Its paths name a
+ * program and a class, which the events part resolves.
  */
 final class InstructorPayServiceProvider extends ServiceProvider
 {
     /**
-     * Keep one answer to whether the tables are there, and fulfil the events part's contract for whether
-     * a class is timed.
+     * Bind the part's services once, and the events part's answer to whether a class is timed.
      */
     #[\Override]
     public function register(): void
@@ -111,14 +109,11 @@ final class InstructorPayServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's holders of references to people, what it keeps and works out as a session ends (the
-     * arrangement kept first, the class times' stops next, the earnings last), its path parameter with its record's answer, its
-     * listener to changed records and the treasurer's task list.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // An earning and a share are named by their person and their session, a payment by its day and its person.
         $recordNames->addNamedBy(PersonEarning::class, $recordNames->joining(PersonEarning::class, 'person_id', ' for ', 'session_id'));
         $recordNames->addNamedBy(SessionPayShare::class, $recordNames->joining(SessionPayShare::class, 'person_id', ' for ', 'session_id'));
         $recordNames->addNamedBy(SubmittedPayShare::class, $recordNames->joining(SubmittedPayShare::class, 'person_id', ' for ', 'session_id'));

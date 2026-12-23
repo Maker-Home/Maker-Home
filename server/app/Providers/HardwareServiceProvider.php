@@ -63,22 +63,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The hardware part (D38, HW-3, MEM-14): what the organization attaches or places, each
- * piece of a type, set up by an integration key tied to it.
+ * The hardware part (HW-2, HW-3, MEM-14): what the organization attaches or places, each piece of a type,
+ * set up by an integration key tied to it.
  *
- * It binds the part's services; resolves the path parameter `hardwareId`, which names its record, and those
- * of the releases (HW-15): `hardwareReleaseId`, which names a release, and `hardwareType` and
- * `releaseVersion`, a type and a version, declaring the two that are not ids;
- * registers its holder of references to people, so a merge moves who added a piece, who pointed it and who
- * ordered its release, and who uploaded each release, to the person kept; declares the purpose a release's
- * program is kept under (HW-15); declares its settings, which let legacy hardware call over plain HTTP
- * (SEC-68), with its check and the lock taken before it, and say where it calls (HW-4), with its check; and registers the keys releases are signed with as
- * a re-encryptable store, made by {@see MakeReleaseKeyCommand}.
+ * `hardwareType` and `releaseVersion` are the path parameters of the releases (HW-15) that are not ids.
+ * The settings let legacy hardware call over plain HTTP (SEC-68), checked under the lock a revoke of its
+ * key and a retire take too, and say where it calls (HW-4). The keys releases are signed with, made by
+ * {@see MakeReleaseKeyCommand}, are a re-encryptable store. A merge moves who added a piece, who pointed
+ * it, who ordered its release and who uploaded each release to the person kept.
  */
 final class HardwareServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's services, and whether a piece keeps what it reads, asked once a process.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -122,13 +119,11 @@ final class HardwareServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameter with its record's answer, the holder, the releases' purpose, the setting of
-     * plain HTTP for legacy hardware with its check and its first lock, and the store of their keys.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A release is named by its hardware type and its version.
         $recordNames->addNamedBy(HardwareRelease::class, AuditRecordNames::each(static fn (HardwareRelease $release): string => $release->hardware_type.' '.$release->version));
         $this->app->make(AuditRecordNames::class)->add(Hardware::class);
         $paths = $this->app->make(PathRecords::class);

@@ -7,11 +7,10 @@ namespace App\Console\Front;
 use Psr\Clock\ClockInterface;
 
 /**
- * `mh changelog`: write the admin home's What's new file, {@see FILE}, from git (QUE-1):
- * the commits of the last {@see DAYS} days that carry a `Changelog:` trailer or note ({@see ChangelogEntries}).
- * `mh update` writes it too, in production, once the routes and views are built.
+ * `mh changelog`: write the admin home's What's new file, {@see FILE}, from git (QUE-1): the commits of
+ * the last {@see DAYS} days that carry a `Changelog:` trailer or note ({@see ChangelogEntries}).
  *
- * It is the front's own and not an artisan command because it needs git and a checkout it may write,
+ * `mh update` writes it too, in production, once the routes and views are cached. It is the front's own and not an artisan command because it needs git and a checkout it may write,
  * which only the host has: production's containers carry no git and mount the checkout read only. It
  * writes into the frontend's folder of the checkout, which the frontend's container mounts, so the home
  * reads it there. The file is written whole under a temporary name and renamed into place, so a page
@@ -26,10 +25,7 @@ final readonly class ChangelogCommand
     public const int DAYS = 90;
 
     /**
-     * @param  Workplace  $workplace  The checkout.
-     * @param  ProcessRunner  $processes  How git is run.
-     * @param  Terminal  $terminal  Where the front writes.
-     * @param  ClockInterface  $clock  The time the file is written at.
+     * The checkout, how git is run, where the front writes, and the clock the file's time is taken from.
      */
     public function __construct(
         private Workplace $workplace,

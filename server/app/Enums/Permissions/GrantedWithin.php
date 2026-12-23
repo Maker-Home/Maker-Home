@@ -9,8 +9,9 @@ use App\Support\Permissions\GrantLimit;
 
 /**
  * Where a certification gives a permission (PRM-5, PRM-8): everywhere, within the area it
- * belongs to, or within the program whose instructor certification it is. The records it is given on
- * are the answer's limits, as for a role held with a limit.
+ * belongs to, or within the program whose instructor certification it is.
+ *
+ * The records it is given on are the answer's limits, as for a role held with a limit.
  */
 enum GrantedWithin: string
 {

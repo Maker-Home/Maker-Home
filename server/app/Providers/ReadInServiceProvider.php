@@ -38,24 +38,21 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The read-in part (PAY-14, PAY-51, PAY-61 to PAY-63, SEC-45): what the payment companies
- * report, read in by the system. The payouts each payment plugin that reports them paid out, with the
- * charges each carried, and the reconciliation that sets them beside the ledger; and the sales taken at
- * each payment company that reports them outside this system, such as at its own register, with what was
- * given back of each, written to this part's own tables and never to the ledger; and the charges and
- * refunds, one by one, of each payment company that lists them, for one that reports no payout. Each is
- * read daily from where the last read stopped. Nothing here writes to the ledger or changes anybody's
- * standing.
+ * The read-in part (PAY-14, PAY-51, PAY-61 to PAY-63, SEC-45): what the payment companies report, read
+ * in by the system.
  *
- * It registers the jobs that read the payouts, the sales and the transactions, so a person may schedule
- * them or run them by hand, schedules each daily, adds the two reports of the reconciliation and the report of the sales to the
- * catalogue of reports, and registers the part's holder of references to people, for a merge.
+ * The payouts each payment plugin that reports them paid out, with the charges each carried, and the
+ * reconciliation that sets them beside the ledger; the sales taken at each payment company that reports
+ * them outside this system, such as at its own register, with what was given back of each, written to
+ * this part's own tables and never to the ledger; and the charges and refunds, one by one, of each
+ * payment company that lists them, for one that reports no payout. Each is read daily from where the
+ * last read stopped, and a person may also schedule a read or run it by hand. Nothing here writes to the
+ * ledger or changes anybody's standing.
  */
 final class ReadInServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the guards that ask whether the sales' tables and the transactions' table are there, once for
-     * the process.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -77,12 +74,11 @@ final class ReadInServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the jobs, schedule them, add the reports and register the holder.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A sale is named by its amount and its day, a payout and a transaction by the payment company's own id for each.
         $recordNames->addNamedBy(ExternalSale::class, AuditRecordNames::each(static fn (ExternalSale $sale): string => LedgerAmounts::words(new Money($sale->amount, $sale->currency)).' on '.AuditRecordNames::dayWords($sale->sold_on)));
         $recordNames->addNamedBy(Payout::class, AuditRecordNames::each(static fn (Payout $payout): string => $payout->provider_reference));
         $recordNames->addNamedBy(ProviderTransaction::class, AuditRecordNames::each(static fn (ProviderTransaction $transaction): string => $transaction->provider_reference));

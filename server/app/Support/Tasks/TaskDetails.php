@@ -9,17 +9,13 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * One task of a task list as its reader finds it now (QUE-2, P6): the record the fact is
- * about, the person it is about where it is about one, and since when the fact has held, with what leads
- * a person to where the matter is worked where the record alone does not: the counts a security event
- * holds, the plugin a fault was at, whether a line of the log is the backup watch's report, what an offer
- * to teach is for, the program an instructor application is for, what is owed back of a payment whose refund for a canceled session was not made, what a person
- * earning is, the session, the place and what is due of a listing to post by hand, and what
- * the import source should show of a membership out of step with it, and the membership of a member whose first
- * term started at the limit without the program, and the record a posting to mend posts. It is computed when asked and never stored. The record's id is also the task's id within its task list,
- * but on a task list that counts repeats, where the task is the group of occurrences of one fingerprint
- * ({@see FaultGroup}): there the record is the newest occurrence, the task's id is the group's, and the task
- * carries its title, the words that say what the fault or the session is.
+ * One task of a task list as its reader finds it now (QUE-2, P6): the record the fact is about, the
+ * person it is about where it is about one, and since when the fact has held, with what leads a person
+ * to where the matter is worked where the record alone does not. It is computed when asked and never
+ * stored. The record's id is also the task's id within its task list, but on a task list that counts
+ * repeats, where the task is the group of occurrences of one fingerprint ({@see FaultGroup}): there the
+ * record is the newest occurrence, the task's id is the group's, and the task carries its title, the
+ * words that say what the fault or the session is.
  */
 final readonly class TaskDetails
 {

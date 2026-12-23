@@ -8,7 +8,7 @@ Some changes came with no conversion of rows in the earlier form. A host install
 - After the update, read the incoming calls on the admin screens: each earlier one shows as cleared, and none still waits.
 - Never start the door or a worker on the new code before the migrations are applied. `mh update` keeps that order. Started by hand between the two, every incoming call is answered as a fault.
 
-## The change of names to the word plugin (`docs/design.md` section 4)
+## The change of names to the word plugin (`docs/reference/glossary.md`)
 
 - The address an outside system sends its calls to changed, and the earlier one answers not found. Register each plugin's address again at its outside system, as the plugin's page shows it, and set the Square plugin's `notificationUrl` to match.
 - Nothing of the starting system admin role is given back by hand: the change that holds permissions one by one gives each starting role its list again, and the system admin All permissions.

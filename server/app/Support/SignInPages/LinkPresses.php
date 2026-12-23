@@ -8,7 +8,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 
 /**
- * The fingerprint a browser's presses of links are known by (SEC-20, R96): the SHA-256 of
+ * The fingerprint a browser's presses of links are known by (SEC-20): the SHA-256 of
  * the pages' session id a press came with, never the id. Each press that uses a link records the
  * fingerprint of the id it came with, and keeps it in the browser's session in place of any before. So a
  * second press is known as the same browser's whether it comes with the session id the first press gave
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * whose session the first press may have ended: that one hashes to the fingerprint recorded.
  *
  * A browser that calls through a first-party frontend names its session by a handle, and a handle the
- * store no longer holds is never adopted: a new session is started in its place. The step that does so
+ * store does not hold is never adopted: a new session is started in its place. The step that does so
  * keeps the SHA-256 of the handle as it was stated on the request ({@see PRESSED_AS}), and a press takes
  * it from there ({@see takeStated()}), so a second press that comes with the handle the first came with
  * is still known as that browser's. On the server's pages nothing is kept there and nothing changes.

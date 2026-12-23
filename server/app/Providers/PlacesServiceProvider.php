@@ -38,14 +38,11 @@ use App\Support\Permissions\GrantLimitRecords;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The tools and areas part (ACC-29, ACC-12, D126, D284, D285): the places that access is
- * controlled to, with the out-of-service mark of a tool or an area. Areas nest, and a tool belongs to an
- * area or to none.
+ * The tools and areas part (ACC-29, ACC-12): the places that access is controlled to, with the
+ * out-of-service mark of a tool or an area.
  *
- * It resolves the path parameters `toolId` and `areaId`, and registers the answer of each, which a write's
- * If-Match is compared with; answers which records a holding may be limited
- * to as an area; and holds the marks' references to people for a merge. Its operations are in
- * `routes/api/tools.php` and `routes/api/areas.php`.
+ * Areas nest, and a tool belongs to an area or to none. A holding may be limited to an area. The marks
+ * hold the references to people a merge moves.
  */
 final class PlacesServiceProvider extends ServiceProvider
 {
@@ -72,7 +69,7 @@ final class PlacesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameters with their records' answers, the limit's records and the holder.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

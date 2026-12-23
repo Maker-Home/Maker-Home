@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * What type of no a refusal is. The API layer maps each type to its HTTP status, and nothing else
- * chooses a status for a refusal.
+ * What type of no a refusal is.
+ *
+ * The API layer maps each type to its HTTP status, and nothing else chooses a status for a refusal.
  */
 enum RefusalType: string
 {

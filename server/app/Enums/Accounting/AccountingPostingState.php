@@ -9,7 +9,7 @@ namespace App\Enums\Accounting;
  */
 enum AccountingPostingState: string
 {
-    /** Tried or not yet, and to be tried again by the job. */
+    /** Not tried, or tried and to be tried again by the job. */
     case Waiting = 'waiting';
 
     /** In the books, under the plugin's reference. */

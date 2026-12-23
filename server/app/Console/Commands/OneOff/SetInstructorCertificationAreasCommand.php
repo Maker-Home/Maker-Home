@@ -18,19 +18,18 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Places each certification a class names for its teachers that has no area (MIG-2, CERT-11),
- * as the import places one when it makes a class: in the area the category area map of the source the
- * organization imports from names for the first of the class's categories it names one for, else in the area
- * the certifications the class grants share ({@see InstructorCertificationAreas}). One that has an area is
- * never touched, and one the rule gives no area is left in none. It is run by a person, once, for the
- * classes made before the import placed them; a second run places nothing it placed.
+ * Places each certification a class names for its teachers that has no area (MIG-2, CERT-11), as the
+ * import places one when it makes a class: in the area the category area map of the source the
+ * organization imports from names for the first of the class's categories it names one for, else in the
+ * area the certifications the class grants share ({@see InstructorCertificationAreas}).
  *
+ * One that has an area is never touched, and one the rule gives no area is left in none. It is run by a
+ * person, once, for the certifications the import left in no area; a second run places nothing it placed.
  * The source: where one import source that reads events is in use, its map is read; where several are,
- * `--source` names one by its plugin id, or the script refuses and lists them; where none is, only what each
- * class grants counts. Each certification is placed through the certifications part's ordinary change.
- *
- * It prints a table of those it would place and in which area, a line for each it leaves in no area, and
- * ends with the counts.
+ * `--source` names one by its plugin id, or the script refuses and lists them; where none is, only what
+ * each class grants counts. Each certification is placed through the certifications part's ordinary
+ * change. It prints a table of those it would place and in which area, a line for each it leaves in no
+ * area, and ends with the counts.
  *
  *     mh oneoff set-instructor-certification-areas
  *         What would be placed
@@ -42,10 +41,8 @@ use Illuminate\Contracts\Container\Container;
 final class SetInstructorCertificationAreasCommand extends OneOffCommand
 {
     /**
-     * Artisan makes every command when it starts, before a run is asked for, so the services are made when
-     * the script runs, as {@see AskReviewsOfImportedProgramsCommand} makes its own.
-     *
-     * @param  Container  $container  Makes the services the run uses.
+     * Artisan makes every command when it starts, before a run is asked for, so the services are made from
+     * the container when the script runs.
      */
     public function __construct(private readonly Container $container)
     {
@@ -54,8 +51,6 @@ final class SetInstructorCertificationAreasCommand extends OneOffCommand
 
     /**
      * Work out the area of each certification of a class's teachers that has none and, when told to, place it.
-     *
-     * @param  OneOffRun  $run  The run.
      */
     #[\Override]
     protected function perform(OneOffRun $run): int

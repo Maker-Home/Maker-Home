@@ -7,9 +7,10 @@ namespace App\Enums\Permissions;
 use App\Enums\Catalogue\Relationship;
 
 /**
- * Who a permission is built in for that is no relationship to a record (PRM-15, DIR-2, REF-1): a
- * route names one in the same place as a {@see Relationship}, and the contract's `x-builtIn` carries its value
- * among the relationships.
+ * Who a built-in permission is for that is no relationship to a record (PRM-15, DIR-2, REF-1).
+ *
+ * A route names one in the same place as a {@see Relationship}, and the contract's `x-builtIn` carries its
+ * value among the relationships.
  */
 enum BuiltInHolder: string
 {
@@ -17,9 +18,9 @@ enum BuiltInHolder: string
     case SignedIn = 'signedIn';
 
     /**
-     * A member in good standing, or in grace. Named alone on an operation built in alone, it holds the permission
-     * for every record, as the website directory's search; named with others, or beside the every-record key,
-     * for the caller's own record, as a member's own referrals.
+     * A member in good standing, or in grace: named alone on an operation, it holds the permission for every
+     * record, as the website directory's search, and named with others, or beside the every-record key, for the
+     * caller's own record, as a member's own referrals.
      */
     case GoodStanding = 'goodStanding';
 

@@ -15,9 +15,9 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Removes the OAuth library's rows that can no longer be presented (D154, API-14,
+ * Removes the OAuth library's rows that cannot be presented any more (AUD-1, API-14,
  * API-15): one-time codes, tokens and renewal values whose end passed more than the idle limit ago.
- * The sign-in part's service provider schedules it daily; it carries no data, so a run is the same
+ * It runs daily; it carries no data, so a run is the same
  * whenever it comes. It is not a queued job: the scheduler runs it in the tick.
  *
  * A row is judged by its end alone, revoked or not. A renewal value that was used is revoked, and it is

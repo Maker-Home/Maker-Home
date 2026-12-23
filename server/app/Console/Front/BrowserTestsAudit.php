@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 /**
- * The npm half of `mh lint`'s check of the dependencies (SEC-27): the audit of the browser
- * tests' locked packages, made where npm is, for an artisan that runs where it is not.
+ * The npm half of `mh lint`'s check of the dependencies (SEC-27): the audit of the browser tests' locked
+ * packages, made where npm is, for an artisan that runs where it is not.
  *
  * The server's container has no npm, and artisan runs there on a developer's machine without the
  * server's PHP. So when artisan is handed to the container, or runs here on a machine with no npm, the
@@ -15,9 +15,8 @@ namespace App\Console\Front;
  * the browser tests' own runs folder, which every container mounts and git ignores, and artisan is
  * handed the file with `--npm-report`; the file is removed once artisan has ended. Where npm could not be
  * run in either place no report is handed, and artisan says in its one line that the browser tests'
- * packages were not checked, and fails.
- *
- * The front alone decides which kept reports are fresh ({@see KeptAudits}). For `mh lint` as a whole it
+ * packages were not checked, and fails. The front alone decides which kept reports are fresh
+ * ({@see KeptAudits}). For `mh lint` as a whole it
  * names each fresh one to artisan with `--kept=<audit>`, which artisan reads as given, and runs no npm
  * audit where the browser tests' is among them; `mh lint dependencies` alone is named none and always asks.
  */
@@ -48,10 +47,8 @@ final readonly class BrowserTestsAudit
     public const array AUDIT = ['npm', 'audit', '--json', '--package-lock-only'];
 
     /**
-     * @param  Workplace  $workplace  Where artisan runs, and the checkout's root.
-     * @param  ProcessRunner  $processes  How npm and docker compose are run.
-     * @param  HostDetails  $host  The account a container runs as.
-     * @param  KeptAudits  $kept  The reports kept for a day.
+     * The workplace artisan runs in, how npm and docker compose are run, the account a container runs as,
+     * and the kept reports.
      */
     public function __construct(
         private Workplace $workplace,
@@ -117,9 +114,8 @@ final readonly class BrowserTestsAudit
     }
 
     /**
-     * Remove a report once artisan has read it.
-     *
-     * @param  string  $report  The report's file from the server's folder, as {@see reportFor()} gave it.
+     * Remove a report once artisan has read it, by its file from the server's folder, as {@see reportFor()}
+     * gave it.
      */
     public function remove(string $report): void
     {

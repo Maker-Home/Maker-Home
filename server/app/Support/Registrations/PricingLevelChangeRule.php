@@ -7,8 +7,8 @@ namespace App\Support\Registrations;
 use App\Support\Refusal;
 
 /**
- * Whether a registration's pricing level may be changed now by a caller, and until when (docs/design.md
- * EVT-44): the one rule the change asks and the registration's answer gives.
+ * Whether a registration's pricing level may be changed now by a caller, and until when (EVT-44):
+ * the one rule the change asks and the registration's answer gives.
  */
 final readonly class PricingLevelChangeRule
 {

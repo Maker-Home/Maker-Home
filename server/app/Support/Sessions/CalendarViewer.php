@@ -8,8 +8,8 @@ use App\Enums\Sessions\SessionPriceFor;
 use App\Support\Refusal;
 
 /**
- * Who reads the calendar on one call, as the permission function answered once for it (docs/design.md
- * EVT-2): a member, who pays a member's price, or anyone else, who pays a nonmember's and is refused a
+ * Who reads the calendar on one call, as the permission function answered once for it (EVT-2): a
+ * member, who pays a member's price, or anyone else, who pays a nonmember's and is refused a
  * session for members with the refusal that names the members.
  */
 final readonly class CalendarViewer

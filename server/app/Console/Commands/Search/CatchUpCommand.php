@@ -10,10 +10,11 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 
 /**
- * `mh search catch-up`: run the hourly catch-up of search now (ADM-13): write what is
- * missing or changed and remove what has no record, then say for each group the documents written,
- * removed and failed. It writes no record. It fails when the engine cannot answer, when another run is at
- * work, or when a document was refused.
+ * `mh search catch-up`: run the hourly catch-up of search now (ADM-13): write what is missing or changed
+ * and remove what has no record, then say for each group the documents written, removed and failed.
+ *
+ * It writes no record. It fails when the engine cannot answer, when another run is at work, or when a
+ * document was refused.
  *
  *     mh search catch-up
  */
@@ -23,8 +24,6 @@ final class CatchUpCommand extends SearchCommand
 {
     /**
      * Catch up.
-     *
-     * @param  SearchCopy  $copy  Keeps the copy.
      */
     public function handle(SearchCopy $copy): int
     {

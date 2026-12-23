@@ -16,7 +16,6 @@ use Closure;
  * legacy hardware is removed. It is off until someone turns it on, it is refused on while no legacy
  * hardware is in use (added and not retired), and it turns itself off in the change that revokes the last
  * working key of legacy hardware, and in the change that retires the last piece of it in use.
- *
  * `legacyHardwareServerAddress` is where legacy hardware reaches this server over plain HTTP, which the
  * server sends to a piece with its key (HW-4): empty to start, or an address that begins `http://`, with no
  * path, query or fragment.

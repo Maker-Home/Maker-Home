@@ -24,11 +24,7 @@ use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Closures (EVT-27): the board declaring the organization closed for a period, and lifting
- * it.
- *
- * It resolves the path parameter `closureId`, registers its holder of references to people for a merge,
- * and declares its notices. Its operations are in `routes/api/closures.php`.
+ * Closures (EVT-27): the board declaring the organization closed for a period, and lifting it.
  */
 final class ClosuresServiceProvider extends ServiceProvider
 {
@@ -46,12 +42,11 @@ final class ClosuresServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter, holder and notices.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A closure is named by its reason.
         $recordNames->addNamedBy(Closure::class, AuditRecordNames::each(static fn (Closure $closure): string => $closure->reason));
         $this->app->make(PathRecords::class)->register('closureId', fn (): PathRecordResolver => $this->app->make(ClosurePathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('closureId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'closureId', Closure::class, ReadClosure::class, fn (Closure $closure): ClosureResource => $this->app->make(ClosureResources::class)->of([$closure])[0]));

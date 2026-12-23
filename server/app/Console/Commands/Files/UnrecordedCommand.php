@@ -15,14 +15,15 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * `mh files unrecorded`: each object a storage plugin holds that no stored file's record names
- * (SEC-17), which only a process killed between a file's put and the commit of its change
- * leaves, or a database restored from before files were kept. Each plugin that lists what it holds is
- * compared with the records; one that does not list is named as not compared. A file being kept at that
- * moment, whose change has not committed, is named too, so a name is looked at again before anything is
- * done about it. It changes nothing, so it
- * names nobody, and it exits with a failure while any object is unrecorded or any plugin could not be
- * compared, so a monitor can run it. What to do with an object it names is an admin's decision.
+ * `mh files unrecorded`: each object a storage plugin holds that no stored file's record names (SEC-17),
+ * which only a process killed between a file's put and the commit of its change leaves, or a database
+ * restored from before files were kept.
+ *
+ * Each plugin that lists what it holds is compared with the records; one that does not list is named as
+ * not compared. A file being kept at that moment, whose change has not committed, is named too, so a
+ * name is looked at again before anything is done about it. It changes nothing, so it names nobody, and
+ * it exits with a failure while any object is unrecorded or any plugin could not be compared, so a
+ * monitor can run it. What to do with an object it names is an admin's decision.
  *
  *     mh files unrecorded
  */
@@ -35,9 +36,6 @@ final class UnrecordedCommand extends Command
 
     /**
      * Compare them.
-     *
-     * @param  PluginRegistry  $registry  The installed plugins.
-     * @param  StoredFiles  $files  Compares a plugin with the records.
      */
     public function handle(PluginRegistry $registry, StoredFiles $files): int
     {

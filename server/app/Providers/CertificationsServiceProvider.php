@@ -87,24 +87,16 @@ use Illuminate\Support\ServiceProvider;
  * PRM-5): the certifications as admins define them, who holds each, granting by hand, revoking, and where
  * each holding stands, worked out from its grants.
  *
- * It answers another part that keeps a list of one certification's holders through
- * {@see CertificationRepository}, as a program keeps its instructors (CERT-11). It resolves the path
- * parameters `certificationId` and `certificationHoldingId`; answers which records a holding may be limited to as a program, since a limit to a program is what reaches the certifications a
- * program grants or refreshes; registers its holder of references to people, so a merge moves a person's
- * holdings; adds the include `certificationHoldings` to a person's read; gives the certification lines of a person's activity; declares the notices of a grant, a
- * revocation, renewal opening, the end coming soon and the end passed; and schedules the daily job that
- * announces those three moments, at nine in the morning in the organization's time zone. It answers what
- * a session's attendance asks of certifications ({@see ClassCertifications}) with {@see ClassGrants}. Its
- * operations are in `routes/api/certifications.php`.
+ * Another part that keeps a list of one certification's holders, as a program keeps its instructors
+ * (CERT-11), asks through {@see CertificationRepository}. A holding may be limited to a program, since a
+ * limit to a program is what reaches the certifications a program grants or refreshes. Renewal opening,
+ * the end coming soon and the end passed are announced daily at nine in the morning in the
+ * organization's time zone. A merge moves a person's holdings.
  */
 final class CertificationsServiceProvider extends ServiceProvider
 {
     /**
-     * Answer another part that keeps a list of a certification's holders, such as a program's instructors,
-     * what a session's attendance asks of certifications, what another part reads of the certifications a
-     * person holds, and what the holdings that count give as a source of permissions; and keep one answer
-     * of whether a certification says it requires an identity check yet, and of whether it keeps what it
-     * carries yet, for the process.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -152,16 +144,14 @@ final class CertificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameters with their records' answers, the name a refusal gives a certification, the limit's records, the holder, the activity source, the search source and the notices.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
         $recordNames->addThroughParent(CertificationDocument::class, CertificationPermission::class);
-        // A requirement is named by the certification or the area that holds it.
         $recordNames->addNamedBy(Requirement::class, $recordNames->byReference(Requirement::class, 'certification_id', 'area_id'));
         $this->app->make(AuditRecordNames::class)->add(Certification::class);
-        // A holding is named by its person and its certification, and a grant through the holding it grants.
         $this->app->make(AuditRecordNames::class)->addNamedBy(CertificationHolding::class, $this->app->make(AuditRecordNames::class)->joining(CertificationHolding::class, 'person_id', ': ', 'certification_id'));
         $this->app->make(AuditRecordNames::class)->addThroughParent(CertificationGrant::class);
         $paths = $this->app->make(PathRecords::class);

@@ -8,16 +8,14 @@ use App\Services\Audit\WorkingStore;
 
 /**
  * The working tables: the one list, in one file, of the tables that hold working state and not records
- * (AUD-1, D154).
+ * (AUD-1).
  *
  * Working state is what the system keeps in order to run: counters, claims, run rows, stamps, the stored
  * log. Its rows are written without audit entries. Every table not on this list is a record table, and
  * the write guard refuses any insert, update or delete on it that the audited model did not open. Adding
- * a case is a review point: a standards review checks that what the table holds is working state.
- *
- * A table Laravel or Passport writes with its own queries is written by the framework, and the guard
- * lets every write to it through. Every other one is written through {@see WorkingStore}
- * and in no other way.
+ * a case is a review point: a standards review checks that what the table holds is working state. A table
+ * Laravel or Passport writes with its own queries is written by the framework, and the guard lets every
+ * write to it through. Every other one is written through {@see WorkingStore} and in no other way.
  */
 enum WorkingTable: string
 {

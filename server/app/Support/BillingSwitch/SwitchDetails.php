@@ -8,8 +8,8 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 
 /**
- * Everything a switch of one membership's biller is decided from, read once for a set (docs/design.md
- * MIG-14, MIG-7): who pays, the last day paid for, what the source says of it, and the ways its payer may
+ * Everything a switch of one membership's biller is decided from, read once for a set (MIG-14,
+ * MIG-7): who pays, the last day paid for, what the source says of it, and the ways its payer may
  * be switched with no card saved.
  */
 final readonly class SwitchDetails

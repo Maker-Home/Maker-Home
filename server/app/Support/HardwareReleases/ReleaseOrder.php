@@ -14,17 +14,14 @@ use Carbon\CarbonImmutable;
  * Whether the order a piece of hardware keeps to run a release stands (HW-15, INT-14): the
  * one rule, read by the piece's state read, by the two reads it makes with its own key, and by the answer
  * that says an update was not taken. Worked out when asked, from the order kept on the piece, its release,
- * the version the piece last stated and the moment, and never stored.
- *
- * An order stands while all of these hold: the piece keeps an order for a release on file of its own type;
+ * the version the piece last stated and the moment, and never stored. An order stands while all of these
+ * hold: the piece keeps an order for a release on file of its own type;
  * the piece is not retired; it was made less than {@see STANDS_SECONDS} ago; and the piece does not state
  * the release's version, by the reader's ordering ({@see ReleaseVersion::compare()}), so 0.4 stated ends an
- * order for 0.4.0. A release deleted takes its orders with it ({@see HardwareReleases::remove()}).
- *
- * An order that ended by its time with the piece stating another version was not taken; one whose version
- * the piece states was taken, and is neither.
- *
- * While an order stands, the text of the last fault of the part {@see UPDATE_PART} the piece reports is kept
+ * order for 0.4.0. A release deleted takes its orders with it ({@see HardwareReleases::remove()}). An
+ * order that ended by its time with the piece stating another version was not taken; one whose version
+ * the piece states was taken, and is neither. While an order stands, the text of the last fault of the
+ * part {@see UPDATE_PART} the piece reports is kept
  * with the order ({@see faultToKeep()}), since a reader clears its own fault once the order ends; the answer
  * that says an update was not taken gives it.
  */

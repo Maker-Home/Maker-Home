@@ -15,32 +15,28 @@ use App\Support\Backups\ApplicationFolders;
 use App\Support\Refusal;
 
 /**
- * The first storage plugin (docs/design.md section 6.2, SEC-17, CNT-3): a folder on this server's own
- * disk, set in its settings, outside the web root. In the containers it is the files volume, at
- * /var/lib/makerhome/files in the server, the scheduler and the worker, so a job reads what an operation
- * kept. Nothing serves the folder: the web server serves static files only under `/assets/`, and a file
- * leaves only through an operation of the part it belongs to.
+ * The local disk storage plugin (INT-2, SEC-17, CNT-3): a folder on this server's own disk, set in its
+ * settings, outside the web root, which nothing serves, so a file leaves only through an operation of the
+ * part it belongs to.
  *
- * An object's location is its name, a path of segments under the folder. Each segment begins with a
- * letter or a digit and holds only letters, digits, dots, dashes and underscores, and the name ends with
- * its last one, so no name can climb out with `..`, start from the root, land on a hidden file or carry a
- * line feed. A name is walked from the folder down a segment at a time: a segment that is a link is
- * refused, and a missing folder is made singly, so nothing is ever made past a link or outside the
- * folder. Each folder made takes the mode of the store's own folder, so every account that uses the store
- * (the server, a worker, a command) reaches what another put there. What is opened or written is held to
- * the folder again at the use, its links resolved, so a link placed after the name was checked is not
- * followed. Anything else is refused as invalidArgument. A folder that is not set, not an absolute path to a folder that exists, or that is
- * inside the application's own folders is refused as unavailable.
- *
- * An object is copied in under a hidden name of its own, forced to the disk, checked against its size
- * and SHA-256 and only then given its name, and the folder that holds it is forced to the disk after,
- * with each folder made for it, so the name stands after a power cut once the put has answered; a copy
- * cut short never stands as an object, and a copy that fails, by a full disk or a stream that gives out,
- * is removed whatever way it fails. A copy a process killed at its time limit left behind, which ran no
- * clean-up, is never opened. It is listed with what the folder holds, so the files part's comparison
- * with the records names it, and a put into its folder removes it once nothing has written it for
- * longer than any file is moved for: a put that is writing its own copy beside it touches that copy at
- * every write. It keeps what it is given until the core removes it.
+ * In the containers the folder is the files volume, at /var/lib/makerhome/files in the server, the
+ * scheduler and the worker, so a job reads what an operation kept. An object's location is its name, a
+ * path of segments under the folder: each segment begins with a letter or a digit and holds only letters,
+ * digits, dots, dashes and underscores, so no name can climb out with `..`, start from the root, land on a
+ * hidden file or carry a line feed. A name is walked from the folder down a segment at a time, a segment
+ * that is a link is refused, and a missing folder is made singly, so nothing is ever made past a link or
+ * outside the folder; each folder made takes the mode of the store's own folder, so every account that
+ * uses the store reaches what another put there; and what is opened or written is held to the folder again
+ * at the use, its links resolved, so a link placed after the name was checked is not followed. Anything
+ * else is refused as invalidArgument, and a folder that is not set, not an absolute path to a folder that
+ * exists, or inside the application's own folders is refused as unavailable. An object is copied in under
+ * a hidden name of its own, forced to the disk, checked against its size and SHA-256 and only then given
+ * its name, with the folder that holds it forced to the disk after, so the name stands after a power cut
+ * once the put has answered; a copy cut short never stands as an object, and a copy that fails is removed
+ * whatever way it fails. A copy a killed process left behind is never opened: it is listed with what the
+ * folder holds, so the files part's comparison with the records names it, and a put into its folder
+ * removes it once nothing has written it for longer than any file is moved for, a put that is writing its
+ * own copy touching that copy at every write. It keeps what it is given until the core removes it.
  */
 final readonly class LocalDiskStorage implements StorageInterface
 {
@@ -146,7 +142,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      * Read a kept object back as a stream.
      *
      * @param  StoredObject  $entry  The object.
-     * @return \SplFileObject|Refusal A refusal with code `notFound` when the folder no longer holds it,
+     * @return \SplFileObject|Refusal A refusal with code `notFound` when the folder does not hold it,
      *                                `invalidArgument` for a path outside it, `unavailable` when the folder
      *                                is not fit.
      */
@@ -195,7 +191,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      * Delete a kept object, and the folders it leaves empty.
      *
      * @param  StoredObject  $entry  The object.
-     * @return true|Refusal A refusal with code `notFound` when the folder no longer holds it, `invalidArgument`
+     * @return true|Refusal A refusal with code `notFound` when the folder does not hold it, `invalidArgument`
      *                      for a path outside it, `unavailable` when the folder is not fit.
      */
     #[\Override]

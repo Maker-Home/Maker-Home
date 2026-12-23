@@ -11,8 +11,9 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The reauthentication of a first-party frontend's dialog (SEC-59, API-13): the resolver of
- * `reauthenticationId`, the one path parameter its operations name. The operations are listed in its route
- * file, and every rule they run is the sign-in part's.
+ * `reauthenticationId`, the one path parameter its operations name.
+ *
+ * Every rule the operations run is the sign-in part's.
  */
 final class FrontendReauthenticationServiceProvider extends ServiceProvider
 {
@@ -26,7 +27,7 @@ final class FrontendReauthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Resolve `reauthenticationId`.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

@@ -7,12 +7,13 @@ namespace App\Enums\Access;
 use App\Services\Access\CredentialResolvers;
 
 /**
- * The types of thing a person shows a reader to be let in (ACC-4): each type is one
- * resolver in {@see CredentialResolvers}, which asks them in the order of these cases. Every type is
- * added. What a reader reads is a fact on its own record (ACC-24): a type it does not read is answered
- * there as a code that belongs to nobody, and {@see codes()} are the types a camera or a 2D scanner
- * reads, which a new reader starts from and a caller with no reader is read for. The record of each check
- * keeps the type of what was shown, never what was shown, and its read gives that type.
+ * The types of thing a person shows a reader to be let in (ACC-4).
+ *
+ * Each type is one resolver in {@see CredentialResolvers}, asked in the order of these cases. What a
+ * reader reads is a fact on its own record (ACC-24): a type it does not read is answered there as a code
+ * that belongs to nobody, and the types a camera or a 2D scanner reads are what a new reader starts from
+ * and a caller with no reader is read for. The record of each check keeps the type of what was shown,
+ * never what was shown, and its read gives that type.
  */
 enum AccessCredentialType: string
 {

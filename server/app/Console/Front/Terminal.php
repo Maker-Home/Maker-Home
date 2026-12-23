@@ -10,6 +10,8 @@ namespace App\Console\Front;
 final readonly class Terminal
 {
     /**
+     * The two streams the front writes to.
+     *
      * @param  resource  $output  Standard output, or a memory stream in a test.
      * @param  resource  $errors  Standard error, or a memory stream in a test.
      */
@@ -19,9 +21,7 @@ final readonly class Terminal
     ) {}
 
     /**
-     * Write one line for the person.
-     *
-     * @param  string  $text  The line, without its line ending.
+     * Write one line for the person, given without its line ending.
      */
     public function line(string $text = ''): void
     {
@@ -30,8 +30,6 @@ final readonly class Terminal
 
     /**
      * Write text as it is.
-     *
-     * @param  string  $text  The text.
      */
     public function write(string $text): void
     {
@@ -39,9 +37,7 @@ final readonly class Terminal
     }
 
     /**
-     * Write one line on standard error.
-     *
-     * @param  string  $text  The line, without its line ending.
+     * Write one line on standard error, given without its line ending.
      */
     public function error(string $text): void
     {

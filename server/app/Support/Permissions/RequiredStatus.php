@@ -20,7 +20,7 @@ final readonly class RequiredStatus
     /**
      * @param  bool  $counts  Whether it counts today: current or due for renewal, of a certification not deleted.
      * @param  ?string  $stoppedOn  The day it stopped counting, `Y-m-d`: the day after its last valid day, or the day it was revoked; null while it counts, and for a holding of a deleted certification.
-     * @param  ?string  $stopsOn  The first day it no longer counts, `Y-m-d`, where it is due for renewal now; null otherwise.
+     * @param  ?string  $stopsOn  The first day it stops counting, `Y-m-d`, where it is due for renewal now; null otherwise.
      * @param  ?CertificationState  $state  The holding's state today; null for a holding of a deleted certification, whose state is not worked out.
      */
     public function __construct(

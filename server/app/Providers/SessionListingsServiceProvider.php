@@ -44,17 +44,14 @@ use Illuminate\Support\ServiceProvider;
  * it is posted to, by program where the place allows it, and waiting in a task list for an admin to post by
  * hand where it does not.
  *
- * It keeps one answer of whether the table of the places' defaults is there yet, and hands the sessions'
- * answers where each session is posted at its first use, since what a listing says is itself built from the
- * sessions' answers. It resolves the path parameter `publisherId`, a place by its plugin's id; registers its holder of
- * references to people for a merge; declares the three posts of a session to a destination and the sessions
- * role's task list of listings to post; and listens for a session published, changed and canceled. Its
- * operations are in `routes/api/sessionListings.php`.
+ * What a listing says is itself built from the sessions' answers, so the sessions' answers are handed
+ * where each session is posted at its first use. `publisherId` names a place by its plugin's id. The task
+ * list of listings to post is the sessions role's.
  */
 final class SessionListingsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the guard of the defaults' table, and break the loop between the sessions' answers and a listing's.
+     * Bind the part's services once, and break the loop between the sessions' answers and a listing's.
      */
     #[\Override]
     public function register(): void
@@ -76,8 +73,7 @@ final class SessionListingsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter and the answer of the place it names, its holder, notices and task list,
-     * and listen for the sessions' hooks.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

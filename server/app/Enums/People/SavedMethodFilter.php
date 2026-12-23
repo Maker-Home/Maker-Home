@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Enums\People;
 
 /**
- * Which people a list keeps by the payment method their renewals are charged to (PAY-49,
- * PAY-20, R173, R669): so an admin finds whom to ask to save one. A method can be charged when its
- * payment company's plugin is installed, fits and is on, as the billing schedule asks before it charges
- * one, whatever the payment settings offer at checkout.
+ * Which people a list keeps by the payment method their renewals are charged to (PAY-49, PAY-20): so an
+ * admin finds whom to ask to save one.
+ *
+ * A method can be charged when its payment company's plugin is installed, fits and is on, as the billing
+ * schedule asks before it charges one, whatever the payment settings offer at checkout.
  */
 enum SavedMethodFilter: string
 {

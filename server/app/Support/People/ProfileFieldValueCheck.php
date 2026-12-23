@@ -6,15 +6,14 @@ namespace App\Support\People;
 
 use App\Enums\People\ProfileFieldType;
 use App\Models\People\ProfileField;
-use App\Services\People\ProfileFields;
 
 /**
- * The one check of a value of a field the organization defines against the field's type (docs/design.md
- * MEM-13), made by {@see ProfileFields::set()} for every value, whoever sets it: the value as it is stored,
+ * The one check of a value of a field the organization defines against the field's type (MEM-13),
+ * made for every value, whoever sets it: the value as it is stored,
  * or the words of its refusal. Each type is sent, stored and answered in one JSON form: a line of text and a
  * date (`YYYY-MM-DD`) as a string, a number as a number, yes or no as true or false, one choice as its
- * text and several as a list of their texts. A choice the person has now is taken though the field no
- * longer offers it, so a value is never lost by a change of the field's choices. Null clears a value of
+ * text and several as a list of their texts. A choice the person has now is taken though the field does
+ * not offer it now, so a value is never lost by a change of the field's choices. Null clears a value of
  * any type; an empty string, an empty list and a value of another JSON type are refused.
  */
 final readonly class ProfileFieldValueCheck

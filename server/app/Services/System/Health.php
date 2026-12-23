@@ -17,23 +17,21 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Whether the server can do its work, for the health address (OPS-4, OPS-10): its database
- * answers, its scheduler is ticking, and work waiting on the job queue is being taken by a worker.
+ * Whether the server can do its work, for the health address (OPS-4, OPS-10): its database answers, its
+ * scheduler is ticking, and work waiting on the job queue is being taken by a worker.
  *
- * Every watch the system keeps runs inside the scheduler, so a stopped scheduler is seen only from
- * outside: the health address says failing once the scheduler has started no run for longer than a
- * setting allows (a job runs every minute), and once a job has been due on a queue for longer than
- * another setting allows with no worker taking it. A queue whose worker has claimed one of its jobs
- * within the time a claim lasts is behind, not stopped, so work queued behind a long job is no failure.
- * A queue with nothing waiting says nothing of the workers, since an idle worker leaves no trace and
- * none is needed. A scheduler that has never run, on a
- * fresh install or a stage that runs none, says nothing either: what is watched is one that has stopped.
- *
- * What failed is not said in the answer: the address is public. The log says it, at warning, each time it
- * is asked; a fault of the check itself, which is no answer about the server, is logged at error with the
- * exception's class and message, and the address still says failing. A database that does not answer fails the request before it reaches here, in the API layer's
- * own steps; that request is answered failing where the layer's failures are answered
- * ({@see ExceptionResponses}), so the address says failing itself either way.
+ * Every watch the system keeps runs inside the scheduler, so a stopped scheduler is seen only from outside:
+ * the address says failing once the scheduler has started no run for longer than a setting allows, a job
+ * running every minute, and once a job has been due on a queue for longer than another setting allows
+ * with no worker taking it. A queue whose worker has claimed one of its jobs within the time a claim lasts
+ * is behind, not stopped, so work queued behind a long job is no failure; a queue with nothing waiting
+ * says nothing of the workers, since an idle worker leaves no trace; and a scheduler that has never run,
+ * on a fresh install or a stage that runs none, says nothing either, since what is watched is one that has
+ * stopped. What failed is not said in the answer, because the address is public: the log says it, at
+ * warning, each time it is asked, and a fault of the check itself is logged at error with the exception's
+ * class and message while the address still says failing. A database that does not answer fails the
+ * request before it reaches here, in the API layer's own steps, and that request is answered failing where
+ * the layer's failures are answered ({@see ExceptionResponses}), so the address says failing either way.
  */
 final readonly class Health
 {

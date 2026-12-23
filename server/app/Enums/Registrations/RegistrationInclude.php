@@ -8,8 +8,10 @@ use App\Contracts\Includes\RecordIncludeName;
 
 /**
  * The includes of a registration's read (API-25, EVT-46): what a caller may ask for by name in
- * `include`, answered beside the registration under `included`. Each is the first page of a list that has an
- * operation of its own, which goes on from the page's `nextCursor`.
+ * `include`, answered beside the registration under `included`.
+ *
+ * Each is the first page of a list that has an operation of its own, which goes on from the page's
+ * `nextCursor`.
  */
 enum RegistrationInclude: string implements RecordIncludeName
 {

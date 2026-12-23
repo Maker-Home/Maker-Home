@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Memberships;
 
 /**
- * What the payer of a plan gives to add a person to it (MEM-2, MEM-13, D271): the person's
+ * What the payer of a plan gives to add a person to it (MEM-2, MEM-13): the person's
  * legal name in one line, an email address, which a child may be added without, and the age band they are
  * added in, named by the age it starts at.
  */

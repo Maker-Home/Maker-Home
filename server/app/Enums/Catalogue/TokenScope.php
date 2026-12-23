@@ -8,10 +8,11 @@ use App\Http\Middleware\CheckScope;
 use App\Support\Api\TokenChoice;
 
 /**
- * The scopes of token (API-24): the catalogue `x-catalogues.scopes`. An operation
- * declares the scopes that include it; a public operation, and a call made with a key alone, consult none.
- * The entries of a personal token's choice (API-18) are declared only by the operations open to every
- * personal token ({@see CheckScope::everyPersonalToken()}): any other operation that takes
+ * The scopes of token (API-24): the catalogue `x-catalogues.scopes`.
+ *
+ * An operation declares the scopes that include it; a public operation, and a call made with a key alone,
+ * consult none. The entries of a personal token's choice (API-18) are declared only by the operations open
+ * to every personal token ({@see CheckScope::everyPersonalToken()}): any other operation that takes
  * everything falls into one of them by its permission's area and its method ({@see TokenChoice}).
  */
 enum TokenScope: string
@@ -21,10 +22,6 @@ enum TokenScope: string
      * extension of its person's own sign-in (API-14, API-18, API-24).
      */
     case Everything = 'everything';
-
-    // The choice a person makes for a personal token as it is made (API-18): for each area of the permission
-    // catalogue one entry for reading and one for changing, which includes that area's reading, and one entry
-    // for the person's admin work. A narrowed token carries some of these and never everything.
 
     /** Read people, their memberships, households and agreements, as far as the person may. */
     case MembersRead = 'membersRead';
@@ -91,8 +88,6 @@ enum TokenScope: string
      */
     case RolePowers = 'rolePowers';
 
-    // The sign-in part: the scopes of a single-purpose link's token and of a hand-over's (SEC-32, SEC-33).
-
     /**
      * A link that pays what is overdue on one case of a failed payment, and reads that case and its invoices
      * and no other invoice of its payer.
@@ -116,7 +111,7 @@ enum TokenScope: string
 
     /**
      * A link that reads one invitation to take a place on a plan, and accepts or declines it, sent to the
-     * address invited (MEM-2, D271).
+     * address invited (MEM-2).
      */
     case MembershipInvitationLink = 'membershipInvitationLink';
 
@@ -430,7 +425,6 @@ enum TokenScope: string
     /**
      * The entry of a personal token's choice for reading, or for changing, one area.
      *
-     * @param  Area  $area  The area.
      * @param  bool  $changes  Whether it is the entry for changing.
      */
     public static function entry(Area $area, bool $changes): self

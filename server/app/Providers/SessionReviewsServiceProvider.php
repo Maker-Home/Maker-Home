@@ -49,11 +49,8 @@ use Illuminate\Support\ServiceProvider;
  * Session reviews (EVT-47): one person's answers about one class they came to, asked once its
  * attendance is handed in, where its program asks for reviews.
  *
- * It declares and checks the part's settings, listens on `session.attendanceSubmitted` to ask for the reviews,
- * declares the notice that asks for one and its sequence, resolves the path parameter `sessionReviewId` and
- * answers it for the check of a write's `If-Match`, resolves `sessionReviewPictureId` and answers it for the check of an approval's `If-Match`, declares the purpose a
- * review's pictures are kept under, and answers for the link that answers a review. Its two
- * reports of the catalogue, Session reviews and Review comments, are the reports part's.
+ * A review's picture is answered for the check of an approval's `If-Match`. Its two reports of the
+ * catalogue, Session reviews and Review comments, are the reports part's.
  */
 final class SessionReviewsServiceProvider extends ServiceProvider
 {
@@ -79,7 +76,7 @@ final class SessionReviewsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's settings, listener, notice, path parameters, link and the purpose its pictures are kept under.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

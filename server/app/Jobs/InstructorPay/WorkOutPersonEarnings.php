@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Jobs\InstructorPay;
 
 use App\Jobs\JobQueue\QueuedJob;
-use App\Services\InstructorPay\EarningDetailsListener;
 use App\Services\InstructorPay\PersonEarnings;
 
 /**
  * Works out again what the instructors of some classes earned (INS-4), after a fact their
- * figures are worked from changed: pushed in the change's own transaction by the part's listener
- * ({@see EarningDetailsListener}), so the job exists if and only if the change did. Each class is worked out
+ * figures are worked from changed: pushed in the change's own transaction, so the job exists if and only if the change did. Each class is worked out
  * under its own lock, and a line is added only where an instructor's figure differs from what their lines
  * total, so run twice it adds nothing the second time. It carries the classes' public ids and nothing else.
  */

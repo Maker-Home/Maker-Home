@@ -11,9 +11,9 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Announces each holding of a role that reached its end date (docs/design.md section 6.3, PRM-6),
+ * Announces each holding of a role that reached its end date (INT-7, PRM-6),
  * `role.ended`, once. It decides nothing: a holding stops giving anything at its end whether or not this
- * has run. Safe to run twice. The permissions part's service provider schedules it daily; it takes no
+ * has run. Safe to run twice. It runs daily; it takes no
  * parameters, so a person may also schedule it. It is not a queued job: the scheduler runs it in the tick.
  */
 final readonly class AnnounceEndedRoles implements SchedulableJob

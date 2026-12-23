@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The task lists part's settings (LOG-5, R40): how long a logged error, or a plugin's
+ * The task lists part's settings (LOG-5): how long a logged error, or a plugin's
  * fault, stays in the system faults task list, since neither has a fact that changes afterwards and each
  * leaves by age, until a person resolves it; and how many posts one run of the posting of each new task
  * hands one place (QUE-4).
@@ -27,7 +27,7 @@ final class TaskSettingNames
      */
     public const string POSTS_PER_RUN = 'taskListPostsPerRunPerPlace';
 
-    /** Its default: ten, the alert's own most in a minute (R217), since the run is once a minute. */
+    /** Its default: ten, the alert's own most in a minute (LOG-5), since the run is once a minute. */
     public const int DEFAULT_POSTS_PER_RUN = 10;
 
     /**

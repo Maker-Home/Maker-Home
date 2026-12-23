@@ -53,21 +53,17 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 
 /**
- * The person profile part, with the fields the organization defines and the photos it adds to a person's
- * profile (MEM-13, DIR-1 to DIR-4): the fields and people's values of them, the photo a
- * person gives and the one taken at orientation, each kept through the stored files, a person's choices
- * for the website directory, and the one answer to what the website directory shows of whom. The other parts reach
- * the two photos through {@see PersonPhotoFiles}, and an answer gives each picture as its read's address ({@see PictureUrls}).
+ * The person profile part (MEM-13, DIR-1 to DIR-4): the fields the organization defines and people's
+ * values of them, the photo a person gives and the one taken at orientation, each kept through the
+ * stored files, a person's choices for the website directory, and the one answer to what the website
+ * directory shows of whom.
  *
- * Where a person gave no photo, their Gravatar is their picture in its place ({@see PersonGravatars}): the
- * part declares its file purpose and its setting, binds its lookup, and schedules the job that looks
- * pictures up every ten minutes.
- *
- * It declares the two photos' file purposes and the search's limit, a setting of its own, resolves and
- * declares the path parameter `profileFieldKey`,
- * registers its holder of references to people for a merge, and names a field's value as a record of a
- * person's fields in the trail. The website directory itself is reached through a permission every person in good
- * standing or grace holds, with a personal token too, and no key can, which the permission function answers.
+ * The other parts reach the two photos through {@see PersonPhotoFiles}, and an answer gives each
+ * picture as its read's address ({@see PictureUrls}). Where a person gave no photo, their Gravatar is
+ * their picture in its place ({@see PersonGravatars}), looked up every ten minutes. The search's limit
+ * is a setting of its own. The website directory itself is reached through a permission every person in
+ * good standing or grace holds, with a personal token too, and no key can, which the permission function
+ * answers.
  */
 final class PersonProfileServiceProvider extends ServiceProvider
 {
@@ -102,8 +98,7 @@ final class PersonProfileServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the photos' purposes, the Gravatar's purpose, setting and job, the search's limit, the path parameter and the answers a write's
-     * If-Match is compared with (a field's and a person's listing), the holder and the record's person fields.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

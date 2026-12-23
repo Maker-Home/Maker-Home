@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the webhook queue (OPS-13, SEC-26, SEC-7, OPS-16, R205): how large a call
+ * The settings of the webhook queue (OPS-13, SEC-26, SEC-7, OPS-16): how large a call
  * the door takes, how large a call to be proven by asking its sender back with no signature that verified,
  * how many of a plugin's unproven calls may wait, how long a call that is done with is kept whole, and
  * how long the sender's id of such a call outlives its body.
@@ -29,7 +29,7 @@ final readonly class IncomingWebhookSettings
 
     /**
      * How many days the row of a call that is done with and names its sender's id is kept once its body is
-     * cleared, so a second arrival of the call is still known (R205). The purge never keeps it for less
+     * cleared, so a second arrival of the call is still known. The purge never keeps it for less
      * than the longest any installed receiver says its sender may send a call again.
      */
     public const string SENDER_ID_KEEP_DAYS = 'incomingWebhookSenderIdKeepDays';

@@ -189,40 +189,28 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Registrations for sessions (EVT-3, EVT-6, EVT-7, AGE-6, MSG-2): who is registered for an
- * session, at what price, paid how, and canceled when.
+ * Registrations for sessions (EVT-3, EVT-6, EVT-7, AGE-6, MSG-2): who is registered for a session, at
+ * what price, paid how, and canceled when.
  *
- * It fulfils the contract by which the calendar asks what sessions are to a person ({@see RegistrationDetails})
- * with {@see RegistrationDetailsReader}, and the contract by which the access decision reads registrations
- * ({@see AccessRegistrations}) with {@see RegistrationAccessReader}. It adds the session pass to the types of
- * credential, so a reader's check finds whose a pass is through the registry. It adds the registrations not canceled to the seats a session has
- * taken; registers a session's seat and its materials as things anyone may ask the price of, and the
- * handler that confirms a registration once its lines are paid, for the types `classSeat` and
- * `materialsFee`; and registers what follows a charge of the origin `registration`: a charge that
- * failed or was dropped cancels the registrations it was for. It answers whether a member's registration
- * still holds the use of a discount code its call claimed ({@see Registrations::claimingLive()}). It sells a seat at a session as a type of
- * purchase ({@see SessionPurchaseType}), and the difference a change of a registration to a dearer pricing level
- * costs ({@see PricingLevelChangePurchaseType}), adds the seats open purchases hold to those a session has taken, and
- * owns a registration's two single-purpose links, the one that manages it and the one that proves its
- * address. It resolves the path parameter
- * `registrationId`, and that of a check-in, `checkInId`, registers its holder of references to people for a merge, and declares the two
- * settings of a session's terms and its four notices. It listens to
- * `session.canceled`, to cancel every registration of the session with a full refund, and to `session.changed`,
- * to tell each registration of a move, and to `agreement.signed`, to check in a person who arrived waiting to
- * sign. It answers the events part how a session's roster stands in numbers ({@see RosterCounts}), and
- * which events hold attendance ({@see SessionAttendance}). It schedules the hourly job that tells the
- * instructors of a class whose attendance is due ({@see AnnounceAttendanceDue}), declares the setting of
- * how many days after a class that is, and the events role's task list of attendance due (EVT-24). It schedules
- * the job that reminds a person registered of what they still have to sign before a class, every ten
- * minutes ({@see RemindToSign}, AGR-5), and the hourly job that cancels each later registration whose
- * prerequisite class was not passed once its window to register for another class has passed
- * ({@see CancelPrerequisitesNotPassed}, CERT-5).
+ * The calendar asks what sessions are to a person through {@see RegistrationDetails}, and the access
+ * decision reads registrations through {@see AccessRegistrations}. A reader's check finds whose a
+ * session pass is through the registry of credential types. A charge of the origin `registration` that
+ * failed or was dropped cancels the registrations it was for. A seat at a session is a type of purchase
+ * ({@see SessionPurchaseType}), as is the difference a change to a dearer pricing level costs
+ * ({@see PricingLevelChangePurchaseType}), and the seats open purchases hold count among those a session
+ * has taken. A registration's two single-purpose links, the one that manages it and the one that proves
+ * its address, are this part's. A canceled session cancels every registration with a full refund, a
+ * moved session tells each registration, and a person who arrived waiting to sign is checked in once
+ * signed. The instructors of a class whose attendance is due are told hourly, after the days a setting
+ * gives (EVT-24); a person registered is reminded every ten minutes of what they still have to sign
+ * before a class (AGR-5); and each later registration whose prerequisite class was not passed is
+ * canceled hourly once its window to register for another class has passed (CERT-5).
  */
 final class RegistrationsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the contracts of what events are to a person and of what access reads of registrations, and keep
-     * the one registry of what ends with a class, which submitting its attendance asks.
+     * Bind the part's services once, what other parts read of registrations, and the one registry of what
+     * ends with a class, which submitting its attendance asks.
      */
     #[\Override]
     public function register(): void
@@ -335,17 +323,14 @@ final class RegistrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register with the seats, the price quote, the ledger and the charger, and declare the part's path
-     * parameter, holder, settings and notices, and the standard roster among the roster types.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A place on a waiting list is named by its person and its session, and a purchase's seats by its purchase.
         $recordNames->addNamedBy(SessionWaitlistEntry::class, $recordNames->joining(SessionWaitlistEntry::class, 'person_id', ' for ', 'session_id'));
         $recordNames->addNamedBy(SessionPurchaseSeat::class, $recordNames->byWayOf(SessionPurchaseSeat::class, 'session_purchase_id', 'purchase_id'));
         $recordNames->addThroughParent(CheckIn::class, EarnedCertification::class, NoShow::class, PricingLevelChangeCharge::class, PricingLevelChangePurchase::class, RegistrationMessage::class, SessionPass::class, SessionPurchase::class, SignatureRequest::class, WalkInCode::class);
-        // A registration is named by its person and its session.
         $this->app->make(AuditRecordNames::class)->addNamedBy(Registration::class, $this->app->make(AuditRecordNames::class)->joining(Registration::class, 'person_id', ' for ', 'session_id'));
         $this->app->make(RecordIncludes::class)->add(SessionInclude::Registrations, fn (): RecordInclude => $this->app->make(RegistrationsInclude::class));
         $this->app->make(RecordIncludes::class)->add(SessionInclude::WalkInCodes, fn (): RecordInclude => $this->app->make(WalkInCodesInclude::class));

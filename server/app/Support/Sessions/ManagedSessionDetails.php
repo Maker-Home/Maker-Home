@@ -36,8 +36,8 @@ final readonly class ManagedSessionDetails
      * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now; null for a caller who may not read its roster.
      * @param  ?bool  $maySubmitAttendance  Whether the caller may submit its attendance now; null for a caller who may not read its roster.
      * @param  ?SessionPayArrangement  $payArrangement  How its instructors are paid; null for none.
-     * @param  ?list<SessionListing>  $listings  Where it is posted; null for a row of a list, which is built without it.
-     * @param  ?SessionRangeCounts  $ranges  What a cancel or a move would change for each of the three choices; null for a row of a list, which is built without it.
+     * @param  ?list<SessionListing>  $listings  Where it is posted; null for a row of a list, which leaves it out.
+     * @param  ?SessionRangeCounts  $ranges  What a cancel or a move would change for each of the three choices; null for a row of a list, which leaves it out.
      */
     public function __construct(
         public SessionState $state,

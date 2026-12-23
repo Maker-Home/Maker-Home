@@ -29,7 +29,7 @@ final class SinglePurposeLinkTypes
      * @param  SinglePurposeLinkType  $type  The type.
      * @param  \Closure(string): bool  $stands  Given the public id of a record of the type's subject, whether
      *                                          it stands: the case is open, the subscription is asked for
-     *                                          and not yet confirmed, the donation still recurs. For a type
+     *                                          and unconfirmed, the donation still recurs. For a type
      *                                          that works once it is false from the act's own transaction
      *                                          on. It reads and never writes.
      *

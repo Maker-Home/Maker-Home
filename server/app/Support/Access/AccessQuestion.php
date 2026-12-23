@@ -9,7 +9,6 @@ use App\Enums\Access\AccessReason;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
-use App\Services\Access\AccessDecision;
 use App\Support\Areas\AreaChain;
 
 /**
@@ -21,8 +20,7 @@ use App\Support\Areas\AreaChain;
  * not belong to (ACC-9). A credential that is the person's and does not work now, such as a badge's code too old,
  * carries its reason, which the decider answers at the first step of ACC-2. The type of the credential,
  * with the row key of its record, says whether it was a session pass and which, since a pass is read by its
- * own registration and nothing else of the person. The question is asked of {@see AccessDecision} and
- * nothing else.
+ * own registration and nothing else of the person.
  */
 final readonly class AccessQuestion
 {

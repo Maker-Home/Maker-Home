@@ -21,7 +21,7 @@ final readonly class AnnouncementWriting
      * @param  string  $title  Its title, one line.
      * @param  string  $body  Its body, with the documents' marks, every line ended by a line feed.
      * @param  ?CarbonImmutable  $startsAt  When it is first shown and sent; null for the moment it is posted.
-     * @param  CarbonImmutable  $endsAt  When it is no longer shown.
+     * @param  CarbonImmutable  $endsAt  When it stops being shown.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website.
      * @param  list<BroadcastChannel>  $channels  Email or text or both, each once, in their fixed order; never a post, which its destinations say.
      * @param  list<TransportDestination>  $destinations  The destinations a post goes to.

@@ -8,8 +8,8 @@ use App\Enums\Ledger\LedgerLineState;
 use App\Services\Ledger\LedgerReader;
 
 /**
- * What a line of an invoice comes to, as the ledger's reader worked it out from the rows (docs/design.md
- * PAY-5, P6): its total with tax, what voids and amounts waived took off it, what was paid of it and given back,
+ * What a line of an invoice comes to, as the ledger's reader worked it out from the rows (PAY-5,
+ * P6): its total with tax, what voids and amounts waived took off it, what was paid of it and given back,
  * what later lines that give back part of it gave back, what it still stands at, what is still owed, and whether
  * it is paid in full or void. Every amount is in minor units of the invoice's
  * currency. The reader is the one place that decides what is owed and whether a line is paid in full or void
@@ -17,7 +17,7 @@ use App\Services\Ledger\LedgerReader;
  *
  * A line is paid in full when nothing is owed of it and it was not voided whole: paid, waived, or priced at
  * nothing. It is void when it was voided whole, a line that gives back among them. A refund gives money
- * back and leaves what is owed where it was (R164), and so does a later line that gives back part of it, as the
+ * back and leaves what is owed as it is, and so does a later line that gives back part of it, as the
  * credit line of a change of plan gives back the unused days of a term (PAY-42).
  */
 final readonly class LineFigures
@@ -79,8 +79,8 @@ final readonly class LineFigures
     }
 
     /**
-     * What the line still stands at, the one figure every way of giving money back of it reads (PAY-16,
-     * R645): what it charges after its voids and amounts waived, and never more than what is still paid of
+     * What the line still stands at, the one figure every way of giving money back of it reads (PAY-16):
+     * what it charges after its voids and amounts waived, and never more than what is still paid of
      * it (what was paid less what refunds gave back), less what the later lines that give back part of it
      * took. Each amount is taken off once, so a void of money a refund already gave back takes nothing more
      * off. Nothing for a line that gives back.

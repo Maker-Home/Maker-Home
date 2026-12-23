@@ -31,18 +31,18 @@ use Illuminate\Contracts\Container\Container;
 
 /**
  * `mh db load-samples`: loads the sample data the fixtures build into the database as it stands, for
- * development (docs/codingStandards.md, Containers). `mh db install --load-samples` runs it after a fresh
- * install, and a development database that already exists takes it on its own.
+ * development (docs/codingStandards.md, Containers).
  *
- * The samples are the development frontend's registered client and its integration key, with the values
+ * A development database that already exists takes it on its own; `mh db install --load-samples` runs it
+ * after a fresh install. The samples are the development frontend's registered client and its integration key, with the values
  * `compose.override.yml` gives the frontend's container ({@see FrontendFixture::development()}), so a
  * person can sign in through the development frontend, and the sample admin ({@see SampleAdminFixture}),
  * who signs in on a developer's machine as `admin` with the password `admin`, and the second sample
  * sign-in, who holds the Membership role alone and signs in as `membership` with the password
  * `membership`, made with the people of the sample set. The key passes on sign-ins
- * (API-13), which the command says in one line each time, since its text is known to everyone; where the
- * development key from before that still worked it is revoked, and the command says so and that the
- * frontend's container must be made again to read the new one. Loading them again leaves what is there
+ * (API-13), which the command says in one line each time, since its text is known to everyone; an earlier
+ * development key that still works is revoked, and the command says so and that the frontend's container
+ * must be made again to read the new one. Loading them again leaves what is there
  * as it is; where the development frontend's client was removed or its key revoked on the screens, it
  * stops, loads nothing and says what to run instead. They are written as the system's doing at a developer's request, under the
  * cause `sampleData`, because a fresh install has nobody yet to make them for. Refused in production.
@@ -72,11 +72,6 @@ final class LoadSamplesCommand extends DatabaseCommand
 
     /**
      * Load the samples.
-     *
-     * @param  RuntimeEnvironment  $environment  Where this runs.
-     * @param  ActorContext  $actors  Sets the system as acting.
-     * @param  Container  $container  Makes the fixtures, as the browser stage's fixture address does.
-     * @param  DevelopmentSite  $site  The addresses the development site is reached by, if any.
      */
     public function handle(RuntimeEnvironment $environment, ActorContext $actors, Container $container, DevelopmentSite $site): int
     {

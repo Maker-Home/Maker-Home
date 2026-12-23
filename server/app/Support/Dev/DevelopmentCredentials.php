@@ -11,14 +11,13 @@ use App\Support\Database\RuntimeEnvironment;
  * API-17): refused at use outside development, by their fingerprints, as the development master key is
  * refused at boot. A database that had the samples loaded on a developer's machine and is later served as
  * production keeps their rows, and so a key that passes on sign-ins and a client secret whose texts
- * everyone can read; outside development neither is accepted, whatever the rows say.
- *
- * The fingerprints are of the values the sample data makes and `compose.override.yml` gives the
- * frontend's container, and a test holds the two to each other.
+ * everyone can read; outside development neither is accepted, whatever the rows say. The fingerprints are
+ * of the values the sample data makes and `compose.override.yml` gives the frontend's container, and a
+ * test holds the two to each other.
  */
 final readonly class DevelopmentCredentials
 {
-    /** The SHA-256 of each development frontend's key the sample data has made, the one from before keys carried the mark among them. */
+    /** The SHA-256 of each key the sample data has made for the development frontend. */
     public const array KEY_FINGERPRINTS = [
         '58010af378afed90556474cab2be676cc21216bfba2edb1880213ffd7bbb74af',
         '76cdf6214600f061fca7b586aa5250fd140f1132b287e761f95df9800b9f01d6',

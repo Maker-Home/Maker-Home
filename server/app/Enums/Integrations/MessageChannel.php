@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * The way a message is carried (docs/design.md section 14.1).
+ * The way a message is carried (MSG-1).
  */
 enum MessageChannel: string
 {

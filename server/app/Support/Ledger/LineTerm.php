@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Ledger;
 
 /**
- * The days a line pays for: a term of a membership or a service, or the part of one (docs/design.md
- * PAY-33, PAY-42). Both days are in the organization's time zone, `Y-m-d`, and both are included. A
+ * The days a line pays for: a term of a membership or a service, or the part of one (PAY-33,
+ * PAY-42). Both days are in the organization's time zone, `Y-m-d`, and both are included. A
  * membership's first term whose days wait for a program has a first day and no last day until it starts
  * (MEM-24); a line of any other type with no last day is refused where it is billed ({@see DueItem}).
  */

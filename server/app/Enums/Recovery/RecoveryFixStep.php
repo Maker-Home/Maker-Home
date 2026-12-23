@@ -7,7 +7,9 @@ namespace App\Enums\Recovery;
 /**
  * The step that led to a failed payment being paid (PAY-31, REP-4): the last thing done
  * before the payment, worked out each time from the case's charges, messages and notes, and never stored
- * (P6). The first that holds, in this order, is the case's.
+ * (P6).
+ *
+ * The first that holds, in this order, is the case's.
  */
 enum RecoveryFixStep: string
 {

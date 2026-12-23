@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HardwareLayout;
 use App\Support\IntegrationKeys\KeyText;
 
 /**
- * What a piece of hardware is told to show while it waits (INT-14, R519, D38): the name of
+ * What a piece of hardware is told to show while it waits (INT-14, HW-2): the name of
  * a layout and a few named lines of words, which an admin types for it. It is the one place their shape
  * is checked, and it is for any type of hardware that has something to show.
  *
@@ -18,14 +18,12 @@ use App\Support\IntegrationKeys\KeyText;
  * {@see VALUE_LENGTH} characters with no control character, neither `<` nor `>`, and nothing that begins
  * as a secret this system makes, so that a key just made, still on the clipboard, is
  * not pasted onto a screen. Values with no layout are refused. The values keep the order they were given in.
- *
  * A type of hardware may state the layouts it draws (HW-9): for such a type the layout is one of them or
  * empty, and it takes no values ({@see faults()} given the type's layouts). Such a type may be told to show a
  * web page in place of a layout: its address, absolute, `https`, with a host, no user or password, at most
  * {@see URL_LENGTH} characters and no control character. A layout and an address are never both set, and a
- * type that states no layouts takes no address.
- *
- * For any other type the server knows no layout's name and reads no value to decide anything: the words are an admin's,
+ * type that states no layouts takes no address. For any other type the server knows no layout's name and
+ * reads no value to decide anything: the words are an admin's,
  * about the organization, and are shown to whoever stands near. Nothing of a person and nothing that is a
  * credential belongs there; a shape cannot tell those apart, so what it can show is refused here and the
  * rest is the admin's.

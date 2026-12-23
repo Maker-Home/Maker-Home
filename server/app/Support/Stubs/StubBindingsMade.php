@@ -7,7 +7,7 @@ namespace App\Support\Stubs;
 use App\Contracts\Stubs\StubBinding;
 
 /**
- * Every stub the application has made in this process (SEC-12, R312): the
+ * Every stub the application has made in this process (SEC-12): the
  * container notes each class carrying {@see StubBinding} as it makes one, whatever it was asked for, so a
  * default handed to a class that wraps it, and so still answering behind a class with no mark, is seen by
  * {@see WaitingStubs} and is not left serving for good. A default is noted once, by its class.

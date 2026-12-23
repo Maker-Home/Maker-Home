@@ -14,7 +14,7 @@ use App\Support\Memberships\Money;
  * item's currency, and a line keeps one sign: the price before tax of an item at nothing or above is
  * never below nothing, so a rule caps its own discount at the price and a free item takes no discount;
  * that of a credit lies between the credit and nothing, so a rule never makes a credit larger; and each
- * tax has the sign of the price it is on, so a credit line gives its tax back (D103, PAY-69).
+ * tax has the sign of the price it is on, so a credit line gives its tax back (PAY-69).
  */
 final readonly class PricedLine
 {

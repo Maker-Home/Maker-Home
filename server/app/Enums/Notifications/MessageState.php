@@ -9,7 +9,7 @@ namespace App\Enums\Notifications;
  */
 enum MessageState: string
 {
-    /** Recorded and not yet taken by a transport. */
+    /** Recorded and waiting for a transport to take it. */
     case Waiting = 'waiting';
 
     /** Taken by a transport. */

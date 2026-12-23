@@ -9,19 +9,15 @@ namespace App\Console\Front\E2e;
  *
  * The folder is the run's own, so two runs never share a file: the stage's holder reports in it
  * ({@see StageStatus}) and keeps its own output there, and Playwright writes the run's report, the
- * evidence of failed tests and `testData.json` there. Its name is twelve hex digits.
- *
- * Each lock is an exclusive `flock`, taken while the folder still has a name that nothing else looks at;
- * the operating system lets both go the moment the front dies, however it dies. Each means one thing:
- *
- * - `run.lock` is held while the run lasts and let go when Playwright has ended ({@see endRun()}). Whoever
- *   can take it knows the run is over or its front is gone: the holder then takes the stage down.
- * - `front.lock` is held until the front has kept the report and removed the folder ({@see remove()}).
- *   Whoever can take it knows nobody will look at the folder again: a later front then removes it
- *   ({@see open()}).
- *
- * The locks work across the container's mount of the checkout, since both sides lock the same file. The
- * runs' folder itself is left in place (git ignores it), so a run starting never races one ending for it.
+ * evidence of failed tests and `testData.json` there. Its name is twelve hex digits. Each lock is an
+ * exclusive `flock`, taken while the folder still has a name that nothing else looks at; the operating
+ * system lets both go the moment the front dies, however it dies. `run.lock` is held while the run lasts
+ * and let go when Playwright has ended: whoever can take it knows the run is over or its front is gone,
+ * and the holder then takes the stage down. `front.lock` is held until the front has kept the report and
+ * removed the folder: whoever can take it knows nobody will look at the folder again, and a later front
+ * then removes it. The locks work across the container's mount of the checkout, since both sides lock
+ * the same file. The runs' folder itself is left in place (git ignores it), so a run starting never races
+ * one ending for it.
  */
 final class StageRunFolder
 {
@@ -44,10 +40,7 @@ final class StageRunFolder
     private ?\SplFileObject $runLock;
 
     /**
-     * @param  string  $name  The run's name.
-     * @param  string  $path  The folder.
-     * @param  \SplFileObject  $lock  The held folder lock.
-     * @param  \SplFileObject  $runLock  The held run lock.
+     * A run's folder by its name and path, with its two locks held.
      */
     private function __construct(
         public readonly string $name,
@@ -60,9 +53,8 @@ final class StageRunFolder
     }
 
     /**
-     * Make a run's folder and take its lock, after removing the folders whose fronts are gone.
-     *
-     * @param  string  $runs  The folder the runs' folders are made in, made when missing.
+     * Make a run's folder in the runs' folder, made when missing, and take its lock, after removing the
+     * folders whose fronts are gone.
      *
      * @throws \RuntimeException When the folder cannot be made or locked.
      */
@@ -93,8 +85,6 @@ final class StageRunFolder
     /**
      * Whether the front of a run is done with its folder or is gone: its folder lock can be taken, or the
      * folder is gone. A lock taken here is let go at once.
-     *
-     * @param  string  $folder  The run's folder.
      */
     public static function frontIsGone(string $folder): bool
     {
@@ -104,8 +94,6 @@ final class StageRunFolder
     /**
      * Whether a run has ended or its front is gone: its run lock can be taken, or the folder is gone. A
      * lock taken here is let go at once.
-     *
-     * @param  string  $folder  The run's folder.
      */
     public static function runHasEnded(string $folder): bool
     {
@@ -114,8 +102,6 @@ final class StageRunFolder
 
     /**
      * Whether nobody holds a lock file: it can be locked, or it is not there.
-     *
-     * @param  string  $file  The lock file.
      */
     private static function isFree(string $file): bool
     {
@@ -159,8 +145,6 @@ final class StageRunFolder
 
     /**
      * Delete a directory and everything in it; nothing when it is not there.
-     *
-     * @param  string  $directory  The directory.
      */
     public static function removeTree(string $directory): void
     {

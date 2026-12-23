@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Where the work that writes a record started. The API layer, the worker, an import and the command line
- * each set the actor of their own origin.
+ * Where the work that writes a record started.
+ *
+ * The API layer, the worker, an import and the command line each set the actor of their own origin.
  */
 enum ActorOrigin: string
 {

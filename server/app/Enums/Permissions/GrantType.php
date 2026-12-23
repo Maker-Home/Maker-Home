@@ -6,8 +6,9 @@ namespace App\Enums\Permissions;
 
 /**
  * The two types of holding through which a person holds a permission (PRM-1, PRM-4): a
- * role given by appointment, or a certification earned by training while it counts (CERT-6). Each names
- * the table its rows are in, and the working table its last use is stamped in (PRM-8).
+ * role given by appointment, or a certification earned by training while it counts (CERT-6).
+ *
+ * Each names the table its rows are in, and the working table its last use is stamped in (PRM-8).
  */
 enum GrantType: string
 {

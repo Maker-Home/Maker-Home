@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * How a person's account at a chat transport was tied to them (SLK-2, D149, D193).
+ * How a person's account at a chat transport was tied to them (SLK-2).
  */
 enum LinkedBy: string
 {
@@ -15,12 +15,12 @@ enum LinkedBy: string
     /** An admin tied it by hand. */
     case Hand = 'hand';
 
-    /** An import tied it, from the account id the other system keeps for the person (MIG-2, D193). */
+    /** An import tied it, from the account id the other system keeps for the person (MIG-2). */
     case Import = 'import';
 
     /**
      * Whether a tie made this way replaces the person's tie made the other way at the same transport: one
-     * by hand replaces any, an import's any but one by hand, and a match only a match (SLK-2, R243).
+     * by hand replaces any, an import's any but one by hand, and a match only a match (SLK-2).
      *
      * @param  self  $existing  How the person's tie there was made.
      */

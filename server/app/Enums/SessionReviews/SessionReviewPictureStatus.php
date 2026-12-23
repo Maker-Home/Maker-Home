@@ -10,7 +10,7 @@ namespace App\Enums\SessionReviews;
  */
 enum SessionReviewPictureStatus: string
 {
-    /** It has a picture not yet approved. */
+    /** It has a picture awaiting approval. */
     case Waiting = 'waiting';
 
     /** It has a picture approved for the program's page. */

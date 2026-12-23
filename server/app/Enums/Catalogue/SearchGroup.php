@@ -7,10 +7,11 @@ namespace App\Enums\Catalogue;
 use App\Contracts\CatalogueEntryInPath;
 
 /**
- * The groups a search answers in (ADM-13, D212), in the fixed order a result lists them:
- * each a type of record that can be found, offered by one part's search source. A group is asked only for
- * a caller who may list its records, and is answered only when it has a line. `mh stubs waiting` names a
- * group no part offers a source for. A path that names a group names no record.
+ * The groups a search answers in (ADM-13), in the fixed order a result lists them: each a type of record
+ * that can be found, offered by one part's search source.
+ *
+ * A group is asked only for a caller who may list its records, and is answered only when it has a line.
+ * `mh stubs waiting` names a group no part offers a source for. A path that names a group names no record.
  */
 enum SearchGroup: string implements CatalogueEntryInPath
 {

@@ -13,29 +13,26 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 
 /**
- * The one place a write's `If-Match` is decided on (API-26, RFC 9110 section 13.1.1): the first
- * act inside the operation's transaction ({@see WrapInTransaction}), right after the reauthentication is
- * claimed, for a write that declares {@see RequireIfMatch::of()}.
+ * The one place a write's `If-Match` is decided on (API-26, RFC 9110 section 13.1.1): the first act inside
+ * the operation's transaction ({@see WrapInTransaction}), right after the reauthentication is claimed, for
+ * a write that declares {@see RequireIfMatch::of()}.
  *
  * It takes the record from the path's records and builds its answer for the caller through the part's
- * registered answer ({@see PathRecordResource}), which locks the record's row to the commit, so the check and the
- * write cannot be separated, and writes it as the answer writer writes an answer, recording nothing.
- *
- * The rule is about the version the caller drew. Where that answer is none, because the caller may not read the
- * record, they drew no version and there is nothing to compare: nothing is asked of them, a header they sent is
- * ignored, and the write goes on to its own rules. Of a caller who is given the record, the write is refused
- * `ifMatchNeeded` without the header, `invalidArgument` naming `If-Match` for a header that is not one tag as a record
- * carries it, and `changedSinceRead` for a tag other than the record's, built in the shape the tag's mark
- * names: the read, or a list's row. The layer then rolls the transaction back, so nothing is written. Which
- * callers are asked is decided here, per caller, by what their read would give them, and never by anything the
- * caller sends: every operation that declares the tag is held to it alike. An answer given to the caller that
- * carries no tag is a fault of the build, never a pass, and fails loudly.
- *
- * A record given in several shapes ({@see ShapedPathRecordResource}) takes the tag of any shape the caller is
- * given. Under the one lock its answer took, the shapes of that caller whose mark matches the tag's are built
- * in their fixed order, and the first that is equal lets the write go on: a tag is taken only where its own
- * shape is unchanged for this caller. A caller given any shape is asked the tag, and one given none is asked
- * nothing. A record with one shape is checked as above, and nothing else.
+ * registered answer ({@see PathRecordResource}), which locks the record's row to the commit, so the check and
+ * the write cannot be separated, and writes it as the answer writer writes an answer, recording nothing. The
+ * rule is about the version the caller drew. Where that answer is none, because the caller may not read the
+ * record, they drew no version and there is nothing to compare: nothing is asked of them, a header they sent
+ * is ignored, and the write goes on to its own rules. Of a caller who is given the record, the write is
+ * refused `ifMatchNeeded` without the header, `invalidArgument` naming `If-Match` for a header that is not one
+ * tag as a record carries it, and `changedSinceRead` for a tag other than the record's, built in the shape the
+ * tag's mark names: the read, or a list's row. The layer then rolls the transaction back, so nothing is
+ * written. Which callers are asked is decided here, per caller, by what their read would give them, and never
+ * by anything the caller sends: every operation that declares the tag is held to it alike. An answer given to
+ * the caller that carries no tag is a fault of the build, never a pass, and fails loudly. A record given in
+ * several shapes ({@see ShapedPathRecordResource}) takes the tag of any shape the caller is given: under the
+ * one lock its answer took, the shapes of that caller whose mark matches the tag's are built in their fixed
+ * order, and the first that is equal lets the write go on, so a tag is taken only where its own shape is
+ * unchanged for this caller; a caller given any shape is asked the tag, and one given none is asked nothing.
  */
 final readonly class IfMatchCheck
 {

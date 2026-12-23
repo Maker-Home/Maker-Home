@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * A type of record an import source reads (docs/design.md section 6.2, MIG-2).
+ * A type of record an import source reads (MIG-2).
  */
 enum ImportType: string
 {

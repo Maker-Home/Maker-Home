@@ -9,8 +9,8 @@ use App\Support\SettingDeclaration;
 
 /**
  * The setting of directory syncs (SLK-4, OPS-9): how many people one run removes from
- * one channel at most, so a channel made a directory sync over a long-standing roll empties of people who no
- * longer qualify over several runs, at a pace the chat service takes.
+ * one channel at most, so a channel made a directory sync over a long-standing roll empties of people who
+ * have ceased to qualify over several runs, at a pace the chat service takes.
  */
 final class DirectorySyncSettings
 {

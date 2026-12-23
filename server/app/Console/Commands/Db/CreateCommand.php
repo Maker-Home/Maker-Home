@@ -25,10 +25,6 @@ final class CreateCommand extends DatabaseCommand
 {
     /**
      * Create and install.
-     *
-     * @param  Repository  $config  The connection's settings, pointed at the new database.
-     * @param  DatabaseManager  $databases  The connections, made again after the change.
-     * @param  MigrationWindow  $migrations  Lets the one schema statement through.
      */
     public function handle(Repository $config, DatabaseManager $databases, MigrationWindow $migrations): int
     {

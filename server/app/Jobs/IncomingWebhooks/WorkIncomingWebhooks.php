@@ -9,8 +9,7 @@ use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use Illuminate\Queue\Attributes\Timeout;
 
 /**
- * Works the waiting calls about one record of one plugin, in the order they arrived (docs/design.md
- * OPS-13, D164). It is pushed when a call is stored, when one is replayed, when its plugin is handed
+ * Works the waiting calls about one record of one plugin, in the order they arrived (OPS-13). It is pushed when a call is stored, when one is replayed, when its plugin is handed
  * out again, and by itself to go on with a long record or to ask a sender back later; it names the
  * record, not the call: the order is read from the stored rows, never from the queue, so any job for a
  * record works every call that waits for it. When another worker is working that record now, a fresh job

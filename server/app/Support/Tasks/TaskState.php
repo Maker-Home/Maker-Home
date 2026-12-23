@@ -14,7 +14,7 @@ final readonly class TaskState
 {
     /**
      * @param  TaskDetails  $detail  Why it is in the task list.
-     * @param  ?Person  $assignee  Who it is assigned to; null when nobody is, or the assignment no longer counts.
+     * @param  ?Person  $assignee  Who it is assigned to; null when nobody is, or the assignment has lapsed.
      * @param  ?\DateTimeImmutable  $assignedAt  Since when; null when it is not assigned.
      * @param  list<TaskNoteView>  $notes  Its notes, oldest first.
      */

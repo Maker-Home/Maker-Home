@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\FrontendSignIn;
 
 /**
- * A way a person may answer a second factor step or give a reauthentication on a first-party frontend (docs/design.md
- * SEC-2, SEC-59): what a step offers in `ways`, and the `way` an answer names. A person who has a second
- * factor is offered only the ways that are one.
+ * A way a person may answer a second factor step or give a reauthentication on a first-party frontend
+ * (SEC-2, SEC-59): what a step offers in `ways`, and the `way` an answer names.
+ *
+ * A person who has a second factor is offered only the ways that are one.
  */
 enum AuthenticationWay: string
 {

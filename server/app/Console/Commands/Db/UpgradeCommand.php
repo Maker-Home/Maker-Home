@@ -24,9 +24,8 @@ use Illuminate\Console\Attributes\Signature;
  * applied it. So an upgrade killed after a migration applied and before its steps were scheduled (a kill,
  * or a fatal error in a later migration) leaves steps the next upgrade schedules, though it finds nothing
  * pending; a migration whose steps already wait on a scheduled job is not given a second one
- * ({@see ScheduledDeferredSteps}).
- *
- * One upgrade runs at a time: a second waits for the first to finish and then finds nothing pending. A
+ * ({@see ScheduledDeferredSteps}). One upgrade runs at a time: a second waits for the first to finish
+ * and then finds nothing pending. A
  * migration that fails stops the upgrade at the last one that applied; the deferred steps of the ones
  * that applied before it are still scheduled, since nothing else would schedule them, and then the
  * upgrade fails with what went wrong. Deferred steps that fail or are refused do not fail the upgrade:
@@ -39,12 +38,6 @@ final class UpgradeCommand extends DatabaseCommand
 {
     /**
      * Apply and schedule.
-     *
-     * @param  NamedLock  $locks  The upgrade lock.
-     * @param  MigrationCatalogue  $catalogue  The migrations.
-     * @param  DeferredStepStore  $steps  The stored steps of every migration.
-     * @param  DeferredStepScheduler  $scheduler  Schedules the steps.
-     * @param  MigrationWindow  $migrations  Lets the migrations' statements through.
      */
     public function handle(NamedLock $locks, MigrationCatalogue $catalogue, DeferredStepStore $steps, DeferredStepScheduler $scheduler, MigrationWindow $migrations): int
     {

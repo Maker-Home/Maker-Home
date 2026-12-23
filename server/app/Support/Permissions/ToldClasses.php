@@ -8,7 +8,7 @@ use App\Contracts\Permissions\PersonDisclosure;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
- * Whether a caller may be told what a record tells of a person (SEC-10, R106): the one
+ * Whether a caller may be told what a record tells of a person (SEC-10): the one
  * rule, asked by the permission function for a record a path names ({@see PersonDisclosure}) and by a list
  * for each of its items, so the two never disagree. It holds when the caller may see every class told.
  */

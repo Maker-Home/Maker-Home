@@ -10,13 +10,13 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * Where a person who holds a role and has no second factor goes once they set up their first one
- * (SEC-2, R227, API-14): the sign-in pages' address they were on their way to when a sign-in
+ * (SEC-2, API-14): the sign-in pages' address they were on their way to when a sign-in
  * led them to set one up, such as the authorization address with a client's state. It is kept in the
  * browser's session for the sign-in session that sign-in started and for as long as a set-up waits, and
  * the time starts again when a set-up begins and when one is confirmed, as {@see AgainReturn} keeps its
  * own. It leads only from the recovery codes of a first set-up, and is forgotten there and when the again
  * step's way back is used, so a set-up on a later visit, or new codes made afterwards, never lead to a
- * client's state that client no longer holds.
+ * client's state that client has since let go of.
  */
 final readonly class SetUpReturn
 {

@@ -66,7 +66,7 @@ final class MigrationRecord extends DatabaseMigrationRepository
     /**
      * The moment each migration that has one applied, as the database wrote it, in UTC.
      *
-     * @return array<string, string> By migration's name; empty on a database not yet installed or whose
+     * @return array<string, string> By migration's name; empty on a database with no install or whose
      *                               record does not keep moments yet.
      */
     public function moments(): array

@@ -49,9 +49,9 @@ use Laravel\Passkeys\Passkeys;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * The second factor part (SEC-2, SEC-21, SEC-61, NTF-9, D117, D118, D170): authenticator
- * apps, passkeys and security keys, recovery codes, the checks the sign-in pages call, a reset of a lost
- * factor, and whether a role's powers are live.
+ * The second factor part (SEC-2, SEC-21, SEC-61, NTF-9): authenticator apps, passkeys and security keys,
+ * recovery codes, the checks the sign-in pages call, a reset of a lost factor, and whether a role's
+ * powers are live.
  *
  * Fortify and the passkeys library are used as libraries and nothing more: their own service providers
  * are not loaded (the server's composer file leaves them out of discovery) and their routes are switched
@@ -63,14 +63,13 @@ use PragmaRX\Google2FA\Google2FA;
  * own options. The address a passkey is made and checked for is the request's, read at each call
  * ({@see PasskeyOrigin}): a first-party frontend's where the first-party step kept one, else the server's
  * own. The library's shared configuration is given no address at all, so a library call that would read
- * one from there fails rather than check for the wrong address.
- *
- * The part binds {@see RolePowers} and {@see SecondFactorStates}, and nothing else does: neither has a
- * stand-in, so without this service provider the container cannot make the sign-in pages, the permission function
- * or anything else that asks whether a person has a second factor, and nobody is ever answered as having
- * none because the part is missing. It declares its setting and the notice of a reset to every system admin (the
- * notice to the person, on every channel they have, is declared with the other security notices), and
- * registers its holder for a merge and the apps' secrets for encrypting again under a new key.
+ * one from there fails rather than check for the wrong address. The part binds {@see RolePowers} and
+ * {@see SecondFactorStates}, and nothing else does: neither has a stand-in, so without this
+ * service provider the container cannot make the sign-in pages, the permission function or anything else that
+ * asks whether a person has a second factor, and nobody is ever answered as having none because the part
+ * is missing. The notice of a reset to the person, on every channel they have, is declared with the other
+ * security notices; the one to every system admin is declared here. The apps' secrets are a store
+ * encrypted again under a new key.
  */
 final class SecondFactorServiceProvider extends ServiceProvider
 {
@@ -106,8 +105,8 @@ final class SecondFactorServiceProvider extends ServiceProvider
     }
 
     /**
-     * Give the passkeys library its timeout, declare the settings and the notice to system admins, and
-     * register the holder for a merge and the secrets' store.
+     * Give the passkeys library its timeout, declare the settings with their checks, and join the
+     * registries the part takes part in.
      */
     public function boot(): void
     {

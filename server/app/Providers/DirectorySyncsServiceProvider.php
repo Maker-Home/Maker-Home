@@ -41,15 +41,11 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The channels part (SLK-4, D96, D288, INT-15): directory syncs, each a channel at a
- * chat plugin that follows a set of people, and the run that keeps each to its set.
+ * The channels part (SLK-4, INT-15): directory syncs, each a channel at a chat plugin that follows a set
+ * of people, and the run that keeps each to its set.
  *
- * It resolves the path parameter `directorySyncId`, and answers a directory sync as its read gives
- * it for the check of a write's `If-Match`; declares the bound on removals in one run and its
- * check; registers the run as a job a person may schedule and schedules it every ten minutes; declares
- * its three notices; moves a merged person's working rows; and says that a chat plugin with directory
- * syncs still serves them, so it is not switched off while it has any. Its operations are in
- * `routes/api/channels.php`.
+ * One run removes at most a bounded number of people, a setting, and runs every ten minutes. A chat
+ * plugin with directory syncs still serves them, so it is not switched off while it has any.
  */
 final class DirectorySyncsServiceProvider extends ServiceProvider
 {
@@ -71,12 +67,11 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the path parameter, the setting, the job, the notices, the merge and what a plugin serves.
+     * Declare the setting with its check, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A sync is named by its channel's name.
         $recordNames->addNamedBy(DirectorySync::class, AuditRecordNames::each(static fn (DirectorySync $sync): string => $sync->channel_name));
         $paths = $this->app->make(PathRecords::class);
         $paths->register('directorySyncId', fn (): PathRecordResolver => $this->app->make(DirectorySyncPathResolver::class));

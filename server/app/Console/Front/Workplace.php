@@ -16,14 +16,12 @@ namespace App\Console\Front;
  * back. Inside the container `MH_IN_CONTAINER` is set, so a container without the driver is an error
  * and not a loop. An artisan command handed to the container is told the host's name and the account at
  * the terminal (`MH_OPERATOR_HOST`, `MH_OPERATOR_ACCOUNT`), so that the audit trail records a write from
- * the command line as made there, and not on the container (OPS-31).
- *
- * The frontend has no database, so what runs in its folder needs only the extensions Laravel needs. It
+ * the command line as made there, and not on the container (OPS-31). The frontend has no database, so
+ * what runs in its folder needs only the extensions Laravel needs. It
  * runs here when this PHP has them and this machine says it is a development or test machine
  * (`MH_ENVIRONMENT` is local or testing, which the frontend's test bootstrap asks for too), and
- * otherwise in mh-frontend, which mounts the frontend's folder alone at the same place.
- *
- * On a production host, the one that has the folder of the production environment file
+ * otherwise in mh-frontend, which mounts the frontend's folder alone at the same place. On a production
+ * host, the one that has the folder of the production environment file
  * (`/etc/makerhome`, production/README.md), which every account sees while only the service account's
  * group reads into it, every `docker compose` the front runs names the shared file and the production
  * file itself ({@see PRODUCTION_COMPOSE_FILES}), so the development file, which Docker Compose would otherwise merge
@@ -56,8 +54,8 @@ final readonly class Workplace
     public const string PRODUCTION_ENVIRONMENT_FILE = '/etc/makerhome/makerhome.env';
 
     /**
-     * The first of the six files a production host kept its environment in before the one file, which
-     * mh refuses to run beside while the one file is missing.
+     * A host environment file of another layout, beside which mh refuses to run while the one file is
+     * missing.
      */
     public const string EARLIER_ENVIRONMENT_FILE = '/etc/makerhome/server.env';
 
@@ -68,9 +66,8 @@ final readonly class Workplace
     public const array FRONTEND_EXTENSIONS = ['ctype', 'dom', 'mbstring', 'openssl', 'session', 'tokenizer', 'xml'];
 
     /**
-     * @param  HostDetails  $host  The machine the front runs on.
-     * @param  ProcessRunner  $processes  How programs are run.
-     * @param  string  $root  The checkout's root on this machine.
+     * The host, how programs are run, and the checkout's root on this machine.
+     *
      * @param  bool  $productionHost  Whether this host runs production's containers, under the production
      *                                compose file.
      * @param  string  $environmentFile  The host's environment file on a production host, read for which
@@ -168,8 +165,8 @@ final readonly class Workplace
      * Run mh again, with the same arguments, in the same working folder where it is in the checkout and
      * otherwise in the checkout's root (an admin's own folder may be closed to the account), as another
      * account, through `sudo -u <account> -H`, on the person's terminal. sudo itself asks for a password
-     * where its rule says to, and its refusal is shown as it gives it. The environment file is the host's one, which the
-     * run as that account finds by itself.
+     * where its rule says to, and its refusal is shown as it gives it. The environment file is the host's
+     * one, which the run as that account finds by itself.
      *
      * @param  string  $account  The account, as sudo's `-u` takes it.
      * @param  list<string>  $arguments  Everything after `mh`.

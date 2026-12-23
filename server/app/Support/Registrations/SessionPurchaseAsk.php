@@ -11,7 +11,7 @@ use App\Models\Registrations\WalkInCode;
 use App\Models\Sessions\Session;
 
 /**
- * A call to buy seats at a session (EVT-4, R524): the session; the buyer signed in and the
+ * A call to buy seats at a session (EVT-4): the session; the buyer signed in and the
  * other people on record they register, or what a buyer nobody signed in typed of themselves and their
  * children; whether the buyer takes a seat; the caller's address the purchase is counted by; and the
  * earlier purchase a buyer nobody signed in replaces, its secret proven; and the walk-in code a

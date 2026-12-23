@@ -7,14 +7,13 @@ namespace App\Support\Payments;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
-use App\Services\Payments\Charger;
 use App\Support\ActedBy;
 use App\Support\Integrations\PaymentFields;
 
 /**
  * A charge to order (PAY-16, PAY-33, PAY-34): whose money, the lines of the ledger it pays,
  * what ordered it, what the payer's statement may say, whether the payer is there, and the admin who
- * orders it for the payer. {@see Charger} charges each line what it owes when the order is made.
+ * orders it for the payer. Each line is charged what it owes when the order is made.
  */
 final readonly class ChargeOrder
 {

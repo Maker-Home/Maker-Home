@@ -65,9 +65,7 @@ use Illuminate\Support\ServiceProvider;
 final class DocumentsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the questions of whether a document keeps its own audience yet, whether it keeps whether it must be
-     * signed and whether programs and certifications carry documents yet, so each is asked once, and the lock
-     * every change to a document takes.
+     * Bind the part's services once, and the lock every change to a document takes.
      */
     #[\Override]
     public function register(): void
@@ -100,17 +98,14 @@ final class DocumentsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the file purpose, the path parameters, the document's answer a write's If-Match is compared with,
-     * and the holder.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A version is named by its title and its number, and its files through it.
         $recordNames->addNamedBy(DocumentVersion::class, AuditRecordNames::each(static fn (DocumentVersion $version): string => $version->title.', version '.$version->number));
         $recordNames->addThroughParent(DocumentVersionFile::class);
         $this->app->make(AuditRecordNames::class)->add(DocumentFile::class);
-        // A document is named by the title of the version it stands at.
         $this->app->make(AuditRecordNames::class)->addNamedBy(Document::class, function (array $documents): array {
             /** @var list<Document> $documents */
             $current = $this->app->make(DocumentVersions::class)->currentOf($documents);

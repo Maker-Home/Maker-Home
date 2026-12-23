@@ -7,9 +7,11 @@ namespace App\Enums\Programs;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of the read of a program (API-25, R577, EVT-1): what a caller may ask for by name in
- * `include`, answered beside the program under `included`. Each is the first page of a list of the program's that
- * has an operation of its own, which goes on from the page's `nextCursor`.
+ * The includes of the read of a program (API-25, EVT-1): what a caller may ask for by name in
+ * `include`, answered beside the program under `included`.
+ *
+ * Each is the first page of a list of the program's that has an operation of its own, which goes on from
+ * the page's `nextCursor`.
  */
 enum ProgramInclude: string implements RecordIncludeName
 {

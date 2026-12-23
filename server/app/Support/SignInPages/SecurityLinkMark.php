@@ -10,8 +10,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The mark an emailed security reauthentication's link leaves in the browser that pressed it (docs/design.md
- * SEC-59, R91): that the person proved, by their mailbox, for one change on the security pages, in one
+ * The mark an emailed security reauthentication's link leaves in the browser that pressed it (SEC-59):
+ * that the person proved, by their mailbox, for one change on the security pages, in one
  * sign-in session, at one moment. It is kept in the browser's session, and the change it allows uses it
  * up; it allows nothing else and nothing after its time.
  */

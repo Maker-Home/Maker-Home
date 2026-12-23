@@ -74,16 +74,10 @@ use Illuminate\Support\ServiceProvider;
  * part keeps the signatures, the scan of one signed on paper, whether a person is current, and the
  * condition that holds a membership at pending until the agreements it was held to are signed.
  *
- * It binds what other parts call by {@see AgreementRepository}, what the access decision reads of the agreements a place
- * requires ({@see AccessAgreements}) with {@see PlaceAgreementsReader}, and the registry of standing conditions, which the
- * memberships part's standing reads and to which this part adds its own condition. It declares its
- * settings with their checks, the day's check reading today and the day stored when a value is checked, resolves
- * `agreementSignatureId`, declares the file purpose of a scan, registers its holder of references to
- * people for a merge, and names the signature as a record of a person's fields in the trail. It declares
- * the notice that asks a person to sign a new version again by a day, and schedules the hourly job that
- * announces it, so a version whose day is tomorrow is told today. It declares the notices that tell a
- * person their signature runs out (AGR-10), and schedules the job that announces them daily at 09:00 in
- * the organization's time zone.
+ * The registry of standing conditions is bound here, and the memberships part's standing reads it. The
+ * day's check reads today and the day stored when a value is checked. The notice that asks a person to
+ * sign a new version again by a day is announced hourly, so a version whose day is tomorrow is told
+ * today; the notices that a signature runs out (AGR-10) go daily at 09:00 in the organization's time zone.
  */
 final class AgreementsServiceProvider extends ServiceProvider
 {
@@ -123,14 +117,11 @@ final class AgreementsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the activity source, declare the settings, register the condition, the path parameters and the
-     * signature's answer a write's If-Match is compared with, the holder and the record's person fields, declare
-     * the notices and schedule their jobs.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A signature is named by its person and the version signed, and its void through it.
         $recordNames->addNamedBy(AgreementSignature::class, $recordNames->joining(AgreementSignature::class, 'person_id', ': ', 'document_version_id'));
         $recordNames->addThroughParent(AgreementSignatureVoid::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));

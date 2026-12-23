@@ -140,11 +140,20 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
 /**
- * The notifications part (docs/design.md section 14, NTF-1 to NTF-9, MSG-1, MSG-2, MSG-6, MSG-8, SLK-2,
- * SLK-9): the catalogue of notifications, sending them on Laravel's notification system, the record of
- * every message, the do-not-send list and the taker of delivery reports, and people's chat accounts.
+ * The notifications part (NTF-1 to NTF-9, MSG-1, MSG-2, MSG-6, MSG-8, SLK-2, SLK-9): the catalogue of
+ * notifications, sending them on Laravel's notification system, the record of every message, the
+ * do-not-send list and the taker of delivery reports, people's chat accounts, their preferences and
+ * their consent to texts, and the sequences of notifications.
  *
- * A part declares its notifications in its own service provider's `boot()`:
+ * A part declares its notifications in its own service provider's `boot()`, as below. The taker of
+ * delivery reports stands in place of the stand-in the integrations part leaves, and the people part's
+ * reader of chat accounts in place of its stand-in. Each queued job a worker starts tells
+ * {@see QueuedJobTries} whether it has a try left, so a message it cannot hand over is given up on its
+ * last try. A person's chat accounts are found by a new sign-in address, and every ten minutes for the
+ * people who have none ({@see ChatAccountMatches}); the steps of sequences are sent every ten minutes
+ * ({@see SendDueSequenceSteps}). Once every part has booted, the part listens for every hook a
+ * notification names, and the guard that only the notices MSG-9 names go by text and the check of every
+ * sequence's default steps each stop the application at its start.
  *
  *     $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(...));
  *
@@ -249,14 +258,12 @@ final class NotificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Follow the tries of the job a message is sent in; declare the setting, the path parameter, the answers a
-     * write's If-Match is compared with (a notification's and a person's consent to texts) and the notices; add the activity source; register the holder of references, the records' person fields and, once every part has
-     * booted, the listener.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A wording and a switch are named by their notification, a message by its notification or its broadcast and its channel, under its person, and a suppressed address by the person of the message that suppressed it, never by the address.
+        // A suppressed address is named by the person of the message that suppressed it, never by the address.
         $recordNames->addNamedBy(NotificationWording::class, AuditRecordNames::each(static fn (NotificationWording $wording): string => $wording->notification_key));
         $recordNames->addNamedBy(NotificationSwitch::class, AuditRecordNames::each(static fn (NotificationSwitch $switch): string => $switch->notification_key));
         $recordNames->addNamedBy(Message::class, AuditRecordNames::each(static fn (Message $message): string => match (true) {
@@ -345,10 +352,8 @@ final class NotificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings of texts and their checks, schedule the steps of sequences, register the holder
-     * of the references the choices and consents make to people and the consents' person fields, say what
-     * depends on the transport texts go by, and, once every part has booted, hold the catalogue to the
-     * guard of texts and every sequence's default steps to their check.
+     * Declare the settings of texts with their checks, and join the registries the choices, the consents
+     * and the sequences take part in.
      */
     private function bootChoicesAndTexts(): void
     {

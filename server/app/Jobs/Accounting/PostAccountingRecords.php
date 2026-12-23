@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
  * Posts the records of money that wait to the books, and retries the postings that failed once their time
  * has come (PAY-15, W-150): {@see AccountingExport::run()}. It decides nothing derived: what
  * waits is worked out from the records at each run. A run started while another is at work finds the first's
- * lock and posts nothing. The accounting part's service provider schedules it every five minutes; it takes no
+ * lock and posts nothing. It runs every five minutes; it takes no
  * parameters, so a person may also run it by hand.
  */
 final readonly class PostAccountingRecords implements SchedulableJob

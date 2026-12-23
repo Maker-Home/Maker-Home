@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * Why a charge or a refund failed, in the system's own terms (docs/design.md section 8.2, PAY-21): the
+ * Why a charge or a refund failed, in the system's own terms (PAY-21): the
  * reason picks what recovery does, so a plugin maps each of its payment company's codes to exactly one.
  */
 enum PaymentFailureReason: string

@@ -11,8 +11,8 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * An invitation to take a place on a plan with everything an answer about it names (MEM-2,
- * D271): its membership's id, the payer who invites, the plan the place is on today, where it stands now, and,
+ * An invitation to take a place on a plan with everything an answer about it names (MEM-2):
+ * its membership's id, the payer who invites, the plan the place is on today, where it stands now, and,
  * for the invitation's own link alone, the membership of their own that the person invited ends by accepting.
  */
 final readonly class InvitationView

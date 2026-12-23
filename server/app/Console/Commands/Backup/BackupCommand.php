@@ -12,10 +12,11 @@ use Illuminate\Console\Command;
 use Psr\Log\LoggerInterface;
 
 /**
- * What the `mh backup` commands share (OPS-14, OPS-31): a backup or a restore test names
- * no person, as the scheduler's do, and its log line names the host and the operating-system account that
- * ran it ({@see RestoringCommand} for the restores, which name one); and a run's row is printed the same
- * way.
+ * What the `mh backup` commands share (OPS-14, OPS-31).
+ *
+ * A backup or a restore test names no person, as the scheduler's do, and its log line names the host and
+ * the operating-system account that ran it ({@see RestoringCommand} for the restores, which name one);
+ * and a run's row is printed the same way.
  */
 abstract class BackupCommand extends Command
 {
@@ -23,8 +24,6 @@ abstract class BackupCommand extends Command
      * Log that a run was started from the command line, with the host and the account at the terminal
      * (OPS-31); false, printed, where the command cannot say who ran it, and so does nothing.
      *
-     * @param  OperatorDetails  $operator  Where the command was run from.
-     * @param  LoggerInterface  $log  The log.
      * @param  string  $what  What was started, such as `Backup run`.
      */
     protected function ranBy(OperatorDetails $operator, LoggerInterface $log, string $what): bool
@@ -42,10 +41,8 @@ abstract class BackupCommand extends Command
 
     /**
      * Which code made a backup, from its sealed header, and what that asks of a restore: the code checked
-     * out at that version, or the migrations that code had not yet brought applied, before the stored
-     * files are put back or any other service starts.
-     *
-     * @param  EncryptedBackupReader  $reader  The backup, opened.
+     * out at that version, or the migrations pending for that code applied, before the stored files are
+     * put back or any other service starts.
      */
     public static function codeVersion(EncryptedBackupReader $reader): string
     {
@@ -56,8 +53,6 @@ abstract class BackupCommand extends Command
 
     /**
      * When a run ended, and where its backup is, in one line.
-     *
-     * @param  BackupRunRecord  $run  The run.
      */
     public static function describe(BackupRunRecord $run): string
     {

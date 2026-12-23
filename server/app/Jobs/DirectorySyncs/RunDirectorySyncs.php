@@ -16,11 +16,11 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each directory sync to its set of people (SLK-4, D96, SLK-11): adds the people
- * who qualify, removes those who no longer do, at most a set number in one run, and tells who must be
+ * Keeps each directory sync to its set of people (SLK-4, SLK-11): adds the people
+ * who qualify, removes those who do not, at most a set number in one run, and tells who must be
  * told ({@see DirectorySyncRuns}). It decides nothing derived: who qualifies is the set's answer, asked each
  * run, and who is in the channel is the chat service's. Safe to run twice: a person added is recorded,
- * and one removed is no longer there. The channels part's service provider schedules it every ten
+ * and one removed is gone. It runs every ten
  * minutes; it takes no parameters, so a person may also schedule it, or run it by hand. It is not a
  * queued job: the scheduler runs it in the tick, and the bound on removals keeps it short. A run that
  * meets another at work on a channel, by the schedule, a person's row or by hand, leaves that channel.

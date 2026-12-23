@@ -10,7 +10,7 @@ use App\Support\Refusal;
 
 /**
  * Every job that declares itself schedulable, by key: one per process, bound as a singleton
- * (OPS-12, D134).
+ * (OPS-12).
  *
  * A part registers its schedulable jobs in its own service provider. This is the one place a key becomes
  * a class, and the one check of a row's arguments against what its job declares: a key nobody
@@ -24,8 +24,6 @@ final class SchedulableJobs
 
     /**
      * Register a schedulable job.
-     *
-     * @param  string  $class  The job's class.
      *
      * @throws \LogicException When the class does not implement the contract, its key is not one, or
      *                         another class has the key.

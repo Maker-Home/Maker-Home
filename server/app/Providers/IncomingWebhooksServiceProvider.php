@@ -33,19 +33,19 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
 
 /**
- * The incoming webhooks part (INT-9, OPS-13, D164): the webhook queue, its door, the job
- * that works it in order for each record, and its log and replay. A plugin with calls still waiting or
- * failed on the queue is one something depends on, so it is not switched off; a plugin handed out again
- * has the jobs of its waiting calls pushed; a job that fails for good has the call it began settled, and
- * a settling that throws is logged and lets the failed job be recorded all the same; the
- * calls that are done with are purged daily by age; and what is kept of a call, and the key a call's
- * record is digested under, are re-encryptable stores.
+ * The incoming webhooks part (INT-9, OPS-13): the webhook queue, its door, the job that works it in order
+ * for each record, and its log and replay.
+ *
+ * A plugin with calls still waiting or failed on the queue is one something depends on, so it is not
+ * switched off; a plugin handed out again has the jobs of its waiting calls pushed; a job that fails for
+ * good has the call it began settled, and a settling that throws is logged and lets the failed job be
+ * recorded all the same; the calls that are done with are purged daily by age; and what is kept of a
+ * call, and the key a call's record is digested under, are re-encryptable stores.
  */
 final class IncomingWebhooksServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the question whether the sender's id is kept, asked once a process, and the key a record is
-     * digested under, read once a process.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -61,9 +61,7 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, resolve `incomingWebhookId`, say when the queue still depends on a plugin,
-     * push the waiting calls' jobs when it is handed out again, settle a failed job's call, schedule the
-     * purge, and register what is kept of calls and the key of the records' digests as re-encryptable stores.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

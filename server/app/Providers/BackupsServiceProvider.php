@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The backups part (OPS-3, OPS-30, OPS-34 to OPS-36, AUD-6, D156, D180): the nightly
+ * The backups part (OPS-3, OPS-30, OPS-34 to OPS-36, AUD-6): the nightly
  * backup of the database and of the audit trail, encrypted with the backups' own key and handed to the
  * backup destination; the weekly restore test, some hours after a night's backup; and the hourly watch
  * that reports a stale backup.
@@ -100,10 +100,8 @@ final class BackupsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Send the log of `mh backup decrypt` to the error stream where the log goes to standard output, which
-     * is where the decrypted backup goes; refuse backup keys that protect nothing, declare the settings,
-     * each whole number with a floor of 1, register the two jobs a person may schedule, and put the three
-     * on the schedule.
+     * Refuse backup keys that protect nothing, declare the settings, each whole number with a floor of 1,
+     * and put the jobs on the schedule.
      *
      * @throws \RuntimeException When the backup keys are refused.
      */
@@ -130,7 +128,7 @@ final class BackupsServiceProvider extends ServiceProvider
             }
         }
 
-        // Every backup to come goes to the destination the setting chooses, new work it takes on (INT-15, R213).
+        // Every backup to come goes to the destination the setting chooses, new work it takes on (INT-15).
         $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $this->app->make(BackupDestinations::class)->dependsOn($plugin)
             ? 'Backups go to it; name another destination in the setting '.BackupSettings::DESTINATION.' first.'
             : null);

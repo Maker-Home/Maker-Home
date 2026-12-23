@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
  * (PRM-7): `role.neededCertificationStopped`, of which the board and the other system
  * admins are told until it counts again. It decides nothing: the role keeps working whether or not this
  * has run, and every other role stops at its holder's next call. Safe to run twice: a holding is announced
- * once a day. The permissions part's service provider schedules it daily; it takes no parameters, so a
+ * once a day. It runs daily; it takes no parameters, so a
  * person may also schedule it. It is not a queued job: the scheduler runs it in the tick.
  */
 final readonly class AnnounceStoppedSystemAdmins implements SchedulableJob

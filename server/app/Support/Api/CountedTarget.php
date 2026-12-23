@@ -9,7 +9,7 @@ use App\Http\Middleware\CountTarget;
 
 /**
  * What an operation's limit by target is counted by, as its route declares it with {@see CountTarget}
- * (SEC-7, API-10, R47): a type, and for a field or a path's parameter its name; for the
+ * (SEC-7, API-10): a type, and for a field or a path's parameter its name; for the
  * caller, the setting it is counted by where it names one in place of its class's.
  */
 final readonly class CountedTarget

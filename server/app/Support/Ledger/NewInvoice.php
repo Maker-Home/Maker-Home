@@ -14,7 +14,7 @@ use App\Support\ActedBy;
  * lines in the order they are shown, the day it is due, why and who raised it by hand, what it is raised
  * for, whether its charge is ordered with it, and, for an invoice an import brings, the moment it was
  * raised at its source. Only lines the price quote priced
- * are ever invoiced (D103).
+ * are ever invoiced.
  */
 final readonly class NewInvoice
 {
@@ -30,7 +30,7 @@ final readonly class NewInvoice
      *                              raises one invoice (PAY-16). Null where the caller keeps no key; an
      *                              import always gives its own reference.
      * @param  bool  $chargeOrdered  Whether its charge is ordered in the transaction that raises it, so the
-     *                               payer is not told to pay what is being charged (R182).
+     *                               payer is not told to pay what is being charged.
      * @param  ?\DateTimeImmutable  $raisedAt  The moment it was raised at the source an import brings it
      *                                         from; null for one raised here, which is raised now. Only the
      *                                         import's writer takes one.

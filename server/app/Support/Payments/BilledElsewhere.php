@@ -6,14 +6,13 @@ namespace App\Support\Payments;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Ledger\InvoiceLine;
-use App\Services\Payments\Charger;
 
 /**
- * Who bills a thing a line is for, by the line's type (MIG-14; decision 21 of the plan): a
+ * Who bills a thing a line is for, by the line's type (MIG-14): a
  * part that bills something another system may bill while both run registers here, from its own
- * service provider's `boot()`, how it answers whether the thing a line is for is billed elsewhere. The
- * {@see Charger} refuses an order with such a line, with no override, so a membership the import source
- * bills is never charged here. A type nobody registered is billed here alone.
+ * service provider's `boot()`, how it answers whether the thing a line is for is billed elsewhere. An order
+ * with such a line is refused, with no override, so a membership the import source bills is never charged
+ * here. A type nobody registered is billed here alone.
  */
 final class BilledElsewhere
 {

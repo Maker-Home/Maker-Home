@@ -11,10 +11,10 @@ use App\Support\SettingDeclaration;
 use Closure;
 
 /**
- * The settings of the integration keys part (SEC-28, PRM-12, D154).
+ * The settings of the integration keys part (SEC-28, PRM-12).
  *
  * How many days a row of `key_addresses`, a key's calls from one address on one day, is kept, which is
- * how long an address a key called from is remembered (SEC-28, R136): a call from it after that is a call
+ * how long an address a key called from is remembered (SEC-28): a call from it after that is a call
  * from a new address. The daily purge removes older rows, but never a key's rows of its newest day or of
  * its first, and never a row the alert on volume still reads, whatever this setting says.
  *

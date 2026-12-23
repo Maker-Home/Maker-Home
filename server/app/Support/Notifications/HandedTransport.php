@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * A message transport as the registry handed it, guarded, with the plugin it is (docs/design.md
- * INT-11, MSG-1).
+ * A message transport as the registry handed it, guarded, with the plugin it is (INT-11,
+ * MSG-1).
  */
 final readonly class HandedTransport
 {

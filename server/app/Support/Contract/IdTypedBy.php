@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 /**
- * A field of a request that names a record of a type another field of the request names (docs/design.md
- * API-1): a polymorphic id, such as a document's audience's record or a price's thing. The operation's own
+ * A field of a request that names a record of a type another field of the request names
+ * (API-1): a polymorphic id, such as a document's audience's record or a price's thing. The operation's own
  * code resolves it by its type, and the step that resolves the input's ids leaves it to that code.
  */
 #[\Attribute(\Attribute::TARGET_CLASS | \Attribute::IS_REPEATABLE)]

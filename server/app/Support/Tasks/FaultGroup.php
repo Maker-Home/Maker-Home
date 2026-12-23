@@ -21,7 +21,7 @@ final readonly class FaultGroup
      * @param  string  $fingerprint  What its occurrences share ({@see FaultFingerprints}).
      * @param  int  $count  How many occurrences it counts.
      * @param  \DateTimeImmutable  $lastSeenAt  When the newest was.
-     * @param  ?TaskResolutionDetails  $lastResolution  Who resolved it last and when, where it came back after a resolution; null where it was never resolved.
+     * @param  ?TaskResolutionDetails  $lastResolution  Who resolved it last and when, where it came back after a resolution; null for one never resolved.
      */
     public function __construct(
         public PublicId $id,

@@ -6,7 +6,6 @@ namespace App\Support\Payments;
 
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\People\Person;
-use App\Services\Payments\Charger;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
@@ -16,8 +15,7 @@ use App\Support\Memberships\Money;
  * where one is on record and nobody otherwise, the plugin the purchase's checkout was begun at, the id it
  * was begun under, which the charge takes, the amount it was begun for, what ordered it, what the payer's
  * statement may say, and the admin who orders it for the buyer. It names no line: placing the purchase when
- * the charge succeeds raises the invoice and gives the charge its lines and its payer. {@see Charger} orders
- * it.
+ * the charge succeeds raises the invoice and gives the charge its lines and its payer.
  */
 final readonly class PurchaseChargeOrder
 {

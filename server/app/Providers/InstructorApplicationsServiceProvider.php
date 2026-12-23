@@ -38,15 +38,12 @@ use Illuminate\Support\ServiceProvider;
  * Instructor applications (EVT-41): a member applies to teach a program that needs more
  * instructors, and an admin who manages sessions evaluates them and certifies them to teach it, or declines.
  *
- * It keeps one answer of whether the applications' table is there yet, resolves the path parameter
- * `instructorApplicationId`, registers its holder of references to people for a merge, names an
- * application in a notice to a role by its program, and declares the events role's task list of instructor
- * applications and the three notices.
+ * A notice to a role names an application by its program. The task list is the events role's.
  */
 final class InstructorApplicationsServiceProvider extends ServiceProvider
 {
     /**
-     * Keep one answer of whether the table is there.
+     * Bind the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -64,12 +61,11 @@ final class InstructorApplicationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter with its record's answer, holder, names, task list and notices.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // An application is named by its person and its program.
         $recordNames->addNamedBy(InstructorApplication::class, $recordNames->joining(InstructorApplication::class, 'person_id', ' for ', 'program_id'));
         $this->app->make(PathRecords::class)->register('instructorApplicationId', fn (): PathRecordResolver => $this->app->make(InstructorApplicationPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('instructorApplicationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'instructorApplicationId', InstructorApplication::class, ListPersonInstructorApplications::class, fn (InstructorApplication $application): InstructorApplicationResource => $this->app->make(InstructorApplicationResources::class)->of([$application])[0]));

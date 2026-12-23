@@ -9,7 +9,7 @@ namespace App\Support\Notifications;
  * channel, or a destination, and for a chat channel the transport the account or the destination is at; and
  * whether the address is one known to be the person's. An email address is known when it was confirmed
  * or is one they sign in with; a chat account and a destination are always known, since nobody types
- * them in. An address not known has a cap of its own (R80).
+ * them in. An address not known has a cap of its own (SEC-14).
  */
 final readonly class Destination
 {

@@ -48,11 +48,9 @@ use Illuminate\Support\ServiceProvider;
  * class that does not exist yet, and telling the people who asked first when a session of the program is
  * published.
  *
- * It resolves the path parameter `sessionRequestId`, registers its holder of references to people for a
- * merge, and declares the setting of who may ask, with its check, its three notices and the two of a
- * suggestion's thread, whose writers the one list of messages reads (MSG-8). It listens to
- * `session.published`, to end the program's open requests and tell each person, and to `session.canceled`, to
- * open again the requests a canceled session ended.
+ * The setting says who may ask. The writers of a suggestion's thread are read by the one list of messages
+ * (MSG-8). A published session ends the program's open requests and tells each person, and a canceled
+ * session opens again the requests it ended.
  */
 final class SessionRequestsServiceProvider extends ServiceProvider
 {
@@ -80,12 +78,11 @@ final class SessionRequestsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter, holder, setting, listeners and notices.
+     * Declare the setting with its check, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A request is named by its person and its program.
         $recordNames->addNamedBy(SessionRequest::class, $recordNames->joining(SessionRequest::class, 'person_id', ' for ', 'program_id'));
         $recordNames->addThroughParent(SessionRequestMessage::class);
         $this->app->make(PathRecords::class)->register('sessionRequestId', fn (): PathRecordResolver => $this->app->make(SessionRequestPathResolver::class));

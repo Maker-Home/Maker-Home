@@ -15,7 +15,7 @@ use App\Enums\Access\AccessReason;
 final readonly class CredentialUse
 {
     /**
-     * @param  ?AccessReason  $refusal  Why it could not be used; null where it was.
+     * @param  ?AccessReason  $refusal  Why it could not be used; null when it is used.
      * @param  ?AccessNotice  $notice  What an allowed answer also tells; null for nothing, and always for
      *                                 a refusal.
      *

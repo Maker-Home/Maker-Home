@@ -20,18 +20,15 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The stored log (LOG-4, LOG-6): the one writer, reader and purger of `log_entries`, a
- * working table.
+ * The stored log (LOG-4, LOG-6): the one writer, reader and purger of `log_entries`, a working table.
  *
- * Each line has an id of its own, a random one made when it is stored (R107): the id an answer gives it,
- * a filter takes, and the system faults task list names it by. A line at error is stored with its fingerprint
- * ({@see FaultFingerprints::ofLogLine()}), worked out once as it is written: the lines of one fingerprint are
- * one item of the system faults task list, and a filter takes it, so the item leads to its lines. The line never
- * changes, so its fingerprint cannot go stale.
- *
- * Lines are written through a working store on a connection of their own, which autocommits each one,
- * so a line is kept whether or not the request that logged it commits: the lines of a refused or failed
- * call are the ones most looked for. Reading and purging use the default connection.
+ * Each line has a random id of its own, made when it is stored: the id an answer gives it, a filter takes,
+ * and the system faults task list names it by. A line at error is stored with its fingerprint
+ * ({@see FaultFingerprints::ofLogLine()}), worked out once as it is written and never changed: the lines
+ * of one fingerprint are one item of the system faults task list, and a filter takes it, so the item leads
+ * to its lines. Lines are written through a working store on a connection of their own, which autocommits
+ * each one, so a line is kept whether or not the request that logged it commits, since the lines of a
+ * refused or failed call are the ones most looked for; reading and purging use the default connection.
  */
 final readonly class StoredLog
 {

@@ -122,21 +122,17 @@ use Illuminate\Support\ServiceProvider;
  * The reports part (REP-1 to REP-9, ADM-1, SLK-10): the catalogue of reports and the one
  * engine that runs, keeps, exports and schedules them.
  *
- * It binds the catalogue, to which every part adds its definitions from its own service provider
- * ({@see ReportDefinitions::add()}), and the catalogue of metrics, to which every part adds its sources
- * the same way ({@see MetricSources::add()}), and adds the lists of people, memberships, invoices,
- * payments, the audit trail, the tools, the integration keys, the recurring items, the holdings of certifications, the access record, the sessions, the certifications and the programs, so each can be saved as a view and exported (REP-3), the board summary with the queues waiting too long (REP-4, REP-5), the access record's entries by hour and refusals by reason with each tool's time out of service, and the security events with every admin's roles, the broadcasts' results, the notifications not delivered and the mailing lists' sizes, with the plugins' faults and the failed jobs (REP-4). It declares its settings with their checks, its two notices, the purpose its
- * downloads' files are kept for, resolves and declares the path parameters `reportKey`, `reportRunId`,
- * `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's notices of them,
- * registers its holder of references to people for a merge, fails a heavy run whose job failed for good and
- * tells its person, and adds two jobs: sending the schedules due, hourly, and collecting the runs that no
- * longer stand and the old downloads' files, daily.
+ * Every part adds its definitions to the catalogue from its own service provider
+ * ({@see ReportDefinitions::add()}), and its sources to the catalogue of metrics the same way
+ * ({@see MetricSources::add()}). The lists this part adds can each be saved as a view and exported
+ * (REP-3), and the board summary carries the task lists waiting too long (REP-4, REP-5). A heavy run
+ * whose job failed for good is failed and its person told. The schedules due are sent hourly, and the
+ * runs that stand no more and the old downloads' files are collected daily.
  */
 final class ReportsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the catalogue of reports and that of metrics, and the one answer of whether the reports' order
-     * and sharing columns are there yet.
+     * Bind the catalogues of reports and of metrics, and the part's services once.
      */
     #[\Override]
     public function register(): void
@@ -221,12 +217,11 @@ final class ReportsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare what the part adds.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // An export and a schedule are named by their report's name.
         $reportName = fn (string $key): string => $this->app->make(ReportDefinitions::class)->find($key)?->name() ?? $key;
         $recordNames->addNamedBy(Export::class, AuditRecordNames::each(static fn (Export $export): string => $reportName($export->report_key)));
         $recordNames->addNamedBy(ReportScheduleRecord::class, AuditRecordNames::each(static fn (ReportScheduleRecord $schedule): string => $reportName($schedule->report_key)));
@@ -310,7 +305,7 @@ final class ReportsServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReportsReferenceHolder::class));
 
-        // The board's notices name the report an export or a schedule is of (D127).
+        // The board's notices name the report an export or a schedule is of (P10).
         $names = $this->app->make(RecordNames::class);
         $names->add('exportId', fn (string $id): ?string => $this->app->make(ReportExports::class)->reportNameOf($id));
         $names->add('reportScheduleId', fn (string $id): ?string => $this->app->make(ReportSchedules::class)->reportNameOf($id));

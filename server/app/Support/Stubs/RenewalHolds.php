@@ -15,7 +15,7 @@ use App\Models\Memberships\Membership;
  * membership is held while any reason holds. What must be held is the enum, so a reason no part has
  * registered is known and named, where an empty list would only say that none is.
  *
- * A part registers a closure that makes its hold, so nothing it depends on is built at boot in every
+ * A part registers a closure that makes its hold, so nothing it depends on is made at boot in every
  * process: the hold is made the first time the schedule asks, and once.
  */
 final class RenewalHolds

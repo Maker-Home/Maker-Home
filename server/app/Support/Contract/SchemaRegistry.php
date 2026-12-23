@@ -7,7 +7,7 @@ namespace App\Support\Contract;
 /**
  * The named schemas of one contract as it is written: each name is defined once, by one origin (a class,
  * or an operation's input), and a second origin under a name already taken stops the generator. A
- * schema is reserved before it is built, so a class that names itself through a field is written once.
+ * schema's name is reserved before its body is written, so a class that names itself through a field is written once.
  */
 final class SchemaRegistry
 {

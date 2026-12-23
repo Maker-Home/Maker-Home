@@ -29,10 +29,11 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 
 /**
- * The checkout guard part (SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the contract
- * {@see CheckoutGuard} with {@see CountingCheckoutGuard}, which replaces the default that pauses every
- * checkout, and declares the guard's settings. It schedules the purge of the counts the guard has done
- * with. The challenge a public checkout asks is the challenges part's ({@see ChallengesServiceProvider}).
+ * The checkout guard part (SEC-12, SEC-15, SEC-29, SEC-63): the guard that counts checkout attempts and
+ * pauses checkout ({@see CountingCheckoutGuard}), in the place of the default that pauses every checkout.
+ *
+ * The counts the guard has done with are purged hourly. The challenge a public checkout asks is the
+ * challenges part's ({@see ChallengesServiceProvider}).
  */
 final class CheckoutGuardServiceProvider extends ServiceProvider
 {
@@ -58,13 +59,11 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and the purge, and answer how checkout stands
-     * for the check of a pause's and a resume's `If-Match`.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A pause is named by why it was made.
         $recordNames->addNamedBy(CheckoutPause::class, AuditRecordNames::each(static fn (CheckoutPause $pause): string => $pause->reason));
         $this->app->make(PathRecords::class)->registerResource(CheckoutStateResource::NAME, fn (): PathRecordResource => $this->app->make(CheckoutStateResource::class));
         $settings = $this->app->make(SettingDeclarations::class);

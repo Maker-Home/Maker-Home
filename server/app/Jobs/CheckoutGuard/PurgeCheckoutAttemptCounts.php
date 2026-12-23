@@ -14,7 +14,7 @@ use Psr\Log\LoggerInterface;
  * Removes the counts and the claims of the checkout guard older than the window the guard lists from and
  * a day more (SEC-12, AUD-1): the guard reads only its window, the day leaves a window
  * made longer something to read, and while a pause the guard made by itself holds, the window in which it
- * began is kept, so the sources that made it can still be listed. The checkout guard part schedules it
+ * began is kept, so the sources that made it can still be listed. It runs
  * hourly; it carries no data, so a run is the same whenever it comes. It is not a queued job: the
  * scheduler runs it in the tick, so the run row the tick writes is the purge's own.
  */

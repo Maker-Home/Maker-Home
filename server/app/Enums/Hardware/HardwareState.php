@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Hardware;
 
 /**
- * Where a piece of hardware stands (D38, R586), worked out from its record, its keys and
- * when it was last seen whenever it is asked, and never stored. The first that fits is its state:
- * retired, not set up, revoked, offline, online.
+ * Where a piece of hardware stands (HW-2), worked out from its record, its keys and when it was last seen
+ * whenever it is asked, and never stored.
+ *
+ * The first that fits is its state: retired, not set up, revoked, offline, online.
  */
 enum HardwareState: string
 {
@@ -18,8 +19,8 @@ enum HardwareState: string
     case Online = 'online';
 
     /**
-     * Its key works, and it was last seen, or its key made where it was never seen, longer ago than its
-     * key's pace and ten seconds.
+     * Its key works, and it was last seen, or its key was made and it has not been seen since, longer ago
+     * than its key's pace and ten seconds.
      */
     case Offline = 'offline';
 

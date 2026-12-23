@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
  * first term's start has run, each whose plan names no program, and each whose holder completes the program and
  * whose start the listener missed, on the day it runs, never earlier ({@see FirstTermStarts::startDue()}), so a
  * limit set or lowered later starts no term in the past. Safe to run twice.
- * The memberships part's service provider schedules it daily at midnight in the organization's time zone; it
+ * It runs daily at midnight in the organization's time zone; it
  * takes no parameters, so a person may also schedule it. It is not a queued job: the scheduler runs it in the tick.
  */
 final readonly class StartFirstTerms implements SchedulableJob

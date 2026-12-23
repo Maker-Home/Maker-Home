@@ -156,7 +156,7 @@ enum RateLimitClass: string
     }
 
     /**
-     * How long the class's window is, in seconds: a count lasts no longer from the moment it was made.
+     * How long the class's window is, in seconds: a count made at a moment lasts that long from it.
      *
      * @return int<1, max>
      */

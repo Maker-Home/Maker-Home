@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * policy's ladder and for an appeal (EVT-21, EVT-22); and whether they may register for it now. Where they may
  * not, the refusal is what registering would answer now, its message the server's words of what is missing and
  * how to get it. Apart from both, what the session asks that they have still to sign, which holds no registration
- * back (R574, CNT-7): each named before they register and after, until they sign it. And whether a purchase of
+ * back (CNT-7): each named before they register and after, until they sign it. And whether a purchase of
  * seats they bought there is being paid, which keeps them from registering until it settles.
  */
 final readonly class RegistrationDetail

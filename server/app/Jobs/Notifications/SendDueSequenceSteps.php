@@ -16,11 +16,10 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends each step of a sequence that is due, where its reason still holds (NTF-4, PAY-23,
- * decision 31): a bounded number of steps each run, with what one run does not reach left to the next
+ * Sends each step of a sequence that is due, where its reason still holds (NTF-4, PAY-23): a bounded number of steps each run, with what one run does not reach left to the next
  * ({@see Sequences}). It decides nothing derived: whether a step's reason holds is asked of the part the
  * step belongs to as it sends. Safe to run twice: a step is claimed before it is sent, and the notifier
- * sends nothing twice for one step. The notifications part's service provider schedules it every ten
+ * sends nothing twice for one step. It runs every ten
  * minutes; it takes no parameters, so a person may also schedule it, or run it by hand. It runs in the
  * tick, and a run started while another is at work finds its lock and sends nothing.
  */

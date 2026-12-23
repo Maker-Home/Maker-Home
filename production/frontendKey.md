@@ -31,6 +31,6 @@ docker network inspect makerhome-production_frontend
 ```
 
 - An address outside that range is a true alert: someone else holds the key. Revoke it, give the frontend a new one as above, and see `docs/workflows.md` W-115.
-- An address inside it is the frontend's own container, which got a new address when it was made again. As built, that alerts too (SEC-28).
+- An address inside it is the frontend's own container, which got a new address when it was made again. That alerts too (SEC-28).
 
-As built, a key's first call raises no alert.
+A key's first call raises no alert.

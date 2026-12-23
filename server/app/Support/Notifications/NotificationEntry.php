@@ -15,37 +15,15 @@ use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
 
 /**
- * One notification in the catalogue (NTF-1, NTF-3, NTF-9, MSG-2), as the part it belongs
- * to declares it from its own service provider.
+ * One notification in the catalogue (NTF-1, NTF-3, NTF-9, MSG-2), as the part it belongs to declares it
+ * from its own service provider.
  *
- * Its key; the hook that causes it, with the class that says who a hook of that name tells and with what
- * values; who it tells; the channels it may use, in the order they are tried; whether a person may
- * switch it off, which a notice about their own money, registrations, agreements, certifications, security
- * or a closure over a class they teach may not (NTF-3); whether it goes on every channel the person
- * has, whatever they chose, as some security notices and four notices about a person's own payments do
- * (NTF-9); whether it is a security notice, which, where it goes everywhere, still goes to an address on the do-not-send list for a
- * complaint, as a notice about payments does not (MSG-6); when it goes; its default wording in each version its channels
- * carry (D201: email carries the long version, a chat message the short one, so a notice by email alone
- * has no short version and one by chat alone no long one); a made-up value for each parameter, which a preview and a test send are filled with; which parameters
- * are secret (a link that carries a secret, a code), so are put in the message and kept nowhere else
- * (R42, LOG-3); for a notification sent
- * later than what caused it, the check that its reason still holds (NTF-4); whether it is a link a
- * person asked for on the sign-in pages, which goes to an address on the do-not-send list as well
- * (MSG-6, R79), and of those whether its link works for days, so is tried again when it cannot be
- * handed over now (R249); whether its sender hands the same cause over again on a schedule; for a
- * notification to a role, the names of the starting roles it tells, as a queue
- * names its roles (NTF-5), and the id of its hook that names the record it is about, which it names so
- * that two such notices are two messages and say which record each is about; the facts of its hook it
- * is sent for, where it is not sent for every hook of its name; the source its messages are of (MSG-8); and
- * whether it is a message a person wrote, which is sent each time it is written and never dropped as a
- * repeat (NTF-7); and, for a notice to people, the group a person finds it under where they choose how
- * they are told (NTF-3, POR-9), which its part declares by what the notice is about, for a notice to a
- * role as for one to the person concerned or the payer; and whether it is always enabled: sent whatever the organization's
- * switches say, with no switch of its own (NTF-1, MIG-42), as a notice a person asks for in the moment and an
- * admin's own message are, where every other notification is on or off for the whole organization.
- *
- * The long version has a subject that is not blank and the short one has none, and no subject names a
- * secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}).
+ * Each of its channels carries one version of the wording, email the long version and a text or a chat
+ * message the short one (NTF-1), so a notice by email alone has no short version and one by chat alone no
+ * long one. The long version has a subject that is not blank and the short one has none, and no subject
+ * names a secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}). A
+ * secret parameter (a link that carries a secret, a code) is put in the message and kept nowhere else
+ * (MSG-8, LOG-3).
  */
 final readonly class NotificationEntry
 {
@@ -75,9 +53,9 @@ final readonly class NotificationEntry
      * @param  list<string>  $secretParameters  The names of the parameters that are secret.
      * @param  ?class-string<NotificationReason>  $reason  The check that its reason still holds; null when it always does.
      * @param  list<string>  $startingRoleKeys  The starting keys of the roles told, for a notification to a
-     *                                          role (NTF-5, R108): a role is found by its key, which a
+     *                                          role (NTF-5): a role is found by its key, which a
      *                                          rename does not change.
-     * @param  bool  $askedFor  Whether it is a link a person asked for on the sign-in pages (R79).
+     * @param  bool  $askedFor  Whether it is a link a person asked for on the sign-in pages (MSG-6).
      * @param  array<string, string|int|bool|null>  $onlyWhen  The facts its hook must carry for it to be
      *                                                         sent, a null for a fact or an id the hook
      *                                                         must carry none of; empty for every hook of
@@ -87,7 +65,7 @@ final readonly class NotificationEntry
      * @param  bool  $lastingLink  For a link a person asked for, whether it works for days (an undo, the
      *                             confirming of an address for messages): such a link is worth sending
      *                             late, so it is tried again like any other notice when its transport
-     *                             cannot take it now (R249).
+     *                             cannot take it now (NTF-7).
      * @param  bool  $handedAgainOnSchedule  Whether its sender hands the same cause over again on a schedule,
      *                                       as a queue's posts are: a message that cannot be handed over now
      *                                       then waits for the next run however long that takes, and is
@@ -202,7 +180,7 @@ final readonly class NotificationEntry
             throw new \InvalidArgumentException("The notification {$key} is a link a person asks for in the moment, so it is always enabled.");
         }
         if ($timing === Timing::DecentHour) {
-            // Nothing holds a notice for the decent hours yet, so it would go at once at any hour (NTF-7).
+            // No job holds a notice for the decent hours, so it would go at once at any hour (NTF-7).
             throw new \InvalidArgumentException("The notification {$key} goes at a decent hour, which nothing carries out yet: it goes at once, or in a summary its own job sends.");
         }
         if ($audience->isPersonal() && $group === null) {
@@ -367,7 +345,7 @@ final readonly class NotificationEntry
 
     /**
      * The plain values of a target, the secret ones taken out and every declared plain one present, which
-     * is what a message's record keeps (R42).
+     * is what a message's record keeps (MSG-8).
      *
      * @param  NotificationTarget  $target  The target.
      * @return array<string, string>

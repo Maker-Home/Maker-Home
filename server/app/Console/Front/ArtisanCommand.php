@@ -14,8 +14,7 @@ final readonly class ArtisanCommand
     public const string PREFIX = 'mh:';
 
     /**
-     * @param  string  $name  The artisan name, such as `mh:config:generate-key`.
-     * @param  string  $description  Artisan's one-line description.
+     * A command by its artisan name, such as `mh:config:generate-key`, and artisan's one-line description.
      */
     public function __construct(
         public string $name,

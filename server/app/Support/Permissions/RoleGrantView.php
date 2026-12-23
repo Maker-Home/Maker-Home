@@ -22,7 +22,7 @@ final readonly class RoleGrantView
      * @param  ?Person  $grantedBy  Who gave it; null where the command line or the system did.
      * @param  ?\DateTimeImmutable  $lastUsedAt  When the role last allowed the holder something; null when never.
      * @param  ?Reference  $grantedByIntegrationKey  The integration key that gave it; null where a person, the command line or the system did.
-     * @param  ?GrantNeeds  $needs  What it lacks of the certifications its role needs, and when what it has stops (PRM-7); null where it was not read, which answers that it lacks nothing.
+     * @param  ?GrantNeeds  $needs  What it lacks of the certifications its role needs, and when what it has stops (PRM-7); null where it is not read, which answers that it lacks nothing.
      */
     public function __construct(
         public RoleGrant $grant,

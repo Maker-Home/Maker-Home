@@ -75,18 +75,20 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The API layer (docs/design.md section 5.2, SEC-47): the steps every request passes through, the
- * answer writer with its compiled catalogue of fields, which `mh catalogues cache` builds as Laravel's
- * `optimize` builds its own caches, the declarations of operations, the path resolvers, the pager and the idempotency keys,
- * whose kept answers are a store `mh oneoff reencrypt-secrets` encrypts again (SEC-64) and are purged
- * daily once no repeat is answered from them.
+ * The API layer (`reference/architecture.md`, SEC-47): the steps every request passes through, the
+ * answer writer with its compiled catalogue of fields, the declarations of operations, the path
+ * resolvers, the pager and the idempotency keys.
  *
- * The contracts the layer stands on belong to later parts, and each is bound here only when no part has
- * bound it already, to a stand-in that refuses or answers plainly: no person's token and no key is
- * known, nobody holds a permission and no field of a person is shown, the address is the connection's,
- * no reauthentication has been given, a hook cannot be announced, and neither a refused credential, a failure nor a target is counted. A part binds its own with `singleton`
- * in its own service provider. So does a named limiter: each rate limit class counts nothing until the
- * rate limits part defines it.
+ * `mh catalogues cache` builds the compiled catalogue as Laravel's `optimize` builds its own caches, and
+ * the catalogue is read from the compiled file in production and from the code anywhere else. The kept
+ * answers of idempotency keys are a store `mh oneoff reencrypt-secrets` encrypts again (SEC-64) and are
+ * purged daily once no repeat is answered from them. The contracts the layer stands on belong to other
+ * parts, and each is bound here only when no part has bound it already, to a stand-in that refuses or
+ * answers plainly: no person's token and no key is known, nobody holds a permission and no field of a
+ * person is shown, the address is the connection's, no reauthentication has been given, a hook cannot
+ * be announced, and neither a refused credential, a failure nor a target is counted. A part binds its
+ * own with `singleton` in its own service provider. So does a named limiter: each rate limit class
+ * counts nothing until the rate limits part defines it.
  */
 final class ApiServiceProvider extends ServiceProvider
 {
@@ -104,7 +106,6 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(MentionPhotos::class);
         $this->app->singleton(RequestMemo::class);
         $this->app->singleton(ResponseWriter::class);
-        // Read from the compiled file in production, and from the code anywhere else.
         $this->app->singleton(ResourceFieldCatalogue::class, static fn (Application $app): ResourceFieldCatalogue => ResourceFieldCatalogue::load($app->make(RuntimeEnvironment::class), ResourceFieldCatalogue::fileOf($app)));
         $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromMap($app->make(ContractFiles::class)->recordResourcesPath(), $app->make(OutgoingWebhooks::class)));
         $this->app->singleton(ExceptionResponses::class);
@@ -148,14 +149,11 @@ final class ApiServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the layer's settings and their floors, refuse undeclared input in every form request, give each rate
-     * limit class a limiter until the rate limits part defines its own, register the kept answers as a
-     * re-encryptable store, schedule their daily purge, and empty the request's memo whenever a record is
-     * written, since every record is written by saving or deleting its model (AUD-1), and whenever a
+     * Declare the layer's settings and wire its listeners. The request's memo is emptied whenever a record
+     * is written, since every record is written by saving or deleting its model (AUD-1), and whenever a
      * transaction is rolled back, since what was read inside it may not stand, but for one that only read
      * and says so ({@see RequestMemo::rollBackReads()}). Every statement run, on any connection, is counted
-     * for the answer's `Server-Timing` header. The compiled catalogue's two commands are Laravel's `optimize`
-     * and `optimize:clear` steps for this layer.
+     * for the answer's `Server-Timing` header.
      */
     public function boot(): void
     {

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\People;
 
 /**
- * What type of address a contact point is (MEM-13). A chat account is not one yet: it
- * comes with the messages part, with the transport it is at.
+ * What type of address a contact point is (MEM-13).
+ *
+ * A person's account at a chat transport is no case here: the messages part keeps it, with the transport
+ * it is at.
  */
 enum ContactPointType: string
 {

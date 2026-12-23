@@ -6,7 +6,9 @@ namespace App\Enums\Catalogue;
 
 /**
  * The layouts a type of hardware may state it draws (HW-9, HW-14): the catalogue
- * `x-catalogues.hardwareLayouts`. A layout is a named arrangement of a screen, and each one names the
+ * `x-catalogues.hardwareLayouts`.
+ *
+ * A layout is a named arrangement of a screen, and each one names the
  * permissions it needs. A piece of a type that states its layouts shows one of them, or nothing, as its
  * screen, and its key holds the permissions of the one set beside its type's own, read at each call.
  */

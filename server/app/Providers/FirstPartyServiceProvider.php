@@ -15,13 +15,13 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The first-party step (API-13, API-16, API-17, SEC-54): the door every operation only a
- * first-party frontend may call stands behind ({@see FirstPartyOnly}), the session
- * of the browser such a call is made for ({@see BrowserSessions}) and the
- * number of browsers one key may open ({@see KeyBrowserLimit}), and the frontend a link a call causes
- * lands on ({@see FirstPartyLanding}). Each is made
- * anew where it is asked for, so nothing of one request is kept for the next. This service provider declares the
- * step's one setting, a whole number from 1.
+ * The first-party step (API-13, API-16, API-17, SEC-54): the door every operation only a first-party
+ * frontend may call stands behind ({@see FirstPartyOnly}), the session of the browser such a call is
+ * made for ({@see BrowserSessions}), the number of browsers one key may open ({@see KeyBrowserLimit}),
+ * and the frontend a link a call causes lands on ({@see FirstPartyLanding}).
+ *
+ * Each is made anew where it is asked for, so nothing of one request is kept for the next. The step's
+ * one setting is a whole number from 1.
  */
 final class FirstPartyServiceProvider extends ServiceProvider
 {

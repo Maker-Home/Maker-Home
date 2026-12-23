@@ -35,23 +35,18 @@ use App\Support\Settings\ReencryptableStores;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The access cards part (ACC-6, ACC-18, D195, D273, SEC-64, MEM-14): cards assigned to
- * people, of which the server keeps each number as a digest and encrypted.
+ * The access cards part (ACC-6, ACC-18, SEC-64, MEM-14): cards assigned to people, of which the server
+ * keeps each number as a digest and encrypted.
  *
- * It resolves the path parameter `accessCardId`, adds the include `accessCards` to a person's read,
- * registers the encrypted numbers and the key their digests are made under for re-encryption and its holder of references to people, so a merge
- * moves a person's cards to the person kept. Whether a child awaits their own sign-in is the people
- * part's to answer: until a binding of its own is made, nobody does. It adds the card's resolver to the
- * types of credential a reader is asked about, under {@see AccessCredentialType::AccessCard}, as the badge
- * and the session pass are added: a card is then read only at a reader whose record says it reads cards
- * (ACC-24), and its person is decided on by the one decider as for any credential. It adds the two reports
- * of how much the card is still used to the catalogue (ACC-22).
+ * Whether a child awaits their own sign-in is the people part's to answer (PRM-15): until a binding of
+ * its own is made, nobody does. A card is read only at a reader whose record says it reads cards
+ * (ACC-24), and its person is decided on by the one decider as for any credential. The two reports
+ * say how much the card is still used (ACC-22).
  */
 final class AccessCardsServiceProvider extends ServiceProvider
 {
     /**
-     * The answer of no for every child, where no other part has bound one, and the digest key and whether
-     * a card keeps who assigned it, each read once a process.
+     * Bind the services once a process; the answer about children stands only where no other part bound one.
      */
     #[\Override]
     public function register(): void
@@ -72,8 +67,7 @@ final class AccessCardsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the card's resolver, the path parameter, the include, the store of numbers, the holder and the
-     * reports.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

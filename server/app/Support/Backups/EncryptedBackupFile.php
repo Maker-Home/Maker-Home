@@ -23,8 +23,8 @@ use App\Enums\Integrations\BackupType;
  * part, and a file made with another key does not decrypt at its first part. Plain parts are at most
  * {@see PART_BYTES}, so a backup is never held whole in memory.
  *
- * The first form, version 1, said neither what a backup holds nor when it was made, and is not read. The
- * second, version 2, has no code's version, and is read as one whose version is not known.
+ * A file of format version 1 says neither what it holds nor when it was made, and is not read. One of
+ * version 2 carries no code's version, and is read as one whose version is not known.
  */
 final readonly class EncryptedBackupFile
 {
@@ -34,7 +34,7 @@ final readonly class EncryptedBackupFile
     /** The version of the format. */
     public const int FORMAT = 3;
 
-    /** The version of the format before the code's version was written. */
+    /** The version of the format that carries no code's version. */
     public const int FORMAT_WITHOUT_CODE_VERSION = 2;
 
     /** Where the code's version starts in the header. */

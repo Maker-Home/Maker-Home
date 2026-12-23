@@ -64,14 +64,12 @@ use Illuminate\Support\ServiceProvider;
  * every billing package reads, a billing day's rule, a term and proration, is pure and under
  * `App\Support\Billing`, so it needs no binding.
  *
- * It binds the billing day's service and the terms that are no longer paid because what paid them went
- * back, which standing asks ({@see RefundedMembershipTerms}), and registers: the memberships as the source of `membershipTerm`;
- * the handler of a membership's term paid in full, the one writer of its paid span; the follow-up of a
- * renewal's charge, which opens a case for each thing on a charge that failed; the two notices ahead of
- * a renewal; its settings; the holders of references to people, so a merge moves a person's billing days
- * and run rows to the person kept (MEM-14); and its jobs: the hourly run that bills each account due, the
- * hourly void of terms ended unpaid, the daily one that tells what is coming, and the daily one that opens
- * a case for each renewal by invoice not paid after its due day (PAY-22).
+ * The terms whose payment went back are what standing asks ({@see RefundedMembershipTerms}). The handler
+ * of a membership's term paid in full is the one writer of its paid span. The follow-up of a renewal's
+ * charge opens a case for each thing on a charge that failed. Each account due is billed hourly, terms
+ * ended unpaid are voided hourly, what is coming is told daily, and a case is opened daily for each
+ * renewal by invoice not paid after its due day (PAY-22), the daily jobs in the organization's time zone.
+ * A merge moves a person's billing days and run rows to the person kept (MEM-14).
  */
 final class BillingServiceProvider extends ServiceProvider
 {
@@ -106,13 +104,11 @@ final class BillingServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the source, the handler, the follow-up, the notices, the settings, the holders of
-     * references to people, and the jobs with their schedule.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A billing day is named by the person or the household whose account it is.
         $recordNames->addNamedBy(AccountBillingDay::class, $recordNames->byReference(AccountBillingDay::class, 'person_id', 'household_id'));
         $recordNames->addThroughParent(InvoiceRenewal::class, RenewalResumption::class);
         $people = $this->app->make(PersonReferenceHolders::class);

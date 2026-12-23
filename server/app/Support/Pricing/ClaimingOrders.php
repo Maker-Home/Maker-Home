@@ -7,16 +7,14 @@ namespace App\Support\Pricing;
 use App\Enums\Pricing\ClaimingOrderType;
 
 /**
- * Who answers whether each type of order that claims discount codes is still live (docs/design.md
- * PAY-17; the plan's decision 11): the part that makes orders of a type registers its answer here once,
- * from its own service provider's `boot()`. An order is live while it waits or is done; one dropped,
- * failed or abandoned is not, and its claim no longer counts as a use. So a use stranded by an order that
- * never ended is freed by the order's own state, derived when it is asked, and never by a sweep.
+ * Who answers whether each type of order that claims discount codes is still live (PAY-17): the part that
+ * makes orders of a type registers its answer here once, from its own service provider's `boot()`.
  *
- * Until a type is registered every order of it counts as live: a code then gives no more uses than it
- * allows, and `mh stubs waiting` names the type.
- *
- * A type may be registered as one whose orders claim again: an order of it can stop being live and be live
+ * An order is live while it waits or is done; one dropped, failed or abandoned is not, and its claim stops
+ * counting as a use. So a use stranded by an order that never ended is freed by the order's own state,
+ * derived when it is asked, and never by a sweep. Until a type is registered every order of it counts as
+ * live: a code then gives no more uses than it allows, and `mh stubs waiting` names the type. A type may be
+ * registered as one whose orders claim again: an order of it can stop being live and be live
  * again later, as a purchase is while no checkout of it can be paid and once another is begun. Its claim
  * that stopped counting, or that was released, is then not refused for good: the order is judged afresh by
  * the code's limits, and claiming again under the code's lock makes the same claim a use once more.

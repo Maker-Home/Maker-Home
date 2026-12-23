@@ -36,9 +36,7 @@ use Illuminate\Support\ServiceProvider;
  * and either order gives the fulfilling class: `singleton()` replaces a default bound before it, and
  * `singletonIf()` leaves a class bound before it alone. Nothing is bound in `boot()`, and no part that
  * only asks a contract binds it. The registries are singletons, so each part's entry, added in its own
- * `boot()`, is there for every caller.
- *
- * Every default carries the mark {@see StubBinding}, and a default that guards refuses: so `mh stubs
+ * `boot()`, is there for every caller. Every default carries the mark {@see StubBinding}, and a default that guards refuses: so `mh stubs
  * waiting` names a contract whose part never bound its own, and nothing is let through meanwhile. Each
  * default the container makes is noted in {@see StubBindingsMade}, so one a wrapper holds is named too.
  * The defaults of the reports a plugin's call carries are bound by the integrations part, and carry the

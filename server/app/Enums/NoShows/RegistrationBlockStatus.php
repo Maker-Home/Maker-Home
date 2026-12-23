@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\NoShows;
 
 /**
- * Where a block from registering stands as the API gives it (EVT-21): waiting, how it was
- * decided, and for one approved whether it holds now or is over. Worked out from the block's state and its
- * end, never stored apart.
+ * Where a block from registering stands as the API gives it (EVT-21): waiting, how it was decided, and for
+ * one approved whether it holds now or is over.
+ *
+ * Worked out from the block's state and its end, never stored apart.
  */
 enum RegistrationBlockStatus: string
 {
@@ -17,7 +18,7 @@ enum RegistrationBlockStatus: string
     /** An admin declined it, with a reason. */
     case Declined = 'declined';
 
-    /** The system withdrew it while it waited, since the no-show that called for it no longer does. */
+    /** The system withdrew it while it waited, since the no-show that called for it stopped counting. */
     case Withdrawn = 'withdrawn';
 
     /** An admin approved it, and it holds now. */

@@ -7,8 +7,8 @@ namespace App\Support\Database;
 use Illuminate\Database\QueryException;
 
 /**
- * What a failed database statement is said to be, wherever the failure is stored or logged (docs/design.md
- * LOG-3): the SQLSTATE, the first line of the database's own message, and the statement with its values
+ * What a failed database statement is said to be, wherever the failure is stored or logged
+ * (LOG-3): the SQLSTATE, the first line of the database's own message, and the statement with its values
  * still as placeholders.
  *
  * PostgreSQL's message can carry a row's values: its DETAIL line holds the duplicate key or the whole

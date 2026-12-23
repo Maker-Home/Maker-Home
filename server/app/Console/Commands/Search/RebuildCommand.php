@@ -12,11 +12,12 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * `mh search rebuild [group]`: fit each group's collection, write every one of its documents again from
- * its records and remove what has no record (ADM-13), then say for each group the
- * documents written, removed and failed. A rebuild of every group then removes the engine's collections of
- * this system that no group declares, a group renamed or taken away, and says how many. It writes no
- * record. It fails when the engine cannot answer, when
- * another run is at work, or when a document was refused.
+ * its records and remove what has no record (ADM-13), then say for each group the documents written,
+ * removed and failed.
+ *
+ * A rebuild of every group then removes the engine's collections of this system that no group declares,
+ * a group renamed or taken away, and says how many. It writes no record. It fails when the engine cannot
+ * answer, when another run is at work, or when a document was refused.
  *
  *     mh search rebuild
  *     mh search rebuild people
@@ -28,8 +29,6 @@ final class RebuildCommand extends SearchCommand
 {
     /**
      * Rebuild.
-     *
-     * @param  SearchCopy  $copy  Keeps the copy.
      */
     public function handle(SearchCopy $copy): int
     {

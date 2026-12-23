@@ -67,15 +67,13 @@ use Illuminate\Support\ServiceProvider;
  * ordered and confirmed and carried out by a worker on the task list of calls to a payment company, as a charge
  * is; what payment plugins report, taken inside each incoming call's transaction; and the disputes.
  *
- * It binds its taker of reports in place of the stand-in that takes none ({@see PaymentReports}), the
- * reader of the terms given back with the paid-through day moved back ({@see RefundedTerms}), and what
- * refunds under way hold, which the ledger's writer asks
- * ({@see RefundsUnderWay}); declares
- * how long a refund order can be confirmed in; resolves `refundOrderId` and `disputeId`; declares the
- * treasurer's task list of disputes and the notice to the person whose payment is disputed; gives the reauthentication's page the words of a refund order, its amount and
- * its payer, to a person who may confirm it and be given its payer alone (SEC-59, SEC-10); keeps a plugin
- * with a refund under way from being switched off; moves a merged admin's references; and schedules the
- * jobs that settle refunds waiting on a plugin and take kept reports again.
+ * Its taker of reports stands in place of the stand-in that takes none ({@see PaymentReports}); the terms
+ * given back have their paid-through day moved back ({@see RefundedTerms}); and what refunds under way
+ * hold is what the ledger's writer asks ({@see RefundsUnderWay}). A refund order can be confirmed for a
+ * set time, a setting. The reauthentication's page is given the words of a refund order, its amount and
+ * its payer, to a person who may confirm it and be given its payer alone (SEC-59, SEC-10). A plugin with
+ * a refund under way is not switched off. Refunds waiting on a plugin are settled, and kept reports
+ * taken again, every ten minutes. The task list of disputes is the treasurer's.
  */
 final class PaymentReportsServiceProvider extends ServiceProvider
 {
@@ -112,13 +110,11 @@ final class PaymentReportsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameters, the task list, the notice to a payer whose payment is disputed, the words of a reauthentication, the dependents, the
-     * holder of references to people, and the jobs' schedule.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A dispute is named by its charge, else its person, and a refund request by its amount and its person.
         $recordNames->addNamedBy(Dispute::class, $recordNames->byReference(Dispute::class, 'charge_id', 'person_id'));
         $recordNames->addNamedBy(RefundOrder::class, $recordNames->withReference(RefundOrder::class, static fn (RefundOrder $order): string => LedgerAmounts::words(new Money($order->amount, $order->currency)), ' to ', 'person_id'));
         $recordNames->addThroughParent(DisputeEvent::class, DisputeNote::class, RefundOrderLine::class);
@@ -156,7 +152,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
             $words->describe('refundOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(RefundReauthenticationWords::class)->words($orderId, $caller));
         });
 
-        // A plugin with a refund confirmed and not yet settled is not switched off under it (PAY-50, R150).
+        // A plugin with a refund confirmed and unsettled is not switched off under it (PAY-50, INT-15).
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;

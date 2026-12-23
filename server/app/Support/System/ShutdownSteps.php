@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\System;
 
 /**
- * What a process does when it ends however it ends (LOG-5, SEC-48, R128): a request PHP
+ * What a process does when it ends however it ends (LOG-5, SEC-48, SEC-21): a request PHP
  * stops at its time limit, or out of memory, and a worker's job ended at its limit never reach their own
  * `finally`, so what they hold is let go here. The system part's service provider registers one function
  * with PHP that runs these steps, once a process, and adds its own steps first: the default connection's

@@ -9,8 +9,8 @@ use App\Services\Broadcasts\BroadcastWords;
 use App\Support\Notifications\TransportDestination;
 
 /**
- * A broadcast as an admin writes it (MSG-4, D201): its name, its long version, its short version,
- * the channels it goes by, its mailing lists and the destinations a post goes to. A version not yet
+ * A broadcast as an admin writes it (MSG-4): its name, its long version, its short version, the
+ * channels it goes by, its mailing lists and the destinations a post goes to. A version the admin has not
  * written is null.
  */
 final readonly class BroadcastWriting

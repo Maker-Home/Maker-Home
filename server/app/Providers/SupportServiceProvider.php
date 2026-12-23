@@ -37,10 +37,8 @@ use Psr\Clock\ClockInterface;
  * fallback key, and one outside development refuses the development key that the repository holds; so
  * does one without any of the database's host, name, account and password. The
  * commands that must work on a machine that has no key yet are the only exception: generating one,
- * listing and helping, and Composer's package discovery.
- *
- * The settings reader is bound only when no part has bound one already; this part's own answers every
- * declared setting with its default.
+ * listing and helping, and Composer's package discovery. The settings reader is bound only when no part
+ * has bound one already; this part's own answers every declared setting with its default.
  */
 final class SupportServiceProvider extends ServiceProvider
 {

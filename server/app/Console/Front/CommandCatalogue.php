@@ -25,7 +25,7 @@ final class CommandCatalogue
     private ?array $commands = null;
 
     /**
-     * @param  Workplace  $workplace  Where artisan runs.
+     * The workplace artisan runs in.
      */
     public function __construct(private readonly Workplace $workplace) {}
 
@@ -50,9 +50,8 @@ final class CommandCatalogue
     }
 
     /**
-     * The MakerHome commands in artisan's JSON listing.
+     * The MakerHome commands in artisan's JSON listing, as `artisan list --format=json` printed it.
      *
-     * @param  string  $listingJson  What `artisan list --format=json` printed.
      * @return list<ArtisanCommand>
      *
      * @throws \RuntimeException When the listing is not artisan's JSON.
@@ -121,9 +120,8 @@ final class CommandCatalogue
     }
 
     /**
-     * The commands of one group, such as every `mh db` command.
+     * The commands of one group, by its word, such as every `mh db` command.
      *
-     * @param  string  $group  The group's word.
      * @return list<ArtisanCommand>
      *
      * @throws \RuntimeException When artisan cannot list its commands.

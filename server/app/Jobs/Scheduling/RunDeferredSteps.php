@@ -15,10 +15,9 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Runs a migration's deferred steps that are not yet done, then its cleanup, with the disk guard in
- * force (OPS-11, OPS-12). `mh db upgrade` and `mh db redefer` schedule it once, for the
- * next tick ({@see ScheduledDeferredSteps}); a person may schedule it too,
- * which does no more than `mh db redefer`. The migration is found only among the application's own
+ * Runs a migration's deferred steps still to do, then its cleanup, with the disk guard in force
+ * (OPS-11, OPS-12). It is scheduled once, for the next tick, when a migration with deferred steps
+ * applies or is deferred again ({@see ScheduledDeferredSteps}); a person may schedule it too. The migration is found only among the application's own
  * migration files, so no argument can make it read a file from anywhere else, and its steps run only once
  * the migration has applied: a migration still pending, whose `up()` has not run, fails the run with
  * nothing done, its cleanup above all.

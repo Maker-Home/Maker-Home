@@ -38,9 +38,8 @@ use Illuminate\Support\ServiceProvider;
  * Requests to move or cancel a class (EVT-11): an instructor's ask of a class they teach,
  * and an admin's approval or decline of it.
  *
- * It resolves the path parameter `sessionChangeRequestId`, registers its holder of references to people for
- * a merge, declares the events role's task list of requests from instructors, and declares its two notices to
- * the instructor and its two to the events role of a class its instructor moved or canceled themselves.
+ * The task list of requests from instructors is the events role's. Two notices go to the instructor, and
+ * two to the events role of a class its instructor moved or canceled themselves.
  */
 final class SessionChangeRequestsServiceProvider extends ServiceProvider
 {
@@ -64,7 +63,7 @@ final class SessionChangeRequestsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter, holder, task list and notices.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

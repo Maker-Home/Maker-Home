@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of refunds and reports (PAY-10, SEC-59, D217, INT-16): how long an order to
+ * The settings of refunds and reports (PAY-10, SEC-59, INT-16): how long an order to
  * give money back can still be confirmed, how long a report that matched no charge is kept, and which payment plugin gives back a payment that each import source brought. A
  * refund sent and not answered is left alone, and reported for an admin, by the payments
  * part's own settings for a charge, so the two are settled alike.
@@ -39,7 +39,7 @@ final readonly class PaymentReportsSettings
      * kept by the source's name, `{"<source's name>": "<payment plugin's id>"}`. A payment the import
      * brought that carries the company's own id for its charge is given back through the plugin named for
      * its source, where that plugin is installed and declares that it refunds a charge made elsewhere; one
-     * of a source the map does not name is refunded where it was made. Empty until someone fills it.
+     * of a source the map does not name is refunded through the plugin that took it. Empty until someone fills it.
      */
     public const string IMPORTED_PAYMENTS_PLUGIN = 'paymentReportsImportedPaymentsPlugin';
 

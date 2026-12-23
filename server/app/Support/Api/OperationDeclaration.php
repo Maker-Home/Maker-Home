@@ -17,8 +17,7 @@ use App\Http\Middleware\AlsoAsks;
 use App\Support\Permissions\RoutePermission;
 
 /**
- * What one operation declares on its route (API-10, API-4), read back by
- * {@see OperationDeclarations}: the four declarations every operation makes, and those it makes only
+ * What one operation declares on its route (API-10, API-4): the four declarations every operation makes, and those it makes only
  * when they apply, first-party only, keeping its own transactions, a limit counted by target, a limit that
  * counts marked answers and an idempotency key it is refused without among them (API-10, API-13, SEC-7).
  */
@@ -39,16 +38,16 @@ final readonly class OperationDeclaration
      * @param  bool  $ownRecordsOnly  Whether it acts only on the caller's own records, so a path that names
      *                                no record is not asked about every record.
      * @param  bool  $namesPathPerson  Whether it addresses the person its path names, so a caller who does not
-     *                                 reach that person is refused at the records (R129), or asks private classes
+     *                                 reach that person is refused at the records (SEC-10), or asks private classes
      *                                 of the person a record of its path belongs to.
      * @param  list<VisibilityClass>  $pathPersonClasses  The private classes a caller must see of that person to
      *                                                    be answered at all; none where it asks none.
      * @param  bool  $firstParty  Whether only a first-party frontend's marked key may call it, so it is
      *                            refused to any other caller as missing `system.signIn.pass` (API-13).
      * @param  bool  $keepsOwnTransactions  Whether the layer opens no transaction around its code, which
-     *                                      opens its own after it has counted and checked a secret (R97).
+     *                                      opens its own after it has counted and checked a secret (SEC-20).
      * @param  ?CountedTarget  $rateLimitTarget  What its limit is also counted by, beside its source; null
-     *                                           for none (SEC-7, R47).
+     *                                           for none (SEC-7).
      * @param  bool  $requiresIdempotencyKey  Whether it is refused without an `Idempotency-Key`, which it
      *                                        then always takes (API-4).
      * @param  bool  $asksEachRecord  Whether its own code asks the permission function of each record its
@@ -69,7 +68,7 @@ final readonly class OperationDeclaration
      *                                  its value; null when it is public.
      * @param  ?string  $permissionForm  The form's word (`byPath`, `partOf`, `preview`, `allPermissions`); null
      *                                   for a route that names its key, or is public.
-     * @param  list<string>  $builtInFor  Whom its built-in key is built in for, any one of whom is answered: the
+     * @param  list<string>  $builtInFor  Whom its built-in key is open to, any one of whom is answered: the
      *                                    holders of `alsoFor` or `onlyFor`, each a relationship or `signedIn` or
      *                                    `goodStanding` ({@see BuiltInHolder}).
      * @param  array<string, string>  $builtInForEach  The relationship to each path parameter's record, by the
@@ -79,8 +78,8 @@ final readonly class OperationDeclaration
      *                                  page of it reads ({@see AlsoAsks}).
      * @param  bool  $grantedInGoodStanding  Whether good standing gives the every-record key it asks, beside a role.
      * @param  array<string, list<string>>  $alsoAsksBuiltIn  Of the keys it also asks, each mine key that no path names
-     *                                                        with whom it is built in for, by the key.
-     * @param  bool  $builtInForFewer  Whether it is built in for fewer of its mine key's people than the key's other
+     *                                                        with whom it has built in, by the key.
+     * @param  bool  $builtInForFewer  Whether it has fewer of its mine key's people built in than the key's other
      *                                 operations are (`fewerFor`): the key's holders are theirs, and this one names some.
      */
     public function __construct(
@@ -120,7 +119,7 @@ final readonly class OperationDeclaration
 
     /**
      * The same declarations for an operation that addresses the person a record names, given only to a caller who
-     * reaches that person as the list of people does (R129), as a path that names a person is declared: for a
+     * reaches that person as the list of people does (SEC-10), as a path that names a person is declared: for a
      * person an id of its body names.
      */
     public function asAboutPerson(): self
@@ -129,8 +128,8 @@ final readonly class OperationDeclaration
     }
 
     /**
-     * The key its built-in holders hold: the key it asks, where it is built in alone; the mine key beside it, where
-     * it is built in as well; null where it is built in for nobody.
+     * The key its built-in holders hold: the key it asks, where its built-in holders are the only ones; the mine key beside it, where
+     * they come beside the key's; null where it has nobody built in.
      */
     public function builtInKey(): ?string
     {
@@ -155,8 +154,8 @@ final readonly class OperationDeclaration
     /**
      * Who holds each key it declares, by the key: whether a role may be given it, and whom the code builds it in
      * for, in one order whatever order the route names them in. The key it asks is given by a role unless it is
-     * built in alone, and is built in for good standing where good standing gives it; the mine key beside it,
-     * where it is built in as well, is built in for its holders alone. One key has one set of holders, so every
+     * built in alone, and open to good standing where good standing gives it; the mine key beside it,
+     * where the built-in holders come beside the key's, has its holders alone. One key has one set of holders, so every
      * operation that declares a key must say the same of it. A mine key it also asks, built in, is held as it says.
      *
      * @return array<string, array{roles: bool, builtIn: list<string|array{forEach: array<string, string>}>}>
@@ -198,8 +197,8 @@ final readonly class OperationDeclaration
     }
 
     /**
-     * The mine key it is open to beside its every-record key, where it is built in as well (`alsoFor`); null
-     * where it is built in for nobody, or built in alone, when {@see $permission} is the key it asks.
+     * The mine key it is open to beside its every-record key, where the built-in holders come beside the key's (`alsoFor`); null
+     * where it has nobody built in, or built in alone, when {@see $permission} is the key it asks.
      */
     public function minePermission(): ?Permission
     {
@@ -220,7 +219,7 @@ final readonly class OperationDeclaration
 
     /**
      * Whether a caller who would be given the permission only through a relationship or a limited holding must be
-     * refused when the path names no record, and asked the every-record key alone: the operation is built in for
+     * refused when the path names no record, and asked the every-record key alone: the operation has built in
      * someone, or a holding of its key may be limited (PRM-5), and it neither acts on the caller's own records alone
      * nor says that its own code asks each record.
      */

@@ -19,14 +19,13 @@ enum Relationship: string
     case Payer = 'payer';
 
     /**
-     * The caller is another adult on the account of the household the record's person is in (PRM-15,
-     * D142).
+     * The caller is another adult on the account of the household the record's person is in (PRM-15).
      */
     case HouseholdAdult = 'householdAdult';
 
     /**
      * The caller is on the account of the household the record's person is in and is under 18: by the date
-     * of birth, else the age saved on them, else the band a plan added them as (PRM-15, AGE-1, D187, R75).
+     * of birth, else the age saved on them, else the band a plan added them as (PRM-15, AGE-1).
      */
     case HouseholdUnder18 = 'householdUnder18';
 
@@ -34,7 +33,7 @@ enum Relationship: string
     case Guardian = 'guardian';
 
     /**
-     * The caller is under 18 and the record's person is their guardian on record (PRM-15, AGE-8, D186).
+     * The caller is under 18 and the record's person is their guardian on record (PRM-15, AGE-8).
      */
     case Child = 'child';
 
@@ -47,8 +46,6 @@ enum Relationship: string
     /** The caller holds a role the task list is given to (QUE-1). */
     case TaskListRole = 'taskListRole';
 
-    // The permissions part.
-
     /**
      * The caller is in the set of people the record is for, as a person in a page's audience is for that
      * page (CNT-1, CNT-2).
@@ -60,8 +57,6 @@ enum Relationship: string
      * record is that one or is under it (API-24, SEC-32, SEC-33).
      */
     case ScopeSubject = 'scopeSubject';
-
-    // The documents part.
 
     /**
      * The record is a document that must be signed, and the caller holds `messages.documentSigning.edit` for every
@@ -79,8 +74,6 @@ enum Relationship: string
      */
     case CertificationSteward = 'certificationSteward';
 
-    // The sessions part.
-
     /**
      * The caller teaches the session the record is, or is under: an instructor of a session (EVT-11). It holds
      * only while the caller's roles' powers are live, as a role's do, a personal token's among them (SEC-2).
@@ -95,8 +88,6 @@ enum Relationship: string
      */
     case ProgramInstructor = 'programInstructor';
 
-    // The programs part.
-
     /**
      * The record's person is a student of the caller through a program (EVT-1, PRM-15): registered for a
      * session of it that the caller teaches now, or, where the program's roster scope is `notCompleted` and
@@ -109,7 +100,7 @@ enum Relationship: string
     case Student = 'student';
 
     /**
-     * Whether the relationship holds only while a person is under 18 (PRM-15, AGE-1, AGE-8, D187): the
+     * Whether the relationship holds only while a person is under 18 (PRM-15, AGE-1, AGE-8): the
      * catalogue's `onlyUnder18`, so no screen works it out. It ends by itself on the eighteenth birthday
      * where a date of birth is on record; where only a saved age or a plan's band says so, it ends once a
      * date of birth or another age is recorded.

@@ -16,7 +16,7 @@ use App\Models\Permissions\Role;
  * A limited source is kept apart (PRM-5): a role held with a limit, or a certification whose permissions
  * reach its area or its program. It gives only the permissions it carries that may be limited to its type,
  * each listed under the limit with its source, reaching only what is under that limit, and nothing else.
- * A permission a source with no limit gives as well is held everywhere, and its limits no longer matter.
+ * A permission a source with no limit gives as well is held everywhere, and its limits count for nothing.
  *
  * A certification never counts as the role held: what reads the roles held ({@see listWholeRoles()},
  * {@see listGrantsForRoles()}, `whole`) reads roles alone, so a certification puts nobody in a set of people, a

@@ -19,8 +19,8 @@ use Psr\Log\LoggerInterface;
  * Every day, opens a case of a failed payment for each renewal by invoice still not paid the day after its
  * due day, once for each term (PAY-22), by {@see UnpaidRenewalInvoices}. It charges nothing
  * and decides nothing derived: what is owed and whether a term has ended are asked as it runs, and a line
- * a case has held opens none again, so a second run opens nothing twice. The billing part schedules it
- * daily, at the start of the organization's day, from its service provider; it takes no parameters, so a
+ * a case has held opens none again, so a second run opens nothing twice. It runs daily, at the
+ * start of the organization's day; it takes no parameters, so a
  * person may also schedule it, or run it by hand.
  */
 final readonly class OpenUnpaidInvoiceCases implements SchedulableJob

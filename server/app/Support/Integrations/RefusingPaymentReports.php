@@ -11,10 +11,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The stand-in for the core's taker of payment reports until the part that takes them binds its own
- * (docs/design.md section 8.2): it takes none, so a payment plugin's incoming call that carries one
- * fails and holds its record on the webhook queue, to be replayed once reports are taken. It carries the
- * mark of a stub, so `mh stubs waiting` names it while it serves.
+ * The stand-in for the core's taker of payment reports (PAY-61): it takes none, so a payment plugin's
+ * incoming call that carries one fails and holds its record on the webhook queue, to be replayed once
+ * reports are taken. It carries the mark of a stub, so `mh stubs waiting` names it while it serves.
  */
 final readonly class RefusingPaymentReports implements PaymentReports, StubBinding
 {

@@ -8,9 +8,8 @@ namespace App\Support\FirstParty;
  * A frontend's address in canonical form (API-17, SEC-54): the scheme and the host in
  * lower case, and the port only where it is not the scheme's default. It is what a marked key states in
  * `MH-Frontend-Origin`, compared with the origins of the return addresses of the one client the key
- * names; where a link lands and the address a passkey is checked for.
- *
- * A stated address is one only where it is exactly an origin: a scheme of the web, a host, perhaps a
+ * names; where a link lands and the address a passkey is checked for. A stated address is one only
+ * where it is exactly an origin: a scheme of the web, a host, perhaps a
  * port, and nothing more, no path, no query, no name or password. A return address gives its origin
  * whatever path it has, but an address that names a user or a password has none, nor one with a space
  * about it or a host of other characters than a name's or a number address's. This is the one function

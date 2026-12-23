@@ -109,7 +109,7 @@ final readonly class AddressDetails
     }
 
     /**
-     * The caller's address: the stated one where it was believed, otherwise the connection's.
+     * The caller's address: the stated one when something vouched for it, otherwise the connection's.
      */
     public function callerAddress(): string
     {

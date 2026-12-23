@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of joining online (MEM-4, D224, P12): how long a membership's purchase may
+ * The settings of joining online (MEM-4, P12): how long a membership's purchase may
  * be paid for, and how many joins one caller may start in a minute, whatever each one answers, which holds
  * how many addresses one caller can try.
  */

@@ -16,7 +16,7 @@ final readonly class SessionListingView
 {
     /**
      * @param  SessionListing  $listing  The row.
-     * @param  ?SessionListingDestination  $destination  Its destination; null where the plugin's folder is gone or it no longer posts.
+     * @param  ?SessionListingDestination  $destination  Its destination; null where the plugin's folder is gone or it has stopped posting.
      * @param  ListingRun  $run  The session's run.
      * @param  ?PreparedListing  $prepared  What it says now; null while no first-party frontend is registered.
      * @param  ?string  $digest  The digest of what its destination would show now: of the listing for a publisher, of its post's own values for a transport; null where it cannot be said.

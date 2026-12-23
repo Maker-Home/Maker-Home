@@ -18,23 +18,21 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The first backup destination (OPS-34, D180, R85): a folder, set in its settings, on another
- * disk or a network drive. Getting a copy off the premises is left to how that folder is set up. In the
- * containers it is the backups volume, at /var/lib/makerhome/backups in every server service.
+ * The folder backup destination (OPS-34): a folder, set in its settings, on another disk or a network
+ * drive, where getting a copy off the premises is left to how that folder is set up.
  *
- * The folder is used only when it holds the marker file `.mh-backup-folder`, which the operator places
- * on the drive itself once. A drive that is not mounted leaves an empty folder where it should be, on the
- * server's own disk; without the marker that folder is refused, so no backup is written to the disk it is
- * meant to outlive. A folder that is not an absolute path to a folder that exists, or that is inside the
- * application's own folders, is refused too.
- *
- * Each backup is two files in the folder: the backup itself, under its own name, and beside it
- * `<name>.meta.json`, which says what it holds, its size, its SHA-256 and when it was stored, so the
- * folder is listed without reading every backup through. A backup is copied in under a hidden name,
- * forced to the disk, checked against its SHA-256 and only then given its own name, so a copy cut short
- * never stands as a backup; its description is written the same way, and a backup whose description
- * cannot be written is removed again rather than left unlisted. The folder itself is then forced to the
- * disk, so both names stand after a power cut once the store has answered. The hidden copies a store that was killed
+ * In the containers the folder is the backups volume, at /var/lib/makerhome/backups in every server
+ * service. It is used only when it holds the marker file `.mh-backup-folder`, which the operator places on
+ * the drive itself once: a drive that is not mounted leaves an empty folder where it should be, on the
+ * server's own disk, and without the marker that folder is refused, so no backup is written to the disk it
+ * is meant to outlive; a folder that is not an absolute path to a folder that exists, or that is inside the
+ * application's own folders, is refused too. Each backup is two files in the folder, the backup under its
+ * own name and `<name>.meta.json` beside it, which says what it holds, its size, its SHA-256 and when it
+ * was stored, so the folder is listed without reading every backup through. A backup is copied in under a
+ * hidden name, forced to the disk, checked against its SHA-256 and only then given its own name, so a copy
+ * cut short never stands as a backup; its description is written the same way, a backup whose description
+ * cannot be written is removed again rather than left unlisted, and the folder itself is then forced to the
+ * disk, so both names stand after a power cut once the store has answered. The hidden copies a killed store
  * left behind are removed by the next store. It holds no schedule and keeps what it is given until the
  * core removes it.
  */
@@ -148,7 +146,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
      *
      * @param  StoredBackup  $backup  The backup.
      * @param  string  $toPath  The local file to write.
-     * @return true|Refusal A refusal with code `notFound` when the folder no longer holds it, `unavailable`
+     * @return true|Refusal A refusal with code `notFound` when the folder does not hold it, `unavailable`
      *                      when the folder is not fit or the copy fails.
      */
     #[\Override]
@@ -194,7 +192,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
      * Delete a backup and its description from the folder.
      *
      * @param  StoredBackup  $backup  The backup.
-     * @return true|Refusal A refusal with code `notFound` when the folder no longer holds it, `unavailable`
+     * @return true|Refusal A refusal with code `notFound` when the folder does not hold it, `unavailable`
      *                      when the folder is not fit.
      */
     #[\Override]
@@ -255,7 +253,6 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
         if (! is_array($data) || ($data['name'] ?? null) !== $name || ! is_int($data['sizeBytes'] ?? null) || ! is_string($data['sha256'] ?? null) || ! is_string($data['storedAt'] ?? null)) {
             return null;
         }
-        // A description written before the word kind became type names the backup's type `kind`.
         $named = $data['type'] ?? $data['kind'] ?? null;
         $type = BackupType::tryFrom(is_string($named) ? $named : '');
         if ($type === null) {

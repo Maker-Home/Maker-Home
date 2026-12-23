@@ -13,8 +13,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Announces the keys that have gone quiet and the quiet keys heard from again (INT-14),
  * each once. It decides nothing and stores no health: when a key last called and whether it is quiet
- * are right whether or not it has run. Safe to run twice. The integration keys part's service provider
- * schedules it daily; it takes no parameters, so a person may also schedule it. It is not a queued job:
+ * are right whether or not it has run. Safe to run twice. It runs daily; it takes no parameters, so a person may also schedule it. It is not a queued job:
  * the scheduler runs it in the tick.
  */
 final readonly class AnnounceQuietKeys implements SchedulableJob

@@ -9,8 +9,7 @@ namespace App\Support\SignInPages;
  * (OPS-18, SEC-20).
  *
  * The full cost is what every environment but a test run hashes at, and what the stand-in hash that a
- * check for nobody is made against was made with (App\Services\SignInPages\Passwords), so the two stay
- * one number. A test run hashes at the lowest cost: the cost is there to slow an attacker who holds
+ * check for nobody is made against was made with, so the two stay one number. A test run hashes at the lowest cost: the cost is there to slow an attacker who holds
  * stolen hashes, which no test has.
  */
 final class PasswordCost

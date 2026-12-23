@@ -18,25 +18,22 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
  * in `app/Console/Commands/` (OPS-15, OPS-31).
  *
  * A script declares its own arguments and options in its signature and takes its collaborators by
- * constructor. The base adds the two every script has and keeps the rules:
- *
+ * constructor. The base adds the two options every script has and keeps the rules:
  * - A required argument that was not given is asked for on a terminal, and refused off one.
  * - `--dry-run` is on unless it is turned off in so many words (`--dry-run=no`, or 0, false, off, n),
  *   so a script that is merely given its parameters still writes nothing. Any other value is refused,
  *   never guessed.
  * - A write names the person it is made for: `--for=<person id>`. Without it a write is asked for on a
- *   terminal and refused off one, and an empty answer is refused too: no path reaches a write run with
+ *   terminal and refused off one, and an empty answer is refused as well: no path reaches a write run with
  *   nobody named. A write run is made as the command line acting for that person, on the host and as the
  *   account it was run from ({@see CommandLineActors}), so the audit trail records each entry as the
  *   command line's, for that person. A dry run acts as nobody, so it cannot write a record at all.
  * - The person named is found through the people part before the run, dry or not: an id that names
- *   nobody, or a record merged into another, is refused, and so is a person the script itself refuses
- *   ({@see refuseFor()}), so no entry names a person who is not on file.
+ *   nobody, or a record merged into another, is refused, and so is a person the script itself refuses,
+ *   so no entry names a person who is not on file.
  * - A script that writes no record through the audit path, but runs as a migration's work, acts for
- *   nobody ({@see actsForNobody()}): it takes no `--for`, and its write run needs no person.
- *
- * The script's work is {@see perform()}. Before it writes, it shows what would change with
- * {@see confirmChanges()}, which in a dry run stops there.
+ *   nobody: it takes no `--for`, and its write run needs no person.
+ * - Before a script writes, it shows what would change, and in a dry run stops there.
  */
 abstract class OneOffCommand extends Command implements PromptsForMissingInput
 {
@@ -71,10 +68,6 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
     /**
      * Read the run's dry-run and person, then do the script's work: a write run as the command line
      * acting for that person.
-     *
-     * @param  ActorContext  $actors  Who is acting, set for a write run.
-     * @param  CommandLineActors  $commandLine  Makes the command line's actor.
-     * @param  PersonRepository  $people  Finds the person a run is made for.
      */
     final public function handle(ActorContext $actors, CommandLineActors $commandLine, PersonRepository $people): int
     {
@@ -162,7 +155,6 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
     /**
      * The script's work.
      *
-     * @param  OneOffRun  $run  Whether this is a dry run, and the person a write is for.
      * @return int The exit code: `self::SUCCESS` or `self::FAILURE`.
      */
     abstract protected function perform(OneOffRun $run): int;
@@ -173,7 +165,6 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
      * In a dry run it says nothing was written and answers no. Otherwise a person at a terminal is asked
      * to confirm what is shown; off a terminal the parameters given are the confirmation.
      *
-     * @param  OneOffRun  $run  The run.
      * @param  list<string>  $headers  The table's column names.
      * @param  list<list<string>>  $rows  One row a change.
      * @return bool Whether to write.

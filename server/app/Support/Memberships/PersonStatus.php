@@ -13,8 +13,7 @@ use App\Models\Memberships\Membership;
  * suspended whenever the person is, whatever those say, with that membership's paid-through day. A
  * person no membership covers stands nowhere: their status is none, and so are the membership and
  * the day. Beside it, each membership that covers them with its own status for them, as the best is
- * taken from, which the access decision reads to tell what each one's plan grants (ACC-2 step 4). Nothing
- * of it is stored (P6).
+ * taken from, so that what each one's plan grants can be told (ACC-2). Nothing of it is stored (P6).
  */
 final readonly class PersonStatus
 {

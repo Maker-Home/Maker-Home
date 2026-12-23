@@ -6,7 +6,9 @@ namespace App\Enums;
 
 /**
  * The group of the admin screens a setting is listed under (OPS-16), one of the groups the
- * admin menu draws. The part that declares a setting names its group where it declares it.
+ * admin menu draws.
+ *
+ * The part that declares a setting names its group where it declares it.
  */
 enum SettingGroup: string
 {

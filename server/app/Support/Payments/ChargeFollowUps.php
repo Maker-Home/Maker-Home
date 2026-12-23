@@ -6,14 +6,11 @@ namespace App\Support\Payments;
 
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Payments\Charge;
-use App\Services\Payments\ChargeWorker;
 
 /**
- * What follows a charge's outcome, by what ordered it (PAY-21, PAY-34; decision 32 of the
- * plan): the part that orders charges of an origin registers here, from its own service provider's
+ * What follows a charge's outcome, by what ordered it (PAY-21, PAY-34): the part that orders charges of an origin registers here, from its own service provider's
  * `boot()`, what it does when one ends, so it acts on a failure (a recovery case opened for each thing on
- * the charge) or on a success. The {@see ChargeWorker} tells the follow-up in the transaction that records
- * the outcome, so the outcome and what follows it commit together, or neither does. A follow-up writes
+ * the charge) or on a success. The follow-up is told in the transaction that records the outcome, so the outcome and what follows it commit together, or neither does. A follow-up writes
  * records, announces hooks and pushes jobs; it never calls a plugin, and never the notifier, which
  * refuses inside a transaction. An origin nobody registered has nothing follow.
  */

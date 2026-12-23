@@ -11,10 +11,12 @@ use Illuminate\Console\Command;
 
 /**
  * `mh stubs waiting`: each contract still answered by its stub, and each type of line, reason for a hold,
- * type of link and task list that no part has registered ({@see WaitingStubs}), so a part that never bound its
- * class, or bound it under another contract, is seen. It changes nothing, so it names nobody, and it exits
- * with a failure while anything waits, so an update or a monitor can run it. With `--once-whole` it checks
- * only once the phase is declared whole, and otherwise says so and succeeds: `mh update` runs it so.
+ * type of link and task list that no part has registered ({@see WaitingStubs}), so a part that never bound
+ * its class, or bound it under another contract, is seen.
+ *
+ * It changes nothing, so it names nobody, and it exits with a failure while anything waits, so an update
+ * or a monitor can run it. With `--once-whole` it checks only once the phase is declared whole, and
+ * otherwise says so and succeeds: `mh update` runs it so.
  *
  *     mh stubs waiting
  *     mh stubs waiting --once-whole
@@ -25,8 +27,6 @@ final class WaitingCommand extends Command
 {
     /**
      * List them.
-     *
-     * @param  WaitingStubs  $stubs  What still waits.
      */
     public function handle(WaitingStubs $stubs): int
     {

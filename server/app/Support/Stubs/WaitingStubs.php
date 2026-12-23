@@ -45,16 +45,13 @@ use App\Support\Tasks\TaskListDeclarations;
  * of the phase in hand that may go by text and that no notification declares with the text channel. It is
  * given every contract as the container binds it, so what it reads is what every caller is handed; and since
  * every contract is resolved before it is made, every default made by then is in the record it reads. `mh
- * stubs waiting` prints it and fails while anything is listed.
- *
- * What must be there is named, never counted: a registry with one entry still lacks the others. Every
- * class that carries the mark of a default answers a contract this reads, and a test fails one that does
- * not.
- *
- * While the phase is being built most stubs wait, and that is no fault. The change that closes the phase
- * sets {@see self::PHASE_WHOLE}, and from then on a test fails while anything is listed, naming it, and
- * `mh update` shows the list: a fulfilling part that never bound its class, or bound it under another
- * contract, is caught there and does not leave a default serving for good.
+ * stubs waiting` prints it and fails while anything is listed. What must be there is named, never
+ * counted: a registry with one entry still lacks the others. Every class that carries the mark of a
+ * default answers a contract this reads, and a test fails one that does not. While
+ * {@see self::PHASE_WHOLE} is false a stub may wait, and that is no fault; while it is true a test fails
+ * while anything is listed, naming it, and `mh update` shows the list: a fulfilling part that never bound
+ * its class, or bound it under another contract, is caught there and does not leave a default serving
+ * for good.
  */
 final readonly class WaitingStubs
 {
@@ -62,8 +59,8 @@ final readonly class WaitingStubs
     public const bool PHASE_WHOLE = true;
 
     /**
-     * The notices of the phase in hand that go by text (MSG-9, R170): each must be declared with the text
-     * channel by the part that sends it. The other notices that may go by text belong to a later phase.
+     * The notices that go by text (MSG-9): each must be declared with the text channel by the part that
+     * sends it.
      *
      * @var list<TextNotice>
      */

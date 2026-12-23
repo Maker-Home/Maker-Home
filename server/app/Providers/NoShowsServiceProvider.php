@@ -76,16 +76,13 @@ use Illuminate\Support\ServiceProvider;
  * counts, of a block approved and of one ended, of an appeal granted and of one declined, and the email to
  * an address refused for a block.
  *
- * It fulfils the contracts of the no-shows and of the blocks that hold, declares and checks the policy's
- * settings, resolves the path parameters `registrationBlockId` and `noShowAppealId`, answers for the link
- * of a no-show, registers its holder of references to people for a merge and the person fields of a block's trail, declares the board's task list of no-shows to
- * confirm and its notices, and schedules the daily job that tells of each block that ran out
- * ({@see AnnounceRegistrationBlocksEnded}).
+ * Each block that ran out is told of daily, in the organization's time zone
+ * ({@see AnnounceRegistrationBlocksEnded}). The task list of no-shows to confirm is the board's.
  */
 final class NoShowsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the part's contracts.
+     * Bind the part's services once, and its contracts.
      */
     #[\Override]
     public function register(): void
@@ -126,7 +123,7 @@ final class NoShowsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's settings, path parameter, holder, task list, notices and job.
+     * Declare the settings with their checks, and join the registries the part takes part in.
      */
     public function boot(): void
     {

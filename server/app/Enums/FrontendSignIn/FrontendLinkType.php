@@ -7,7 +7,9 @@ namespace App\Enums\FrontendSignIn;
 /**
  * What a link of the sign-in pages that lands on a first-party frontend does (API-13,
  * SEC-14, SEC-20, SEC-32, MEM-4, MEM-21, OPS-31): the `type` of a link that was opened, and, of the first
- * two, the `type` a request for a link names. Each works once.
+ * two, the `type` a request for a link names.
+ *
+ * Each works once.
  */
 enum FrontendLinkType: string
 {

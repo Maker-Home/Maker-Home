@@ -12,7 +12,9 @@ use Illuminate\Filesystem\Filesystem;
 
 /**
  * `mh catalogues clear`: remove the server's compiled catalogue ({@see CacheCommand}), as `route:clear`
- * removes the routes. Production then reads every plan from the code until the file is built again.
+ * removes the routes.
+ *
+ * Production then reads every plan from the code until `mh catalogues cache` writes the file again.
  *
  *     mh catalogues clear
  */
@@ -22,8 +24,6 @@ final class ClearCommand extends Command
 {
     /**
      * Remove it.
-     *
-     * @param  Filesystem  $files  Removes the file.
      */
     public function handle(Filesystem $files): int
     {

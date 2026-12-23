@@ -14,7 +14,7 @@ use App\Support\Sessions\RosterTypes;
 use App\Support\Sessions\StatedTerms;
 
 /**
- * A program to make (EVT-1, EVT-5, AGE-4, R570): its name, its description, its categories,
+ * A program to make (EVT-1, EVT-5, AGE-4): its name, its description, its categories,
  * who can come, how a person comes to its sessions and whether the agreements of its place are asked, its roster type and its roster scope, and each default it gives, null for none
  * and never read as zero.
  */

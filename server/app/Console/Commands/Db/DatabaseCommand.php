@@ -32,7 +32,6 @@ abstract class DatabaseCommand extends Command
     /**
      * Refuse in production, saying why.
      *
-     * @param  RuntimeEnvironment  $environment  Where this runs.
      * @return bool Whether the command was refused.
      */
     protected function refusedInProduction(RuntimeEnvironment $environment): bool
@@ -48,7 +47,6 @@ abstract class DatabaseCommand extends Command
     /**
      * Register the folders given with `--path`, for commands that take it.
      *
-     * @param  MigrationCatalogue  $catalogue  Where they are registered.
      * @param  array<array-key, ?string>  $given  What `--path` held.
      * @return bool Whether every folder was accepted.
      */
@@ -71,7 +69,6 @@ abstract class DatabaseCommand extends Command
      * reconnect: a session lost part way (between two migrations, say) stops the work, where a new
      * session would carry on without the lock while a second upgrade took it.
      *
-     * @param  NamedLock  $locks  The lock.
      * @param  \Closure(): int  $work  The work, which gives the exit code.
      * @return int The work's exit code, or failure when the lock was not taken or its session was lost.
      */
@@ -107,7 +104,6 @@ abstract class DatabaseCommand extends Command
      * started. A migration that fails is caught here, so the caller still deals with what applied before
      * it.
      *
-     * @param  MigrationWindow  $migrations  Opened for the run.
      * @param  array<string, mixed>  $parameters  More of `migrate`'s options.
      * @return ?string Null when every pending migration applied; otherwise what failed.
      */
@@ -128,7 +124,6 @@ abstract class DatabaseCommand extends Command
     /**
      * The one migration a person means: by the words given, or by asking on a terminal.
      *
-     * @param  MigrationCatalogue  $catalogue  Matches the words.
      * @param  ?string  $given  The words given, or null when they were left out.
      * @param  list<string>  $among  The migrations to choose from, oldest first.
      * @param  string  $question  The question asked on a terminal.
@@ -182,7 +177,7 @@ abstract class DatabaseCommand extends Command
     /**
      * Print what a scheduling or a run said.
      *
-     * @param  list<string>  $lines  The lines.
+     * @param  list<string>  $lines
      */
     protected function printLines(array $lines): void
     {
@@ -193,8 +188,6 @@ abstract class DatabaseCommand extends Command
 
     /**
      * The exit code for a run of deferred steps.
-     *
-     * @param  DeferredRun  $run  The run.
      */
     protected function exitCodeOf(DeferredRun $run): int
     {

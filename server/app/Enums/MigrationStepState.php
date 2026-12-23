@@ -10,7 +10,7 @@ namespace App\Enums;
  */
 enum MigrationStepState: string
 {
-    /** Recorded and not yet started, or set back to run again. */
+    /** Recorded and unstarted, or set back to run again. */
     case Waiting = 'waiting';
 
     /** Started and not finished, while a process holds its migration's lock. */

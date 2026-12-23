@@ -7,7 +7,7 @@ namespace App\Support\Notifications;
 use App\Models\People\Person;
 
 /**
- * A code that confirms a phone number, just made and not yet texted (SEC-14, LOG-3): who it
+ * A code that confirms a phone number, just made and still to be texted (SEC-14, LOG-3): who it
  * is for, the number it goes to, the code itself and the minutes it works for. It lives only until it is
  * handed to the notifier, which puts the code in the text and nowhere else.
  */

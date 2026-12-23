@@ -40,17 +40,16 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The broadcasts part (MSG-4, MSG-5, MSG-7, D102, D206): an admin's message to mailing lists, by
- * email, by text and to destinations, its preview, its test, its one send and what came of it.
+ * The broadcasts part (MSG-4, MSG-5, MSG-7, MSG-9): an admin's message to mailing lists, by email, by
+ * text and to destinations, its preview, its test, its one send and what came of it.
  *
- * It gives the one-click unsubscribe address its server's address; resolves the path parameter `broadcastId`,
- * and answers a broadcast as its read gives it for the check of a write's `If-Match`; registers its references to people for a merge; and schedules the run that paces the sends each minute,
- * which a person may also schedule or run by hand. Its operations are in `routes/api/broadcasts.php`.
+ * The one-click unsubscribe address is the server's own. The run that paces the sends goes each minute,
+ * and a person may also schedule it or run it by hand.
  */
 final class BroadcastsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the one-click unsubscribe address.
+     * Bind the part's services once, the one-click unsubscribe address on the server's own.
      */
     #[\Override]
     public function register(): void
@@ -72,7 +71,7 @@ final class BroadcastsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the path parameter and its record's answer, the references and the run.
+     * Join the registries the part takes part in.
      */
     public function boot(): void
     {

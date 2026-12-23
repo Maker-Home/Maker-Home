@@ -134,7 +134,7 @@ final class RequestMemo
     }
 
     /**
-     * Facts of several keys: those not yet kept read by `$read` at once, the others as kept. A key the read
+     * Facts of several keys: those not kept read by `$read` at once, the others as kept. A key the read
      * leaves out is kept as having nothing, and is left out of the answer again. The answer is in the order
      * of the keys given; without the memo it is what `$read` returns for all of them.
      *
