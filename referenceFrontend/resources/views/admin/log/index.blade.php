@@ -1,15 +1,10 @@
 {{--
-    The stored log (App\Http\Controllers\Admin\Log\ListLogEntries, ADM-1): $entries is a page of
-    listLogEntries and $cursor the page's cursor. Over it stands the list's bar (<x-list-bar>, $bar), drawn
-    from what the list declares (App\Http\Controllers\Admin\Log\LogList): one form with When, Level,
-    Request id and Done by, and under Add filter one line by its id, sent by its one Apply; then Clear all.
-    $entries is null where the API refused, with $listRefusal then, shown above the lines. $kept is the
-    address's filters, for the pager. The log never holds a secret.
-
-    The lines are a table that stacks on a phone. A line's context is folded under it, a <details>
-    element that opens on a press with script off. A line's time links to the line alone and its request to
-    the lines of that request, each the list with that filter set, which the bar draws as a pill; "In the
-    audit trail" leads to what the same request changed.
+    The stored log, a page of lines under the list's bar, each line's context folded under it (ADM-1). $entries
+    is a page of the API's list, or null where the API refused, with $listRefusal then; $cursor the page's
+    cursor; $bar the list's bar; $kept the address's filters, for the pager. A line's time links to the line
+    alone and its request to the lines of that request, each the list with that filter set, which the bar draws
+    as a pill; "In the audit trail" leads to what the same request changed. The context opens on a press with
+    script off, the table stacks on a phone, and the log never holds a secret.
 --}}
 @php
     use App\Enums\Tone;

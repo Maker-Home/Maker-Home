@@ -30,7 +30,6 @@ use App\Http\Controllers\Admin\Sessions\Listings\ListingChoices;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Sessions\AreaRows;
 use App\Support\Admin\Sessions\MonthlyRepeat;
 use App\Support\Admin\Sessions\PricingLevelForm;
@@ -44,29 +43,23 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The session forms' fields as the sessions operations take them (createSession, changeSession, repeatSession;
- * W-39, EVT-15).
+ * The session forms' fields as the sessions operations take them (W-39, EVT-1, EVT-15, EVT-31).
  *
- * A field left empty is sent as no value at all, so the server fills it: from the session it starts from
- * where one is named (decision 24 of the sessions plan). The frontend fills nothing itself. What does not
- * fit is not sent: no price and no seat limit where people just come, no
- * nonmember's price for a session for members, and for a class none of its program's facts, its title,
- * text, categories, who can come, pricing levels and seats, which the server refuses for a
- * class (EVT-1, R570), whatever the form held when script was off.
- *
- * A time is typed as a day and a time of day where the organization is, and read into a moment in UTC
- * by {@see OrganizationTime}, the one class that knows the zone; a time the clocks skip is refused on its
- * field there. An amount is typed in whole units of the organization's currency ({@see MoneyAmount}). A
- * number, an amount or a choice that cannot be sent is answered here as the API answers a malformed
- * field, on that field; everything else is the API's to judge.
- *
- * The change form carries, beside each field, the value its page was drawn with, under {@see DRAWN}; only
+ * A field left empty is sent as no value at all, so the server fills it, from the session it starts from
+ * where one is named; the frontend fills nothing itself. What does not fit is not sent: no price and no
+ * seat limit where people just come, no nonmember's price for a session for members, and for a class none
+ * of its program's facts, which the server refuses for a class, whatever the form held when script was
+ * off. A time is typed as a day and a time of day where the organization is, and read into a moment in
+ * UTC by the one class that knows the zone; a time the clocks skip is refused on its field there. An
+ * amount is typed in whole units of the organization's currency. A number, an amount or a choice that
+ * cannot be sent is answered here as the API answers a malformed field, on that field; everything else is
+ * the API's to judge. The change form carries, beside each field, the value its page was drawn with; only
  * a field typed otherwise is sent, so a save from a page drawn before another change does not put that
- * change back. Where the session is posted is read by {@see ListingChoices}, and its terms for registering and
- * canceling by {@see TermsForm}, while people register here. When a seat frees stands behind its own switch
- * Use the organization's settings ({@see WAITLIST_FOLLOWS}): on, a new session leaves it out and a change sends
- * null where the session stated its own; off, the choice is sent, on a new session always, on a change where the
- * session followed the organization's way or the choice differs from what the page drew (EVT-31).
+ * change back. Where the session is posted, and its terms for registering and canceling while people
+ * register here, are read by their own classes. When a seat frees stands behind its own switch Use the
+ * organization's settings: on, a new session leaves it out and a change sends null where the session
+ * stated its own; off, the choice is sent, on a new session always, on a change where the session followed
+ * the organization's way or the choice differs from what the page drew.
  */
 final readonly class SessionInput
 {
@@ -80,21 +73,21 @@ final readonly class SessionInput
     public const string SESSION_TERMS = 'session';
 
     /**
-     * Where, under {@see DRAWN}, a session's page carries whether its switch Use the program's terms was drawn
-     * on (`1`) or off (`0`); the switch itself is {@see TermsForm::FOLLOWS} (EVT-1, EVT-7).
+     * Where, under the drawn values, a session's page carries whether its switch Use the program's terms was
+     * drawn on (`1`) or off (`0`); the switch itself is the terms form's (EVT-1, EVT-7).
      */
     public const string TERMS_FOLLOW = 'termsFollowProgram';
 
-    /** The switch Use the program's access, `1` or `0` after a hidden `0`, and where {@see DRAWN} carries it as drawn (EVT-34). */
+    /** The switch Use the program's access, `1` or `0` after a hidden `0`, and where the drawn values carry it as drawn (EVT-34). */
     public const string ACCESS_FOLLOWS = 'accessFollowsProgram';
 
-    /** Where, under {@see DRAWN}, a session's page carries its program's id, whose terms and access a switch turned on takes. */
+    /** Where, under the drawn values, a session's page carries its program's id, whose terms and access a switch turned on takes. */
     public const string PROGRAM = 'program';
 
     /** The field the button Book anyway sends, to save a double booking (EVT-25). */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
-    /** Where, under {@see DRAWN}, the form carries what the session's areas said as drawn (EVT-25). */
+    /** Where, under the drawn values, the form carries what the session's areas said as drawn (EVT-25). */
     public const string AREAS = 'areas';
 
     /**
@@ -103,16 +96,16 @@ final readonly class SessionInput
      */
     public const string WAITLIST_FOLLOWS = 'waitlistFollowsOrganizationSettings';
 
-    /** The field of when a repeat ends ({@see RepeatEnd}). */
+    /** The field of when a repeat ends. */
     public const string REPEAT_ENDS = 'ends';
 
-    /** The field of how the session repeats ({@see RepeatPreset}): empty for "Does not repeat". */
+    /** The field of how the session repeats: empty for "Does not repeat". */
     public const string REPEAT = 'repeat';
 
-    /** The field of how a custom monthly repeat falls ({@see MonthlyRepeat}). */
+    /** The field of how a custom monthly repeat falls. */
     public const string MONTHLY = 'monthlyOn';
 
-    /** The field of which sessions of a run a cancel or a move reaches ({@see SessionRange}). */
+    /** The field of which sessions of a run a cancel or a move reaches. */
     public const string RANGE = 'range';
 
     /**
@@ -132,7 +125,6 @@ final readonly class SessionInput
     private const string NO_START = 'You can\'t repeat a session that has no start time.';
 
     /**
-     * @param  Request  $request  The form's request.
      * @param  OrganizationTime  $time  Reads a typed time in the organization's zone, and gives its currency.
      */
     public function __construct(
@@ -143,7 +135,7 @@ final readonly class SessionInput
     /**
      * The session to make, under its program: its own facts, its times and place, how a person comes, and
      * where people register here its guests, when a seat frees and its terms. On the New session page the
-     * terms stand behind the switch Use the program's terms ({@see SESSION_TERMS}): on, none is sent and
+     * terms stand behind the switch Use the program's terms: on, none is sent and
      * the session starts with its program's; off, the three are its own and must be typed. Its program's
      * facts are never sent: they are the program's (EVT-1).
      *
@@ -191,8 +183,8 @@ final readonly class SessionInput
     }
 
     /**
-     * The program of the session to make, as the field Program holds it: a program's id, {@see NEW_PROGRAM}
-     * for New program…, or null where none is chosen.
+     * The program of the session to make, as the field Program holds it: a program's id, the value for New
+     * program…, or null where none is chosen.
      */
     public function program(): ?string
     {
@@ -214,7 +206,7 @@ final readonly class SessionInput
      * name, description and categories, who can come, its pricing levels and seats, the terms its sessions
      * start with and the switch of pricing level, whether it keeps the materials fee, whether it asks
      * agreements, and its Store items. A field left empty is left out, so the server fills it. The
-     * session's own terms are apart from these ({@see toCreate()}).
+     * session's own terms are apart from these.
      *
      * @return CreateProgramRequest|Refusal Malformed, on the field, for a choice, a number or an amount that
      *                                      cannot be sent; unavailable when an amount was typed and the
@@ -263,7 +255,7 @@ final readonly class SessionInput
     }
 
     /**
-     * The session's own terms on the New session page, read from its group ({@see SESSION_TERMS}): none
+     * The session's own terms on the New session page, read from its group: none
      * where Use the program's terms is on, so the session starts with its program's; each of the three,
      * which must then be typed, where it is off.
      *
@@ -282,8 +274,8 @@ final readonly class SessionInput
     }
 
     /**
-     * The terms a session's page sends, behind its switch Use the program's terms ({@see TermsForm::FOLLOWS},
-     * drawn as {@see TERMS_FOLLOW}): turned on, the program's three as they stand now; on as drawn, none,
+     * The terms a session's page sends, behind its switch Use the program's terms: turned on, the program's
+     * three as they stand now; on as drawn, none,
      * its fields being disabled; off, each typed otherwise than drawn, an emptied one as null for the
      * organization's setting.
      *
@@ -304,10 +296,10 @@ final readonly class SessionInput
 
     /**
      * Whether a session's page's switch Use the program's terms, or Use the program's access, was turned on
-     * where it was drawn off.
+     * where drawn off.
      *
-     * @param  string  $switch  The switch's field: {@see TermsForm::FOLLOWS} or {@see ACCESS_FOLLOWS}.
-     * @param  string  $drawnAs  Where {@see DRAWN} carries it as drawn: {@see TERMS_FOLLOW} or {@see ACCESS_FOLLOWS}.
+     * @param  string  $switch  The switch's field.
+     * @param  string  $drawnAs  Where the drawn values carry it as drawn.
      */
     public function turnedOn(string $switch, string $drawnAs): bool
     {
@@ -315,8 +307,8 @@ final readonly class SessionInput
     }
 
     /**
-     * The program a session's page carries under {@see DRAWN}, whose terms and access a switch turned on takes;
-     * null where it carries none.
+     * The program a session's page carries among the drawn values, whose terms and access a switch turned on
+     * takes; null where it carries none.
      */
     public function drawnProgram(): ?string
     {
@@ -330,9 +322,8 @@ final readonly class SessionInput
      * of a run which of its sessions take them, as the form's choice sent it (EVT-15). Where a run is
      * posted is set on its first session alone, so it is sent only for this session. What its
      * registrations open, where given, goes with them and follows the same choice. Where the form drew its
-     * times and they, its areas or its place changed ({@see timesChanged()}), they go with them too
-     * ({@see changedTimes()}), with the reason for a move and a double booking allowed. Its program's facts
-     * are never sent: they are changed on the program.
+     * times and they, its areas or its place changed, they go with them too, with the reason for a move and a
+     * double booking allowed. Its program's facts are never sent: they are changed on the program.
      *
      * @param  SessionAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
      * @param  bool  $withTimes  Whether the form's times and location are read: the page drew them open to the person.
@@ -383,8 +374,9 @@ final readonly class SessionInput
     }
 
     /**
-     * Whether the form drew the session's times and location, which it carries its place as drawn beside, under
-     * {@see DRAWN}: the session's page draws them for a session that is not over, and for a person who may change them.
+     * Whether the form drew the session's times and location, which it carries its place as drawn beside, among
+     * the drawn values: the session's page draws them for a session that is not over, and for a person who may
+     * change them.
      */
     public function timesDrawn(): bool
     {
@@ -458,14 +450,14 @@ final readonly class SessionInput
 
     /**
      * The repeats to make, as a recurrence in the calendar standard's terms, from the Repeat of a session
-     * form as the usual calendars draw it: one of the listed choices ({@see RepeatPreset}), each a rule
+     * form as the usual calendars draw it: one of the listed choices, each a rule
      * worked out from its start, or a custom one: how often and every so many of them, for weeks the
      * weekdays pressed, its start's own always among them, and for months its start's day of the month,
      * its numbered weekday or the last such weekday; then when it ends, never, on a day, or after a number
      * of occurrences, this session counted. Its start's day is
-     * read where the organization is. Asked only where a rule is chosen ({@see repeats()}).
+     * read where the organization is. Asked only where a rule is chosen.
      *
-     * @param  ?\DateTimeInterface  $firstStart  Its start as the form sends it ({@see start()}); null for none.
+     * @param  ?\DateTimeInterface  $firstStart  Its start as the form sends it; null for none.
      * @return RepeatSessionRequest|Refusal Malformed, on the field, for a choice not made, a number that is
      *                                      not a whole number, a day that is not a day, a rule for a session
      *                                      with no start, and a monthly choice its start's day
@@ -553,8 +545,8 @@ final readonly class SessionInput
 
     /**
      * Whether the page's Save changes the session's times, its areas or its place: a time sent that is not the
-     * moment it was drawn with ({@see timeChanged()}), its areas not as drawn ({@see areasChanged()}), or a
-     * place whose type, or the one fact that type takes, is not as drawn ({@see placeChanged()}). Where it
+     * moment it was drawn with, its areas not as drawn, or a place whose type, or the one fact that type
+     * takes, is not as drawn. Where it
      * changes none, the form sends no times, so a repeat added moves nothing and tells nobody
      * (EVT-15).
      */
@@ -586,8 +578,8 @@ final readonly class SessionInput
     }
 
     /**
-     * Whether the rows of the areas say otherwise than they did as drawn, which the form carries under
-     * {@see DRAWN} as {@see AREAS} (EVT-25).
+     * Whether the rows of the areas say otherwise than they did as drawn, which the form carries among the
+     * drawn values (EVT-25).
      */
     private function areasChanged(): bool
     {
@@ -595,8 +587,8 @@ final readonly class SessionInput
     }
 
     /**
-     * Whether the place's type, or the one fact that type takes, is not as drawn, under {@see DRAWN}: a fact
-     * typed under another type than the one chosen is not sent, so it changes nothing.
+     * Whether the place's type, or the one fact that type takes, is not as drawn: a fact typed under another
+     * type than the one chosen is not sent, so it changes nothing.
      */
     private function placeChanged(): bool
     {
@@ -614,7 +606,7 @@ final readonly class SessionInput
      * cannot be sent on both parts are shown together, and a refusal that is not of fields stands alone.
      *
      * @param  Refusal  $first  The refusal of the session, or of its times and place.
-     * @param  ?Refusal  $second  The refusal of the repeat; null where it was not refused.
+     * @param  ?Refusal  $second  The refusal of the repeat; null where the repeat passed.
      */
     public static function together(Refusal $first, ?Refusal $second): Refusal
     {
@@ -653,7 +645,7 @@ final readonly class SessionInput
     /**
      * The pricing levels of a new session, whole, where any row was typed and prices fit how a person comes;
      * null where none is sent, so a new session has one level stating nothing, or the levels of the session it
-     * starts from ({@see PricingLevelForm}).
+     * starts from.
      *
      * @param  ?SessionRegistration  $registration  How a person comes, as chosen.
      * @param  ?ProgramAudience  $audience  Who it is for, as chosen.
@@ -921,8 +913,8 @@ final readonly class SessionInput
     }
 
     /**
-     * Whether Book anyway was pressed, to save a double booking: left out where it was not, so a save
-     * that clashes is answered as a double booking.
+     * Whether Book anyway was pressed, to save a double booking: left out otherwise, so a save that clashes is
+     * answered as a double booking.
      */
     private function doubleBooking(): true|Omitted
     {

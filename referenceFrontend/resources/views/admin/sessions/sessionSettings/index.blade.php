@@ -1,18 +1,12 @@
 {{--
-    One tab of the Session settings page (App\Http\Controllers\Admin\Sessions\SessionSettings\ShowSessionSettings,
-    ADM-21, EVT-7, EVT-31, EVT-47): $tab the tab shown (App\Support\Admin\Sessions\SessionSettingCards::DEFAULTS
-    or EVERY_SESSION), $cardSettings every setting of its cards as readSetting answered it, by key, and $maySet
-    whether the person may change settings (setSetting).
-
-    The page header, Session settings, stands above the strip of the two tabs, Defaults and Every program and
-    session (<x-tabs>), each a page of its own address, switched in place. The panel under the strip
-    (<x-tab-panel>) starts with the tab's line, then holds one form, which carries each setting's tag as this
-    read gave it: a refusal of its Save above the cards,
-    after a later setting was refused where an earlier one saved the line that says so, then the tab's cards,
-    each with its own title, in the order SessionSettingCards::CARDS declares them, and one Save at the foot (App\Http\Controllers\Admin\Sessions\SessionSettings\SaveSessionSettings), which redraws the
-    panel in place. A card that names a view is drawn by it (admin.sessions.sessionSettings.terms, .reviews);
-    every other by admin.sessions.sessionSettings.card. Without the permission to change settings the Save is
-    drawn disabled with the words of the settings' pages.
+    One tab of the Session settings page: the header above the strip of the two tabs, Defaults and Every program
+    and session, and under it one form of the tab's cards with one Save at the foot (ADM-21, EVT-7, EVT-31,
+    EVT-47). $tab is the tab shown, $cardSettings every setting of its cards as read, by key, and $maySet
+    whether the person may change settings, Save drawn disabled with the words of the settings' pages where not.
+    Each tab is a page of its own address, switched in place; the form carries each setting's tag as this read
+    gave it, a refusal of its Save stands above the cards, with the line that an earlier setting saved where a
+    later one was refused, and Save redraws the panel in place. A card that names a view is drawn by it; every
+    other by the shared card.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\SessionSettings\ShowSessionSettings')
 @use('App\Support\Admin\Sessions\SessionSettingCards')

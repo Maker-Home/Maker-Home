@@ -1,15 +1,11 @@
 {{--
-    The areas a session books (EVT-25), as each form that gives a session its times asks
-    them: a table of rows, each an area with the part of the session it is held for, From and Until, with Remove on each and
-    "+ Add area" under them (<x-repeater>, admin.events.areaRow). Both times left empty hold the area for
-    the whole session. Shown while Location is An area, where `shownWithPlace` is true, drawn by
-    the Location the form is drawn with, `placeTypeNow` (<x-fits>); a form that holds every class in areas
-    (Schedule a class, Ask to move, the offer's acceptance) draws it always.
-
-    $form is the form's name and $faults the page's faults; $prefix the dotted path of the rows (`areas`);
-    $rows the rows by their place, each `areaId`, `startsAt`, `endsAt`, `shownStartsAt`, `shownEndsAt`, as
-    drawn or as typed, none where it has none; $areaChoices the areas offered, by id, a retired one the
-    session books already among them.
+    The areas a session books, as each form that gives a session its times asks them: a table of rows, each an
+    area with From and Until, Remove on each and "+ Add area" under them (EVT-25). $form is the form's name and
+    $faults the page's faults; $prefix the dotted path of the rows; $rows the rows by their place, as drawn or
+    as typed, none where it has none; $areaChoices the areas offered, by id, a retired one the session books
+    already among them; `shownWithPlace` whether the table is shown only while Location is An area, drawn by
+    `placeTypeNow`, the Location the form is drawn with, a form that holds every class in areas drawing it
+    always. Both times left empty hold the area for the whole session.
 --}}
 @php
     $cells = ['areaId', 'startsAt', 'endsAt', 'shownStartsAt', 'shownEndsAt'];

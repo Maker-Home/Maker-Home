@@ -12,16 +12,17 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A request on the connector's own listener reaches PHP over a socket with no TLS, whatever scheme the
- * browser used to reach the front (SEC-18, SEC-53, SEC-54, SEC-55). The web server names
- * that listener in `MH_LISTENER`, which no caller can set, and the front states the browser's scheme in
- * the header `MH_FRONT_SCHEME_HEADER` names. So, before anything reads the request: one the front states
- * came over HTTPS is marked secure, and every address the frontend makes (the registered return address,
- * each link, each form's action) is the https one the browser holds; any other is answered at once with a
- * redirect to the same address over https, which keeps its method, and nothing of it is served or taken.
- * Nothing here relies on the front to redirect, though the written install has it do so too. On any
- * other listener the request says itself whether it is secure, and no header a caller sends is believed
- * about it.
+ * Marks a request on the connector's own listener secure where the front states it came over HTTPS, and
+ * sends any other to the same address over https (SEC-18, SEC-53, SEC-54, SEC-55).
+ *
+ * Such a request reaches PHP over a socket with no TLS, whatever scheme the browser reached the front by.
+ * The web server names that listener in `MH_LISTENER`, which no caller can set, and the front states the
+ * browser's scheme in the header `MH_FRONT_SCHEME_HEADER` names. So, before anything reads the request,
+ * every address the frontend makes (the registered return address, each link, each form's action) is the
+ * https one the browser holds, and a plain request is answered at once with a redirect that keeps its
+ * method, nothing of it served or taken. Nothing here relies on the front to redirect, though the written
+ * install has it do so too. On any other listener the request says itself whether it is secure, and no
+ * header a caller sends is believed about it.
  */
 final readonly class SecureOnConnector
 {

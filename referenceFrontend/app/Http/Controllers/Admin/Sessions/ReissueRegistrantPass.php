@@ -17,11 +17,11 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/registrations/{registrationId}/passes`: an admin who manages
- * registrations sends a person registered a new session pass, when theirs was lost (EVT-33,
- * `reissueRegistrationPass`). The server sends it to the address the confirmation went to, and the pass
- * sent before stops working. The row it was pressed on then says so ({@see self::sentTo()}). A refusal
- * comes back to the session's page in the server's words, in its row. Nothing of the pass passes through
- * here: the server answers the registration alone.
+ * registrations sends a person registered a new session pass, when theirs was lost (EVT-33).
+ *
+ * The server sends it to the address the confirmation went to, and the pass sent before stops working. The
+ * row it was pressed on then says so. A refusal comes back to the session's page in the server's words, in
+ * its row. Nothing of the pass passes through here: the server answers the registration alone.
  */
 final readonly class ReissueRegistrantPass
 {
@@ -56,7 +56,6 @@ final readonly class ReissueRegistrantPass
     }
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the session's page.
      * @param  UrlGenerator  $urls  The session's page.
      */

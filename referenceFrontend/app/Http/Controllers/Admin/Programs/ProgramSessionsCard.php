@@ -18,17 +18,16 @@ use App\Support\Api\ShownRefusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The card Past sessions of a program's tab Sessions (EVT-1, REP-3; decision 3 of the shape):
- * the sessions of the program that are over, newest first, each with its day, its instructors, and how many
- * registered, checked in and completed, the counts the session's own answer gives (registeredCount,
- * checkedInCount, completedCount), and under them one row of the totals across them, a total drawn as a dash
- * where a count was not given. It reads the program's published and private sessions that started up to
- * today (listSessions), the first page with the page's other reads and with their count. Where they number
- * {@see MOST} or fewer it reads every later page. Where they number more, it reads them back from today a
- * span of days at a time, each span twice the one before, until it holds {@see MOST} of them or has passed the
- * first, so the newest are the ones shown, and the foot says they are the latest so many of how many. It keeps
- * those over and not canceled. It is drawn for a person who may list the sessions, and a refusal stands in the
- * card in its words.
+ * The card Past sessions of a program's tab Sessions: the sessions of the program that are over, newest
+ * first, each with its counts as the session's own answer gives them, and under them one row of the totals
+ * across them, a total drawn as a dash where a count was not given (EVT-1, REP-3).
+ *
+ * It reads the program's published and private sessions that started up to today, the first page with the
+ * page's other reads and with their count. Where they number the most shown or fewer it reads every later
+ * page. Where they number more, it reads them back from today a span of days at a time, each span twice
+ * the one before, until it holds the most shown or has passed the first, so the newest are the ones shown,
+ * and the foot says they are the latest so many of how many. It keeps those over and not canceled. It is
+ * drawn for a person who may list the sessions, and a refusal stands in the card in its words.
  */
 final class ProgramSessionsCard
 {
@@ -38,7 +37,7 @@ final class ProgramSessionsCard
     /** The most sessions shown, five pages. */
     public const int MOST = 1000;
 
-    /** The days of the first span read back from today where there are more than {@see MOST}. */
+    /** The days of the first span read back from today where there are more than the most shown. */
     private const int FIRST_SPAN_DAYS = 365;
 
     /** The most pages read of one span, a bound however many sessions it holds. */
@@ -48,7 +47,6 @@ final class ProgramSessionsCard
     private ?PendingCall $first = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the person may list the sessions.
      * @param  OrganizationTime  $organization  The organization's day, where the past ends.
      * @param  ClockInterface  $clock  Today.
@@ -141,8 +139,8 @@ final class ProgramSessionsCard
     }
 
     /**
-     * The newest sessions, read back from today a span at a time, each span twice the one before, until
-     * {@see MOST} of them are over or the span has passed the first session's day.
+     * The newest sessions, read back from today a span at a time, each span twice the one before, until the
+     * most shown of them are over or the span has passed the first session's day.
      *
      * @param  string  $programId  The program.
      * @param  string  $today  The organization's day.

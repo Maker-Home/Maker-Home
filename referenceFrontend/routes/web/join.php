@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Joining online (MEM-4, D224, D243), under /join and open to anyone: the plans, the plan
+ * Joining online (MEM-4, MEM-1, AGR-5), under /join and open to anyone: the plans, the plan
  * chosen with the form that starts joining, and the pages of one joining this browser started, each
  * agreement on a page of its own, the press that goes on to the checkout page and the one that finishes
  * where nothing is to pay, the press that lets a joining go to choose another plan, the one that lets it

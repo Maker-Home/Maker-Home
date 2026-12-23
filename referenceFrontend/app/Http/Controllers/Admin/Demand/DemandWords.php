@@ -10,11 +10,10 @@ use App\ApiClient\Weekday;
 use App\Support\Portal\SessionRequestWords;
 
 /**
- * What the Demand pages say of a request and of a program's demand (EVT-17,
- * EVT-20): the days and the times that suit, each list in the order of the week and of the day, with
- * "Any day" or "Any time" for one left empty, as the member's own pages say them; a program's totals of
- * the days and the times its requests named, each with its count, the few that suit most or every one;
- * the recent classes as how many of them began with someone still waiting; and a program's status.
+ * What the Demand pages say of a request and of a program's demand (EVT-17, EVT-20).
+ *
+ * The days and the times that suit are said in the order of the week and of the day, with "Any day" or
+ * "Any time" for a list left empty, as the member's own pages say them.
  */
 final class DemandWords
 {
@@ -94,8 +93,8 @@ final class DemandWords
     }
 
     /**
-     * The times that suit most of the people interested, as {@see self::mostDays()} says the days: "Evening
-     * 5", at most two, or "Any time".
+     * The times that suit most of the people interested, as the days that suit most are said: "Evening 5",
+     * at most two, or "Any time".
      *
      * @param  ProgramDemand  $demand  The program's demand.
      */
@@ -146,7 +145,7 @@ final class DemandWords
     /**
      * A program's status, each a short phrase: none where it needs nothing.
      *
-     * @param  ?ProgramDemand  $demand  The program's demand; null where it was not given.
+     * @param  ?ProgramDemand  $demand  The program's demand; null where none was given.
      * @return list<string>
      */
     public static function status(?ProgramDemand $demand): array

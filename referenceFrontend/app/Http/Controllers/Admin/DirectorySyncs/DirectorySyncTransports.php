@@ -13,10 +13,8 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The chat services that sync channels (SLK-4, listDirectorySyncTransports): each chat
- * plugin that is enabled and adds and removes people in channels, in name order, read page after page.
- * The Directory sync page, its form and a program's card draw their buttons and the form's Chat service
- * from it.
+ * The chat services that sync channels: each chat plugin that is enabled and adds and removes people in
+ * channels, in name order, read page after page (SLK-4).
  */
 final readonly class DirectorySyncTransports
 {
@@ -24,7 +22,6 @@ final readonly class DirectorySyncTransports
     private const int PAGES = 5;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refused read, as a page shows it.
      */
     public function __construct(
@@ -35,7 +32,7 @@ final readonly class DirectorySyncTransports
     /**
      * Every chat service that syncs channels, or the refusal of the read.
      *
-     * @param  ?PendingCall<DirectorySyncTransportList>  $first  The first page, asked ({@see ask()}); null to read it here.
+     * @param  ?PendingCall<DirectorySyncTransportList>  $first  The first page, asked; null to read it here.
      * @return list<DirectorySyncTransport>|ShownRefusal
      */
     public function all(?PendingCall $first = null): array|ShownRefusal
@@ -58,7 +55,7 @@ final readonly class DirectorySyncTransports
     }
 
     /**
-     * The first page of the chat services, added to the request's pool, as {@see all()} reads it.
+     * The first page of the chat services, added to the request's pool.
      *
      * @return PendingCall<DirectorySyncTransportList>
      */
@@ -71,7 +68,7 @@ final readonly class DirectorySyncTransports
      * Every chat service that syncs channels, with none where the read was refused: a button that adds a
      * sync is then drawn disabled.
      *
-     * @param  ?PendingCall<DirectorySyncTransportList>  $first  The first page, asked ({@see ask()}); null to read it here.
+     * @param  ?PendingCall<DirectorySyncTransportList>  $first  The first page, asked; null to read it here.
      * @return list<DirectorySyncTransport>
      */
     public function orNone(?PendingCall $first = null): array

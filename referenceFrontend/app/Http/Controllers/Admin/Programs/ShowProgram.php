@@ -33,44 +33,31 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/programs/{programId}`: one program (EVT-1, EVT-5, AGE-4, R570, readProgram),
- * retired or not, drawn as its form: the page is the program's one Edit, every field of it filled in as
- * the program has it now, and its save (`PATCH`, {@see ChangeProgram}) sends only what was typed otherwise
- * ({@see ProgramInput::toChange()}). Its head stays in view as the page scrolls (<x-record-head>): the way
- * back to the list and stepping through it ({@see Stepping}), the program's name, Delete
- * (`retireProgram`, behind a box that asks first, not drawn for a retired program), Save, and the links to
- * its six sections. The fields are those the Edit form held: its name and description, its categories,
- * its prerequisites and what it grants, each a line of pills drawn from the
- * program's own read, which adds through a search by name, and its picture ({@see ProgramPictureInput});
- * who can come; its pricing levels, the time for
- * changing one, the materials fee kept, the tax classes of its lines ({@see ProgramTaxClasses}), its
- * duration and seats; the areas and tools a class's registrations also unlock ({@see SessionAccessChoices});
- * its roster type, scope and the fields its instructors can edit; the documents it carries, agreements
- * included, each that must be signed marked so, a document required for anything left out unless it
- * carries it ({@see CarriedDocuments}, CNT-7), beside them the links it lists of its own ({@see ProgramLinksInput},
- * EVT-11), and the Store items it lists, a line of pills
- * ({@see ListedItemsChoice}, EVT-45); and how its instructors are paid
- * ({@see InstructorPayGroup}, INS-3) where readProgram gives the arrangement. Its prices are typed in the
- * organization's currency, and the form carries the program's version tag as this view read it
- * ({@see RecordTags}), which the save sends back. Its own fields, documents and picture are drawn disabled
- * with the kit's sentence for a person who may not manage programs, and the pay for one who may not set it;
- * for a person who may do neither the page draws no Save and says why ({@see NoPermission}). After a later
- * call of the save was refused, the page says that the other changes were saved ({@see SeveralCallSave}).
+ * `GET /admin/programs/{programId}`: one program, retired or not, drawn as its form under its head, with the
+ * cards that are records of their own under the form (EVT-1, EVT-5, EVT-11, EVT-45, AGE-4, CNT-7, INS-3,
+ * API-25).
  *
- * Under the form stand the cards that are records of their own, which act in place apart from Save:
- * its coming sessions, each a link to its page, which the program's read gives as an include (`sessions`, the first
- * page of listProgramSessions, API-25), for a person who may call listProgramSessions, and, on a program not
- * retired, Schedule a session, drawn disabled for one who may not call `createSession`; its demand, where the
- * API gives it; its past sessions with their counts ({@see ProgramSessionsCard}); its instructors ({@see ProgramInstructorCard}), each added and removed one at a time, an add
- * granting a certification and asking a reauthentication; and the directory syncs of its directory, the people
- * who completed it or the holders of a certification it grants ({@see ProgramDirectorySyncCard}). A notice stays where the program was just created and its
- * picture refused ({@see ProgramPictureInput::notSaved()}), and another where a tax class of its lines was
- * refused ({@see ProgramTaxClasses::notSaved()}).
- * It opens only for a person whose role reads every program ({@see AdminResponses::unlessRoleGrants()}).
+ * The page is the program's one Edit, every field of it filled in as the program has it now, and its save
+ * sends only what was typed otherwise. Its head stays in view as the page scrolls: the way back to the list
+ * and stepping through it, the program's name, Delete, behind a box that asks first and not drawn for a
+ * retired program, Save, and the links to its six sections. A line of pills is drawn from the program's
+ * own read and adds through a search by name. A document required for anything is left out unless the
+ * program carries it. The pay is drawn where the program's read gives the arrangement. The prices are typed
+ * in the organization's currency, and the form carries the program's version tag as this view read it,
+ * which the save sends back. Its own fields, documents and picture are drawn disabled with the kit's
+ * sentence for a person who may not manage programs, and the pay for one who may not set it; for a person
+ * who may do neither the page draws no Save and says why. After a later call of the save was refused, the
+ * page says that the other changes were saved. The cards act in place apart from Save: the coming sessions
+ * come from the program's read as an include, for a person who may list them, with Schedule a session on a
+ * program not retired, drawn disabled for one who may not make a session; the demand where the API gives
+ * it; the past sessions with their counts; the instructors, each added and removed one at a time, an add
+ * granting a certification and asking a reauthentication; and the directory syncs of its directory. A
+ * notice stays where the program was just created and its picture or a tax class of its lines was refused.
+ * It opens only for a person whose role reads every program.
  */
 final readonly class ShowProgram
 {
-    /** The parts the save and Delete redraw (public/assets/parts.js): the head, and everything under it, the form among it. */
+    /** The parts the save and Delete redraw: the head, and everything under it, the form among it. */
     public const string WHOLE = 'programHead programBody';
 
     /** The parts a row's Pause teaching, Resume teaching and Remove redraw: the instructors, and the head, which says where the program needs more of them. */
@@ -80,10 +67,8 @@ final readonly class ShowProgram
     public const string FORM_ID = 'programForm';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  ProgramInstructorCard  $instructors  The Instructors card.
      * @param  ProgramDirectorySyncCard  $channel  The Synced program directory card.

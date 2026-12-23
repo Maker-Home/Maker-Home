@@ -1,15 +1,12 @@
 {{--
-    A session's place, as the session's page asks it, a new session's page among them
-    (EVT-25, EVT-29; decision 26 of the sessions plan): in areas, online with its link, or a
-    line of words for a place that is no area of the organization's, and only the one fact the type takes.
-    A session in areas names them under its times (admin.events.areas).
-
-    $form is the form's name; $values the value of each field as drawn (`place.type`,
-    `place.onlineLink`, `place.words`); $areas the areas the API gave, or a ShownRefusal, which is said
-    here; $leftLabel, where not null, is
-    a first choice that sends no place ("Not yet"), and with null a place must be chosen. $placeTyped, where
-    given false, draws the place from $values even after a refusal of the form, since what was typed of it was
-    not kept or was saved; it is true where not given, so a refusal draws what was typed.
+    A session's place, as the session's page and a new session's ask it: in areas, online with its link, or a
+    line of words for a place that is no area of the organization's, with only the one fact the type takes
+    (EVT-25, EVT-29). $form is the form's name; $values the value of each field as drawn (`place.type`,
+    `place.onlineLink`, `place.words`); $areas the areas the API gave, or their refusal, which is said here;
+    $leftLabel, where not null, a first choice that sends no place, and with null a place must be chosen;
+    $placeTyped false draws the place from $values even after a refusal, since what was typed was not kept or
+    was saved, and true, as where not given, draws what was typed. A session in areas names them under its
+    times.
 --}}
 @use('App\ApiClient\SessionPlaceType')
 @use('App\Support\Api\ShownRefusal')

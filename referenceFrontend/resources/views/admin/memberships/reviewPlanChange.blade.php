@@ -1,18 +1,17 @@
 {{--
-    Review a change of a member's plan (App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange,
-    MEM-7, PAY-39, PAY-41): for a move up or a plan of the same price, what the payer is charged today with its
-    two lines, each with its days and rate, and the next renewal. For a move down, its two lines and the two ways
-    it can go, one chosen before Confirm: "At the end of the paid term ([day]), no refund", or now with what goes
-    back to the payment method that paid and what stays as the payer's credit, each as the preview answers it,
-    with a sentence under them. A change the API holds for the end of the present term, as it does while a free
-    month covers that term, says the day it takes effect and that nothing is due now, with no line, no amount and
-    no choice of way, and is sent to take effect then. The way now is disabled where it would refund and the admin may not refund
-    payments ($nowDisabled). The form carries the refund the preview showed, which the API checks again, and
-    the membership's version tag as the page read it (App\Support\Admin\RecordTags).
-    Confirm sends it with $changeKey once, and may ask the admin to confirm it is them;
-    Cancel leads back with nothing done. Where the API refuses the change, its words stand in place of the
-    review and there is no Confirm. The refusal of a press is drawn at the top. The review is a step of the
-    change, which may charge the payer, so Confirm is a page of its own (data-mh-page), never sent in place.
+    Review a change of a member's plan (MEM-7, PAY-39, PAY-41): for a move up or a plan of the same price, what
+    the payer is charged today with its two lines, each with its days and rate, and the next renewal. For a move
+    down, its two lines and the two ways it can go, one chosen before Confirm: "At the end of the paid term
+    ([day]), no refund", or now with what goes back to the payment method that paid and what stays as the
+    payer's credit, each as the preview answers it, with a sentence under them. A change the API holds for the
+    end of the present term, as it does while a free month covers that term, says the day it takes effect and
+    that nothing is due now, with no line, no amount and no choice of way, and is sent to take effect then. The
+    way now is disabled where it would refund and the admin may not refund payments ($nowDisabled). The form
+    carries the refund the preview showed, which the API checks again, and the membership's version tag as the
+    page read it. Confirm sends it with $changeKey once, and may ask the admin to confirm it is them; Cancel
+    leads back with nothing done. Where the API refuses the change, its words stand in place of the review and
+    there is no Confirm. The refusal of a press is drawn at the top. The review is a step of the change, which
+    may charge the payer, so Confirm is a page of its own (data-mh-page), never sent in place.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange')
 @use('App\Support\Admin\IdempotencyKeys')

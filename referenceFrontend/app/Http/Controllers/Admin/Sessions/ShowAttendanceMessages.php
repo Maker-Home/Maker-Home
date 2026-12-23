@@ -24,20 +24,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/messages`:
- * the messages about a registration, as an admin who manages sessions reads them (EVT-46,
- * `readRegistration` with its include `messages`). Messages on the person's sheet of the admin's roster
- * opens it in the dialog. The thread newest first, each message with whom it went to, on which channel and
- * where it stands, as the server gives that to a caller who reads every registration, then "Your message" and
- * Send ({@see SendAttendanceMessage}), which goes to both sides, drawn disabled with the kit's sentence where
- * the admin may not write about registrations. Each read marks the thread read to the admin
- * (`markRegistrationMessagesRead`), so the roster's badge counts none of it as unread to them; a refusal of the
- * mark changes nothing of the page.
+ * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/messages`: the messages about a
+ * registration, as an admin who manages sessions reads them, the thread newest first, then "Your message"
+ * and Send, which goes to both sides (EVT-46).
+ *
+ * Messages on the person's sheet of the admin's roster opens it in the dialog. Each message says whom it
+ * went to, on which channel and where it stands, as the server gives that to a caller who reads every
+ * registration. Send is drawn disabled with the kit's sentence where the admin may not write about
+ * registrations. Each read marks the thread read to the admin, so the roster's badge counts none of it as
+ * unread to them; a refusal of the mark changes nothing of the page.
  */
 final readonly class ShowAttendanceMessages
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  Marks the thread read.
      * @param  AdminResponses  $responses  The page when the registration cannot be read.
      * @param  CurrentPerson  $person  Who is calling, whose own messages read "You", and whether they may write.
@@ -45,7 +44,6 @@ final readonly class ShowAttendanceMessages
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $sessionStore  What the last sending of the form left.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

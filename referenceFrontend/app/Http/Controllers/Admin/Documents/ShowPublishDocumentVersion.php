@@ -13,29 +13,28 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/versions/new`: Publish version N of an agreement (AGR-1,
- * AGR-3, CNT-4, readDocument), an act's page ({@see DocumentForm::drawPublish()}) that the agreement's Publish
- * version leads to: its Type, Text or PDF, starting at the agreement's own, its title and its text as they
- * stand, whether everyone signs again and by which day, and the menu's tick. It carries the document's version
- * tag as this page read it ({@see RecordTags}), so a version someone else published meanwhile is refused and
- * not overwritten, and the idempotency key the version is published under. It opens for a person the
- * documents' screens open for and for one the document says may change it ({@see DocumentScreen::opened()}).
- * After Preview ({@see self::PREVIEWED}) it is drawn from what was typed, put back, with the text as members
- * will read it.
- * A document that is no agreement has no such page: its address leads to the document's page, where its text
- * is written. The list the document's page was opened from is kept.
+ * `GET /admin/documents/{documentId}/versions/new`: Publish version N of an agreement, an act's page that
+ * the agreement's Publish version leads to: its Type, Text or PDF, starting at the agreement's own, its
+ * title and its text as they stand, whether everyone signs again and by which day, and the menu's tick
+ * (AGR-1, AGR-3, CNT-4).
+ *
+ * It carries the document's version tag as this page read it, so a version someone else published
+ * meanwhile is refused and not overwritten, and the idempotency key the version is published under. It
+ * opens for a person the documents' screens open for and for one the document says may change it. After
+ * Preview it is drawn from what was typed, put back, with the text as members will read it. A document
+ * that is no agreement has no such page: its address leads to the document's page, where its text is
+ * written. The list the document's page was opened from is kept.
  */
 final readonly class ShowPublishDocumentVersion
 {
     /** The page's title where it is refused. */
     public const string TITLE = 'Publish a version';
 
-    /** The name of the answer Preview keeps for this page ({@see PublishDocumentVersion}). */
+    /** The name of the answer Preview keeps for this page. */
     public const string PREVIEWED = 'publishPreview';
 
     /**
      * @param  DocumentScreen  $screen  Whether the screen opens for the person, and the document's read.
-     * @param  DocumentForm  $form  The page.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  UrlGenerator  $urls  The document's page, for a document that is no agreement.
      * @param  AdminFeedback  $feedback  Whether Preview was pressed.

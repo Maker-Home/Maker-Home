@@ -1,19 +1,16 @@
 {{--
-    A session's card Access, on the tab From the program of its page and of New session (EVT-34,
-    EVT-39): what a registration lets its holder into, behind the switch Use the program's access
-    (App\Http\Controllers\Admin\Sessions\SessionInput::ACCESS_FOLLOWS), after its hidden `0`. It is on where
-    $accessFollows says the session's arrangement equals the program's ($programAccess), as on New session from
-    the start, and as it was sent where the form is drawn again. While it is on the rows are drawn disabled,
-    showing the program's, and the kit's rule (<x-fits> enabledWhen) enables them while it is turned off. The
-    rows are the one partial admin/shared/sessionAccessFields.blade.php, as the program form draws it,
-    carrying the signature of what it drew so that only a change is sent, offered from $accessChoices
-    (App\Http\Controllers\Admin\Sessions\SessionAccessChoices). On a session's page, turning the switch on
-    sends the program's arrangement as it stands now; on New session, on sends none, so the session takes its
-    program's. It is drawn disabled with the kit's sentence ($accessWhyOff) for a person who may not change the
-    session, and without it where $closed says the session is canceled, so nothing of it is sent. The caller
-    draws it only where people register for the program here and the read gave the access. $access is what is
-    set now as readSession answered it, or on New session what it starts with (null for none), and $form the
-    form's name.
+    A session's card Access, on the tab From the program of its page and of New session: what a registration
+    lets its holder into, behind the switch Use the program's access (EVT-34, EVT-39). $form is the form's name;
+    $access what is set now as the session's read answered it, or on New session what it starts with, null for
+    none; $programAccess the program's arrangement; $accessFollows whether the session's equals the program's,
+    when the switch is on, as on New session from the start, and as sent where the form is drawn again;
+    $accessChoices the areas and tools offered; $accessWhyOff the kit's sentence where the card is drawn
+    disabled for a person who may not change the session; $closed whether the session is canceled, when it is
+    drawn disabled without a sentence and nothing of it is sent. The rows are the shared access fields, carrying
+    the signature of what was drawn so that only a change is sent; while the switch is on they show the
+    program's, disabled. On a session's page turning the switch on sends the program's arrangement as it stands
+    now; on New session on sends none, so the session takes its program's. The caller draws the card only where
+    people register for the program here and the read gave the access.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')
 @php

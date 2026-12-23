@@ -12,10 +12,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/documents/{documentId}/versions/{versionNumber}`: delete a version nobody has signed and that is
- * not current, from the box on the document's page that asks first (AGR-1, deleteDocumentVersion),
- * and go back to the page, where the versions are drawn again without it and nothing is said. A refusal is shown
- * in the versions card in the API's words.
+ * `DELETE /admin/documents/{documentId}/versions/{versionNumber}`: delete a version nobody has signed and
+ * that is not current, from the box on the document's page that asks first, and go back to the page, where
+ * the versions are drawn again without it and nothing is said (AGR-1).
+ *
+ * A refusal is shown in the versions card in the API's words.
  */
 final readonly class DeleteDocumentVersion
 {
@@ -23,9 +24,7 @@ final readonly class DeleteDocumentVersion
     public const string FORM = 'deleteVersion';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The document's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -36,7 +35,6 @@ final readonly class DeleteDocumentVersion
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $documentId  The document's id, from the path.
      * @param  string  $versionNumber  The version's number, from the path.
      */

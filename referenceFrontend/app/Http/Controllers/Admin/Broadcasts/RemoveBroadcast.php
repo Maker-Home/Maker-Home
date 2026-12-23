@@ -16,11 +16,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/broadcasts/{broadcastId}`: Delete a draft, from the box in More on its page that asks first
- * (MSG-4, removeBroadcast), and go back to the list: to the list as the page was opened from it,
- * its filter kept, where it was, or else to Broadcasts, never to the page of the broadcast deleted. A broadcast
- * with a message on record, a test among them, is kept: the API's refusal is said under the page's head, in
- * its words, the page keeping the place it was opened from.
+ * `DELETE /admin/broadcasts/{broadcastId}`: Delete a draft, from the box in More on its page that asks
+ * first, and go back to the list (MSG-4).
+ *
+ * The browser goes to the list as the page was opened from it, its filter kept, or else to Broadcasts,
+ * never to the page of the broadcast deleted. A broadcast with a message on record, a test among them, is
+ * kept: the API's refusal is said under the page's head, in its words, the page keeping the place it was
+ * opened from.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RemoveBroadcast
@@ -29,8 +31,6 @@ final readonly class RemoveBroadcast
     public const string FORM = 'remove';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The list and the broadcast's page.
      */
     public function __construct(

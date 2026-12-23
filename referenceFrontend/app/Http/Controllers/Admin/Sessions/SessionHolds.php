@@ -13,10 +13,11 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The seats being held at a session, for the admins' page of it (EVT-6, SEC-13,
- * `listSessionPurchases`): each open purchase of seats with its seats, since and until when it holds them,
- * and whether it is being paid, the newest first. It names nobody. It is drawn only for a person who may
- * call `listSessionPurchases`; the page draws "Let go" disabled for one who may not call `cancelSessionPurchase`.
+ * The seats being held at a session, for the admins' page of it: each open purchase of seats with its seats,
+ * since and until when it holds them, and whether it is being paid, the newest first (EVT-6, SEC-13).
+ *
+ * It names nobody. It is drawn only for a person who may list the session's purchases; the page draws
+ * "Let go" disabled for one who may not cancel one.
  */
 final readonly class SessionHolds
 {
@@ -24,7 +25,6 @@ final readonly class SessionHolds
     public const int PAGE = 50;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  What the admin may do.
      * @param  RefusalsForPeople  $refusals  A refused list as the page shows it.
      */
@@ -35,7 +35,7 @@ final readonly class SessionHolds
     ) {}
 
     /**
-     * The holds, added to the request's pool, as {@see of()} reads them; null where the admin may not see them.
+     * The holds, added to the request's pool; null where the admin may not see them.
      *
      * @param  string  $sessionId  The session.
      * @return ?PendingCall<PurchaseList>
@@ -49,7 +49,7 @@ final readonly class SessionHolds
      * The holds for the page, where the admin may see them; `shown` is false where the card is not drawn.
      *
      * @param  string  $sessionId  The session.
-     * @param  ?PendingCall<PurchaseList>  $asked  The holds, asked ({@see ask()}); null to read them here.
+     * @param  ?PendingCall<PurchaseList>  $asked  The holds, asked; null to read them here.
      * @return array{shown: bool, list: ?PurchaseList, refused: ?ShownRefusal}
      */
     public function of(string $sessionId, PendingCall|PurchaseList|null $asked = null): array

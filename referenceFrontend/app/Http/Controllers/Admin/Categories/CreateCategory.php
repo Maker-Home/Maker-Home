@@ -15,10 +15,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/categories`: make a category (EVT-29, createCategory) from its name, and go back to the
- * list, which shows it. The form carries the idempotency key its page drew, so a second press, or a press
- * again after an answer whose outcome is not known, makes no second category (API-4, R64). A refusal goes
- * back to the form with the API's words and the name as it was typed.
+ * `POST /admin/categories`: make a category from its name, and go back to the list, which shows it (EVT-29).
+ *
+ * The form carries the idempotency key its page drew, so a second press, or a press again after an answer
+ * whose outcome is not known, makes no second category (API-4). A refusal goes back to the form with the
+ * API's words and the name as it was typed.
  */
 final readonly class CreateCategory
 {
@@ -26,9 +27,7 @@ final readonly class CreateCategory
     public const string FORM = 'category';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list and the form's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

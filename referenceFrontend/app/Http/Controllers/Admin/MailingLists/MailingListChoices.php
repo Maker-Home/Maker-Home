@@ -23,12 +23,12 @@ use App\Support\Api\ShownRefusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the form that makes a mailing list offers (MSG-3), read from the API: the sets of
- * people a computed list may be, as listPeopleSets answers them, and for each type of record a set is
- * chosen with, the records of that type: the plans, the roles, the certifications not retired, and the
- * sessions from {@see self::DAYS_BEFORE} days before today on, by start, each by its title and day. A list
- * is read only where a set takes its type, and a refused read is kept as its refusal, so the form draws
- * that field disabled.
+ * What the form that makes a mailing list offers, read from the API: the sets of people a computed list may
+ * be, and for each type of record a set is chosen with, the records of that type (MSG-3).
+ *
+ * The records are the plans, the roles, the certifications not retired, and the sessions from a number of
+ * days before today on, by start, each by its title and day. A list is read only where a set takes its
+ * type, and a refused read is kept as its refusal, so the form draws that field disabled.
  */
 final readonly class MailingListChoices
 {
@@ -42,7 +42,6 @@ final readonly class MailingListChoices
     private const int SPAN_DAYS = 92;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refused read, as the form shows it.
      * @param  ClockInterface  $clock  Today, for the sessions offered.
      * @param  OrganizationTime  $time  The organization's time zone, whose days those are.
@@ -55,7 +54,7 @@ final readonly class MailingListChoices
     ) {}
 
     /**
-     * The sets of people, added to the request's pool, as {@see sets()} reads them.
+     * The sets of people, added to the request's pool.
      *
      * @return PendingCall<MailingListPeopleSetList>
      */
@@ -67,7 +66,7 @@ final readonly class MailingListChoices
     /**
      * The sets of people, by key, or the refusal of their read.
      *
-     * @param  ?PendingCall<MailingListPeopleSetList>  $asked  The sets, asked ({@see askSets()}); null to read them here.
+     * @param  ?PendingCall<MailingListPeopleSetList>  $asked  The sets, asked; null to read them here.
      * @return array<string, MailingListPeopleSet>|ShownRefusal
      */
     public function sets(?PendingCall $asked = null): array|ShownRefusal

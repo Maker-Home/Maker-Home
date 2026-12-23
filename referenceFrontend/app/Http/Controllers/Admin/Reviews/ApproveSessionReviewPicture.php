@@ -14,16 +14,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Approve on a picture of the admin's review page (EVT-47, POR-8): from the version of the picture
- * the page was drawn from, so the program's page shows the picture. The section Pictures is drawn again in place;
- * a refusal is drawn in it in the server's words.
+ * Approve on a picture of the admin's review page, from the version of the picture the page was drawn from,
+ * so the program's page shows the picture (EVT-47, POR-8).
+ *
+ * The section Pictures is drawn again in place; a refusal is drawn in it in the server's words.
  */
 final readonly class ApproveSessionReviewPicture
 {
     /**
-     * @param  ApiClient  $api  The API, as the admin.
      * @param  IdempotencyKeys  $keys  The press's key, so a second press approves once.
-     * @param  FormOutcome  $outcome  How the press is answered: the one path.
      * @param  UrlGenerator  $urls  The review's page.
      */
     public function __construct(

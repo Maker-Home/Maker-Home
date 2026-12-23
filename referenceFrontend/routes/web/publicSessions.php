@@ -1,8 +1,8 @@
 <?php
 
 /*
- * One session's own page (App\Http\Controllers\Public\Sessions\ShowSession), its id then the words of its
- * program's name and its day (POR-24): a page anyone may open, which a
+ * One session's own page, its id then the words of its program's name and its day (POR-24, EVT-2, EVT-4,
+ * EVT-31): a page anyone may open, which a
  * line of the calendar opens over the calendar, in the public layout for a visitor and in the member's
  * for a person signed in. An address whose last part cannot be a session's id is no page at all. Beside
  * it, open to a visitor, the nonmember's side: the press that holds their seats, paying for them, finishing or
@@ -10,7 +10,7 @@
  * child. Open to a visitor and to a person signed in, joining a full session's waiting list. Behind the
  * sign-in door, the member's forms: registering, with the discount code and the donation chosen on
  * the panel before it, canceling a registration, leaving the waiting list and
- * taking the seat it offers; a member signs each agreement on a page of its own (routes/web/portalAgreements.php).
+ * taking the seat it offers; a member signs each agreement on a page of its own.
  */
 
 declare(strict_types=1);

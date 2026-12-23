@@ -1,22 +1,20 @@
 {{--
-    The Approved tab of the treasurer's page of instructor pay
-    (App\Http\Controllers\Admin\InstructorPay\ShowApprovedEarnings, INS-6): one card for each instructor and
-    currency owed approved lines not paid yet ($due, in the API's order), titled with the instructor,
-    leading to their admin page, and the amount the server answers. Each line is its own anchor
-    (`earning-` and its id), so a task leads to it: its class, leading to the class's page, what it
-    was worked from (EarningWords) and its amount. Where the server says the total can be paid, each line
-    has a box, ticked to start with, and Record payment opens the payment's form in a modal with the lines
-    ticked: the boxes belong to its form, which is sent with GET, so with script off it is the form's own
-    page. The figure owed in all under the lines is the server's and does not follow the boxes. Where the total cannot
-    be paid, the card says what the lines come to and offers nothing. Record payment and the boxes are
-    drawn disabled, with the kit's sentence, for a person who may not record a payment
-    ($mayRecord). A line's type is under Type (EarningWords::type): a reimbursement line of an approved request
-    ($voidable, the request by the line's id) carries Void, opening the one void's form in a modal
-    (admin.reimbursements.void), marked as opened from here so it comes back here, drawn disabled for a person who
-    may not void one (PAY-77). A reimbursement line that names no class says what it was for in place of the class
-    (EarningWords::about). The tab holds the cards of people owed a line on a class; a person owed reimbursements
-    that name no class alone is paid from the page Reimbursements' To pay tab. The cards are
-    the part #approvedList, which a payment recorded redraws in place.
+    The Approved tab of the treasurer's page of instructor pay (INS-6): one card for each instructor and
+    currency owed approved lines not paid yet ($due, in the API's order), titled with the instructor, leading to
+    their admin page, and the amount the server answers. Each line is its own anchor (`earning-` and its id), so
+    a task leads to it: its class, leading to the class's page, what it was worked from and its amount. Where
+    the server says the total can be paid, each line has a box, ticked to start with, and Record payment opens
+    the payment's form in a modal with the lines ticked: the boxes belong to its form, which is sent with GET,
+    so with script off it is the form's own page. The figure owed in all under the lines is the server's and
+    does not follow the boxes. Where the total cannot be paid, the card says what the lines come to and offers
+    nothing. Record payment and the boxes are drawn disabled, with the kit's sentence, for a person who may not
+    record a payment ($mayRecord). A line's type is under Type: a reimbursement line of an approved request
+    ($voidable, the request by the line's id) carries Void, opening the one void's form in a modal, marked as
+    opened from here so it comes back here, drawn disabled for a person who may not void one (PAY-77). A
+    reimbursement line that names no class says what it was for in place of the class. The tab holds the cards
+    of people owed a line on a class; a person owed reimbursements that name no class alone is paid from the
+    page Reimbursements' To pay tab. The cards are the part #approvedList, which a payment recorded redraws in
+    place.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')

@@ -1,8 +1,8 @@
 {{--
-    The recent problems of a plugin, a section of its page after the form (App\Http\Controllers\Admin\Plugins\ShowPlugin),
-    drawn where the API answers its settings, a part of the page (#faultsList) that a test redraws: each
-    problem with when, its type and what it was doing in words, its technical detail behind Show and its
-    request id, a page at a time; its refusal where the list cannot be read.
+    The recent problems of a plugin, a section of its page after the form, drawn where the API answers its
+    settings, a part of the page (#faultsList) that a test redraws: each problem with when, its type and what it
+    was doing in words, its technical detail behind Show and its request id, a page at a time; its refusal where
+    the list cannot be read.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;

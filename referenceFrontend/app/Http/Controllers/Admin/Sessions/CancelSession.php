@@ -19,20 +19,20 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/cancellation`: cancel a session, with the reason people will read
- * (cancelSession, EVT-8; decision 17 of the sessions plan). It frees its area; a published
- * one stays on the calendar, marked canceled with the reason, until it is over. The box carries an
- * idempotency key, so a second press cancels once. It goes with the session's version tag the box was drawn
- * with ({@see RecordTags}), so a session changed since it was shown is not canceled unseen. For a session
- * of a run, the box's choice says which of its sessions are canceled (EVT-15): this session, this and
- * following sessions, or all sessions of the run, sent as `range`; a session of no run sends none.
+ * (EVT-8, EVT-15).
+ *
+ * It frees its area; a published one stays on the calendar, marked canceled with the reason, until it is
+ * over. The box carries an idempotency key, so a second press cancels once (API-4). It goes with the
+ * session's version tag the box was drawn with, so a session changed since it was shown is not canceled
+ * unseen. For a session of a run, the box's choice says which of its sessions are canceled: this session,
+ * this and following sessions, or all sessions of the run, sent as `range`; a session of no run sends
+ * none.
  */
 final readonly class CancelSession
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  Handed to the form's reader.
      * @param  UrlGenerator  $urls  The session's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

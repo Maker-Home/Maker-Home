@@ -1,18 +1,14 @@
 {{--
-    Add steward, from an area's Stewards card (App\Http\Controllers\Admin\Places\FindAreaSteward, ACC-29,
-    PRM-5): a form's own page (<x-modal-page>), which the card's Add steward opens in a modal and which is a
-    page of its own with script off. Its two fields: the Role, one of $roles, the roles that hold a permission a
-    holding limited to an area can carry, each named with what it lets a steward do there in the Roles page's
-    words ($powers, by the role's id); and the Person, the kit's combobox as a value of the form, whose source is
-    this page, which finds people by the words of a name or an email address (listPeople). Add gives the person
-    the role chosen limited to the area ({@see AddAreaSteward}), and is drawn disabled where the person may not
-    give roles (grantRole). Where no role can be limited to an area the page says so and Add is drawn disabled.
-
-    With script, the combobox asks this page by POST as a person types and picks a row into the form. With
-    script off, Search opens this page with the whole form, which draws the form again with the role and the
-    words kept and the people found ($found, a page of listPeople) under the box, each with Add, a button of
-    the form that names them, in the part #stewardFound, which its pages redraw. A refused search is drawn in place of the rows, and a refused Add at the top,
-    each in the server's words. $placeId is the area, named $areaName.
+    Add steward, from an area's Stewards card, a form's own page: the Role and the Person, the kit's combobox
+    that finds people by the words of a name or an email address (ACC-29, PRM-5). $placeId is the area, named
+    $areaName; $roles the roles that hold a permission a holding limited to an area can carry, each named with
+    what it lets a steward do there in the Roles page's words ($powers, by the role's id); $found the people
+    found by a search with script off, a page of them, under the box in the part #stewardFound, which its pages
+    redraw. Add gives the person the role chosen limited to the area, and is drawn disabled where the person may
+    not give roles, or where no role can be limited to an area, which the page says. With script the combobox
+    asks this page by POST as a person types and picks a row into the form; with script off Search draws the
+    form again with the role and the words kept. A refused search is drawn in place of the rows and a refused
+    Add at the top, each in the server's words.
 --}}
 @use('App\Http\Controllers\Admin\Places\AddAreaSteward')
 @use('App\Http\Controllers\Admin\Places\FindAreaSteward')

@@ -18,12 +18,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/affiliation-types`: the affiliation types for a lower price (MEM-23, ADM-1,
- * listAffiliationTypes), by name and paged by the API's cursor, as a table that stacks on a phone, under the
- * list's bar ({@see AffiliationTypeList}), with Deleted alone, shown from the start, and its built-in view:
- * the types offered, or the retired ones alone where it asks. A retired type is listed greyed, "Retired",
- * with no Rename or Delete. New, Rename and Delete are each drawn disabled for a person who may not make its
- * call.
+ * `GET /admin/affiliation-types`: the affiliation types for a lower price, by name and paged by the API's
+ * cursor, under the list's bar (MEM-23, ADM-1).
+ *
+ * The types offered are listed, or the retired ones alone where the bar asks. A retired type is listed
+ * greyed, with no Rename or Delete. New, Rename and Delete are each drawn disabled for a person who may not
+ * make its call.
  */
 final readonly class ListAffiliationTypes
 {
@@ -33,7 +33,6 @@ final readonly class ListAffiliationTypes
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

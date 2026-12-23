@@ -16,15 +16,14 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/no-shows/{registrationBlockId}/approval`: Approve, from the confirm box of a block that
- * waits (`approveRegistrationBlock`, EVT-21), with the key the page drew. The block's page
- * then says "Block approved" once; a refusal is shown at its top in the server's words. It goes with the
- * block's version tag as the page drew it ({@see RecordTags}).
+ * waits, with the key the page drew (EVT-21).
+ *
+ * The block's page then says "Block approved" once; a refusal is shown at its top in the server's words.
+ * It goes with the block's version tag as the page drew it.
  */
 final readonly class ApproveBlock
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  NoShowForms  $forms  Where the form goes back to.
      * @param  CurrentPerson  $access  What the person may do.
      */
@@ -38,7 +37,6 @@ final readonly class ApproveBlock
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $registrationBlockId  The block.
      */
     public function __invoke(Request $request, string $registrationBlockId): RedirectResponse

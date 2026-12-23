@@ -19,15 +19,13 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The delivery log of the outgoing webhooks as it declares itself (ADM-1, ADM-5, INT-8,
- * listWebhookDeliveries): where a delivery stands and what happened, shown from the start, each in the
- * words its rows read ({@see IntegrationWords}); and the outgoing webhook it went to, which a webhook's
- * page sets, so it has no pill and the page says it in a line of its own. It has no search, no orders and
- * no report, since the operation takes no search or order and the server has no report of it. A
- * delivery's page steps through it as it was filtered, kept to one outgoing webhook where a webhook's page
- * set that (readWebhookDeliveryNeighbors). The contract names no permission on any of its filters. Its
- * built-in views: Waiting, Delivered and Failed. It asks the API for a page of the list with the query as
- * the list's reader kept it.
+ * The delivery log of the outgoing webhooks as it declares itself (ADM-1, ADM-5, INT-8), read a page at a
+ * time with the query as the list's reader kept it.
+ *
+ * The outgoing webhook a delivery went to is a filter a webhook's page sets, so it has no pill and the page
+ * says it in a line of its own. It has no search, no orders and no report, since the operation takes no
+ * search or order and the server has no report of it. A delivery's page steps through it as it was
+ * filtered, kept to one outgoing webhook where a webhook's page set that.
  */
 final readonly class WebhookDeliveryList implements NeighborsRead
 {
@@ -48,7 +46,7 @@ final readonly class WebhookDeliveryList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminHooksServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

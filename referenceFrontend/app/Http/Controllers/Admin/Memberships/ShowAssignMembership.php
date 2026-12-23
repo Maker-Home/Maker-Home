@@ -16,11 +16,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/memberships/new`: the form that assigns a person a membership
- * (MEM-11, D309), either to be paid by the member or sponsored, without charge, with a
- * reason and an end date where there is one. It is opened from the person's page; the plans to choose from are the API's (listPlans). The
- * form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's
- * outcome is not known, so a press after an unsure answer assigns no second membership.
+ * `GET /admin/people/{personId}/memberships/new`: the form that assigns a person a membership, either to be
+ * paid by the member or sponsored, without charge, with a reason and an end date where there is one
+ * (MEM-11).
+ *
+ * It is opened from the person's page; the plans to choose from are the API's. The form carries an
+ * idempotency key, the one it last sent where that sending's outcome is not known, so a press after an
+ * unsure answer assigns no second membership (API-4).
  */
 final readonly class ShowAssignMembership
 {
@@ -29,11 +31,9 @@ final readonly class ShowAssignMembership
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the plans' refusal fit to show.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

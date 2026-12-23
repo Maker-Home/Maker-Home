@@ -14,17 +14,15 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/completion`:
- * Mark completed on a session's roster on the admin's side where its program grants more than one
- * certification (EVT-10, CERT-3): which of them the person earned, every one ticked to
- * start with ({@see RosterCompletion}). It is sent to {@see AttendanceMarks::complete()}. The session is
- * read as the roster reads it (`readSession`).
+ * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/completion`: Mark completed on
+ * a session's roster on the admin's side where its program grants more than one certification: which of
+ * them the person earned, every one ticked to start with (EVT-10, CERT-3).
+ *
+ * The session is read as the roster reads it.
  */
 final readonly class ShowAttendanceCompletion
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  RosterCompletion  $completion  The form.
      * @param  AdminResponses  $responses  The page when the session cannot be read.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */

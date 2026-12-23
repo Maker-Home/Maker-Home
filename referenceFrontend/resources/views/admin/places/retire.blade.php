@@ -1,17 +1,16 @@
 {{--
-    The dialog that deletes an area (App\Http\Controllers\Admin\Places\ShowRetireArea, ACC-29): $place as
-    the API reads it, and $groups, what deleting it moves as the API's preview gave it, by part, each with
-    its lines and how many more there are that the person can't see ("and {n} more you can't see"). Under
-    them it lists $unlocks, the sessions and programs whose door kept unlocked the move turns off, likewise;
-    $notified, how many people registered for the published sessions moved are told and may cancel for a
-    full refund, where any is; and that past sessions keep the area. Where $moveToNeeded, it asks "Move what is inside to" from
-    $areas, the areas the person may manage that may take them, drawn as their tree, with a hint that says
-    hidden things move too where $unseen; where $hardware, it says each reader keeps working. It carries the
-    area's version tag as it was read (App\Support\Admin\RecordTags). A double booking answered to Delete
-    is drawn as a session's forms draw it (admin.events.doubleBooking), with Delete anyway beside Delete,
-    which sends the same form with the double booking allowed; any other refusal is drawn at its top in
-    the API's words. It is a form's own page (<x-modal-page>): the area's page and the Areas page open it in
-    a modal, and it is a page of its own with script off.
+    The dialog that deletes an area (ACC-29): $place as the API reads it, and $groups, what deleting it moves as
+    the API's preview gave it, by part, each with its lines and how many more there are that the person can't
+    see ("and {n} more you can't see"). Under them it lists $unlocks, the sessions and programs whose door kept
+    unlocked the move turns off, likewise; $notified, how many people registered for the published sessions
+    moved are told and may cancel for a full refund, where any is; and that past sessions keep the area. Where
+    $moveToNeeded, it asks "Move what is inside to" from $areas, the areas the person may manage that may take
+    them, drawn as their tree, with a hint that says hidden things move too where $unseen; where $hardware, it
+    says each reader keeps working. It carries the area's version tag as it was read. A double booking answered
+    to Delete is drawn as a session's forms draw it, with Delete anyway beside Delete, which sends the same form
+    with the double booking allowed; any other refusal is drawn at its top in the API's words. It is a form's
+    own page: the area's page and the Areas page open it in a modal, and it is a page of its own with script
+    off.
 --}}
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Places\PlaceAct')

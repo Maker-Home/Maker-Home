@@ -1,27 +1,19 @@
 {{--
-    A person's no-shows and blocks (EVT-21), drawn by a block's page (admin.noShows.show) and the No-shows
-    card of a person's page (admin.noShows.personCard), as App\Http\Controllers\Admin\NoShows\NoShowHistory
-    gives them. The No-shows table is $noShows, a page of the person's no-shows as listPersonNoShows
-    answers them, the newest class first, with the pager where there are more: the class, with a link to
-    the admin's page of it; its day; whether it counts, with its step; and what became of it: excused, by
-    whom, when and why; else the block it called for, by its status, linked to that block's page except on
-    the page of the block $current names, whose row is marked "This block"; else a warning, acknowledged
-    or not. A no-show with an appeal that waits reads "Appealed" first, linked to the appeal's page
-    (EVT-22), which every reader of these tables may read. Each row's forms carry the row's own version tag,
-    and End block the block's as the Blocks table gives it. Each row offers Excuse, a box that asks the reason, where no excuse stands, or Clear excuse
-    behind the confirm box where one does. The Blocks table is $blocks, the person's blocks as
-    listRegistrationBlocks answers them, the newest made first: from and until, its status, its days, who
-    decided it and why it was declined or ended; with $endOnRows, End block on a block that holds, a box
-    that asks the reason. A refused read is shown in its table's place in the server's words. Each form
-    carries $from, the page it goes back to, and $tableId makes each box's id unique on its page. Each act
-    is drawn disabled where the person may not make its call (excuseNoShow, clearNoShowExcuse). $zone is the organization's
-    time zone, which a day is told in. Both tables are one part of the page, noShowHistory
-    (NoShowHistory::PART), with the refusal of a row's form at its top, which each row's press redraws in
-    place (public/assets/parts.js), and so does the no-shows' pager, with every other part of the page
-    that $pagedParts names where given, keeping the query fields $pagerFilters names where given (the
-    cursors of the page's other lists) and no other. $headExcuse, where given, is the registration of a no-show
-    whose Excuse is the page's own main act (an appeal's), whose refusal the page draws under its head and the
-    history does not draw again.
+    A person's no-shows and blocks as two tables, drawn by a block's page and the No-shows card of a person's
+    page, with Excuse or Clear excuse on each no-show and End block on a block that holds (EVT-21, EVT-22).
+    $noShows is a page of the person's no-shows, newest class first, with the pager where there are more, or its
+    refusal; $blocks the person's blocks, newest made first, or its refusal; $current the block whose page this
+    is, whose row reads "This block" and is not linked; $endOnRows whether End block is offered on a block that
+    holds; $from the page each form goes back to; $tableId what makes each box's id unique on its page; $zone
+    the organization's time zone, which a day is told in; $pagedParts the page's other parts the no-shows' pager
+    redraws, keeping the query fields $pagerFilters names and no other; $headExcuse the registration of a
+    no-show whose Excuse is the page's own main act, whose refusal the page draws under its head and the history
+    does not. A no-show says its class, its day, whether it counts, with its step, and what became of it:
+    excused, by whom, when and why; the block it called for, linked to its page; or a warning; a no-show with an
+    appeal that waits reads "Appealed" first, linked to the appeal, which every reader of these tables may read.
+    Each row's forms carry the row's own version tag, and End block the block's; each act is drawn disabled
+    where the person may not make its call; and both tables are one part of the page, noShowHistory, with the
+    refusal of a row's form at its top, which each row's press and the pager redraw in place.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowHistory')

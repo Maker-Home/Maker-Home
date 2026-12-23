@@ -18,12 +18,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/approval`: Approve, on a request's
- * page (`approveSessionChangeRequest`, EVT-11, EVT-25), with the form's idempotency key. The
- * move or the cancel is then made as any is. A double booking comes back as the session's own forms show
- * it, with Approve anyway, which sends the same with the double booking allowed. Either way the page is
- * drawn again: saying "Request approved" once, or with the refusal in the server's words. It goes with the
- * request's version tag as its page read it ({@see RecordTags}).
+ * `POST /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/approval`: Approve, on a
+ * request's page, with the form's idempotency key (EVT-11, EVT-25).
+ *
+ * The move or the cancel is then made as any is. A double booking comes back as the session's own forms
+ * show it, with Approve anyway, which sends the same with the double booking allowed. Either way the page
+ * is drawn again: saying "Request approved" once, or with the refusal in the server's words. It goes with
+ * the request's version tag as its page read it.
  */
 final readonly class ApproveChangeRequest
 {
@@ -31,8 +32,6 @@ final readonly class ApproveChangeRequest
     public const string FORM = 'approveChangeRequest';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The request's page.
      */
     public function __construct(
@@ -44,9 +43,7 @@ final readonly class ApproveChangeRequest
     /**
      * The press.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The class.
-     * @param  string  $sessionChangeRequestId  The request.
      */
     public function __invoke(Request $request, string $sessionId, string $sessionChangeRequestId): RedirectResponse
     {

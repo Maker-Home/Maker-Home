@@ -1,14 +1,10 @@
 {{--
-    One delivery to an outgoing webhook (App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery, INT-8, ADM-1), a
-    record's page with no field of its own under its head (<x-record-head>, the part #deliveryHead), which stays
-    in view: the way back and stepping ($steps), what happened, and in the head's line where it stands, in its
-    tone. It has no Save and no More. Where Save would stand, Resend sends it again with its idempotency key,
-    so a second press sends it once; it is drawn disabled, with the kit's sentence, for a person who may not
-    resend it, and keeps where the page was opened from ($kept). Resend redraws the head and the attempts in
-    place (ShowWebhookDelivery::PARTS).
-
-    Two sections, which the head links to: Attempts (#deliveryAttempts, a part of the page), where it was sent,
-    leading to the outgoing webhook's page, and its tries; and What was sent (#deliverySent).
+    One delivery to an outgoing webhook, a record's page with no field of its own: the sections Attempts and
+    What was sent under its head, with Resend where Save would stand (INT-8, ADM-1). $steps is the way back and
+    the stepping, $kept the page it was opened from, which Resend keeps. Resend sends the delivery again with
+    its idempotency key, so a second press sends it once, is drawn disabled with the kit's sentence for a person
+    who may not resend it, and redraws the head and the attempts in place. Attempts leads to the outgoing
+    webhook's page and lists its tries.
 --}}
 @inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @use('App\Http\Controllers\Admin\Hooks\ReplayWebhookDelivery')

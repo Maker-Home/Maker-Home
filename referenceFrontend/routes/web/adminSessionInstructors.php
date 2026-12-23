@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Who teaches a session, on the admins' page of it (App\Http\Controllers\Admin\Sessions\ShowSession,
- * EVT-11): adding a person, from the form of a class's choice of its program's instructors or from the
+ * Who teaches a session, on the admins' page of it (EVT-11): adding a person, from the form of a class's
+ * choice of its program's instructors or from the
  * page that finds a person for a session with no program, and taking one off. Each is behind the sign-in
  * door, and the API says who may.
  */

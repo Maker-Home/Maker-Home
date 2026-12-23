@@ -1,12 +1,10 @@
 <?php
 
 /*
- * The PDF of a version of a document given as one (AGR-1, AGR-2, SEC-17), which every page
- * that shows or signs such a version links to (<x-feature::documents.version-body>): served as an attachment that runs
- * nothing, so it opens in the device's own viewer and never as a page of the frontend
- * (App\Http\Controllers\Public\Documents\ShowVersionPdf); and beside it a file as a version held it
- * (CNT-4), which those pages draw where the version's text names it
- * (App\Http\Controllers\Public\Documents\ShowVersionFile). No sign-in door: whoever may read a version
+ * The PDF of a version of a document given as one (AGR-1, AGR-2, SEC-17), which every page that shows or
+ * signs such a version links to: served as an attachment that runs nothing, so it opens in the device's own
+ * viewer and never as a page of the frontend; and beside it a file as a version held it (CNT-4), which
+ * those pages draw where the version's text names it. No sign-in door: whoever may read a version
  * reads them, with no credential where it is for everyone, and the call carries the signed-in person's own
  * session where there is one, so a version only some may read, its signer among them, is given only to them.
  */

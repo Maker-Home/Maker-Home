@@ -16,15 +16,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/clients`: register a client (`registerClient`, API-14, API-17), which asks
- * for a recent reauthentication. Its secret is shown on the page that answers this request and on no
- * other: it is never put in the session, a log line or a later page.
+ * `POST /admin/clients`: register a client, which asks for a recent reauthentication (API-14, API-17).
  *
- * The form's page is also shown in a modal over the list (public/assets/modal.js). A refusal goes back
- * to the form's own page, never to the page under the modal, so the modal draws the form again with the
- * refusal. The form is marked shown once, so the browser sends it itself, never the modal's script: the
- * page that shows the secret, or the one dialog that confirms it is you where the API asks for it first, is
- * a whole page, never a modal's.
+ * Its secret is shown on the page that answers this request and on no other: it is never put in the
+ * session, a log line or a later page. The form's page is also shown in a modal over the list. A refusal
+ * goes back to the form's own page, never to the page under the modal, so the modal draws the form again
+ * with the refusal. The form is marked shown once, so the browser sends it itself, never the modal's
+ * script: the page that shows the secret, or the one dialog that confirms it is you where the API asks for
+ * it first, is a whole page, never a modal's.
  */
 final readonly class RegisterClient
 {
@@ -32,10 +31,8 @@ final readonly class RegisterClient
     public const string FORM = 'client';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, or on to the dialog that confirms it is you.
      * @param  UrlGenerator  $urls  The form's own page.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
@@ -46,8 +43,6 @@ final readonly class RegisterClient
 
     /**
      * Register the client and show its secret, once.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {

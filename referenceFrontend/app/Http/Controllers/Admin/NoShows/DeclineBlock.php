@@ -16,16 +16,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/no-shows/{registrationBlockId}/decline`: Decline, from the box of a block that waits
- * (`declineRegistrationBlock`, EVT-21), with its reason and the key the page drew. The
- * block's page then says "Block declined" once; a refusal is shown at its top in the server's words. It goes
- * with the block's version tag as the page drew it ({@see RecordTags}).
+ * `POST /admin/no-shows/{registrationBlockId}/decline`: Decline, from the box of a block that waits, with
+ * its reason and the key the page drew (EVT-21).
+ *
+ * The block's page then says "Block declined" once; a refusal is shown at its top in the server's words. It
+ * goes with the block's version tag as the page drew it.
  */
 final readonly class DeclineBlock
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  NoShowForms  $forms  Where the form goes back to.
      * @param  CurrentPerson  $access  What the person may do.
      */
@@ -39,7 +38,6 @@ final readonly class DeclineBlock
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $registrationBlockId  The block.
      */
     public function __invoke(Request $request, string $registrationBlockId): RedirectResponse

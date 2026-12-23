@@ -16,20 +16,19 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/signing-code`: one person's code to
- * sign on a session's roster on the admin's side (AGR-6, EVT-9), which Show code on their row or
- * their sheet opens in the kit's modal, a page of its own with script off: the teaching card's page of the code
- * ({@see SigningCodePage}) with this roster's routes, New code ({@see AttendanceMarks::requestSignature()}) coming
- * back here and Close ({@see AttendanceMarks::closeSigningCode()}) closing it. The session is read as the roster
- * reads it (`readSession`), and whether the admin may ask a code is the server's answer (`mayTakeAttendance`).
+ * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/signing-code`: one person's
+ * code to sign on a session's roster on the admin's side, which Show code on their row or their sheet
+ * opens in the kit's modal, a page of its own with script off (AGR-6, EVT-9).
+ *
+ * It is the teaching card's page of the code with this roster's routes, New code coming back here and
+ * Close closing it. The session is read as the roster reads it, and whether the admin may ask a code is
+ * the server's answer.
  */
 final readonly class ShowAttendanceSigningCode
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the session cannot be read.
      * @param  CurrentPerson  $person  Who is calling.
-     * @param  SigningCodePage  $page  The page.
      * @param  TeachingSignatureRequests  $signing  The codes kept.
      * @param  UrlGenerator  $urls  The roster's routes.
      */

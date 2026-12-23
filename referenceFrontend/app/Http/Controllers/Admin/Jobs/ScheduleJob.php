@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /admin/jobs/schedulable/{job}`: put a schedulable job on a schedule, or run it once now
- * (scheduleJob, OPS-12, AUD-4), which asks for a reauthentication each time (SEC-59).
+ * `POST /admin/jobs/schedulable/{job}`: put a schedulable job on a schedule, or run it once now, which asks
+ * for a reauthentication each time (OPS-12, AUD-4, SEC-59).
  *
  * Running now is scheduling it to run once, at this moment: the scheduler runs a one-off job whose time
  * has passed, in the background, and removes it. A time to run once is typed in the organization's time
@@ -34,7 +34,6 @@ use Psr\Clock\ClockInterface;
 final readonly class ScheduleJob implements ProvenAction
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  OrganizationTime  $time  The zone a time to run is typed in.

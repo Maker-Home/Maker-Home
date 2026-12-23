@@ -3,7 +3,7 @@
 /*
  * The admin's Payment settings page (ADM-18, PAY-4, PAY-10): which payment plugin is
  * offered for what, and through which plugin each import source's payments are refunded. Each form saves
- * in place and asks a reauthentication. The menu entry is App\Providers\AdminPaymentSettingsServiceProvider's.
+ * in place and asks a reauthentication.
  */
 
 declare(strict_types=1);

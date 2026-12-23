@@ -15,15 +15,14 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What every press of a membership's page asks before it is sent (MEM-6, MEM-9, MEM-11, PAY-73,
- * {@see ShowMembership}): the page it comes back to, as it was opened, so its way back and its sentence are
- * kept; and whether the person is known not to be allowed the press, so it is refused before anything is
- * sent, as the control the page drew disabled would not have sent it.
+ * What every press of a membership's page asks before it is sent: the page it comes back to, as it was
+ * opened, so its way back and its sentence are kept; and whether the person is known not to be allowed the
+ * press, so it is refused before anything is sent, as the control the page drew disabled would not have
+ * sent it (MEM-6, MEM-9, MEM-11, PAY-73).
  */
 final readonly class MembershipPresses
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  UrlGenerator  $urls  The membership's page.
      */
@@ -34,10 +33,9 @@ final readonly class MembershipPresses
     ) {}
 
     /**
-     * The membership's page a press comes back to, keeping where it was opened from, as the press carries it
-     * ({@see OpenedFrom::keptOrSent()}).
+     * The membership's page a press comes back to, keeping the page it was opened from, as the press carries
+     * it.
      *
-     * @param  Request  $request  The press.
      * @param  string  $membershipId  The membership's id, from the path.
      */
     public function backTo(Request $request, string $membershipId): string
@@ -46,9 +44,9 @@ final readonly class MembershipPresses
     }
 
     /**
-     * Whether the person is known not to be allowed the press ({@see CurrentPerson::knownNotPermitted()}): the
-     * token in use was read, and neither its permissions nor what the person is to the membership give the
-     * call. Where the call is built in for a relationship the membership's read does not show, as its payer
+     * Whether the person is known not to be allowed the press: the token in use was read, and neither its
+     * permissions nor what the person is to the membership give the
+     * call. Where the call belongs to a relationship the membership's read does not show, as its payer
      * (`Payer`), nothing is known and the press is sent: the check is never stricter than the server's. Otherwise
      * the membership is read for its person only where the permissions alone do not give the call, since the
      * page names the person their own (`Own`) as the server does; where it cannot be read, nothing is known,

@@ -1,15 +1,12 @@
 {{--
-    The Directory sync page (App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs, SLK-4): $syncs is a
-    page of the API's list of directory syncs, or the refusal of its read, drawn in the list's channel. Each
-    row names the part of the directory it follows (DirectorySyncWords, by the set's key, with $sets, what
-    listPeopleSets gave, for a key the frontend does not know; empty where it was refused), its channel as
-    "{chat service}: {channel}", the channel's name a link to the directory sync's page carrying the list's
-    address ($from), so the page steps through the list, with Private where it is, whether it removes people, when it last synced and
-    its status, and Stop syncing, a confirm that redraws the list in place. Add a directory sync leads to
-    its page; it is drawn disabled, saying why, where $services (the chat services that sync
-    channels) is empty. Add and Stop syncing are drawn disabled where the person may not make their call
-    (createDirectorySync, $mayAdd; removeDirectorySync). The list is the part ListDirectorySyncs::PART: the pager and a stop redraw
-    it, a stop's refusal drawn at its top. On a phone the table is a stack of blocks.
+    The Directory sync page: every directory sync by the part of the directory it follows and its channel, with
+    Stop syncing on each row and Add a directory sync over them (SLK-4). $syncs is a page of the API's list, or
+    the refusal of its read, drawn in the list's channel; $sets the parts of the directory, for a key the
+    frontend does not know, empty where refused; $services the chat services that sync channels, Add drawn
+    disabled saying why where there are none; $mayAdd whether the person may add one; $from the list's address,
+    which each channel's link carries, so the page steps through the list. Add and Stop syncing are drawn
+    disabled where the person may not make their call. The list is a part: the pager and a stop redraw it, a
+    stop's refusal drawn at its top, and on a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync')
 @use('App\Support\Admin\DirectorySyncWords')

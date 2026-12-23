@@ -3,8 +3,8 @@
 /*
  * The admin screens for roles (PRM-3 to PRM-8): the roles, the catalogue of permissions
  * and who holds each, the report of who holds which role, and one person's roles. Each page asks the API
- * and shows what it answers; App\Providers\AdminRolesServiceProvider adds the menu entry. The report
- * also saves who has a shell on the server, a setting (R132). The age bands are shown, read only, beside
+ * and shows what it answers. The report
+ * also saves who has a shell on the server, a setting (OPS-31). The age bands are shown, read only, beside
  * the permissions (PRM-9). A role's page is its form: its Save answers with the review, which shows the change
  * against the role as stored and who it reaches, and the review's Save, sent to the same address, saves it
  * (PRM-7). Making a role, giving one and changing a holding are each a form's own page, which the page it is

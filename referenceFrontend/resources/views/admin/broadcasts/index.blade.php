@@ -1,12 +1,12 @@
 {{--
-    The Broadcasts page (App\Http\Controllers\Admin\Broadcasts\ListBroadcasts, MSG-4): $broadcasts is a page of the API's
-    list, the newest first, and $cursor the page's cursor. Over it stands the list's bar (<x-list-bar>, $bar),
-    drawn from what the list declares (App\Http\Controllers\Admin\Broadcasts\BroadcastsList): Status, sent by
-    its Apply, then Clear all; the bar and the list redraw in place and the address follows. Each row names the broadcast, a link to
-    its page carrying the list's address ($from), so that page steps through the list, its status, who ordered its send, when it is sent, in the organization's time, and how many it
-    went to and reached, summed over its channels (BroadcastWords::total), a dash before its send starts. New
-    broadcast leads to its page, whose Create goes on to the new broadcast's page, and is drawn disabled where
-    the person may not make one (createBroadcast). On a phone the table is a stack of blocks.
+    The Broadcasts page (MSG-4): $broadcasts is a page of the API's list, the newest first, and $cursor the
+    page's cursor. Over it stands the list's bar ($bar), drawn from what the list declares: Status, sent by its
+    Apply, then Clear all; the bar and the list redraw in place and the address follows. Each row names the
+    broadcast, a link to its page carrying the list's address ($from), so that page steps through the list, its
+    status, who ordered its send, when it is sent, in the organization's time, and how many it went to and
+    reached, summed over its channels, a dash before its send starts. New broadcast leads to its page, whose
+    Create goes on to the new broadcast's page, and is drawn disabled where the person may not make one. On a
+    phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Broadcasts\BroadcastWords')
 @use('App\Http\Controllers\Admin\Broadcasts\ListBroadcasts')

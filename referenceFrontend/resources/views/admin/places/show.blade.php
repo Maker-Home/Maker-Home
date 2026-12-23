@@ -1,64 +1,28 @@
 {{--
-    A tool's page or an area's, which is its form (App\Http\Controllers\Admin\Places\ShowPlace, ACC-29, ACC-12,
-    ACC-16, ACC-30, AGE-4, HW-5, ADM-1, D284, D285, D317), and a new one's page ($place null), drawn by this one
-    view; $type says which.
-
-    Under its head (<x-record-head>, the part #placeHead), which stays in view: the way back and stepping
-    ($steps), the place's name with its status beside it and, for an area inside another, the area it is inside,
-    linked to its page where the person may see it; Save, which sends the form, with Discard and "Unsaved
-    changes", drawn disabled with $saveWhyOff where the person may not change the place; and More, which holds
-    its acts: Stop access here, which opens its form in the modal (admin.places.mark), or Allow access again
-    for a mark of its own, behind its "are you sure"; and Delete, behind its "are you sure" for a tool, and for
-    an area opening its dialog (admin.places.retire), drawn disabled with $retireWords where moving what is
-    inside asks a permission the person lacks. Each is drawn disabled with the kit's sentence where the person
-    may not make its call. A deleted place has no Save and no More, and every field is disabled. The head links
-    to the sections drawn. The page renews (`renews`): the Requires card's Add and Remove redraw the head and
-    the card alone (\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES), and the open form takes the place's new tag where what it holds is as
-    drawn, so what is typed stays; every value Save writes is carried by a field of the form's sections, drawn
-    from the place as it stands.
-
-    Everything under the head is the part #placeBody, which Save, Discard and every act in More redraw
-    (\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE), the page asking first where the form holds changes not saved, a refusal of an act
-    said as the page's notice. The form (#placeForm, PATCH to the place's change route, acting in place) carries
-    $etag, the place's version tag as the page read it or as it was sent where it comes back refused, the
-    form's refusal, $othersSaved, the line that a later call of the save was refused after an earlier one
-    saved, and, in hidden fields, what each group was drawn with ($drawnFacts, $drawnAgeLines, $drawnHours,
-    $drawnRequirements), so that the save sends only the groups that differ
-    (App\Http\Controllers\Admin\Places\ChangePlace). Its sections:
-    - Details: the status, as text; the Name; for a tool its Area, one choice of None and the $areas drawn as
-      their tree (in words, disabled with the kit's sentence, where $areas is null), its Session, On and off or
-      On only, and its Time limit in minutes; for an area its Inside, Nothing for a building or a site, and its
-      own address, left empty to take the address above. The area it is in now, where $areas does not hold it,
-      is offered first, so it stays chosen.
-    - Access: for an area its Requirements, the rows of admin.certifications.requirementRow offering Agreement
-      signed and ID check, the agreement chosen from $agreements, with those of each area above under them as
-      text, "From" and that area linked to its page; where the list of agreements was refused
-      ($agreementsRefused), the refusal and the area's own in words, and nothing of them is sent. Then the Age
-      rules, a row for each band with the three settings as choices, and under a band an area above holds,
-      that area's line in force; then for an area its Hours, the rows of admin.shared.hoursRows, with the hours
-      of each area above it as text under them. Changing any of the three may ask the person to confirm it is
-      them, and only where it changed.
-    Every group is drawn disabled with the kit's sentence where $fieldsOpen is false. A refusal of one band, one
-    period or one requirement is drawn beside its row; drawn after a refusal, each field holds what was typed.
-
-    After the form, the cards of other records, each in its section: Requires, the certifications it requires
-    (admin.certifications.requiresCard), with Add and Remove, and for a tool the requirements it takes from its
-    area, read only; for an area, Inside, the areas directly inside it ($inside) and its tools ($areaTools),
-    each name a link to its page; Hardware, each piece located there with its status,
-    its name a link to its page, where the API gave the person the hardware, and New hardware here, which leads
-    to the new hardware's page with this place chosen; for a tool, Sessions (admin.places.sessionsCard, from
-    $sessions); for an area, Stewards (admin.places.stewardsCard), where $stewards is given, with $stewardRoles, the
-    holdings of roles limited to the area, Add steward and Remove. $now is the moment each piece's last seen is
-    counted from. Every address of the page that comes back to it keeps the list it was opened from ($kept).
-
-    A new one's page has the head with Back alone to the list, Create where Save stands, and no More and no
-    Discard, and Details, Access, from what a place given nothing reads ($ageLines, each band Alone; for an
-    area no requirements and every hour), and Requires, the certifications it requires as a line of pills,
-    and for an area a second line of those it marks as required, each drawn disabled with the kit's sentence
-    where $accessOpen or $certificationsWhyOff says so, since they are set once it is made; its form is sent as a page (data-mh-page) to the add route with
-    $idempotencyKey, and Create can be pressed from the start. Create leads to the new one's page. The page
-    loads public/assets/recordHead.js, and for an area formFits.js, which shows each requirement row's
-    Agreement for its type.
+    A tool's page or an area's, which is its form in the sections Details and Access, with the cards of other
+    records after it, and a new one's page with Create where Save stands, drawn by this one view (ACC-12,
+    ACC-16, ACC-29, ACC-30, AGE-4, HW-5, ADM-1). $place is the place as read, or null for a new one, and
+    $type says which it is; $steps the way back and the stepping; $saveWhyOff why Save or Create is drawn
+    disabled; $retireWords why Delete is drawn disabled where moving what is inside an area asks a permission
+    the person lacks; $etag the version tag as read, or as sent where it comes back refused; $othersSaved the
+    line that a later call of the save was refused after an earlier one saved; $drawnFacts, $drawnAgeLines,
+    $drawnHours and $drawnRequirements what each group was drawn with, so the save sends only the groups that
+    differ; $areas the areas as their tree, a tool's Area drawn disabled where null, the area it is in now
+    offered first; $agreements the agreements a requirement may name, or $agreementsRefused, when the area's own
+    are words and nothing of them is sent; $fieldsOpen whether the groups are open; $inside and $areaTools the
+    areas and the tools inside an area; $sessions a tool's sessions; $stewards and $stewardRoles an area's
+    stewards and the holdings of roles limited to it; $now the moment each piece of hardware's last seen is
+    counted from; $ageLines, $accessOpen and $certificationsWhyOff what a new one's Access and Requires start
+    from and why they are drawn disabled; $idempotencyKey the key a new one's form sends; and $kept the list it
+    was opened from, which every address of the page keeps. Stop access here, Allow access again and Delete
+    stand in More, each drawn disabled with the kit's sentence where the person may not make its call, and a
+    deleted place has no Save, no More and every field disabled. The page renews: the Requires card's Add and
+    Remove redraw the head and the card alone, and the open form takes the place's new tag where what it holds
+    is as drawn. Save, Discard and every act in More redraw everything under the head, the page asking first
+    where the form holds changes not saved, a refusal of an act said as the page's notice; changing the
+    requirements, the age rules or the hours may ask the person to confirm it is them, and only where it
+    changed; a refusal of one band, one period or one requirement is drawn beside its row, and after a refusal
+    each field holds what was typed.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @inject('access', 'App\Services\Admin\CurrentPerson')

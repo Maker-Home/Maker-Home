@@ -16,19 +16,16 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/backups`: the system's status (readHealth, OPS-4) and the state of the
- * backups (readBackupStatus, OPS-36): the last good backup, when it was made, its size and where it
- * went, the last tested restore and whether it held, and whether the backup is stale, which the API
- * decides from its setting.
+ * `GET /admin/backups`: the system's status and the state of the backups (OPS-4, OPS-36).
+ *
+ * Whether the backup is stale is the API's to say, from its setting.
  */
 final readonly class ShowBackups
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

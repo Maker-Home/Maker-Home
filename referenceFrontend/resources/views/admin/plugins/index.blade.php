@@ -1,16 +1,15 @@
 {{--
-    The plugins (App\Http\Controllers\Admin\Plugins\ShowPlugins): each with what it is used for, its one
-    status word (On or Off, or, where it is not used here, No dev mode for
-    one held back on a development site and Not used for any other reason, the server's reason on hover;
-    the plugin's page says it whole) and its problems in the last day, filtered by status
-    with plain choices that are links, a page at a time. The choices and Show all redraw the choices,
-    #pluginChips, and the list, #pluginsList, in place. The list holds the plugins the API shows the
-    person something of; a plugin whose settings the person may not see has no status or problems drawn,
-    and the choices of status are $states, every status for a person who may see them and none for
-    anyone else, who is drawn no choices. A plugin whose files are missing is drawn from its record: its name,
-    not a link since it has no page, a few words saying its files are missing, and Disable, which brings the
-    person back here. Every other plugin's name leads to its page with the list's address ($from), so the page
-    steps through the list as it was filtered. On a phone the table stacks.
+    The plugins: each with what it is used for, its one status word (On or Off, or, where it is not used here,
+    No dev mode for one held back on a development site and Not used for any other reason, the server's reason
+    on hover; the plugin's page says it whole) and its problems in the last day, filtered by status with plain
+    choices that are links, a page at a time. The choices and Show all redraw the choices, #pluginChips, and the
+    list, #pluginsList, in place. The list holds the plugins the API shows the person something of; a plugin
+    whose settings the person may not see has no status or problems drawn, and the choices of status are
+    $states, every status for a person who may see them and none for anyone else, who is drawn no choices. A
+    plugin whose files are missing is drawn from its record: its name, not a link since it has no page, a few
+    words saying its files are missing, and Disable, which brings the person back here. Every other plugin's
+    name leads to its page with the list's address ($from), so the page steps through the list as it was
+    filtered. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\PluginState;

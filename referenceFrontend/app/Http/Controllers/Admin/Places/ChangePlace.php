@@ -40,42 +40,30 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/tools/{toolId}` and `PATCH /admin/areas/{areaId}`: the head's Save on a tool's page or an
- * area's, which is its form (ACC-29, ACC-16, ACC-30, AGE-4, PRM-13), sending each group only
- * where what was typed differs from what the form was drawn with (the hidden fields {@see DRAWN_DETAILS},
- * {@see DRAWN_AGE_LINES}, {@see DRAWN_HOURS} and {@see DRAWN_REQUIREMENTS}); a form sent with nothing changed
- * calls nothing. Its calls go in this one order, each with the version tag the call before it answered
- * ({@see SeveralCallSave}):
+ * area's, which is its form, sending each group only where what was typed differs from what the form was
+ * drawn with (ACC-29, ACC-16, ACC-30, AGE-4, PRM-13).
  *
- * 1. Age rules (setToolAgeLines or setAreaAgeLines): the line chosen for every band the group drew, sent
- *    whole, each by the age its band starts at. It asks a recent reauthentication.
- * 2. Hours, of an area alone (setAreaHours): every row not left blank, sent whole ({@see HoursInput}), none
- *    being every hour. It asks a recent reauthentication.
- * 3. Requirements, of an area alone (setAreaRequirements): the rows whole, in their order
- *    ({@see RequirementRows}), with the area's own certifications as they stand, read just before the calls,
- *    so a save never drops one, and nothing is sent where that read gives none; the first call's tag refuses a
- *    form drawn before someone else changed the
- *    area. It asks a recent reauthentication.
- *    The three go first, so nothing is saved before the dialog that confirms it is you, drawn over the page,
- *    whose one answer sends the form again whole; none is sent, and so no dialog is asked, where its group was
- *    left as drawn.
- * 4. Its own fields (changeTool or changeArea): the name, a tool's area and its Session and Time limit, an
- *    area's Inside, sent only where it changed, and its address. A tool's area left at None is sent as none,
- *    and so is an area's Inside left at Nothing, and an address left empty. A tool's area is not sent for a
- *    person who may not see areas: the page draws it in words.
- *
- * Every group is read only where the person may call changeTool, or changeArea: the page draws every group
- * and Save disabled for anyone who may not, so nothing of them arrives; a form sent anyway by a person known not
- * to be allowed it is answered as the disabled Save would be, and nothing is sent ({@see FormOutcome::notPermitted()}).
- * A group posted without what it was drawn with is not sent, never read as cleared. A time limit that is not
- * a whole number, a band with no line of the three, or a row whose day is none of the seven is refused before
- * anything is sent. A refusal with nothing saved yet comes back to the page in the server's words, with what
- * was typed, the tag it was sent with and the values as drawn ({@see RecordTags::keptFromSending()}), or, for
- * a reauthentication, as its dialog; one after an earlier call saved comes back with the refusal at its field,
- * a band's beside its band, a period's beside its row and a requirement's on its row, and the line that the
- * other changes were saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). A press of
- * "+ Add hours", "+ Add requirement" or a row's Remove sent with script off saves nothing and draws the page
- * again with one row more or one row less in that list ({@see FormOutcome::rowsChanged()}). The answer is the
- * place's page, keeping the list it was opened from.
+ * A form sent with nothing changed calls nothing. Its calls go in one order, each with the version tag the
+ * call before it answered: the age rules, sent whole by the age each band starts at; an area's hours, every
+ * row not left blank sent whole, none being every hour; an area's requirements, the rows whole in their
+ * order, with the area's own certifications as they stand, read just before the calls, so a save never
+ * drops one, and nothing sent where that read gives none; and last its own fields, each sent only where it
+ * changed. The first three ask a recent reauthentication, so they go first and nothing is saved before the
+ * dialog that confirms it is you, drawn over the page, whose one answer sends the form again whole; none is
+ * sent, and so no dialog is asked, where its group was left as drawn. A tool's area left at None, an area's
+ * Inside left at Nothing and an address left empty are sent as none; a tool's area is not sent for a person
+ * who may not see areas, for whom the page draws it in words. The page draws every group and Save disabled
+ * for anyone who may not change the place, so nothing of them arrives; a form sent anyway by a person known
+ * not to be allowed it is answered as the disabled Save would be, and nothing is sent. A group posted
+ * without what it was drawn with is not sent, never read as cleared. A time limit that is not a whole
+ * number, a band with no line of the three, or a row whose day is none of the seven is refused before
+ * anything is sent. A refusal with nothing saved comes back to the page in the server's words, with what
+ * was typed, the tag it was sent with and the values as drawn, or, for a reauthentication, as its dialog;
+ * one after an earlier call saved comes back with the refusal at its field, a band's beside its band, a
+ * period's beside its row and a requirement's on its row, and the line that the other changes were saved.
+ * A press of "+ Add hours", "+ Add requirement" or a row's Remove sent with script off saves nothing and
+ * draws the page again with one row more or one row less in that list. The answer is the place's page,
+ * keeping the list it was opened from.
  */
 final readonly class ChangePlace
 {
@@ -88,16 +76,16 @@ final readonly class ChangePlace
     /** Each band's field of the line chosen. */
     public const string LINE = 'line';
 
-    /** The hidden field of the place's own fields the form was drawn with, as {@see getDetails()} writes them. */
+    /** The hidden field of the place's own fields the form was drawn with, written as one text to compare. */
     public const string DRAWN_DETAILS = 'drawnFacts';
 
-    /** The hidden field of the place's own line for each band as the form was drawn, as {@see ageLinesDrawn()} writes them. */
+    /** The hidden field of the place's own line for each band as the form was drawn, by the age each band starts at. */
     public const string DRAWN_AGE_LINES = 'drawnAgeLines';
 
-    /** The hidden field of an area's hours as the form was drawn, as {@see HoursInput::drawn()} writes them. */
+    /** The hidden field of an area's hours as the form was drawn, written as one text to compare. */
     public const string DRAWN_HOURS = 'drawnHours';
 
-    /** The hidden field of an area's own requirements as the form was drawn, as {@see requirementsDrawn()} writes them. */
+    /** The hidden field of an area's own requirements as the form was drawn, written as one text to compare. */
     public const string DRAWN_REQUIREMENTS = 'drawnRequirements';
 
     /** What the page says where a band was sent with no line it can send. */
@@ -111,7 +99,6 @@ final readonly class ChangePlace
      * @param  Places  $places  The tools and areas.
      * @param  PlaceRequirements  $requirements  An area's requirements, set with its certifications.
      * @param  UrlGenerator  $urls  The place's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  CurrentPerson  $access  Whether the person may manage the tool or the area.
      */
@@ -127,8 +114,6 @@ final readonly class ChangePlace
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -269,8 +254,8 @@ final readonly class ChangePlace
     }
 
     /**
-     * An area's own requirements, written the one way that the rows typed are compared in: each row as
-     * {@see RequirementRows::sent()} gives what is sent, in order.
+     * An area's own requirements, written the one way that the rows typed are compared in: each row as the
+     * form sends it, in order.
      *
      * @param  PlaceShown  $place  The area as read.
      */
@@ -290,7 +275,6 @@ final readonly class ChangePlace
      * what it was drawn with; null where there is nothing to send. The rows are numbered as they are sent, so
      * a refusal the API names by a row's place is drawn on that row.
      *
-     * @param  Request  $request  The form.
      * @return ?list<array{type: string, documentId: string, accepts: string}>
      */
     public static function requirementsToSet(Request $request): ?array
@@ -330,7 +314,6 @@ final readonly class ChangePlace
      * sent and what was chosen is not what it was drawn with; a refusal for the page where a band it drew has
      * no line of the three, or the form names a band it did not draw.
      *
-     * @param  Request  $request  The form.
      * @return array<int, AgeLine>|ShownRefusal|null Null where there is nothing to send.
      */
     public static function ageLinesToSet(Request $request): array|ShownRefusal|null
@@ -398,10 +381,9 @@ final readonly class ChangePlace
 
     /**
      * Where a call is refused: back to the form, with the line that the other changes were saved where an
-     * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal, with
-     * what was typed, or the dialog that confirms it is you where the call asks one.
+     * earlier call saved, and otherwise as any refusal, with what was typed, or the dialog that confirms it is
+     * you where the call asks one.
      *
-     * @param  Request  $request  The form's request.
      * @param  SeveralCallSave  $save  The calls made so far.
      * @param  Refusal  $refused  The refusal, its fields named as the form names them.
      * @param  string  $operation  The operation refused.

@@ -1,10 +1,9 @@
 {{--
-    One of the server's plugin interfaces (App\Http\Controllers\Admin\PluginInterfaces\ShowPluginInterface),
-    on a page of its own under the index (index.blade.php), which the head leads back to: the head names it,
-    a capability by its key with its class and version under it, any other by its class with its version;
-    then one card of the interface (interface.blade.php), and under The objects a card each
-    (object.blade.php) of the objects `$objects` its methods take and answer and those they hold, which every
-    typed object of a signature on the page leads to. Every word but the headings is the server's. No script.
+    One of the server's plugin interfaces, on a page of its own under the index, which the head leads back to:
+    the head names it, a capability by its key with its class and version under it, any other by its class with
+    its version; then one card of the interface, and under The objects a card each of the objects `$objects` its
+    methods take and answer and those they hold, which every typed object of a signature on the page leads to.
+    Every word but the headings is the server's. No script.
 --}}
 @php
     use App\ApiClient\PluginInterfaceRole;

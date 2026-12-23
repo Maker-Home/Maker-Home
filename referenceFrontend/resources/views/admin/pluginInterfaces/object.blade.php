@@ -1,8 +1,8 @@
 {{--
-    One object's card on the page of a plugin interface (show.blade.php): its use, its class, its doc comment,
-    its fields, how it is made and its constants. `$object` is the object as the server answers it. Its title
-    says to a screen reader that it is an object, since an interface of what the core hands a plugin may bear
-    the same name, and two landmarks are never named alike.
+    One object's card on the page of a plugin interface: its use, its class, its doc comment, its fields, how it
+    is made and its constants. `$object` is the object as the server answers it. Its title says to a screen
+    reader that it is an object, since an interface of what the core hands a plugin may bear the same name, and
+    two landmarks are never named alike.
 --}}
 @php
     use App\Support\Admin\PluginInterfaceWords as W;

@@ -15,10 +15,9 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The classes a list of class demand or of instructor pay is filtered by (ADM-1,
- * listSessions): the API's classes from ninety days ago on, by the organization's day, each named by its
- * title and the day it starts, asked only of a person who may list sessions, up to
- * the largest page it gives.
+ * The classes a list of class demand or of instructor pay is filtered by: the API's classes from ninety days
+ * ago on, by the organization's day, each named by its title and the day it starts, asked only of a person
+ * who may list sessions, up to the largest page it gives (ADM-1).
  */
 #[Scoped]
 final class RecentSessionChoices implements RecordChoices
@@ -36,7 +35,6 @@ final class RecentSessionChoices implements RecordChoices
     private ?PendingCall $asked = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationDays  $days  Today, from which the classes offered are counted.
      * @param  OrganizationTime  $time  The organization's time zone, which a class's day is in.

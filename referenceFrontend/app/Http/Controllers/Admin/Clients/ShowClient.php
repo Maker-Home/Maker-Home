@@ -21,21 +21,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/clients/{clientId}`: one app's page, which is its form (API-14, ADM-1, readClient),
- * under its head. Opened from the list of apps, whose address its link carries ({@see AppList}), it steps
- * through that list (readClientNeighbors); opened from another page of the admin screens, Back alone leads
- * there ({@see OpenedFrom}); opened any other way, Back alone leads to Apps.
+ * `GET /admin/clients/{clientId}`: one app's page, which is its form under its head (API-14, ADM-1).
  *
- * Its one section holds its own fields, open and filled in, which the head's Save sends ({@see ChangeClient}):
- * its name and its return addresses; when it was registered and its id are text. A person who may not change
- * apps sees them and Save disabled with the kit's words. Its secret is never here. More holds Remove the app,
- * drawn disabled with the kit's words where the person may not make its call.
- *
- * Where the app is the one this site signs people in through, the client the token in use was issued to
- * (`readCurrentToken`), the page and the remove box say so: removing it revokes this site's key, and taking
- * away one of this site's own return addresses stops signing in at that name, and only the command line puts
- * it back (D185). This site's return addresses are one for each of its own addresses, MH_FRONTEND_ORIGINS,
- * joined to the return's path, and never one built from the request's Host (API-17).
+ * Opened from the list of apps, it steps through that list; opened from another page of the admin screens,
+ * Back alone leads there; opened any other way, Back alone leads to Apps. A person who may not change apps
+ * sees the fields and Save disabled with the kit's words, and Remove the app is drawn disabled alike where
+ * the person may not make its call. Its secret is never here. Where the app is the one this site signs
+ * people in through, the client the token in use was issued to, the page and the remove box say so:
+ * removing it revokes this site's key, and taking away one of this site's own return addresses stops
+ * signing in at that name, which only the command line puts back. This site's return addresses are one for
+ * each of its own addresses, MH_FRONTEND_ORIGINS, joined to the return's path, and never one built from the
+ * request's Host (API-17).
  */
 final readonly class ShowClient
 {
@@ -52,13 +48,11 @@ final readonly class ShowClient
     public const string DETAILS = self::HEAD.' '.self::FORM_PART;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  CurrentPerson  $person  The token in use, which names this site's own client, and whether the person may change apps.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The path of this site's return address, and the list of apps.
      * @param  FrontendWiring  $wiring  This site's own addresses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

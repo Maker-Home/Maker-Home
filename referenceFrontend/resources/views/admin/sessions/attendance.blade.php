@@ -1,35 +1,19 @@
 {{--
-    A session's roster on the admin's side (App\Http\Controllers\Admin\Sessions\ShowAttendance, EVT-9,
-    EVT-10): the session's title with the way back to its page, under it the line that says which roster
-    type the class's instructors use where it is not the standard roster ($rosterLine, null for none),
-    and the class's documents as one line, "Documents: {title}, {title}", each a link
-    (portal.documents.carried), its facts ($facts), then the roster ($rows), each a row of the kit
-    (<x-feature::sessions.roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
-    routes, and under it Submit attendance behind a box
-    that counts what is about to be submitted ($submit), drawn disabled where the server says the admin
-    may not submit the attendance (the server's maySubmitAttendance, which answers for the class's instructor as for a role). Once attendance is submitted ($submitted) the
-    page says so with the moment. Each row draws its button and More for everyone, and where the admin may
-    not take the attendance, or may no longer change it once submitted ($permitted false), the button is
-    drawn disabled with the kit's sentence and the sheet's acts the same way. A check-in answered as too early ($early) draws the kit's
-    confirm box with the server's words and one button (admin.events.earlyCheckIn); a refusal of the
-    roster ($rosterRefused) is drawn in its place. Last, the Class time card
-    (admin/sessions/classTime.blade.php), where the admin may read the times and the list gives entries, as it
-    does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
-    While the session is not canceled and its attendance not submitted ($signing), a person waiting to sign
-    has Show code to sign on their row, one for each document where more than one is left, and Email the
-    link on their sheet, each row saying what is left (RosterLine::waitingLine()); Show code opens the page of
-    the person's code to sign (portal.teaching.signingCode) in the kit's modal, and the page loads
-    public/assets/portal/walkIn.js, which draws the code there.
-
-    Every press acts in place (public/assets/parts.js), by the parts the teaching card draws and names
-    (App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER), which this page draws too, each
-    always, empty where it shows nothing: the place of a check-in too early (#cardEarly), the line that
-    attendance is submitted and the facts (#cardFacts), the roster (#cardRoster) and Submit attendance
-    (#cardBar, the name the card gives its bar); Submit's confirm redraws them all (ShowAttendance::WHOLE),
-    and the code's modal redraws them when it closes. The roster is drawn as it was when the page was loaded, and
-    the browser's reload, or the close of the code's modal, shows who has signed since. A refusal of a press is drawn beside it, in the server's words ($refused,
-    ShowTeachingCard::refusals()): a row's in that row, Submit's over its button; one that names no place
-    of the page as a notice.
+    A session's roster on the admin's side: the session's title and facts, the roster, each row with its one
+    button and More, and Submit attendance under it, with the Class time card last (EVT-9, EVT-10). $rosterLine
+    says which roster type the class's instructors use where it is not the standard roster, null for none;
+    $facts the class's facts; $rows the roster, or $rosterRefused its refusal, drawn in its place; $submit the
+    box that counts what is about to be submitted, with its label, drawn disabled where the server says the
+    admin may not submit; $submitted the moment attendance was submitted, which the page says; $permitted
+    whether the admin may take the attendance and may still change it, the button and the sheet's acts drawn
+    disabled with the kit's sentence where not; $early a check-in answered as too early, drawn as the kit's
+    confirm box with the server's words and one button; $classTime the Class time card's entries, for a timed
+    class alone; $signing whether a person waiting to sign has Show code to sign on their row and Email the link
+    on their sheet, while the session is not canceled and its attendance not submitted; $refused a refusal of a
+    press, drawn beside it in the server's words, a row's in that row, Submit's over its button, one that names
+    no place as a notice. Every press acts in place by the parts the teaching card draws and names, which this
+    page draws too, each always, empty where it shows nothing; Submit's confirm redraws them all, and the code's
+    modal redraws them when it closes. The roster is drawn as it was when the page was loaded.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin :title="$session->title">

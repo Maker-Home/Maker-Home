@@ -18,25 +18,21 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Laravel's session step, with the lock on one browser's session as config/session.php sets it, and
- * two things kept out of the session's entry (LOG-3, SEC-18, D199).
+ * two things kept out of the session's entry (LOG-3, SEC-18, API-13).
  *
- * The address of a link's landing page is never kept as the previous address, since its query carries
- * the link's secret once ({@see SecretFields::inUrl()}); the previous address stays what it was.
- * And a field that carries a sign-in secret is taken out of the fields flashed for a form drawn again,
- * whoever flashed them, just before the session is written, so no controller's slip keeps one. Before it
- * is written, and so before a form's old input is let go, it notes whether the session held what a
- * person typed or started, which {@see MarkCacheControl} reads to mark the answer as that person's alone.
- *
- * The answer to a request on a session a reauthentication left behind, which holds only the mark that a
- * press was sent (App\Services\Admin\Reauthentications), sets no cookie: the browser keeps the new session
- * the reauthentication gave it, which the first press's answer named.
- *
- * A part's own read, a GET a part of a page sends to read itself again (the header
- * {@see READ_AGAIN_HEADER}, public/assets/parts.js), uses up nothing that was flashed: what was flashed
- * for it is put back for the next request as it starts. So a read under way when a press is made never
- * takes the press's done line or refusal from the press's own read, and never spends what was flashed for
- * the next page. It is otherwise a request like any other: the lock on the browser's session
- * (config/session.php) has it take its turn, and its session is written as it ends.
+ * The address of a link's landing page is never kept as the previous address, since its query carries the
+ * link's secret once; the previous address stays what it was. And a field that carries a sign-in secret is
+ * taken out of the fields flashed for a form drawn again, whoever flashed them, just before the session is
+ * written, so no controller's slip keeps one. Before it is written, and so before a form's old input is
+ * let go, it notes whether the session held what a person typed or started, which the cache marking reads
+ * to mark the answer as that person's alone. The answer to a request on a session a reauthentication left
+ * behind, which holds only the mark that a press was sent, sets no cookie: the browser keeps the new
+ * session the reauthentication gave it, which the first press's answer named. A part's own read, a GET a
+ * part of a page sends to read itself again, uses up nothing that was flashed: what was flashed for it is
+ * put back for the next request as it starts. So a read under way when a press is made never takes the
+ * press's done line or refusal from the press's own read, and never spends what was flashed for the next
+ * page. It is otherwise a request like any other: the lock on the browser's session (config/session.php)
+ * has it take its turn, and its session is written as it ends.
  */
 final class StartBrowserSession extends StartSession
 {
@@ -49,7 +45,7 @@ final class StartBrowserSession extends StartSession
     /**
      * @param  SessionManager  $manager  The session manager.
      * @param  CacheFactory  $cache  The cache, whose store holds the locks on browsers' sessions.
-     * @param  Repository  $context  Laravel's context, where it notes for {@see MarkCacheControl} that the session held what a person typed or started.
+     * @param  Repository  $context  Laravel's context, where it notes that the session held what a person typed or started.
      */
     public function __construct(SessionManager $manager, CacheFactory $cache, private readonly Repository $context)
     {
@@ -60,7 +56,6 @@ final class StartBrowserSession extends StartSession
      * Start the session, and for a part's own read put back what was flashed for this request, so it is
      * still there for the next one.
      *
-     * @param  Request  $request  The request.
      * @param  Session  $session  The request's session.
      */
     #[\Override]
@@ -75,9 +70,7 @@ final class StartBrowserSession extends StartSession
     }
 
     /**
-     * Whether a request is a part's own read: a GET that carries {@see READ_AGAIN_HEADER}.
-     *
-     * @param  Request  $request  The request.
+     * Whether a request is a part's own read: a GET that carries the read-again header.
      */
     private static function isPartRead(Request $request): bool
     {
@@ -87,7 +80,6 @@ final class StartBrowserSession extends StartSession
     /**
      * Keep the request's address as the previous one, unless it carries a link's secret.
      *
-     * @param  Request  $request  The request.
      * @param  Session  $session  The request's session.
      */
     #[\Override]
@@ -118,7 +110,7 @@ final class StartBrowserSession extends StartSession
     /**
      * Write the session, with every sign-in secret taken out of the fields flashed for a form.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The browser's request, which the parent's signature leaves untyped.
      */
     #[\Override]
     protected function saveSession(mixed $request): void

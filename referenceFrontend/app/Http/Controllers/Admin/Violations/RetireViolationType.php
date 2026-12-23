@@ -14,9 +14,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/violation-types/{violationTypeId}`: Delete, which retires a violation type (VIO-1,
- * retireViolationType): it is offered on no form from then, and the violations of it keep it. It goes with the
- * version tag of the type as the row drew it ({@see RecordTags}), and redraws the list in place, a refusal
+ * `DELETE /admin/violation-types/{violationTypeId}`: Delete, which retires a violation type: it is offered on
+ * no form from then, and the violations of it keep it (VIO-1).
+ *
+ * It goes with the version tag of the type as the row drew it, and redraws the list in place, a refusal
  * drawn at its top. A person who may not delete types is refused before anything is sent.
  */
 final readonly class RetireViolationType
@@ -25,9 +26,7 @@ final readonly class RetireViolationType
     public const string FORM = 'retireViolationType';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
@@ -40,7 +39,6 @@ final readonly class RetireViolationType
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form.
      * @param  string  $violationTypeId  The type's id, from the path.
      */
     public function __invoke(Request $request, string $violationTypeId): RedirectResponse

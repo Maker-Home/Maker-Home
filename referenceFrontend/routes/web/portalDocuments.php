@@ -4,10 +4,8 @@
  * The documents for members (POR-15, CNT-7, SEC-19): the list of those in the menu that
  * the person may read, one document with its text and its files, and one file. Every route passes the
  * sign-in door as pages for members: a visitor who opens one is shown the page that offers joining and
- * the sign-in (App\Http\Controllers\Public\MembersOnly, POR-18) in place of the sign-in form. App\Providers\PortalDocumentsServiceProvider adds the list to the member's menu. The
- * addresses these pages had under /portal/pages, and the search's group of them at /portal/search/pages,
- * each answer a permanent redirect to the same address under its new name
- * (App\Http\Controllers\MovedUrl).
+ * the sign-in (POR-18) in place of the sign-in form. Every address under /portal/pages, and the search's
+ * group at /portal/search/pages, answers a permanent redirect to the same address under /portal/documents.
  */
 
 declare(strict_types=1);

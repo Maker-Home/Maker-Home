@@ -1,21 +1,14 @@
 {{--
-    An instructor's request to move or cancel a class (App\Http\Controllers\Admin\Sessions\ShowChangeRequest,
-    EVT-11, ADM-1), a record's page with no field of its own, under its head (<x-record-head>, the part
-    #requestHead), which stays in view: the way back and stepping ($steps), the title, and in its line how
-    the request stands, in its tone. While it waits, its one main act, Approve, stands where Save would: a
-    form with its idempotency key ($approveKey) and the request's tag, with Approve anyway beside it after a
-    double booking, which sends the double booking allowed; and More holds Decline, which opens its form in the
-    modal. Each is drawn disabled where the admin may not make its call (approveSessionChangeRequest,
-    declineSessionChangeRequest). A request decided or withdrawn offers neither and draws no More.
-
-    Under the head, in the part #requestBody: a refusal of Approve in the server's words, or a double booking
-    as the session's forms draw it (admin.events.doubleBooking); a decided request's status, by whom and when,
-    with the admin's words where it was declined; and the page's one section, Request: the card Request with
-    the class by its title ($session), linked to its page, who asked, the day, the status and the reason, beside
-    what is asked, a move as $rows side by side (the date and time and the areas as they stand and as asked), a
-    cancel in words. Approve and Decline's save act in place: each redraws the head and the part under it
-    (ShowChangeRequest::WHOLE), and keeps the address the page was opened from ($fromList), so the page they
-    come back to still steps.
+    An instructor's request to move or cancel a class, a record's page with no field of its own: the card
+    Request under its head, with Approve where Save would stand and Decline in More (EVT-11, ADM-1). $steps is
+    the way back and the stepping; $approveKey Approve's idempotency key, its form carrying the request's tag,
+    with Approve anyway beside it after a double booking, which sends the double booking allowed; $session the
+    class, linked to its page; $rows what a move asks, the date and time and the areas as they stand and as
+    asked, side by side; $fromList the address the page was opened from, which each act keeps, so the page they
+    come back to still steps. Approve and Decline are offered while the request waits, each drawn disabled where
+    the admin may not make its call; a request decided or withdrawn offers neither and draws no More. A refusal
+    of Approve, or a double booking as the session's forms draw it, stands under the head, and Approve and
+    Decline's save act in place, each redrawing the head and the part under it.
 --}}
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Sessions\ApproveChangeRequest')

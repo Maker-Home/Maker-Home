@@ -1,15 +1,10 @@
 {{--
-    The runs of scheduled jobs (App\Http\Controllers\Admin\Jobs\ListScheduledJobRuns, ADM-1): $runs is a
-    page of listScheduledJobRuns and $cursor the page's cursor. Over it stands the list's bar
-    (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Jobs\ScheduledJobRunList):
-    Views, with a built-in view for each status; then one form with Status and Job, sent by its one Apply;
-    then Clear all. The scheduled job the schedule's Runs sets has no pill: a line says the list shows its
-    runs alone, with Show all runs, which clears that filter and keeps the others. $runs is null where the
-    API refused, with $listRefusal then, shown above the runs. $kept is the address's filters, for the
-    pager. Each run is shown by its job's name in words, its status by App\Support\Admin\JobWords, as the
-    bar's choices are, and when it started and ended.
-    The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
-    that drops the filter redraws it in place with the list's bar and results.
+    The runs of scheduled jobs, a page of runs under the list's bar (ADM-1). $runs is a page of the API's list,
+    or null where the API refused, with $listRefusal then; $cursor the page's cursor; $bar the list's bar; $kept
+    the address's filters, for the pager. The scheduled job the schedule's Runs sets has no pill: a line, a part
+    of its own, says the list shows its runs alone, with Show all runs, which drops that filter alone and
+    redraws the line, the bar and the results in place. Each run is shown by its job's name in words, its status
+    as the bar's choices are, and when it started and ended.
 --}}
 @use('App\Enums\Tone')
 @use('App\Support\Admin\JobWords')

@@ -7,7 +7,7 @@
  * /admin/webhook-deliveries and the stored incoming calls under /admin/incoming-webhooks, each with a page of
  * its own, where a delivery can be resent and a failed call processed again or given up. Each page steps
  * through its list. Whether the person may use them is the API's answer. A form that asks for a
- * reauthentication is offered to send again once it is given (App\Services\Admin\Reauthentications).
+ * reauthentication is offered to send again once it is given.
  */
 
 declare(strict_types=1);

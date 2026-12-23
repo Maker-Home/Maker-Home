@@ -7,13 +7,12 @@
  * at start, rather than logging somewhere nobody looks.
  *
  * stdout is the container's output: the log goes to the process's standard error, in every type of
- * process, a request and a command alike, as the server's does (LOG-7, R209). Standard
+ * process, a request and a command alike, as the server's does (LOG-7). Standard
  * output is a command's answer and nothing else. Where a host's journal collects the stream, the
  * priority it gives a line is the stream's and not the log's level: the level is in the line.
  *
- * Every line carries what Laravel's Context holds: the request id, which is also sent to the API on
- * each call (App\Http\Middleware\TraceRequest), so a line here and the server's lines for the same
- * request are found together.
+ * Every line carries what Laravel's Context holds: the request id, which is also sent to the API on each
+ * call, so a line here and the server's lines for the same request are found together.
  */
 
 declare(strict_types=1);

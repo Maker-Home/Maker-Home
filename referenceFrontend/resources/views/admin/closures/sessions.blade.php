@@ -1,15 +1,13 @@
 {{--
-    The second page that declares a closure (App\Services\Admin\Closures\ClosurePages, EVT-27): every
-    published session in the period, $sessions, in the order of their start, each with its
-    title, when it starts, how many are registered, and a choice of Keep, Cancel and
-    Ask the instructor, the last offered only for a session with an instructor on record. Each starts at
-    Keep, or as $draft carries it. Keep all, Cancel all and Ask all instructors draw the page again with
-    every row set, keeping what was typed. Under the sessions, the card Announcement holds the
-    announcement's fields (admin.announcements.fields) with no period of their own, as $draft carries them,
-    and each transport in $transports, or $transportsRefused. $faults holds a refusal that names a session,
-    which names it by its title, or the announcement, marked on its title, body and website choice and any
-    other field of it said above. Continue goes on to the check. It is a step of a flow, so its form is a
-    page of its own.
+    The second page that declares a closure (EVT-27): every published session in the period, $sessions, in the
+    order of their start, each with its title, when it starts, how many are registered, and a choice of Keep,
+    Cancel and Ask the instructor, the last offered only for a session with an instructor on record. Each starts
+    at Keep, or as $draft carries it. Keep all, Cancel all and Ask all instructors draw the page again with
+    every row set, keeping what was typed. Under the sessions, the card Announcement holds the announcement's
+    fields with no period of their own, as $draft carries them, and each transport in $transports, or
+    $transportsRefused. $faults holds a refusal that names a session, which names it by its title, or the
+    announcement, marked on its title, body and website choice and any other field of it said above. Continue
+    goes on to the check. It is a step of a flow, so its form is a page of its own.
 --}}
 @use('App\ApiClient\ClosureSessionAction')
 @use('App\Services\Admin\Closures\ClosurePages')

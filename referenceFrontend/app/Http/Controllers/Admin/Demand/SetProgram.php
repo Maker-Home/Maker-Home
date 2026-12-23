@@ -18,12 +18,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/demand/suggestions/{sessionRequestId}/program`: Set program, from its form
- * ({@see ShowSetProgram}) (`changeSessionRequest`, EVT-17), with the program chosen, and the area
- * chosen where it differs from the suggestion's own, No area sent as none. The
- * Suggestions tab then says "Program set" once; a refusal goes back to the form in the server's words,
- * the choice kept. It goes with the version tag of the suggestion's row as the list drew it ({@see
- * RecordTags}).
+ * `PATCH /admin/demand/suggestions/{sessionRequestId}/program`: Set program, from its form, with the program
+ * chosen, and the area chosen where it differs from the suggestion's own, No area sent as none (EVT-17).
+ *
+ * The Suggestions tab then says "Program set" once; a refusal goes back to the form in the server's words,
+ * the choice kept. It goes with the version tag of the suggestion's row as the list drew it.
  */
 final readonly class SetProgram
 {
@@ -34,8 +33,6 @@ final readonly class SetProgram
     public const string AREA_WAS = 'areaWas';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The tab and the form's page.
      */
     public function __construct(
@@ -47,7 +44,6 @@ final readonly class SetProgram
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionRequestId  The suggestion.
      */
     public function __invoke(Request $request, string $sessionRequestId): RedirectResponse
@@ -71,8 +67,6 @@ final readonly class SetProgram
     /**
      * The area to send: the one chosen, or none for No area, where it differs from the suggestion's as the form
      * was drawn; left out where it does not, or the form drew no choice.
-     *
-     * @param  Request  $request  The form's request.
      */
     private static function area(Request $request): string|null|Omitted
     {

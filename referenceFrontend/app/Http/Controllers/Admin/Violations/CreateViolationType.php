@@ -19,18 +19,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violation-types`: create a violation type (VIO-1, createViolationType), the Create
- * of the new type's page ({@see ShowCreateViolationType}), sent as a page with the idempotency key the page
- * drew: on to the new type's page; a refusal, a name taken already among them, goes back to the new type's page
- * in the API's words, with what was typed. A person who may not make types is refused before anything is sent.
+ * `POST /admin/violation-types`: create a violation type, the Create of the new type's page, sent as a page
+ * with the idempotency key the page drew (VIO-1).
+ *
+ * Made, on to the new type's page; a refusal, a name taken already among them, goes back to the new type's
+ * page in the API's words, with what was typed. A person who may not make types is refused before anything
+ * is sent.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateViolationType
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the type's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      */

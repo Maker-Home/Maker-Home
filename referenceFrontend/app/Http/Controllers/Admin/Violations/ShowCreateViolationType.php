@@ -14,11 +14,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violation-types/new`: a new violation type's page, which is its form (VIO-1, D317,
- * createViolationType), under the record head with Back alone to the types and Create where Save stands, drawn
- * disabled with the kit's sentence for a person who may not make types: its six fields
- * (admin.violations.typeFields), Points starting at 1, Counts for at 365 days and Tell the person ticked. It
- * reads nothing. Drawn after a refusal of Create, it holds what was typed and the key it was sent with.
+ * `GET /admin/violation-types/new`: a new violation type's page, which is its form, under the record head
+ * with Back alone to the types and Create where Save stands (VIO-1).
+ *
+ * The fields and Create are drawn disabled with the kit's sentence for a person who may not make types.
+ * It reads nothing. Drawn after a refusal of Create, it holds what was typed and the key it was sent with.
  */
 final readonly class ShowCreateViolationType
 {
@@ -32,7 +32,6 @@ final readonly class ShowCreateViolationType
      * @param  CurrentPerson  $access  Whether the person may make types.
      * @param  IdempotencyKeys  $keys  The key Create sends, kept across a refusal.
      * @param  UrlGenerator  $urls  The types, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

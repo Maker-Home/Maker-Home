@@ -20,16 +20,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/memberships/{membershipId}/plan/{planId}`: Review a change of a member's plan before it is made
- * (MEM-7, PAY-39, PAY-41, `readMembership`, `previewMembershipPlanChange`, which writes nothing):
- * for a move up or a plan of the same price, what the payer is charged today with its two lines, and the next
- * renewal; for a move down, its two lines and its two ways, the end of the paid term with no refund or now with
- * what goes back to the payment method that paid and what stays as credit, one of which the admin chooses; now
- * is disabled where it would refund and the admin may not refund payments (SEC-59). Confirm sends it
- * ({@see ChangeMembershipPlan}) with the refund the preview showed and an idempotency key; the API asks the
- * admin for a recent reauthentication, and the permission to charge an invoice where the change charges the
- * payer now. Where the API refuses the change, its words stand in place of
- * the review and there is no Confirm. */
+ * `GET /admin/memberships/{membershipId}/plan/{planId}`: Review a change of a member's plan before it is
+ * made, from a preview that writes nothing (MEM-7, PAY-39, PAY-41).
+ *
+ * For a move up or a plan of the same price, the review shows what the payer is charged today with its two
+ * lines, and the next renewal; for a move down, its two lines and its two ways, the end of the paid term
+ * with no refund or now with what goes back to the payment method that paid and what stays as credit, one
+ * of which the admin chooses; now is disabled where it would refund and the admin may not refund payments
+ * (SEC-59). Confirm sends it with the refund the preview showed and an idempotency key; the API asks the
+ * admin for a recent reauthentication, and the permission to charge an invoice where the change charges
+ * the payer now. Where the API refuses the change, its words stand in place of the review and there is no
+ * Confirm.
+ */
 final readonly class ShowReviewMembershipPlanChange
 {
     /** The page's title. */
@@ -39,14 +41,11 @@ final readonly class ShowReviewMembershipPlanChange
     public const string FORM = 'planChange';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  CurrentPerson  $access  What the admin may do.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last form left.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

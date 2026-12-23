@@ -18,20 +18,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Changes who teaches a session (EVT-11, setSessionInstructors), for the Instructors card of
- * its page: it reads the session's instructors as they stand (readSession), changes the list as it is
- * asked, and sends it whole, in the order the server answered it. Each answer goes back to the session's
- * page, with the sentence for what was done or the refusal in the server's words at the card. It goes with
- * the session's version tag the form was drawn with ({@see RecordTags}), not the read's, so a list changed
- * since the page was drawn is refused and not changed unseen. For a session of a run, the list is set on this
- * session, this and following sessions, or all sessions of the run, as the form's choice sent it (EVT-15): this
- * session's list, changed, replaces each one's.
+ * Changes who teaches a session, for the Instructors card of its page: it reads the session's instructors as
+ * they stand, changes the list as it is asked, and sends it whole, in the order the server answered it
+ * (EVT-11, EVT-15).
+ *
+ * Each answer goes back to the session's page, with the sentence for what was done or the refusal in the
+ * server's words at the card. It goes with the session's version tag the form was drawn with, not the
+ * read's, so a list changed since the page was drawn is refused and not changed unseen. For a session of a
+ * run, the list is set on this session, this and following sessions, or all sessions of the run, as the
+ * form's choice sent it: this session's list, changed, replaces each one's.
  */
 final readonly class SessionInstructorList
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the session's page.
      * @param  UrlGenerator  $urls  The session's page.
      * @param  OrganizationTime  $time  What the form's reader of its choices takes.

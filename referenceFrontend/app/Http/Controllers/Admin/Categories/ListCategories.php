@@ -14,18 +14,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/categories`: the categories of session (EVT-29, listCategories), by
- * name and paged by the API's cursor, as a table that stacks on a phone. A retired category is on no page,
- * as the API answers. The list is public, so anyone signed in reads it here; New, Rename and Retire are
- * each drawn disabled for a person who may not make its call.
+ * `GET /admin/categories`: the categories of session, by name and paged by the API's cursor (EVT-29).
+ *
+ * A retired category is on no page, as the API answers. The list is public, so anyone signed in reads it
+ * here; New, Rename and Retire are each drawn disabled for a person who may not make its call.
  */
 final readonly class ListCategories
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

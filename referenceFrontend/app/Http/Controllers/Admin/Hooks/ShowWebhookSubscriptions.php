@@ -20,11 +20,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/webhooks`: the outgoing webhook subscriptions (ADM-5, ADM-1, INT-8), by
- * `listWebhookSubscriptions`, a page at a time, drawn from what the list declares
- * ({@see WebhookSubscriptionList}): its address is read by the list's reader, which keeps its page and drops
- * the rest. Each row is an address, the hooks it is sent and when it was last delivered to; the address leads to the subscription's page with the list's address, so the page steps
- * through the list. A person the API says may manage them is offered a new one, in a modal.
+ * `GET /admin/webhooks`: the outgoing webhook subscriptions, a page at a time (ADM-5, ADM-1, INT-8).
+ *
+ * The address is read by the list's reader, which keeps its page and drops the rest. A row's address leads
+ * to the subscription's page with the list's address, so that page steps through the list. Add a webhook
+ * opens the form for a new one in a modal, drawn disabled for a person the API says may not manage them.
  */
 final readonly class ShowWebhookSubscriptions
 {
@@ -33,7 +33,6 @@ final readonly class ShowWebhookSubscriptions
      * @param  WebhookSubscriptionList  $subscriptions  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  UrlGenerator  $urls  The pages' addresses.

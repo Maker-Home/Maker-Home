@@ -18,26 +18,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/keys/new`: the page that makes an integration key, which is its form (API-22,
- * PRM-12, D317), under the record head with Back alone, to API keys or to the page it was opened from, and
- * Create where Save stands, drawn disabled with the kit's words for a person who may not make keys: its
- * name, the permissions it is given in the permissions component, a tick box form with no Advanced, since
- * a key holds nothing built in, its end and how often it is expected to call. A permission the maker's own
- * roles do not give them for every record (`listPersonPermissions`) is drawn disabled, "Your roles don't
- * give you this.", since the API refuses it; where their permissions cannot be read, none is, and the
- * API's refusal says which.
+ * `GET /admin/keys/new`: the page that makes an integration key, which is its form, under the record head
+ * with Back alone and Create where Save stands (API-22, PRM-12, SEC-60).
  *
- * The mark of a first-party frontend, `system.signIn.pass` (API-13), is ticked under System, Also, and goes
- * with the registered client such a key serves, which is chosen under words that say the key can sign
- * people in. Where no client is registered, or the caller may not see them, the mark is drawn disabled
- * with words that say why. The clients are read only where the catalogue holds the mark. Whether the mark
- * and the client go together is the API's to say.
- *
- * The networks it may be used from, the building network and IP addresses or ranges of its own, are
- * chosen here too (API-22, SEC-60); left blank, it is used from any network.
- *
- * Create sends the form to this page's own address ({@see MakeIntegrationKey}), so the dialog that confirms it
- * is you stands over this page, and its answer is the whole page that shows the key once.
+ * Every field and Create are drawn disabled with the kit's words for a person who may not make keys. The
+ * permissions are a tick box form with no Advanced, since a key holds nothing built in. A permission the
+ * maker's own roles do not give them for every record is drawn disabled, saying so, since the API refuses
+ * it; where their permissions cannot be read, none is, and the API's refusal says which. The mark of a
+ * first-party frontend goes with the registered client such a key serves (API-13); where no client is
+ * registered, or the caller may not see them, the mark is drawn disabled with words that say why, and the
+ * clients are read only where the catalogue holds the mark. Whether the mark and the client go together is
+ * the API's to say. The networks the key may be used from are chosen here too; left blank, it is used from
+ * any network. Create sends the form to this page's own address, so the dialog that confirms it is you
+ * stands over this page, and its answer is the whole page that shows the key once.
  */
 final readonly class ShowNewIntegrationKey
 {
@@ -50,7 +43,6 @@ final readonly class ShowNewIntegrationKey
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  CurrentPerson  $access  Who is making the key.
      * @param  UrlGenerator  $urls  The list of keys, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private PermissionCatalogue $catalogue,

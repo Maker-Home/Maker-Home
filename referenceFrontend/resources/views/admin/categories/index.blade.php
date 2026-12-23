@@ -1,11 +1,10 @@
 {{--
-    The categories of session (App\Http\Controllers\Admin\Categories\ListCategories, EVT-29):
-    $categories is a page of the API's list, by name, $cursor the page's cursor. New, Rename, and Delete
-    in a row's More, are each drawn disabled where the person may not make its call (createCategory,
-    changeCategory, retireCategory), and the list itself is public. New and Rename open their form's own page in a modal; Delete is an "are you sure" box
-    that opens in place with script off. On a phone the table is a stack of blocks. The list is the part
-    #categoriesList: New's and Rename's saves and Delete redraw it in place, Delete's refusal drawn at its
-    top.
+    The categories of session (EVT-29): $categories is a page of the API's list, by name, $cursor the page's
+    cursor. New, Rename, and Delete in a row's More, are each drawn disabled where the person may not make its
+    call, and the list itself is public. New and Rename open their form's own page in a modal; Delete is an "are
+    you sure" box that opens in place with script off. On a phone the table is a stack of blocks. The list is
+    the part #categoriesList: New's and Rename's saves and Delete redraw it in place, Delete's refusal drawn at
+    its top.
 --}}
 <x-layouts.admin title="Categories">
     <x-page-header title="Categories">

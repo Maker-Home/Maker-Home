@@ -14,15 +14,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Turns a plugin on (INT-15, INT-12), by `enablePlugin`, which asks for a reauthentication each time.
+ * Turn a plugin on, which asks for a reauthentication each time (INT-15, INT-12).
+ *
  * The API refuses a plugin built for another version of its interface, in its own words. It leads back to
- * the plugin's page, keeping where the page was opened from, as the query carries it or, after the dialog
- * that confirms it is you, as the form carries it.
+ * the plugin's page, keeping the page it was opened from, as the query carries it or, after the dialog that
+ * confirms it is you, as the form carries it.
  */
 final readonly class EnablePlugin
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

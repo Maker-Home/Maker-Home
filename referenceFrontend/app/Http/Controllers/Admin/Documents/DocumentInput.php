@@ -22,20 +22,19 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the document forms hold (CNT-1, CNT-7, AGR-1): its title, its description, which Change
- * sets on the document and which writes no version, where it differs, and its text, which Edit publishes
- * as a new version, or, where Edit's Type is PDF, its title and a PDF in place of the text; who can read it, chosen from the audiences the forms offer ({@see DocumentWords::AUDIENCES})
- * with the plan, the role or the certification that a choice of one names, which Change sets on the
- * document; and, for a new document, whether it is shown in the menu. The text's line ends are sent as
- * line feeds. A choice of one plan, role or certification with none chosen cannot be sent at all, so it is
- * answered here as the API answers a malformed field, on that field; the API judges everything else. A
- * version is sent only where the title or the text differs from the document as it stands, and an
- * audience only where it differs, so an audience left as it was is not sent again, even where it names a
- * role since retired.
+ * What the document forms hold: its title, its description, its text, or a PDF or a web address in place
+ * of the text, who can read it, and, for a new document, whether it is shown in the menu (CNT-1, CNT-7,
+ * AGR-1).
  *
- * A document that is a link (CNT-7) is made with Type Link, its title and a web address in place of the
- * text, and a version of it is its title and its web address alone, since a link stays a link: the Type
- * sent is not read for a document that is a link, and Link sent for any other document is not one.
+ * The description and who can read it are set on the document and write no version; the title and the
+ * text are published as a new version. The text's line ends are sent as line feeds. A choice of one plan,
+ * role or certification with none chosen cannot be sent at all, so it is answered here as the API answers
+ * a malformed field, on that field; the API judges everything else. A version is sent only where the title
+ * or the text differs from the document as it stands, and an audience only where it differs, so an
+ * audience left as it was is not sent again, even where it names a role since retired. A document that is
+ * a link is made with Type Link, its title and a web address in place of the text, and a version of it is
+ * its title and its web address alone, since a link stays a link: the Type sent is not read for a document
+ * that is a link, and Link sent for any other document is not one.
  */
 final readonly class DocumentInput
 {
@@ -48,7 +47,7 @@ final readonly class DocumentInput
     /** The field of the text, as the operations name it. */
     public const string BODY = 'body';
 
-    /** The field of the audience chosen, one of the keys of {@see DocumentWords::AUDIENCES}. */
+    /** The field of the audience chosen, one of the audiences the forms offer. */
     public const string AUDIENCE = 'audience';
 
     /** The field of the plan chosen, for an audience on one plan. */
@@ -69,7 +68,7 @@ final readonly class DocumentInput
     /** The field of the record an audience names, as the operations name it in a refusal. */
     public const string RECORD_FIELD = 'audience.recordId';
 
-    /** The field of the Type, {@see TEXT}, {@see PDF} or {@see LINK}: whether the version is written as text, given as a PDF, or a new document is a link. */
+    /** The field of the Type: whether the version is written as text, given as a PDF, or a new document is a link. */
     public const string BODY_TYPE = 'bodyType';
 
     /** The Type of a version written as text. */
@@ -95,7 +94,7 @@ final readonly class DocumentInput
      * @param  string  $roleId  The role chosen, or empty.
      * @param  string  $certificationId  The certification chosen, or empty.
      * @param  bool  $inMenu  Whether a new document is to be shown in the menu.
-     * @param  string  $bodyType  The Type: {@see TEXT}, {@see PDF} for a version given as a PDF, or {@see LINK} for a link.
+     * @param  string  $bodyType  The Type: text, PDF for a version given as a PDF, or link for a link.
      * @param  string  $linkUrl  The web address typed, for a link; empty for any other.
      * @param  string  $description  The description typed; empty for none.
      */
@@ -114,8 +113,6 @@ final readonly class DocumentInput
 
     /**
      * The form as it was sent.
-     *
-     * @param  Request  $request  The form.
      */
     public static function fromRequest(Request $request): self
     {
@@ -189,8 +186,6 @@ final readonly class DocumentInput
 
     /**
      * Whether the form was sent with Preview, to be drawn again, and not to be saved.
-     *
-     * @param  Request  $request  The form.
      */
     public static function previewing(Request $request): bool
     {

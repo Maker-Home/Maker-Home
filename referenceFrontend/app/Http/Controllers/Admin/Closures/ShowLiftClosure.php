@@ -26,15 +26,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures/{closureId}/reopening/new`: lifting a closure (EVT-27, D317), an act's
- * page that is its form, under the record head with Back alone to the closure's page, keeping the place that
- * page was opened from ({@see OpenedFrom::kept()}), and Lift the closure where Save stands. Its form is the
- * reopening announcement's fields as the New announcement form draws them, Ends alone of its moments: Title
- * filled "Open again", Body and Ends empty, Website Everyone, and each transport's ticks
- * ({@see AnnouncementTransports}). It carries the closure's version tag and one idempotency key, which its
- * review carries on to the press that lifts it ({@see ReviewLiftClosure}), and is drawn disabled with the
- * words of {@see ClosurePermission} where the person may not lift it. A closure lifted already goes to its
- * page. The review's Back, a fault the review found in Ends, a refusal, and the dialog that confirms it is the
+ * `GET /admin/closures/{closureId}/reopening/new`: lifting a closure, an act's page that is its form, the
+ * reopening announcement's fields, under the record head with Back alone to the closure's page and Lift the
+ * closure where Save stands (EVT-27).
+ *
+ * Back keeps the place the closure's page was opened from. The form carries the closure's version tag and
+ * one idempotency key, which its review carries on to the press that lifts it, and is drawn disabled with
+ * the words of the permission where the person may not lift it. A closure lifted already goes to its page.
+ * The review's Back, a fault the review found in Ends, a refusal, and the dialog that confirms it is the
  * person cancelled, draw it again with what was typed and the key it had.
  */
 final readonly class ShowLiftClosure
@@ -50,12 +49,10 @@ final readonly class ShowLiftClosure
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  AnnouncementTransports  $transports  The transports, with their ticks.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The closure's page.
      */
     public function __construct(
@@ -87,13 +84,12 @@ final readonly class ShowLiftClosure
     /**
      * The form, with what was typed and ticked, the key it carries and the tag it sends.
      *
-     * @param  Request  $request  The request.
      * @param  string  $closureId  The closure's id.
      * @param  ?AnnouncementInput  $typed  What was typed and ticked, kept after a refusal or brought back from
      *                                     the confirm; null for a form opened afresh. Its key is kept where
      *                                     it was brought back, or where a refusal of this form was drawn,
      *                                     since a refused lift is not kept by the server.
-     * @param  ?string  $etag  The tag the confirm carried back; null to take it as {@see RecordTags::forForm()} gives it.
+     * @param  ?string  $etag  The tag the confirm carried back; null to take it as the page read it.
      */
     public function page(Request $request, string $closureId, ?AnnouncementInput $typed, ?string $etag): Response|RedirectResponse
     {

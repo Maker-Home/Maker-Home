@@ -1,16 +1,12 @@
 {{--
-    The guests each person may bring and when a seat frees, of a session's section Registration and prices
-    (admin.sessions.registrationAndPrices, EVT-1, EVT-31). $form is the form's name, $faults the
-    page's faults, $values each field's value as the record holds it, $now the value a field stands at and
-    $fault a field's fault (App\Support\Admin\Sessions\SessionDetailsDrawn), and $fromLabel, where not null, that the session starts from another.
-
-    When a seat frees stands behind the switch Use the organization's settings
-    (App\Http\Controllers\Admin\Sessions\SessionInput::WAITLIST_FOLLOWS), after a hidden `0`: on where the session's
-    read says it follows the organization's way (`waitlistModeOwn` false), as a new session's, and as it was sent
-    where the form is drawn again. On, the choices are drawn disabled showing the organization's way, as its
-    read gives it, and the kit's rule (<x-fits> enabledWhen) enables them while the switch is turned off,
-    keeping that way as a start. Off, the choice is the session's own. Guests are always the session's own. The
-    form of a session started from another draws no switch, and a choice left empty there is that session's.
+    The guests each person may bring and when a seat frees, of a session's section Registration and prices, the
+    latter behind the switch Use the organization's settings (EVT-1, EVT-31). $form is the form's name, $faults
+    the page's faults, $values each field's value as the record holds it, $now the value a field stands at,
+    $fault a field's fault, and $fromLabel, where not null, that the session starts from another, whose form
+    draws no switch and whose choice left empty is that session's. The switch is on where the session follows
+    the organization's way, as a new session's, and as sent where the form is drawn again; on, the choices show
+    the organization's way disabled, and off, the choice is the session's own. Guests are always the session's
+    own.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')
 @use('App\Support\Admin\Sessions\SessionWords')

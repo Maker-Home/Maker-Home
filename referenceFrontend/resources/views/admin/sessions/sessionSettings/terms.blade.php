@@ -1,21 +1,14 @@
 {{--
-    The card Registration and cancellation of the Session settings page's tab Defaults (ADM-21,
-    EVT-7, EVT-44), inside the tab's one form: $tab the tab, $cardSettings every setting of the tab as
-    readSetting answered it, by key, $maySet whether the person may change settings, and $faults the page's
-    faults.
-
-    It is the table the forms of a program, a class and a session draw (<x-field-table>), headed Before the
-    session starts and Until: Registration closes, Switch pricing level and Cancel for a full refund, each a
-    time before the start (<x-time-before>), the last with the tick Refund materials fee after its field, the
-    setting sessionKeepsMaterialsFee (SessionTermsSettings::KEEPS_FEE) the other way round, as the forms draw
-    it: a hidden `1` (kept) and the tick's `0` (refunded), ticked where the setting is false; and Cancellation
-    fee after deadline, a percent, with its line (App\Support\Admin\SettingWords). Each is required
-    but Switch pricing level, drawn empty with "Not allowed" while its setting holds -1
-    (SessionTermsSettings::NO_CHANGE), which empty saves. The card carries each value as drawn (the tab's form carries each
-    setting's tag), by the form's field
-    (App\Support\Admin\Sessions\SessionTermsSettings::SETTINGS, and the tick's under its own), so the tab's Save sends only the
-    settings typed otherwise. Without the permission to change settings the fields are drawn disabled with the
-    kit's sentence.
+    The card Registration and cancellation of the Session settings page's tab Defaults, inside the tab's one
+    form: the table the forms of a program, a class and a session draw, headed Before the session starts and
+    Until (ADM-21, EVT-7, EVT-44). $tab is the tab, $cardSettings every setting of the tab as read, by key,
+    $maySet whether the person may change settings, the fields drawn disabled with the kit's sentence where not,
+    and $faults the page's faults. Registration closes, Switch pricing level and Cancel for a full refund are
+    each a time before the start, the last with the tick Refund materials fee, which is the setting that keeps
+    the fee the other way round, a hidden `1` and the tick's `0`; Cancellation fee after deadline is a percent.
+    Each is required but Switch pricing level, drawn empty with "Not allowed" while its setting holds -1, which
+    empty saves. The card carries each value as drawn, so the tab's Save sends only the settings typed
+    otherwise.
 --}}
 @use('App\Support\Admin\Sessions\SessionTermsSettings')
 @use('App\Support\Admin\Sessions\PricingLevelForm')

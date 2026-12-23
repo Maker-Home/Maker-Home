@@ -1,35 +1,18 @@
 {{--
-    One violation's page, which is its form (App\Http\Controllers\Admin\Violations\ShowViolation, VIO-2, VIO-7,
-    VIO-8, VIO-10, D317), in three sections under its head (<x-record-head>, the part #violationHead), which
-    stays in view: the way back and stepping ($steps), the type and the day it happened as the title ($title,
-    the day in the organization's time zone), its status beside it with "Until" the day it counts until while
-    it counts, and under it, in small type, the person, a link to their page by their name ($personName, or
-    "The person" where it could not be read), and its points; Save, which sends the form, with Discard and
-    "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change violations, and More,
-    which holds Withdraw, opening its form's own page in a modal, drawn disabled where the person may not
-    withdraw violations (withdrawViolation). The head links to What happened, Evidence and Review. A withdrawn
-    violation has no Save and no Withdraw, and every field of it is drawn read-only.
-
-    The part #violationDetails holds the form (#violationForm, PATCH to admin.violations.change, acting in place
-    and redrawing ShowViolation::DETAILS), with $etag, the violation's version tag as the page read it, or the
-    one it was sent with where it comes back refused, and the form's refusal; its one section, What happened:
-    the card What happened, the type and the day as text, which are never changed, and the fields every
-    violation form shares (admin.violations.fields): what happened, the words for the person, what follows,
-    where ($places its options) and the links to evidence.
-
-    The section Evidence: the card Files (the part #violationFiles), each file with its type, size and day, a
-    link that reads it, and Remove, behind its "are you sure"; Add file in the card's head opens the file
-    chooser (<x-choose-file>, public/assets/chooseFile.js) and sends the file as soon as it is chosen, with the
-    key $fileKey, and with script off opens its form's own page. Add and Remove are drawn disabled where the
-    person may not change violations, and left out for a withdrawn violation. Each redraws the files and the
-    head (ShowViolation::FILES).
-
-    The section Review: the card Review (the part #violationReview), the board's words with who and when, or,
-    for a violation that counts, Review in the card's head, which opens its form's own page in a modal, drawn
-    disabled where the person may not review violations (reviewViolation); and the card Record (the part
-    #violationRecord): for one that no longer counts, the day it Counted until; whether the person was told,
-    where the read says; who recorded it and when; and for a withdrawn violation who withdrew it, when and
-    why. Every press that comes back to the page carries the list it was opened from ($fromList).
+    One violation's page, which is its form in the sections What happened, Evidence and Review under its head,
+    with Withdraw in More (VIO-2, VIO-7, VIO-8, VIO-10). $steps is the way back and the stepping; $title
+    the type and the day it happened, in the organization's time zone; $personName the person, a link to their
+    page, or "The person" where it could not be read; $saveWhyOff why Save is drawn disabled; $etag the version
+    tag as the page read it, or the one it was sent with where it comes back refused; $places Where's options;
+    $fileKey the key Add file sends; $fromList the list it was opened from, which every press that comes back to
+    the page carries. The type and the day are text and never change; the fields every violation form shares are
+    what happened, the words for the person, what follows, where and the links to evidence. Files lists each
+    file with Remove behind its "are you sure", and Add file sends the file as soon as it is chosen, with script
+    off opening its form's own page; each redraws the files and the head. Review holds the board's words, or
+    Review in the card's head for a violation that counts, which opens its form in a modal; Record says the day
+    a violation counted until once it counts no more, whether the person was told, who recorded it and when, and
+    who withdrew it, when and why. A withdrawn violation has no Save and no Withdraw, and every field of it is
+    read only; each act is drawn disabled where the person may not make its call.
 --}}
 @use('App\Http\Controllers\Admin\Violations\ShowViolation')
 @use('App\Http\Controllers\Admin\Violations\ViolationInput')

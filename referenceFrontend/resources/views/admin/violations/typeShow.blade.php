@@ -1,14 +1,8 @@
 {{--
-    One violation type's page, which is its form (App\Http\Controllers\Admin\Violations\ShowViolationType, VIO-1,
-    D317), under its head (<x-record-head>, the part #violationTypeHead), which stays in view: Back alone to the
-    types ($steps), the type's name with its status beside it, Offered or Retired, and Save, which sends the
-    form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change
-    types. It is one section, so the head draws no links. The part #violationTypeDetails holds the form
-    (#violationTypeForm, PATCH to admin.violationTypes.change, acting in place and redrawing
-    ShowViolationType::DETAILS), with $etag, the type's version tag as the page read it, or the one it was sent
-    with where it comes back refused, and the form's refusal; its card holds the type's six fields
-    (admin.violations.typeFields). A retired type's fields are drawn read-only: it is offered on no form, and
-    nothing of it is changed again.
+    One violation type's page, which is its form under its head: the type's six fields in one card (VIO-1). $steps is the way back alone to the types; $saveWhyOff why Save is drawn disabled; $etag the
+    version tag as the page read it, or the one it was sent with where it comes back refused. The head says the
+    type's status, Offered or Retired, and a retired type's fields are read only, since it is offered on no form
+    and nothing of it is changed again. Save redraws the head and the form in place.
 --}}
 @use('App\Http\Controllers\Admin\Violations\ShowViolationType')
 @php

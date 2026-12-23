@@ -1,17 +1,14 @@
 {{--
-    One pricing level on a program's or a session's form (admin.shared.pricingLevels, drawn by
-    <x-repeater> as a table): its id, hidden, where it keeps a level the record has; in the first cell its name,
-    asked only where there are several, with a line of description under it; then its member's price, its
-    nonmember's price and its materials fee, each in $currency, each in a cell of its own; its Seats, a
-    switch No limit, on where the level has no number, and beside it while it is off the most registrations
-    of it at one session (<x-fits>), which with one row is the record's own number (admin.shared.pricingLevels);
-    and Remove ($remove) last.
-    $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its
-    values, as typed; a fault the refusal names on one of its fields is drawn under it in its cell.
-    $taxChoices, where given on the forms that make a record, draws the level's own tax class of the seat and
-    of the materials fee in a second row under it, one cell across the table ($span columns), each a select of
-    the tax table's classes with the class of its type as its empty choice, disabled with the kit's sentence
-    for a person who may not set them (App\Support\Admin\Sessions\LevelTaxClasses::IN_ROW).
+    One pricing level on a program's or a session's form, drawn by the repeater as a table: its name and
+    description, its member's price, nonmember's price and materials fee, its Seats and Remove, each in a cell
+    of its own. $currency is the currency each price is typed in; $place the row's place, or the repeater's
+    placeholder in the template of an empty row; $row its values, as typed, its id hidden where it keeps a level
+    the record has; $remove the Remove control; $taxChoices, where given on the forms that make a record, the
+    tax table's classes, drawing the level's own tax class of the seat and of the materials fee in a second row
+    under it, one cell across the table ($span columns), disabled with the kit's sentence for a person who may
+    not set them. The name is asked only where there are several; Seats is a switch No limit, on where the level
+    has no number, with the most registrations of it at one session beside it while off, which with one row is
+    the record's own number. A fault the refusal names on a field is drawn under it in its cell.
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\Support\Admin\Sessions\LevelTaxClasses')

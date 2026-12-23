@@ -1,14 +1,10 @@
 {{--
-    The schedule of jobs (App\Http\Controllers\Admin\Jobs\ListScheduledJobs): every built-in job and
-    every job a person scheduled, each by its name in words, when it runs in words (a built-in job's as
-    it is declared, a scheduled job's by its schedule), its options where it has any, and its last run and last success. A job a person scheduled is deleted from the schedule
-    behind an "are you sure" that names it, drawn disabled, with the kit's sentence, where the person
-    may not delete it. On a phone each row is a block.
-
-    Delete acts in place (public/assets/parts.js): it carries the schedule's page and redraws the schedule
-    (ListScheduledJobs::LIST). What it left is said by the page's notice (<x-notices>); its refusal is drawn beside the
-    job's Delete ($rowRefusal, for $refusedFor), or by the page's notice where the job is not on this
-    page.
+    The schedule of jobs: every built-in job and every job a person scheduled, each by its name, when it runs,
+    its options and its last run and last success, with Delete on a scheduled job. $rowRefusal is the refusal of
+    a Delete, drawn beside the job's Delete where $refusedFor names a job on this page, or said by the page's
+    notice. Delete stands behind an "are you sure" that names the job, is drawn disabled with the kit's sentence
+    where the person may not delete it, and acts in place, redrawing the schedule with what it left said by the
+    page's notice. On a phone each row is a block.
 --}}
 @use('App\Http\Controllers\Admin\Jobs\ListScheduledJobs')
 <x-layouts.admin title="Scheduled jobs">

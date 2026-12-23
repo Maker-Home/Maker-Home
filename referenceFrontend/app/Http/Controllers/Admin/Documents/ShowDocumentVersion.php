@@ -20,20 +20,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/versions/{versionNumber}`: one version of a document, read only
- * (CNT-4, AGR-1, AGR-3, ADM-1, readDocumentVersion), under the record head: its title and
- * its number, who made it and when, the day by which everyone must sign it again where it asks that, its
- * text drawn as that version is drawn ({@see VersionBody}), and the files it held, by name, type and size.
- * A version keeps its files whole: each is saved, and its picture drawn, as the version held it, through the
- * version ({@see ShowDocumentVersionFile}), whatever the document holds now. A version given as a PDF is drawn
- * as its link ({@see VersionPdf}), whose words name an agreement where the document is one now.
+ * `GET /admin/documents/{documentId}/versions/{versionNumber}`: one version of a document, read only, under
+ * the record head, with the files it held (CNT-4, AGR-1, AGR-3, ADM-1).
  *
- * The page steps through the document's versions by their numbers, with no read of neighbors: versions are
- * numbered from one and never removed, so the version before is the number less one and the version after
- * the number more one, up to the document's latest, which the document's read gives (`readDocument`, sent
- * in the same round as the version's). Back leads to the versions on the document's page, keeping the list
- * that page was opened from (`from`). Where the document's read is refused, the page has no Next and no
- * place, and a PDF's link names a PDF alone.
+ * A version keeps its files whole: each is saved, and its picture drawn, as the version held it, through
+ * the version, whatever the document holds now. A version given as a PDF is drawn as its link, whose words
+ * name an agreement where the document is one now. The page steps through the document's versions by
+ * their numbers, with no read of neighbors: versions are numbered from one and never removed, so the
+ * version before is the number less one and the version after the number more one, up to the document's
+ * latest, which the document's read gives, sent in the same round as the version's. Back leads to the
+ * versions on the document's page, keeping the list that page was opened from. Where the document's read
+ * is refused, the page has no Next and no place, and a PDF's link names a PDF alone.
  */
 final readonly class ShowDocumentVersion
 {
@@ -42,7 +39,6 @@ final readonly class ShowDocumentVersion
      * @param  ApiPool  $pool  The version and its document, read together.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  UrlGenerator  $urls  The document's page and the versions beside this one.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

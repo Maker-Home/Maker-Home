@@ -1,17 +1,15 @@
 {{--
-    A recurring item's page, under the record head with no field of its own (SVC-4, SVC-8, ADM-1): $holding as
-    readRecurringItem answers it, $steps the way back and stepping, $kept the page it was opened from, which
-    every address that comes back to it keeps.
-
-    Where Save would stand: End, or Stop for a donation, while it still runs, working where
-    $holding->yours->mayEnd says so; or, once it has ended or expired with its unit still to be emptied, "Unit
-    is empty", which sends $emptyKey once, drawn disabled with the kit's sentence where the person may not
-    confirm a unit empty. Each is an "are you sure" box (<x-confirm-action>) carrying the version tag of what it
-    changes: End the holding's, "Unit is empty" the unit's ($unitTag; null where its read was not made or
-    refused). Each redraws the head and the facts in place (ShowRecurringItem::WHOLE), and a refusal is said as
-    the page's notice. Its Amount reads Included while it is included, and a line under the facts names what it
-    is included with, or, in grace or expired, that it is included no more and until when it is kept
-    (IncludedWords::adminLine).
+    A recurring item's page, under the record head with no field of its own: its facts, with End or Stop, or
+    "Unit is empty", where Save would stand (SVC-4, SVC-8, ADM-1). $holding is the holding as read, whose own
+    reading says whether the person may end it; $steps the way back and the stepping; $kept the page it was
+    opened from, which every address that comes back to it keeps; $emptyKey the idempotency key "Unit is empty"
+    sends once; $unitTag the unit's version tag, null where its read was not made or refused. End, or Stop for a
+    donation, stands while the holding runs; "Unit is empty" once it has ended or expired with its unit still to
+    be emptied, drawn disabled with the kit's sentence where the person may not confirm a unit empty. Each is an
+    "are you sure" box carrying the version tag of what it changes, redraws the head and the facts in place, and
+    has its refusal said as the page's notice. Its Amount reads Included while it is included, and a line under
+    the facts names what it is included with, or, in grace or expired, that it is included no more and until
+    when it is kept.
 --}}
 @use('App\Http\Controllers\Admin\Store\ConfirmUnitEmpty')
 @use('App\Http\Controllers\Admin\Store\EndRecurringItem')

@@ -1,12 +1,11 @@
 {{--
-    The choice of who can read a document, for the form that creates one and the form Change
-    (App\Http\Controllers\Admin\Documents\DocumentForm, CNT-1, CNT-7): $form is the form's name on its page,
-    $input what the form holds (DocumentInput), and $choices the plans, roles and certifications to choose
-    from, each list by id, or its refusal, drawn in the server's words in place of its choices. The plan,
-    the role or the certification is asked for the choice that names one, and only the list the choice
-    takes is shown (<x-fits>). After a refusal the choice sent is put back.
-    The people registered for a class of its program follow the programs that carry the document: where
-    $carriedByProgram is not given true, its choice says that nobody reads it until a program carries it.
+    The choice of who can read a document, for the form that creates one and the form Change (CNT-1, CNT-7):
+    $form is the form's name on its page, $input what the form holds, and $choices the plans, roles and
+    certifications to choose from, each list by id, or its refusal, drawn in the server's words in place of its
+    choices. The plan, the role or the certification is asked for the choice that names one, and only the list
+    the choice takes is shown. After a refusal the choice sent is put back. The people registered for a class of
+    its program follow the programs that carry the document: where $carriedByProgram is not given true, its
+    choice says that nobody reads it until a program carries it.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')

@@ -13,8 +13,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/holds/{purchaseId}/cancellation`: an admin who manages registrations lets
- * a hold of seats go (EVT-6, SEC-13, `cancelSessionPurchase`), so its seats are free at once.
+ * `POST /admin/sessions/{sessionId}/holds/{purchaseId}/cancellation`: an admin who manages registrations
+ * lets a hold of seats go, so its seats are free at once (EVT-6, SEC-13).
+ *
  * A second press is answered as the first. A refusal, a payment going through among them, comes back to
  * the session's page in the server's words, beside the card.
  */
@@ -27,7 +28,6 @@ final readonly class LetHoldGo
     public const string DONE = 'The hold is released, and its seats are free.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the session's page.
      * @param  UrlGenerator  $urls  The session's page.
      */
@@ -40,7 +40,6 @@ final readonly class LetHoldGo
     /**
      * Let it go.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session's id, from the path.
      * @param  string  $purchaseId  The purchase's id, from the path.
      */

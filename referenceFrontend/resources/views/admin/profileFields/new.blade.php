@@ -1,16 +1,15 @@
 {{--
-    New profile field (App\Http\Controllers\Admin\ProfileFields\ShowCreateProfileField, MEM-13, D317), a new
-    record's page that is its form: the record head (<x-record-head>, the part #profileFieldNewHead) with Back
-    alone to Profile fields ($steps), Create where Save stands, and no More and no Discard; its button can be
-    pressed from the start. Where the person may not make a field ($saveWhyOff) the fields and Create are drawn
-    disabled with the kit's words. It is one section, Profile field, so the head draws no links: its name; its
-    key, which is filled from the name as it is typed until the person types a key of their own
-    (data-mh-key-from, public/assets/formFits.js); its type, Text at first; its choices, shown only while the
-    type is Single choice or Multiple choice; who sees a person's value; and whether a member may show it in
-    the website directory. The form (#profileFieldNewForm) is sent as a page (data-mh-page) to its own
-    address, since its answer is the new field's page, and carries $idempotencyKey, the key its save sends, so
-    a second press makes no second field. A refusal is drawn at the top of the form, and each field it names
-    is marked, with what was typed kept.
+    New profile field (MEM-13), a new record's page that is its form: the record head (the part
+    #profileFieldNewHead) with Back alone to Profile fields ($steps), Create where Save stands, and no More and
+    no Discard; its button can be pressed from the start. Where the person may not make a field ($saveWhyOff)
+    the fields and Create are drawn disabled with the kit's words. It is one section, Profile field, so the head
+    draws no links: its name; its key, which is filled from the name as it is typed until the person types a key
+    of their own (data-mh-key-from); its type, Text at first; its choices, shown only while the type is Single
+    choice or Multiple choice; who sees a person's value; and whether a member may show it in the website
+    directory. The form (#profileFieldNewForm) is sent as a page (data-mh-page) to its own address, since its
+    answer is the new field's page, and carries $idempotencyKey, the key its save sends, so a second press makes
+    no second field. A refusal is drawn at the top of the form, and each field it names is marked, with what was
+    typed kept.
 --}}
 @use('App\Http\Controllers\Admin\ProfileFields\CreateProfileField')
 @use('App\Http\Controllers\Admin\ProfileFields\ShowCreateProfileField')

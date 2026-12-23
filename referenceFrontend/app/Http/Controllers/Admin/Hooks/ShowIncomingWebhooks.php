@@ -19,20 +19,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/incoming-webhooks`: the log of incoming webhooks (OPS-13, INT-9, ADM-5, ADM-1,
- * listIncomingWebhooks), every call a plugin's outside system made and where its processing stands, drawn
- * from what the list declares ({@see IncomingWebhookList}): its address is read by the list's reader, and
- * the API is asked with that, paged by its cursor. Over the calls stands the list's bar ({@see ListBars}):
- * Views, with the built-in views; then the bar's one form, with Status and Plugin, sent by its one Apply;
- * then Clear all. An address the reader had to mend is answered with a redirect to the address as mended
- * before anything is read for the bar. The plugins are read once for the page ({@see PluginChoices}): the
- * bar's Plugin offers those that receive calls, and the rows name each plugin from the same read. The
- * operation asks for a recent reauthentication: without one the page is drawn under the dialog that
- * confirms it is you, and is opened again once it is given. Any other refusal, a filter the API finds at
- * fault among them, is shown above the calls in the API's words, on a page answered with the status that
- * refusal has on every screen ({@see AdminResponses::statusOf()}). The page says how many of the calls it
- * is filtered to wait for a sender that could not be asked, and since when: such a call waits to be
- * asked again, and an admin may give it up.
+ * `GET /admin/incoming-webhooks`: the log of incoming webhooks, every call a plugin's outside system made and
+ * where its processing stands, a page at a time under the list's bar (OPS-13, INT-9, ADM-5, ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended before anything is read for the bar. The plugins are read once for the page: the bar's
+ * Plugin offers those that receive calls, and the rows name each plugin from the same read. The operation
+ * asks for a recent reauthentication: without one the page is drawn under the dialog that confirms it is
+ * you, and is opened again once it is given. Any other refusal, a filter the API finds at fault among
+ * them, is shown above the calls in the API's words, on a page answered with the status that refusal has
+ * on every screen. The page says how many of the calls it is filtered to wait for a sender that could not
+ * be asked, and since when: such a call waits to be asked again, and an admin may give it up.
  */
 final readonly class ShowIncomingWebhooks
 {
@@ -43,7 +40,6 @@ final readonly class ShowIncomingWebhooks
      * @param  ListBars  $bars  The list's bar.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private IncomingWebhookList $calls,

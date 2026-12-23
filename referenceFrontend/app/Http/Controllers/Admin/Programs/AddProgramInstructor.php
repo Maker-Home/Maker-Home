@@ -15,19 +15,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/programs/{programId}/instructors/{personId}`: add a person to a program's instructors
- * (CERT-11, addProgramInstructor), from Add on the page that finds them. The API grants them
- * the program's certification for its teachers, and asks for a recent reauthentication, so the first
- * answer may draw the dialog that confirms it is you, and its one answer sends the act again. A refusal is
- * shown in the server's words, back on the page that finds them with the words that were searched for,
- * which the form carries. Done, back to the program's page.
+ * `PUT /admin/programs/{programId}/instructors/{personId}`: add a person to a program's instructors, from
+ * Add on the page that finds them (CERT-11).
+ *
+ * The API grants them the program's certification for its teachers, and asks for a recent
+ * reauthentication, so the first answer may draw the dialog that confirms it is you, and its one answer
+ * sends the act again. A refusal is shown in the server's words, back on the page that finds them with the
+ * words that were searched for, which the form carries. Done, back to the program's page.
  */
 final readonly class AddProgramInstructor
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The program's page.
-     * @param  AdminResponses  $responses  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

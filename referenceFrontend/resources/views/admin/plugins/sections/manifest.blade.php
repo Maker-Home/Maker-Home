@@ -1,8 +1,8 @@
 {{--
-    About this plugin, the first section of its page, before the form (App\Http\Controllers\Admin\Plugins\ShowPlugin),
-    drawn where the API answers its settings, as text, a part of the page (#pluginManifest) that a change of
-    its state redraws: its status, what it is used for, what it can do in words, the access to give its key,
-    the address to give the outside system, and its id at the foot.
+    About this plugin, the first section of its page, before the form, drawn where the API answers its settings,
+    as text, a part of the page (#pluginManifest) that a change of its state redraws: its status, what it is
+    used for, what it can do in words, the access to give its key, the address to give the outside system, and
+    its id at the foot.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;

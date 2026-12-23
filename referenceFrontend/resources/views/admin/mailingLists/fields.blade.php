@@ -1,14 +1,13 @@
 {{--
-    The fields of a mailing list (MSG-3), drawn inside the form of a list's page (admin.mailingLists.show) and of
-    New mailing list (admin.mailingLists.new), $form the form's name. $list is the list, or null for a new one.
-    Both ask its name and what it is for. A new one asks its type, Computed chosen to start with, and for a
-    computed list the people it follows, one of $sets (listPeopleSets, by key, or its refusal) in its words,
-    with the record a set names chosen from $records (by the type of record: its records by id, or the refusal
-    of their read, when the field is drawn disabled and says the person can't see them); for a subscribed list,
-    whether the public may ask to join it. Only what the type and the set chosen take stands (<x-fits>). A
-    list's page asks, for a subscribed list, whether the public may ask to join
-    it: its type and its people are fixed once it is made, and its page says them as text. After a refusal
-    what was typed is put back.
+    The fields of a mailing list (MSG-3), drawn inside the form of a list's page and of New mailing list, $form
+    the form's name. $list is the list, or null for a new one. Both ask its name and what it is for. A new one
+    asks its type, Computed chosen to start with, and for a computed list the people it follows, one of $sets
+    (by key, or its refusal) in its words, with the record a set names chosen from $records (by the type of
+    record: its records by id, or the refusal of their read, when the field is drawn disabled and says the
+    person can't see them); for a subscribed list, whether the public may ask to join it. Only what the type and
+    the set chosen take stands. A list's page asks, for a subscribed list, whether the public may ask to join
+    it: its type and its people are fixed once it is made, and its page says them as text. After a refusal what
+    was typed is put back.
 --}}
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')

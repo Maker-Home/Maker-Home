@@ -1,14 +1,13 @@
 {{--
-    One session review as an admin reads it (App\Http\Controllers\Admin\Reviews\ShowSessionReview, EVT-47),
-    a record to read (<x-modal-page readOnly>) that the list of reviews opens in the modal and that stands as
-    a page of its own by its address, Close leading back to the list ($back): who wrote it, with their
-    picture and a link to their page; the class with its day ($day); the program; where it stands; when it
-    was asked, answered and closes; then every question with its answer and whether the words may be quoted
-    (sessionReviews.answers), or, where it was not answered, that it was not. Then the section Pictures, the part
-    adminSessionReviewPictures: each picture the person added as a thumbnail, with Approve, from the picture's
-    version tag, or "Approved" and its moment, and Delete behind the kit's "are you sure" box, each acting in
-    place and drawn disabled with the kit's words for an admin without its permission; a refusal drawn in it
-    ($pictureRefusal). An admin who is not shown the review's pictures is drawn no section.
+    One session review as an admin reads it, a record to read that the list opens in the modal and that stands
+    as a page of its own by its address, with the section Pictures under it (EVT-47). $back is where Close
+    leads, $day the class's day, $pictureRefusal the refusal of a picture's act, drawn in the section. The
+    review says who wrote it, with their picture and a link to their page, the class, the program, where it
+    stands, when it was asked, answered and closes, then every question with its answer and whether the words
+    may be quoted, or that it was not answered. Pictures is a part, each picture a thumbnail with Approve, from
+    the picture's version tag, or "Approved" and its moment, and Delete behind the kit's "are you sure" box,
+    each acting in place and drawn disabled with the kit's words for an admin without its permission; an admin
+    not shown the pictures is drawn no section.
 --}}
 @use('App\ApiClient\SessionReviewState')
 @use('App\Support\Admin\SessionReviewWords')

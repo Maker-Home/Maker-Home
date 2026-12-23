@@ -12,18 +12,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugins/{pluginId}/connect`: the step between Connect and the company (INT-17,
- * W-148): the link to the address where the admin grants access, which Connect kept for this page alone
- * ({@see ConnectPlugin}). A page's policy lets a form lead only to this frontend, and a link may lead
- * anywhere, so the admin follows it. Opened again, or without Connect, it leads back to the plugin's page.
- * It calls nothing.
+ * `GET /admin/plugins/{pluginId}/connect`: the step between Connect and the company, the link to the address
+ * where the admin grants access, which Connect kept for this page alone (INT-17, W-148).
+ *
+ * A page's policy lets a form lead only to this frontend, and a link may lead anywhere, so the admin
+ * follows it. Opened again, or without Connect, it leads back to the plugin's page. It calls nothing.
  */
 final readonly class ShowPluginConnecting
 {
     /**
      * @param  AdminFeedback  $feedback  The address Connect kept.
      * @param  FormOutcome  $outcome  Back to the plugin's page where none was kept.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(

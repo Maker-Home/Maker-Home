@@ -19,11 +19,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/jobs/queue/{jobQueueItemId}/retry`: try a failed item of the job queue again
- * (retryJobQueueItem, `docs/reference/architecture.md`). An item that has not failed is refused by the API,
- * in its own words.
+ * `POST /admin/jobs/queue/{jobQueueItemId}/retry`: try a failed item of the job queue again (OPS-4,
+ * `docs/reference/architecture.md`).
  *
- * It goes back to the background jobs as they were shown when it was pressed: the form carries the
+ * An item that has not failed is refused by the API, in its own words. It goes back to the background jobs
+ * as they were shown when it was pressed: the form carries the
  * list's filters, its page and the open view, read again by the list's reader, so a press made in place
  * redraws the rows of that same list. A refusal keeps the item's id for that page, which draws the
  * refusal beside its Try again.
@@ -31,7 +31,6 @@ use Illuminate\Http\Request;
 final readonly class RetryJobQueueItem implements ProvenAction
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  SystemScreenResponses  $responses  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  ListRegistry  $lists  The registered lists, the background jobs among them.

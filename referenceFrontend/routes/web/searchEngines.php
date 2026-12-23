@@ -1,9 +1,9 @@
 <?php
 
 /*
- * What a search engine reads beside the pages (POR-24): the robots file and the sitemap,
- * each drawn by a controller (App\Http\Controllers\Public\SearchEngines). Anyone may fetch them; they pass no
- * sign-in door and open no session, since their answers may be kept by anyone for an hour (SEC-62).
+ * What a search engine reads beside the pages (POR-24): the robots file and the sitemap, each drawn by a
+ * controller. Anyone may fetch them; they pass no sign-in door and open no session, since their answers
+ * may be kept by anyone for an hour (SEC-62).
  */
 
 declare(strict_types=1);

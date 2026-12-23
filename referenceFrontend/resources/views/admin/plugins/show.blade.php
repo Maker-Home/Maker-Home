@@ -1,38 +1,21 @@
 {{--
-    One plugin's page, which is its form (App\Http\Controllers\Admin\Plugins\ShowPlugin, R575).
-    Under its head (<x-record-head>, the part #pluginHead), which stays in view: the way back and stepping
-    ($steps), the plugin's own name, and in its line its one status word: the status, or, where the plugin is
-    not used here, No dev mode for one held back only because this is a development site and Not used for
-    any other reason, with the server's reason in a notice under the head (#pluginUnfit); for a person shown
-    no settings, its type in words. Save, which sends the form, with Discard, drawn disabled with $saveWhyOff
-    where the person may not change the settings, and More. More holds Test the connection, where it can run,
-    with the idempotency key the page drew ($testKey), redrawing the head and the recent problems
-    (ShowPlugin::TEST), and the plugin's one plain switch: Enable where it is not on, at the first press, and
-    Disable where it is on, behind an "are you sure", each with the plugin's version tag as it was read and
-    refused in place in the server's words, redrawing the head, the notice, what it is and the form
-    (ShowPlugin::STATE), the page asking first where the form holds changes not saved. Each is drawn
-    disabled, with the kit's sentence, where the person may not make its call. A person shown no settings
-    is drawn no act, no Save and no setting.
-
-    Then the problems with its settings the plugin reports, each a notice in the plugin's own words
-    (admin.plugins.sections.problems). Then the sections: about this plugin first (#pluginManifest,
-    admin.plugins.sections.manifest), then, for a plugin that connects by OAuth ($connects), its Connection
-    (#pluginConnection, admin.plugins.sections.connection), outside the form, then the form's, then, for an
-    accounting plugin ($accounting), its Postings (#pluginPostings): how many tasks of the list Accounting postings the person
-    is given ($postingsToMend, the line left out where they work no such list) and Open the posting log, drawn
-    disabled where the person may not list the postings; then its Clearing balances
-    (admin.money.accounting.balances), then the others in the order the read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
-    a type this frontend does not know passed over. Settings and keys, in the part #pluginSettings: the
-    form (#pluginSettingsForm, PATCH to the page's own address), with the version tag, its refusal, the place
-    the page was opened from as a hidden field, the dev-mode line and the fields
-    (admin.plugins.sections.settingsFields), inside a fieldset disabled with the kit's words where the person
-    may not change them; a plugin with no setting an admin may change has no form, and says so. A form that
-    holds a key's field is sent as a page (public/assets/parts.js), any other in place. After the form, at
-    the settings' place, its recent problems (#faultsList, admin.plugins.sections.faults) a page at a time; at their own places, its
-    facts (admin.plugins.sections.facts), a message transport's channels a post may go to
-    (admin.plugins.sections.destinations), and an import source's runs (admin.plugins.sections.importRuns). What a
-    press did, and a refusal of an act of the head (Test the connection, Enable, Disable), is the page's
-    notice (<x-notices>); a refused dry run is drawn in its form.
+    One plugin's page, which is its form: its status under its head, the problems it reports, its sections in
+    the order the read gives them, with Test the connection and its switch in More (INT-6). $steps is the way
+    back and the stepping; $saveWhyOff why Save is drawn disabled; $testKey the idempotency key Test the
+    connection sends; $connects whether the plugin connects by OAuth, when its Connection stands outside the
+    form; $accounting whether it is an accounting plugin, when Postings says how many tasks of Accounting
+    postings the person is given ($postingsToMend) and offers Open the posting log, drawn disabled where the
+    person may not list the postings; $types the sections in the read's order, which the head's links follow, a
+    type this frontend does not know passed over; and $kept the page it was opened from, which the form carries
+    as a hidden field. The head's status word is the status, or where the plugin is not used here No dev mode or
+    Not used, with the server's reason in a notice under the head. Test the connection redraws the head and the
+    recent problems; Enable acts at the first press and Disable behind an "are you sure", each with the version
+    tag, refused in place in the server's words, redrawing the head, the notice, what it is and the form, the
+    page asking first where the form holds changes not saved; each is drawn disabled with the kit's sentence
+    where the person may not make its call, and a person shown no settings is drawn no act, no Save and no
+    setting. The settings' form is sent as a page where it holds a key's field, in place otherwise, and a plugin
+    with no setting an admin may change has no form and says so. What a press did, and a refusal of an act of
+    the head, is the page's notice; a refused dry run is drawn in its form.
 --}}
 @php
     use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;

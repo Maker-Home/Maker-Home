@@ -1,24 +1,15 @@
 {{--
-    One outgoing webhook subscription, a page that is its form (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription,
-    INT-8, ADM-1, D317). Under its head (<x-record-head>, the part #subscriptionHead), which stays in view: the
-    way back and stepping ($steps) and its URL; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff
-    where the person may not change it (changeWebhookSubscription); and More, which holds Delete, an
-    "are you sure" box that says what stops and carries the subscription's version tag as it was read, sent as
-    a page of its own (page), since it goes on to where the page was opened from, or to the list; it is drawn
-    disabled with the kit's sentence for a person who may not make its call. Every address of the page that
-    comes back to it keeps where it was opened from ($kept).
-
-    The part #subscriptionDetails holds the form (#subscriptionForm, PATCH to the page's own address), with
-    $etag, the place it was opened from as a hidden field, so it survives the dialog that confirms it is you,
-    and in hidden fields the URL and the sessions as drawn (`drawn[...]`), so a form sent
-    unchanged sends nothing. A new URL answers with the page that shows its new signing secret once, so the
-    form is marked shown once (data-mh-shown-once): the script leaves it to the browser, and it is always sent
-    as a page of its own, never in place; the page says so over the fields. It is one section, so the head draws
-    no links: the fields (admin.hooks.hookChoices), open where $fieldsOpen; then when it was added, changed and
-    last delivered to, as text, and the link to its deliveries (listWebhookDeliveries), drawn disabled with the kit's words for a
-    person who may not read them. After a refusal of the form ($refusal), said in the form under the head,
-    what was typed is put back, each field the API names is marked, and the head starts with its changes not
-    saved. A refusal of Delete is the page's notice (<x-notices>).
+    One outgoing webhook subscription, a page that is its form under its head, with Delete in More (INT-8,
+    ADM-1). $steps is the way back and the stepping, $saveWhyOff why Save is drawn disabled, $etag its
+    version tag, $fieldsOpen whether the fields are open, $refusal the form's refusal, and $kept the page it was
+    opened from, which every address of the page keeps and the form carries as a hidden field, so it survives
+    the dialog that confirms it is you. The URL and the sessions are sent as drawn, so a form sent unchanged
+    sends nothing. A new URL answers with the page that shows the new signing secret once, so the form is marked
+    shown once, always sent as a page of its own and never in place, and the page says so over the fields;
+    Delete, which says what stops, is sent as a page of its own too, since it goes on to where the page was
+    opened from or to the list. The link to its deliveries is drawn disabled with the kit's words for a person
+    who may not read them. After a refusal what was typed is put back, each field the API names is marked and
+    the head starts with its changes not saved; a refusal of Delete is the page's notice.
 --}}
 @use('App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription')
 @use('App\Support\Admin\IntegrationWords')

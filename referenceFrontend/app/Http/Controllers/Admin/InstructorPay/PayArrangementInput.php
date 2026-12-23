@@ -23,20 +23,17 @@ use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
 /**
- * The group Instructor pay of a program's page and of a class's page (INS-3), as drawn
- * (admin/instructorPay/fields.blade.php) and as sent. Its fields are sent under {@see GROUP} (`pay[type]`),
- * so that none meets a field of the record's own. Each type with an amount has a field of its own
- * (`flatAmount`, `hourlyAmount`, `perAttendeeAmount`), so that with script off every field is drawn, and
- * only the chosen type's fields are read and sent. An amount is typed in whole units of the organization's
- * currency, which the group carries as the page drew it ({@see MoneyForms::CURRENCY}). On a class the group
- * opens with From the program ({@see FROM_PROGRAM}), ticked while the class follows its program, and, for a
- * class taught by more than one, it asks each instructor's percent (`shares[personId]`).
+ * The group Instructor pay of a program's page and of a class's page, as drawn and as sent (INS-3).
  *
- * The group carries the signature of what it drew ({@see DRAWN}), so a save sends the arrangement only
- * where it was changed ({@see changed()}): the chosen type's fields, the percents and From the program, and
- * nothing a type not chosen holds. A field that cannot be read is a fault on its field (`pay.amount`,
- * `pay.percent`), and nothing is sent; the API judges the bounds. A refusal of the API names its fields as
- * the operation does, and {@see onItsFields()} puts them on the group's.
+ * Its fields are sent under one group name, so that none meets a field of the record's own. Each type with
+ * an amount has a field of its own, so that with script off every field is drawn, and only the chosen
+ * type's fields are read and sent. An amount is typed in whole units of the organization's currency, which
+ * the group carries as the page drew it. On a class the group opens with From the program, ticked while
+ * the class follows its program, and, for a class taught by more than one, it asks each instructor's
+ * percent. The group carries the signature of what it drew, so a save sends the arrangement only where it
+ * was changed: the chosen type's fields, the percents and From the program, and nothing a type not chosen
+ * holds. A field that cannot be read is a fault on its field, and nothing is sent; the API judges the
+ * bounds. A refusal of the API names its fields as the operation does, and they are put on the group's.
  */
 final readonly class PayArrangementInput
 {
@@ -89,8 +86,6 @@ final readonly class PayArrangementInput
     /**
      * Whether the form sent the group: it is not drawn for a person not given the arrangement, nor where it
      * cannot change, and none of its fields is sent where it is drawn disabled.
-     *
-     * @param  Request  $request  The form.
      */
     public static function sent(Request $request): bool
     {
@@ -100,7 +95,6 @@ final readonly class PayArrangementInput
     /**
      * The group as sent. A program has no From the program, so on a program a box sent anyway is not read.
      *
-     * @param  Request  $request  The form.
      * @param  bool  $ofAClass  Whether the group is a class's, which may follow its program.
      */
     public static function from(Request $request, bool $ofAClass): self
@@ -174,8 +168,8 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * What setProgramPayArrangement sends: the chosen type and its fields alone. Called only where the
-     * group can be sent ({@see unsendable()}), where a type was read.
+     * What the program's pay operation sends: the chosen type and its fields alone. Called only where the
+     * group can be sent, where a type was read.
      */
     public function toProgram(): SetProgramPayArrangementRequest
     {
@@ -189,8 +183,8 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * What setSessionPayArrangement sends: the chosen type and its fields alone, and each instructor's
-     * percent where more than one was drawn. Called only where the group can be sent ({@see unsendable()}).
+     * What the session's pay operation sends: the chosen type and its fields alone, and each instructor's
+     * percent where more than one was drawn. Called only where the group can be sent.
      */
     public function toSession(): SetSessionPayArrangementRequest
     {
@@ -208,7 +202,7 @@ final readonly class PayArrangementInput
      * What the group's fields hold when it opens: the arrangement in force, and a flat fee for the class
      * where nothing is set.
      *
-     * @param  PayArrangement|SessionPayArrangement|null  $arrangement  The arrangement, as the API answered it; null where it was not given.
+     * @param  PayArrangement|SessionPayArrangement|null  $arrangement  The arrangement, as the API answered it; null where none was given.
      * @return array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}
      */
     public static function drawn(PayArrangement|SessionPayArrangement|null $arrangement): array
@@ -233,9 +227,9 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * The signature of what the group drew, which it carries ({@see DRAWN}).
+     * The signature of what the group drew, which it carries.
      *
-     * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields ({@see drawn()}).
+     * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields as drawn.
      * @param  list<array{personId: string, name: string, percent: string}>  $shares  Each instructor's percent drawn; empty where none is.
      * @param  bool  $fromProgram  Whether From the program is drawn ticked.
      */

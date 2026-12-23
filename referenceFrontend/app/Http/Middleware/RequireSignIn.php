@@ -17,23 +17,21 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The portal's and the admin screens' door: a browser with nobody signed in here is sent to the sign-in
- * form, which brings the person back to the page they asked for. Its alias is `signedIn`. Whether the
- * person may see an admin screen is the API's answer, asked by the screen (PRM-11).
+ * form, which brings the person back to the page they asked for (PRM-11, API-13, POR-18).
  *
- * The silent finish (D199): a browser that holds a handle may still be signed in at the server, as after
- * the frontend's own session ran out. For a page that is read (GET or HEAD), the sign-in is finished once
- * here and the browser sent on to the page, now signed in, or to set up a second factor first. A browser
- * that signed out holds no handle of a live sign-in: the sign-out signed its handle out at the server or
- * forgot it. A handle the server has answered as not signed in is not asked about again
- * ({@see SignInFlow::mayFinishSilently()}), so a visitor's pages spend nothing of the server's limits. A form sent with nobody signed in here is never finished silently: it goes to the form,
- * which brings the person back to the page the form was on, since the form's own address takes no GET:
- * the path of the page the browser says it came from, where that is a path on the frontend, and
- * otherwise the home of the face the form belongs to. The address it sends the browser to is a path, so
- * no Host the request named reaches it.
- *
- * A route whose pages are for members names the option {@see self::FOR_MEMBERS}. There a page read by a
- * browser the silent finish did not sign in is answered, with status 200, by the page that offers joining
- * and the sign-in that comes back to it ({@see MembersOnly}, POR-18), in place of the
+ * Its alias is `signedIn`. Whether the person may see an admin screen is the API's answer, asked by the
+ * screen. The silent finish: a browser that holds a handle may still be signed in at the server, as after
+ * the frontend's own session ran out, so for a page that is read (GET or HEAD) the sign-in is finished
+ * once here and the browser sent on to the page, now signed in, or to set up a second factor first. A
+ * browser that signed out holds no handle of a live sign-in: the sign-out signed its handle out at the
+ * server or forgot it. A handle the server has answered as not signed in is not asked about again, so a
+ * visitor's pages spend nothing of the server's limits. A form sent with nobody signed in here is never
+ * finished silently: it goes to the form, which brings the person back to the page the form was on, since
+ * the form's own address takes no GET: the path of the page the browser says it came from, where that is a
+ * path on the frontend, and otherwise the home of the face the form belongs to. The address it sends the
+ * browser to is a path, so no Host the request named reaches it. A route whose pages are for members names
+ * the option for members: there a page read by a browser the silent finish did not sign in is answered,
+ * with status 200, by the page that offers joining and the sign-in that comes back to it, in place of the
  * sending on to the sign-in form. A form sent there is sent on as anywhere else.
  */
 final readonly class RequireSignIn
@@ -61,9 +59,8 @@ final readonly class RequireSignIn
      * Let a signed-in person through, finish a sign-in the server still holds,
      * show a visitor a page for members the way to join or sign in, and send anyone else to sign in.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
-     * @param  string  ...$options  The route's options: {@see self::FOR_MEMBERS} where its pages are for members.
+     * @param  string  ...$options  The route's options: the option for members where its pages are for members.
      */
     public function handle(Request $request, Closure $next, string ...$options): Response
     {
@@ -88,8 +85,6 @@ final readonly class RequireSignIn
 
     /**
      * The page a form was sent from, to come back to once signed in.
-     *
-     * @param  Request  $request  The form's request.
      */
     private function formsPage(Request $request): string
     {

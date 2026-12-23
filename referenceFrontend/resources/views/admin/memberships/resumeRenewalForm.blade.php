@@ -1,10 +1,9 @@
 {{--
-    The "are you sure" box that puts a membership whose renewal is on hold back on its renewal schedule
-    (App\Http\Controllers\Admin\Memberships\ResumeRenewal, PAY-7), a line of the head's More on the
-    membership's page. It asks for a recent reauthentication when it is sent; after a refusal it is opened
-    again with the API's words. Confirm acts in place and redraws the membership's page
-    (ShowMembership::FROM_HEAD). It carries the membership's version tag as the page read it
-    (App\Support\Admin\RecordTags). It is not a danger act, so it is drawn in the primary colour.
+    The "are you sure" box that puts a membership whose renewal is on hold back on its renewal schedule (PAY-7),
+    a line of the head's More on the membership's page. It asks for a recent reauthentication when it is sent;
+    after a refusal it is opened again with the API's words. Confirm acts in place and redraws the membership's
+    page. It carries the membership's version tag as the page read it. It is not a danger act, so it is drawn in
+    the primary colour.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\ResumeRenewal')
 <x-confirm-action item id="resumeRenewal" testid="resumeRenewalForm" label="Resume renewal" title="Resume renewal?" confirm="Resume renewal" tone="primary"

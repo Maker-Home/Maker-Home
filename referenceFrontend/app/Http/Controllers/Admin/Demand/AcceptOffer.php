@@ -26,14 +26,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/demand/offers/{teachingOfferId}/acceptance`: Accept (`acceptTeachingOffer`,
- * EVT-18, EVT-25), with the key the row or the form drew. For an offer for a class it is
- * sent from the confirm box of its row, with nothing more, and the Offers tab then says "Offer accepted"
- * once. For an offer for a program it is sent from its form ({@see ShowAcceptOffer}): the start chosen
- * among those offered or typed (`start`, and `startsAt` where it is {@see TYPED}), the end typed or left
- * to the program's length, and the areas, each with its part, or none for no place yet (EVT-25); Accept anyway sends the same with the double booking allowed
- * ({@see SessionInput::DOUBLE_BOOKING}), as the admin's session form does. The browser then lands on the
- * draft class that was made. A refusal goes back where it was sent from, in the server's words.
+ * `POST /admin/demand/offers/{teachingOfferId}/acceptance`: Accept an offer to teach, with the key the row
+ * or the form drew (EVT-18, EVT-25).
+ *
+ * For an offer for a class it is sent from the confirm box of its row, with nothing more, and the Offers
+ * tab then says "Offer accepted" once. For an offer for a program it is sent from its form: the start
+ * chosen among those offered or typed, the end typed or left to the program's length, and the areas, each
+ * with its part, or none for no place so far; Accept anyway sends the same with the double booking allowed,
+ * as the admin's session form does. The browser then lands on the draft class that was made. A refusal
+ * goes back to the page it was sent from, in the server's words.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class AcceptOffer
@@ -42,8 +43,6 @@ final readonly class AcceptOffer
     public const string TYPED = 'typed';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  OrganizationTime  $time  Reads the moments typed.
      * @param  UrlGenerator  $urls  The tab, the form and the class made.
      */
@@ -67,7 +66,6 @@ final readonly class AcceptOffer
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $teachingOfferId  The offer.
      */
     public function __invoke(Request $request, string $teachingOfferId): RedirectResponse
@@ -94,8 +92,6 @@ final readonly class AcceptOffer
 
     /**
      * What the form of an offer for a program asks the server, or the fields it cannot send, each marked.
-     *
-     * @param  Request  $request  The form's request.
      */
     private function programBody(Request $request): AcceptTeachingOfferRequest|Refusal
     {

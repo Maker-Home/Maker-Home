@@ -1,9 +1,10 @@
 <?php
 
 /*
- * Who is registered for a session, on the admins' page of it (App\Http\Controllers\Admin\Sessions\ShowSession):
- * finding a person to register, the form that registers them, which opens in a modal, canceling a
- * registration and sending it a new session pass; and letting a hold of seats go. Each is behind the sign-in door, and the API says who may.
+ * Who is registered for a session, on the admins' page of it (ADM-1, EVT-3, EVT-33, EVT-6): finding a
+ * person to register, the form that registers them, which opens in a modal, canceling a registration and
+ * sending it a new session pass; and letting a hold of seats go. Each is behind the sign-in door, and the
+ * API says who may.
  */
 
 declare(strict_types=1);

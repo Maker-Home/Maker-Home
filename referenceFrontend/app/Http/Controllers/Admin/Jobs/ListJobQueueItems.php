@@ -21,17 +21,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/queue`: the background jobs, the work that follows from something that happened
- * (listJobQueueItems, `docs/reference/architecture.md`, OPS-4, ADM-1), drawn from what the list declares
- * ({@see JobQueueList}): its address is read by the list's reader, and the API is asked with that, paged
- * by its cursor. Over the jobs stands the list's bar ({@see ListBars}): Views, with the built-in views;
- * then the bar's one form, with Status and Job type, sent by its one Apply; then Clear all. An address
- * the reader had to mend is answered with a redirect to the address as mended before anything is read for
- * the bar. A refusal of the list is shown above the jobs in the API's words, on a page answered with the
- * status that refusal has on every screen ({@see AdminResponses::statusOf()}). A failed job stays visible
- * and can be tried again, in place (public/assets/parts.js): Try again redraws the list's results. What
- * it left is said as the notice; a refusal of it is drawn beside the job's Try again, or, where the job
- * is no longer on the page, as the notice.
+ * `GET /admin/jobs/queue`: the background jobs, the work that follows from something that happened, a page
+ * at a time under the list's bar (OPS-4, ADM-1, `docs/reference/architecture.md`).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended before anything is read for the bar. A refusal of the list is shown above the jobs in
+ * the API's words, on a page answered with the status that refusal has on every screen. A failed job stays
+ * visible and can be tried again, in place: Try again redraws the list's results. What it left is said as
+ * the notice; a refusal of it is drawn beside the job's Try again, or, where the job has left the page, as
+ * the notice.
  */
 final readonly class ListJobQueueItems
 {
@@ -45,7 +43,6 @@ final readonly class ListJobQueueItems
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

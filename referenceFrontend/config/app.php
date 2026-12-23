@@ -5,7 +5,7 @@
  * organization is here, and nothing of the server's: no database and no master key.
  *
  * MH_ENVIRONMENT takes Laravel's names: local, testing or production; anything unset or unknown is
- * production (App\Enums\EnvironmentName). Laravel's own key, which encrypts the session store and the
+ * production. Laravel's own key, which encrypts the session store and the
  * cookie (SEC-19), is MH_SESSION_STORE_KEY: 64 hexadecimal characters, the frontend's own and no one
  * else's. Unset, the key is empty and Laravel stops at the first page that needs it; a value of
  * another shape stops the process here. key:generate is never used.

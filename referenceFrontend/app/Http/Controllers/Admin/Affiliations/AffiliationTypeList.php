@@ -13,10 +13,10 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The list of affiliation types as it declares itself (ADM-1, MEM-23, listAffiliationTypes):
- * the one filter of the retired, shown from the start, with its built-in view Deleted, and no search, no
- * order and no stepping, since a type has no page of its own. It asks the API for a page of the list with
- * the query as the list's reader kept it.
+ * The list of affiliation types as it declares itself (ADM-1, MEM-23), read a page at a time with the query as
+ * the list's reader kept it.
+ *
+ * It has no search, no order and no stepping, since a type has no page of its own.
  */
 final readonly class AffiliationTypeList
 {
@@ -34,7 +34,7 @@ final readonly class AffiliationTypeList
     ) {}
 
     /**
-     * The list's declaration, which AffiliationsAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

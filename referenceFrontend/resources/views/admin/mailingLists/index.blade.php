@@ -1,11 +1,10 @@
 {{--
-    The Mailing lists page (App\Http\Controllers\Admin\MailingLists\ListMailingLists, MSG-3, MIG-25):
-    $lists is a page of the API's list, under its bar (<x-list-bar>, $bar), with Deleted alone, shown from the
-    start, and its built-in view, the retired lists left out unless it asks for them alone. Each row names the list, a link to its page, with its type, how
-    many it reaches now and its status (MailingListWords), its link carrying the list's address ($from), so
-    the list's page steps through the list. New mailing list leads to its page, and is drawn disabled where
-    the person may not make one (createMailingList). The pager redraws the list in place
-    (ListMailingLists::PART). On a phone the table is a stack of blocks.
+    The Mailing lists page (MSG-3, MIG-25): $lists is a page of the API's list, under its bar ($bar), with
+    Deleted alone, shown from the start, and its built-in view, the retired lists left out unless it asks for
+    them alone. Each row names the list, a link to its page, with its type, how many it reaches now and its
+    status, its link carrying the list's address ($from), so the list's page steps through the list. New mailing
+    list leads to its page, and is drawn disabled where the person may not make one. The pager redraws the list
+    in place. On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\MailingListWords')
 <x-layouts.admin title="Mailing lists">

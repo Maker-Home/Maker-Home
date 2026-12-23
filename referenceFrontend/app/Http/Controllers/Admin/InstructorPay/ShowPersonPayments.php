@@ -17,14 +17,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructor-pay/paid`: the Paid tab of the treasurer's page of instructor pay
- * (INS-6, ADM-1, listAllPersonPayments): the payments recorded, voided ones among them, the latest day paid
- * first, a page at a time by the API's cursor. It is drawn from what its list declares ({@see PaidList}):
- * its address is read by the list's reader, and over the payments stands the list's bar ({@see ListBars})
- * with Instructor and Paid, sent by its Apply, then Clear all; an instructor's link in a row sets
- * Instructor. An address the reader had to mend is answered with a redirect to the address as mended. A
- * row opens its payment in a modal. Void, on a payment that stands, is drawn for a person who may manage
- * instructor pay, and disabled for one who may not.
+ * `GET /admin/instructor-pay/paid`: the Paid tab of the treasurer's page of instructor pay, the payments
+ * recorded, voided ones among them, the latest day paid first, a page at a time under the list's bar
+ * (INS-6, ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended; an instructor's link in a row sets Instructor. A row opens its payment in a modal.
+ * Void, on a payment that stands, is drawn for a person who may manage instructor pay, and disabled for
+ * one who may not.
  */
 final readonly class ShowPersonPayments
 {
@@ -37,7 +37,6 @@ final readonly class ShowPersonPayments
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private PaidList $payments,

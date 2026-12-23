@@ -1,23 +1,13 @@
 {{--
-    Publish version N of an agreement (App\Http\Controllers\Admin\Documents\ShowPublishDocumentVersion,
-    App\Http\Controllers\Admin\Documents\DocumentForm::drawPublish(), AGR-1, AGR-3), an act's page under the
-    record head: "Publish version N of" and the agreement's title, Back alone to the document by its title
-    ($steps, keeping the list the document's page was opened from), and the act's button, Publish version N,
-    with no More and no Discard, drawn disabled with $saveWhyOff where the document says the person may not
-    publish it. Its line says the version takes effect at once. It is a page of its own, not a field of the
-    document's page, since a version of an agreement takes effect at once, may ask everyone to sign again,
-    and cannot be taken back.
-
-    Its form (#documentForm, sent as a page and as multipart form data to admin.documents.versions.store,
-    with the document's version tag $etag and the idempotency key $idempotencyKey) is one section: the card
-    Text, with Type (Text or PDF, starting at the document's own or, after a refusal, at the one sent),
-    Title, and the text with its editor and Preview (admin.documents.textFields) while Text is chosen or the
-    PDF file while PDF is, which is never put back after a refusal, as its hint says; beside it the card
-    Signing again (admin.documents.signAgain), whether everyone who signed an earlier version must sign this
-    one, and by which day, no earlier than $tomorrow. Where it is shown is a field of the agreement's own
-    page. Where someone else changed the document since, the refusal is drawn in the server's words
-    with "Open the current version", which opens the document's page in a new tab, and what was typed is put
-    back with the tag it was sent with.
+    Publish version N of an agreement, an act's page that is its form under the record head, on a page of its
+    own because a version takes effect at once, may ask everyone to sign again and cannot be taken back (AGR-1,
+    AGR-3). $steps is the way back to the document, keeping the list its page was opened from; $saveWhyOff why
+    Publish version N is drawn disabled; $etag the document's version tag and $idempotencyKey the key the form
+    sends, as a page and as multipart form data; $tomorrow the earliest day by which everyone must sign again.
+    The card Text takes Type, Title and the text with its editor and Preview, or the PDF file, which is never
+    put back after a refusal; the card Signing again whether everyone who signed an earlier version must sign
+    this one, and by when. Where someone else changed the document since, the refusal is drawn in the server's
+    words with Open the current version, and what was typed is put back with the tag it was sent with.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')

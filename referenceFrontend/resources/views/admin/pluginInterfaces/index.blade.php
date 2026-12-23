@@ -1,11 +1,10 @@
 {{--
-    The index of the server's plugin interfaces (App\Http\Controllers\Admin\PluginInterfaces\ListPluginInterfaces),
-    for someone writing a plugin: under the head a row of links to each section; how a plugin is written,
-    with its manifest's fields and the services a manifest may name; then what every plugin implements, the
-    capabilities, the interfaces a plugin implements beside its capability, and what the core hands a plugin,
-    each a table whose first column leads to the interface's own page (show.blade.php), with the part of the
-    server that calls it, its version and its first sentence. A capability is named by its key, the others by
-    their class. Every word but the headings and the lead paragraph is the server's. No script.
+    The index of the server's plugin interfaces, for someone writing a plugin: under the head a row of links to
+    each section; how a plugin is written, with its manifest's fields and the services a manifest may name; then
+    what every plugin implements, the capabilities, the interfaces a plugin implements beside its capability,
+    and what the core hands a plugin, each a table whose first column leads to the interface's own page, with
+    the part of the server that calls it, its version and its first sentence. A capability is named by its key,
+    the others by their class. Every word but the headings and the lead paragraph is the server's. No script.
 --}}
 @php
     use App\ApiClient\PluginInterfaceRole;

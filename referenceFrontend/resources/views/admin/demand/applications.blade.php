@@ -1,14 +1,13 @@
 {{--
-    The Applications tab of the Demand page (App\Http\Controllers\Admin\Demand\ShowApplications, EVT-41):
-    the instructor applications ($listed, paged by the API's cursor), under the list's bar (<x-list-bar>,
-    $bar: Views with Open, Program, Status, Apply and Clear all, App\Http\Controllers\Admin\Demand\ApplicationsList),
-    which with the pager redraws the bar and the list in place ($kept, the list's filters), each row its own anchor (`application-` and its id). Its program, to the program's
-    page where $programLinks has its address (DemandLinks), plain words where not; the person, to their page, as the server names
-    them, or nothing; what they know; and when they applied. Accept asks first behind the confirm box;
-    Decline asks the reason behind it. Each form sends its row's key ($keys). Both are drawn disabled for a
-    person who may not make its call (acceptInstructorApplication, declineInstructorApplication), and only an
-    open application has them: one decided says its status in their place. The list is the part #applicationsList, which
-    Accept and Decline redraw in place, with a refusal at its top.
+    The Applications tab of the Demand page (EVT-41): the instructor applications ($listed, paged by the API's
+    cursor), under the list's bar ($bar: Views with Open, Program, Status, Apply and Clear all), which with the
+    pager redraws the bar and the list in place ($kept, the list's filters), each row its own anchor
+    (`application-` and its id). Its program, to the program's page where $programLinks has its address, plain
+    words where not; the person, to their page, as the server names them, or nothing; what they know; and when
+    they applied. Accept asks first behind the confirm box; Decline asks the reason behind it. Each form sends
+    its row's key ($keys). Both are drawn disabled for a person who may not make its call, and only an open
+    application has them: one decided says its status in their place. The list is the part #applicationsList,
+    which Accept and Decline redraw in place, with a refusal at its top.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="Demand">

@@ -3,7 +3,7 @@
 /*
  * Teaching, on the member's side (POR-12, EVT-9, EVT-10, EVT-11): `GET /portal/teaching`, the
  * Teaching page. Under it stand which roster to open, which Roster in the home's Utilities card asks
- * (POR-22), a class's roster (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's photo drawn large, which a tap
+ * (POR-22), a class's roster, a person's photo drawn large, which a tap
  * on it opens, a person's sheet that More on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, Scan, the page that the card's Scan opens in the modal, and a code scanned, which comes back to it; the walk-in's page
  * that Walk-in opens, its New code and Add another walk-in, which come back to it, and Close of its code (EVT-40); the page of
@@ -28,9 +28,7 @@
  * Interested in teaching a class (EVT-41, EVT-18) is its form, and the press that sends it, which
  * applies to teach a class or offers to teach what needs a teacher; Withdraw takes back an application
  * still open; each lands on the Teaching page.
- * Every route passes the sign-in door, and each marks Teaching in the member's menu
- * (App\Providers\PortalClassesServiceProvider). App\Providers\PortalTeachingServiceProvider adds the card
- * to the member's home.
+ * Every route passes the sign-in door, and each marks Teaching in the member's menu.
  */
 
 declare(strict_types=1);

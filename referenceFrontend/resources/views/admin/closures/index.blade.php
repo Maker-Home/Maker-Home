@@ -1,10 +1,9 @@
 {{--
-    The closures (App\Http\Controllers\Admin\Closures\ListClosures, EVT-27): $closures is a page of
-    listClosures, newest first, a table of From, Until, Reason and Status that stacks on a phone, each row
-    a link to its closure's page with the list's address ($from), so that page steps through the list.
-    Declare a closure opens its own page, never the modal, and is drawn disabled with $declareRefused where
-    the person may not declare one. The list is the part #closuresList, which its next page redraws in
-    place.
+    The closures (EVT-27): $closures is a page of listClosures, newest first, a table of From, Until, Reason and
+    Status that stacks on a phone, each row a link to its closure's page with the list's address ($from), so
+    that page steps through the list. Declare a closure opens its own page, never the modal, and is drawn
+    disabled with $declareRefused where the person may not declare one. The list is the part #closuresList,
+    which its next page redraws in place.
 --}}
 @use('App\Support\Admin\Closures\ClosureWords')
 <x-layouts.admin title="Closures">

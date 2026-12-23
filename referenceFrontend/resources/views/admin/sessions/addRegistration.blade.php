@@ -1,14 +1,12 @@
 {{--
-    Registering a person for a session (App\Http\Controllers\Admin\Sessions\ShowAddRegistration, ADM-1): the
-    reason, where the session offers several the pricing level they register as ($levels, from
-    App\Support\Sessions\PricingLevelChoices::options(), one sold out drawn disabled), and whether at no
-    charge or with an invoice left for the person to pay. It is a form's own page
-    (<x-modal-page>): the people found open it in a modal, and it is a page of its own with script off. A
-    refusal comes back here, drawn in the server's words with what was typed. $name is the person's name
-    where the admin may read it; $key the form's idempotency key; $required the names of the certifications
-    the class requires; $lacking the names of those the person does not hold, said above the button, since
-    the admin's registration goes on without them, or null where the admin's view of the person's holdings
-    is limited, so that line is not drawn.
+    Registering a person for a session, a form's own page: the reason, the pricing level where the session
+    offers several, and whether at no charge or with an invoice left for the person to pay (ADM-1). $name is the
+    person's name where the admin may read it; $key the form's idempotency key; $levels the pricing levels, one
+    sold out drawn disabled; $required the names of the certifications the class requires; $lacking the names of
+    those the person does not hold, said above the button since the admin's registration goes on without them,
+    or null where the admin's view of the person's holdings is limited, when the line is not drawn. The people
+    found open it in a modal, and it is a page of its own with script off; a refusal comes back here in the
+    server's words with what was typed.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\ShowAddRegistration')
 @use('App\Support\Admin\IdempotencyKeys')

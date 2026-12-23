@@ -1,18 +1,15 @@
 {{--
-    Under a program's roster type on its forms (App\Http\Controllers\Admin\Programs\ProgramInput): its roster
-    scope, whom its classes' instructors see, a choice of the two (App\Support\Sessions\RosterScopeWords), a
-    new program starting on the first; then the fields its instructors can edit for their students, a line of
-    pills (<x-pills-field>): each field listed a pill with its remove mark, "None" while there is none, and
-    "+ Add a field", which searches by name the fields the person may add (admin.picks.programFields): the
-    private photo, the date of birth, the emergency contact and each of the organization's fields in use
-    ($editableFields, App\Services\Admin\Sessions\EditableFieldChoices::offered()). The kit draws no pill
-    apart, so the whole line is drawn as one the person may not change, with the kit's sentence, where any
-    field listed is one whose permission the person lacks, and its add control is drawn disabled with that
-    sentence where they may add none. Both are drawn disabled, and never sent, for a person who may not
-    manage programs ($mayManage false). A refusal of either is drawn beside it in the server's words, and a
-    refusal of the organization's fields under the line. $program is the program they start from, or null for
-    a new one; $form the form's name; $faults what the last press left, from which a refused form is drawn
-    again as it was sent.
+    Under a program's roster type on its forms: its roster scope, whom its classes' instructors see, a choice of
+    the two, a new program starting on the first; then the fields its instructors can edit for their students, a
+    line of pills: each field listed a pill with its remove mark, "None" while there is none, and "+ Add a
+    field", which searches by name the fields the person may add: the private photo, the date of birth, the
+    emergency contact and each of the organization's fields in use ($editableFields). The kit draws no pill
+    apart, so the whole line is drawn as one the person may not change, with the kit's sentence, where any field
+    listed is one whose permission the person lacks, and its add control is drawn disabled with that sentence
+    where they may add none. Both are drawn disabled, and never sent, for a person who may not manage programs
+    ($mayManage false). A refusal of either is drawn beside it in the server's words, and a refusal of the
+    organization's fields under the line. $program is the program they start from, or null for a new one; $form
+    the form's name; $faults what the last press left, from which a refused form is drawn again as it was sent.
 --}}
 @use('App\Http\Controllers\Admin\Programs\ProgramInput')
 @use('App\Support\Sessions\EditableFieldWords')

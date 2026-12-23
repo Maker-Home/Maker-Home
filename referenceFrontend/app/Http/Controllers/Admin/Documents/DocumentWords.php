@@ -10,10 +10,12 @@ use App\ApiClient\StoredFileType;
 use App\Support\Admin\Words;
 
 /**
- * A document's facts as the admin's document screens say them (CNT-1, CNT-4, CNT-7): who
- * can read it, a file's type and its size, and the mark that names a file in the document's text. A plan,
- * a role or a certification is named by the name the API gave for its id where the screen has it, and as
- * "a plan", "a role" or "a certification" where it has none. A value a newer server sends that this frontend does not know reads as its own words.
+ * A document's facts as the admin's document screens say them: who can read it, a file's type and its
+ * size, and the mark that names a file in the document's text (CNT-1, CNT-4, CNT-7).
+ *
+ * A plan, a role or a certification is named by the name the API gave for its id where the screen has it,
+ * and as "a plan", "a role" or "a certification" where it has none. A value a newer server sends that this
+ * frontend does not know reads as its own words.
  */
 final class DocumentWords
 {

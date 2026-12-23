@@ -17,15 +17,14 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * What the broadcast form sent (MSG-4), as the operations take it: the name; the channels
- * ticked, each a box of its own (`channels[email]`), so the page's script can show the chat rows for one
- * box; the long version's subject and body and the short version's body, each version sent as null where
- * every field of it is empty; the mailing lists ticked, sent only where the form drew the boxes
- * (`listsShown`), so a person who may not see the lists changes none; and the chat channels' rows, each
- * by its row of the form, a row left empty left out and a row half filled sent as it is, for the API to
- * say what is missing. The whole broadcast is sent each time: a draft is one admin's work until it is sent.
- * What was sent is written as one text ({@see written()}), as a draft's page writes the broadcast it drew
- * ({@see drawn()}), so a form sent as it was drawn changes nothing.
+ * What the broadcast form sent, as the operations take it (MSG-4).
+ *
+ * The channels ticked are each a box of their own, so the page's script can show the chat rows for one box;
+ * a version is sent as null where every field of it is empty; the mailing lists ticked are sent only where
+ * the form drew the boxes, so a person who may not see the lists changes none; and a chat channel's row
+ * left empty is left out, one half filled sent as it is, for the API to say what is missing. The whole
+ * broadcast is sent each time: a draft is one admin's work until it is sent. What was sent is written as
+ * one text, as a draft's page writes the broadcast it drew, so a form sent as it was drawn changes nothing.
  */
 final readonly class BroadcastInput
 {
@@ -52,8 +51,6 @@ final readonly class BroadcastInput
 
     /**
      * The form as it was sent.
-     *
-     * @param  Request  $request  The form.
      */
     public static function fromRequest(Request $request): self
     {
@@ -120,9 +117,9 @@ final readonly class BroadcastInput
     }
 
     /**
-     * What was sent, written as one text to compare with what a draft's page drew ({@see drawn()}): the name,
-     * the channels, each version's text with its line breaks as one, since a browser sends a text area's breaks
-     * as two characters, the lists in one order, where the form drew them, and the chat channels.
+     * What was sent, written as one text to compare with what a draft's page drew: the name, the channels,
+     * each version's text with its line breaks as one, since a browser sends a text area's breaks as two
+     * characters, the lists in one order, where the form drew them, and the chat channels.
      */
     public function written(): string
     {
@@ -132,7 +129,7 @@ final readonly class BroadcastInput
     }
 
     /**
-     * A broadcast as a draft's page draws it in its fields, written as {@see written()} writes what the form
+     * A broadcast as a draft's page draws it in its fields, written as one text to compare with what the form
      * sends.
      *
      * @param  Broadcast  $broadcast  The broadcast as read.

@@ -15,8 +15,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/tools/{toolId}/out-of-service` and the same for an area: the form that takes it out of
- * service (ACC-12, R598), which asks the reason, one line that a reader there shows to
- * whoever scans. For one out of service already, it changes the reason.
+ * service, which asks the reason, one line that a reader there shows to whoever scans (ACC-12).
+ *
+ * For one out of service already, it changes the reason.
  */
 final readonly class ShowMarkPlace
 {
@@ -24,7 +25,6 @@ final readonly class ShowMarkPlace
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Places  $places  The record marked.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -35,8 +35,6 @@ final readonly class ShowMarkPlace
 
     /**
      * The page.
-     *
-     * @param  Request  $request  The request.
      */
     public function __invoke(Request $request): Response
     {

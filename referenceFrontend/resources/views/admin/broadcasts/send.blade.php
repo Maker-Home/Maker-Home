@@ -1,17 +1,16 @@
 {{--
-    The window that sends a broadcast (App\Http\Controllers\Admin\Broadcasts\ShowSendBroadcast, MSG-4, MSG-5, MSG-7,
-    API-10), read fresh each time it opens. It names the broadcast's subject, its mailing lists and its
-    channels, so the admin sees which broadcast this is and whom it goes to. Then it says how many each channel reaches now ($reach, from
-    the server's counts alone, BroadcastWords::reach()), or that they could not be counted; no total is drawn,
-    since one person may be counted on two channels and a chat channel's count is of channels. Then When:
-    Now or At a set time, with the date and time in the organization's time, as the session form takes a
-    start. The press is Send now (the window's Save) or Schedule, as When is chosen; only the one that fits
-    stands (<x-fits>), and the server takes only the one When asks for. A
-    refusal is drawn at the top in the server's words, the field it names marked. It sends the saved text, and
-    says so. It is a form's own page (<x-modal-page>): Send in More on the broadcast's page opens it in a modal,
-    whose save redraws the page's head, fields and results; its addresses keep the place the broadcast's page was
-    opened from ($kept), which it also carries among its fields; where the send asks the person to confirm it is them, the one dialog takes over and its
-    answer sends this form again.
+    The window that sends a broadcast (MSG-4, MSG-5, MSG-7, API-10), read fresh each time it opens. It names the
+    broadcast's subject, its mailing lists and its channels, so the admin sees which broadcast this is and whom
+    it goes to. Then it says how many each channel reaches now ($reach, from the server's counts alone), or that
+    they could not be counted; no total is drawn, since one person may be counted on two channels and a chat
+    channel's count is of channels. Then When: Now or At a set time, with the date and time in the
+    organization's time, as the session form takes a start. The press is Send now (the window's Save) or
+    Schedule, as When is chosen; only the one that fits stands, and the server takes only the one When asks for.
+    A refusal is drawn at the top in the server's words, the field it names marked. It sends the saved text, and
+    says so. It is a form's own page: Send in More on the broadcast's page opens it in a modal, whose save
+    redraws the page's head, fields and results; its addresses keep the place the broadcast's page was opened
+    from ($kept), which it also carries among its fields; where the send asks the person to confirm it is them,
+    the one dialog takes over and its answer sends this form again.
 --}}
 @use('App\ApiClient\BroadcastStatus')
 @use('App\Http\Controllers\Admin\Broadcasts\SendBroadcast')

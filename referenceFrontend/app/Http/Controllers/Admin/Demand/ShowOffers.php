@@ -19,16 +19,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/demand/offers`: the Offers tab of the Demand page (EVT-18,
- * ADM-1, listTeachingOffers): the offers to teach, paged by the API's cursor, each row its own anchor, so a
- * task leads to it. It is drawn from what its list declares ({@see OffersList}): its address is
- * read by the list's reader, and over the rows stands the list's bar ({@see ListBars}): Views, with Open,
- * which the tab, a program's page and a program's row open, then Program, Class and Status, sent by its Apply,
- * then Clear all. An address the reader had to mend is answered with a redirect to the address as mended.
- * An offer decided says its status; an open one offers Accept and Decline. Accept, for an offer for a class, asks first in the confirm box; for an offer for a
- * program it opens its form ({@see ShowAcceptOffer}). The instructor's name leads to their page where the
- * person may open people. Decline asks the reason. Each sends the key its row
- * drew, so a second press decides it once; each is drawn disabled for a person who may not make its call.
+ * `GET /admin/demand/offers`: the Offers tab of the Demand page, the offers to teach, paged by the API's
+ * cursor under the list's bar, each row its own anchor, so a task leads to it (EVT-18, ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended. An offer decided says its status; an open one offers Accept and Decline. Accept, for
+ * an offer for a class, asks first in the confirm box; for an offer for a program it opens its form. The
+ * instructor's name leads to their page where the person may open people. Decline asks the reason. Each
+ * sends the key its row drew, so a second press decides it once; each is drawn disabled for a person who
+ * may not make its call.
  */
 final readonly class ShowOffers
 {
@@ -40,7 +39,6 @@ final readonly class ShowOffers
      * @param  IdempotencyKeys  $keys  The key each row's forms carry.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private OffersList $offers,

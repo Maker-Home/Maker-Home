@@ -1,12 +1,11 @@
 {{--
-    One row of the versions of a document's page (admin.documents.show, CNT-4, AGR-1): $version, a link to it
-    keeping the list's address, with the title it gave the document, a badge PDF after it for a version given as
-    a PDF, how many files the document held, who made it and when, on an agreement ($agreement) the day by which
-    everyone who signed an earlier version must sign it, and Delete behind a box that asks first, which redraws
-    the versions (ShowDocument::VERSIONS). Delete is drawn disabled with why where the version is current
-    ("Current"), anyone has signed it ("Signed", which the API tells whoever may delete a version of the
-    document), or the person may not delete a version of it (yours.mayDeleteVersions, the kit's sentence), a
-    deleted document among them.
+    One row of the versions of a document's page (CNT-4, AGR-1): $version, a link to it keeping the list's
+    address, with the title it gave the document, a badge PDF after it for a version given as a PDF, how many
+    files the document held, who made it and when, on an agreement ($agreement) the day by which everyone who
+    signed an earlier version must sign it, and Delete behind a box that asks first, which redraws the versions.
+    Delete is drawn disabled with why where the version is current ("Current"), anyone has signed it ("Signed",
+    which the API tells whoever may delete a version of the document), or the person may not delete a version of
+    it (the kit's sentence), a deleted document among them.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Kit\NoPermission')

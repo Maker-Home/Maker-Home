@@ -1,12 +1,12 @@
 <?php
 
 /*
- * The portal's pages for how a person signs in (POR-16, SEC-59, API-13, D199, D200): How
+ * The portal's pages for how a person signs in (POR-16, SEC-59, API-13): How
  * you sign in, the one page of their sign-in address, password, second factors and recovery codes, whose
- * presses on second factors are in routes/web/portalSecondFactors.php and routes/web/portalPasskeys.php;
- * the form that changes the password and the one that asks to change the sign-in address. Each form asks its reauthentication on its own page and gives it in
- * the same post as the change, so nothing is kept between the two; a person with no second factor may be
- * sent a link for the reauthentication instead. Every route passes the sign-in door.
+ * presses on second factors are route files of their own; the form that changes the password and the one
+ * that asks to change the sign-in address. Each form asks its reauthentication on its own page and gives it
+ * in the same post as the change, so nothing is kept between the two; a person with no second factor may
+ * be sent a link for the reauthentication instead. Every route passes the sign-in door.
  */
 
 declare(strict_types=1);

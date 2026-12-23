@@ -1,16 +1,11 @@
 {{--
-    Add an instructor, from a program's page (App\Http\Controllers\Admin\Programs\FindProgramInstructor,
-    CERT-11): a search of the roll for the person to add to $program's instructors. The box is the kit's
-    combobox, Name or email, whose source is this page: as a person types it asks the page by POST and
-    shows the rows it draws under the box. Each person found ($found, a page of listPeople, null before a
-    search) is a row with their name, their email address where the API answers it, and Add, a form that
-    adds them and goes back to the program's page, carrying the words. A refused search is drawn in place of
-    the rows, and a refused addition at the top, each in the server's words.
-
-    The program's page opens it in a modal that stays open while a search, or a page of the people found,
-    is drawn in it (data-mh-modal-stays); Add closes it and redraws the instructors on the page under it.
-    With script off it is a page of its own, Search draws the rows under the box with their pages, and
-    Cancel leads back to the program.
+    Add an instructor, from a program's page: a search of the roll, the kit's combobox Name or email whose
+    source is this page, each person found a row with Add (CERT-11). $program is the program; $found a page of
+    the people found, null before a search. With script the combobox asks the page by POST as a person types;
+    the program's page opens it in a modal that stays open while a search or a page of people is drawn in it,
+    and Add closes it and redraws the instructors under it. With script off it is a page of its own, Search
+    draws the rows under the box with their pages, and Cancel leads back to the program. A refused search is
+    drawn in place of the rows and a refused addition at the top, each in the server's words.
 --}}
 @use('App\Http\Controllers\Admin\Programs\FindProgramInstructor')
 @use('App\Support\Search\TypedWords')

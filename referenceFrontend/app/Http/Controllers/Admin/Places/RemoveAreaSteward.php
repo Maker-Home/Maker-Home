@@ -12,11 +12,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/areas/{placeId}/stewards/{personId}/{roleGrantId}`: end a steward's holding of a role limited
- * to an area (ACC-29, PRM-5, PRM-7), from the "are you sure" of Remove on their row of the
- * area's Stewards card, through the operation that ends any holding (`endRoleGrant`), which asks for a
- * reauthentication each time. The API refuses one's own and the last system admin's. A refusal is shown in
- * the server's words, inside the card; done, the card is drawn again.
+ * `DELETE /admin/areas/{placeId}/stewards/{personId}/{roleGrantId}`: end a steward's holding of a role
+ * limited to an area, from the "are you sure" of Remove on their row of the area's Stewards card, through
+ * the operation that ends any holding, which asks for a reauthentication each time (ACC-29, PRM-5, PRM-7).
+ *
+ * The API refuses one's own and the last system admin's. A refusal is shown in the server's words, inside
+ * the card; done, the card is drawn again.
  */
 final readonly class RemoveAreaSteward
 {
@@ -24,7 +25,6 @@ final readonly class RemoveAreaSteward
     public const string FORM = 'stewardRemove';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the area's page.
      * @param  UrlGenerator  $urls  The area's page.
      */

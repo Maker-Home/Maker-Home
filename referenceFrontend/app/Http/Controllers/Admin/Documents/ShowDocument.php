@@ -29,53 +29,33 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}`: one document's page, which is its form (CNT-1, CNT-3,
- * CNT-4, CNT-7, AGR-1, AGR-3, ADM-1, D317, readDocument), for a text, a link and an agreement alike, under its
- * head, in three sections: Details, the form; Files, after it; and Versions. Opened from the list of
- * documents, its head steps through that list ({@see Stepping}, with readDocumentNeighbors asked in the
- * round after the document is given, for a person the list opens for) and Back leads to the list as it was
- * filtered and paged; opened any other way, Back alone leads to the list with nothing set, "Back to
- * Documents", or, for a writer who cannot open the list, to the certification that carries the document, by
- * its name ({@see DocumentScreen::backTo()}). Every link and form of the page that comes back to it carries
- * the list's address ({@see self::fromList()}), so a press keeps its stepping.
+ * `GET /admin/documents/{documentId}`: one document's page, which is its form, for a text, a link and an
+ * agreement alike, under its head, in three sections: Details, the form; Files; and Versions (CNT-1, CNT-3,
+ * CNT-4, CNT-7, AGR-1, AGR-3, ADM-1).
  *
- * Details holds the document's own fields, open and filled in, which the head's Save sends
- * ({@see ChangeDocument}): a text's title and text, in the editor, with Preview; a link's title and web
- * address, with Open link to the address as saved; who can read it, the choice and its three lists; whether
- * it is in the menu; and, on a text and an agreement, its signing: whether it must be signed, whether it
- * holds a membership until it is, and whether signatures expire and after how many days. An agreement's
- * text is no field: it is drawn as members read it, with Publish version N, a link to its own page
- * ({@see ShowPublishDocumentVersion}), since a version of an agreement takes effect at once and cannot be
- * taken back; who can read it is chosen as on any document. Each field is drawn disabled with the kit's sentence where
- * the person may not change it: the title and the text without `yours.mayPublish`; who can read it without
- * `yours.mayChange`; the menu's tick without it or where the person's roles do not manage the document
- * ({@see DocumentScreen::managesIt()}); the signing group, the agreement manager's alone, without
- * setDocumentSigning, and its first tick, on an agreement, without clearDocumentSigning. A group drawn
- * disabled is not sent, and the save does not read it. Save is drawn disabled with the kit's sentence where
- * no field is open to the person, and a deleted document is the same page with every field disabled and
- * Save saying why ({@see self::DELETED}). More holds Delete, behind a box that asks first.
- *
- * Files lists the document's files, each a link that saves it, with the mark that puts it in the text, Add
- * file in its head, opened in a modal, and Remove on each row, behind a box that asks first. A file is a
- * record of its own: its press redraws its card, the version's line, the versions and the head
- * ({@see self::FILES}) and never the form, so what is typed stays as typed and nothing is asked; the head's
- * script then takes the document's new version tag into the form where the page, read again, draws every
- * field of the form as it was drawn (public/assets/recordHead.js), and the editor offers a file added at
- * once, reading the list from the card (`data-mh-document-files`). An agreement holds files as any document
- * does. A link holds no file, and draws no card, its part left empty.
- * Versions lists every version, the first first, a page of the API's list at a time (listDocumentVersions),
- * each a link to the version, with the older ones folded ({@see self::folded()}) and Delete on each, drawn
- * disabled with why on the current version and a signed one ({@see DeleteDocumentVersion}); its pager and a
- * delete redraw the list alone ({@see self::VERSIONS}).
- *
- * The page reads who is calling first, then, in one round, the organization, the document and the page of
- * its versions ({@see DocumentScreen::openedWithVersions()}), then the list's neighbors where the address
- * carries the list, and then, only where who can read it is drawn to choose from (not deleted, and the person
- * may change it), the plans, roles and certifications its lists name, together
- * ({@see DocumentAudiences::choices()}); otherwise its audience names the one it is for, and nothing more is read. Drawn after a refusal of
- * Save, the form holds what was typed and the tag it was sent with; after Preview, which saves nothing and
- * comes back here with what was typed ({@see self::PREVIEWED}), it holds what was typed and the tag it was
- * sent with, the head marked as holding changes, and the text as members will read it over the editor.
+ * Opened from the list of documents, its head steps through that list, the neighbors asked in the round
+ * after the document is given, for a person the list opens for, and Back leads to the list as it was
+ * filtered and paged; opened any other way, Back alone leads to the list with nothing set, or, for a
+ * writer who cannot open the list, to the certification that carries the document, by its name. Every
+ * link and form of the page that comes back to it carries the list's address, so a press keeps its
+ * stepping. An agreement's text is no field: it is drawn as members read it, with Publish version N, a
+ * link to its own page, since a version of an agreement takes effect at once and cannot be taken back.
+ * Each field is drawn disabled with the kit's sentence where the person may not change it, by what the
+ * document's answer says the person may do and the permissions their roles hold; a group drawn disabled
+ * is not sent, and the save does not read it. Save is drawn disabled with the kit's sentence where no
+ * field is open to the person, and a deleted document is the same page with every field disabled and Save
+ * saying why. A file is a record of its own: its press redraws its card, the version's line, the versions
+ * and the head and never the form, so what is typed stays as typed and nothing is asked; the head's script
+ * then takes the document's new version tag into the form, and the editor offers a file added at once,
+ * reading the list from the card. A link holds no file, and draws no card. The versions' pager and a
+ * delete redraw the list alone. The page reads who is calling first, then, in one round, the
+ * organization, the document and the page of its versions, then the list's neighbors where the address
+ * carries the list, and then, only where who can read it is drawn to choose from (not deleted, and the
+ * person may change it), the plans, roles and certifications its lists name, together; otherwise its
+ * audience names the one it is for, and nothing more is read. Drawn after a refusal of Save, the form
+ * holds what was typed and the tag it was sent with; after Preview, which saves nothing and comes back
+ * here with what was typed, it holds what was typed and the tag it was sent with, the head marked as
+ * holding changes, and the text as members will read it over the editor.
  */
 final readonly class ShowDocument
 {
@@ -103,7 +83,7 @@ final readonly class ShowDocument
     /** The page's title where the API refuses it. */
     public const string TITLE = 'Document';
 
-    /** The name of the answer Preview keeps for the page it goes back to ({@see ChangeDocument}). */
+    /** The name of the answer Preview keeps for the page it goes back to. */
     public const string PREVIEWED = 'documentPreview';
 
     /** The query field of the cursor of the page of the versions. */
@@ -121,7 +101,6 @@ final readonly class ShowDocument
      * @param  IdempotencyKeys  $keys  The key the form publishes a version under.
      * @param  AdminFeedback  $feedback  What was saved before a later call was refused.
      * @param  UrlGenerator  $urls  The address on the frontend each of the document's pictures is drawn from.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private DocumentScreen $screen,
@@ -137,8 +116,8 @@ final readonly class ShowDocument
 
     /**
      * A page of the versions split for the card: on the page that holds the current version, those before the
-     * current one and the {@see NEWEST_SHOWN} - 1 before it, folded under Show older versions, and the rest in
-     * view; on any other page, which the person paged to, none folded (AGR-1).
+     * current one and the few before it, folded under Show older versions, and the rest in view; on any other
+     * page, which the person paged to, none folded (AGR-1).
      *
      * @param  list<DocumentVersion>  $versions  The page, the first first.
      * @param  int  $current  The number of the version the document stands at.
@@ -156,8 +135,8 @@ final readonly class ShowDocument
     }
 
     /**
-     * The list a document's page was opened from, as its address carries it ({@see Stepping}), so a page a
-     * press of it comes back to keeps its way back and its stepping: each link and form of the page, and of
+     * The list a document's page was opened from, as its address carries it, so a page a press of it comes
+     * back to keeps its way back and its stepping: each link and form of the page, and of
      * the forms it opens, carries it, and each press's answer leads back with it.
      *
      * @param  Request  $request  The page's or the form's request.

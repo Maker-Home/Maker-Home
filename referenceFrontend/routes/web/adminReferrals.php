@@ -2,8 +2,8 @@
 
 /*
  * The admin's Referrals page (REF-1 to REF-4): the referral program, whose form is a page of its
- * own that its card's Edit opens in a modal, with its Save, and every referral, filtered by status and by the
- * member who referred. App\Providers\AdminReferralsServiceProvider adds it to the menu.
+ * own that its card's Edit opens in a modal, with its Save, and every referral, filtered by status and by
+ * the member who referred.
  */
 
 declare(strict_types=1);

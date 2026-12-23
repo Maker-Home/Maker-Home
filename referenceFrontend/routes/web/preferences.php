@@ -2,11 +2,10 @@
 
 /*
  * Preferences, every choice a signed-in person makes for themselves about this site
- * (`docs/reference/architecture.md`): the page the account menu's entry opens in the modal
- * (App\Http\Controllers\Preferences\ShowPreferences), and the form of its development bar
- * (App\Http\Controllers\DevBar\ChooseDevBar); the theme's form is routes/web/theme.php. Both are a
- * signed-in person's. The page is drawn in the portal's layout, so its route is named as the portal's are,
- * and its shell's reads are asked as theirs (App\Http\Middleware\AskShellReads).
+ * (`docs/reference/architecture.md`): the page the account menu's entry opens in the modal, and the form of
+ * its development bar; the theme's form is a route file of its own. Both are a signed-in person's. The page
+ * is drawn in the portal's layout, so its route is named as the portal's are, and its shell's reads are
+ * asked as theirs.
  */
 
 declare(strict_types=1);

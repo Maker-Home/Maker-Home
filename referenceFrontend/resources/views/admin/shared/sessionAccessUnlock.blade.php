@@ -1,10 +1,9 @@
 {{--
-    One door kept unlocked by itself (EVT-39), under its door in admin/shared/sessionAccessFields.blade.php,
-    which it is included from and whose values it reads ($group, $id, $unlockLine, $unlockFaults,
-    $unlockLimit, $unlockHint): a tick "Keep unlocked", "for" hours and minutes, the hours offered up to the
-    limit, and the hint. $unlockAreaId is the door's area and $unlockDepth how far the line is stepped in.
-    The pair carries the seconds it was drawn
-    from. A refusal at the door's unlock is drawn under the line in the server's words.
+    One door kept unlocked by itself, under its door in the access fields it is included from: a tick "Keep
+    unlocked", "for" hours and minutes, the hours offered up to the limit, and the hint (EVT-39). $group, $id,
+    $unlockLine, $unlockFaults, $unlockLimit and $unlockHint are the access fields' values it reads;
+    $unlockAreaId the door's area and $unlockDepth how far the line is stepped in. The pair carries the seconds
+    it was drawn from, and a refusal at the door's unlock is drawn under the line in the server's words.
 --}}
 @use('App\Support\Admin\SessionAccessWords')
 @use('App\Support\Admin\Sessions\SessionAccessFields as F')

@@ -18,11 +18,11 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\SessionReviewWords;
 
 /**
- * The list of session reviews as it declares itself (ADM-1, EVT-47, listSessionReviews): the
- * filters Program, Status, May be quoted and Answered, each shown from the start, and the built-in views
- * Answered and May be quoted. It has no search, no orders and no stepping, since the API has none of them
- * for reviews: a row opens its review in the modal. It asks the API for a page of the list with the query
- * as the list's reader kept it.
+ * The list of session reviews as it declares itself (ADM-1, EVT-47), read a page at a time with the query as
+ * the list's reader kept it.
+ *
+ * It has no search, no orders and no stepping, since the API has none of them for reviews: a row opens its
+ * review in the modal.
  */
 final readonly class SessionReviewList
 {
@@ -57,7 +57,6 @@ final readonly class SessionReviewList
     private const int PAGE_SIZE = 50;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, in which a day of Answered begins.
      */
     public function __construct(
@@ -66,7 +65,7 @@ final readonly class SessionReviewList
     ) {}
 
     /**
-     * The list's declaration, which SessionReviewsAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

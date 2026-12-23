@@ -15,18 +15,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructor-pay/payments/{personPaymentId}/void`: Void's save (INS-6,
- * voidPersonPayment): the reason, with the key the form carries, and back to the Paid tab at the
- * filter and the page it was opened from, where the payment then reads as voided and its lines are owed
- * again. No reason is marked and nothing is sent. The API asks a recent reauthentication, so the dialog
- * may be drawn over the form's page; a refusal goes back to the form in the API's words.
+ * `POST /admin/instructor-pay/payments/{personPaymentId}/void`: Void's save: the reason, with the key the
+ * form carries, and back to the Paid tab at the filter and the page it was opened from, where the payment
+ * then reads as voided and its lines are owed again (INS-6).
+ *
+ * No reason is marked and nothing is sent. The API asks a recent reauthentication, so the dialog may be
+ * drawn over the form's page; a refusal goes back to the form in the API's words.
  */
 final readonly class VoidPersonPayment
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the tab.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  MoneyForms  $forms  A field that cannot be sent.
      */
     public function __construct(

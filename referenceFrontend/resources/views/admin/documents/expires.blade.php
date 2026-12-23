@@ -1,10 +1,9 @@
 {{--
-    The question every agreement form asks (App\Http\Controllers\Admin\Documents\AgreementInput, AGR-3,
-    W-18): whether signatures expire with time, and where they do, the days a signature counts, shown
-    only while "yes" is chosen (<x-fits>). $form is the form's
-    name, as its refusal names it, and $days the days the agreement says now, null for signatures that
-    never expire, so "no" is chosen to start with for a new agreement and for one that never expires. After a
-    refusal the choice sent is put back, or the document's own where the group was not sent.
+    The question every agreement form asks (AGR-3, W-18): whether signatures expire with time, and where they
+    do, the days a signature counts, shown only while "yes" is chosen. $form is the form's name, as its refusal
+    names it, and $days the days the agreement says now, null for signatures that never expire, so "no" is
+    chosen to start with for a new agreement and for one that never expires. After a refusal the choice sent is
+    put back, or the document's own where the group was not sent.
 --}}
 @use('App\Http\Controllers\Admin\Documents\AgreementInput')
 @php

@@ -2,11 +2,11 @@
 
 /*
  * The checkout every payment goes through, under /checkout and outside /portal and its worker's scope
- * (PAY-2, D222, D228, SEC-18; decisions 23 and 58 of the phase 2 plan): the page of one
- * checkout this browser's session started, its completion and its retry, the two fixed addresses a payment
- * company's own page sends the payer back to, and a payment plugin's own script served from here. A paying
- * page starts the checkout and sends the browser here (App\Services\Checkout\CheckoutStarts). No route
- * asks a sign-in: a checkout is reached only through this session, and a pay link's payer is not signed in.
+ * (PAY-2, PAY-16, SEC-18): the page of one checkout this browser's session started, its completion and its
+ * retry, the two fixed addresses a payment company's own page sends the payer back to, and a payment
+ * plugin's own script served from here. A paying page starts the checkout and sends the browser here. No
+ * route asks a sign-in: a checkout is reached only through this session, and a pay link's payer is not
+ * signed in.
  */
 
 declare(strict_types=1);

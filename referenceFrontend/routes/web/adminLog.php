@@ -1,8 +1,7 @@
 <?php
 
 /*
- * The admin screen for the stored log (LOG-4). Under /admin, behind the sign-in door;
- * the menu entry is App\Providers\AdminLogServiceProvider's.
+ * The admin screen for the stored log (LOG-4), under /admin, behind the sign-in door.
  */
 
 declare(strict_types=1);

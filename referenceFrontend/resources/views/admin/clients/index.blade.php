@@ -1,10 +1,9 @@
 {{--
-    The registered clients (App\Http\Controllers\Admin\Clients\ListClients), a page at a time: the
-    frontends of this system that may send people to sign in. A client's token is all its person may do.
-    Each app's name leads to its page, carrying the list's address ($from), so the page steps through the
-    list. On a phone the table's rows stack. Register an app opens the form in a modal, and is drawn disabled,
-    with the kit's sentence, where the person may not register one. It is
-    marked a page (data-mh-page): its save answers with the app's secret shown once, on a page of its own,
+    The registered clients, a page at a time: the frontends of this system that may send people to sign in. A
+    client's token is all its person may do. Each app's name leads to its page, carrying the list's address
+    ($from), so the page steps through the list. On a phone the table's rows stack. Register an app opens the
+    form in a modal, and is drawn disabled, with the kit's sentence, where the person may not register one. It
+    is marked a page (data-mh-page): its save answers with the app's secret shown once, on a page of its own,
     never redrawn into this one.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')

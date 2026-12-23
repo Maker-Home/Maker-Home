@@ -1,25 +1,14 @@
 {{--
-    The Signing card's fields on a document's page (App\Http\Controllers\Admin\Documents\ShowDocument, CNT-7,
-    AGR-1, AGR-3, MEM-4), one group of the page's form, which its Save sends ($form is the form's name, as
-    its refusal names it): It must be signed, a tick, on for an agreement ($agreement); and, shown while it is
-    on (<x-fits>), the group Required for (AGR-4), with its hint, of three ticks in the order of
-    AgreementInput::REQUIRED_FOR, Membership, Classes and events, and Entering the building and using tools,
-    each with its hint, under Membership on an agreement required for it the sentence of the day it holds from
-    (AgreementWords::holds()), or, where the answer says it holds nobody now (`holding` false) since it is for a
-    set of people ($audience), that it holds nobody while it is for them; and whether signatures expire, with
-    the days a signature counts (admin.documents.expires), from $signing, the document's terms or null. Each
-    tick stands after a hidden "0" in its own fieldset, so a tick taken off is told apart from a group not
-    sent. After a refusal, or a new document's Preview ($signingKept), what was sent is put back, and the
-    server's refusal of the tick stands at it.
-
-    Signing is the agreement manager's alone: $setOpen (setDocumentSigning) opens the terms and, on a document
-    that need not be signed, the tick; $clearOpen (clearDocumentSigning) opens the tick of an agreement. Where
-    the person may make neither call, the whole group is drawn in a disabled fieldset with the kit's sentence,
-    holding the values as they stand, which say no more than the card said before: whether it must be signed,
-    what it is required for, from which day it holds a membership, and how long a signature counts. Where the person may
-    set and not clear, the tick of an agreement is drawn disabled with the kit's sentence and the terms open.
-    A fieldset drawn disabled is not sent, and the save reads no group it did not draw open. A deleted
-    document ($open false) draws every field disabled with no sentence: the head's Save says why.
+    The Signing card's fields on a document's page, one group of the page's form: whether it must be signed,
+    what it is required for, and whether and when signatures expire (CNT-7, AGR-1, AGR-3, AGR-4, MEM-4). $form
+    is the form's name, as its refusal names it; $agreement whether it must be signed; $audience whether it is
+    for a set of people, when the sentence under Membership says it holds nobody while it is for them; $signing
+    the document's terms, or null; $signingKept what was sent, put back after a refusal or a new document's
+    Preview; $setOpen whether the terms and, on a document that need not be signed, the tick are open, and
+    $clearOpen whether an agreement's tick is, Signing being the agreement manager's alone; $open false on a
+    deleted document, when every field is drawn disabled with no sentence, since the head's Save says why. Each
+    tick stands after a hidden "0" in its own fieldset, so a tick taken off is told apart from a group not sent,
+    and a fieldset drawn disabled is not sent; the save reads no group it did not draw open.
 --}}
 @use('App\Http\Controllers\Admin\Documents\AgreementInput')
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')

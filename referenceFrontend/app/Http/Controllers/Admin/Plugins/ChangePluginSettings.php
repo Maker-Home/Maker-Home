@@ -26,39 +26,26 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `PATCH /admin/plugins/{pluginId}`: the Save of a plugin's page, which is its form ({@see ShowPlugin};
- * INT-6, SEC-4), by `changePluginSettings`, one call, which asks for a reauthentication each
- * time.
+ * `PATCH /admin/plugins/{pluginId}`: the Save of a plugin's page, which is its form, one call, which asks
+ * for a reauthentication each time (INT-6, INT-17, SEC-4).
  *
- * Only what the person changed is sent. The form carries each field's value as the page drew it
- * (`drawn[<key>]`), and a field is sent only where what was sent differs from that: never because the
- * plugin was changed by someone else since the page was drawn, so opening and saving a page changes
- * nothing the person did not touch. A field the form drew no value for, which no form of this page sends,
- * is compared with the plugin as it stands. A form sent with nothing changed calls nothing.
- *
- * Each value goes as the type the manifest declares and never as the type of the value set now, so a
- * setting with no value yet can be given its first: a whole number and a number go as numbers, and text
- * and an address go as text. A yes or no is three choices, not set, yes and no, sent as null, true or
- * false, so a yes or no never set can be given no, and one set can be put back to not set. What does not
- * read as its type goes as the text typed, and the API says what is wrong with it; so does a whole number
- * longer than PHP holds exactly, never cast to the largest one. An ordinary setting emptied is sent as
- * null, which removes its value. A secret is sent only where something was typed into it, as its declared
- * type, so an emptied secret field is left unchanged, and is removed (sent as null) only where its "clear"
- * tick is set. A secret is never drawn, never kept as old input and never drawn back into the page, not
- * even by the Cancel of the dialog that confirms it is you, which is started with no form to put back. The
- * API takes only the keys the manifest declares and says what is wrong with any other.
- *
- * A setting picked from the plugin's list (INT-17) is sent among the picks: its id, as the picker holds it
- * (`picks[<key>]`), with the name the picker shows (`pickNames[<key>]`), where the id differs from the one
- * drawn (`drawnPicks[<key>]`), and null where it was cleared. A map of picks, a table of the core's entries
- * by the fields the manifest declares, is sent whole where any of its cells differs from the map drawn
- * (`drawnMaps[<key>]`): each pick by its id and name (`maps[<key>][<entry>][<field>]`,
- * `mapNames[<key>][<entry>][<field>]`), each switch true or false, an empty pick null; the server keeps the
- * map as sent.
- *
- * Each answer leads back to the plugin's page, keeping where it was opened from, as the query carries it
- * or, after the dialog, as the form carries it ({@see OpenedFrom::keptOrSent()}); a refusal comes back to it
- * named as this form's ({@see self::FORM}), with what was typed but a secret, the field marked.
+ * Only what the person changed is sent: the form carries each field's value as the page drew it, and a
+ * field is sent only where what was sent differs from that, never because the plugin was changed by
+ * someone else since the page was drawn, so opening and saving a page changes nothing the person did not
+ * touch. A field the form drew no value for is compared with the plugin as it stands, and a form sent with
+ * nothing changed calls nothing. Each value goes as the type the manifest declares and never as the type
+ * of the value set now, so a setting with no value can be given its first. A yes or no is three choices,
+ * not set, yes and no, sent as null, true or false. What does not read as its type goes as the text typed,
+ * and the API says what is wrong with it; so does a whole number longer than PHP holds exactly, never cast
+ * to the largest one. An ordinary setting emptied is sent as null, which removes its value. A secret is
+ * sent only where something was typed into it, so an emptied secret field is left unchanged, and is
+ * removed only where its "clear" tick is set; a secret is never drawn, never kept as old input and never
+ * drawn back into the page, not even by the Cancel of the dialog that confirms it is you, which is started
+ * with no form to put back. A setting picked from the plugin's list is sent by its id with the name the
+ * picker shows, where the id differs from the one drawn, and null for a pick cleared; a map of picks is
+ * sent whole where any of its cells differs from the map drawn, and the server keeps the map as sent. Each
+ * answer leads back to the plugin's page, keeping the page it was opened from; a refusal comes back to it
+ * with what was typed but a secret, the field marked.
  */
 final readonly class ChangePluginSettings
 {
@@ -66,9 +53,7 @@ final readonly class ChangePluginSettings
     public const string FORM = 'changePluginSettings';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
-     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -162,7 +147,7 @@ final readonly class ChangePluginSettings
 
     /**
      * The settings picked from the plugin's lists that the person changed from what the page drew, by key:
-     * a pick as `{id, name}`, or null where it was cleared; a map of picks whole where any cell of it changed.
+     * a pick as `{id, name}`, or null for a pick cleared; a map of picks whole where any cell of it changed.
      *
      * @param  Plugin  $plugin  The plugin as it stands, which gives which settings there are and their types.
      * @param  array<array-key, mixed>  $sent  The form as it was sent.

@@ -5,8 +5,7 @@
  * frontend's own storage volume, its payload encrypted with the frontend's own key (config/app.php). It
  * holds a signed-in person's token and renewal value, which never reach the browser. The browser holds
  * only the cookie that names the entry: under the __Host- prefix, so Secure, path / and no Domain, and
- * HttpOnly. Its SameSite rule is not the protection against forged requests; the forgery check is
- * (App\Http\Middleware\PreventForgery).
+ * HttpOnly. Its SameSite rule is not the protection against forged requests; the forgery check is.
  *
  * The requests of one browser are answered one at a time: each holds a lock on its session id, in the
  * `sessionLocks` store shared by every PHP worker (config/cache.php), from before the session is read
@@ -17,15 +16,15 @@
  * (config/frontend.php, dev/phpFpm.conf), but looks for one past it only once in each third of that
  * time, so a request can run for four thirds of it; the lock lasts that and a margin. The request's own
  * deadline, under that limit, ends every call it makes to the server, and PHP's work after the last call
- * is short. A request waits for the one before it no longer than the lock
- * lasts, and less than the web server's limit, so a request that cannot get the lock in that time is
+ * is short. A request waits for the one before it at most as long as the lock lasts, and less than the web
+ * server's limit, so a request that cannot get the lock in that time is
  * answered with the page that says to try again (resources/views/errors/busy.blade.php) and not cut off.
  * A configuration test holds the three to that.
  *
  * The session lasts a year without use, which is where the server's idle limit for a sign-in session
- * starts (SEC-21, D247), so the frontend never ends a sign-in before the server does.
+ * starts (SEC-21), so the frontend never ends a sign-in before the server does.
  * Where an admin sets the server's limit longer, a page read after the year is finished silently on the
- * sign-in the server still holds (App\Http\Middleware\RequireSignIn); where shorter, the renewal is
+ * sign-in the server still holds; where shorter, the renewal is
  * refused and the person signs in again. Its cookie lasts as long, and Laravel sweeps the files of
  * sessions older than it.
  */
@@ -44,9 +43,9 @@ return [
     'expire_on_close' => false,
     'encrypt' => true,
     'files' => storage_path('framework/sessions'),
-    // The fields of a form kept while its reauthentication waits, each with a life of its own (App\Services\Admin\KeptFields).
+    // The fields of a form kept while its reauthentication waits, each with a life of its own.
     'kept_forms' => storage_path('framework/keptForms'),
-    // The calls a development site keeps for the development bar to open, each with a life of its own, in the same manner (App\Services\Api\KeptApiCalls).
+    // The calls a development site keeps for the development bar to open, each with a life of its own, in the same manner.
     'kept_api_calls' => storage_path('framework/keptApiCalls'),
     'connection' => null,
     'table' => null,

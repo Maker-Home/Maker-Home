@@ -25,34 +25,28 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/tools` and `GET /admin/areas`: the Tools page and the Areas page (ACC-29,
- * ACC-12, D284, D285). The Tools page is a page of the API's list by name, with each tool's area and its
- * status, drawn from what the list declares ({@see ToolList}): its address is read by the list's reader,
- * which keeps what the operation allows and drops the rest, and the API is asked with that, paged by its
- * cursor. Over it stands the list's bar ({@see ListBars}): Views, with the saved views of the report
- * `toolList`; then the bar's one form, with Area, In service and Deleted, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a
- * redirect to the address as mended before anything is read for the bar. The Areas page has the bar too, with
- * Deleted alone, shown from the start, and its built-in view; it reads every area not retired, as its
- * forms do, or the retired ones alone where the bar asks, and draws them as their tree, each under the area it is inside, with its address, its
- * stewards where the person may see who holds roles, and its status. An area's steward is shown their own
- * area and what is inside it alone, as the API answers. Each row's name leads to its page, carrying the
- * list's address, so the page steps through the list ({@see ToolList}, {@see AreaList}). New tool and New
- * area lead to the new one's page. A tool's Delete, Stop access here and Allow access again are each drawn
- * where the person may make the call it makes; an area's Delete is under More on its own page. An area's
- * address is drawn where it differs from the area it is inside's, and the stewards' column where any area
- * has a steward of its own.
+ * `GET /admin/tools` and `GET /admin/areas`: the Tools page, a page of the API's list by name under the
+ * list's bar, and the Areas page, every area as its tree under its bar (ACC-29, ACC-12).
+ *
+ * A list's address is read by the list's reader, which keeps what the operation allows and drops the
+ * rest, and one it had to mend is answered with a redirect to the address as mended before anything is
+ * read for the bar. The Areas page reads every area not retired, as its forms do, or the retired ones
+ * alone where the bar asks, each under the area it is inside, with its stewards where the person may see
+ * who holds roles. An area's steward is shown their own area and what is inside it alone, as the API
+ * answers. Each row's name leads to its page, carrying the list's address, so that page steps through the
+ * list. A tool's Delete, Stop access here and Allow access again are each drawn where the person may make
+ * the call it makes; an area's Delete is under More on its own page. An area's address is drawn where it
+ * differs from the area it is inside's, and the stewards' column where any area has a steward of its own.
  */
 final readonly class ListPlaces
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas.
      * @param  ToolList  $toolList  The list of tools' calls to the API.
      * @param  ListRegistry  $lists  The registered lists, the tools' among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

@@ -8,11 +8,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * Every address the admin's agreements had under /admin/agreements (CNT-7): a permanent
- * redirect (301) to the Documents screen with its filter Signing set to the documents that must be signed
- * ({@see DocumentsList}), since an agreement is a document that must be signed, and an agreement's old
- * address names a key the server no longer knows. It calls nothing: the page it leads to asks for sign-in
- * and checks what it is given, as it does for any address.
+ * Every address under /admin/agreements: a permanent redirect (301) to the Documents screen with its filter
+ * Signing set to the documents that must be signed, since an agreement is a document that must be signed
+ * (CNT-7).
+ *
+ * It calls nothing: the page it leads to asks for sign-in and checks what it is given, as it does for any
+ * address.
  */
 final readonly class AgreementsMoved
 {

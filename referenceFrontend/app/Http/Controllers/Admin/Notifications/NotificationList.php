@@ -19,11 +19,11 @@ use App\Support\Portal\NoticeWords;
 use Illuminate\Http\Request;
 
 /**
- * The catalogue of notifications as it declares itself (ADM-1, NTF-1, listNotifications,
- * readNotificationNeighbors): the search over a notification's key and subject, the filters Group, in the
- * order the Groups card draws them, and Status, On, Off or Always on, each shown from the start, the built-in
- * views On and Off, and no order of its own, by key. A notification's page opened from it steps through it,
- * its neighbors read from the server with the same search and filters.
+ * The catalogue of notifications as it declares itself (ADM-1, NTF-1): a search over a notification's key
+ * and subject, the filters Group and Status, and no order of its own, by key.
+ *
+ * A notification's page opened from it steps through it, its neighbors read from the server with the same
+ * search and filters.
  */
 final readonly class NotificationList implements NeighborsRead
 {
@@ -53,7 +53,7 @@ final readonly class NotificationList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminNotificationsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {
@@ -80,7 +80,6 @@ final readonly class NotificationList implements NeighborsRead
      * The list's search, filters and page a form of the catalogue sent back, each field the list reads that the
      * form holds as text, so an act sent in place redraws the list as it was.
      *
-     * @param  Request  $request  The form.
      * @return array<string, string>
      */
     public static function keptOf(Request $request): array

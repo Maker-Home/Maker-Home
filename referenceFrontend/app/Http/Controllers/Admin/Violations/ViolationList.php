@@ -20,12 +20,11 @@ use App\Support\Admin\Lists\NeighborsRead;
 use App\Support\Admin\ViolationWords;
 
 /**
- * The list of violations as it declares itself (ADM-1, VIO-10, listViolations): its filters,
- * the type and the status shown from the start, then the period it happened in, the person, whether the person
- * is at a threshold, the area and the tool; and the built-in views Counting, At a threshold and Withdrawn. It
- * has no search and no orders, since the API has neither for violations: the newest that happened come first.
- * A violation's page steps through it (readViolationNeighbors). It asks the API for a page of the list, and
- * for a violation's neighbors in it, with the query as the list's reader kept it.
+ * The list of violations as it declares itself (ADM-1, VIO-10), read a page at a time, with a violation's
+ * neighbors in it, with the query as the list's reader kept it.
+ *
+ * It has no search and no orders, since the API has neither for violations: the newest that happened come
+ * first. A violation's page steps through it.
  */
 final readonly class ViolationList implements NeighborsRead
 {
@@ -50,7 +49,6 @@ final readonly class ViolationList implements NeighborsRead
     public const string BEFORE = 'occurredBefore';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of the period is in.
      */
     public function __construct(
@@ -59,7 +57,7 @@ final readonly class ViolationList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which ViolationsAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

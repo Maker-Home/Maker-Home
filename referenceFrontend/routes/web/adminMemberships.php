@@ -6,7 +6,7 @@
  * review and a scheduled change removed (MEM-7), the people on its plan added, sent their link again and taken off with the
  * member's own presses (MEM-2), free months given to it and taken back (PAY-73), and its renewal resumed, and one assigned to a person, at an address under the
  * person's. Memberships have no list of their own: the list of people is filtered by standing and by plan
- * (ADM-1, D238).
+ * (ADM-1).
  */
 
 declare(strict_types=1);

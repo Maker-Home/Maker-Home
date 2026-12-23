@@ -15,10 +15,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/affiliation-types/{affiliationTypeId}`: rename an affiliation type for a lower price (MEM-23, changeAffiliationType),
- * and go back to the list. The affiliations and discounts that name it show its new name from then on. A refusal
- * goes back to the form with the API's words and the name as it was typed. It goes with the version tag of
- * the type's row as the list drew it ({@see RecordTags}).
+ * `PATCH /admin/affiliation-types/{affiliationTypeId}`: rename an affiliation type for a lower price, and go
+ * back to the list (MEM-23).
+ *
+ * The affiliations and discounts that name it show its new name from then on. A refusal goes back to the
+ * form with the API's words and the name as it was typed. It goes with the version tag of the type's row as
+ * the list drew it.
  */
 final readonly class RenameAffiliationType
 {
@@ -26,9 +28,7 @@ final readonly class RenameAffiliationType
     public const string FORM = 'rename';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list and the form's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

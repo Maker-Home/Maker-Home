@@ -1,14 +1,13 @@
 <?php
 
 /*
- * The search pages a line of pills adds from (<x-pills-field>, docs/codingStandards.md, Pages): the
+ * The search pages a line of pills adds from (docs/codingStandards.md): the
  * certifications, the session categories, the agreements, the areas and tools together, the fields a program's
  * instructors can be let edit, the Store's items, the mailing lists, the roles, the areas alone, the
  * system admins, the people of the roll and one program's instructors, each listing up
  * to 20 by name, which the line's combobox asks by POST with script and which is a page of its own with
  * script off;
- * and the result of one with script off, which leads back to the form with the thing added. The addresses
- * are App\Support\Kit\Pills::SEARCHES.
+ * and the result of one with script off, which leads back to the form with the thing added.
  */
 
 declare(strict_types=1);

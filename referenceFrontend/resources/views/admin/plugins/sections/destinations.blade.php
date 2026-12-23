@@ -1,12 +1,11 @@
 {{--
-    A message transport's section of its plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin,
-    INT-6, MSG-12, SLK-1): the card Channels, the channels a post may go to as
-    `listDestinations` answers them ($destinations), under the one line that says how a private channel is
-    added, in the plugin's own name. A table of each channel's name, whether it is private, and how many
-    characters a pin there holds; on a phone the table stacks. Where the transport holds more than it lists,
-    a line says the list shows the first 2,000. Where the transport cannot be asked, the refusal's words stand
-    in place of the rows. For a person who may not list them, the kit's sentence stands in their place and
-    nothing is read.
+    A message transport's section of its plugin's page (INT-6, MSG-12, SLK-1): the card Channels, the channels a
+    post may go to as `listDestinations` answers them ($destinations), under the one line that says how a
+    private channel is added, in the plugin's own name. A table of each channel's name, whether it is private,
+    and how many characters a pin there holds; on a phone the table stacks. Where the transport holds more than
+    it lists, a line says the list shows the first 2,000. Where the transport cannot be asked, the refusal's
+    words stand in place of the rows. For a person who may not list them, the kit's sentence stands in their
+    place and nothing is read.
 --}}
 @use('App\Support\Admin\SystemWords')
 @use('App\Support\Kit\NoPermission')

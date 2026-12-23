@@ -17,8 +17,9 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/tools/{toolId}/out-of-service` and the same for an area: take it out of service with the
- * reason typed (ACC-12, R598), and go to its page. Every scan there is refused until it is
- * returned to service.
+ * reason typed, and go to its page (ACC-12).
+ *
+ * Every scan there is refused until it is returned to service.
  */
 final readonly class MarkPlace
 {
@@ -28,7 +29,6 @@ final readonly class MarkPlace
     /**
      * @param  Places  $places  The tools and areas.
      * @param  UrlGenerator  $urls  Its page and the form.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private Places $places,

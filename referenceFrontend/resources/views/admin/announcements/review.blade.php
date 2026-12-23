@@ -1,11 +1,11 @@
 {{--
-    The review before an announcement is posted (App\Http\Controllers\Admin\Announcements\ReviewAnnouncement,
-    MSG-12), a step of New announcement drawn as a page of its own: its title, then when it is shown, who sees it
-    on the website and each tick, in plain words ($lines), so the person sees when and everywhere it goes before
-    anything is sent, and that what is sent cannot be taken back. Its one form carries the whole of the New
-    page's form, its idempotency key included ($input->hidden()), to the New page's own address: Post posts it
-    once and may ask the person to confirm it is them, the dialog drawn over the New page; Back posts nothing and
-    draws the New page again with what was typed and the same key.
+    The review before an announcement is posted (MSG-12), a step of New announcement drawn as a page of its own:
+    its title, then when it is shown, who sees it on the website and each tick, in plain words ($lines), so the
+    person sees when and everywhere it goes before anything is sent, and that what is sent cannot be taken back.
+    Its one form carries the whole of the New page's form, its idempotency key included ($input->hidden()), to
+    the New page's own address: Post posts it once and may ask the person to confirm it is them, the dialog
+    drawn over the New page; Back posts nothing and draws the New page again with what was typed and the same
+    key.
 --}}
 @use('App\Http\Controllers\Admin\Announcements\PostAnnouncement')
 <x-layouts.admin title="Post this announcement?">

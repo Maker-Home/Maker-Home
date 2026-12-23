@@ -1,20 +1,16 @@
 {{--
-    The Documents screen (App\Http\Controllers\Admin\Documents\ListDocuments, CNT-1, CNT-4, CNT-7): $list is
-    a page of the API's list of every document, by title, and $cursor the page's cursor. Over it stands the
-    list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Documents\DocumentsList): the filter Signing and Clear all, which redraw the
-    list in place, and $kept, the filter the pager keeps. Each row names the document, a link to its page
-    here, with the badge Link on a document that is a link, since here it is managed, and PDF, which downloads
-    the file, on one given as a PDF (<x-download-link>); who
-    can read it, with the name of the plan, role or certification its audience names; whether it is in
-    the menu; whether it must be signed; the version it stands at; when that was saved; and its status:
-    shown, shown to nobody because the plan, role or certification it is for is gone, or deleted. A row's
-    link carries the list's address ($bar->from), so the document's page steps through the list and leads
-    back to it as it was. New document opens the page of a new document, and is drawn disabled where the
-    person may not create one (createDocument); it is marked a page (data-mh-page), since its save goes on
-    to the new document. An
-    agreement is made the same way, then made to be signed on its page. On a phone the table is a stack of
-    blocks.
+    The Documents screen (CNT-1, CNT-4, CNT-7): $list is a page of the API's list of every document, by title,
+    and $cursor the page's cursor. Over it stands the list's bar ($bar), drawn from what the list declares: the
+    filter Signing and Clear all, which redraw the list in place, and $kept, the filter the pager keeps. Each
+    row names the document, a link to its page here, with the badge Link on a document that is a link, since
+    here it is managed, and PDF, which downloads the file, on one given as a PDF; who can read it, with the name
+    of the plan, role or certification its audience names; whether it is in the menu; whether it must be signed;
+    the version it stands at; when that was saved; and its status: shown, shown to nobody because the plan, role
+    or certification it is for is gone, or deleted. A row's link carries the list's address ($bar->from), so the
+    document's page steps through the list and leads back to it as it was. New document opens the page of a new
+    document, and is drawn disabled where the person may not create one; it is marked a page (data-mh-page),
+    since its save goes on to the new document. An agreement is made the same way, then made to be signed on its
+    page. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Http\Controllers\Admin\Documents\ListDocuments')

@@ -1,12 +1,11 @@
 {{--
-    The form that corrects when an instructor started and stopped a class
-    (App\Http\Controllers\Admin\Sessions\ShowCorrectTimeEntry, INS-2). It is a form's own page
-    (<x-modal-page>): the Class time card opens it in a modal, and it is a page of its own with script off.
-    The instructor and the scheduled day and times are facts ($shown), with the last correction's
-    reason and who made it when ($corrected, null for none). Started and Ended are each a date and a time
-    in the organization's time zone, filled with what is recorded ($started, $stopped, empty for not recorded),
-    each carrying beside it the moment it showed; Reason. A refusal comes back here, in the server's
-    words, by its field, with what was typed.
+    The form that corrects when an instructor started and stopped a class (INS-2). It is a form's own page: the
+    Class time card opens it in a modal, and it is a page of its own with script off. The instructor and the
+    scheduled day and times are facts ($shown), with the last correction's reason and who made it when
+    ($corrected, null for none). Started and Ended are each a date and a time in the organization's time zone,
+    filled with what is recorded ($started, $stopped, empty for not recorded), each carrying beside it the
+    moment it showed; Reason. A refusal comes back here, in the server's words, by its field, with what was
+    typed.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\CorrectTimeEntry')
 @use('App\Http\Controllers\Admin\Sessions\ShowCorrectTimeEntry')

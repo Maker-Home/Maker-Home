@@ -23,25 +23,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts/{broadcastId}`: one broadcast's page, which is its form while it is a draft
- * (MSG-4, MSG-5, MSG-7, MSG-8, ADM-1, readBroadcast), under its head. Opened from the list of broadcasts, whose
- * address its link carries ({@see BroadcastsList}), it steps through that list under its status
- * (readBroadcastNeighbors); opened from another page of the admin screens, as an announcement's or a person's,
- * Back alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads to Broadcasts.
+ * `GET /admin/broadcasts/{broadcastId}`: one broadcast's page, which is its form while it is a draft, under
+ * its head, with Preview and Results after the form and its acts in More (MSG-4, MSG-5, MSG-7, MSG-8,
+ * ADM-1).
  *
- * Its sections Message and Send to hold the broadcast's own fields ({@see BroadcastFormChoices}, read only where
- * they are open), which the head's Save writes ({@see ChangeBroadcast}) and which send nothing. They are open on a
- * draft for a person who may change broadcasts; a person who may not sees them and Save disabled with the kit's
- * words. A draft an announcement holds (`announcementId`), and a broadcast whose send is set, under way, done or
- * stopped, draws them disabled and has no Save. After the form stand Preview, once it was pressed, and Results,
- * once the send started, as read when the page was loaded, with each chat channel's post and its state.
- *
- * A draft's More holds Preview and a test of each version its channels carry, which use the saved text, Send,
- * which opens the window that sends, and Delete. A scheduled or sending broadcast's one act, Cancel send, stands
- * where Save would. Each is drawn disabled where the person may not make its call, and Send, Delete and Cancel
- * send with the server's words where an announcement holds the broadcast ({@see BroadcastWords::OF_ANNOUNCEMENT}).
- * A person whose send is limited to some lists sees Send and is refused by the server, in its words (MSG-7).
- * Each test's form carries an idempotency key of its own ({@see IdempotencyKeys}).
+ * Opened from the list of broadcasts, it steps through that list under its status; opened from another
+ * page of the admin screens, as an announcement's or a person's, Back alone leads there; opened any other
+ * way, Back alone leads to Broadcasts. The fields' choices are read only where the fields are open: on a
+ * draft, for a person who may change broadcasts; a person who may not sees them and Save disabled with the
+ * kit's words, and a draft an announcement holds, or a broadcast whose send is set, under way, done or
+ * stopped, draws them disabled and has no Save. Save writes the draft and sends nothing. A scheduled or
+ * sending broadcast's one act, Cancel send, stands where Save would. Each act is drawn disabled where the
+ * person may not make its call, and Send, Delete and Cancel send with the server's words where an
+ * announcement holds the broadcast. A person whose send is limited to some lists sees Send and is refused
+ * by the server, in its words (MSG-7). Each test's form carries an idempotency key of its own.
  */
 final readonly class ShowBroadcast
 {
@@ -74,11 +69,10 @@ final readonly class ShowBroadcast
      */
     public const string SEND = self::HEAD.' broadcastDetails broadcastResults';
 
-    /** The name a preview is kept under for the page ({@see PreviewBroadcast}). */
+    /** The name a preview is kept under for the page. */
     public const string PREVIEW_KEPT = 'broadcastPreview';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  The last preview.
      * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
@@ -86,7 +80,6 @@ final readonly class ShowBroadcast
      * @param  BroadcastFormChoices  $choices  The mailing lists and the chat services the open fields choose from.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

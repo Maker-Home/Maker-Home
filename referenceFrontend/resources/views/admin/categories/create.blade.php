@@ -1,8 +1,7 @@
 {{--
-    A new category of session (App\Http\Controllers\Admin\Categories\ShowCreateCategory, EVT-29):
-    its name and nothing else. $idempotencyKey is the key the form sends, so a second press makes no second
-    category. It is a form's own page (<x-modal-page>): the list opens it in a modal, and it is a page of
-    its own with script off.
+    A new category of session (EVT-29): its name and nothing else. $idempotencyKey is the key the form sends, so
+    a second press makes no second category. It is a form's own page: the list opens it in a modal, and it is a
+    page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Categories\CreateCategory')
 @use('App\Support\Admin\IdempotencyKeys')

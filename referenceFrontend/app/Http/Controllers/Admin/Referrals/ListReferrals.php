@@ -19,17 +19,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/referrals`: the referral program and every referral (REF-1 to REF-4, ADM-1,
- * `listReferrals`). Above the list stands the card Referral program, the settings that run it read together with
- * the bar's reads ({@see ReferralProgram}): whether referrals are offered and the reward a referral gives, with
- * Edit, which opens its form in a modal ({@see ShowReferralProgram}). The referrals are the newest
- * first, a page of the API's list at a time: the member who referred, the person who joined, each leading
- * to their page, the day joined, the status, why it earned no reward, the day it qualifies while it is
- * pending, and the reward it gave. It is drawn from what the list declares ({@see ReferralsList}): its address
- * is read by the list's reader, and the API is asked with that. Over the list stands the list's bar
- * ({@see ListBars}) with Status, Referrer and Referred person, sent by its Apply, then Clear all; a person's
- * page leads here with Referrer set. An address the reader had to mend is answered with a redirect to the
- * address as mended. A refusal of the list is the refused page.
+ * `GET /admin/referrals`: the referral program and every referral, the newest first, a page of the API's
+ * list at a time (REF-1, REF-2, REF-3, REF-4, ADM-1).
+ *
+ * The card Referral program above the list holds the settings that run it, read together with the bar's
+ * reads, with Edit, which opens its form in a modal. The address is read by the list's reader, and one it
+ * had to mend is answered with a redirect to the address as mended; a person's page leads here with
+ * Referrer set. A refusal of the list is the refused page.
  */
 final readonly class ListReferrals
 {
@@ -45,7 +41,6 @@ final readonly class ListReferrals
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      * @param  ReferralProgram  $program  The settings of the referral program.
      * @param  OrganizationTime  $organization  The organization's currency, which the credit is in.
      */

@@ -12,18 +12,15 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The question every agreement form asks (AGR-3, W-18): whether signatures expire with
- * time, with "no" chosen to start with, and where they do, the whole days a signature counts. Its answer
- * is the API's `signatureLifetimeDays`. A form that says yes with no number, or with one that is not a
- * whole number, cannot be sent at all, so it is answered here as the API answers a malformed field, on
- * that field; the API judges the number itself.
+ * The questions the agreement forms ask: whether signatures expire with time and, where they do, the whole
+ * days a signature counts; and, on the form that publishes a version, whether everyone must sign again and
+ * by which day (AGR-3, W-18).
  *
- * A document's page asks it in its Signing card, beside whether the document must be signed and what it is
- * required for ({@see self::SIGNED}, {@see self::REQUIRED_FOR}).
- *
- * The question the form that publishes a version asks as well (AGR-3): whether everyone must sign again,
- * one tick, and where it is ticked, the day by which they must. Its answer is the API's `signAgainBy`. A
- * tick with no day cannot be sent, so it is answered here on the day's field; the API judges the day.
+ * A form that says yes with no number, or with one that is not a whole number, cannot be sent at all, so it
+ * is answered here as the API answers a malformed field, on that field; the API judges the number itself.
+ * A tick to sign again with no day is answered the same way on the day's field; the API judges the day. A
+ * document's page asks the first question in its Signing card, beside whether the document must be signed
+ * and what it is required for.
  */
 final readonly class AgreementInput
 {
@@ -55,7 +52,6 @@ final readonly class AgreementInput
     /**
      * Whole days a signature counts, as the form answers the question.
      *
-     * @param  Request  $request  The form.
      * @return int|ShownRefusal|null Null for signatures that never expire, chosen or left as it was;
      *                               `invalidArgument`, on the days, for a yes without a whole number.
      */
@@ -92,9 +88,8 @@ final readonly class AgreementInput
 
     /**
      * What the document is required for, as the group Required for answers it: each value whose tick is ticked,
-     * in the group's order; null where the group was not sent, as where it was drawn disabled.
+     * in the group's order; null where the group was not sent, as where the group was drawn disabled.
      *
-     * @param  Request  $request  The form.
      * @return ?list<AgreementRequiredFor>
      */
     public static function requiredFor(Request $request): ?array
@@ -115,7 +110,6 @@ final readonly class AgreementInput
     /**
      * The day by which everyone must sign again, as the form answers the question.
      *
-     * @param  Request  $request  The form.
      * @return string|ShownRefusal|null Null where the tick is not ticked, whatever the day's field holds;
      *                                  the day as typed (`Y-m-d`) where it is; `invalidArgument`, on the day, for
      *                                  a tick with no day.

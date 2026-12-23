@@ -23,13 +23,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/referrals/program`: Save of the form of the referral program (REF-1, REF-2,
- * OPS-9, setSetting), each a setting of its own sent only where it was chosen or typed otherwise than the form
- * was drawn with, with that setting's version tag, each asking a reauthentication as every setting does. Free
- * months that are not a whole number, or credit that is not an amount of the organization's currency, are
- * refused beside the field with nothing sent; the range is the server's to say. A refusal with nothing saved
- * comes back to the form in the server's words; one after the first was saved says so. Saved, it redraws the
- * card Referral program.
+ * `POST /admin/referrals/program`: Save of the form of the referral program, each field a setting of its
+ * own (REF-1, REF-2, OPS-9).
+ *
+ * A setting is sent only where its field was chosen or typed otherwise than the form was drawn with, with
+ * that setting's version tag, each asking a reauthentication as every setting does. Free months that are
+ * not a whole number, or credit that is not an amount of the organization's currency, are refused beside
+ * the field with nothing sent; the range is the server's to say. A refusal with nothing saved comes back to
+ * the form in the server's words; one after the first was saved says so. Saved, it redraws the card
+ * Referral program.
  */
 final readonly class SaveReferralProgram
 {
@@ -54,9 +56,7 @@ final readonly class SaveReferralProgram
     public const string DRAWN = 'drawn';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The Referrals page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  RefusalsForPeople  $refusals  A refusal after the first was saved, as a person reads it.
      * @param  OrganizationTime  $organization  The currency the credit is in.

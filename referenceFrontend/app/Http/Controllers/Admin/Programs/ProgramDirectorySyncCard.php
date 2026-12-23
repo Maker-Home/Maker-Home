@@ -18,15 +18,14 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the Synced program directory card of a program's page draws (SLK-4, SLK-12,
- * listDirectorySyncs): the directory syncs that follow the program's directory, the people who completed it,
- * read with the set `completedProgram` and the program's id, and the holders of each certification it
- * grants, read with the set `certificationHolders` and the certification's id, all in one round; or the
- * first refusal as the page shows it; null for a person who may not call `listDirectorySyncs`, for whom
- * nothing is read. Where the program has none, the chat services that sync channels
- * ({@see DirectorySyncTransports}), which name the card's button, drawn disabled where there is none; empty
- * otherwise. The page draws the button and Stop syncing disabled where the person may not make their call
- * (`createDirectorySync`, `removeDirectorySync`).
+ * What the Synced program directory card of a program's page draws: the directory syncs that follow the
+ * program's directory, the people who completed it and the holders of each certification it grants, all
+ * in one round (SLK-4, SLK-12).
+ *
+ * The first refusal is given as the page shows it; null for a person who may not list directory syncs,
+ * for whom nothing is read. Where the program has none, the chat services that sync channels name the
+ * card's button, drawn disabled where there is none. The page draws the button and Stop syncing disabled
+ * where the person may not make their call.
  */
 final readonly class ProgramDirectorySyncCard
 {
@@ -37,7 +36,6 @@ final readonly class ProgramDirectorySyncCard
     private const int MOST = 50;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  DirectorySyncTransports  $services  The chat services that sync channels.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
@@ -50,9 +48,9 @@ final readonly class ProgramDirectorySyncCard
     ) {}
 
     /**
-     * The program's syncs, as {@see of()} reads them: the completers' first, as the program's read gave them
-     * under its include `directorySyncs`, or added to the request's pool where it did not, then each
-     * certification's holders', added to the pool; null where the person may not list syncs.
+     * The program's syncs: the completers' first, as the program's read gave them under its include, or added
+     * to the request's pool where it did not, then each certification's holders', added to the pool; null
+     * where the person may not list syncs.
      *
      * @param  Program  $program  The program.
      * @return ?list<PendingCall<DirectorySyncList>|DirectorySyncList>
@@ -74,7 +72,7 @@ final readonly class ProgramDirectorySyncCard
      * The card's facts.
      *
      * @param  Program  $program  The program.
-     * @param  ?list<PendingCall<DirectorySyncList>|DirectorySyncList>  $asked  The program's syncs, asked ({@see ask()}); null to read them here.
+     * @param  ?list<PendingCall<DirectorySyncList>|DirectorySyncList>  $asked  The program's syncs, asked; null to read them here.
      * @return array{list: list<DirectorySync>|ShownRefusal|null, services: list<DirectorySyncTransport>}
      */
     public function of(Program $program, ?array $asked = null): array

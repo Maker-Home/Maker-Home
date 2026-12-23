@@ -1,12 +1,11 @@
 {{--
-    The Violations page (App\Http\Controllers\Admin\Violations\ListViolations, VIO-10, ADM-1): $violations is a
-    page of the API's list, the newest that happened first, and $cursor the page's cursor. Over it stands the
-    list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Violations\ViolationList): Views, with Counting, At a threshold and Withdrawn,
-    the Type and Status filters, Add filter and Clear all. Each row: the day it happened, a link to the
-    violation's page with the list's address ($bar->from), so that page steps through this list; its type; the
-    person, a link to their page by their name ($people, by id, null where it could not be read); its points; its status, with the day it counts until while it counts; where;
-    and who recorded it. On a phone the table is a stack of blocks.
+    The Violations page (VIO-10, ADM-1): $violations is a page of the API's list, the newest that happened
+    first, and $cursor the page's cursor. Over it stands the list's bar ($bar), drawn from what the list
+    declares: Views, with Counting, At a threshold and Withdrawn, the Type and Status filters, Add filter and
+    Clear all. Each row: the day it happened, a link to the violation's page with the list's address
+    ($bar->from), so that page steps through this list; its type; the person, a link to their page by their name
+    ($people, by id, null where it could not be read); its points; its status, with the day it counts until
+    while it counts; where; and who recorded it. On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\ViolationWords')
 <x-layouts.admin title="Violations">

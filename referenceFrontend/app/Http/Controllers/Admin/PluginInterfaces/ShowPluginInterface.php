@@ -16,17 +16,15 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/plugin-interfaces/{pluginInterfaceId}`: one of the server's plugin interfaces
- * (INT-19), by its id, read out of `listPluginInterfaces`, which has no read of one: its facts, its doc
- * comment, its methods and its abilities, then the objects its methods take and answer and those they hold,
- * which each typed object of a signature leads to. An id the answer does not hold is not found. A refused
- * read is drawn in the page's place.
+ * `GET /admin/plugin-interfaces/{pluginInterfaceId}`: one of the server's plugin interfaces, by its id, read
+ * out of the list of them, since the server has no read of one (INT-19).
+ *
+ * Each typed object of a signature leads to that object. An id the answer does not hold is not found. A
+ * refused read is drawn in the page's place.
  */
 final readonly class ShowPluginInterface
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  CurrentPerson  $person  Who is calling, read first, as every page of the admin screens does.
      */

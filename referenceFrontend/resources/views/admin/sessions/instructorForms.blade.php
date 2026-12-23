@@ -1,13 +1,12 @@
 {{--
-    The forms the instructors' Remove sends on a session's page (admin/sessions/instructors.blade.php, EVT-11),
-    one for each instructor named, in the order the card draws them ($instructors['removes'], by their place), each drawn here after the session's form,
-    since the card stands inside that form and a form holds no other. Each is the part of the page
-    #eventInstructorForms with the card, DELETE to admin.sessions.instructors.remove with the session's version
-    tag, acting in place and redrawing what the card's Remove redraws (ShowSession::INSTRUCTORS, or
-    ShowSession::INSTRUCTORS_AND_PAY where $instructorsRedrawForm says the form draws Instructor pay). Its
-    button, in the card's box, and the box's choice of which sessions of a run, send it by their form
-    attribute. No form is drawn where the card draws no Remove, or draws it disabled for a person who may not set the
-    instructors.
+    The forms the instructors' Remove sends on a session's page, one for each instructor named, drawn after the
+    session's form, since the card stands inside that form and a form holds no other (EVT-11).
+    $instructors['removes'] are the forms by the instructors' place, in the order the card draws them;
+    $instructorsRedrawForm whether the form draws Instructor pay, when Remove redraws the page's form too. Each
+    form is in the part #eventInstructorForms with the card, carries the session's version tag and acts in
+    place, redrawing what the card's Remove redraws; its button, in the card's box, and the box's choice of
+    which sessions of a run send it by their form attribute. No form is drawn where the card draws no Remove, or
+    draws it disabled.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\SessionInstructorCard')
 @use('App\Support\Admin\RecordTags')

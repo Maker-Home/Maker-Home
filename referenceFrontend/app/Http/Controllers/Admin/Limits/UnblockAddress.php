@@ -12,12 +12,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/limits/blocked/{blockedAddressId}`: lift a block (`unblockAddress`, SEC-7).
+ * `DELETE /admin/limits/blocked/{blockedAddressId}`: lift a block (SEC-7).
  */
 final readonly class UnblockAddress
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  Back to the blocked addresses.
      * @param  UrlGenerator  $urls  The blocked addresses' page.
      */
@@ -30,7 +29,6 @@ final readonly class UnblockAddress
     /**
      * Lift the block.
      *
-     * @param  Request  $request  The form.
      * @param  string  $blockedAddressId  The block's id.
      */
     public function __invoke(Request $request, string $blockedAddressId): RedirectResponse

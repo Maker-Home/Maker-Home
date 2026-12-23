@@ -1,12 +1,11 @@
 {{--
-    Connection, the section of a plugin that connects by OAuth (App\Http\Controllers\Admin\Plugins\ShowPlugin,
-    INT-17, W-148), after About this plugin and before the form, a part of the page (#pluginConnection) that
-    Disconnect and a change of the plugin's state redraw. It says whether the plugin holds its company's grant
-    ($settings->connected) and the address to register at the company as the app's redirect address
-    ($returnUrl). Not connected, Connect sends the admin to the company, by the step that links there,
-    a page of its own (data-mh-page); connected, Disconnect asks first and acts in place
-    (ShowPlugin::CONNECTION), with the plugin's version tag. Each is drawn disabled with the kit's words
-    where the person may not make its call, and a refusal of either stands in the section.
+    Connection, the section of a plugin that connects by OAuth (INT-17, W-148), after About this plugin and
+    before the form, a part of the page (#pluginConnection) that Disconnect and a change of the plugin's state
+    redraw. It says whether the plugin holds its company's grant ($settings->connected) and the address to
+    register at the company as the app's redirect address ($returnUrl). Not connected, Connect sends the admin
+    to the company, by the step that links there, a page of its own (data-mh-page); connected, Disconnect asks
+    first and acts in place, with the plugin's version tag. Each is drawn disabled with the kit's words where
+    the person may not make its call, and a refusal of either stands in the section.
 --}}
 @use('App\Http\Controllers\Admin\Plugins\ConnectPlugin')
 @use('App\Http\Controllers\Admin\Plugins\DisconnectPlugin')

@@ -17,13 +17,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/mailing-lists`: the Mailing lists page (MSG-3, MIG-25, ADM-1): a page of the API's
- * list as the list declares itself ({@see MailingListList}), each list with its type, how many it reaches now
- * and its status, its name a link to its page with the list's address, so that page steps through the list.
- * New mailing list leads to its page, and is drawn disabled where the person may not make one. Its pager
- * redraws the list in place ({@see self::PART}). An address the list's reader had to mend is answered with a
- * redirect to the address as mended. It opens only for a person whose role views the lists
- * ({@see AdminResponses::unlessRoleGrants()}), since the API's list is open to anyone.
+ * `GET /admin/mailing-lists`: the Mailing lists page, a page of the mailing lists, each with its type, how
+ * many it reaches now and its status (MSG-3, MIG-25, ADM-1).
+ *
+ * A list's name is a link to its page with the list's address, so that page steps through the list. New
+ * mailing list is drawn disabled where the person may not make one. Its pager redraws the list in place.
+ * An address the list's reader had to mend is answered with a redirect to the address as mended. It opens
+ * only for a person whose role views the lists, since the API's list is open to anyone.
  */
 final readonly class ListMailingLists
 {
@@ -38,7 +38,6 @@ final readonly class ListMailingLists
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar, and its address, which each row carries.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private MailingListList $mailingLists,

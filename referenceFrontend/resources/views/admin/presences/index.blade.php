@@ -1,12 +1,11 @@
 {{--
-    The admin's Who's here page (App\Http\Controllers\Admin\Presences\ListPresences, HW-10,
-    SEC-67): everyone the server answers as in the building, in its order. $presences is the rows, or null
-    where the API refused, with $listRefusal then, drawn in the list's place. Each row is the person's name,
-    a link to their page only where the answer gives their id; the area they are in; and their last scan.
-    $more says pages were left unread. $chips are the links that filter by an area at the top, All first,
-    drawn only where there are two or more. The filters and the list are one part, which each filter
-    redraws in place; the list shows who was here as the page was loaded, and the browser's reload shows
-    who is here now.
+    The admin's Who's here page (HW-10, SEC-67): everyone the server answers as in the building, in its order.
+    $presences is the rows, or null where the API refused, with $listRefusal then, drawn in the list's place.
+    Each row is the person's name, a link to their page only where the answer gives their id; the area they are
+    in; and their last scan. $more says pages were left unread. $chips are the links that filter by an area at
+    the top, All first, drawn only where there are two or more. The filters and the list are one part, which
+    each filter redraws in place; the list shows who was here as the page was loaded, and the browser's reload
+    shows who is here now.
 --}}
 @use('App\Http\Controllers\Admin\Presences\ListPresences')
 @use('App\Support\Hardware\PresenceWords')

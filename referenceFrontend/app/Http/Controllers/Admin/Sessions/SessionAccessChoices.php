@@ -22,17 +22,16 @@ use App\Support\Admin\Sessions\SessionAccessFields;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The places the Access fields offer (EVT-34; resources/views/admin/shared/eventAccessFields.blade.php):
- * the areas from listAreas, drawn as their tree, and the tools from listTools, by name, each one page of
- * the largest the API gives, which gives none retired. Each is asked only of an admin who may make its call,
- * and the tools only of one who may also call listAreas, whose permission the server checks every place
- * named against today: the server reaches a tool through its area, so an admin without it would be
- * refused every tool ticked. A place already set
- * that the list does not offer, past the page or retired since, is drawn after the list by the name the
- * server answered, a retired one marked so by the retired ones' list, read only then, so the admin sees it ticked and may take it off. A list the
- * admin may not see is null, and the partial draws it disabled. Beside them, for a door kept unlocked by
- * itself (EVT-39), the limit readOrganization answers, and the time a door not set yet starts at
- * ({@see SessionAccessFields::startingUnlock()}).
+ * The places the Access fields offer: the areas, drawn as their tree, and the tools, by name, each one page
+ * of the largest the API gives, which gives none retired, and beside them, for a door kept unlocked by
+ * itself, the organization's limit and the time a door not set starts at (EVT-34, EVT-39).
+ *
+ * Each list is asked only of an admin who may make its call, and the tools only of one who may also list
+ * the areas, whose permission the server checks every place named against: the server reaches a tool
+ * through its area, so an admin without it would be refused every tool ticked. A place already set that
+ * the list does not offer, past the page or retired since, is drawn after the list by the name the server
+ * answered, a retired one marked so by the retired ones' list, read only then, so the admin sees it ticked
+ * and may take it off. A list the admin may not see is null, and the partial draws it disabled.
  */
 final readonly class SessionAccessChoices
 {
@@ -40,7 +39,6 @@ final readonly class SessionAccessChoices
     public const int MOST = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  What the admin may see.
      * @param  RefusalsForPeople  $refusals  A refused list as the form shows it.
      * @param  OrganizationTime  $organization  The organization's limit of a door kept unlocked.
@@ -73,7 +71,6 @@ final readonly class SessionAccessChoices
      * Ask, in the request's pool, for the areas a registration may open, where the admin may see them. It
      * sends nothing.
      *
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @return ?PendingCall<AccessAreaList> Null where the admin may not see areas, and nothing was asked.
      */
     public function askAreas(ApiPool $pool): ?PendingCall
@@ -85,7 +82,6 @@ final readonly class SessionAccessChoices
      * Ask, in the request's pool, for the tools a registration may let its holder use, where the admin may
      * name them. It sends nothing.
      *
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @return ?PendingCall<ToolList> Null where the admin may not name places, and nothing was asked.
      */
     public function askTools(ApiPool $pool): ?PendingCall
@@ -94,12 +90,12 @@ final readonly class SessionAccessChoices
     }
 
     /**
-     * The choices, around what is set now, from the lists as they were answered ({@see around()}).
+     * The choices, around what is set now, from the lists as they were answered.
      *
      * @param  ?SessionAccess  $access  What is set now, as the server answered it; null for a new program.
      * @param  ?int  $lengthSeconds  The length of the session, or of the program's class; null where none is known.
-     * @param  AccessAreaList|Refusal|null  $areas  listAreas's answer; null where it was not read.
-     * @param  ToolList|Refusal|null  $tools  listTools's answer; null where it was not read.
+     * @param  AccessAreaList|Refusal|null  $areas  listAreas's answer; null for a list not read.
+     * @param  ToolList|Refusal|null  $tools  listTools's answer; null for a list not read.
      * @return array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int} The limit is null where readOrganization could not be read.
      */
     public function aroundAnswered(?SessionAccess $access, ?int $lengthSeconds, AccessAreaList|Refusal|null $areas, ToolList|Refusal|null $tools): array

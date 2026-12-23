@@ -1,15 +1,12 @@
 {{--
-    Where a session is posted, on the admins' page of it (admin/sessions/show.blade.php, EVT-13, EVT-38): the
-    card "Posted to", from the listings readSession answered ($session->listings). Each place by its
-    name, with its Status (App\Support\Admin\Sessions\ListingWords::status()), the server's words of a failure
-    or of why it waits for a person, and View where the place gave the listing's address. A listing that
-    waits to be posted by hand shows what to post: its picture small with Download, or "No picture.", and
-    its Title, Text and Link, each with Copy (assets/copy.js, which shows the button and acts in the browser
-    alone). Under them Mark as posted, Mark as changed or Mark as canceled, by what is due, opens the form
-    of App\Http\Controllers\Admin\Sessions\Listings\ShowMarkListing in a modal, drawn disabled where the person
-    may not call markSessionListingPosted. Its save redraws this card and the page's head, which takes the session's
-    new tag (ShowSession::LISTING_MARKS); it holds no field, so it stands inside the page's form, beside Post to. It is drawn in
-    the part #eventListings, always, and holds nothing where the answer carries no listings.
+    Where a session is posted, on the admin's page of it: the card "Posted to", each place by its name with its
+    Status and View, what a listing that waits to be posted by hand needs copied, and Mark as posted, Mark as
+    changed or Mark as canceled by what is due (EVT-13, EVT-38). $session is the session, whose listings the
+    card draws, nothing where the answer carries none. A waiting listing shows its picture small with Download,
+    or "No picture.", and its Title, Text and Link, each with Copy, which acts in the browser alone. Mark opens
+    its form in a modal, drawn disabled where the person may not mark listings; its save redraws this card and
+    the page's head, which takes the session's new tag. The card holds no field, so it stands inside the page's
+    form beside Post to, in the part #eventListings, always.
 --}}
 @use('App\ApiClient\SessionListingStatus')
 @use('App\Support\Admin\Sessions\ListingWords')

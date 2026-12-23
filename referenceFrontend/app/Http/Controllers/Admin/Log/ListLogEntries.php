@@ -20,17 +20,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/log`: the stored log searched (listLogEntries, LOG-4, LOG-1, LOG-2, R107,
- * ADM-1), without access to the server, drawn from what the list declares ({@see LogList}): its address is
- * read by the list's reader, and the API is asked with that, each day as the moment it begins in the
- * organization's time zone, paged by its cursor. Over the lines stands the list's bar ({@see ListBars}):
- * the bar's one form, with When, Level, Request id, Done by and Add filter, sent by its one Apply; then
- * Clear all. A link to one line opens it by its id, each line's time linking to it. An address the reader
- * had to mend is answered with a redirect to the address as mended before anything is read for the bar.
- * Reading it asks for a reauthentication given in the last few minutes: when the API says one is needed,
- * the page is drawn refused, with its status, under the dialog that confirms it is you, whose answer opens
- * this page again with the same search. Any refusal is shown above the lines in the API's words, on a page
- * answered with the status that refusal has on every screen ({@see AdminResponses::statusOf()}).
+ * `GET /admin/log`: the stored log searched, without access to the server, a page at a time under the
+ * list's bar (LOG-4, LOG-1, LOG-2, LOG-5, ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended before anything is read for the bar. A link to one line opens it by its id, each
+ * line's time linking to it. Reading it asks for a reauthentication given in the last few minutes: when
+ * the API says one is needed, the page is drawn refused, with its status, under the dialog that confirms
+ * it is you, whose answer opens this page again with the same search. Any refusal is shown above the lines
+ * in the API's words, on a page answered with the status that refusal has on every screen.
  */
 final readonly class ListLogEntries
 {
@@ -40,7 +38,6 @@ final readonly class ListLogEntries
      * @param  ListBars  $bars  The list's bar.
      * @param  SystemScreenResponses  $responses  Asks for the reauthentication when the API needs one.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private LogList $entries,

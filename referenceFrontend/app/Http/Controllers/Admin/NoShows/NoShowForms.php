@@ -16,11 +16,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the forms of the no-shows share (EVT-21): the names each form is refused by, the
- * refusal of a reason left empty, and where a form goes back to. A form sent from a block's page carries
- * the block's id ({@see FROM_BLOCK}) and goes back there; one sent from a person's page carries the
- * person's id ({@see FROM_PERSON}) and goes back to the Registrations section of the person's page, where their no-shows are; one sent from an appeal's page carries the
- * appeal's id ({@see FROM_APPEAL}) and goes back there (EVT-22).
+ * What the forms of the no-shows share: the names each form is refused by, the refusal of a reason left
+ * empty, and where a form goes back to (EVT-21, EVT-22).
+ *
+ * A form sent from a block's page carries the block's id and goes back there; one sent from a person's
+ * page carries the person's id and goes back to the Registrations section of the person's page, where
+ * their no-shows are; one sent from an appeal's page carries the appeal's id and goes back there.
  */
 final readonly class NoShowForms
 {
@@ -86,10 +87,8 @@ final readonly class NoShowForms
     }
 
     /**
-     * Whether a form is an appeal's own Excuse or End block ({@see GRANTS_APPEAL}), whose page then says
-     * that the appeal is granted by it; a row's Excuse on the same page acts on another no-show.
-     *
-     * @param  Request  $request  The form's request.
+     * Whether a form is an appeal's own Excuse or End block, whose page then says that the appeal is granted
+     * by it; a row's Excuse on the same page acts on another no-show.
      */
     public static function grantsAppeal(Request $request): bool
     {
@@ -108,9 +107,8 @@ final readonly class NoShowForms
      * Where a form goes back to: the appeal's page it names, else the block's page it names, else the
      * Registrations section of the page of the person it names, else the block's page given. An appeal's or a
      * block's page is the page as it was opened, as the press's Referer gives it, its way back and its
-     * stepping kept ({@see self::asOpened()}).
+     * stepping kept.
      *
-     * @param  Request  $request  The form's request.
      * @param  ?string  $registrationBlockId  The block the form acts on, where it does; null for a no-show's form.
      */
     public function backTo(Request $request, ?string $registrationBlockId): string
@@ -133,7 +131,6 @@ final readonly class NoShowForms
      * page it was opened from and the list it steps through are kept, where the press was made on that page;
      * the page's own address otherwise.
      *
-     * @param  Request  $request  The press.
      * @param  string  $page  The record's page, whole, as its route draws it.
      */
     public static function asOpened(Request $request, string $page): string

@@ -16,12 +16,12 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of every document as it declares itself (ADM-1, CNT-7, listDocuments,
- * readDocumentNeighbors): its one filter, Signing, shown from the start, whose address holds `true` for the
- * documents that must be signed and `false` for the rest, as the operations' `signing` takes them. It has no
- * search, no orders, no report and no built-in views, since the API has none of them for documents. A
- * document's page opened from it steps through it. It asks the API for a page of the list, and for a
- * document's neighbors in it, with the query as the list's reader kept it.
+ * The list of every document as it declares itself (ADM-1, CNT-7), read a page at a time, with a document's
+ * neighbors in it, with the query as the list's reader kept it.
+ *
+ * Its one filter, Signing, holds `true` for the documents that must be signed and `false` for the rest, as
+ * the operations take them. It has no search, no orders, no report and no built-in views, since the API
+ * has none of them for documents. A document's page opened from it steps through it.
  */
 final readonly class DocumentsList implements NeighborsRead
 {
@@ -34,10 +34,10 @@ final readonly class DocumentsList implements NeighborsRead
     /** The address's field of whether a document must be signed, as the operation names it. */
     public const string SIGNING = 'signing';
 
-    /** The value of {@see SIGNING} for the documents that must be signed. */
+    /** The value of the Signing filter for the documents that must be signed. */
     public const string SIGNED = 'true';
 
-    /** The value of {@see SIGNING} for the documents that need not be signed. */
+    /** The value of the Signing filter for the documents that need not be signed. */
     public const string NOT_SIGNED = 'false';
 
     /**
@@ -48,7 +48,7 @@ final readonly class DocumentsList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminDocumentsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

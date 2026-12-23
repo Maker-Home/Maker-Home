@@ -14,12 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructor-pay/payments/{personPaymentId}/void`: Void, from a row of the Paid tab
- * (INS-6, voidPersonPayment), offered to a person who may manage instructor pay: the
- * payment's instructor, amount and lines as the server answers them, and the reason, which is needed. The
- * payment is kept, marked void, and its lines are owed again. It keeps the filter and the page of the tab
- * it was opened from (`personId`, `paidFrom`, `paidUntil`, `cursor`), so Void goes back to them. It reads the payment once. A modal
- * shows it; it is a page of its own with script off.
+ * `GET /admin/instructor-pay/payments/{personPaymentId}/void`: Void, from a row of the Paid tab, offered to
+ * a person who may manage instructor pay: the payment's instructor, amount and lines as the server answers
+ * them, and the reason, which is needed (INS-6).
+ *
+ * The payment is kept, marked void, and its lines are owed again. It keeps the filter and the page of the
+ * tab it was opened from, so Void goes back to them. It reads the payment once. A modal shows it; it is a
+ * page of its own with script off.
  */
 final readonly class ShowVoidPersonPayment
 {
@@ -27,10 +28,8 @@ final readonly class ShowVoidPersonPayment
     public const string FORM = 'voidPersonPayment';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
@@ -42,7 +41,6 @@ final readonly class ShowVoidPersonPayment
     /**
      * The filter and the page of the Paid tab a request carries, in its query or its form.
      *
-     * @param  Request  $request  The request.
      * @return array<string, string>
      */
     public static function keptOf(Request $request): array

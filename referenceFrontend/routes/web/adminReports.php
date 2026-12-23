@@ -6,8 +6,7 @@
  * and the file of a run of a report given as one (the voting roll and the accounting export); saving,
  * updating and deleting a view; and the schedules, made and deleted. The forms that
  * save and update a view are pages of their own, which the pages open in a modal; a new schedule's page is
- * a page that is its form, which the list leads to. App\Providers\AdminReportsServiceProvider adds the
- * menu entry.
+ * a page that is its form, which the list leads to.
  */
 
 declare(strict_types=1);

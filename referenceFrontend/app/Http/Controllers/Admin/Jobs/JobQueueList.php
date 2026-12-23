@@ -15,12 +15,11 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The background jobs as they declare themselves (ADM-1, OPS-4, listJobQueueItems): where
- * a job stands, in the words its rows read ({@see JobWords}), and its type, as text, both shown from the
- * start. It has no search, no orders, no report and no stepping, since the operation takes no search or
- * order and the server has no report of it and no read of a job's neighbors. The contract names no
- * permission on any of its filters. Its built-in views are each status: Waiting, Running, Done and Failed.
- * It asks the API for a page of the list with the query as the list's reader kept it.
+ * The background jobs as they declare themselves (ADM-1, OPS-4), read a page at a time with the query as the
+ * list's reader kept it.
+ *
+ * It has no search, no orders, no report and no stepping, since the operation takes no search or order and
+ * the server has no report of it and no read of a job's neighbors.
  */
 final readonly class JobQueueList
 {
@@ -38,7 +37,7 @@ final readonly class JobQueueList
     ) {}
 
     /**
-     * The list's declaration, which AdminJobsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

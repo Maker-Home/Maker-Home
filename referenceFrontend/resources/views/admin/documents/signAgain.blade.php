@@ -1,10 +1,9 @@
 {{--
-    The question the form that publishes a version of an agreement asks
-    (App\Http\Controllers\Admin\Documents\AgreementInput, AGR-3): whether everyone who signed an earlier
-    version must sign this one, one tick, unticked to start, and where it is ticked the day by which they
-    must, shown only while the tick is ticked (<x-fits>). $form is
-    the form's name, as its refusal names it, and $tomorrow the first day the day may be, in the
-    organization's time zone. What was typed comes back after a refusal of this form, the tick too.
+    The question the form that publishes a version of an agreement asks (AGR-3): whether everyone who signed an
+    earlier version must sign this one, one tick, unticked to start, and where it is ticked the day by which
+    they must, shown only while the tick is ticked. $form is the form's name, as its refusal names it, and
+    $tomorrow the first day the day may be, in the organization's time zone. What was typed comes back after a
+    refusal of this form, the tick too.
 --}}
 @use('App\Http\Controllers\Admin\Documents\AgreementInput')
 @php

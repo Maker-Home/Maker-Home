@@ -19,22 +19,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plans/{planId}`: one plan's page, which is its form (MEM-3, ACC-16, ADM-1, D317,
- * readPlan), under its head. Opened from the list of plans, its head steps through that list ({@see Stepping},
- * with readPlanNeighbors asked in the round after the plan is given) and Back leads to the list as it was
- * paged; opened any other way, Back alone leads to the list, "Back to Plans". Every press of the page that
- * comes back to it carries the list's address ({@see OpenedFrom::kept()}), so a press keeps its stepping.
+ * `GET /admin/plans/{planId}`: one plan's page, which is its form under its head, in three sections,
+ * Details, Areas and Hours, which the head's Save sends in one call (MEM-3, ACC-16, ADM-1).
  *
- * Its fields stand open and filled in, in three sections, which the head's Save sends in one call
- * ({@see ChangePlan}): Details, its name and description, its price and how often it renews, how many it
- * covers, its grace period, and whether an admin approves each new membership and anyone may join on it;
- * Areas, a tick for each area it may grant ({@see PlanAreaChoices}); and Hours, its weekly hours (ACC-16).
- * What the form draws is {@see PlanScreen::drawn()}'s: a list of areas refused or not read closes the group Areas
- * alone, with the refusal in it, and the rest of the page draws. Which group is open is {@see PlanScreen::fieldsOpen()}'s: every field and Save are drawn disabled with the
- * kit's sentence for a person who may not change a plan, and Areas, whose ticks the list of areas gives, for a
- * person who may not list the areas. The plan has no act of its own and no attached record. Beside its
- * details stand, as text, the way to the people on it, in the list of people (D238), and when it was last
- * changed. Drawn after a refusal of Save, the form holds what was typed and the tag it was sent with.
+ * Opened from the list of plans, its head steps through that list, the neighbors asked in the round after
+ * the plan is given, and Back leads to the list as it was paged; opened any other way, Back alone leads to
+ * the list. Every press of the page that comes back to it carries the list's address, so a press keeps
+ * its stepping. A list of areas refused or not read closes the group Areas alone, with the refusal in it,
+ * and the rest of the page draws. Every field and Save are drawn disabled with the kit's sentence for a
+ * person who may not change a plan, and Areas, whose ticks the list of areas gives, for a person who may
+ * not list the areas. The plan has no act of its own and no attached record. Drawn after a refusal of
+ * Save, the form holds what was typed and the tag it was sent with.
  */
 final readonly class ShowPlan
 {
@@ -45,8 +40,8 @@ final readonly class ShowPlan
     public const string FORM_PART = 'planDetails';
 
     /**
-     * The parts Save and Discard redraw (public/assets/parts.js): the head, whose title is the plan's name,
-     * and the part that holds the form, drawn again from the plan as it stands with its new version tag.
+     * The parts Save and Discard redraw: the head, whose title is the plan's name, and the part that holds the
+     * form, drawn again from the plan as it stands with its new version tag.
      */
     public const string DETAILS = 'planHead '.self::FORM_PART;
 
@@ -60,7 +55,6 @@ final readonly class ShowPlan
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

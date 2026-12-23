@@ -1,22 +1,15 @@
 {{--
     The parts of a session's form that are not its times, as New session's two steps and a session's page draw
-    them (App\Http\Controllers\Admin\Sessions\SessionInput; EVT-1, EVT-28, W-39), each drawn
-    where `parts` names it:
-    - `program`: New session's first step, the pick (admin/sessions/pick.blade.php): the field Program, the
-      kit's combobox (<x-combobox>, `value`) over the programs (admin.picks.programs), each row with its type
-      and its next session, and New program… its last row; $programChosen is what it holds as drawn.
-    - `newProgram`: on the pick, the fields of a new program of type Event, shown while New program… is chosen
-      (<x-fits>, `programId:new`, kept in step by assets/formFits.js as the combobox picks): its type, Event,
-      as words; its name, description (Markdown, in the documents' editor) and picture (the kit's one picture
-      field); its categories as a line of pills (<x-pills-field>, admin.picks.categories); who can attend and
-      Override Agreements, ask for none (admin.sessions.whoCanAttend, $newWhoCanCome as it starts); how people
-      register (admin.shared.registrationChoices); its pricing levels and seats, the terms its sessions start
-      with, and its Store items (admin.sessions.registrationAndPrices). None is sent for a program chosen.
-    - `private` and `note`: the card What this session says of its own: its note, shown beneath the
-      program's description for this session alone, and whether it is a private use of an area, which only
-      admins see, offered while it is not published ($privateOffered).
-    $form is the form's name, which its refusal names; $values the value of each field as the page is drawn;
-    $now the value a field stands at, as typed after a refusal.
+    them: `program`, the pick's combobox over the programs with New program… its last row; `newProgram`, the
+    fields of a new program of type Event, shown while New program… is chosen; and `private` and `note`, the
+    card What this session says of its own (EVT-1, EVT-28, W-39). $form is the form's name, which its refusal
+    names; $values the value of each field as the page is drawn; $now the value a field stands at, as typed
+    after a refusal; $programChosen what the combobox holds as drawn; $newWhoCanCome what a new program's who
+    can attend starts at; $privateOffered whether a private use of an area, which only admins see, is offered,
+    while the session is not published. A new program's fields are its type, Event, as words, its name,
+    description and picture, its categories, who can attend and Override Agreements, how people register, its
+    pricing levels and seats, the terms its sessions start with and its Store items; none is sent for a program
+    chosen. The note is shown beneath the program's description for this session alone.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\CreateSession')
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')

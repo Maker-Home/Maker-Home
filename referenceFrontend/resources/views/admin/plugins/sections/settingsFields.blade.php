@@ -1,20 +1,15 @@
 {{--
-    A plugin's settings and keys as the form of its page holds them (admin.plugins.show), each drawn by the
-    type the API gives with its description, its label made from its key, and carrying the value it was
-    drawn with, so only what the person changes is sent (a yes or no as three plain choices: not set, yes,
-    no). A key (a secret setting) is never drawn back: the API sends none, its field is always empty and
-    kept out of the browser's password store, and it is removed only by its tick. $changeable is the
-    settings the form offers, and $refusal the form's own refusal, whose fields are drawn beside theirs.
-
-    A setting picked from the plugin's own list (INT-17) is the kit's combobox holding a value: it searches
-    the list as a person types (admin.plugins.choices, App\Http\Controllers\Admin\Plugins\SearchPluginChoices)
-    from the first letter, shows the list's first rows as it takes the focus, writes the pick's id and its
-    name, and Clear empties it; it is drawn disabled with the kit's words for a person who may not read the
-    plugin's lists, which hold its company's customers and vendors; with script off its Search sends the form there by POST. A map of picks is a
-    table under the setting's own words, one row for each entry of the core's list (its name), one column
-    for each field the manifest declares: a pick, or a switch whose label is the field's words. The ids drawn
-    are kept beside each (drawnPicks, drawnMaps), so only what the person changes is sent
-    (App\Http\Controllers\Admin\Plugins\ChangePluginSettings::picks()).
+    A plugin's settings and keys as the form of its page holds them, each drawn by the type the API gives, with
+    its description and a label made from its key (INT-17). $changeable are the settings the form offers, and
+    $refusal the form's own refusal, whose fields are drawn beside theirs. Each field carries the value it was
+    drawn with, so only what the person changes is sent, a yes or no as three plain choices: not set, yes, no. A
+    key, a secret setting, is never drawn back: its field is always empty and kept out of the browser's password
+    store, and it is removed only by its tick. A setting picked from the plugin's own list is the kit's combobox
+    holding a value, which searches the list as a person types, writes the pick's id and its name, and empties
+    on Clear; it is drawn disabled with the kit's words for a person who may not read the plugin's lists, and
+    with script off its Search sends the form there by POST. A map of picks is a table, one row for each entry
+    of the core's list and one column for each field the manifest declares, a pick or a switch, the ids drawn
+    kept beside each.
 --}}
 @php
     use App\ApiClient\PluginSettingType;

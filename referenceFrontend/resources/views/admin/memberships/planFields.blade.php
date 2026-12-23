@@ -1,13 +1,12 @@
 {{--
-    A plan's fields for the form $form, named as the plan operations name them, its description among them,
-    in plain text, which the join page shows, and the program its first term starts after, chosen from $programs
+    A plan's fields for the form $form, named as the plan operations name them, its description among them, in
+    plain text, which the join page shows, and the program its first term starts after, chosen from $programs
     with None first, drawn disabled with what the plan names and the refusal of the list, or the kit's sentence,
-    where $programs is null (MEM-24); the price is typed in whole
-    units of its currency and sent in minor units, the grace period typed in days and sent in seconds.
-    $plan is the plan they start from, or null for a new one. With $drawn true the form also carries each
-    value the page was drawn with, so that only what was typed otherwise is sent
-    (App\Http\Controllers\Admin\Memberships\PlanInput::toChange()): where the form is drawn again from
-    what was sent with its tag (App\Support\Admin\RecordTags::keptFromSending()), the values it was sent with.
+    where $programs is null (MEM-24); the price is typed in whole units of its currency and sent in minor units,
+    the grace period typed in days and sent in seconds. $plan is the plan they start from, or null for a new
+    one. With $drawn true the form also carries each value the page was drawn with, so that only what was typed
+    otherwise is sent: where the form is drawn again from what was sent with its tag, the values it was sent
+    with.
 --}}
 @use('App\ApiClient\PlanTerm')
 @use('App\Support\Admin\MembershipWords')

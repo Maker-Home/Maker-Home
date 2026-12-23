@@ -18,16 +18,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/documents/{documentId}/files`: put a file on a document from its form (CNT-3,
- * CNT-4, addDocumentFile), which makes the document's next version, and go back to its page. Its bytes go to
- * the API as they came, which decides their type from them and holds them to the size a document's file may have; the
- * frontend keeps nothing of them. The file is put at the name given, or, where none is, at its own name
- * with each run of characters a name may not hold made one hyphen, and none left before a dot
- * ({@see NAME}). A form with no file, or a name that cannot be a file's name, is not sent and is answered
- * here as the API answers a malformed field. It goes with the document's version tag the form was drawn
- * with ({@see RecordTags}), which the API asks where the name is one the document has, so a file is not
- * replaced over a version the person has not seen. A refusal goes back to the form in the API's words, with
- * the name and the tag put back and not the file, which cannot be.
+ * `POST /admin/documents/{documentId}/files`: put a file on a document from its form, which makes the
+ * document's next version, and go back to its page (CNT-3, CNT-4).
+ *
+ * Its bytes go to the API as they came, which decides their type from them and holds them to the size a
+ * document's file may have; the frontend keeps nothing of them. The file is put at the name given, or,
+ * where none is, at its own name with each run of characters a name may not hold made one hyphen, and
+ * none left before a dot. A form with no file, or a name that cannot be a file's name, is not sent and is
+ * answered here as the API answers a malformed field. It goes with the document's version tag the form was
+ * drawn with, which the API asks where the name is one the document has, so a file is not replaced over a
+ * version the person has not seen. A refusal goes back to the form in the API's words, with the name and
+ * the tag put back and not the file, which cannot be.
  */
 final readonly class AddDocumentFile
 {
@@ -44,9 +45,7 @@ final readonly class AddDocumentFile
     public const string NAME = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The document's page and the form.
-     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  RefusalsForPeople  $refusals  The API's refusal, as the form shows it.
      * @param  FileUploads  $uploads  The file, as it arrived.
      */
@@ -108,7 +107,6 @@ final readonly class AddDocumentFile
      * Back to the form with its refusal, and the name typed put back: the file itself cannot be, and
      * is never kept in the session.
      *
-     * @param  Request  $request  The form.
      * @param  ShownRefusal  $refusal  The refusal, found here or the API's.
      * @param  string  $backTo  The form's address.
      */

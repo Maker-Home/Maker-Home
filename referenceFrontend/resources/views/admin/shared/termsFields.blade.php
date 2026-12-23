@@ -1,51 +1,27 @@
 {{--
-    The group Registration and cancellation of a program's form, a class's and a session's
-    (App\Support\Admin\Sessions\TermsForm, EVT-1, EVT-7, EVT-43), one table of the deadlines
-    before the start (<x-field-table>), in this order: Registration closes, Switch pricing level and Cancel
-    for a full refund, each a time before the start (<x-time-before>), and Cancellation fee after deadline,
-    a percent, the API's `cancellationFeePercent` (TermsForm::FEE). That row stands only while Cancel for a
-    full refund is empty or above 0 (<x-fits> notZero), kept so as the person types, since nothing comes after
-    a deadline at the start; with script off it stands as drawn.
-
-    The switch Use the organization's settings (TermsForm::FOLLOWS) heads the table, its hidden `0` before
-    it. It is drawn on where the record follows the setting in every row that has one (Registration closes,
-    Switch pricing level where it is drawn, Cancel for a full refund, Cancellation fee after deadline, and
-    the tick Refund materials fee where it is drawn), as a new program's and a new session's, and a new
-    class's whose program holds none; off otherwise; and as it was sent where the form is drawn again. On, those rows are drawn disabled, each showing the
-    value in force, $inForce (App\Support\Admin\Sessions\TermsInForce), Switch pricing level empty with "Not
-    allowed" where no switching is allowed, and the kit's rule (<x-fits> enabledWhen, an unticked
-    switch being `name:` with an empty value) enables them while it is turned off, which leaves those
-    values in them as a start. $inForce is the record's `effectiveTerms`, or the organization's `sessionTerms`
-    for a new program, so no page reads a setting to draw them; where it is null the rows are drawn empty, with the
-    switch's words that they are set on the Session settings page. Off, each is the record's own: the value it
-    holds, or the one in force where it holds none; Switch pricing level left empty allows none.
-
-    The row Cancel for a full refund carries the tick Refund materials fee after its field where
-    $materialsFee is given: ticked, a cancel after that deadline still refunds the materials fee less the
-    cancellation fee; unticked, the fee is kept whole. It follows the switch as the rows do, in a fieldset
-    of its own: on, it is drawn disabled, ticked or not as $inForce says, and unticked where it is null. The tick sends `keepsMaterialsFee` as the API names
-    it, the other way round: a hidden `1` (kept) first, and the tick's `0` (refunded) after it, which wins
-    where it is ticked. $form and $faults are the form's; $closes, $cancel and $refund the values the record holds,
-    each null for the organization's setting, $refund as the API's `cancellationFeePercent`. $optionChange,
-    where given, draws the row Switch pricing level: `hours`, what the record holds, null for none;
-    `allowed`, false where the record allows no switching, true where not given; and
-    `shownWhen` and `current`, the choice it stands for, as a session's while no program is chosen
-    (<x-fits>). $materialsFee, where given, draws the tick: `keepsFee`, '1' or '0', whether the record keeps
-    the fee, '0' drawing the tick ticked, or '' where it holds none, for the setting; and `shownWhen` and
-    `current` as the row's above. A class's are its
-    program's, and its form draws neither. $classLine, where given, is a class's or a program's words under the
-    legend, before the line about the settings. $fromLabel, where given, is the line in its place, on an
-    session started from another: no switch is drawn, and a row left empty is the session's it starts from.
-    $programSwitch, where not null, draws a session's page's switch Use the program's terms, on where it is
-    true (its three terms equal the program's as they stand now), and off the session's own, each shown as
-    the session holds it, or the setting's where it holds none; $programTermsWords, where given, is the
-    program's terms in words, said under the switch. $followsProgram draws New session's switch of the
-    same name, on from the start. $lineWords, where given, is the whole line in place of the class's or program's words and the line about
-    the settings, the switch drawn as ever, as on a new program's fields of New session.
-    $startWord names what starts in the table's heading, session, and $recordWord what the form is
-    of in the line, program, class or session, class where not given. $shownWhen, where given, is the
-    choice the group is shown for, as a session's while people register here, and $shownCurrent that choice
-    as the form is drawn. $noPermission draws the whole group disabled with the kit's sentence.
+    The group Registration and cancellation of a program's form, a class's and a session's: one table of the
+    deadlines before the start, Registration closes, Switch pricing level, Cancel for a full refund with the
+    tick Refund materials fee, and Cancellation fee after deadline, headed by the switch Use the organization's
+    settings (EVT-1, EVT-7, EVT-43). $form and $faults are the form's; $closes, $cancel and $refund the values
+    the record holds, each null for the organization's setting; $inForce the terms in force, the record's
+    effective terms or the organization's setting for a new program, so no page reads a setting to draw them,
+    null drawing the rows empty with the words that they are set on the Session settings page; $optionChange,
+    where given, draws the row Switch pricing level, `hours`, `allowed`, `shownWhen` and `current`;
+    $materialsFee, where given, draws the tick, `keepsFee` '1' or '0' or '' for the setting, with `shownWhen`
+    and `current`, a class's form drawing neither since they are its program's; $classLine a class's or a
+    program's words under the legend; $fromLabel the line in its place on a session started from another, when
+    no switch is drawn and a row left empty is that session's; $programSwitch, where not null, a session's
+    page's switch Use the program's terms, on where its three terms equal the program's as they stand now, with
+    $programTermsWords the program's terms in words under it; $followsProgram New session's switch of the same
+    name, on from the start; $lineWords the whole line in place of the words and the line about the settings;
+    $startWord what starts in the table's heading and $recordWord what the form is of; $shownWhen and
+    $shownCurrent the choice the group is shown for and that choice as drawn; $noPermission draws the whole
+    group disabled with the kit's sentence. The switch, after its hidden `0`, is on where the record follows the
+    setting in every row that has one, and as sent where the form is drawn again; on, the rows show the value in
+    force disabled, Switch pricing level empty with "Not allowed" where none is allowed, and off, each is the
+    record's own. The fee row stands only while Cancel for a full refund is empty or above 0, since nothing
+    comes after a deadline at the start. The tick sends the API's field the other way round, a hidden `1` for
+    kept and the tick's `0` for refunded, which wins where it is ticked.
 --}}
 @use('App\Support\Admin\Sessions\PricingLevelForm')
 @use('App\Support\Admin\Sessions\TermsForm')
@@ -129,7 +105,7 @@
                 <x-fits :when="$materialsFee['shownWhen'] ?? null" :current="$materialsFee['current'] ?? null">
                     <x-fits as="fieldset" :enabled-when="$enabledWhen" :current="$switchNow" data-testid="keepsMaterialsFeeFollowed">
                         <input type="hidden" name="{{ PricingLevelForm::KEEPS_FEE }}" value="1">
-                        {{-- Drawn from keepsFee alone, which the form's view reads from what was sent where it was: a form drawn again keeping nothing typed draws the record's. --}}
+                        {{-- Drawn from keepsFee alone, which the form's view reads from what was sent when there is any: a form drawn again keeping nothing typed draws the record's. --}}
                         <x-field :field="PricingLevelForm::KEEPS_FEE" :id="($form !== null ? $form.'-' : '').PricingLevelForm::KEEPS_FEE" :error="$keepsFeeFault" label="Refund materials fee" type="checkbox" value="0"
                                  :checked="$keepsShown === false" :hint="PricingLevelForm::KEEPS_FEE_HINT" testid="keepsMaterialsFeeTick" />
                     </x-fits>

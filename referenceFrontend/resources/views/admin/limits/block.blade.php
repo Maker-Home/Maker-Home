@@ -1,9 +1,8 @@
 {{--
-    Blocking an address or a range (App\Http\Controllers\Admin\Limits\ShowBlockAddress, sent to
-    App\Http\Controllers\Admin\Limits\BlockAddress). It is a form's own page (<x-modal-page>): the blocked
-    addresses' page opens it in a modal, and it is a page of its own with script off. $refusal is the
-    API's refusal of its last sending, drawn in the API's words with each field it names marked and what
-    was typed put back; $zone is the organization's time zone, in which the end is typed.
+    Blocking an address or a range, a form's own page: the blocked addresses' page opens it in a modal, and it
+    is a page of its own with script off. $refusal is the API's refusal of its last sending, drawn in the API's
+    words with each field it names marked and what was typed put back; $zone is the organization's time zone, in
+    which the end is typed.
 --}}
 <x-layouts.admin title="Block an IP address" width="reading">
     <x-modal-page operation="blockAddress" title="Block an IP address" id="block" testid="blockForm" save="Block it"

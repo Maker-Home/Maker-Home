@@ -13,12 +13,13 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/session-settings` and `GET /admin/session-settings/every-session`: the two tabs of the Session settings
- * page (ADM-21, EVT-7, readSetting), each a page of its own address, switched in place. The
- * tab Defaults holds what every program and session follows unless its own form sets otherwise; the tab Every
- * program and session the settings none changes on its own page. Each tab draws its cards in order under its
- * line ({@see SessionSettingCards}) in one form with one Save (SaveSessionSettings), every field and Save drawn
- * disabled for a person who may not change settings. It reads every setting of the tab together.
+ * `GET /admin/session-settings` and `GET /admin/session-settings/every-session`: the two tabs of the Session
+ * settings page, each a page of its own address, switched in place (ADM-21, EVT-7).
+ *
+ * The tab Defaults holds what every program and session follows unless its own form sets otherwise; the
+ * tab Every program and session the settings none changes on its own page. Each tab draws its cards in
+ * order under its line in one form with one Save, every field and Save drawn disabled for a person who may
+ * not change settings. It reads every setting of the tab together.
  */
 final readonly class ShowSessionSettings
 {
@@ -38,10 +39,8 @@ final readonly class ShowSessionSettings
     public const string NO_PERMISSION = 'You need the permission to change settings.';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
@@ -53,7 +52,7 @@ final readonly class ShowSessionSettings
     /**
      * One tab of the page.
      *
-     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_SESSION}, as its route says.
+     * @param  string  $tab  The tab, Defaults or Every program and session, as its route says.
      */
     public function __invoke(string $tab): Response
     {

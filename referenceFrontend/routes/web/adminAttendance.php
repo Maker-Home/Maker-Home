@@ -1,12 +1,14 @@
 <?php
 
 /*
- * Taking a session's attendance on the admin's side (EVT-9, EVT-10): the roster, a person's
- * sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, the page of a person's
- * code to sign that Show code opens, with New code, which comes back to it, and Close of its code (AGR-6), and Submit attendance, each other mark coming
- * back to the roster; the messages about a person's registration, with whom each went to, and
- * Send (EVT-46); and the form that corrects when an instructor started and stopped the class (INS-2). The session's page leads here. Every route passes the
- * sign-in door, and the API says who may. A person's photo, drawn large, is the page a tap on their row's photo opens.
+ * Taking a session's attendance on the admin's side (EVT-9, EVT-10, AGR-6, EVT-46, INS-2): the roster, a
+ * person's sheet that More on their row opens, each mark with its Undo, the form that names the
+ * certifications a person earned, the page of a person's code to sign that Show code opens, with New code,
+ * which comes back to it, and Close of its code, and Submit attendance, each other mark coming back to the
+ * roster; the messages about a person's registration, with whom each went to, and Send; the form that
+ * corrects when an instructor started and stopped the class; and a person's photo, drawn large, the page a
+ * tap on their row's photo opens. The session's page leads here. Every route passes the sign-in door, and
+ * the API says who may.
  */
 
 declare(strict_types=1);

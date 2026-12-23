@@ -9,9 +9,10 @@ use App\ApiClient\PersonPaymentVoid;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * What a person payment says on the treasurer's page of instructor pay (INS-6):
- * its amount, the server's, who recorded it, and its void, each as far as the answer gives them. A person
- * whose name the caller may not see is not named; a key is called an integration key.
+ * What a person payment says on the treasurer's page of instructor pay: its amount, the server's, who
+ * recorded it, and its void, each as far as the answer gives them (INS-6).
+ *
+ * A person whose name the caller may not see is not named; a key is called an integration key.
  */
 final class PersonPaymentWords
 {

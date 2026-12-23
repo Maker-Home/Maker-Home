@@ -1,17 +1,13 @@
 {{--
-    Record payment (App\Http\Controllers\Admin\InstructorPay\ShowRecordPersonPayment, INS-6): a payment
-    made to the instructor of $owed outside the system, against the lines ticked on the Approved tab
-    ($lines, each with its amount as the server answers it, sent as `earningIds`). The payment's amount is
-    the server's to work out, so no total is drawn. It asks how it was paid (Check, Bank transfer, Cash, as
-    the invoice's form words them), the reference, the day it was paid ($today to start with) and a note.
-    It is a form's own page (<x-modal-page>), carrying $idempotencyKey. Opened from the To pay tab of the page
-    Reimbursements ($fromReimbursements), it carries that, and goes back there.
-
-    The server names a refused line by its place in the list that was sent (`earningIds.N`), so each fault
-    is matched to its line through that list (old('earningIds')): drawn beside the line where it is still
-    owed, and above the lines, in the server's words, where it has left the list. Where no line is drawn
-    the page offers no form: it says no line is ticked ($ticked false), or that the lines ticked are no
-    longer owed and leads to the Paid tab, with any refusal and faults the last sending left.
+    Record payment, a form's own page that records a payment made to an instructor outside the system against
+    the lines ticked on the Approved tab (INS-6). $owed is the instructor, $lines the lines ticked with their
+    amounts as the server answers them, sent as `earningIds`, $today the day the form starts with,
+    $idempotencyKey the key the form sends, $fromReimbursements whether it was opened from the To pay tab of
+    Reimbursements, which it carries and goes back to, and $ticked false where no line is ticked, when the page
+    offers no form. The amount is the server's to work out, so no total is drawn. The server names a refused
+    line by its place in the list sent, so each fault is drawn beside its line where it is still owed, and above
+    the lines where it has left the list; where every line ticked is paid already the page says so and leads to
+    the Paid tab, with any refusal and faults the last sending left.
 --}}
 @use('App\ApiClient\LedgerExternalMethod')
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')

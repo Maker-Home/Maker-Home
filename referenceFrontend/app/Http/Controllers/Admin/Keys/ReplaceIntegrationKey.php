@@ -16,17 +16,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/keys/{integrationKeyId}/replacements`: give a key a new value, the old one stopping at
- * once (`replaceIntegrationKey`, API-22, PRM-12), which asks for a reauthentication each time.
+ * `POST /admin/keys/{integrationKeyId}/replacements`: give a key a new value, the old one stopping at once,
+ * which asks for a reauthentication each time (API-22, PRM-12).
+ *
  * The new value is shown on the page that answers this request and on no other.
  */
 final readonly class ReplaceIntegrationKey
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  Back to the key.
      * @param  UrlGenerator  $urls  The page the form is on.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
@@ -38,7 +37,6 @@ final readonly class ReplaceIntegrationKey
     /**
      * Replace the key and show the new value, once.
      *
-     * @param  Request  $request  The form.
      * @param  string  $integrationKeyId  The key's id.
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse|Response

@@ -17,11 +17,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/affiliations`: record an affiliation for a lower price on a person
- * (MEM-23, recordAffiliation): its type and the day it expires. Nothing of the document is sent. The affiliation is
- * sent with the idempotency key the form's page drew, so a second press records no second affiliation (API-4). A
- * refusal goes back to the form, in the server's words at the field it names; a save redraws the Affiliations
- * card of the person's page.
+ * `POST /admin/people/{personId}/affiliations`: record an affiliation for a lower price on a person, its
+ * type and the day it expires (MEM-23).
+ *
+ * Nothing of the document is sent. The affiliation is sent with the idempotency key the form's page drew,
+ * so a second press records no second affiliation (API-4). A refusal goes back to the form, in the server's
+ * words at the field it names; a save redraws the Affiliations card of the person's page.
  */
 final readonly class RecordAffiliation
 {
@@ -29,9 +30,7 @@ final readonly class RecordAffiliation
     public const string FORM = 'recordAffiliation';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      */
     public function __construct(
         private ApiClient $api,
@@ -42,7 +41,6 @@ final readonly class RecordAffiliation
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse

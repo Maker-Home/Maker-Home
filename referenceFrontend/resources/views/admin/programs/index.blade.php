@@ -1,20 +1,18 @@
 {{--
-    The programs not retired, by name or by when each was last offered, as the list's Sort asks
-    (App\Http\Controllers\Admin\Programs\ListPrograms, EVT-1, ADM-1), paged by the API's cursor: each named
-    by a link to its page that carries the list's address ($bar->from), so the page steps through the list; its
-    type, Class or Event; the day of its last session and of its next session, each a link to the session
-    where $classLinks has its address, "Never" and "None scheduled" muted where it has none; how many
-    instructors it has, in the warning tone at one or none, a column drawn only where the API gives the count
-    ($countsInstructors, CERT-11), blank for an Event program, which has none; and the defaults it gives its
-    sessions, a default it does not give told apart from zero. Over the list stands the list's bar
-    (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Programs\ProgramList):
-    the search, then one form with Type, Scheduled, Needs a teacher and Deleted, the rest under Add filter,
-    sent by its one Apply, which redraws the bar and the results in place; then Clear all. Views holds the
-    built-in views Classes, Events and Deleted and the saved views of the list's report; a refusal of a saved
-    view's form, such as one that holds a filter the person may not use, is shown above the bar. $filtered
-    says whether anything is set, and $kept and $cursor are the address's filters and page, for the pager.
-    New program leads to a new program's page, the program's page empty, its Type asked first, and is drawn
-    disabled for a person who may not call createProgram.
+    The programs not retired, by name or by when each was last offered, as the list's Sort asks (EVT-1, ADM-1),
+    paged by the API's cursor: each named by a link to its page that carries the list's address ($bar->from), so
+    the page steps through the list; its type, Class or Event; the day of its last session and of its next
+    session, each a link to the session where $classLinks has its address, "Never" and "None scheduled" muted
+    where it has none; how many instructors it has, in the warning tone at one or none, a column drawn only
+    where the API gives the count ($countsInstructors, CERT-11), blank for an Event program, which has none; and
+    the defaults it gives its sessions, a default it does not give told apart from zero. Over the list stands
+    the list's bar ($bar), drawn from what the list declares: the search, then one form with Type, Scheduled,
+    Needs a teacher and Deleted, the rest under Add filter, sent by its one Apply, which redraws the bar and the
+    results in place; then Clear all. Views holds the built-in views Classes, Events and Deleted and the saved
+    views of the list's report; a refusal of a saved view's form, such as one that holds a filter the person may
+    not use, is shown above the bar. $filtered says whether anything is set, and $kept and $cursor are the
+    address's filters and page, for the pager. New program leads to a new program's page, the program's page
+    empty, its Type asked first, and is drawn disabled for a person who may not call createProgram.
 --}}
 @use('App\Http\Controllers\Admin\Programs\ProgramWords')
 @inject('organization', 'App\Services\Admin\OrganizationTime')

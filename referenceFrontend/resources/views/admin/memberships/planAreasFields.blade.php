@@ -1,18 +1,15 @@
 {{--
-    The group Areas of a plan's form (MEM-3, ACC-16), on the plan's page and the new plan's alike
-    (admin.memberships.plan), in the section Areas, whose heading names it, inside the form named $form: $plan
-    as read, or null for a new plan, and $choices, the areas offered
-    (App\Http\Controllers\Admin\Memberships\PlanAreaChoices), among them every area the plan grants, a retired
-    one marked "(retired)". The areas the plan grants are a line of pills (<x-pills-field>), "Every area"
-    while there is none, since a plan that names none grants every area, each added through a search by
-    name (admin.picks.areas), which offers no retired area. The group carries what it was drawn with
-    (App\Http\Controllers\Admin\Memberships\PlanLimitsInput), or where the form is drawn again from what was
-    sent with its tag, what it was sent with as drawn, so a save sends the areas, whole, only where they
-    changed. A refusal that names the list or one area sent is drawn under the line in the server's words.
-    Where $whyOff is the kit's sentence the line is drawn with no remove marks and its add control disabled
-    with it; where it says the areas could not be read, the line is drawn closed with it under it and
-    $refused, the refusal of the list of areas, above it in the API's words. Either way the group's fieldset
-    is drawn disabled and sends nothing.
+    The group Areas of a plan's form (MEM-3, ACC-16), on the plan's page and the new plan's alike, in the
+    section Areas, whose heading names it, inside the form named $form: $plan as read, or null for a new plan,
+    and $choices, the areas offered, among them every area the plan grants, a retired one marked "(retired)".
+    The areas the plan grants are a line of pills, "Every area" while there is none, since a plan that names
+    none grants every area, each added through a search by name, which offers no retired area. The group carries
+    what it was drawn with, or where the form is drawn again from what was sent with its tag, what it was sent
+    with as drawn, so a save sends the areas, whole, only where they changed. A refusal that names the list or
+    one area sent is drawn under the line in the server's words. Where $whyOff is the kit's sentence the line is
+    drawn with no remove marks and its add control disabled with it; where it says the areas could not be read,
+    the line is drawn closed with it under it and $refused, the refusal of the list of areas, above it in the
+    API's words. Either way the group's fieldset is drawn disabled and sends nothing.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\PlanLimitsInput')
 @use('App\Support\Kit\NoPermission')

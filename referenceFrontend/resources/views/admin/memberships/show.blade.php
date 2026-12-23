@@ -1,39 +1,19 @@
 {{--
-    One membership's page (App\Http\Controllers\Admin\Memberships\ShowMembership, MEM-6, MEM-9, MEM-11, ADM-1,
-    D317), under the record head (<x-record-head>, the part #membershipHead) with no Save, since a membership
-    has no field of its own. No list holds memberships, so the head's left is Back alone ($steps): to the
-    page it was opened from, or to the membership's person, by name. Its title is the plan's name, and its
-    line the standing as the API derives it, in its tone.
-
-    The head's More holds the membership's acts, each drawn disabled with the kit's sentence for a person who
-    may not make the call it makes, and left out where the membership's state rules it out: Cancel membership
-    for one charged again at its next term ($cancelable, the box of admin.memberships.cancelForm); Keep membership for one
-    canceled ($keepable); Cancel change for a change of plan scheduled ($planChangeCancelable); Resume renewal
-    where its renewal is on hold ($heldFor, the box of admin.memberships.resumeRenewalForm); Give free months always (the box of
-    admin.memberships.giveFreeMonthsForm, PAY-73), drawn disabled with the server's sentence where it would
-    refuse ($notGivable, and $mayGive for its words); and End membership for one that has not ended ($endable,
-    the box of admin.memberships.endForm). Switch plan, which leads to the plans and their review, pages of
-    their own, stands where Save would ($planChangeable). Keep membership and Cancel change
-    ask nothing first, as before: each is a form of its own in More. Each form that changes the membership
-    carries its version tag as the page read it (App\Support\Admin\RecordTags), and Give free months its
-    idempotency key ($giveKey).
-
-    Every press acts in place (public/assets/parts.js) and comes back to the page as it was opened: each act
-    of More redraws the head, the lines under it, the summary, the details and the plan's people
-    (ShowMembership::FROM_HEAD), Give free months the head, the lines and the card of free months
-    (ShowMembership::FROM_GIVE), with its sentence as the notice. A refusal is drawn in the box that was
-    pressed, opened again; for a press with no box, or whose box is not drawn ($boxDrawn), it is drawn in the
-    lines under the head as the page's notice, so it is said in the shell's place for notices.
-
-    Under the head, the lines (#membershipState): a change of plan that waits, a cancellation, a hold on
-    renewal, and that the import source manages its dates. Then three sections the head links to: the
-    membership, with its summary (standing, the plan, paid through, the end) beside the details: who holds
-    it, or for one that covers a household the household and who pays (R207); its dates; for a sponsored one
-    (D309) Payment: Sponsored, and its reason and who assigned it, each only where the API shows it to the
-    caller (SEC-10); why an admin ended it early, where one did. Its free months
-    (admin.memberships.freeMonthsCard), with Take back on a grant none of whose months is used, which
-    redraws that card alone (ShowMembership::FROM_FREE_MONTHS). And, where the API gives them, the plan's
-    people, with the payer's own presses (portal.membership.people, MEM-2), which redraw their own card.
+    One membership's page, a record's page with no field of its own: its lines, its summary and details, its
+    free months and the plan's people under the head, with its acts in More and Switch plan where Save would
+    stand (MEM-2, MEM-3, MEM-6, MEM-9, MEM-11, PAY-73, SEC-10, ADM-1, R207). $steps is the way back
+    alone, to the page it was opened from or to the membership's person, since no list holds memberships;
+    $cancelable, $keepable, $planChangeCancelable, $heldFor, $endable and $planChangeable whether Cancel
+    membership, Keep membership, Cancel change, Resume renewal, End membership and Switch plan are offered, each
+    left out where the membership's state rules it out; $notGivable and $mayGive whether Give free months is
+    drawn disabled with the server's sentence, and $giveKey its idempotency key; $boxDrawn whether the box
+    pressed is drawn, when a refusal is drawn in it, opened again, else said in the lines under the head as the
+    page's notice. Each act is drawn disabled with the kit's sentence for a person who may not make its call,
+    carries the version tag as the page read it, and acts in place, redrawing the head, the lines, the summary,
+    the details and the plan's people, Give free months the head, the lines and the card of free months; Take
+    back on a grant none of whose months is used redraws that card alone, and the payer's own presses on the
+    plan's people their own card. A sponsored membership's reason and who assigned it are drawn only where the
+    API shows them to the caller.
 --}}
 @use('App\ApiClient\RenewalHoldReason')
 @use('App\Http\Controllers\Admin\Memberships\CancelMembership')

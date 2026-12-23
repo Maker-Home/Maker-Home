@@ -20,31 +20,23 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/programs`: make a program (EVT-1, EVT-5, createProgram), with its name, its
- * description and the defaults it gives its classes. A default left empty is left out, so the program
- * gives none, and never sent as zero ({@see ProgramInput}). A price in another currency than the
- * organization's is refused by the API, on its field. The form carries the idempotency key its page drew,
- * so a second press makes no second program (API-4, R64).
+ * `POST /admin/programs`: make a program, with its name, its description and the defaults it gives its
+ * classes, then set its tax classes, its links and its picture, each where the form gave one (EVT-1,
+ * EVT-5).
  *
- * A picture chosen on the form ({@see ProgramPictureInput}) is set once the program is made. A file that did
- * not arrive is refused before anything is sent; a refusal of the program sends no picture and asks for
- * it again beside the field. Where the picture is refused once the program is made, the program's page
- * says in a notice that stays that its picture was not saved, in the server's words.
- *
- * Before the picture, the links typed on the form are set (setProgramLinks, {@see ProgramLinksInput}), after the
- * tax classes, with the version tag the last of them answered. Where they are refused, the program stands, and its
- * page says in a notice that stays that its links were not saved, in the server's words.
- *
- * Before the links, the tax class of the seat and of the materials fee of every class of it chosen on the
- * form apart from the class of its type is set ({@see ProgramTaxClasses::toSetOnNew()}), the seat first,
- * the first with the version tag the creation answered and each after with the tag the line before answered, where the form drew the fields and sent them.
- * A class chosen by a person known not to be allowed to set it, which the form draws disabled, is answered before
- * anything is sent, as its disabled select would be ({@see FormOutcome::notPermitted()}).
- * Where a class is refused, a reauthentication asked among them, the program stands: the picture is still
- * sent, and the browser goes on to the program's page, which says in a notice that stays that its tax classes
- * were not saved, in the server's words, beside the picture's own notice where it too was refused. The
- * picture goes with the program's version tag the creation answered, or, where a line's class was set, the tag
- * the last line's write answered.
+ * A default left empty is left out, so the program gives none, and never sent as zero. A price in another
+ * currency than the organization's is refused by the API, on its field. The form carries the idempotency
+ * key its page drew, so a second press makes no second program (API-4). A file that did not arrive is
+ * refused before anything is sent; a refusal of the program sends no picture and asks for it again beside
+ * the field. Once the program is made, the tax class of the seat and of the materials fee of every class
+ * of it chosen apart from the class of its type is set, the seat first, the first with the version tag the
+ * creation answered and each after with the tag the line before answered; a class chosen by a person known
+ * not to be allowed to set it, which the form draws disabled, is answered before anything is sent, as its
+ * disabled select would be. Then the links typed are set with the tag the last of them answered, and then
+ * the picture, with the tag the last write answered. Where a tax class, the links or the picture is
+ * refused, a reauthentication asked among them, the program stands: the rest is still sent, and the
+ * browser goes on to the program's page, which says in a notice that stays what was not saved, in the
+ * server's words.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateProgram
@@ -53,9 +45,7 @@ final readonly class CreateProgram
     public const string FORM = 'program';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The program's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  ProgramTaxClasses  $taxClasses  The tax class of the lines of every class of the new program.
@@ -73,8 +63,6 @@ final readonly class CreateProgram
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -132,7 +120,6 @@ final readonly class CreateProgram
     /**
      * Back to the form with the refusal of the program, and the picture asked for again.
      *
-     * @param  Request  $request  The form's request.
      * @param  Refusal  $refusal  The refusal, the form's own or the API's.
      * @param  ProgramPictureInput  $picture  The picture chosen.
      * @param  string  $backTo  The form's page.

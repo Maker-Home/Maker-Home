@@ -1,10 +1,8 @@
 {{--
-    The "are you sure" box that ends a membership early (App\Http\Controllers\Admin\Memberships\EndMembership,
-    MEM-9, MEM-11), a line of the head's More on the membership's page, holding the reason and the last day,
-    which asks for a recent reauthentication when it is sent; after a refusal it is opened again with the
-    API's words and what was typed. Confirm acts in place and redraws the membership's page
-    (ShowMembership::FROM_HEAD); its question and fields are admin.memberships.endFields. It carries the
-    membership's version tag as the page read it (App\Support\Admin\RecordTags).
+    The "are you sure" box that ends a membership early, a line of the head's More on the membership's page,
+    holding the reason and the last day (MEM-9, MEM-11). It asks for a recent reauthentication when it is sent,
+    carries the membership's version tag as the page read it, and after a refusal is opened again with the API's
+    words and what was typed. Confirm acts in place and redraws the membership's page.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\EndMembership')
 <x-confirm-action item id="endMembership" testid="endForm" label="End membership" title="End this membership?" confirm="End membership"

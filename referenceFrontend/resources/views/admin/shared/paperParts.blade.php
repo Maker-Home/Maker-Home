@@ -1,10 +1,9 @@
 {{--
-    The two parts of a paper form of a person under 18 (AGR-8), drawn inside the forms that
-    record paper (admin.people.paperSignature, portal.onboarding.paperSignature): "The member's signature",
-    the name the person wrote, and "A parent or guardian's signature", a guardian on record chosen among
-    $guardians or one not on record, with the name they wrote. Either part may be left empty, where the
-    paper carries only the other. $form is the form's name on its page; what was entered comes back after
-    a refusal of this form, at the field the refusal names. The form marks itself a minor's with the field
+    The two parts of a paper form of a person under 18 (AGR-8), drawn inside the forms that record paper: "The
+    member's signature", the name the person wrote, and "A parent or guardian's signature", a guardian on record
+    chosen among $guardians or one not on record, with the name they wrote. Either part may be left empty, where
+    the paper carries only the other. $form is the form's name on its page; what was entered comes back after a
+    refusal of this form, at the field the refusal names. The form marks itself a minor's with the field
     `minor`, so its press sends the two parts.
 --}}
 <input type="hidden" name="minor" value="1">

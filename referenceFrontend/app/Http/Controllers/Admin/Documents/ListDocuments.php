@@ -18,18 +18,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents`: the Documents screen (CNT-1, CNT-4, CNT-7, listDocuments): every
- * document, by title, deleted ones included, a page of the API's list at a time. Each row names the
- * document, with a link to it, who can read it, whether it is in the menu, whether it must be signed, the
- * version it stands at and when that was saved, and whether it is shown, shown to nobody because the plan,
- * role or certification it is for is gone, or deleted. Over the list stands the list's bar
- * ({@see ListBars}) with its one filter, Signing ({@see DocumentsList}), which redraws the list in place.
- * A row's audience names its plan, role or certification by name, as the list gives it. A row's link carries the list's address, so the document's page steps through
- * the list. New document, which opens the page of a new document, is drawn disabled for a
- * person who may not manage documents, with the kit's words, or, for one who manages agreements, words
- * that say an agreement is made from a document someone who manages documents creates
- * ({@see self::AGREEMENTS_ONLY}). It opens only for a person whose role reads every document
- * ({@see AdminResponses::unlessRoleGrants()}).
+ * `GET /admin/documents`: the Documents screen, every document, by title, deleted ones included, a page of
+ * the API's list at a time under the list's bar (CNT-1, CNT-4, CNT-7).
+ *
+ * The bar's one filter, Signing, redraws the list in place. A row's audience names its plan, role or
+ * certification by name, as the list gives it. A row's link carries the list's address, so the document's
+ * page steps through the list. New document is drawn disabled for a person who may not manage documents,
+ * with the kit's words, or, for one who manages agreements, words that say an agreement is made from a
+ * document someone who manages documents creates. It opens only for a person whose role reads every
+ * document.
  */
 final readonly class ListDocuments
 {
@@ -46,7 +43,6 @@ final readonly class ListDocuments
      * @param  ListBars  $bars  The list's bar.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private DocumentScreen $screen,

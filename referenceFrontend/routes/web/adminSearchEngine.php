@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The admin screen for how search stands, and rebuilding its copy (ADM-13, R602). Under
- * /admin, behind the sign-in door; the menu entry is App\Providers\AdminSearchEngineServiceProvider's.
+ * The admin screen for how search stands, and rebuilding its copy (ADM-13, OPS-20), under /admin, behind
+ * the sign-in door.
  */
 
 declare(strict_types=1);

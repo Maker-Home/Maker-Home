@@ -27,16 +27,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/violations`: Record of the page Record violation (VIO-2,
- * recordViolation, addViolationFile), sent as a page with the idempotency key the page drew: the type, when it
- * happened, typed in the organization's time zone, what happened, the words for the person, what follows (left
- * empty, the type's usual consequence), where, and the links. A file chosen goes after, as it came, through
- * addViolationFile with a key of its own; a file that did not arrive is refused beside its field before
- * anything is sent. Recorded, it leads to the person's Violations tab with a notice; a refusal goes back to the
- * page in the API's words with what was typed, and a refused file, after the violation is recorded, is said on
- * the person's page. A press of the links' Add or Remove with script off records nothing and draws the page
- * again with one row more or one less. A person who may not record violations is refused before anything is
- * sent.
+ * `POST /admin/people/{personId}/violations`: Record of the page Record violation, sent as a page with the
+ * idempotency key the page drew (VIO-2).
+ *
+ * The moment it happened is typed in the organization's time zone; what follows left empty is the type's
+ * usual consequence. A file chosen goes after, as it came, with a key of its own; a file that did not
+ * arrive is refused beside its field before anything is sent. Recorded, it leads to the person's Violations
+ * tab with a notice; a refusal goes back to the page in the API's words with what was typed, and a refused
+ * file, after the violation is recorded, is said on the person's page. A press of the links' Add or Remove
+ * with script off records nothing and draws the page again with one row more or one less. A person who may
+ * not record violations is refused before anything is sent.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RecordViolation
@@ -48,9 +48,7 @@ final readonly class RecordViolation
     private const string NO_FILE = 'No file was chosen.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  OrganizationTime  $time  The organization's time zone, which the moment was typed in.
      * @param  FileUploads  $uploads  The file, as it arrived.

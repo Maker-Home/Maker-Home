@@ -13,10 +13,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/posting-defaults`: the posting defaults (listSessionPublishers, EVT-38),
- * a page of its own that opens in the modal over the list of sessions: each place by its name with two
- * ticks, Classes and Events, as its defaults stand, and Save ({@see SetListingDefaults}). With no
- * place set up it says so and saves nothing.
+ * `GET /admin/sessions/posting-defaults`: the posting defaults, a page of its own that opens in the modal
+ * over the list of sessions: each place by its name with two ticks, Classes and Events, as its defaults
+ * stand, and Save (EVT-38).
+ *
+ * With no place set up it says so and saves nothing.
  */
 final readonly class ShowListingDefaults
 {
@@ -25,9 +26,7 @@ final readonly class ShowListingDefaults
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

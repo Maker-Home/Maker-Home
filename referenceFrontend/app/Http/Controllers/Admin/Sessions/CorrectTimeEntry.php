@@ -17,15 +17,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/sessions/{sessionId}/attendance/time-entries/{personId}`: correct when an
- * instructor started and stopped a class (INS-2, `correctTimeEntry`), and go back to
- * the class's attendance page, which says so once. Each time is read where
- * the organization is; one left empty is sent as not recorded. The form sends beside each field the
- * moment it showed, so a time sent back unchanged keeps its seconds and, in the hour the clocks repeat,
- * its moment ({@see OrganizationTime::fromFieldKeeping()}). The correction asks a recent reauthentication:
- * where the API asks for one, the person confirms it is them and the form is sent again. A refusal goes
- * back to the form, in the server's words, by its field. It goes with the version tag of the entry's row as
- * the form drew it ({@see RecordTags}).
+ * `PUT /admin/sessions/{sessionId}/attendance/time-entries/{personId}`: correct when an instructor started
+ * and stopped a class, and go back to the class's attendance page, which says so once (INS-2).
+ *
+ * Each time is read where the organization is; one left empty is sent as not recorded. The form sends
+ * beside each field the moment it showed, so a time sent back unchanged keeps its seconds and, in the hour
+ * the clocks repeat, its moment. The correction asks a recent reauthentication: where the API asks for one,
+ * the person confirms it is them and the form is sent again. A refusal goes back to the form, in the
+ * server's words, by its field. It goes with the version tag of the entry's row as the form drew it.
  */
 final readonly class CorrectTimeEntry
 {
@@ -36,7 +35,6 @@ final readonly class CorrectTimeEntry
     public const string SHOWN = 'Shown';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, on to the attendance page, or on to the dialog that confirms it is you.
      * @param  OrganizationTime  $time  Reads the times typed.
      * @param  UrlGenerator  $urls  The attendance page and the form's.
@@ -79,7 +77,6 @@ final readonly class CorrectTimeEntry
     /**
      * One time as typed, read in the organization's time zone.
      *
-     * @param  Request  $request  The form.
      * @param  string  $field  The field, as the operation names it.
      * @return \DateTimeImmutable|ShownRefusal|null Null for a field left empty: not recorded.
      */

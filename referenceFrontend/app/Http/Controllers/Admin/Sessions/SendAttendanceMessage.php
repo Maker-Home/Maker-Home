@@ -15,12 +15,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/messages`:
- * Send, from the messages about a registration on the admin's side ({@see ShowAttendanceMessages})
- * (`sendRegistrationMessage`, EVT-46): an admin's message, which tells the person's side and the
- * instructors. It sends it as typed, with the key the form carries, so a second press sends once (API-4).
- * Sent, it lands back on the thread; refused, it goes back to the form in the server's words, what was typed
- * kept.
+ * `POST /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/messages`: Send, from the
+ * messages about a registration on the admin's side: an admin's message, which tells the person's side and
+ * the instructors (EVT-46).
+ *
+ * It sends it as typed, with the key the form carries, so a second press sends once (API-4). Sent, it
+ * lands back on the thread; refused, it goes back to the form in the server's words, what was typed kept.
  */
 final readonly class SendAttendanceMessage
 {
@@ -31,8 +31,6 @@ final readonly class SendAttendanceMessage
     public const string SENT = 'Message sent';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The thread.
      */
     public function __construct(
@@ -44,7 +42,6 @@ final readonly class SendAttendanceMessage
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      */

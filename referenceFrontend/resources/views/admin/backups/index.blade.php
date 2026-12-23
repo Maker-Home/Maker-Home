@@ -1,9 +1,8 @@
 {{--
-    The server and its backups (App\Http\Controllers\Admin\Backups\ShowBackups): first, in one line,
-    whether the backups are up to date, which the API decides from its setting; then a card each, in
-    columns that add themselves: whether the server answers as working, the last good backup of the
-    database, the last whole backup of the stored files, and the last tested restore. Each card says what
-    it shows when there is nothing yet.
+    The server and its backups: first, in one line, whether the backups are up to date, which the API decides
+    from its setting; then a card each, in columns that add themselves: whether the server answers as working,
+    the last good backup of the database, the last whole backup of the stored files, and the last tested
+    restore. Each card says what it shows when there is nothing yet.
 --}}
 @use('App\Enums\Tone')
 @php

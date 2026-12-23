@@ -16,10 +16,12 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/demand/suggestions/{sessionRequestId}/messages`: Send, from the messages about a class
- * suggestion on the admin's side ({@see ShowSuggestionMessages}) (`sendSessionRequestMessage`,
- * EVT-17): a steward's or an admin's message to the person who suggested it. It sends the message as typed, with
- * the key the form carries, so a second press sends once (API-4). Sent, it lands back on the thread; refused, it
- * goes back to the form in the server's words, what was typed kept.
+ * suggestion on the admin's side: a steward's or an admin's message to the person who suggested it
+ * (EVT-17).
+ *
+ * It sends the message as typed, with the key the form carries, so a second press sends once (API-4).
+ * Sent, it lands back on the thread; refused, it goes back to the form in the server's words, what was
+ * typed kept.
  */
 final readonly class SendSuggestionMessage
 {
@@ -27,8 +29,6 @@ final readonly class SendSuggestionMessage
     public const string FORM = 'stewardMessage';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The thread.
      */
     public function __construct(
@@ -40,7 +40,6 @@ final readonly class SendSuggestionMessage
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionRequestId  The suggestion.
      */
     public function __invoke(Request $request, string $sessionRequestId): RedirectResponse

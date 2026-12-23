@@ -18,19 +18,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/profile-fields/{profileFieldKey}`: the Save of a profile field's page, which is its form
- * ({@see ShowProfileField}; MEM-13, changeProfileField): its name, who sees a person's value and
- * the website directory's tick, with its choices sent whole, as their list will stand, where the form drew
- * them, as it does for a field of a choice type alone. The key and the type are never sent: they do not
- * change. The call is made where any of them differs from what the form was drawn with (the hidden fields
- * {@see DRAWN_NAME}, {@see DRAWN_VISIBILITY}, {@see DRAWN_IN_DIRECTORY} and {@see DRAWN_CHOICES}, always the
- * field's as it stood), and then sends them all; a form sent with nothing changed calls nothing.
+ * `PATCH /admin/profile-fields/{profileFieldKey}`: the Save of a profile field's page, which is its form:
+ * its name, who sees a person's value, the website directory's tick and, for a choice type, its choices sent
+ * whole (MEM-13).
  *
- * A class that more people see is refused by the API while the field has values (R480), and that refusal, as
- * any, comes back to the page in the API's words with what was chosen. It goes with the version tag of the
- * field the page was drawn with ({@see RecordTags}). Each answer leads back to the field's page, keeping where
- * it was opened from ({@see OpenedFrom::keptOrSent()}), and acts in place, redrawing its head and its form
- * ({@see ShowProfileField::DETAILS}).
+ * The key and the type are never sent: they do not change. The call is made where any field differs from
+ * what the form was drawn with, which hidden fields carry, and then sends them all; a form sent with nothing
+ * changed calls nothing. A class that more people see is refused by the API while the field has values
+ * (R480), and that refusal, as any, comes back to the page in the API's words with what was chosen. It goes
+ * with the version tag of the field the page was drawn with. Each answer leads back to the field's page,
+ * keeping the page it was opened from, and acts in place, redrawing its head and its form.
  */
 final readonly class ChangeProfileField
 {
@@ -50,9 +47,7 @@ final readonly class ChangeProfileField
     public const string DRAWN_CHOICES = 'drawnChoices';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The field's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -97,8 +92,6 @@ final readonly class ChangeProfileField
      * Whether the form sent differs from what it was drawn with. Fields drawn disabled post nothing: a form
      * that sent no name changes nothing. The name is compared trimmed, and the choices as the call would send
      * them, each trimmed and an empty line left out.
-     *
-     * @param  Request  $request  The form.
      */
     private static function changed(Request $request): bool
     {

@@ -24,14 +24,15 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/registrations/{registrationId}/cancellation`: an admin who manages
- * registrations cancels one, with a reason where they give one (ADM-1, EVT-7,
- * `cancelRegistration`). The server lets the seat go and gives back the share the session's terms give
- * now; the page then says what was given back. A second press is answered as the first. A refusal comes
- * back to the session's page in the server's words, beside the list. It goes with the version tag of the
- * registration's row as the list drew it ({@see RecordTags}). Where registrations of the person are linked
- * to it (CERT-5), the box says which and sends {@see LinkedCancels::FIELD}, so the cancel takes them too,
- * each as an admin's cancel, and the page says what was given back for each. A refusal `cancelsLinked`,
- * where the list changed since the row was drawn, brings the box back open with the warning.
+ * registrations cancels one, with a reason where they give one (ADM-1, EVT-7, CERT-5).
+ *
+ * The server lets the seat go and gives back the share the session's terms give now; the page then says
+ * what was given back. A second press is answered as the first. A refusal comes back to the session's page
+ * in the server's words, beside the list. It goes with the version tag of the registration's row as the
+ * list drew it. Where registrations of the person are linked to it, the box says which and sends them, so
+ * the cancel takes them too, each as an admin's cancel, and the page says what was given back for each. A
+ * refusal `cancelsLinked`, where the list changed since the row was drawn, brings the box back open with
+ * the warning.
  */
 final readonly class CancelRegistrant
 {
@@ -53,7 +54,6 @@ final readonly class CancelRegistrant
     }
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the session's page.
      * @param  UrlGenerator  $urls  The session's page.
      * @param  LinkedCancels  $linked  The linked registrations a refusal names, for the page drawn next.

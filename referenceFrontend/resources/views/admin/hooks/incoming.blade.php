@@ -1,15 +1,12 @@
 {{--
-    The stored incoming webhooks (App\Http\Controllers\Admin\Hooks\ShowIncomingWebhooks, ADM-1): $calls is
-    a page of listIncomingWebhooks and $cursor the page's cursor. Over it stands the list's bar
-    (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Hooks\IncomingWebhookList):
-    Views, with a built-in view for each status; then one form with Status and Plugin, sent by its one
-    Apply; then Clear all. Plugin offers the plugins that receive calls where the person may list them, and
-    Any alone otherwise. $calls is null where the API refused, with $listRefusal then, shown above the
-    calls. How many wait for a sender that could not be asked, and since when, is said above the list.
-    $names is each plugin's name by its id, from the same read as the bar's Plugin. $filtered says whether
-    a filter is set, and $kept is the address's filters, for the pager. A status is worded by
-    App\Support\Admin\IntegrationWords, as the bar's choices are. Each row leads to its page with the list's address ($bar->from), so the page steps
-    through the list as it is filtered. On a phone the table stacks.
+    The stored incoming webhooks, a page of calls under the list's bar, each a row that leads to its page
+    (ADM-1). $calls is a page of the API's list, or null where the API refused, with $listRefusal then; $cursor
+    the page's cursor; $bar the list's bar, whose address each row carries, so the page steps through the list
+    as it is filtered; $names each plugin's name by its id, from the same read as the bar's Plugin, which offers
+    the plugins that receive calls where the person may list them and Any alone otherwise; $filtered whether a
+    filter is set; $kept the address's filters, for the pager. How many wait for a sender that could not be
+    asked, and since when, is said above the list; a status is worded as the bar's choices are; and on a phone
+    the table stacks.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;

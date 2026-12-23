@@ -1,16 +1,14 @@
 {{--
-    The form that accepts an offer to teach a program (App\Http\Controllers\Admin\Demand\ShowAcceptOffer,
-    EVT-18, EVT-20, EVT-25), a form's own page (<x-modal-page>): the program and the instructor ($offer);
-    how many people are interested in the program and the days and times that suit most of them, where
-    $demand, the program's demand, is given (DemandWords); Start,
-    one of the starts offered or another, typed, its field standing only while it is chosen (<x-fits>); End, needed where the program states no length ($length,
-    null for none) and otherwise left empty for its length; Areas, the class's areas with the part each is
-    held for (admin.events.areas, EVT-25), chosen among $areas (what listSessionAreas gave, or a
-    ShownRefusal), none for no place yet; and Accept. A double booking is the warning the
-    admin's session form shows (admin.events.doubleBooking), with Accept anyway beside Accept, which sends
-    the same with the double booking allowed; it is a submit button with a name and a value, so it works
-    with script off. Every other refusal is drawn at the top in the server's words and at each field it
-    names, with what was chosen and typed kept. $idempotencyKey is the key the form sends.
+    The form that accepts an offer to teach a program (EVT-18, EVT-20, EVT-25), a form's own page: the program
+    and the instructor ($offer); how many people are interested in the program and the days and times that suit
+    most of them, where $demand, the program's demand, is given; Start, one of the starts offered or another,
+    typed, its field standing only while it is chosen; End, needed where the program states no length ($length,
+    null for none) and otherwise left empty for its length; Areas, the class's areas with the part each is held
+    for (EVT-25), chosen among $areas (what listSessionAreas gave, or a ShownRefusal), none for no place yet;
+    and Accept. A double booking is the warning the admin's session form shows, with Accept anyway beside
+    Accept, which sends the same with the double booking allowed; it is a submit button with a name and a value,
+    so it works with script off. Every other refusal is drawn at the top in the server's words and at each field
+    it names, with what was chosen and typed kept. $idempotencyKey is the key the form sends.
 --}}
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Demand\AcceptOffer')

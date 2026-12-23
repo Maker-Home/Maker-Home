@@ -18,12 +18,11 @@ use App\Support\Admin\Lists\NeighborsRead;
 use App\Support\Admin\NoShowWords;
 
 /**
- * The list of blocks from registering for missed classes as it declares itself (ADM-1,
- * EVT-21, listRegistrationBlocks): its one filter, the status, shown from the start with
- * `events.registrationBlock.view`, and the built-in views Waiting and Active. It has no search, no orders
- * and no report, since the API has none of them for blocks. A block's page steps through it
- * (readRegistrationBlockNeighbors). It asks the API for a page of the list, and for a block's neighbors in it,
- * with the query as the list's reader kept it.
+ * The list of blocks from registering for missed classes as it declares itself (ADM-1, EVT-21), read a page
+ * at a time, with a block's neighbors in it, with the query as the list's reader kept it.
+ *
+ * It has no search, no orders and no report, since the API has none of them for blocks. A block's page
+ * steps through it.
  */
 final readonly class BlockList implements NeighborsRead
 {
@@ -44,7 +43,7 @@ final readonly class BlockList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which NoShowsAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

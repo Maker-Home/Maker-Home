@@ -1,9 +1,8 @@
 {{--
-    The first page that declares a closure (App\Services\Admin\Closures\ClosurePages, EVT-27): From and
-    Until, each a date and a time in the organization's time zone, and the reason, from $draft. $faults
-    holds the refusal of the period, drawn above the form and on each field it names. Continue sends it to
-    the sessions of the period, with the announcement and the choices already made. It is a step of a flow,
-    so its form is a page of its own.
+    The first page that declares a closure (EVT-27): From and Until, each a date and a time in the
+    organization's time zone, and the reason, from $draft. $faults holds the refusal of the period, drawn above
+    the form and on each field it names. Continue sends it to the sessions of the period, with the announcement
+    and the choices already made. It is a step of a flow, so its form is a page of its own.
 --}}
 @use('App\Services\Admin\Closures\ClosurePages')
 @use('App\Support\Admin\Closures\ClosureDraft')

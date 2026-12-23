@@ -1,13 +1,12 @@
 {{--
-    New mailing list (App\Http\Controllers\Admin\MailingLists\ShowMailingListForm, MSG-3, D317), a new record's page
-    that is its form: the record head (<x-record-head>, the part #mailingListNewHead) with Back alone to Mailing
-    lists ($steps), Create where Save stands, and no More and no Discard; its button can be pressed from the
-    start. Where the person may not make a list ($saveWhyOff) the fields and Create are drawn disabled with the
-    kit's words. It is one section, Mailing list, so the head draws no links: the list's fields
-    (admin.mailingLists.fields), with $sets and $records for a computed list. The form (#mailingListNewForm) is
-    sent as a page (data-mh-page), since its answer is the new list's page, and carries $idempotencyKey, the key
-    its save sends, so a second press makes no second list. A refusal is drawn at the top of the form, and each
-    field it names is marked, with what was typed kept.
+    New mailing list (MSG-3), a new record's page that is its form: the record head (the part
+    #mailingListNewHead) with Back alone to Mailing lists ($steps), Create where Save stands, and no More and no
+    Discard; its button can be pressed from the start. Where the person may not make a list ($saveWhyOff) the
+    fields and Create are drawn disabled with the kit's words. It is one section, Mailing list, so the head
+    draws no links: the list's fields, with $sets and $records for a computed list. The form
+    (#mailingListNewForm) is sent as a page (data-mh-page), since its answer is the new list's page, and carries
+    $idempotencyKey, the key its save sends, so a second press makes no second list. A refusal is drawn at the
+    top of the form, and each field it names is marked, with what was typed kept.
 --}}
 @use('App\Http\Controllers\Admin\MailingLists\SaveMailingList')
 @use('App\Http\Controllers\Admin\MailingLists\ShowMailingListForm')

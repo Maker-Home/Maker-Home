@@ -14,15 +14,16 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/webhooks/{webhookSubscriptionId}`: Remove the webhook, in More on the subscription's page,
- * after its confirm (INT-8), by `removeWebhookSubscription`, with the version tag the box was
- * drawn with: nothing more is delivered to its address. Done, the browser goes to where the page was opened
- * from, where that is a page of the admin screens ({@see OpenedFrom::afterGone()}), and to the list otherwise;
- * refused, back to the subscription's page with the API's words, keeping where it was opened from.
+ * after its confirm, with the version tag the box was drawn with: nothing more is delivered to its address
+ * (INT-8).
+ *
+ * Done, the browser goes to the page the subscription's page was opened from, where that is a page of the
+ * admin screens, and to the list otherwise; refused, back to the subscription's page with the API's words,
+ * keeping the page it was opened from.
  */
 final readonly class RemoveWebhookSubscription
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

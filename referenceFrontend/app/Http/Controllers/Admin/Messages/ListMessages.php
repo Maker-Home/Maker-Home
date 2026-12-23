@@ -18,14 +18,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/messages`: the Messages page under Communications (MSG-8, ADM-1, listMessages,
- * W-142): a page of the API's list of every message sent to a person, the newest first, fifty at a time, each
- * with who it is from, whom it went to, its subject or its notification, its channel, when it was sent and its
- * status. It is drawn from what the list declares ({@see MessagesList}): its address is read by the list's
- * reader, and the API is asked with that. Over it stands the list's bar ({@see ListBars}) with the search,
- * Source, Channel, Status and When, a Person pill, and the three built-in views. An address the reader had to
- * mend is answered with a redirect to the address as mended. Each row's message opens in a window
- * ({@see ShowMessage}).
+ * `GET /admin/messages`: the Messages page, every message sent to a person, the newest first, fifty at a
+ * time (MSG-8, ADM-1, W-142).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended. Each row's message opens in a window.
  */
 final readonly class ListMessages
 {
@@ -38,7 +35,6 @@ final readonly class ListMessages
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

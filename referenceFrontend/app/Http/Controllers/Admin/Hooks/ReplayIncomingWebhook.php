@@ -14,17 +14,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Replays a stored incoming webhook (OPS-13, INT-9), by `replayIncomingWebhook`: the same
- * job that processes a call is pushed again. Processing the same call twice has no further effect. It acts in
- * place, and keeps where the call's page was opened from.
+ * Replay a stored incoming webhook: the same job that processes a call is pushed again (OPS-13, INT-9).
+ *
+ * Processing the same call twice has no further effect. It acts in place, and keeps the page the call's
+ * page was opened from.
  */
 final readonly class ReplayIncomingWebhook
 {
-    /** The form's name on its page. Its idempotency key makes a second press replay the stored call once (API-4, R64). */
+    /** The form's name on its page. Its idempotency key makes a second press replay the stored call once (API-4). */
     public const string FORM = 'replay';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

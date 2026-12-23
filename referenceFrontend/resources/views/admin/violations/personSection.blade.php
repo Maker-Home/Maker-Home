@@ -1,23 +1,17 @@
 {{--
-    The Violations section of a person's page (App\Http\Controllers\Admin\People\PersonViolationsReader, VIO-10,
-    ADM-2), drawn only for a caller who may read violations. First, the whole width of the section, the card
-    Violations (the part #personViolations): Record violation in its head, which leads to its page, drawn
-    disabled where the caller may not record violations (recordViolation); $violations a page of the person's
-    violations, the newest that happened first, or its refusal fit to show; each row the day it happened, the
-    type, the points, the status, Counting with the day it counts until, No longer counts, or Withdrawn with the
-    reason, what happened cut short, who recorded it, and Open, which leads to the violation's page, and
-    Withdraw for one not withdrawn, which opens its form in a modal, drawn disabled where the caller may not
-    withdraw violations (withdrawViolation). A withdrawn or expired row is greyed. Its pager keeps the page's
-    other cursors (ShowPerson::KEPT) and redraws every paged card (ShowPerson::PAGED).
-
-    Under it, side by side from the medium breakpoint (<x-grid two>): the card Tally (the part #personViolationTally), from
-    the person's read ($person->violations): the points now, the suspension and ending thresholds ($suspendAt,
-    $endAt, "Not shown" where the settings could not be read), how many count, and a badge where a threshold is
-    reached; Review in its head opens the form of a review of the newest counting violation, for the board,
-    while one counts, drawn disabled where the caller may not review violations (reviewViolation). And the card
-    Last review (the part #personLastReview): the newest review among the person's newest violations, the first page's ($lastReviewed) with who and when, or
-    that there is none. Withdraw and Review redraw the three cards, the Summary and the activity
-    (PersonViolationsReader::PARTS). Each press carries the list the person's page was opened from.
+    The Violations section of a person's page, drawn only for a caller who may read violations: the card
+    Violations the whole width, with Record violation in its head and Open and Withdraw on each row, and under
+    it the cards Tally and Last review (VIO-10, ADM-2). $violations is a page of the person's violations, the
+    newest that happened first, or its refusal fit to show, each row the day it happened, the type, the points,
+    the status, Counting with the day it counts until, Counts no more, or Withdrawn with the reason, what
+    happened cut short and who recorded it, a withdrawn or expired row greyed; $person the person, whose read
+    gives the Tally's points now and how many count; $suspendAt and $endAt the thresholds, "Not shown" where the
+    settings could not be read, a badge where one is reached; $lastReviewed the newest review among the person's
+    newest violations, or that there is none. Record violation leads to its page, Withdraw opens its form in a
+    modal, and Review in the Tally's head opens the review of the newest counting violation while one counts,
+    each drawn disabled where the caller may not make its call. Withdraw and Review redraw the three cards, the
+    Summary and the activity; the pager keeps the page's other cursors and redraws every paged card; each press
+    carries the list the person's page was opened from.
 --}}
 @use('App\Http\Controllers\Admin\People\PersonViolationsReader')
 @use('App\Http\Controllers\Admin\People\ShowPerson')

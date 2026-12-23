@@ -21,26 +21,24 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/documents/{documentId}/versions`: Publish version N of an agreement (AGR-1,
- * AGR-3, CNT-4, API-26), from its page ({@see ShowPublishDocumentVersion}), and on to the document's page,
- * keeping the list it was opened from. The document is read first (readDocument). It makes one call, with
- * the tag the page was drawn with: the version (publishDocumentVersion), with the idempotency key the form
- * carries, so a second press publishes no second version. It takes effect at once. Where the form's tick asks everyone to sign again,
- * the day it gives is sent as `signAgainBy`, and everyone who signed an earlier version must sign this one
- * by then; unticked, nothing more is sent and they stay current, and a tick with no day sends nothing and
- * is answered on the day's field ({@see AgreementInput::signAgainBy()}). With Type Text, the title and the
- * text, sent only where either differs from the agreement's. With Type PDF, the file chosen in place of
- * the text, read once ({@see FileUploads::read()}), encoded in base64 once and sent in the one publish;
- * no file, one that did not arrive, or one over {@see DocumentForm::PDF_MOST_BYTES} sends nothing and is
- * answered on the field. A version answered at the number the document stood at, the same PDF and title,
- * changed nothing. The file is never kept: after any refusal the page comes back without it.
+ * `POST /admin/documents/{documentId}/versions`: Publish version N of an agreement from its page, and on to
+ * the document's page, keeping the list it was opened from (AGR-1, AGR-3, CNT-4, API-26).
  *
- * A refusal comes back to the page in the server's words, with what was typed put back and the tag it was
- * sent with. Sent with Preview, nothing is published: the page is drawn again with what was typed and the
- * text as members will see it, every field typed put back, whether everyone signs again and by which day
- * among them ({@see ShowPublishDocumentVersion::PREVIEWED}); the file is never put back. Where the agreement is shown is a field of its own page ({@see ChangeDocument}). A document
- * that is no agreement publishes nothing here, and goes back to its page. The sentence the save closes with
- * says which version was published, and whether everyone signs it again.
+ * The document is read first. It makes one call, with the tag the page was drawn with and the idempotency
+ * key the form carries, so a second press publishes no second version. It takes effect at once. Where the
+ * form's tick asks everyone to sign again, the day it gives is sent, and everyone who signed an earlier
+ * version must sign this one by then; unticked, nothing more is sent and they stay current, and a tick
+ * with no day sends nothing and is answered on the day's field. With Type Text, the title and the text are
+ * sent only where either differs from the agreement's. With Type PDF, the file chosen goes in place of the
+ * text, read once, encoded in base64 once and sent in the one publish; no file, one that did not arrive,
+ * or one over the API's limit sends nothing and is answered on the field. A version answered at the number
+ * the document stood at, the same PDF and title, changed nothing. The file is never kept: after any
+ * refusal the page comes back without it. A refusal comes back to the page in the server's words, with
+ * what was typed put back and the tag it was sent with. Sent with Preview, nothing is published: the page
+ * is drawn again with what was typed and the text as members will see it, every field typed put back; the
+ * file is never put back. A document that is no agreement publishes nothing here, and goes back to its
+ * page. The sentence the save closes with says which version was published, and whether everyone signs it
+ * again.
  */
 final readonly class PublishDocumentVersion
 {
@@ -48,9 +46,7 @@ final readonly class PublishDocumentVersion
     private const string CHOOSE_PDF = 'Choose a PDF file.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The document's page and Publish version's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  FileUploads  $uploads  The PDF file, as it arrived.
      */
     public function __construct(

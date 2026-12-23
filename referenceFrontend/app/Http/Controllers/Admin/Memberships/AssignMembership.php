@@ -21,15 +21,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership (MEM-11,
- * D309, assignMembership), in one of two ways: to be paid by the member, which the API opens pending with an
- * invoice for its first term, or sponsored, without charge, with a reason and an end date where there is one.
- * The reason and the end date are sent for a sponsored membership alone. The API asks for a
- * recent reauthentication, so the first answer may draw the dialog that confirms it is you over the page, and
- * its one answer sends the kept form again. The form carries the idempotency key its page drew, and
- * the sending after the reauthentication carries the same, so a second press, a retry after an unsure answer and the sending
- * again are each answered with the first membership and assign no second one (API-4, R64). A payment choice
- * that is neither of the two cannot be sent, and is answered here as the API answers a malformed field.
+ * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership, in one of two
+ * ways: to be paid by the member, which the API opens pending with an invoice for its first term, or
+ * sponsored, without charge, with a reason and an end date where there is one (MEM-11).
+ *
+ * The reason and the end date are sent for a sponsored membership alone. The API asks for a recent
+ * reauthentication, so the first answer may draw the dialog that confirms it is you over the page, and its
+ * one answer sends the kept form again. The form carries the idempotency key its page drew, and the
+ * sending after the reauthentication carries the same, so a second press, a retry after an unsure answer
+ * and the sending again are each answered with the first membership and assign no second one (API-4). A
+ * payment choice that is neither of the two cannot be sent, and is answered here as the API answers a
+ * malformed field.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class AssignMembership
@@ -44,9 +46,7 @@ final readonly class AssignMembership
     public const string SPONSORED = '1';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The membership's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

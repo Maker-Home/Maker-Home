@@ -1,9 +1,9 @@
 {{--
-    The form that adds a file to a violation (App\Http\Controllers\Admin\Violations\ShowAddViolationFile, VIO-2):
-    one file field, a picture or a PDF, which sends $fileKey once; a refusal is drawn in the API's words where
-    the box draws one, and beside the field where it names the field. A form's own page (<x-modal-page>), sent as
-    multipart form data, which Add file on the violation's card Files opens where the browser runs no script; its
-    save redraws the card and the head. It carries the list the violation's page was opened from ($fromList).
+    The form that adds a file to a violation (VIO-2): one file field, a picture or a PDF, which sends $fileKey
+    once; a refusal is drawn in the API's words where the box draws one, and beside the field where it names the
+    field. A form's own page, sent as multipart form data, which Add file on the violation's card Files opens
+    where the browser runs no script; its save redraws the card and the head. It carries the list the
+    violation's page was opened from ($fromList).
 --}}
 @use('App\Http\Controllers\Admin\Violations\AddViolationFile')
 @use('App\Http\Controllers\Admin\Violations\ShowAddViolationFile')

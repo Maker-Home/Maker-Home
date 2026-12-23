@@ -13,13 +13,14 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What a plan's page, and a new plan's, opens to the person (MEM-3, ACC-16): the view draws a
- * group disabled with the kit's sentence where it is closed ({@see ShowPlan}, {@see ShowCreatePlan}), and a group
- * drawn disabled sends nothing, not even the values it was drawn with, so the save has nothing of it to read
- * ({@see ChangePlan}, {@see CreatePlan}). The save asks the same operations, and leaves a group out by itself
- * only where the token was read and says the person may not make the call: where the token cannot be read,
- * what was typed is sent and the server decides. A plan's Save sets what its people are charged and where and
- * when they may go in, so which operation opens which group is written here once.
+ * What a plan's page, and a new plan's, opens to the person (MEM-3, ACC-16).
+ *
+ * The view draws a group disabled with the kit's sentence where it is closed, and a group drawn disabled
+ * sends nothing, not even the values it was drawn with, so the save has nothing of it to read. The save
+ * asks the same operations, and leaves a group out by itself only where the token was read and says the
+ * person may not make the call: where the token cannot be read, what was typed is sent and the server
+ * decides. A plan's Save sets what its people are charged and where and when they may go in, so which
+ * operation opens which group is written here once.
  */
 final readonly class PlanScreen
 {
@@ -43,9 +44,9 @@ final readonly class PlanScreen
     ) {}
 
     /**
-     * What the plan's form draws (ShowPlan, ShowCreatePlan): which groups are open ({@see fieldsOpen()}), the
-     * areas the group Areas offers, whether each may be opened at its page, and the refusal of the list of
-     * areas where it was refused or could not be read. A list that could not be read costs the group Areas
+     * What the plan's form draws: which groups are open, the areas the group Areas offers, whether each may
+     * be opened at its page, and the refusal of the list of areas where that list was refused or could not be read.
+     * A list that could not be read costs the group Areas
      * alone: it is drawn closed with the areas the plan grants and the refusal, so it sends nothing, and the
      * rest of the page draws.
      *

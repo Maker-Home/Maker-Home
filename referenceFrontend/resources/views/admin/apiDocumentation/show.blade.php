@@ -1,9 +1,8 @@
 {{--
-    The API documentation (App\Http\Controllers\Admin\ApiDocumentation\ShowApiDocumentation): under the
-    title, the one element of the committed viewer (public/assets/vendor/redoc/), which reads the contract
-    from the frontend's own address and draws it in the browser, with its reporting to its maker turned off
-    and the contract's markup cleaned. Every word below the title is the viewer's own. With script off the
-    page says it needs JavaScript and links to the OpenAPI file.
+    The API documentation: under the title, the one element of the committed viewer, which reads the contract
+    from the frontend's own address and draws it in the browser, with its reporting to its maker turned off and
+    the contract's markup cleaned. Every word below the title is the viewer's own. With script off the page says
+    it needs JavaScript and links to the OpenAPI file.
 --}}
 <x-layouts.admin title="API documentation" width="full">
     <x-slot:scripts>

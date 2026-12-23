@@ -1,11 +1,9 @@
 {{--
-    The card Reviews of the Session settings page's tab Defaults (ADM-21, EVT-47), inside the
-    tab's one form: $tab the tab, $cardSettings every setting of the tab as readSetting answered it, by key,
-    $maySet whether the person may change settings, and $faults the page's faults. It holds the switch Ask
-    attendees for a review, the setting reviewsAsked
-    (App\Support\Admin\Sessions\SessionTermsSettings::REVIEWS), after a hidden `0`, with its value as
-    drawn and its type (the tab's form carries its tag), so the tab's Save sends it where it was switched otherwise. Without
-    the permission to change settings it is drawn disabled with the kit's sentence.
+    The card Reviews of the Session settings page's tab Defaults, inside the tab's one form: the switch Ask
+    attendees for a review, after a hidden `0` (ADM-21, EVT-47). $tab is the tab, $cardSettings every setting of
+    the tab as read, by key, $maySet whether the person may change settings, the switch drawn disabled with the
+    kit's sentence where not, and $faults the page's faults. The switch carries its value as drawn and its type,
+    so the tab's Save sends it only when it is switched otherwise.
 --}}
 @use('App\Support\Admin\Sessions\SessionTermsSettings')
 @use('App\Support\Admin\Sessions\SessionSettingCards')

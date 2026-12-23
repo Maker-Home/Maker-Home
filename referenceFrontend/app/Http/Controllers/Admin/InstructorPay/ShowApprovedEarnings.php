@@ -15,13 +15,14 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructor-pay/approved`: the Approved tab of the treasurer's page of instructor pay
- * (INS-6, listPersonPaymentsDue): one card for each instructor and currency owed
- * approved lines not paid yet, in the API's order, with those lines and the total the server answers. A person
- * owed reimbursements that name no class alone is left to the To pay tab of the page Reimbursements (PAY-75).
- * The page adds nothing up. Record payment, which opens the payment's form with the lines ticked, is
- * drawn where the server says the total can be paid, for a person who may manage instructor pay, and
- * disabled for one who may not.
+ * `GET /admin/instructor-pay/approved`: the Approved tab of the treasurer's page of instructor pay, one card
+ * for each instructor and currency owed approved lines still unpaid, in the API's order, with those lines
+ * and the total the server answers (INS-6).
+ *
+ * A person owed reimbursements that name no class alone is left to the To pay tab of the page
+ * Reimbursements (PAY-75). The page adds nothing up. Record payment, which opens the payment's form with
+ * the lines ticked, is drawn where the server says the total can be paid, for a person who may manage
+ * instructor pay, and disabled for one who may not.
  */
 final readonly class ShowApprovedEarnings
 {
@@ -32,11 +33,9 @@ final readonly class ShowApprovedEarnings
     public const string PARTS = 'approvedList';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

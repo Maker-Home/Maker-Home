@@ -1,8 +1,7 @@
 {{--
     The fields every form of a violation holds (VIO-2, VIO-8): What happened, the admins' words, which the
-    person is never given; Words for the person, which the notice carries where the type tells the person;
-    What follows; Where, one area or one tool (App\Http\Controllers\Admin\Violations\ViolationPlaces), and the
-    links to evidence, up to ten (<x-repeater>, admin.violations.linkRow). $form is the form's name, whose
+    person is never given; Words for the person, which the notice carries where the type tells the person; What
+    follows; Where, one area or one tool, and the links to evidence, up to ten. $form is the form's name, whose
     refusal of a field is drawn under it ($faults); $values the values drawn (`happened`, `wordsForPerson`,
     `consequence`, `place`), from the violation or, on Record violation, empty; $links the rows of the links;
     $places the select's options; $consequenceHint what What follows says under it; and $off whether the person

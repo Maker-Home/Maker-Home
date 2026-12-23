@@ -18,16 +18,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/directory-syncs/new`: add a directory sync (SLK-4, createDirectorySync), from its
- * page ({@see DirectorySyncInput}), with the idempotency key the page drew, so a second press makes it once.
- * The API asks for a recent reauthentication: the form is sent to the page's own address, which GET opens as
- * the page, so the one dialog that confirms it is you is drawn over the page, and its one answer sends this
- * form again as it was typed, key and all ({@see FormOutcome::refused()}). Done, the browser goes to the
- * Directory sync page, or to the program's page its part of the directory was fixed to
- * ({@see DirectorySyncInput::addedTo()}), saying "{chat service} channel {channel} is now synced." Refused,
- * the page is drawn again with the refusal in the API's words, what was typed put back, its part of the
- * directory fixed where it was opened so, and where it was opened from kept
- * ({@see DirectorySyncInput::formAgain()}).
+ * `POST /admin/directory-syncs/new`: add a directory sync from its page, with the idempotency key the page
+ * drew, so a second press makes it once (SLK-4).
+ *
+ * The API asks for a recent reauthentication: the form is sent to the page's own address, which GET opens
+ * as the page, so the one dialog that confirms it is you is drawn over the page, and its one answer sends
+ * this form again as it was typed, key and all. Done, the browser goes to the Directory sync page, or to
+ * the program's page its part of the directory was fixed to, saying "{chat service} channel {channel} is
+ * now synced." Refused, the page is drawn again with the refusal in the API's words, what was typed put
+ * back, its part of the directory fixed where the page was opened so, and the page it was opened from kept.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class AddDirectorySync
@@ -36,10 +35,8 @@ final readonly class AddDirectorySync
     public const string FORM = 'directorySync';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  MailingListChoices  $choices  The sets of people, which say the type of record each is chosen with.
      * @param  UrlGenerator  $urls  The Directory sync page and the form.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -50,8 +47,6 @@ final readonly class AddDirectorySync
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

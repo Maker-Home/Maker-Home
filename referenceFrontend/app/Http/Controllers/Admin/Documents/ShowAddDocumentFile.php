@@ -10,19 +10,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/files/new`: the form that adds a file to a document
- * (CNT-3, CNT-4, readDocument): the file, and the name it is put at, which is the file's own name where none
- * is given. The document's files are listed, since a file added at a name the document already has
- * replaces that file and keeps its place in the text, so the form carries the document's version tag
- * ({@see RecordTags}), which the API asks where the name is one the document has. A form's own page, which
- * the document's page opens in a modal. It opens for a person whose role reads every document, and for one
- * the document says may change it ({@see DocumentScreen::openedToWriters()}).
+ * `GET /admin/documents/{documentId}/files/new`: the form that adds a file to a document: the file, and the
+ * name it is put at, which is the file's own name where none is given (CNT-3, CNT-4).
+ *
+ * The document's files are listed, since a file added at a name the document already has replaces that
+ * file and keeps its place in the text, so the form carries the document's version tag, which the API asks
+ * where the name is one the document has. A form's own page, which the document's page opens in a modal.
+ * It opens for a person whose role reads every document, and for one the document says may change it.
  */
 final readonly class ShowAddDocumentFile
 {
     /**
      * @param  DocumentScreen  $screen  Whether the form opens for the person, and the document's read.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private DocumentScreen $screen,

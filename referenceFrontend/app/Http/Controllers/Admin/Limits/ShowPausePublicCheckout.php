@@ -15,18 +15,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/limits/checkout/pause`: the form that pauses public checkout with a reason
- * ({@see PausePublicCheckout}), as a page of its own, which the public checkout page opens in a modal
- * over itself. With script off it is this page. After a refusal it is drawn again with the API's words
- * and what was typed. It reads how checkout stands for its version tag alone, which the form carries
- * ({@see RecordTags}): the API decides when the form is sent.
+ * `GET /admin/limits/checkout/pause`: the form that pauses public checkout with a reason, as a page of its
+ * own, which the public checkout page opens in a modal over itself (SEC-12, SEC-29).
+ *
+ * With script off it is this page. After a refusal it is drawn again with the API's words and what was
+ * typed. It reads how checkout stands for its version tag alone, which the form carries: the API decides
+ * when the form is sent.
  */
 final readonly class ShowPausePublicCheckout
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  AdminFeedback  $feedback  The refusal of the form's last sending.
      * @param  AdminResponses  $responses  The page when the API refuses the read.
      */

@@ -36,40 +36,32 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/sessions/{sessionId}/attendance`: a session's roster on
- * the admin's side, where an admin takes its attendance (EVT-9, EVT-10, POR-12). The session
- * as its read answers an admin who reads every session (`readSession`), so a draft or a private session has the page
- * too: its title, with the way back to its page, and under it, for a class whose instructors use another
- * roster type than the standard roster, the line that says which ({@see self::rosterLine()}); then
- * When, Where, Registered and Checked in. Then the roster
- * ({@see RosterReader}), each person a row of the kit with its one button, Check in, or Mark completed once
- * they are here, and More, the person's sheet ({@see ShowAttendancePerson}) with No-show, Late, Left
- * early, the guests and each Undo; each a form that
- * posts to a route of this page ({@see AttendanceMarks}) and comes back to it. Each acts in
- * place (public/assets/parts.js), by the parts the teaching card names and this page draws too
- * ({@see ShowTeachingCard::ROSTER}), so the row and the sheet are one. A refusal of one is shown beside
- * it, in the server's words ({@see ShowTeachingCard::refusals()}); a check-in answered as too early opens the kit's confirm box
- * with the server's words and one button that sends it again confirmed ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that counts
- * what is about to be submitted and says where a walk-in is still paying; reading the session's walk-in codes
- * for that costs the page one call, made only where Submit is drawn and can be pressed.
+ * `GET /admin/sessions/{sessionId}/attendance`: a session's roster on the admin's side, where an admin takes
+ * its attendance, with Submit attendance under the roster and the Class time card under that (EVT-9, EVT-10,
+ * POR-12, AGR-6).
  *
- * While the session is not canceled and its attendance not submitted, a person waiting to sign has
- * Show code to sign on their row, under the line of where their newest link went, and Email the link on
- * their sheet, each drawn disabled where the admin may not take the attendance; Show code opens the page of the
- * person's code to sign ({@see ShowAttendanceSigningCode}) in the kit's modal, where public/assets/portal/walkIn.js,
- * which this page loads, draws it ({@see TeachingSignatureRequests}). Reading the session's signature
- * requests costs the page one call, made only where someone waits.
- *
- * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
- * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows' marks are
- * then changed only by an admin who may manage sessions (`changeSession`, the permission the server asks of every
- * mark then, an instructor's included). Each row draws its Check in and More for everyone the page is drawn
- * for, and where the admin may not take the attendance, or may not change it once submitted, the button is
- * drawn disabled with the kit's sentence and the sheet More opens draws its acts so (D312).
- * Under it, where the admin may read them and the class is timed, the Class time card ({@see SessionTimeCard});
- * Submit is drawn only where attendance can be submitted now, once the session has started, and is
- * drawn disabled where the server says the admin may not submit it (`maySubmitAttendance`); for a timed class it reads
- * Submit attendance and end class, since submitting ends it.
+ * The session is read as it answers an admin who reads every session, so a draft or a private session has
+ * the page too. For a class whose instructors use another roster type than the standard roster, a line
+ * under the title says which. Each person is a row of the kit with its one button, Check in, or Mark
+ * completed once they are here, and More, the person's sheet; each mark is a form that posts to a route of
+ * this page and comes back to it, acting in place by the parts the teaching card names and this page draws
+ * too, so the row and the sheet are one. A refusal of one is shown beside it, in the server's words; a
+ * check-in answered as too early opens the kit's confirm box with the server's words and one button that
+ * sends it again confirmed. Submit attendance stands behind a box that counts what is about to be
+ * submitted and says where a walk-in is still paying; reading the session's walk-in codes for that costs
+ * the page one call, made only where Submit is drawn and can be pressed. While the session is not canceled
+ * and its attendance not submitted, a person waiting to sign has Show code to sign on their row, under the
+ * line of where their newest link went, and Email the link on their sheet, each drawn disabled where the
+ * admin may not take the attendance; reading the session's signature requests costs the page one call,
+ * made only where someone waits. Whether the admin may take the attendance is the server's answer. Once it
+ * is submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows' marks
+ * are then changed only by an admin who may manage sessions, the permission the server asks of every mark
+ * then, an instructor's included. Each row draws its Check in and More for everyone the page is drawn for,
+ * and where the admin may not take the attendance, or may not change it once submitted, the button is
+ * drawn disabled with the kit's sentence and the sheet More opens draws its acts so. Submit is drawn only
+ * where attendance can be submitted now, once the session has started, and is drawn disabled where the
+ * server says the admin may not submit it; for a timed class it reads Submit attendance and end class,
+ * since submitting ends it.
  */
 final readonly class ShowAttendance
 {
@@ -80,7 +72,6 @@ final readonly class ShowAttendance
     public const string WHOLE = 'cardFacts cardEarly cardRoster cardBar';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterReader  $roster  The roster.
      * @param  SessionTimeCard  $classTime  The Class time card.
      * @param  AdminResponses  $responses  The page when the session cannot be read.
@@ -88,8 +79,6 @@ final readonly class ShowAttendance
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
      * @param  ClockInterface  $clock  Today.
-     * @param  UrlGenerator  $urls  The page's routes.
-     * @param  Factory  $views  Blade.
      * @param  TeachingWalkIns  $walkIns  How many walk-ins are still paying.
      * @param  SessionStore  $sessionStore  What the last form left.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting to sign.
@@ -181,7 +170,7 @@ final readonly class ShowAttendance
      * type in force, no line is drawn: the page is the standard roster whatever the type.
      *
      * @param  Session  $session  The session.
-     * @param  PendingCall<RosterTypeList>|PendingCall<Program>|null  $asked  What it reads, asked ({@see askRosterLine()}).
+     * @param  PendingCall<RosterTypeList>|PendingCall<Program>|null  $asked  What it reads, asked; null where no line is drawn.
      * @return ?string Null for no line.
      */
     private function rosterLine(Session $session, ?PendingCall $asked): ?string
@@ -219,8 +208,7 @@ final readonly class ShowAttendance
 
     /**
      * The session's facts: when it is, where, how many are registered, and how many are checked in, each
-     * where the server says, with the guests apart for a session that
-     * brings any ({@see GuestWords}).
+     * where the server says, with the guests apart for a session that brings any.
      *
      * @param  Session  $session  The session.
      * @param  \DateTimeZone  $zone  The organization's time zone.

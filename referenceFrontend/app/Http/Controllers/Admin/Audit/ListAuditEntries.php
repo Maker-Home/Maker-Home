@@ -26,29 +26,21 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/audit`: the audit trail (AUD-1, AUD-7, ADM-1, listAuditTransactions), one
- * row for each transaction, the newest first, or, filtered to one transaction, that transaction's entries
- * one by one under its header, read once from `listAuditTransactions`, the entries read by
- * `listAuditEntries` under every filter of the address and paged; drawn from what the list declares ({@see AuditList}): its address is read by the list's reader,
- * and the API is asked with that, each day as the moment it begins in the organization's time zone, paged
- * by its cursor. Over the entries stands the list's bar ({@see ListBars}): Views, with the built-in views
- * and the saved views of the report `auditTrail`, which takes every filter of the list; then the bar's one
- * form, with Entry type, When, Done by and Add filter, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a redirect to the
+ * `GET /admin/audit`: the audit trail (AUD-1, AUD-7, ADM-1), one row for each transaction, the newest first,
+ * or, filtered to one transaction, that transaction's entries one by one under its header.
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
  * address as mended before anything is read for the bar. A refusal, a filter the API finds at fault among
  * them, is shown above the entries in the API's words, on a page answered with the status that refusal has
- * on every screen ({@see AdminResponses::statusOf()}). Entries are only ever added: the page offers nothing
- * that changes one. What the personal token an entry was made with could do is put in words from the
- * server's list of the choices, read only where such a token on the page was limited.
+ * on every screen. Entries are only ever added: the page offers nothing that changes one. What the personal
+ * token an entry was made with could do is put in words from the server's list of the choices, read only
+ * where such a token on the page was limited.
  */
 final readonly class ListAuditEntries
 {
     /**
-     * @param  AuditList  $entries  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
-     * @param  ListBars  $bars  The list's bar.
-     * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  Session  $session  The browser's session, which holds the refusal of a view's form.
-     * @param  Factory  $views  Blade.
      * @param  TokenChoices  $choices  What an entry's personal token could do, in words.
      * @param  CurrentPerson  $person  Who reads, whose list of the choices gives those words.
      */

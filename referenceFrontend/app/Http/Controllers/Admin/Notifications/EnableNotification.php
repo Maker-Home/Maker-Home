@@ -14,16 +14,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/notifications/{notificationKey}/enable`: turns a notification on for the whole organization
- * (NTF-1, MIG-42), by `enableNotification`, with the notification's version tag as the page read
- * it, which asks for a reauthentication each time. It redraws the head and the form in place
- * ({@see ShowNotification::DETAILS}), since the notification's tag moves with it, keeping where the page was
- * opened from; a refusal is the page's notice, in the server's words, or the dialog that confirms it is you.
+ * `POST /admin/notifications/{notificationKey}/enable`: turn a notification on for the whole organization,
+ * with the notification's version tag as the page read it, which asks for a reauthentication each time
+ * (NTF-1, MIG-42).
+ *
+ * It redraws the head and the form in place, since the notification's tag moves with it, keeping the page
+ * the notification's page was opened from; a refusal is the page's notice, in the server's words, or the
+ * dialog that confirms it is you.
  */
 final readonly class EnableNotification
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The page's address.
      */

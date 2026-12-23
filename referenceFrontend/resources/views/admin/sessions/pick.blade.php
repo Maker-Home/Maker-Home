@@ -1,15 +1,11 @@
 {{--
-    New session's first step, the pick (App\Http\Controllers\Admin\Sessions\ShowNewSession,
-    EVT-1, W-39 step 1): under the record head (<x-record-head>, the part #eventHead) with Back alone to the
-    list ($steps), the title New session, Next where Create stands on the second step, drawn disabled with
-    $saveWhyOff where the person may not make a session, and neither More nor Discard. The line under the head
-    says that a session belongs to a program, what the program holds and what the next page asks. Its form
-    (POST to admin.sessions.pick, sent as a page and as a file for a new program's picture) carries the
-    idempotency key a new program is made with ($programKey) and, for Book an area, `hold`; it holds one card,
-    Program: the combobox over the programs with New program… its last row, which unfolds the new program's
-    fields on this page, Registration among them (admin.sessions.facts, parts `program` and `newProgram`).
-    A refusal of the program, or of the form before anything is sent, is drawn above the card in the server's
-    words, at its field where it names one, with what was typed and the picture asked for again.
+    New session's first step, the pick: the card Program under the record head, the combobox over the programs
+    with New program… its last row, which unfolds the new program's fields on this page (EVT-1, W-39). $steps is
+    the way back alone; $saveWhyOff why Next is drawn disabled; $programKey the idempotency key a new program is
+    made with, which the form carries, with `hold` for Book an area. The form is sent as a page and as a file
+    for a new program's picture. A refusal of the program, or of the form before anything is sent, is drawn
+    above the card in the server's words, at its field where it names one, with what was typed kept and the
+    picture asked for again.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\PickSessionProgram')
 @use('App\Support\Admin\Sessions\SessionDetailsDrawn')

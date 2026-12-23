@@ -4,9 +4,9 @@
  * The admin screens for programs (EVT-1, EVT-5, AGE-4): the programs listed; a program made,
  * read, changed and retired; its lines for the age bands saved together; and its instructors added, found,
  * marked active or not and taken off; and the documents it carries chosen. A new program's page is the
- * program's page empty, which the list's New program leads to; a program's page is its form, and has no Edit.
- * App\Providers\ProgramsAdminServiceProvider adds the menu entry. Each page opens only for a person whose
- * role reads every program, since the API also answers a program to the people who can come to it.
+ * program's page empty, which the list's New program leads to; a program's page is its form, and has no
+ * Edit. Each page opens only for a person whose role reads every program, since the API also answers a
+ * program to the people who can come to it.
  */
 
 declare(strict_types=1);

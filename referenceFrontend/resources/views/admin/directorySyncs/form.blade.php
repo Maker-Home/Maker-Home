@@ -1,31 +1,16 @@
 {{--
-    Add a directory sync (App\Http\Controllers\Admin\DirectorySyncs\ShowDirectorySyncForm, SLK-4, D317), a new
-    record's page that is its form: the record head (<x-record-head>, the part #directorySyncNewHead) with Back
-    alone ($steps: to the Directory sync page, or to the page it was opened from, as a program's), Sync where Save
-    stands, and no More and no Discard; its button can be pressed from the start. Where the person may not
-    add one ($saveWhyOff) the fields and Sync are drawn disabled with the kit's words. It is one section, so the head
-    draws no links. Directory is admin.directorySyncs.fields: one of $sets with the record a part names chosen
-    from $records, what was typed put back after a refusal. Where its address fixes the part ($fixed, from DirectorySyncInput::fixed()),
-    Directory is one line, "Program directory: Laser cutting", and the set and its record are hidden fields with
-    the mark that the form was sent fixed; a fixed part the form would not offer is refused above the usual
-    choices. Fixed to a program ($fixed['program'], DirectorySyncInput::programChoices()), Directory is a radio
-    for each of the program's directories, its completers chosen until one is typed, then the holders of each
-    certification it grants, each with its hint; where it grants none, the holders' choice is drawn disabled
-    with why, and the program's id is a hidden field. Chat service is a radio for each of $services (the chat services that sync channels) where there
-    are several, the first chosen until one is typed, or one line with the service as a hidden field where
-    there is one. Channel is an existing channel, chosen in the select of the chosen service's channels not
-    synced yet ($channels, by the service's plugin id), or a new one with its name and whether it is private;
-    both are always offered. Where the chat services hold more channels than the API reads in one request,
-    $channelsShown is the count it read, and the line under the selects says "Showing the first 2,000
-    channels." with it. Only what the choices take stands (<x-fits>): the record's select of the part chosen,
-    the select of the service chosen, and the existing or the new channel's fields.
-
-    The form (#directorySyncNewForm) is sent as a page (data-mh-page) to the page's own address, its query (the
-    fixed part and where it was opened from, $query) kept, so the dialog that confirms it is the person is
-    drawn over this page, and carries where it was opened from among its fields too, so the form sent again
-    after the dialog keeps it. It carries $idempotencyKey, the key its save sends. Where the read of the services
-    or the channels was refused ($unread), the head has no Sync and the refusal is drawn with no form, and
-    where no chat plugin that syncs channels is enabled ($noService) the sentence that says so.
+    Add a directory sync, a new record's page that is its form: the part of the directory, the chat service and
+    an existing or a new channel (SLK-4). $steps is the way back, to the Directory sync page or to the
+    page it was opened from; $saveWhyOff why Sync is drawn disabled; $sets and $records the directory's parts
+    and their records; $fixed the part the address fixes, when Directory is one line and the set and its record
+    are hidden fields, and for a program the radio of its directories; $services the chat services that sync
+    channels, one line with a hidden field where there is one; $channels the channels of each service not synced
+    yet, with $channelsShown the count read where the services hold more than one request reads; $query the
+    fixed part and the page it was opened from, which the form's address and its fields keep, so the dialog that
+    confirms it is the person is drawn over this page; $idempotencyKey the key its save sends; $unread the
+    refusal of the services' or the channels' read, drawn with no form; and $noService whether no chat plugin
+    that syncs channels is enabled. Only what the choices take stands, and a fixed part the form would not offer
+    is refused above the usual choices.
 --}}
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\Http\Controllers\Admin\DirectorySyncs\AddDirectorySync')

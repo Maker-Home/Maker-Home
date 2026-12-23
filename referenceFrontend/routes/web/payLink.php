@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pages a pay link opens (PAY-24, SEC-32, D130; decision 57 of the phase 2 plan): the
+ * The pages a pay link opens (PAY-24, PAY-9, SEC-32): the
  * landing at /pay, whose query carries the link's secret once, as the server writes the link, which is
  * exchanged and sent on; the case's page, which shows what is owed and for what; and the press that starts its
  * checkout. A link that does not work is said so at its own address. No route asks a sign-in: the link's token

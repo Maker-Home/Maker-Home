@@ -14,17 +14,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Replays a delivery (INT-8, ADM-5), by `replayWebhookDelivery`: the same hook, with the
- * same id, is put on the job queue for the same address. It acts in place, and keeps where the delivery's page
- * was opened from.
+ * Replay a delivery: the same hook, with the same id, is put on the job queue for the same address (INT-8,
+ * ADM-5).
+ *
+ * It acts in place, and keeps the page the delivery's page was opened from.
  */
 final readonly class ReplayWebhookDelivery
 {
-    /** The form's name on its page. Its idempotency key makes a second press replay the delivery once (API-4, R64). */
+    /** The form's name on its page. Its idempotency key makes a second press replay the delivery once (API-4). */
     public const string FORM = 'replay';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

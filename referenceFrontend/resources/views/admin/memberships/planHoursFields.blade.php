@@ -1,11 +1,9 @@
 {{--
-    The group Hours of a plan's form (MEM-3, ACC-16), on the plan's page and the new plan's alike
-    (admin.memberships.plan), in the section Hours, whose heading names it, inside the form named $form: $plan as read, or null for a new plan. Its rows are admin.shared.hoursRows, the same as
-    an area's hours, one for each period and "+ Add hours" under them. The group carries what it was drawn
-    with (App\Http\Controllers\Admin\Memberships\PlanLimitsInput), or where the form is drawn again from
-    what was sent with its tag, what it was sent with as drawn, so a save sends every row, whole, only
-    where the hours changed. Where $whyOff says so (the kit's sentence) the group is drawn disabled with it
-    and sends nothing.
+    The group Hours of a plan's form, on the plan's page and the new plan's alike: one row for each period, the
+    same rows as an area's hours, and "+ Add hours" under them (MEM-3, ACC-16). $form is the form's name, $plan
+    the plan as read, or null for a new plan, and $whyOff the kit's sentence where the group is drawn disabled
+    and sends nothing. The group carries what it was drawn with, or what it was sent with where the form is
+    drawn again refused, so a save sends every row, whole, only where the hours changed.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\PlanLimitsInput')
 <fieldset class="mb-3" @disabled($whyOff !== null) data-testid="planHoursGroup">

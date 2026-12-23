@@ -19,16 +19,15 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/tools/{toolId}/out-of-service` and `DELETE /admin/tools/{toolId}`, and the same for areas:
- * return it to service, or retire it (ACC-12, ACC-29), each sent from its "are you sure"
- * box, and go back to the place's page, which draws it deleted or back in service, keeping the list it was
- * opened from. The route says which by its default `act`. A refusal, such as hardware still located there, is
- * shown in the API's words inside the part the press redraws: the list, or all under the page's head. A
- * press from the list comes back to the list (App\Http\Middleware\BackToPlaces).
+ * return it to service, or retire it, each sent from its "are you sure" box, and go back to the place's
+ * page, which draws it deleted or back in service, keeping the list it was opened from (ACC-12, ACC-29).
  *
- * An area is deleted from its own dialog (ShowRetireArea), which sends the area that takes what uses it as
- * `moveTo`, where it asks, and, from Delete it anyway, that a double booking there is saved. A refusal goes
- * back to that dialog, drawn in it, and once deleted the browser goes to the area's page, which draws it
- * deleted, or back to the list it was pressed on.
+ * The route says which by its default `act`. A refusal, such as hardware still located there, is shown in
+ * the API's words inside the part the press redraws: the list, or all under the page's head. A press from
+ * the list comes back to the list. An area is deleted from its own dialog, which sends the area that takes
+ * what uses it as `moveTo`, where it asks, and, from Delete it anyway, that a double booking there is
+ * saved. A refusal goes back to that dialog, drawn in it, and once deleted the browser goes to the area's
+ * page, which draws it deleted, or back to the list it was pressed on.
  */
 final readonly class PlaceAct
 {
@@ -47,7 +46,6 @@ final readonly class PlaceAct
     /**
      * @param  Places  $places  The tools and areas.
      * @param  UrlGenerator  $urls  The page to go back to.
-     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the part it is drawn in.
      */
     public function __construct(

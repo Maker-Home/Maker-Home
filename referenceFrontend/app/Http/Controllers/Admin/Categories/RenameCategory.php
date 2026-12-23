@@ -15,10 +15,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/categories/{categoryId}`: rename a category (EVT-29, changeCategory), and go back to the
- * list. The sessions in the category show its new name from then on, as the API keeps it. A refusal
- * goes back to the form with the API's words and the name as it was typed. It goes with the version tag of
- * the category's row as the list drew it ({@see RecordTags}).
+ * `PATCH /admin/categories/{categoryId}`: rename a category, and go back to the list (EVT-29).
+ *
+ * The sessions in the category show its new name from then on, as the API keeps it. A refusal goes back to
+ * the form with the API's words and the name as it was typed. It goes with the version tag of the
+ * category's row as the list drew it.
  */
 final readonly class RenameCategory
 {
@@ -26,9 +27,7 @@ final readonly class RenameCategory
     public const string FORM = 'rename';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list and the form's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

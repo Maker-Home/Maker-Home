@@ -21,29 +21,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violations/{violationId}`: one violation's page, which is its form (VIO-2, VIO-7,
- * VIO-8, VIO-10, D317, readViolation), laid out as a record's page is, under its head: the type and the day it
- * happened as the title, its status beside it, Save for the form, and More with Withdraw, which opens its form
- * in a modal ({@see ShowWithdrawViolation}). Opened from the Violations list, its head steps through that list
- * ({@see Stepping}, with readViolationNeighbors asked once the violation is given) and Back leads to the list
- * as it was paged; opened from another page of the admin screens, Back alone leads there ({@see OpenedFrom});
- * opened any other way, Back alone leads to the list.
+ * `GET /admin/violations/{violationId}`: one violation's page, which is its form, laid out as a record's
+ * page is, under its head, in three sections, What happened, Evidence and Review, with Withdraw in More
+ * (VIO-2, VIO-7, VIO-8, VIO-10).
  *
- * Three sections. What happened holds the form, which the head's Save sends ({@see ChangeViolation}): what
- * happened, the words for the person, what follows, where and the links to evidence. Evidence
- * holds the files, each with its type, size and day, to read, and Remove, behind its "are you sure"; Add in the
- * card's head opens the file chooser and sends the file as it is chosen. Review holds the board's words with
- * who and when, or, for a violation that counts, Review, which opens its form in a modal
- * ({@see ShowReviewViolation}), and its card Record says who recorded it and when, whether the person was told,
- * and for a withdrawn one who withdrew it, when and why. The head says the person, the points and until when
- * it counts. For a person who may not change
- * violations every field, Save, Add and Remove are drawn disabled with the kit's sentence; Withdraw and Review
- * each by their own permission. A withdrawn violation is read only: its fields are drawn read-only and it has
- * no Save, no Withdraw, no Add and no Remove. Drawn after a refusal of Save, the form holds what was typed and
- * the tag it was sent with.
- *
- * The page reads the violation, the organization, the areas and the tools together, then the person's name
- * and, where the address carries the list, the neighbors.
+ * Opened from the Violations list, its head steps through that list, the neighbors asked once the
+ * violation is given, and Back leads to the list as it was paged; opened from another page of the admin
+ * screens, Back alone leads there; opened any other way, Back alone leads to the list. Add in the Evidence
+ * card's head opens the file chooser and sends the file as it is chosen. For a person who may not change
+ * violations every field, Save, Add and Remove are drawn disabled with the kit's sentence; Withdraw and
+ * Review each by their own permission. A withdrawn violation is read only: its fields are drawn read-only
+ * and it has no Save, no Withdraw, no Add and no Remove. Drawn after a refusal of Save, the form holds what
+ * was typed and the tag it was sent with. The page reads the violation, the organization, the areas and
+ * the tools together, then the person's name and, where the address carries the list, the neighbors.
  */
 final readonly class ShowViolation
 {
@@ -83,7 +73,6 @@ final readonly class ShowViolation
      * @param  AdminResponses  $pages  The page when the API refuses the violation.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

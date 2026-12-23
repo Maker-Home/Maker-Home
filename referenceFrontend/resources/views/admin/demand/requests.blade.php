@@ -1,15 +1,13 @@
 {{--
-    The people interested in one program (App\Http\Controllers\Admin\Demand\ShowSessionRequests, EVT-17,
-    EVT-20), opened from the program's row of the Demand tab or from the program's page, under the strip
-    with Demand marked. Its title names the program ($program, null where it could not be read). Over the
-    rows: All programs, back to the Demand tab; the program's days and times, every day and every time with
-    how many named it (DemandWords), where its demand is given; and Schedule a class, on a program not
-    retired, which opens the session form with the program chosen in a modal, drawn disabled where the person
-    may not call createSession. Then each open request for the program ($listed, paged by the
-    API's cursor): the person as the server names them, leading to their page where $personLinks has its
-    address, or nothing where it names nobody; the days and the times that suit; since when; and Close
-    (admin.classDemand.close). The list is the part #sessionRequests, which Close redraws in place, with a
-    refusal at its top.
+    The people interested in one program (EVT-17, EVT-20), opened from the program's row of the Demand tab or
+    from the program's page, under the strip with Demand marked. Its title names the program ($program, null
+    where it could not be read). Over the rows: All programs, back to the Demand tab; the program's days and
+    times, every day and every time with how many named it, where its demand is given; and Schedule a class, on
+    a program not retired, which opens the session form with the program chosen in a modal, drawn disabled where
+    the person may not call createSession. Then each open request for the program ($listed, paged by the API's
+    cursor): the person as the server names them, leading to their page where $personLinks has its address, or
+    nothing where it names nobody; the days and the times that suit; since when; and Close. The list is the part
+    #sessionRequests, which Close redraws in place, with a refusal at its top.
 --}}
 @use('App\Http\Controllers\Admin\Demand\DemandWords')
 <x-layouts.admin title="Demand">

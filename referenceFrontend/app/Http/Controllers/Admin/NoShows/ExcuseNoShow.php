@@ -15,17 +15,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/no-shows/registrations/{registrationId}/excuse`: Excuse, from the box of a no-show's
- * row on a block's page or a person's page, or from an appeal's page (`excuseNoShow`,
- * EVT-21, EVT-22), with its reason. The page it was sent from then says "No-show excused" once, or on an
- * appeal's page that the appeal is granted by it; a refusal is shown at its top in the server's words. It
- * goes with the registration's version tag as the page drew it ({@see RecordTags}).
+ * `PUT /admin/no-shows/registrations/{registrationId}/excuse`: Excuse, from the box of a no-show's row on a
+ * block's page or a person's page, or from an appeal's page, with its reason (EVT-21, EVT-22).
+ *
+ * The page it was sent from then says "No-show excused" once, or on an appeal's page that the appeal is
+ * granted by it; a refusal is shown at its top in the server's words. It goes with the registration's
+ * version tag as the page drew it.
  */
 final readonly class ExcuseNoShow
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  NoShowForms  $forms  Where the form goes back to.
      * @param  CurrentPerson  $access  What the person may do.
      */

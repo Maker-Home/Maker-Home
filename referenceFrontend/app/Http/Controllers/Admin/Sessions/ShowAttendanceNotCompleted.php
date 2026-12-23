@@ -12,15 +12,13 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/did-not-complete`:
- * Did not complete on a session's roster on the admin's side (EVT-10), which the person's
- * sheet opens: the note for whoever teaches them next ({@see RosterCompletion::notCompletedPage()}). It is
- * sent to {@see AttendanceMarks::notComplete()}.
+ * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/did-not-complete`: Did not
+ * complete on a session's roster on the admin's side, which the person's sheet opens: the note for whoever
+ * teaches them next (EVT-10).
  */
 final readonly class ShowAttendanceNotCompleted
 {
     /**
-     * @param  RosterCompletion  $completion  The form.
      * @param  AdminResponses  $responses  The page where the person's roles do not open sessions.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */

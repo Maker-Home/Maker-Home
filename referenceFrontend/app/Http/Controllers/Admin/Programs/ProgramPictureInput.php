@@ -15,13 +15,14 @@ use App\Support\Kit\FileUploads;
 use Illuminate\Http\Request;
 
 /**
- * The picture part of a program's forms (setProgramPicture, removeProgramPicture): the admin's new program
- * and Edit the program, and the member's side page where a program's instructors change its description and
- * picture. It is read as a session's picture field is, by the same fields and the same reader
- * ({@see PictureInput}): a file chosen in the kit's one picture field, or, where the program has a
- * picture, the tick that removes it. It is sent after the program's own fields, and only once they are
- * saved. The bytes go to the API as they came, which reads their type from them and refuses a file that is
- * no picture it takes, or too large, in its own words; the frontend keeps nothing of it.
+ * The picture part of a program's forms: the admin's new program and Edit the program, and the member's side
+ * page where a program's instructors change its description and picture (EVT-1).
+ *
+ * It is read as a session's picture field is, by the same fields and the same reader: a file chosen in
+ * the kit's one picture field, or, where the program has a picture, the tick that removes it. It is sent
+ * after the program's own fields, and only once they are saved. The bytes go to the API as they came,
+ * which reads their type from them and refuses a file that is no picture it takes, or too large, in its
+ * own words; the frontend keeps nothing of it.
  */
 final readonly class ProgramPictureInput
 {
@@ -36,7 +37,6 @@ final readonly class ProgramPictureInput
     /**
      * The picture part of the form, with the file taken out of the request.
      *
-     * @param  Request  $request  The form's request.
      * @param  bool  $removable  Whether the form offers the tick: a program's change forms do, and the new
      *                           program's, which has no picture yet, does not, so a tick sent to it is not read.
      * @param  FileUploads  $uploads  The one reader of a file a form sends.
@@ -82,7 +82,6 @@ final readonly class ProgramPictureInput
      * @param  string  $programId  The program.
      * @param  string  $etag  The program's version tag to send with it: the one the form was drawn with, or the
      *                        one the save before it in the same press answered.
-     * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @return ShownRefusal|string|null The refusal, in the server's words beside the picture field; what
      *                                  was done, for the person; null where nothing was sent.
@@ -95,12 +94,11 @@ final readonly class ProgramPictureInput
     }
 
     /**
-     * Send the picture as {@see sendPicture()} does, and say the program's version tag its answer carries,
-     * for a call of the same save that comes after it.
+     * Send the picture, and say the program's version tag its answer carries, for a call of the same save
+     * that comes after it.
      *
      * @param  string  $programId  The program.
      * @param  string  $etag  The program's version tag to send with it.
-     * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @return ShownRefusal|array{words: string, etag: string}|null The refusal, beside the picture field;
      *                                                              what was done and the tag answered (the

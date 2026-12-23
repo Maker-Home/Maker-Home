@@ -16,18 +16,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/clients/{clientId}`: remove a client, which can then no longer send people to the
- * sign-in pages, exchange a code or renew a token (`removeClient`, API-14, D185). It asks
- * for a reauthentication each time, and goes with the client's version tag the box was drawn with
- * ({@see RecordTags}). A refusal goes back to the app's page, keeping where it was opened from; once removed,
- * the browser goes to where the page was opened from, where that is a page of the admin screens
- * ({@see OpenedFrom::afterGone()}), and to the list of apps otherwise.
+ * `DELETE /admin/clients/{clientId}`: remove a client, so that it can send nobody to the sign-in pages,
+ * exchange no code and renew no token from then on (API-14).
+ *
+ * It asks for a reauthentication each time, and goes with the client's version tag the box was drawn with.
+ * A refusal goes back to the app's page, keeping the page it was opened from; once removed, the browser goes
+ * to the page the app's page was opened from, where that is a page of the admin screens, and to the list of
+ * apps otherwise.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RemoveClient
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  On to the clients, or back to the client.
      * @param  UrlGenerator  $urls  The app's page and the list of apps.
      */
@@ -40,7 +40,6 @@ final readonly class RemoveClient
     /**
      * Remove the client.
      *
-     * @param  Request  $request  The form.
      * @param  string  $clientId  The client's id.
      */
     public function __invoke(Request $request, string $clientId): RedirectResponse

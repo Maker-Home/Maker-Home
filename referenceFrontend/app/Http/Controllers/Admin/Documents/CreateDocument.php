@@ -18,25 +18,24 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/documents`: create a document from its form (CNT-1, CNT-4, CNT-7,
- * createDocument), as its first version, with who can read it and whether it is shown in the menu, and go
- * to its page, where its files are added. The form carries the idempotency key its page drew, so a second
- * press creates no second document (API-4). Sent with Preview, nothing is created: the
- * new document's page is drawn again with what was typed, the text shown as members will see it over the
- * editor, and the same key. A refusal goes back to the new document's page in the API's words, with what
- * was typed put back and the head marked as holding changes. Where the Signing card of a text says it must be
- * signed, signing is set once it is made (setDocumentSigning, AGR-4), with the version tag the creation
- * answered; a refusal of that leaves the document made and leads to its page, which shows the refusal at
- * its Signing card as it shows one of its Save, with what was typed.
+ * `POST /admin/documents`: create a document from its form, as its first version, with who can read it and
+ * whether it is shown in the menu, and go to its page, where its files are added (CNT-1, CNT-4, CNT-7).
+ *
+ * The form carries the idempotency key its page drew, so a second press creates no second document
+ * (API-4). Sent with Preview, nothing is created: the new document's page is drawn again with what was
+ * typed, the text shown as members will see it over the editor, and the same key. A refusal goes back to
+ * the new document's page in the API's words, with what was typed put back and the head marked as holding
+ * changes. Where the Signing card of a text says it must be signed, signing is set once it is made
+ * (AGR-4), with the version tag the creation answered; a refusal of that leaves the document made and
+ * leads to its page, which shows the refusal at its Signing card as it shows one of its Save, with what
+ * was typed.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateDocument
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  DocumentForm  $form  The form, drawn again for Preview.
      * @param  UrlGenerator  $urls  The document made and the form.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,7 +47,7 @@ final readonly class CreateDocument
     /**
      * Send it, or preview it.
      *
-     * @param  Request  $request  The form, with the fields of {@see DocumentInput} and the idempotency key.
+     * @param  Request  $request  The form, with the document's fields and the idempotency key.
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {

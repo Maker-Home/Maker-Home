@@ -11,11 +11,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violations/{violationId}/files/new`: the form that adds a file to a violation
- * (VIO-2, addViolationFile), which Add file in the head of the violation's card Files opens in a modal where the
- * browser runs no script, and which is a page of its own. It reads nothing: the field and the idempotency key
- * its press sends once are all it draws, and the API refuses an eleventh file, or one that is no picture or
- * PDF, in its own words.
+ * `GET /admin/violations/{violationId}/files/new`: the form that adds a file to a violation, which Add file in
+ * the head of the violation's card Files opens in a modal where the browser runs no script, and which is a
+ * page of its own (VIO-2).
+ *
+ * It reads nothing: the field and the idempotency key its press sends once are all it draws, and the API
+ * refuses an eleventh file, or one that is no picture or PDF, in its own words.
  */
 final readonly class ShowAddViolationFile
 {
@@ -24,7 +25,6 @@ final readonly class ShowAddViolationFile
 
     /**
      * @param  IdempotencyKeys  $keys  The key the form sends, kept across a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private IdempotencyKeys $keys,

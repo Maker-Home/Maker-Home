@@ -1,16 +1,14 @@
 {{--
-    The Paid tab of the treasurer's page of instructor pay
-    (App\Http\Controllers\Admin\InstructorPay\ShowPersonPayments, INS-6): the payments recorded
-    ($listed, the latest day paid first, paged by the API's cursor), each row its own anchor (`payment-`
-    and its id): the person paid, whose link sets the filter to their payments; the day paid, which opens
-    the payment in a modal (admin.instructorPay.payment); how it was paid; its reference; and its amount,
-    the server's. A voided payment says so, with who voided it and why where the answer gives them, and
-    offers nothing. A payment that stands offers Void, in a modal, drawn disabled with the kit's sentence
-    for a person who may not void a payment. Over the list stands the list's bar (<x-list-bar>, $bar), drawn
-    from what the list declares (App\Http\Controllers\Admin\InstructorPay\PaidList): Person and Paid, sent by
-    its Apply, then Clear all; a person's link sets Person, and the bar, its links and the pager
-    redraw the bar and the list in place. The list is the part #paidList, which a void redraws in place;
-    Void carries the list's filters and page ($kept), so it comes back to them.
+    The Paid tab of the treasurer's page of instructor pay (INS-6): the payments recorded ($listed, the latest
+    day paid first, paged by the API's cursor), each row its own anchor (`payment-` and its id): the person
+    paid, whose link sets the filter to their payments; the day paid, which opens the payment in a modal; how it
+    was paid; its reference; and its amount, the server's. A voided payment says so, with who voided it and why
+    where the answer gives them, and offers nothing. A payment that stands offers Void, in a modal, drawn
+    disabled with the kit's sentence for a person who may not void a payment. Over the list stands the list's
+    bar ($bar), drawn from what the list declares: Person and Paid, sent by its Apply, then Clear all; a
+    person's link sets Person, and the bar, its links and the pager redraw the bar and the list in place. The
+    list is the part #paidList, which a void redraws in place; Void carries the list's filters and page ($kept),
+    so it comes back to them.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\PersonPaymentWords')
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')

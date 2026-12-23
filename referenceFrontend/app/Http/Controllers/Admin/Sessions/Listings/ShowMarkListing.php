@@ -15,17 +15,16 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/listings/{publisherId}/posting`: the form that marks a listing posted by
- * hand (markSessionListingPosted, EVT-38, QUE-3), a page of its own that opens in the modal
- * over the session's page: one field, "Address of the listing", optional, and Save ({@see MarkListing}). Its
- * title is the press that opened it, by what is due at the place: Mark as posted, Mark as changed or Mark
- * as canceled. The session and its listing are read with readSession.
+ * hand, a page of its own that opens in the modal over the session's page: one field, "Address of the
+ * listing", optional, and Save (EVT-38, QUE-3).
+ *
+ * Its title is the press that opened it, by what is due at the place: Mark as posted, Mark as changed or
+ * Mark as canceled. The session and its listing are read together.
  */
 final readonly class ShowMarkListing
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

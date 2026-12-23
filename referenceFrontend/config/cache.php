@@ -8,8 +8,8 @@
  * (config/session.php): files on the frontend's own storage, which every PHP worker shares. A lock file
  * holds the lock's random owner and nothing of the session.
  *
- * `searchEngines` holds the sitemap for an hour (App\Http\Controllers\Public\SearchEngines\ShowSitemap,
- * POR-24): files on the frontend's own storage, which every PHP worker shares. It holds only
+ * `searchEngines` holds the sitemap for an hour (POR-24): files on the frontend's own storage, which every
+ * PHP worker shares. It holds only
  * the addresses of public pages, which anyone may read, and nothing of a person.
  */
 

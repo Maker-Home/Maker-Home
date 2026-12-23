@@ -23,31 +23,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/keys/{integrationKeyId}`: the Save of a key's page, which is its form ({@see ShowIntegrationKey};
- * INT-14, API-22, SEC-60), sending each group only where what was typed differs from what the
- * form was drawn with (the hidden fields {@see DRAWN_NAME}, {@see DRAWN_EVERY}, {@see DRAWN_BUILDING} and
- * {@see DRAWN_RANGES}, always the key's as it stood); a form sent with nothing changed calls nothing. Its calls
- * go in this one order, each with the version tag the call before it answered ({@see SeveralCallSave}):
+ * `PATCH /admin/keys/{integrationKeyId}`: the Save of a key's page, which is its form, sending each group
+ * only where what was typed differs from what the form was drawn with (INT-14, API-22, SEC-60).
  *
- * 1. The networks it may be used from (`setIntegrationKeyAllowedNetworks`, or
- *    `clearIntegrationKeyAllowedNetworks` where both are left blank on a key that had some). It asks a recent
- *    reauthentication, so it goes first, and nothing is saved before the dialog that confirms it is you,
- *    drawn over the page, whose one answer sends the form again whole.
- * 2. Its name and how often it is expected to call, or that it is not (`changeIntegrationKey`), both sent
- *    as typed where either changed.
- *
- * A key's permissions, its end and the app it signs people in to are fixed when it is made and are not
- * here: a key with others is a new key. A key tied to a piece of hardware is changed as any key. Each group
- * is read only where the form drew it open and the person may make its call: a group drawn disabled posts
- * nothing, and a change of one posted anyway by a person known not to be allowed it is answered as its
- * disabled control would be, before anything is sent ({@see FormOutcome::notPermitted()}).
- *
- * A refusal with nothing saved yet comes back to the page in the server's words, with what was typed, or,
- * for a reauthentication, as its dialog; one after the networks saved comes back with the refusal at its
- * field and the line that the other changes were saved ({@see SeveralCallSave::refusedAfterSaving()}). Each
- * answer leads back to the key's page, keeping where it was opened from, as the query carries it or, after
- * the dialog, as the form carries it ({@see OpenedFrom::keptOrSent()}), and acts in place, redrawing its head
- * and its form ({@see ShowIntegrationKey::DETAILS}).
+ * A form sent with nothing changed calls nothing. Its calls go in one order, each with the version tag the
+ * call before it answered: first the networks the key may be used from, which asks a recent
+ * reauthentication, so nothing is saved before the dialog that confirms it is you, drawn over the page,
+ * whose one answer sends the form again whole; then its name and how often it is expected to call, both
+ * sent as typed where either changed. A key's permissions, its end and the app it signs people in to are
+ * fixed when it is made and are not here: a key with others is a new key. A key tied to a piece of hardware
+ * is changed as any key. A group drawn disabled posts nothing, and a change of one posted anyway by a
+ * person known not to be allowed it is answered as its disabled control would be, before anything is sent.
+ * A refusal with nothing saved comes back to the page in the server's words, with what was typed, or, for
+ * a reauthentication, as its dialog; one after the networks saved comes back with the refusal at its field
+ * and the line that the other changes were saved. Each answer leads back to the key's page, keeping the
+ * page it was opened from, and acts in place, redrawing its head and its form.
  */
 final readonly class ChangeIntegrationKey
 {
@@ -67,7 +57,6 @@ final readonly class ChangeIntegrationKey
     public const string DRAWN_RANGES = 'drawnRanges';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, or on to the dialog that confirms it is you.
      * @param  UrlGenerator  $urls  The key's page.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
@@ -84,7 +73,6 @@ final readonly class ChangeIntegrationKey
     /**
      * Change the key.
      *
-     * @param  Request  $request  The form.
      * @param  string  $integrationKeyId  The key's id.
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse
@@ -130,8 +118,6 @@ final readonly class ChangeIntegrationKey
     /**
      * The networks to send: null where the field was not sent, the form drawing it disabled, and where they
      * are the ones the key had as the form was drawn.
-     *
-     * @param  Request  $request  The form.
      */
     private static function networksToSet(Request $request): ?KeyNetworks
     {
@@ -150,7 +136,6 @@ final readonly class ChangeIntegrationKey
      * where the name was not sent, the form drawing it disabled, and where neither differs from what the form
      * was drawn with.
      *
-     * @param  Request  $request  The form.
      * @param  ?int  $every  How often it is expected to call, in seconds, as typed; null for no expectation.
      */
     private static function changeToSend(Request $request, ?int $every): ?ChangeIntegrationKeyRequest
@@ -169,10 +154,9 @@ final readonly class ChangeIntegrationKey
 
     /**
      * Where a call is refused: back to the page, with the line that the other changes were saved where an
-     * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal, with
-     * what was typed, or the dialog that confirms it is you where the call asks one.
+     * earlier call saved, and otherwise as any refusal, with what was typed, or the dialog that confirms it is
+     * you where the call asks one.
      *
-     * @param  Request  $request  The form's request.
      * @param  SeveralCallSave  $save  The calls made so far.
      * @param  Refusal  $refused  The refusal.
      * @param  string  $operation  The operation refused.

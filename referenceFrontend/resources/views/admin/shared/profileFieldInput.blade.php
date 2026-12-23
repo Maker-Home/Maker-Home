@@ -1,20 +1,16 @@
 {{--
-    The input of a person's value of one of the organization's fields (MEM-13), by the
-    field's type, as the profile's form, the Details section of the admin's page of a person and onboarding's step all draw it,
-    labelled with the field's name. $form is the form's name on its page, $field the field as the form's
-    refusal names it, $name the input's name, $definition the field (listProfileFields) and $value the value
-    on record, typed as the API answered it, or null. Optional: $noPermission (drawn disabled with the
-    value and not sent, the kit's one sentence as its hint: docs/codingStandards.md, Pages); $sized (a number,
-    a date and a yes or no drawn short, as wide as what goes in them, on the admin's Details of a person;
-    every other at the form's width).
-
-    Text is a text input of at most 1000 characters (PersonInput::PROFILE_FIELD_MAX_LENGTH); Number a number input; Date a date input; each
-    emptied to clear it. Yes or no is a select of No answer, Yes and No; Single choice a select of No
-    answer and the choices; Multiple choice a tick for each choice, none ticked to clear it. A choice the
-    person holds that the field no longer offers is drawn chosen, or ticked, and says so. The value is sent
-    as {$name}[value] ({$name}[value][] for the ticks) beside a hidden {$name}[type] holding the field's
-    type, which App\Support\Admin\ProfileFieldInput::fromForm() reads. After a refusal of this form what
-    was sent is drawn again, marked where the refusal names it.
+    The input of a person's value of one of the organization's fields, by the field's type, as the profile's
+    form, the Details section of the admin's page of a person and onboarding's step all draw it, labelled with
+    the field's name (MEM-13). $form is the form's name on its page, $field the field as the form's refusal
+    names it, $name the input's name, $definition the field and $value the value on record, typed as the API
+    answered it, or null; $noPermission draws it disabled with the value and not sent, the kit's one sentence as
+    its hint (docs/codingStandards.md); $sized draws a number, a date and a yes or no short, as wide as what
+    goes in them. Text is a text input of at most 1000 characters, Number a number input, Date a date input,
+    each emptied to clear it; Yes or no a select of No answer, Yes and No; Single choice a select of No answer
+    and the choices; Multiple choice a tick for each choice, none ticked to clear it. A choice the person holds
+    that the field offers no more is drawn chosen, or ticked, and says so. The value is sent as {$name}[value],
+    or {$name}[value][] for the ticks, beside a hidden {$name}[type] holding the field's type; after a refusal
+    what was sent is drawn again, marked where the refusal names it.
 --}}
 @use('App\ApiClient\ProfileFieldType')
 @use('App\Support\Admin\ProfileFieldInput')

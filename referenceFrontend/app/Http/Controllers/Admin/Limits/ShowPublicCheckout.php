@@ -14,12 +14,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/limits/checkout`: how public checkout stands, since when and why (`readCheckoutState`),
- * and the checkout guard's alerts a page at a time (`listCheckoutAlerts`, SEC-12,
- * SEC-29). For a person who may make each call, the page offers to pause it, by a form of its own
- * ({@see ShowPausePublicCheckout}) opened in a modal, while no pause holds, and to resume it while one
- * does. Each acts in place (public/assets/parts.js): the pause's save and Resume redraw the page's head,
- * with the one button that now applies, and the status ({@see self::PARTS}).
+ * `GET /admin/limits/checkout`: how public checkout stands, since when and why, and the checkout guard's
+ * alerts a page at a time (SEC-12, SEC-29).
+ *
+ * For a person who may make each call, the page offers to pause it, by a form of its own opened in a modal,
+ * while no pause holds, and to resume it while one does. Each acts in place: the pause's save and Resume
+ * redraw the page's head, with the one button that now applies, and the status.
  */
 final readonly class ShowPublicCheckout
 {
@@ -31,9 +31,7 @@ final readonly class ShowPublicCheckout
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

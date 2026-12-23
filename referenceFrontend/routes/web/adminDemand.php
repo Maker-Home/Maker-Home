@@ -6,7 +6,6 @@
  * its row of Demand and no tab; closing a request with a reason; putting a
  * suggestion under a program, with its area; the messages about a suggestion; accepting or declining an offer to teach, an offer for a program from a form
  * of its own; and accepting or declining an instructor application.
- * App\Providers\DemandAdminServiceProvider adds the menu entry.
  */
 
 declare(strict_types=1);

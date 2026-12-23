@@ -16,13 +16,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/profile-fields/{profileFieldKey}`: delete a profile field (MEM-13,
- * retireProfileField), sent from the "are you sure" box in its page's More. Every person's value of it goes
- * with it, and the page it goes on to says how many (R480): where the page was opened from, or the list of
- * fields, which no longer shows it ({@see OpenedFrom::afterGone()}). The box carries the field's name as the
- * page drew it, for that sentence alone. It goes with the field's version tag as the page drew it
- * ({@see RecordTags}). A refusal comes back to the field's page, keeping where it was opened from, in the
- * API's words.
+ * `DELETE /admin/profile-fields/{profileFieldKey}`: delete a profile field, sent from the "are you sure" box
+ * in its page's More (MEM-13).
+ *
+ * Every person's value of it goes with it, and the page it goes on to says how many (R480): the page the
+ * field's page was opened from, or the list of fields, without it. The box carries the field's name as the
+ * page drew it, for that sentence alone. It goes with the field's version tag as the page drew it. A
+ * refusal comes back to the field's page, keeping the page it was opened from, in the API's words.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RetireProfileField
@@ -31,9 +31,7 @@ final readonly class RetireProfileField
     public const string FORM = 'retireProfileField';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The field's page and the list.
-     * @param  AdminResponses  $responses  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

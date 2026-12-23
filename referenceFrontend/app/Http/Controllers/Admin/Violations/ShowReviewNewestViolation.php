@@ -20,11 +20,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/violations/review`: Review on the Tally of a person's Violations tab
- * (VIO-5, reviewViolation): the form of a review of their newest counting violation, the one the
- * board's task reads, found as the first that counts on the person's list, the newest that happened first. It
- * is opened in a modal and leads back to the person's page ({@see ViolationModals}). Where nothing of theirs
- * counts, the form says so and has no field.
+ * `GET /admin/people/{personId}/violations/review`: Review on the Tally of a person's Violations tab: the
+ * form of a review of their newest counting violation, the one the board's task reads (VIO-5).
+ *
+ * The violation is found as the first that counts on the person's list, the newest that happened first.
+ * The form is opened in a modal and leads back to the person's page. Where nothing of theirs counts, the
+ * form says so and has no field.
  */
 final readonly class ShowReviewNewestViolation
 {
@@ -37,7 +38,6 @@ final readonly class ShowReviewNewestViolation
      * @param  OrganizationTime  $time  The organization's time zone, which the line's day is in.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  UrlGenerator  $urls  The person's page.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

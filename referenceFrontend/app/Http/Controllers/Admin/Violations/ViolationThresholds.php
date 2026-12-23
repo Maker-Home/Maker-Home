@@ -17,12 +17,11 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The two thresholds of points (VIO-1, VIO-4, OPS-9), the settings `violationSuspendAtPoints`
- * and `violationEndAtPoints`, read in one call (listSettings, by their keys) where the person may read the
- * settings: the Violation types page's Thresholds card, its form, and the Tally of a person's Violations tab draw
- * them. For a person who may not read the settings nothing is asked, and each is drawn as not shown.
+ * The two thresholds of points, two settings read in one call where the person may read the settings
+ * (VIO-1, VIO-4, OPS-9).
  *
- * It is bound for the request, and asking it twice asks once.
+ * For a person who may not read the settings nothing is asked, and each is drawn as not shown. It is bound
+ * for the request, and asking it twice asks once.
  */
 #[Scoped]
 final class ViolationThresholds
@@ -40,7 +39,6 @@ final class ViolationThresholds
     private bool $asked = false;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the person may read the settings.
      * @param  RefusalsForPeople  $refusals  A refused read, as a person reads it.
      */
@@ -75,7 +73,7 @@ final class ViolationThresholds
     }
 
     /**
-     * The suspension threshold's setting, its refusal fit to show, or null where it was not asked.
+     * The suspension threshold's setting, its refusal fit to show, or null where nothing was asked.
      */
     public function suspend(): Setting|ShownRefusal|null
     {
@@ -85,7 +83,7 @@ final class ViolationThresholds
     }
 
     /**
-     * The ending threshold's setting, its refusal fit to show, or null where it was not asked.
+     * The ending threshold's setting, its refusal fit to show, or null where nothing was asked.
      */
     public function end(): Setting|ShownRefusal|null
     {

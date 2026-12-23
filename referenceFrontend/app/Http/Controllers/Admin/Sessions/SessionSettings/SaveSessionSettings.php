@@ -26,24 +26,25 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/session-settings` and `POST /admin/session-settings/every-session`: the one Save of a tab of the
- * Session settings page (ADM-21, EVT-7, EVT-44, setSetting). Every setting of the tab's cards
- * ({@see SessionSettingCards}) is read, and each whose value differs from what the tab was drawn with is sent,
- * in the page's order, as a setting of its own with the tag it was drawn with, each asking a reauthentication
- * as every setting does. The card Registration and cancellation is read as the forms' table: when
- * registration closes, until when a person can switch pricing level and until when a cancel gives back
- * everything, each typed as hours or days before the start and sent as whole hours, and the cancellation fee
- * after that deadline, a whole percent. Each is required but the switch of pricing level, which left empty
- * allows no switching, sent as -1 ({@see SessionTermsSettings::NO_CHANGE}), since a setting holds no null.
- * The tick Refund materials fee is read as the forms send it, `1` kept and `0` refunded, and sent as the
- * setting {@see SessionTermsSettings::KEEPS_FEE}, true where the fee is kept. A setting kept in seconds is
- * read from its amount and its unit, minutes, hours or days, as seconds ({@see TimeBefore::seconds()}). Every
- * other setting is read by the type its read declared, which the tab carries: a whole number, a yes-or-no
- * from its switch after a hidden `0`, or one of a text setting's choices. A field left empty, or one that is
- * not what its type takes, is refused beside it with nothing sent; the range is the server's to say. A
- * refusal of a setting comes back beside its field in the server's words, with what was typed kept; one
- * because the setting changed since the tab was drawn stands above the tab's cards; one after the first was
- * saved says so. Saved, it lands back on the tab with "Session settings saved".
+ * `POST /admin/session-settings` and `POST /admin/session-settings/every-session`: the one Save of a tab of
+ * the Session settings page (ADM-21, EVT-7, EVT-44).
+ *
+ * Every setting of the tab's cards is read, and each whose value differs from what the tab was drawn with
+ * is sent, in the page's order, as a setting of its own with the tag it was drawn with, each asking a
+ * reauthentication as every setting does. The card Registration and cancellation is read as the forms'
+ * table: when registration closes, until when a person can switch pricing level and until when a cancel
+ * gives back everything, each typed as hours or days before the start and sent as whole hours, and the
+ * cancellation fee after that deadline, a whole percent. Each is required but the switch of pricing level,
+ * which left empty allows no switching, sent as -1, since a setting holds no null. The tick Refund
+ * materials fee is read as the forms send it, `1` kept and `0` refunded, and sent as the setting that is
+ * true where the fee is kept. A setting kept in seconds is read from its amount and its unit, minutes,
+ * hours or days, as seconds. Every other setting is read by the type its read declared, which the tab
+ * carries: a whole number, a yes-or-no from its switch after a hidden `0`, or one of a text setting's
+ * choices. A field left empty, or one that is not what its type takes, is refused beside it with nothing
+ * sent; the range is the server's to say. A refusal of a setting comes back beside its field in the
+ * server's words, with what was typed kept; one because the setting changed since the tab was drawn stands
+ * above the tab's cards; one after the first was saved says so. Saved, it lands back on the tab with
+ * "Session settings saved".
  */
 final readonly class SaveSessionSettings
 {
@@ -60,9 +61,7 @@ final readonly class SaveSessionSettings
     public const string NOT_OFFERED = 'Choose one of the choices offered.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The tab's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  RefusalsForPeople  $refusals  A refusal after the first was saved, as a person reads it.
      */
@@ -78,7 +77,7 @@ final readonly class SaveSessionSettings
      * Send what changed of the tab.
      *
      * @param  Request  $request  The tab's form, with each field, the values and types it was drawn with and each setting's tag.
-     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_SESSION}, as its route says.
+     * @param  string  $tab  The tab, Defaults or Every program and session, as its route says.
      */
     public function __invoke(Request $request, string $tab): RedirectResponse
     {
@@ -261,7 +260,7 @@ final readonly class SaveSessionSettings
 
     /**
      * A setting kept in seconds as typed, its amount in its unit: the seconds, or a refusal whose message is
-     * the field's fault, where it was left empty or is not a whole number of its unit.
+     * the field's fault, where left empty or not a whole number of its unit.
      *
      * @param  Request  $request  The tab's form.
      * @param  string  $key  The setting's key, which is its field's name.
@@ -277,7 +276,7 @@ final readonly class SaveSessionSettings
      * The cancellation fee typed, a whole percent from 0 to 100.
      *
      * @param  Request  $request  The tab's form.
-     * @return int|string|null The percent; null where it was left empty; the words of a fault where it is not
+     * @return int|string|null The percent; null where left empty; the words of a fault where it is not
      *                         a whole percent.
      */
     private static function percent(Request $request): int|string|null

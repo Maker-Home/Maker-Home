@@ -1,8 +1,7 @@
 {{--
-    End an affiliation early (App\Http\Controllers\Admin\Affiliations\ShowEndAffiliation, MEM-23): $affiliation is the affiliation as the
-    person's list gives it, $personId whose it is. Reason is required; the person is never shown it. It goes
-    with the affiliation's version tag. It is a form's own page (<x-modal-page>): the person's page opens it in a
-    modal, and it is a page of its own with script off.
+    End an affiliation early (MEM-23): $affiliation is the affiliation as the person's list gives it, $personId
+    whose it is. Reason is required; the person is never shown it. It goes with the affiliation's version tag.
+    It is a form's own page: the person's page opens it in a modal, and it is a page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Affiliations\EndAffiliation')
 @php

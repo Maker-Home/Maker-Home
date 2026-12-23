@@ -1,87 +1,27 @@
 {{--
-    One program (App\Http\Controllers\Admin\Programs\ShowProgram, EVT-1, EVT-5, AGE-4, R570), as readProgram
-    answers it, retired or not, drawn as its form: every field it has today filled in, saved by Save.
-
-    With $program null it is a new program's page (App\Http\Controllers\Admin\Programs\ShowCreateProgram): the
-    same head and sections, empty, with the fields the new program's form sends. Its head is "New program"
-    with Back alone to the list and Create where Save stands, and no More and no Discard; its form is sent
-    as a page (POST to admin.programs.store, data-mh-page) with its idempotency key ($idempotencyKey) and no
-    version tag, and its button can be pressed from the start. It draws the first four sections whole, its
-    documents and store items with nothing chosen, and none of what only a program that exists has: when it
-    was created, its instructor pay, and its sessions and instructors.
-
-    Its head (<x-record-head>, the part #programHead) stays in view as the page scrolls: the way back to the
-    list and stepping through it ($steps), the program's name with "Deleted" beside it where it is so, and
-    otherwise Scheduled while a session of it is coming, else Not scheduled, with "Needs more instructors"
-    where it is so (on a narrow screen a mark in the status's colour); under it, in small type, its next
-    session's day or "No session scheduled", and how many sessions are coming where the page read them; then "Unsaved changes", Discard, More and Save, and under them the links to
-    the six sections, in the order Details, Prices and seats, Roster and access, Documents and store items,
-    Instructor pay, and Sessions. More holds Delete (retireProgram), behind a box that asks first, drawn disabled for a
-    person who may not call it, which a retired program does not draw; on a narrow screen it holds Discard
-    changes too.
-    $saveWhyOff is the kit's sentence where the person may change nothing of the program: the head then
-    draws it in place of Save. Under the head a line says what the program's fields apply to, and
-    $pictureNotSaved, $taxClassesNotSaved and $linksNotSaved are the notices that stay where the program was just created
-    and its picture, a tax class of its lines or its links refused.
-
-    The form (#programForm, PATCH to admin.programs.change, sent as multipart for its picture, its address
-    carrying the list the page was opened from) holds five sections, each laid out by <x-record-section>,
-    of the fields the Edit form held, drawn by admin/programs/fields.blade.php one part at a time ($only),
-    with the program's version tag ($etag) and, above them, the refusal of the form where it is not the
-    picture's alone and the line that the other changes were saved ($othersSaved):
-    1. Details: About it (name, description, and its lines of pills, Categories, Prerequisites, Grants
-       certifications and Refreshes certifications, then when it was created, last updated and deleted), then Picture
-       and Who can attend, one column (its Audience and the age bands), then Reviews (whether they ask
-       attendees for a review, or the organization's setting).
-    2. Prices and seats, the whole width: its pricing levels and seats, each level's Seats a switch No
-       limit or a number, and with several a total for the program, one or the other (EVT-43), the time
-       for changing one, the materials fee kept, the tax classes of its lines ($taxChoices) and its
-       duration.
-    3. Roster and access, what happens while a session runs: Roster (its type, $rosterTypes, its scope and
-       the fields its instructors can edit, $editableFields), then Access overrides, the areas and tools its
-       classes' registrations also unlock, as one line of pills, with the minutes around each class once one
-       is added ($accessChoices).
-    4. Documents and store items: the card Documents (admin.documents.carriedFields from $documentRows and
-       $documentsCarried), beside it the card Links, the links the program lists of its own (EVT-11), which
-       every session of it shows after the documents: the rows a session's links are drawn with
-       (sessions.linkRow, <x-repeater>, ordered by orderRows.js), with no limit on their count, beside what the
-       list was drawn with ($links), so Save sends the list whole only where it changed, drawn disabled with the
-       kit's sentence ($linksWhyOff) for a person who may not set them; and the card Store items (admin.store.listedFields from $itemRows, $itemsListed and
-       $itemsWhyOff). Its id is programDocumentsAndItems, since the section's heading takes its id and "Title"
-       and the card Documents is programDocumentsTitle.
-    5. Instructor pay (admin.instructorPay.fields), where $pay is given; otherwise the kit's sentence.
-    The fields a person may not change are drawn disabled with the kit's sentence: its own fields,
-    documents and picture where $mayManage is false, and the pay where $pay says why. On an Event program
-    the pay, like the class's own fields, is drawn disabled with ProgramWords::NOT_A_CLASS, and Add an
-    instructor with it too (D312).
-
-    Under the form, the sixth section, Sessions, holds the cards that are records of their own and act in
-    place apart from Save: Coming sessions ($classes: the list, a ShownRefusal, or null for a person who may
-    not see every session) with Schedule a session, which opens the session form in a modal and goes on to
-    the new session's page, drawn disabled where the person may not call createSession; Demand
-    (admin/programs/demand.blade.php) where the API gives it; Past sessions ($pastSessions,
-    ProgramSessionsCard: each session over and not canceled, newest first, its day a link to it, its
-    instructors, and how many registered, checked in and completed, with a foot row of the totals across
-    them; a ShownRefusal, or null for a person who may not list the sessions); then Instructors ($instructors,
-    ProgramInstructorCard: each name a link where the card gives one, its Status, Teaching or Paused, Pause teaching or
-    Resume teaching, one press that asks nothing, and Remove behind a box that asks first, Add an instructor heading
-    the card but on a retired program, each drawn disabled where the admin may not make its call; "No
-    instructors yet" for none; null for an Event program, which has none and is not asked, drawn with
-    the words of notAClass) and its Synced program directory ($channel, ProgramDirectorySyncCard: each
-    directory sync of the program's completers or of the holders of a certification it grants, its channel's name a link to its page, with
-    the directory it follows in the words of the sync's page, Last synced, Status and Stop syncing, or "Not synced." with the button that leads
-    to the page that adds a directory sync, fixed to the program; "You can't see directory syncs." where the admin may not see them).
-
-    Every press acts in place (public/assets/parts.js). The page's parts: its head (#programHead) and
-    everything under it (#programBody), which holds the form, the instructors (#instructorsList) and its
-    directory syncs (#programDirectorySync). Save, Discard and Delete redraw the head and the body
-    (ShowProgram::WHOLE), Delete's refusal drawn at the top of the body; a row's Pause teaching, Resume teaching
-    and Remove redraw the instructors and the head (ShowProgram::INSTRUCTORS), their refusal drawn in the
-    card. Add an instructor opens the page that finds a person in a modal, whose Add redraws the same parts.
-    The card's button's save and a row's Stop syncing redraw the card (ProgramDirectorySyncCard::PART). The
-    page loads public/assets/recordHead.js for its head, orderRows.js, which orders the documents, the links
-    and the items ticked, pillsField.js, which adds to and removes from its lines of pills, seatLimits.js, which keeps
-    the pricing levels' seats one way or the other, and formFits.js.
+    A program's page, which is its form in the sections Details, Prices and seats, Roster and access, Documents
+    and store items and Instructor pay, with the section Sessions of cards that act in place after it, and a new
+    program's page with Create where Save stands, drawn by this one view (EVT-1, EVT-5, EVT-11, EVT-43, AGE-4).
+    $program is the program as read, retired or not, or null for a new one, which draws the first four sections
+    empty and none of what only a program that exists has; $steps the way back and the stepping; $saveWhyOff the
+    kit's sentence drawn in place of Save where the person may change nothing; $etag the version tag;
+    $othersSaved the line that the other changes were saved; $idempotencyKey the key a new program's form sends;
+    $pictureNotSaved, $taxClassesNotSaved and $linksNotSaved the notices that stay where the program was just
+    created and its picture, a tax class or its links refused; $rosterTypes, $editableFields, $taxChoices,
+    $accessChoices, $documentRows, $documentsCarried, $links, $linksWhyOff, $itemRows, $itemsListed and
+    $itemsWhyOff what the sections' fields are drawn from and why some are disabled; $pay the instructor pay, or
+    why it is drawn disabled; $mayManage whether the person may change the program's own fields, documents and
+    picture; $classes the coming sessions, $pastSessions the past ones with their counts and totals, and
+    $instructors the instructors, each the list, its refusal or null for a person who may not see it,
+    $instructors null on an Event program, which has none; $channel the program's directory syncs, or that the
+    admin may not see them. The head says Scheduled while a session is coming, else Not scheduled, with "Needs
+    more instructors" where so, and "Deleted" on a retired program, whose More draws no Delete. The form is sent
+    as multipart for its picture, its address carrying the list the page was opened from, and each group carries
+    what it was drawn with, so Save sends only what changed. Every press acts in place: Save, Discard and Delete
+    redraw the head and everything under it, Delete's refusal at the top of the body; a row's Pause teaching,
+    Resume teaching and Remove redraw the instructors and the head, their refusal in the card; Add an instructor
+    opens the page that finds a person in a modal; Schedule a session opens the session form in a modal and goes
+    on to the new session's page; the directory sync card's presses redraw that card.
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @inject('clock', 'Psr\Clock\ClockInterface')
@@ -120,7 +60,7 @@
         'programSessions' => 'Sessions',
     ];
     $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
-    // A class's own controls are drawn disabled on an Event program, with the words of the refusal notAClass (D312).
+    // A class's own controls are drawn disabled on an Event program, with the words of the refusal notAClass.
     $notAClass = $program !== null && $program->type === \App\ApiClient\ProgramType::Event;
     $fromList = array_filter(array_intersect_key(request()->query(), [ListUrl::FIELD => true, Stepping::AT => true]), 'is_string');
 @endphp

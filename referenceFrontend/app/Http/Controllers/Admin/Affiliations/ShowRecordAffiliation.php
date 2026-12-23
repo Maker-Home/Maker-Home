@@ -14,11 +14,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/affiliations/new`: Record an affiliation, the form that records an affiliation for a lower
- * price on a person (MEM-23, recordAffiliation), opened in a modal from the Affiliations card of the
- * person's page: the type, from the types not retired, and the day it expires. The person and the types
- * are read together. The form carries an idempotency key ({@see IdempotencyKeys}), so a press after an
- * unsure answer records no second affiliation.
+ * `GET /admin/people/{personId}/affiliations/new`: Record an affiliation, the form that records an
+ * affiliation for a lower price on a person, opened in a modal from the Affiliations card of the person's
+ * page (MEM-23).
+ *
+ * The type is chosen from the types not retired. The person and the types are read together. The form
+ * carries an idempotency key, so a press after an unsure answer records no second affiliation (API-4).
  */
 final readonly class ShowRecordAffiliation
 {
@@ -27,10 +28,8 @@ final readonly class ShowRecordAffiliation
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

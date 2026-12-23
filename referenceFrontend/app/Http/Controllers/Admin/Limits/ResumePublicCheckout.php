@@ -13,16 +13,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/limits/checkout/pause`: resume public checkout, in one step (`resumePublicCheckout`,
- * SEC-12, SEC-29), whether an admin or the guard paused it. With no pause holding the API
- * changes nothing.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `DELETE /admin/limits/checkout/pause`: resume public checkout, in one step, whether an admin or the guard
+ * paused it (SEC-12, SEC-29).
+ *
+ * With no pause holding the API changes nothing. The press goes with the version tag of the record the form
+ * was drawn from, and a change made since is refused in the server's words.
  */
 final readonly class ResumePublicCheckout
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  Back to the public checkout page.
      * @param  UrlGenerator  $urls  The public checkout page.
      */
@@ -34,8 +33,6 @@ final readonly class ResumePublicCheckout
 
     /**
      * Resume it.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

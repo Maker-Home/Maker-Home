@@ -19,16 +19,17 @@ use Illuminate\Http\Request;
 
 /**
  * `GET /admin/plugins/{pluginId}/connection`: the page the company sends the admin back to once they have
- * granted access, or refused it (INT-17, QBO-1, W-148). It is the address registered at the
- * company as the app's redirect address ({@see ConnectPlugin::returnUrl()}), so the company opens it by
+ * granted access, or refused it (INT-17, QBO-1, W-148).
+ *
+ * It is the address registered at the company as the app's redirect address, so the company opens it by
  * GET, and it is the one page of the admin screens that writes when it is opened: it hands what came back,
- * the state, the code and every other field the company adds (a company id among them), to
- * `finishPluginConnection` with the admin's own sign-in, which checks the state against the plugin and the
- * admin, spends it, and keeps the tokens. It then leads to the plugin's page, which says the plugin is
- * connected or, in the server's words, why not: a state used, too old or of another admin is refused there,
- * and says to press Connect again. Where the server asks the admin to confirm it is them first, the dialog
- * does so and opens this page again with what came back. A return that carries no code, as where the admin refused access at the
- * company, calls nothing and says access was not given.
+ * the state, the code and every other field the company adds, to the server with the admin's own sign-in,
+ * which checks the state against the plugin and the admin, spends it, and keeps the tokens. It then leads
+ * to the plugin's page, which says the plugin is connected or, in the server's words, why not: a state
+ * used, too old or of another admin is refused there, and says to press Connect again. Where the server
+ * asks the admin to confirm it is them first, the dialog does so and opens this page again with what came
+ * back. A return that carries no code, as where the admin refused access at the company, calls nothing and
+ * says access was not given.
  */
 final readonly class FinishPluginConnection
 {
@@ -42,7 +43,6 @@ final readonly class FinishPluginConnection
     public const string NOT_GRANTED = 'Access was not given. Press Connect to try again.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  FormOutcome  $outcome  Back to the plugin's page.
      * @param  UrlGenerator  $urls  The pages' addresses.

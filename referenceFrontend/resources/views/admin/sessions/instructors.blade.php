@@ -1,27 +1,18 @@
 {{--
-    Who teaches it, the card of a session's tab Session on the admins' page of it (admin/sessions/show.blade.php, EVT-11), as $instructors
-    says (App\Http\Controllers\Admin\Sessions\SessionInstructorCard): each instructor by name, in the order the
-    server answers them, a link to their page where the card gives one, with Remove behind a box that
-    asks first; "No instructors yet" for none. Beside each instructor the session names among those not
-    certified to teach its program now ($session->instructorsNotCertified, CERT-11), it says so; the class
-    keeps them, and nothing is disabled for it. While fewer than eight are named, Add instructor stands in
-    the card's head and opens in a modal, under the hint that a session of a class is not published without one, for a class, the form that chooses among its program's instructors
-    not named on it yet (admin/sessions/chooseInstructor.blade.php), and for a session of an Event program, whose
-    hosts are anyone on the roll, the page that finds a person; the save of either redraws the card. The controls are never drawn on a canceled session, and are drawn disabled, with the kit's
-    sentence, for an admin who may not call setSessionInstructors. A refusal of a change is drawn at the card in the
-    server's words. Where the new session's page picked people to teach it and their setting was refused once it
-    was made, the card names them as not added, from what that page sent. Remove's form, drawn after the session's form since a form holds no other (admin/sessions/instructorForms.blade.php), carries the session's version tag, and its button sends it by its form attribute. Every form works with script off. The card is the part #eventInstructors, and Add
-    and Remove redraw it and the page's head (ShowSession::INSTRUCTORS), and with them the page's form where
-    $instructorsRedrawForm says the form draws Instructor pay, whose shares the change adds or removes
-    (ShowSession::INSTRUCTORS_AND_PAY).
-
-    For a session of a run, Remove's "are you sure" first asks which sessions take the change
-    (admin/sessions/rangeChoice.blade.php, EVT-15): This session, This and following sessions or All sessions. The
-    button alone carries the count the read answered ($session->ranges): "Remove"
-    or "Remove from 4 sessions", following the choice (<x-fits>), and a button of a range sends
-    that range itself. This session is offered and chosen on a session that is over too, since a change of
-    instructors acts on it. This session's list, with the person added or taken off, is then set on each
-    session of the choice.
+    Who teaches it, the card of a session's tab Session on the admin's page of it: each instructor by name with
+    Remove behind a box that asks first, and Add instructor in the card's head (EVT-11, EVT-15, CERT-11).
+    $instructors is the card's reading of the instructors, each a link to their page where it gives one, "No
+    instructors yet" for none; $session the session, whose instructors not certified to teach its program now
+    are said so beside their name, kept and nothing disabled, and whose ranges give Remove's button its count
+    for a session of a run, "Remove" or "Remove from 4 sessions", a button of a range sending that range itself;
+    $instructorsRedrawForm whether the page's form draws Instructor pay, when Add and Remove redraw it too. Add
+    instructor stands while fewer than eight are named, under the hint that a class is not published without
+    one, and opens in a modal the form that chooses among the program's instructors, or for an Event program the
+    page that finds a person; the controls are never drawn on a canceled session and are drawn disabled with the
+    kit's sentence for an admin who may not set the instructors. Where the new session's page picked people and
+    their setting was refused, the card names them as not added. The card is the part #eventInstructors, Add and
+    Remove redraw it and the page's head, a refusal is drawn at the card in the server's words, and every form
+    works with script off.
 --}}
 @use('App\ApiClient\SessionRange')
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')

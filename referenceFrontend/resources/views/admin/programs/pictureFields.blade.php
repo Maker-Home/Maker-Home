@@ -1,10 +1,9 @@
 {{--
-    A program's picture on its forms (App\Http\Controllers\Admin\Programs\ProgramPictureInput), after the
-    fields: the picture it has, drawn small by <x-picture>, the kit's one picture field
-    (<x-field :picture=...>, with Take a picture), and, where it has one, the tick
-    Remove the picture. $program is the program as readProgram answered it, or null for a new one; $form the
-    form's name, whose refusal of the picture alone is drawn beside the field. The admin's forms and the member's
-    side page of a program's description and picture draw this one part.
+    A program's picture on its forms, after the fields: the picture it has, drawn small, the kit's one picture
+    field with Take a picture, and, where it has one, the tick Remove the picture. $program is the program as
+    read, or null for a new one; $form the form's name, whose refusal of the picture alone is drawn beside the
+    field. The admin's forms and the member's side page of a program's description and picture draw this one
+    part.
 --}}
 @use('App\Http\Controllers\Admin\Programs\PictureInput')
 @use('App\Support\Admin\Sessions\SessionWords')

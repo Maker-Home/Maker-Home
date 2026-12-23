@@ -16,15 +16,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/broadcasts/{broadcastId}`: save a draft from its page by the head's Save (MSG-4,
- * changeBroadcast), with the version tag the page was drawn with, and come back to the page, which the press
- * redraws in place, keeping the place it was opened from. Save writes the draft and nothing else: it never
- * sends the broadcast or a test. A form sent as it was drawn (the hidden field {@see self::DRAWN}, as
- * {@see BroadcastInput::drawn()} writes it) calls nothing. A refusal, a change made since by someone else among
- * them, goes back to the page in the API's words, with what was typed put back, and a chat channel's fault,
- * which the API names by its place in the list sent, marked on the row it came from. A press of "+ Add channel"
- * or a row's Remove sent with script off saves nothing and draws the page again with one row more or one row
- * less ({@see FormOutcome::rowsChanged()}).
+ * `PATCH /admin/broadcasts/{broadcastId}`: save a draft from its page by the head's Save, with the version
+ * tag the page was drawn with, and come back to the page, which the press redraws in place, keeping the
+ * place it was opened from (MSG-4).
+ *
+ * Save writes the draft and nothing else: it never sends the broadcast or a test. A form sent as it was
+ * drawn, which a hidden field carries, calls nothing. A refusal, a change made since by someone else among
+ * them, goes back to the page in the API's words, with what was typed put back, and a chat channel's
+ * fault, which the API names by its place in the list sent, marked on the row it came from. A press of
+ * "+ Add channel" or a row's Remove sent with script off saves nothing and draws the page again with one
+ * row more or one row less.
  */
 final readonly class ChangeBroadcast
 {
@@ -35,9 +36,7 @@ final readonly class ChangeBroadcast
     public const string DRAWN = 'drawn';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The broadcast's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,7 +47,7 @@ final readonly class ChangeBroadcast
     /**
      * Save it.
      *
-     * @param  Request  $request  The form ({@see BroadcastInput}), with the tag and the fields as drawn.
+     * @param  Request  $request  The form, with the tag and the fields as drawn.
      * @param  string  $broadcastId  The broadcast's id, from the path.
      */
     public function __invoke(Request $request, string $broadcastId): RedirectResponse

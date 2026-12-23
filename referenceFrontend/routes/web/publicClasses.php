@@ -1,14 +1,13 @@
 <?php
 
 /*
- * The Classes page (App\Http\Controllers\Public\Classes\ShowClasses), open to anyone, in the public layout:
- * every program the organization teaches, grouped by category, with the programs looking for an instructor
- * at the end; a person signed in is sent on to their own Classes page (routes/web/portalClasses.php). A
- * program's one page (App\Http\Controllers\Public\Classes\ShowProgram), its id then the words of its name
- * (POR-24), drawn for a visitor in the public layout and for a person signed in in the
- * member's, with the own page of each picture of its gallery Pictures from classes under `gallery`. A
- * program's picture for anyone is served at its public address, `/programs/{programId}/pictures/{pictureId}`
- * (routes/web/publicPictures.php), which is why the gallery's pages stand under a word of their own.
+ * The Classes page, open to anyone, in the public layout: every program the organization teaches, grouped
+ * by category, with the programs looking for an instructor at the end; a person signed in is sent on to
+ * their own Classes page (EVT-2, EVT-17). A program's one page, its id then the words of its name (POR-24),
+ * drawn for a visitor in the public layout and for a person signed in in the member's, with the own page
+ * of each picture of its gallery Pictures from classes under `gallery`. A program's picture for anyone is
+ * served at its public address, `/programs/{programId}/pictures/{pictureId}`, which is why the gallery's
+ * pages stand under a word of their own.
  */
 
 declare(strict_types=1);

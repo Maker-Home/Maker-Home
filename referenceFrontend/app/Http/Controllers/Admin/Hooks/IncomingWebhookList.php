@@ -18,14 +18,12 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The log of incoming webhooks as it declares itself (ADM-1, OPS-13, INT-9,
- * listIncomingWebhooks): where a message stands, in the words its rows read ({@see IntegrationWords}),
- * and the plugin it came to, its choices read by {@see PluginChoices}, both shown from the start. A person
- * who may not see plugins is offered Any alone. It has no search, no orders and no report, since the
- * operation takes no search or order and the server has no report of it. A message's page steps through
- * it as it was filtered (readIncomingWebhookNeighbors). The contract names no permission on any of its filters. Its built-in views are
- * each status: Waiting, Processed, Failed and Rejected. It asks the API for a page of the list with the
+ * The log of incoming webhooks as it declares itself (ADM-1, OPS-13, INT-9), read a page at a time with the
  * query as the list's reader kept it.
+ *
+ * A person who may not see plugins is offered Any plugin alone. It has no search, no orders and no report,
+ * since the operation takes no search or order and the server has no report of it. A message's page steps
+ * through it as it was filtered.
  */
 final readonly class IncomingWebhookList implements NeighborsRead
 {
@@ -43,7 +41,7 @@ final readonly class IncomingWebhookList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminHooksServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

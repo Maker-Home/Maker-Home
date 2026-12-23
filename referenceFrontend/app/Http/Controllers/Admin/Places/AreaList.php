@@ -14,12 +14,12 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of areas as it declares itself (ADM-1, ACC-29, listAreas, readAreaNeighbors):
- * every area the person may see, as the Areas page draws it, with the one filter of the retired, shown from
- * the start, and its built-in view Deleted, and no search or order of its own: the page reads the list whole
- * and draws it as its tree. An area's page opened from it steps through it in the list's own order, by name,
- * its neighbors read from the server with the same filter; the server gives each caller the areas the list
- * gives them, an area's steward those of their own area alone.
+ * The list of areas as it declares itself (ADM-1, ACC-29): every area the person may see, with the one
+ * filter of the retired and no search or order of its own.
+ *
+ * The page reads the list whole and draws it as its tree. An area's page opened from it steps through it in
+ * the list's own order, by name, its neighbors read from the server with the same filter; the server gives
+ * each caller the areas the list gives them, an area's steward those of their own area alone.
  */
 final readonly class AreaList implements NeighborsRead
 {
@@ -37,7 +37,7 @@ final readonly class AreaList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminPlacesServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

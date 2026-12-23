@@ -1,20 +1,15 @@
 {{--
-    The group Documents of a program's page and of a certification's page (CNT-7;
-    App\Http\Controllers\Admin\Programs\ShowProgram, App\Http\Controllers\Admin\Certifications\
-    ShowCertification): the documents the record carries, which go in the same save as its other fields.
-    $rows are every document not deleted that the person may read, as
-    App\Http\Controllers\Admin\Documents\CarriedDocuments gives them, each with a tick and a field Position,
-    the ticked ones first in the order they are carried, numbered 1, 2, …, and the rest by title with no
-    position, with "Must be signed" beside one that must be; or the list's refusal, drawn in the server's
-    words in place of the ticks, and then nothing of the group is sent and the record keeps what it carries.
-    $carried is what the record carries as it was read (CarriedDocuments::carried()), which the form sends
-    back so that the documents go only where they changed; where the form goes on carrying the tag it was
-    sent with (App\Support\Admin\RecordTags::keptFromSending()), the one it was sent with. $form names the form whose refusal names a
-    document by its place among those sent. $signedInOrder says the record is a program, whose check-in asks
-    those of its documents that must be signed to be signed in this order, after what the building asks. $opens, where given true (a
-    certification's page), draws after each document's tick, outside its label, Open, a link to the document's
-    page. With script on,
-    public/assets/orderRows.js hides the positions and draws Move up and Move down on each ticked row.
+    The group Documents of a program's page and of a certification's page: the documents the record carries,
+    which go in the same save as its other fields (CNT-7). $rows are every document not deleted that the person
+    may read, each with a tick and a field Position, the ticked ones first in the order they are carried and the
+    rest by title with no position, with "Must be signed" beside one that must be; or the list's refusal, drawn
+    in the server's words in place of the ticks, when nothing of the group is sent and the record keeps what it
+    carries. $carried is what the record carries as it was read, or as the form was sent, which the form sends
+    back so that the documents go only where they changed; $form names the form whose refusal names a document
+    by its place among those sent; $signedInOrder says the record is a program, whose check-in asks the
+    documents that must be signed to be signed in this order; $opens, true on a certification's page, draws Open
+    after each tick, a link to the document's page. With script on the positions are hidden and each ticked row
+    gets Move up and Move down.
 --}}
 @use('App\Http\Controllers\Admin\Documents\CarriedDocuments')
 @use('App\Support\Api\ShownRefusal')

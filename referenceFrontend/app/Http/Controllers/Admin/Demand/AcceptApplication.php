@@ -15,17 +15,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/demand/applications/{instructorApplicationId}/acceptance`: Accept, from the confirm
- * box of a row of the Applications tab (`acceptInstructorApplication`, EVT-41), with
- * nothing but the key the row drew. The person becomes an instructor of the program, and the tab then
- * says so once. A reauthentication the server asks for opens the dialog that confirms it is you, whose
- * answer sends the form again; any other refusal is shown at the tab's top in the server's words.
+ * `POST /admin/demand/applications/{instructorApplicationId}/acceptance`: Accept, from the confirm box of a
+ * row of the Applications tab, with nothing but the key the row drew (EVT-41).
+ *
+ * The person becomes an instructor of the program, and the tab then says so once. A reauthentication the
+ * server asks for opens the dialog that confirms it is you, whose answer sends the form again; any other
+ * refusal is shown at the tab's top in the server's words.
  */
 final readonly class AcceptApplication
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The tab.
      */
     public function __construct(
@@ -47,7 +46,6 @@ final readonly class AcceptApplication
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $instructorApplicationId  The application.
      */
     public function __invoke(Request $request, string $instructorApplicationId): RedirectResponse

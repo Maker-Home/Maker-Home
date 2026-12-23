@@ -14,11 +14,12 @@ use App\Support\Kit\NoPermission;
 use Illuminate\Http\Request;
 
 /**
- * The four tabs of the Demand page (EVT-17, EVT-18, EVT-20, EVT-41, REP-10): Demand,
- * Suggestions, Offers and Applications, each a page of its own, and whether the person may make the call
- * each one's list makes. A tab the person may not open is drawn disabled and says so
- * (docs/codingStandards.md, Pages). The people interested in one program are no tab: they are opened from
- * the program's row of the Demand tab, which the strip keeps marked ({@see ShowSessionRequests}).
+ * The four tabs of the Demand page, each a page of its own, and whether the person may make the call each
+ * one's list makes (EVT-17, EVT-18, EVT-20, EVT-41, REP-10).
+ *
+ * A tab the person may not open is drawn disabled and says so (docs/codingStandards.md). The people
+ * interested in one program are no tab: they are opened from the program's row of the Demand tab, which
+ * the strip keeps marked.
  */
 final readonly class DemandTabs
 {
@@ -50,9 +51,8 @@ final readonly class DemandTabs
     /**
      * A tab's address as a row's press was made on it: where the request's Referer from this frontend is
      * that tab, with the filters of its list's bar, the view open and the page it showed, so the
-     * list redrawn in place shows the rows its address says; the bare tab otherwise ({@see RefererPage}).
+     * list redrawn in place shows the rows its address says; the bare tab otherwise.
      *
-     * @param  Request  $request  The press.
      * @param  string  $tab  The tab's address.
      */
     public static function asPressedOn(Request $request, string $tab): string
@@ -69,7 +69,7 @@ final readonly class DemandTabs
 
     /**
      * The built-in view Open of the lists of the requests, the offers and the applications, which their tabs
-     * and the links to them open: what is still open, as the tabs showed before their lists had a bar.
+     * and the links to them open: what is still open.
      */
     public static function openView(): BuiltInView
     {

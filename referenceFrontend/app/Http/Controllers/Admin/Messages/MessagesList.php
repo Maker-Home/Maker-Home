@@ -8,7 +8,6 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\MessageRecordList;
 use App\ApiClient\MessageSource;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\People\PersonMessagesList;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -17,13 +16,13 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\MessageWords;
 
 /**
- * The list of every message sent to a person, as it declares itself (ADM-1, MSG-8, listMessages):
- * a search of the recipient's name; Source, Channel and Status shown from the start, each also offering the
- * several values a built-in view sets at once; When, a span of days sent as moments or a preset; and Person, a
- * pill. Its built-in views are Not delivered, From admins and Class messages. It has no orders, no report and
- * so no saved views, and no stepping, since a message opens in a window. It asks the API for a page of the list
- * with the query as the list's reader kept it. The person's Messages card is the same list kept to the person
- * ({@see PersonMessagesList}), which takes its filters and views from here.
+ * The list of every message sent to a person, as it declares itself (ADM-1, MSG-8), read a page at a time
+ * with the query as the list's reader kept it.
+ *
+ * A choice filter also offers the several values a built-in view sets at once, and a day of When is sent
+ * as the moment it begins in the organization's time zone. It has no orders, no report and so no saved
+ * views, and no stepping, since a message opens in a window. Its filters and views are shared with the
+ * list kept to one person.
  */
 final readonly class MessagesList
 {
@@ -58,7 +57,6 @@ final readonly class MessagesList
     private const int PAGE_SIZE = 50;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, in which a day of When begins.
      */
     public function __construct(
@@ -67,7 +65,7 @@ final readonly class MessagesList
     ) {}
 
     /**
-     * The list's declaration, which AdminMessagesServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

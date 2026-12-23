@@ -7,12 +7,11 @@
  * address, published as a new version, who can read it, whether it is in the menu, and whether it must be
  * signed, with its terms; an agreement's next version published on a page of its own, Publish version;
  * deleted; its files added, saved and removed, each from the page's Files card, Add file in a modal; and
- * its versions listed on its page, the older ones folded, each read, stepping by their numbers, with the files each held, and one nobody signed that is not current deleted. App\Providers\AdminDocumentsServiceProvider
- * adds the menu entry. The addresses these screens had under /admin/pages, and the search's group of them
- * at /admin/search/pages, each answer a permanent redirect to the same address under its new name
- * (App\Http\Controllers\MovedUrl). Every address the agreements had under /admin/agreements answers a
- * permanent redirect to the list of the documents that must be signed
- * (App\Http\Controllers\Admin\Documents\AgreementsMoved).
+ * its versions listed on its page, the older ones folded, each read, stepping by their numbers, with the
+ * files each held, and one nobody signed that is not current deleted. Every address under /admin/pages,
+ * and the search's group at /admin/search/pages, answers a permanent redirect to the same address under
+ * /admin/documents; every address under /admin/agreements answers a permanent redirect to the list of the
+ * documents that must be signed.
  */
 
 declare(strict_types=1);

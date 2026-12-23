@@ -14,12 +14,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/profile-fields/new`: New profile field (MEM-13, D317), a new record's page that is
- * its form, under the record head with Back alone to Profile fields: its name, its key, its type, its choices
- * for a choice type, who sees a person's value and whether a member may show it in the website directory.
+ * `GET /admin/profile-fields/new`: New profile field, a new record's page that is its form, under the record
+ * head with Back alone to Profile fields (MEM-13).
+ *
  * Where the person may not make a field, its fields and Create are drawn disabled with the kit's words. The
- * form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome
- * is not known, so a second press makes no second field (API-4).
+ * form carries an idempotency key, the one it last sent where that sending's outcome is not known, so a
+ * second press makes no second field (API-4).
  */
 final readonly class ShowCreateProfileField
 {
@@ -30,7 +30,6 @@ final readonly class ShowCreateProfileField
     public const string FORM_ID = 'profileFieldNewForm';
 
     /**
-     * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  CurrentPerson  $person  Whether the person may make a field.
      * @param  UrlGenerator  $urls  The list, which Back leads to.

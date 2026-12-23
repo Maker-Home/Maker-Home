@@ -15,16 +15,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Turns a plugin off (INT-15, INT-12), by `disablePlugin`, which asks for a reauthentication each time.
+ * Turn a plugin off, which asks for a reauthentication each time (INT-15, INT-12).
+ *
  * The API refuses switching one off while something still depends on it, in its own words. A plugin whose
  * files are missing is disabled from the list of plugins, which is where the person is brought back to.
- * Pressed on a plugin's page, in its More, it leads back to that page, keeping where the page was opened
+ * Pressed on a plugin's page, in its More, it leads back to that page, keeping the page it was opened
  * from, as the query carries it or, after the dialog that confirms it is you, as the form carries it.
  */
 final readonly class DisablePlugin
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

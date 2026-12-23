@@ -4,8 +4,7 @@
  * The admin's Session settings page (ADM-21, EVT-7, EVT-31, EVT-47), in two tabs, each a page
  * of its own address and one form with one Save: Defaults, what every program and session follows unless
  * its own form sets its own, and Every program and session, the settings none changes on its own page. A tab's Save
- * sends each setting changed and asks a reauthentication. The menu entry is
- * App\Providers\AdminSessionSettingsServiceProvider's.
+ * sends each setting changed and asks a reauthentication.
  */
 
 declare(strict_types=1);

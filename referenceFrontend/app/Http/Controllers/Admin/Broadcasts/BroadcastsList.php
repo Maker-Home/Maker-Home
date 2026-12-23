@@ -16,11 +16,11 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of broadcasts as it declares itself (ADM-1, MSG-4, listBroadcasts): its one
- * filter, the status, shown from the start. It has no search, no orders, no built-in views and no report,
- * since the operation takes none of them. It asks the API for a page of the list with the query as the
- * list's reader kept it, and a broadcast's page steps through it under the same status
- * (readBroadcastNeighbors).
+ * The list of broadcasts as it declares itself (ADM-1, MSG-4), read a page at a time with the query as the
+ * list's reader kept it.
+ *
+ * It has no search, no orders, no built-in views and no report, since the operation takes none of them. A
+ * broadcast's page steps through it under the same status.
  */
 final readonly class BroadcastsList implements NeighborsRead
 {
@@ -44,7 +44,7 @@ final readonly class BroadcastsList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminBroadcastsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {
@@ -74,7 +74,7 @@ final readonly class BroadcastsList implements NeighborsRead
     }
 
     /**
-     * Ask for a broadcast's neighbors in the list under its status, as {@see page()} reads it.
+     * Ask for a broadcast's neighbors in the list under its status.
      *
      * @param  string  $recordId  The broadcast's id.
      * @param  ListQuery  $query  The list's query, as its reader kept it.

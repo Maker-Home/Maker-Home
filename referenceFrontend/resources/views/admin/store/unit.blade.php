@@ -1,21 +1,17 @@
 {{--
-    A unit's page, which is its form (SVC-12, SVC-14, SVC-15, ADM-1): $read is the unit, with where it stands
-    today and its holding, as readItemUnit answers it; $notices the first page of the messages sent to the
-    holder about the holding, a Refusal, or null where no holding is given or the person may not list them;
-    $steps the way back and stepping; $kept the page it was opened from, which every address that comes back
-    to it keeps.
-
-    Under the head (<x-record-head>, the part #unitHead): Save, Discard and "Unsaved changes", drawn disabled
-    with $saveWhyOff where the person may not change units, and More, with Confirm empty, for a unit to be
-    cleared ($toClear), whose box takes an optional line of what was found and sends $emptyKey once, and
-    Delete, for a unit nobody holds; each an "are you sure" box carrying the unit's version tag, drawn
-    disabled with the kit's sentence for a person who may not make its call. A retired unit ($retired) has no
-    Save and no More, its fields disabled. Save and each act redraw the head and the form (ShowUnit::UNIT),
-    the page asking first where the form holds changes not saved; Delete goes to the item's page, since the
-    unit is gone. The part #unitDetails holds the form (#unitForm, PATCH to admin.store.unit.change, acting in
-    place), with $etag and, in hidden fields, the number and the location as drawn, so a form sent unchanged
-    sends nothing; its fields are disabled where $fieldsOpen is false. Under the form, for a held unit, the
-    card Notices.
+    A unit's page, which is its form under its head, with Confirm empty and Delete in More and the card Notices
+    under the form for a held unit (SVC-12, SVC-14, SVC-15, ADM-1). $read is the unit, with where it stands
+    today and its holding; $notices the first page of the messages sent to the holder about the holding, a
+    refusal, or null where no holding is given or the person may not list them; $steps the way back and the
+    stepping; $kept the page it was opened from, which every address that comes back to it keeps; $saveWhyOff
+    why Save is drawn disabled; $toClear whether Confirm empty is offered, whose box takes an optional line of
+    what was found and sends $emptyKey once; $retired whether the unit is retired, when it has no Save, no More
+    and its fields disabled; $etag the version tag; $fieldsOpen whether the fields are open. Delete is offered
+    for a unit nobody holds; each act is an "are you sure" box carrying the unit's version tag, drawn disabled
+    with the kit's sentence for a person who may not make its call. The number and the location are sent as
+    drawn, so a form sent unchanged sends nothing; Save and each act redraw the head and the form, the page
+    asking first where the form holds changes not saved, and Delete goes to the item's page, since the unit is
+    gone.
 --}}
 @use('App\Http\Controllers\Admin\Store\ConfirmUnitEmpty')
 @use('App\Http\Controllers\Admin\Store\RetireUnit')

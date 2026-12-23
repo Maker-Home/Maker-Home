@@ -1,14 +1,11 @@
 {{--
-    Who sees a person's value of a profile field, and whether a member may show it in the website
-    directory (MEM-13), as New field and Edit both ask them. $form is the form's name, $visibility the
-    choice drawn (null for none) and $inDirectory whether the tick is drawn ticked; after a refusal of this
-    form, what was sent comes back. The tick is drawn disabled, with the words that say why, while Admins
-    only is chosen (<x-fits>), and the API's refusal of it is drawn on it.
-
-    Edit gives $valueCount, how many people have a value: while it is above none, the classes more people
-    see than the field's own ($visibility) are drawn disabled, with the words that say why, since the API
-    refuses them (R480). The choices are drawn as the kit's stacked choices (<x-choices stacked>) draw
-    theirs, with a choice that can be disabled.
+    Who sees a person's value of a profile field, and whether a member may show it in the website directory, as
+    New field and Edit both ask them (MEM-13, R480). $form is the form's name, $visibility the choice drawn,
+    null for none, $inDirectory whether the tick is drawn ticked, and $valueCount, on Edit, how many people have
+    a value: while it is above none the classes more people see than the field's own are drawn disabled, with
+    the words that say why, since the API refuses them. The tick is drawn disabled, with why, while Admins only
+    is chosen, and the API's refusal of it is drawn on it; after a refusal of the form what was sent comes back.
+    The choices are the kit's stacked choices, with a choice that can be disabled.
 --}}
 @use('App\Support\Admin\ProfileFieldWords')
 @php

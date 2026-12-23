@@ -11,12 +11,13 @@ use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/files/{fileId}`: one file of any document, as it stands
- * (CNT-3, SEC-19, readDocumentFile), one call. Its bytes are given as the API gave them, as
- * an attachment that is not kept along the way and is never shown as a page: a picture keeps its type, so
- * the document's text can draw it, and any other file is given as bytes alone, which a browser only saves.
- * It is given to a person whose role reads every document, and to one the document says may change it
- * ({@see DocumentScreen::unopenedFile()}).
+ * `GET /admin/documents/{documentId}/files/{fileId}`: one file of any document, as it stands, one call
+ * (CNT-3, SEC-19).
+ *
+ * Its bytes are given as the API gave them, as an attachment that is not kept along the way and is never
+ * shown as a page: a picture keeps its type, so the document's text can draw it, and any other file is
+ * given as bytes alone, which a browser only saves. It is given to a person whose role reads every
+ * document, and to one the document says may change it.
  */
 final readonly class ShowDocumentFile
 {
@@ -25,7 +26,6 @@ final readonly class ShowDocumentFile
 
     /**
      * @param  DocumentScreen  $screen  Whether the file is given to the person.
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $pages  The page when the API refuses.
      */
     public function __construct(

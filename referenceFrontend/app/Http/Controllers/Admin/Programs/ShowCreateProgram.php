@@ -23,28 +23,20 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /admin/programs/new`: a new program's page (EVT-1, EVT-5, R570, D317), the program's page
- * empty (admin/programs/show.blade.php with no program), which the list's New program leads to: the same
- * head and sections, with Back alone to the list, Create where Save stands, and no More and no Discard;
- * its form is sent as a page, and Create leads to the new program's page. Without the permission to make a
- * program its fields and Create are drawn disabled with the kit's sentence ({@see NoPermission}). Its
- * fields are its name, text, categories and certifications, each a line of pills that adds through a
- * search by name and reads nothing when the page opens, who it is for, whether its classes ask the place's
- * agreements, each of the organization's age bands on its own, the usual arrangements of a class and its roster type, the roster types from
- * listRosterTypes, starting on the standard roster. Its prices are typed in the organization's currency, as readOrganization
- * answers it. The API still decides whether the person may make one when the form is sent. The form carries
- * an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not
- * known, so a second press makes no second program (API-4). After its prices, the tax class of the seat and
- * of the materials fee of every class of it, as the program's change form asks them
- * ({@see ProgramTaxClasses::choices()}), each at the class of its type. Whether its classes ask for a review,
- * on to start, and the documents it carries and the Store items it lists, nothing chosen, as the program's own
- * page draws them ({@see CarriedDocuments}, {@see ListedItemsChoice}).
+ * `GET /admin/programs/new`: a new program's page, the program's page empty, with the same head and
+ * sections, Back alone to the list, Create where Save stands, and no More and no Discard (EVT-1, EVT-5).
+ *
+ * Its form is sent as a page, and Create leads to the new program's page. Without the permission to make a
+ * program its fields and Create are drawn disabled with the kit's sentence. A line of pills adds through a
+ * search by name and reads nothing when the page opens; the roster type starts on the standard roster; the
+ * prices are typed in the organization's currency; each tax class starts at the class of its type; reviews
+ * are on to start, and no document or Store item is chosen. The API still decides whether the person may
+ * make one when the form is sent. The form carries an idempotency key, the one it last sent where that
+ * sending's outcome is not known, so a second press makes no second program (API-4).
  */
 final readonly class ShowCreateProgram
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The organization's currency and age bands.
      * @param  SessionChoices  $choices  The roster types to choose among.

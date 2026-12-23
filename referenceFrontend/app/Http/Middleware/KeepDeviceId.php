@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Reads this browser's device id from its cookie before a request of the portal, and writes it back after,
  * a new one where the browser held none or one of another shape (ACC-26).
  *
- * The cookie is `__Host-mhDevice` ({@see DeviceId}): HttpOnly, Secure, SameSite=Lax, for the exact host
+ * The cookie is `__Host-mhDevice`: HttpOnly, Secure, SameSite=Lax, for the exact host
  * with no Domain and the path `/`, kept a year from each answer, so a browser that opens the portal now
  * and then never loses it. It is written on the portal's pages that open a session, behind the sign-in
  * door or sent to it; the badge page and the files a service worker keeps open no session and set no
@@ -37,7 +37,6 @@ final readonly class KeepDeviceId
     /**
      * Note the id the browser holds, pass the request on, and write the id to the cookie.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

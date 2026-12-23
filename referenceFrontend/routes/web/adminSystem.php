@@ -3,7 +3,7 @@
 /*
  * The System status page (ADM-17): where the database's migrations stand and how the
  * server's background work is doing, and Try again on a migration whose deferred steps failed. Under
- * /admin, behind the sign-in door; the menu entry is App\Providers\AdminSystemStatusServiceProvider's.
+ * /admin, behind the sign-in door.
  */
 
 declare(strict_types=1);

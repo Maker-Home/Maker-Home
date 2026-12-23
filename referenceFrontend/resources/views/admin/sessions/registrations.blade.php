@@ -1,39 +1,21 @@
 {{--
-    Who is registered, on the admins' page of a session (admin/sessions/show.blade.php, ADM-1), drawn only
-    for an admin the API says may see every registration ($registrants['shown'],
-    App\Http\Controllers\Admin\Sessions\SessionRegistrants): each person by name, how their registration
-    stands, how many guests they bring, what they still have to sign, and when they registered, the first registered first, a
-    page at a time. "Add a person", which opens the search for them in a modal and then the form in the
-    same modal, whose save redraws the card as a Cancel does, and on each registration not canceled of a session
-    that offers several options, Edit option, which opens App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel
-    in the modal and redraws the card as a Cancel does (EVT-44), and on
-    each registration not canceled "Cancel registration", an "are you sure" box with a reason, each drawn disabled for an
-    admin who may not make its call (registerPersonForSession, cancelRegistration). A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
-    each row's cancel box's idempotency key, by the registration's id ($registrantKeys), each row its own. Under each registration's state, where the server answers them,
-    "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for one canceled whose
-    money is not refunded yet, "$25.00 not refunded yet", leading to the payment it is owed on for an admin who may
-    read payments ($registrants['paymentOf'], SessionRegistrants::refundOwed()). Where the server says
-    the admin may take the session's attendance, "Take attendance" leads to its roster, a page of its own
-    (data-mh-page) ($attendance['take'],
-    App\Http\Controllers\Admin\Sessions\SessionAttendance), drawn disabled where the server says they may not
-    ($attendance['offered'] and no address), and left out where the server does not say; once it is submitted the card says so with the
-    moment ($attendance['submittedAt']), and before that, once the session closed to its instructors
-    ($session->teachingClosedAt), that attendance is closed to them, with the moment. Each row carries the registration's id as its anchor, which an
-    item of Needs Attention leads to. Under the name, where the server answers them, a line for each
-    certification the registration rests on and one naming the later registrations that depend on it,
-    in the third person (CERT-5, App\Support\Portal\OnItsWayWords). Where registrations of the person are
-    linked to it, its cancel box says in the third person which go with it, its button reads "Cancel both"
-    or "Cancel all 3", and it sends the field that cancels them too (portal.registrations.cancelLinked); a
-    refusal cancelsLinked, where the list changed since the row was drawn, brings the box back open with
-    the warning (App\Http\Controllers\Portal\Registrations\LinkedCancels); before them, for one made with an
-    session walk-in code, who let the person in (EVT-40), where the server names them. The card is the part
-    #registrantsList, and a Cancel redraws it with the summary's seats, the waiting list and the seats
-    held (ShowSession::REGISTRATIONS), its refusal drawn in its row, or at the top of the card where its
-    row is no longer drawn. On each row the server says has a working session pass and is not canceled
-    ($passKeys, each row's own idempotency key, by the registration's id), "Send a new pass", an "are you
-    sure" box that says the pass they have now stops working (EVT-33), drawn disabled for an admin who may
-    not call reissueRegistrationPass. It redraws the card, where its row then says the new pass is
-    on its way ($passSent), or its refusal in the server's words. Nothing of a pass is drawn.
+    Who is registered, on the admin's page of a session: each person with how their registration stands, a page
+    at a time, with "Add a person" in the card's head and Edit option, "Cancel registration" and "Send a new
+    pass" on a row (ADM-1, EVT-33, EVT-40, EVT-44, CERT-5). $registrants is the list, drawn only for an admin
+    the API says may see every registration, with the payment a canceled registration's money is owed on for an
+    admin who may read payments; $registrantKeys and $passKeys each row's idempotency key for its cancel box and
+    its new pass, by the registration's id; $passSent the row whose new pass is on its way; $attendance whether
+    "Take attendance" is offered, its address, drawn disabled where the server says the admin may not, and the
+    moment attendance was submitted; $session the session, whose closing to its instructors the card says with
+    the moment. Each row carries the registration's id as its anchor, which an item of Needs Attention leads to,
+    and says under the state what the server answers: checked in, completed, no-show, the money not refunded,
+    the certifications the registration rests on and the later registrations that depend on it, and who let the
+    person in by a walk-in code; a cancel box of linked registrations says which go with it and sends the field
+    that cancels them too, a refusal `cancelsLinked` bringing it back open with the warning. Add a person opens
+    the search in a modal and then the form in the same modal; each act is drawn disabled for an admin who may
+    not make its call; the card is the part #registrantsList, which a Cancel redraws with the summary's seats,
+    the waiting list and the seats held, its refusal in its row, or at the top of the card where its row is
+    gone. Nothing of a pass is drawn.
 --}}
 @use('App\ApiClient\Relationship')
 @use('App\Http\Controllers\Admin\Sessions\CancelRegistrant')

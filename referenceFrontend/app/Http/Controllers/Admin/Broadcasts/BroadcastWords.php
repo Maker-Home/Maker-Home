@@ -14,12 +14,12 @@ use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
- * A broadcast's facts as the admin's broadcast screens say them (MSG-4, MSG-5): its status, its
- * channels, the sums of its results, the versions its channels carry, where each destination's post
- * stands, and the sentence the window that sends it says first, of how many each channel reaches now.
- * Every figure is the server's: the sentence reads `recipientCounts` and adds nothing up, since one
- * person may be counted on two channels and a chat channel's count is of channels, not people. A value a
- * newer server sends that this frontend does not know reads as its own words.
+ * A broadcast's facts as the admin's broadcast screens say them (MSG-4, MSG-5).
+ *
+ * Every figure is the server's: the sentence of how many each channel reaches reads the server's counts and
+ * adds nothing up, since one person may be counted on two channels and a chat channel's count is of
+ * channels, not people. A value a newer server sends that this frontend does not know reads as its own
+ * words.
  */
 final class BroadcastWords
 {
@@ -93,7 +93,7 @@ final class BroadcastWords
     }
 
     /**
-     * Whether a broadcast's send has started, so its results are figures and not yet a dash.
+     * Whether a broadcast's send has started, so its results are figures and no dash.
      *
      * @param  Broadcast  $broadcast  The broadcast.
      */

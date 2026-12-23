@@ -29,18 +29,18 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The reads of a session's fields, as its page, which is its form, draws them ({@see ShowSession}), asked
- * together once the session is read, each only where the caller may make it and the session says there is
- * something to read: its program (readProgram), whose facts the page draws read only (EVT-1),
- * and in the round after it the tax table its lines name their classes from, where it sets one apart;
- * the areas a registration may open and the tools it may let its holder use, where the session has access
- * and the admin may see them; the areas the session may be held in, where it is not over and the person may
- * change it; the places it is posted to, where the person may read them and it is no later session of a run;
- * and the organization, whose zone, currency and limit of a door kept unlocked the fields are drawn in. Each
- * read keeps the gate its own class gives it, and nothing about the session is read before the session is
- * given.
+ * The reads of a session's fields, as its page, which is its form, draws them, asked together once the
+ * session is read, each only where the caller may make it and the session says there is something to read
+ * (EVT-1).
  *
- * It is bound for the request, and opening it forgets what an earlier opening asked.
+ * The reads are its program, whose facts the page draws read only, and in the round after it the tax table
+ * its lines name their classes from, where it sets one apart; the areas a registration may open and the
+ * tools it may let its holder use, where the session has access and the admin may see them; the areas the
+ * session may be held in, where it is not over and the person may change it; the places it is posted to,
+ * where the person may read them and it is no later session of a run; and the organization, whose zone,
+ * currency and limit of a door kept unlocked the fields are drawn in. Each read keeps the gate its own
+ * class gives it, and nothing about the session is read before the session is given. It is bound for the
+ * request, and opening it forgets what an earlier opening asked.
  */
 final class SessionFormReader implements PooledReader
 {
@@ -50,7 +50,7 @@ final class SessionFormReader implements PooledReader
     /** Whether the reads were asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<Program> The session's program; null where it was not asked. */
+    /** @var ?PendingCall<Program> The session's program; null where none was asked. */
     private ?PendingCall $program = null;
 
     /** Whether the program was made fit to show, which logs its refusal once. */
@@ -77,11 +77,10 @@ final class SessionFormReader implements PooledReader
     /** Whether the read that needs the program was asked since the page opened. */
     private bool $askedAfterProgram = false;
 
-    /** @var ?PendingCall<TaxTable> The tax table the program names its classes from; null where it was not asked. */
+    /** @var ?PendingCall<TaxTable> The tax table the program names its classes from; null where none was asked. */
     private ?PendingCall $taxTable = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the person may change the session.
      * @param  OrganizationTime  $organization  The organization the fields are drawn in.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the program fit to show.
@@ -143,7 +142,7 @@ final class SessionFormReader implements PooledReader
 
     /**
      * Ask, once the program is answered, for the tax table its lines name their classes from, where the
-     * program's answer sets a line apart ({@see ProgramTaxClasses::askForClass()}), since it needs the program.
+     * program's answer sets a line apart, since it needs the program.
      */
     public function askAfterProgram(): void
     {

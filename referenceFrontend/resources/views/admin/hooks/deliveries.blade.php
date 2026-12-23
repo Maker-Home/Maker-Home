@@ -1,17 +1,12 @@
 {{--
-    The delivery log of the outgoing webhooks (App\Http\Controllers\Admin\Hooks\ShowWebhookDeliveries,
-    ADM-1): $deliveries is a page of listWebhookDeliveries and $cursor the page's cursor. Over it stands the
-    list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Hooks\WebhookDeliveryList): Views, with the built-in views Waiting,
-    Delivered and Failed; then one form with Status and What happened, sent by its one Apply; then Clear
-    all. The outgoing webhook a webhook's page sets has no pill: a line says the list shows its deliveries
-    alone, with Show all deliveries, which clears that filter and keeps the others. $deliveries is null
-    where the API refused, with $listRefusal then, shown above the deliveries. $filtered says whether a
-    filter of the bar is set, and $kept is the address's filters, for the pager. A status and what happened
-    are worded by App\Support\Admin\IntegrationWords, as the bar's choices are. Each row leads to its page with the list's address ($bar->from), so the page steps
-    through the list as it is filtered. On a phone the table stacks.
-    The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
-    that drops the filter redraws it in place with the list's bar and results.
+    The delivery log of the outgoing webhooks, a page of deliveries under the list's bar, each a row that leads
+    to its page (ADM-1). $deliveries is a page of the API's list, or null where the API refused, with
+    $listRefusal then; $cursor the page's cursor; $bar the list's bar, whose address each row carries, so the
+    page steps through the list as it is filtered; $filtered whether a filter of the bar is set; $kept the
+    address's filters, for the pager. The outgoing webhook a webhook's page sets has no pill: a line, a part of
+    its own, says the list shows its deliveries alone, with Show all deliveries, which drops that filter alone
+    and redraws the line, the bar and the results in place. A status and what happened are worded as the bar's
+    choices are, and on a phone the table stacks.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;

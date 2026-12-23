@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The frontend's own sign-in pages, and signing out (API-13, API-14, SEC-70, D199). /sign-in is
+ * The frontend's own sign-in pages, and signing out (API-13, API-14, SEC-70). /sign-in is
  * the page, which posts a passkey's answer to /sign-in/passkey and a password to /sign-in/password; its links
  * lead to /sign-in/reset and to /sign-in/link-request, the link form, both pages of the link's own file.
  * /sign-in/finish finishes a sign-in the server says is done, and the link's pages and the second factor's

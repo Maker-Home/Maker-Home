@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's discount codes (PAY-17, D317): the list, a new code's page and its Create, one
+ * The admin's discount codes (PAY-17): the list, a new code's page and its Create, one
  * code's page, which is its form, with every claim of it, its Save, a claim released, and a code ended now.
  */
 

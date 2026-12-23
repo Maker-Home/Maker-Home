@@ -10,9 +10,11 @@ use App\Support\Kit\NoPermission;
 use Illuminate\Http\Request;
 
 /**
- * The tabs of the treasurer's page of instructor pay (INS-5, INS-6): Waiting, Approved and
- * Paid, each a page of its own, and the permission each one's list asks for. A tab whose permission the
- * person does not hold is drawn disabled and says so (docs/codingStandards.md, Pages). The page opens on Waiting.
+ * The tabs of the treasurer's page of instructor pay, each a page of its own, and the permission each one's
+ * list asks for (INS-5, INS-6).
+ *
+ * A tab whose permission the person does not hold is drawn disabled and says so (docs/codingStandards.md).
+ * The page opens on Waiting.
  */
 final readonly class InstructorPayTabs
 {
@@ -41,9 +43,8 @@ final readonly class InstructorPayTabs
     /**
      * A tab's address as a row's press was made on it: where the request's Referer from this frontend is
      * that tab, with the page of the list it showed (`cursor`), so the list redrawn in place shows the rows
-     * its address says; the bare tab otherwise ({@see RefererPage}).
+     * its address says; the bare tab otherwise.
      *
-     * @param  Request  $request  The press.
      * @param  string  $tab  The tab's address.
      */
     public static function asPressedOn(Request $request, string $tab): string
@@ -61,8 +62,6 @@ final readonly class InstructorPayTabs
     /**
      * The page of a tab's list a form was opened from or sends back to: the request's `cursor`, from its
      * query or its form; null for the first page.
-     *
-     * @param  Request  $request  The request.
      */
     public static function cursorOf(Request $request): ?string
     {

@@ -15,10 +15,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violations/{violationId}/withdraw`: Withdraw, the form that withdraws a violation with a reason
- * (VIO-8, withdrawViolation), opened in a modal from the More of the violation's page and from
- * its row on the person's Violations tab ({@see ViolationModals}), and a page of its own with script off. It
- * reads the violation, whose version tag the form carries.
+ * `GET /admin/violations/{violationId}/withdraw`: Withdraw, the form that withdraws a violation with a
+ * reason, opened in a modal from the More of the violation's page and from its row on the person's
+ * Violations tab, and a page of its own with script off (VIO-8).
+ *
+ * It reads the violation, whose version tag the form carries.
  */
 final readonly class ShowWithdrawViolation
 {
@@ -29,7 +30,6 @@ final readonly class ShowWithdrawViolation
      * @param  IdempotencyKeys  $keys  The key the form sends, kept across a refusal.
      * @param  ViolationModals  $modals  Where the form leads back to.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -44,7 +44,7 @@ final readonly class ShowWithdrawViolation
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with where it was opened from and what the last sending of the form left.
+     * @param  Request  $request  The request, with the page it was opened from and what the last sending of the form left.
      * @param  string  $violationId  The violation's id, from the path.
      */
     public function __invoke(Request $request, string $violationId): Response

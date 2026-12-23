@@ -15,10 +15,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/limits/blocked`: the addresses and ranges every request from which is refused
- * (SEC-7, SEC-29), a page at a time, with the way to lift each and, for a person who
- * may block one, the link that opens the form that does ({@see ShowBlockAddress}) in a modal. A refused
- * Unblock is drawn in a line under its row.
+ * `GET /admin/limits/blocked`: the addresses and ranges every request from which is refused, a page at a
+ * time, with the way to lift each and the link that opens the form that blocks one in a modal (SEC-7,
+ * SEC-29).
+ *
+ * The link is drawn for a person who may block one. A refused Unblock is drawn in a line under its row.
  */
 final readonly class ListBlockedAddresses
 {
@@ -34,9 +35,7 @@ final readonly class ListBlockedAddresses
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

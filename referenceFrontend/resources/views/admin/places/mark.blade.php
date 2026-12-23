@@ -1,9 +1,8 @@
 {{--
-    The form that stops access at a tool or an area, the mark the design calls out of service (App\Http\Controllers\Admin\Places\ShowMarkPlace,
-    ACC-12, R598): the reason, one line that a reader there shows to whoever scans, starting from the reason
-    it has where it is out of service already. It carries the place's version tag as it was read
-    (App\Support\Admin\RecordTags). It is a form's own page (<x-modal-page>): the list and its
-    page open it in a modal, and it is a page of its own with script off.
+    The form that stops access at a tool or an area, the mark the design calls out of service (ACC-12): the
+    reason, one line that a reader there shows to whoever scans, starting from the reason it has where it is out
+    of service already. It carries the place's version tag as it was read. It is a form's own page: the list and
+    its page open it in a modal, and it is a page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Places\MarkPlace')
 @use('App\Support\Admin\PlaceWords')

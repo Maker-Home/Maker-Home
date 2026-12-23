@@ -12,9 +12,8 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The tools not retired (ACC-29, listTools), up to the largest page the API gives, asked only
- * of a person who may see tools: the choices of the Violations list's Tool filter and of the Where of a
- * violation's form.
+ * The tools not retired, up to the largest page the API gives, asked only of a person who may see tools:
+ * the choices of the Violations list's Tool filter and of the Where of a violation's form (ACC-29).
  */
 #[Scoped]
 final class ToolChoices implements RecordChoices
@@ -29,7 +28,6 @@ final class ToolChoices implements RecordChoices
     private ?PendingCall $asked = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(

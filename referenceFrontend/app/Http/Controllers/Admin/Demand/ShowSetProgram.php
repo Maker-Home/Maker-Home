@@ -13,11 +13,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/demand/suggestions/{sessionRequestId}/program`: Set program, the form that puts an open
- * suggestion under a program, so that it counts as an ask for that program (EVT-17,
- * changeSessionRequest): the suggestion's name, Program with the programs to choose from, Area with No area and
- * the areas that are not retired (`listSessionAreas`), the suggestion's own chosen, and Set program. It is a
- * form's own page, which the Suggestions tab opens in a modal; it opens only for a person whose role
- * manages the requests.
+ * suggestion under a program, so that it counts as an ask for that program (EVT-17).
+ *
+ * Area offers No area and the areas that are not retired, the suggestion's own chosen. It is a form's own
+ * page, which the Suggestions tab opens in a modal; it opens only for a person whose role manages the
+ * requests.
  */
 final readonly class ShowSetProgram
 {
@@ -28,7 +28,6 @@ final readonly class ShowSetProgram
      * @param  OpenRecords  $records  Finds the suggestion.
      * @param  SessionChoices  $choices  The programs to choose from.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private OpenRecords $records,

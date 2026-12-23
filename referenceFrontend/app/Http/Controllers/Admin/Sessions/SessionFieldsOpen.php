@@ -10,18 +10,14 @@ use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
 use App\Services\Admin\CurrentPerson;
 
 /**
- * Which groups of a session's page are open to the person, the one place the page ({@see ShowSession}) and its
- * Save ({@see ChangeSession}) both ask, so a group drawn disabled is never read from what is posted, and a
- * change of one posted anyway by a person known not to be allowed it is answered as its disabled controls
- * would be, before anything is sent:
+ * Which groups of a session's page are open to the person, the one place the page and its Save both ask,
+ * so a group drawn disabled is never read from what is posted, and a change of one posted anyway by a
+ * person known not to be allowed it is answered as its disabled controls would be, before anything is sent.
  *
- * - `own`: the session's own fields, its times and location, how it repeats, its access and where it is
- *   posted, for a person who may call `changeSession`;
- * - `pay`: a class's Instructor pay, for one who may call `setSessionPayArrangement`, as the group says
- *   ({@see InstructorPayGroup});
- * - `links`: its links, where the session's answer says the person may set them (`yours.maySetLinks`).
- *
- * A canceled session opens nothing.
+ * `own` is the session's own fields, its times and location, how it repeats, its access and where it is
+ * posted, for a person who may change the session; `pay` a class's Instructor pay, for one who may set it,
+ * as the group says; `links` its links, where the session's answer says the person may set them. A
+ * canceled session opens nothing.
  */
 final readonly class SessionFieldsOpen
 {
@@ -70,8 +66,8 @@ final readonly class SessionFieldsOpen
 
     /**
      * Whether the person is known not to be allowed to change the session's own fields, its times, location,
-     * access, posting and picture ({@see CurrentPerson::knownNotPermitted()}): a Save that sends a change of
-     * them anyway is answered as their disabled controls would be.
+     * access, posting and picture: a Save that sends a change of them anyway is answered as their disabled
+     * controls would be.
      */
     public function ownKnownNotPermitted(): bool
     {

@@ -6,9 +6,8 @@
  * Approved tab, with Record payment, a form of its own that a card opens in a modal, and its save; and its
  * Paid tab, with a payment's own page and Void, a form of its own, each opened in a modal (INS-6). A
  * reimbursement request's Approve and Decline, from the Waiting tab, and Void, from the Approved tab, open the
- * forms of the page Reimbursements (routes/web/adminReimbursements.php, PAY-76, PAY-77).
- * App\Providers\AdminInstructorPayServiceProvider adds the page to the menu. Each is behind the sign-in
- * door, and the API says who may.
+ * forms of the page Reimbursements (PAY-76, PAY-77). Each is behind the sign-in door, and the API says who
+ * may.
  */
 
 declare(strict_types=1);

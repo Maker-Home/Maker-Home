@@ -22,17 +22,14 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/webhooks/{webhookSubscriptionId}`: one outgoing webhook subscription's page, which is its form
- * (INT-8, ADM-1, readWebhookSubscription), under its head. Opened from the list of outgoing
- * webhooks, whose address its link carries ({@see WebhookSubscriptionList}), it steps through that list
- * (readWebhookSubscriptionNeighbors); opened from another page of the admin screens, Back alone leads there
- * ({@see OpenedFrom}); opened any other way, Back alone leads to Outgoing webhooks.
+ * under its head, its URL and the events it is told of open and the rest as text, with Remove the webhook
+ * in More (INT-8, ADM-1).
  *
- * Its one section holds its own fields, open and filled in, which the head's Save sends
- * ({@see ChangeWebhookSubscription}): its URL and the events it is told of.
- * When it was added, changed and last delivered to stand there as text, and a link to its deliveries, drawn
- * disabled with the kit's words for a person who may not read them. A person who may not change subscriptions
- * sees the fields and Save disabled with the kit's words. More holds Remove the webhook. The
- * signing secret is never here: the API shows it once, when it is made or the URL changes.
+ * Opened from the list of outgoing webhooks, it steps through that list; opened from another page of the
+ * admin screens, Back alone leads there; opened any other way, Back alone leads to Outgoing webhooks. The
+ * link to its deliveries is drawn disabled with the kit's words for a person who may not read them, and
+ * the fields and Save for a person who may not change subscriptions. The signing secret is never here: the
+ * API shows it once, when it is made or the URL changes.
  */
 final readonly class ShowWebhookSubscription
 {
@@ -52,8 +49,6 @@ final readonly class ShowWebhookSubscription
     public const string BACK_TO = 'Outgoing webhooks';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  CurrentPerson  $person  Whether the person may change the subscription.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.

@@ -9,7 +9,6 @@ use App\ApiClient\DocumentList;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -17,13 +16,14 @@ use Illuminate\Http\Request;
 
 /**
  * The documents a program or a certification carries, as the group Documents of its Edit draws them
- * (CNT-7, changeProgram, changeCertification): the group ticks every document not deleted
- * that the caller may read (listDocuments), those the record carries first, in its order, and the rest by
- * title, each ticked one with its position (1, 2, …). The ticked ones go whole, ordered by the positions
- * sent ({@see sent()}), as one more field of the record's change, and only where they differ from what the
- * group was drawn with ({@see toSend()}). After a refusal the ticks and positions sent are drawn back, the
- * ticked ones first in the order they were sent, so a refusal the server gives for one of them, by its
- * place in the list, stands beside it. Who may choose which, and how many, is the server's to answer.
+ * (CNT-7).
+ *
+ * The group ticks every document not deleted that the caller may read, those the record carries first, in
+ * its order, and the rest by title, each ticked one with its position. The ticked ones go whole, ordered by
+ * the positions sent, as one more field of the record's change, and only where they differ from what the
+ * group was drawn with. After a refusal the ticks and positions sent are drawn back, the ticked ones first
+ * in the order they were sent, so a refusal the server gives for one of them, by its place in the list,
+ * stands beside it. Who may choose which, and how many, is the server's to answer.
  */
 final readonly class CarriedDocuments
 {
@@ -49,7 +49,6 @@ final readonly class CarriedDocuments
     private const int MOST_PAGES = 5;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the form shows it.
      */
     public function __construct(
@@ -58,7 +57,7 @@ final readonly class CarriedDocuments
     ) {}
 
     /**
-     * The first page of the documents, added to the request's pool, as {@see rows()} reads it.
+     * The first page of the documents, added to the request's pool.
      *
      * @return PendingCall<DocumentList>
      */
@@ -76,7 +75,7 @@ final readonly class CarriedDocuments
      *
      * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
      * @param  Request  $request  The request, with what the form's last sending left.
-     * @param  ?PendingCall<DocumentList>  $first  The first page of the documents, asked ({@see askFirstPage()}); null to read it here.
+     * @param  ?PendingCall<DocumentList>  $first  The first page of the documents, asked; null to read it here.
      * @param  list<string>  $leftOut  The ids of the documents not offered unless they are ticked.
      * @param  bool  $requiredLeftOut  Whether a document whose signing is required for anything is left out too.
      * @return list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal
@@ -125,7 +124,7 @@ final readonly class CarriedDocuments
     }
 
     /**
-     * The text the group carries of the documents the record carries, in their order ({@see CARRIED}).
+     * The text the group carries of the documents the record carries, in their order.
      *
      * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
      */
@@ -135,11 +134,10 @@ final readonly class CarriedDocuments
     }
 
     /**
-     * The documents to send with the record's change: those ticked, ordered as {@see sent()} says, where the
+     * The documents to send with the record's change: those ticked, ordered by the positions sent, where the
      * group was drawn and they are other than it was drawn with, in which or in their order; null where the
      * group was not drawn, as where the list could not be read, or nothing of it changed.
      *
-     * @param  Request  $request  The form.
      * @return ?list<string>
      */
     public static function toSend(Request $request): ?array
@@ -157,7 +155,6 @@ final readonly class CarriedDocuments
      * position, or one that is not a whole number, goes after those numbered, in the order drawn, and equal
      * positions keep the order drawn.
      *
-     * @param  Request  $request  The form.
      * @return list<string>
      */
     public static function sent(Request $request): array
@@ -166,8 +163,8 @@ final readonly class CarriedDocuments
     }
 
     /**
-     * Records ticked, each once, ordered by their positions as {@see sent()} says: the documents here, and
-     * the Store items a program or a session lists ({@see ListedItemsChoice}).
+     * Records ticked, each once, ordered by their positions: the documents here, and the Store items a program
+     * or a session lists.
      *
      * @param  list<string>  $ticked  The records ticked, in the order drawn.
      * @param  array<string, string>  $positions  The position typed for each record, by its id.
@@ -192,7 +189,7 @@ final readonly class CarriedDocuments
 
     /**
      * The documents ticked when the form was last sent and refused, in the order they were sent; null where
-     * it was not.
+     * no sending was refused.
      *
      * @param  Request  $request  The request, with what the form's last sending left.
      * @param  array<string, string>  $positions  The positions sent then, by the document's id.
@@ -209,8 +206,8 @@ final readonly class CarriedDocuments
     }
 
     /**
-     * The positions sent when the form was last sent and refused, by the document's id; empty where it was
-     * not.
+     * The positions sent when the form was last sent and refused, by the document's id; empty where no
+     * sending was refused.
      *
      * @param  Request  $request  The request, with what the form's last sending left.
      * @return array<string, string>

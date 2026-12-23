@@ -9,9 +9,10 @@ use App\ApiClient\CategoryHeading;
 use App\ApiClient\Refusal;
 
 /**
- * One category as the API's list answers it (listCategories), found by its id, for the form that renames it: the
- * API reads no single category, so its pages are read in turn until the category is on one. A category that is on
- * no page, a retired one or an id that names none, is not found.
+ * One category as the API's list answers it, found by its id.
+ *
+ * The API reads no single category, so its pages are read in turn until the category is on one. A category that
+ * is on no page, a retired one or an id that names none, is not found.
  */
 final readonly class CategoryOnList
 {
@@ -29,7 +30,6 @@ final readonly class CategoryOnList
     /**
      * The category.
      *
-     * @param  string  $categoryId  Its id.
      * @return CategoryHeading|Refusal|null The category; the API's refusal of the list; null when no page holds it.
      */
     public function find(string $categoryId): CategoryHeading|Refusal|null

@@ -16,12 +16,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the Instructors card of a program's page draws (CERT-11, listProgramInstructors): a
- * page of the program's instructors, by name, each active for the program or not, or the list's refusal as
- * the page shows it. The page draws each control whether or not the admin may make its call, and disabled
- * where they may not: Add an instructor `addProgramInstructor`, Pause teaching and Resume teaching
- * `changeProgramInstructor`, Remove `removeProgramInstructor`. A name is a link to the person's page
- * where the admin may call `readPerson` (`links`), and plain words otherwise.
+ * What the Instructors card of a program's page draws: a page of the program's instructors, by name, each
+ * active for the program or not, or the list's refusal as the page shows it (CERT-11).
+ *
+ * The page draws each control whether or not the admin may make its call, and disabled where they may
+ * not. A name is a link to the person's page where the admin may read the person, and plain words
+ * otherwise.
  */
 final readonly class ProgramInstructorCard
 {
@@ -34,9 +34,8 @@ final readonly class ProgramInstructorCard
     /**
      * Where a refused row's press goes back to: the program's page as the press was made on it, with the
      * Referer's query, so a later page of the instructors stays that page; the bare page where the press
-     * came from anywhere else ({@see RefererPage}).
+     * came from anywhere else.
      *
-     * @param  Request  $request  The press.
      * @param  string  $page  The program's page.
      */
     public static function backTo(Request $request, string $page): string
@@ -48,7 +47,6 @@ final readonly class ProgramInstructorCard
     private const int PAGE = 50;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      * @param  UrlGenerator  $urls  Each instructor's page.
@@ -61,7 +59,7 @@ final readonly class ProgramInstructorCard
     ) {}
 
     /**
-     * The page of the program's instructors, added to the request's pool, as {@see of()} reads it.
+     * The page of the program's instructors, added to the request's pool.
      *
      * @param  string  $programId  The program's id.
      * @param  ?string  $cursor  The cursor of the page asked for; null for the first.
@@ -77,7 +75,7 @@ final readonly class ProgramInstructorCard
      *
      * @param  string  $programId  The program's id.
      * @param  ?string  $cursor  The cursor of the page asked for; null for the first.
-     * @param  ?PendingCall<ProgramInstructorList>  $asked  The page, asked with the same arguments ({@see ask()}); null to read it here.
+     * @param  ?PendingCall<ProgramInstructorList>  $asked  The page, asked with the same arguments; null to read it here.
      * @return array{list: ProgramInstructorList|ShownRefusal, links: array<string, string>}
      */
     public function of(string $programId, ?string $cursor, ?PendingCall $asked = null): array

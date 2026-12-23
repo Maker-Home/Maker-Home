@@ -1,35 +1,21 @@
 {{--
-    The pricing levels of a program or a session, on the forms that make and change them
-    (EVT-43, App\Support\Admin\Sessions\PricingLevelForm): one row for each level it offers, none for a new
-    record, each a name, a line of description, a member's price, a nonmember's price, a materials fee and
-    the most registrations of it at one session, with Remove, and "+ Add pricing level" under them (<x-repeater>,
-    admin.shared.pricingLevelRow), eight at most. The levels are a table, one row each under the columns' head,
-    and on a phone each stands as a small card; the hint under the legend says once what the fields take. A level's name is asked only where there are several: with
-    one, it may be left empty and no page names it. Each price is typed in $currency, the organization's
-    currency (empty where it could not be read, and then no price can be typed); empty is not set, never
-    zero. $form is the form's name; $levels the record's levels as the API answered them, or null for a new
-    one; $drawnField, where given, the name of the hidden field that carries what the form drew, so a change
-    sends the levels only where they were typed otherwise. The fieldset carries the hidden
-    PricingLevelForm::DRAWN, so a list left with no rows is sent empty and refused, and a fieldset drawn
-    disabled sends nothing. After a refusal, or a press of Add or Remove with
-    script off, the rows are drawn as they were typed. A refusal of the whole list is drawn above the rows,
-    and one of a row's field beside that field. $rowTaxChoices, given on the forms that make a program or a
-    session (App\Http\Controllers\Admin\Programs\TaxClassChoices::choices()), draws each row's own tax
-    class of the seat and of the materials fee, since a level has no id until it is made
-    (App\Support\Admin\Sessions\LevelTaxClasses); null draws none.
-
-    Seats are limited by one number for the record or by a number on each level, never both
-    (EVT-43, EVT-6), and the table holds both: each row's Seats cell is a switch No limit, on where the level
-    has no number, with the level's number beside it while it is off (<x-fits>). With several rows a last
-    row, Total seats, all levels together, holds the same switch and number for the record's own seats
-    ($seats, as the record stands, empty for none); with one row that row is drawn hidden and the row's
-    number is the record's (PricingLevelForm::withRecordSeats(), keptSeatLimit()). public/assets/seatLimits.js
-    keeps the two apart as the person types: a number on a level turns the total row into words, the
-    levels' numbers joined ("6 and no limit"), and a total sets every level to No limit; it shows the total
-    row as a second row is added, moving the one row's number into it, and hides it as the last but one is
-    removed, moving the total back. With script off every cell is drawn and sent, and the API refuses both
-    set at once; the refusal is drawn where it names its field. $seatsHint, where given, is a further
-    sentence of the hint under the legend.
+    The pricing levels of a program or a session, on the forms that make and change them: a table of one row for
+    each level, eight at most, with Remove on each and "+ Add pricing level" under them, and the seats limited
+    by one number for the record or by a number on each level, never both (EVT-6, EVT-43). $form is the form's
+    name; $levels the record's levels as the API answered them, or null for a new one; $currency the
+    organization's currency each price is typed in, empty where it could not be read, when no price can be
+    typed; $drawnField, where given, the hidden field that carries what the form drew, so a change sends the
+    levels only where they were typed otherwise; $seats the record's own seats as it stands, empty for none;
+    $rowTaxChoices, on the forms that make a program or a session, the classes for each row's own tax class,
+    since a level has no id until it is made, null drawing none; $seatsHint a further sentence of the hint under
+    the legend. A level's name is asked only where there are several; a price left empty is not set, never zero;
+    the fieldset carries a mark that the rows were drawn, so a list left with no rows is sent empty and refused,
+    and a fieldset drawn disabled sends nothing. With several rows a last row, Total seats, holds the record's
+    own switch and number, and with one row that row is hidden and the row's number is the record's; with script
+    a number on a level turns the total row into words and a total sets every level to No limit, and with script
+    off every cell is sent and the API refuses both set at once. After a refusal, or a press of Add or Remove
+    with script off, the rows are drawn as typed, a refusal of the whole list above the rows and one of a row's
+    field beside that field. On a phone each row stands as a small card.
 --}}
 @use('App\Support\Admin\Sessions\PricingLevelForm')
 @php

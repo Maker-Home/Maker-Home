@@ -1,24 +1,15 @@
 {{--
-    One block from registering for missed classes (App\Http\Controllers\Admin\NoShows\ShowBlock, EVT-21, ADM-1),
-    a record's page with no field of its own, under its head (<x-record-head>, the part #blockHead), which stays
-    in view: the way back and stepping ($steps), the title "Block: " and the person's name, and in the head's
-    line its status, in its tone. It has no Save. A block that waits has Approve as its one main act, where Save
-    would stand: the confirm box that says until which day the person cannot register, sending $approveKey; and
-    Decline in More, a box that asks the reason, sending $declineKey. A block that holds has End block as its one
-    main act, a box that asks the reason. A decided block has no act. Each is drawn disabled with the kit's words
-    where the person may not make its call (approveRegistrationBlock, declineRegistrationBlock,
-    endRegistrationBlock), and each carries the block's version tag as the page read it.
-
-    Under the head, the part #blockActs: the refusal of Approve, Decline or End block, in the server's words, as
-    the page's notice. Then the two sections the head links to. Block (#blockFacts, a part): the person, with a
-    link to their page, how many no-shows it counts, its status, its length in days and the day it holds until,
-    in the organization's time zone ($zone). History: the person's no-shows ($noShows) and blocks ($blocks),
-    each or its refusal, which costs that table alone (admin.noShows.tables), the row of the no-show that called
-    for this block marked; the no-shows' pager keeps the place the page was opened from.
-
-    Each act acts in place (public/assets/parts.js) and comes back to the page as it was opened: Approve,
-    Decline and End block redraw the head, the notice under it, the facts and the history (ShowBlock::WHOLE); a
-    row's act redraws the history, its refusal at its top.
+    One block from registering for missed classes, a record's page with no field of its own: the sections Block
+    and History under its head, with Approve or End block where Save would stand and Decline in More (EVT-21,
+    ADM-1). $steps is the way back and the stepping; $approveKey and $declineKey the idempotency keys Approve
+    and Decline send; $zone the organization's time zone; $noShows and $blocks the person's no-shows and blocks,
+    each or its refusal, which costs that table alone, the row of the no-show that called for this block marked.
+    A block that waits has Approve, the confirm box that says until which day the person cannot register, and
+    Decline, a box that asks the reason; a block that holds has End block, a box that asks the reason; a decided
+    block has no act. Each carries the block's version tag as the page read it, is drawn disabled with the kit's
+    words where the person may not make its call, acts in place and comes back to the page as it was opened,
+    redrawing the head, the notice under it, the facts and the history; a row's act redraws the history, its
+    refusal at its top, and a refusal of an act of the head is the page's notice.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')

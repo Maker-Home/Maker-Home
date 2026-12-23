@@ -13,22 +13,18 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Asks, for every page, the reads the shell draws that depend on nothing (docs/codingStandards.md, Pages:
- * a page that needs several answers asks for them at once): the organization, whose name, logo and time
- * zone the shell, the menus and every moment draw ({@see OrganizationTime::askForTheShell()}); and, on a
- * page that draws the portal's banners (the portal's, a session's public page, the kit's samples), what they
- * draw ({@see PortalSlots::bannerReaders()}), which needs the
- * person's id and so is asked the moment the read of who is calling is made ({@see CurrentPerson::whenRead()}).
- * On a page of the admin screens or the portal, whose shell reads who is calling, that read is made
- * first, alone, before the organization is first answered ({@see OrganizationTime::readsAfter()}),
- * so a page that reads nothing of its own still reads who is calling and then the rest of its shell.
- * Asking sends nothing: the reads wait in the request's pool and go in the page's first round, with the
- * page's own reads and after the read of who is calling, which a page makes first and alone. Where the
- * page sends no round of its own, they are sent together when the shell first needs one of them. A
- * request that answers a file, or a redirect, and draws no shell sends no round and reads nobody, so the
- * reads waiting cost it nothing.
+ * Asks, for every page, the reads the shell draws that depend on nothing: the organization, and, on a page
+ * that draws the portal's banners, what they draw (docs/codingStandards.md).
  *
- * Only a GET or a HEAD asks: a request that writes asks for what it draws after its write.
+ * The banners' reads need the person's id and so are asked the moment the read of who is calling is made.
+ * On a page of the admin screens or the portal, whose shell reads who is calling, that read is made first,
+ * alone, before the organization is first answered, so a page that reads nothing of its own still reads
+ * who is calling and then the rest of its shell. Asking sends nothing: the reads wait in the request's
+ * pool and go in the page's first round, with the page's own reads and after the read of who is calling.
+ * Where the page sends no round of its own, they are sent together when the shell first needs one of them.
+ * A request that answers a file, or a redirect, and draws no shell sends no round and reads nobody, so the
+ * reads waiting cost it nothing. Only a GET or a HEAD asks: a request that writes asks for what it draws
+ * after its write.
  */
 final readonly class AskShellReads
 {
@@ -49,7 +45,6 @@ final readonly class AskShellReads
     /**
      * Ask the shell's reads, then answer the request.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

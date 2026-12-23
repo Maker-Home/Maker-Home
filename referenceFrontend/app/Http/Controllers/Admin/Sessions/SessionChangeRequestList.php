@@ -13,13 +13,14 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The requests to move or cancel one class as the list declares itself (ADM-1, EVT-11,
- * listSessionChangeRequests, readSessionChangeRequestNeighbors): no search, no orders, the newest first, every
- * one to an admin who runs sessions and to an instructor their own, as the API decides. Its route is the class's
- * page ({@see ShowSession}), which draws no list of them, only the line that leads to the request that waits; the
- * route takes the class's id, the filter of the class, set elsewhere, which the list's reader takes from the
- * path. A request's page opened from that line steps through the class's requests, its neighbors read from the
- * server with the class's id and the request's.
+ * The requests to move or cancel one class as the list declares itself (ADM-1, EVT-11): no search, no
+ * orders, the newest first, every one to an admin who runs sessions and to an instructor their own, as the
+ * API decides.
+ *
+ * Its route is the class's page, which draws no list of them, only the line that leads to the request
+ * that waits; the route takes the class's id, the filter of the class, set elsewhere, which the list's
+ * reader takes from the path. A request's page opened from that line steps through the class's requests,
+ * its neighbors read from the server with the class's id and the request's.
  */
 final readonly class SessionChangeRequestList implements NeighborsRead
 {
@@ -40,7 +41,7 @@ final readonly class SessionChangeRequestList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which SessionsAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

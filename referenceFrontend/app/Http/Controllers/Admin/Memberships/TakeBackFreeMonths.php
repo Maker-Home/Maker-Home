@@ -13,19 +13,18 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/memberships/{membershipId}/free-month-grants/{freeMonthGrantId}/take-back`: Take back, on a
- * grant of free months none of whose months is used (PAY-73, revokeFreeMonthGrant). The
- * press goes with the grant's version tag as the page read it ({@see RecordTags}); a grant changed since,
- * or one a renewal has used a month of by then, is refused in the server's words, drawn in the grant's
- * row. One taken back already is answered as it stands, so the same press made twice is one.
- * A person known not to be allowed the press is refused before anything is sent ({@see MembershipPresses}), and the
- * press comes back to the membership's page as it was opened.
+ * grant of free months none of whose months is used (PAY-73).
+ *
+ * The press goes with the grant's version tag as the page read it; a grant changed since, or one a renewal
+ * has used a month of by then, is refused in the server's words, drawn in the grant's row. One taken back
+ * already is answered as it stands, so the same press made twice is one. A person known not to be allowed
+ * the press is refused before anything is sent, and the press comes back to the membership's page as it
+ * was opened.
  */
 final readonly class TakeBackFreeMonths
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  MembershipPresses  $presses  The page the press comes back to, and whether the person is known not to be allowed it.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

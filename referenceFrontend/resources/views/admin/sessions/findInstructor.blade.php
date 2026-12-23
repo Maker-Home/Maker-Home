@@ -1,22 +1,15 @@
 {{--
-    Add an instructor to a session with no program (App\Http\Controllers\Admin\Sessions\FindSessionInstructor).
-    The box is the kit's combobox, Name or email address, whose source is this page: as a person types it
-    asks the page by POST and shows the rows it draws under the box. Each person found ($found, a page of
-    listPeople, null before a search) is a row with their name, their email address where the API answers
-    it, so two people of one name are told apart, and Add, a button of the one form above the box that
-    names them as an instructor and goes back to the session's page, carrying the session's version tag ($etag)
-    as the search that drew the rows read it, drawn with the rows and naming the form by its id, as a row's
-    button does, so both work wherever the rows stand. A
-    refused search is drawn in place of the rows, in the server's words. The session's page opens it in a
-    modal that stays open while a search, or a page of the people found, is drawn in it
-    (data-mh-modal-stays); Add closes it and redraws the instructors on the page under it. With script off
-    each search is a page of its own, Search draws the rows under the box with their pages, Cancel leads
-    back to the session, and every part works. For a session of a run ($ranges, as the read answered it), the
-    form first asks which sessions take the person (admin/sessions/rangeChoice.blade.php, EVT-15); each
-    person's button alone carries the count, "Add" or "Add to 4 sessions", following the choice (<x-fits>):
-    rows drawn by a search are drawn for This session, and the script reads them against the choice made. The button
-    sends the person, and the choice, which always has one chosen, sends the range: This session is offered
-    and chosen on a session that is over too, since a change of instructors acts on it.
+    Add an instructor to a session with no program: the kit's combobox Name or email address whose source is
+    this page, each person found a row with Add, and for a session of a run which sessions take the person
+    (EVT-15). $found is a page of the people found, null before a search, each with their name and their email
+    address where the API answers it, so two people of one name are told apart; $etag the session's version tag
+    as the search that drew the rows read it, which the one form above the box carries; $ranges the counts the
+    read answered for a session of a run, each person's button carrying the count, "Add" or "Add to 4 sessions",
+    following the choice, This session offered and chosen on a session that is over too, since a change of
+    instructors acts on it. With script the combobox asks the page by POST as a person types, the session's page
+    opens it in a modal that stays open while a search or a page of people is drawn in it, and Add closes it and
+    redraws the instructors under it; with script off each search is a page of its own and Cancel leads back to
+    the session. A refused search is drawn in place of the rows, in the server's words.
 --}}
 @use('App\ApiClient\SessionRange')
 @use('App\Http\Controllers\Admin\Programs\ChangeProgram')

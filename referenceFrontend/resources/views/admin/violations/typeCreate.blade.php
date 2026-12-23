@@ -1,13 +1,10 @@
 {{--
-    A new violation type's page (App\Http\Controllers\Admin\Violations\ShowCreateViolationType, VIO-1, D317),
-    which the Violation types page's New violation type leads to: a page that is its form, under the record
-    head (<x-record-head>, the part #newViolationTypeHead) with Back alone to the types ($steps), Create where
-    Save stands, and no More and no Discard. It is one section, so the head draws no links. The form
-    (#newViolationTypeForm) is sent as a page (data-mh-page) to admin.violationTypes.store with the idempotency
-    key $idempotencyKey, its refusal drawn at the top of it and a field's beside the field with what was typed
-    kept and the head marked as holding changes, and Create can be pressed from the start. Where the person
-    may not make types ($saveWhyOff) the fields and Create are drawn disabled with the kit's sentence. Create
-    leads to the new type's page.
+    A new violation type's page, a page that is its form, which the Violation types page's New violation type
+    leads to, with Create where Save stands (VIO-1). $steps is the way back alone to the types;
+    $saveWhyOff why Create is drawn disabled, when the fields are too; $idempotencyKey the key the form sends,
+    as a page. Create can be pressed from the start and leads to the new type's page; a refusal is drawn at the
+    top of the form and a field's beside the field, with what was typed kept and the head marked as holding
+    changes.
 --}}
 @use('App\Http\Controllers\Admin\Violations\ShowCreateViolationType')
 @use('App\Support\Admin\IdempotencyKeys')

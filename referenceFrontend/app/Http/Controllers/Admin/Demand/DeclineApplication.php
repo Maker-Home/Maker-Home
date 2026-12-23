@@ -18,16 +18,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/demand/applications/{instructorApplicationId}/decline`: Decline, from the confirm box
- * of a row of the Applications tab (`declineInstructorApplication`, EVT-41), with the
- * reason the person is told and the key the row drew. The tab then says "Application declined" once; a
- * refusal is shown at its top in the server's words.
+ * `POST /admin/demand/applications/{instructorApplicationId}/decline`: Decline, from the confirm box of a
+ * row of the Applications tab, with the reason the person is told and the key the row drew (EVT-41).
+ *
+ * The tab then says "Application declined" once; a refusal is shown at its top in the server's words.
  */
 final readonly class DeclineApplication
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The tab.
      */
     public function __construct(
@@ -49,7 +47,6 @@ final readonly class DeclineApplication
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $instructorApplicationId  The application.
      */
     public function __invoke(Request $request, string $instructorApplicationId): RedirectResponse

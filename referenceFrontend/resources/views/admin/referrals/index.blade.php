@@ -1,22 +1,14 @@
 {{--
-    The admin's Referrals page (App\Http\Controllers\Admin\Referrals\ListReferrals, REF-1 to REF-4).
-
-    First the card Referral program (the part #referralProgram): whether referrals are on, the reward a
-    referral gives, free months or credit, and how many months or how much credit, from $program, the four
-    settings as read (App\Http\Controllers\Admin\Referrals\ReferralProgram), a refusal fit to show, or null
-    where the person may not read the settings, which the card then says with the kit's sentence; the credit is
-    in $currency, the organization's. Edit in its head opens its form's own page in a modal
-    (admin.referrals.program), drawn disabled where the person may not set settings (setSetting); its Save
-    redraws the card in place.
-
-    Then the referrals: $referrals a page of the API's list, the newest first. Over it stands the list's bar (<x-list-bar>, $bar),
-    drawn from what the list declares (App\Http\Controllers\Admin\Referrals\ReferralsList): Status, Referrer
-    and Referred person, sent by its Apply, then Clear all; a person's page leads here with Referrer set, which
-    its pill names. Each row: the member who referred and the person who
-    joined, each leading to their page, the day joined, the status, why it earned no reward, the day it
-    qualifies while it is pending, and the reward it gave: free months, leading to the membership they were
-    given to, or the credit's amount. The bar and the list redraw in place, and the address follows.
-    On a phone the table is a stack of blocks.
+    The admin's Referrals page: the card Referral program, with Edit in its head, and under it the referrals, a
+    page at a time under the list's bar (REF-1, REF-2, REF-3, REF-4). $program is the four settings as read, a
+    refusal fit to show, or null where the person may not read the settings, which the card then says with the
+    kit's sentence; $currency the organization's, which the credit is in; $referrals a page of the API's list,
+    newest first; $bar the list's bar, with Status, Referrer and Referred person, a person's page leading here
+    with Referrer set. Edit opens its form's own page in a modal, drawn disabled where the person may not set
+    settings, and its Save redraws the card in place; the bar and the list redraw in place and the address
+    follows. A row names the member who referred and the person who joined, each leading to their page, the day
+    joined, the status, why it earned no reward, the day it qualifies while pending, and the reward it gave,
+    free months leading to the membership they were given to. On a phone the table is a stack of blocks.
 --}}
 @use('App\ApiClient\ReferralRewardType')
 @use('App\Http\Controllers\Admin\Referrals\ListReferrals')

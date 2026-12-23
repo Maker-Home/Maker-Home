@@ -1,12 +1,12 @@
 {{--
-    The Affiliations card of a person's page (App\Http\Controllers\Admin\People\ShowPerson, MEM-23), on its
-    Overview tab, under the ID check: $affiliations is the include `affiliations` of the person's read, newest first; null where
-    the caller may not be given it, which draws no card; an IncludeStatus where it waits or could not be
-    read. Each affiliation is a line, its type and the day it expires, with who recorded it under it; one ended
-    early is greyed with the day and the reason, and one expired is greyed. "No affiliations." where none. Record an
-    affiliation opens its form in a modal, drawn disabled without recordAffiliation, and on the caller's own record
-    ($own), where the card says that nobody records their own. End is drawn on each affiliation that holds, disabled
-    without endAffiliation. The card is the part affiliations, and each save redraws it with the Summary (ShowPerson::AFFILIATIONS).
+    The Affiliations card of a person's page (MEM-23), on its Overview tab, under the ID check: $affiliations is
+    the include `affiliations` of the person's read, newest first; null where the caller may not be given it,
+    which draws no card; an IncludeStatus where it waits or could not be read. Each affiliation is a line, its
+    type and the day it expires, with who recorded it under it; one ended early is greyed with the day and the
+    reason, and one expired is greyed. "No affiliations." where none. Record an affiliation opens its form in a
+    modal, drawn disabled without recordAffiliation, and on the caller's own record ($own), where the card says
+    that nobody records their own. End is drawn on each affiliation that holds, disabled without endAffiliation.
+    The card is the part affiliations, and each save redraws it with the Summary.
 --}}
 @use('App\Support\Admin\IncludeStatus')
 @use('App\Support\Admin\MembershipWords')

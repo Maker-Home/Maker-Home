@@ -1,12 +1,11 @@
 {{--
-    A program's demand, on its page (App\Http\Controllers\Admin\Programs\ShowProgram, EVT-20, REP-10), as
-    readProgram answers it ($demand): the numbers Demand shows in the kit's facts, Last taught from the
-    program's last session ($lastSession), "Certifications
-    expiring" among them only while the setting that counts them is on ($expiring, ExpiringDemand), and its
-    status. The fact Interested leads to the people interested in the program where the page gives its
-    address ($requestsLink), and under the facts its open offers to teach are counted, leading to the
-    Offers tab of the Demand page narrowed to the program where the page gives that address ($offersLink);
-    each is null where the person may not open it, and the number is then plain words.
+    A program's demand, on its page (EVT-20, REP-10), as readProgram answers it ($demand): the numbers Demand
+    shows in the kit's facts, Last taught from the program's last session ($lastSession), "Certifications
+    expiring" among them only while the setting that counts them is on ($expiring), and its status. The fact
+    Interested leads to the people interested in the program where the page gives its address ($requestsLink),
+    and under the facts its open offers to teach are counted, leading to the Offers tab of the Demand page
+    narrowed to the program where the page gives that address ($offersLink); each is null where the person may
+    not open it, and the number is then plain words.
 --}}
 @use('App\Http\Controllers\Admin\Demand\DemandWords')
 @use('App\Http\Controllers\Admin\Demand\ExpiringDemand')

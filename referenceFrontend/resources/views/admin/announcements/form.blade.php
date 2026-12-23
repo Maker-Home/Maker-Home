@@ -1,18 +1,11 @@
 {{--
-    New announcement (App\Http\Controllers\Admin\Announcements\ShowAnnouncementForm, MSG-12, D317), a new record's
-    page that is its form: the record head (<x-record-head>, the part #announcementNewHead) with Back alone to
-    Announcements ($steps), Post where Save stands, and no More and no Discard; its button can be pressed from
-    the start. Where the person may not post announcements ($saveWhyOff) the fields and Post are drawn disabled
-    with the kit's words. It is one section, the card Announcement, so the head draws no links: the line that
-    nothing is posted or sent until the person confirms, then the announcement's fields
-    (admin.announcements.fields), with Starts ($startsAt, filled with now) and its drawn value ($startsAtShown),
-    Ends ($endsAt, empty on a fresh form), $website chosen on a fresh form, and each transport in $transports,
-    or $transportsRefused. $typed is what was typed and ticked, kept after a refusal or brought back from the
-    review; null for a form opened afresh.
-
-    The form (#announcementNewForm) is sent as a page (data-mh-page) to the review, which names each tick before
-    anything is sent. It carries $idempotencyKey, which the review carries on to the press that posts. A refusal
-    is drawn at the top of the form, and each field it names is marked, with what was typed kept.
+    New announcement, a new record's page that is its form, sent to the review before anything is posted
+    (MSG-12). $steps is the way back, $saveWhyOff why Post is drawn disabled, $startsAt, $startsAtShown,
+    $endsAt and $website the moments and the audience the fields start with, $transports the message transports
+    or $transportsRefused the server's words where they could not be read, $typed what was typed and ticked
+    after a refusal or back from the review, null for a form opened afresh, and $idempotencyKey the key the
+    review carries on to the press that posts. Post can be pressed from the start, and a refusal is drawn at the
+    top of the form with each field it names marked and what was typed kept.
 --}}
 @use('App\Http\Controllers\Admin\Announcements\PostAnnouncement')
 @use('App\Http\Controllers\Admin\Announcements\ShowAnnouncementForm')

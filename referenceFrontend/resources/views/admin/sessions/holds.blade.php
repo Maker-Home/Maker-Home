@@ -1,12 +1,10 @@
 {{--
-    The seats being held at a session, on the admins' page of it (admin/sessions/show.blade.php, SEC-13),
-    drawn only for an admin who may call listSessionPurchases ($holds['shown'],
-    App\Http\Controllers\Admin\Sessions\SessionHolds): each open purchase of seats with its seats, the guests
-    it brings among them, since and
-    until when, and whether it is being paid, the newest first. It names nobody. "Let go" on each, an
-    "are you sure" box, drawn disabled for an admin who may not call cancelSessionPurchase. A refusal of the list or of letting one
-    go is drawn in the server's words. It is drawn in the part #eventHolds, always, so a press can redraw
-    it, and Release redraws it with the summary's seats (ShowSession::HOLDS).
+    The seats being held at a session, on the admin's page of it: each open purchase of seats with its seats,
+    the guests among them, since and until when, and whether it is being paid, newest first, with "Let go" on
+    each (SEC-13). $holds is the list, drawn only for an admin who may list the session's purchases, and names
+    nobody. "Let go" is an "are you sure" box, drawn disabled for an admin who may not cancel a purchase; a
+    refusal of the list or of letting one go is drawn in the server's words; the card is the part #eventHolds,
+    drawn always so a press can redraw it, and a release redraws it with the summary's seats.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\LetHoldGo')
 <div id="eventHolds" data-mh-part>

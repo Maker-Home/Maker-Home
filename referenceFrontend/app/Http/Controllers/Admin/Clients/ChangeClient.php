@@ -16,17 +16,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/clients/{clientId}`: the Save of an app's page, which is its form ({@see ShowClient};
- * API-14): its name and the addresses it may send people back to (`changeClient`), which asks
- * for a reauthentication each time, sent as typed where either differs from what the form was drawn with (the
- * hidden fields {@see DRAWN_NAME} and {@see DRAWN_ADDRESSES}, always the app's as it stood); a form sent with
- * nothing changed calls nothing and asks nothing.
+ * `PATCH /admin/clients/{clientId}`: the Save of an app's page, which is its form: its name and the addresses
+ * it may send people back to (API-14).
  *
- * The change goes with the app's version tag the page was drawn with ({@see RecordTags}). A refusal comes back
- * to the page in the server's words, with what was typed, or, for a reauthentication, as its dialog, drawn over
+ * The change asks for a reauthentication each time, and is sent as typed where either field differs from
+ * what the form was drawn with, which hidden fields carry; a form sent with nothing changed calls nothing and
+ * asks nothing. The change goes with the app's version tag the page was drawn with. A refusal comes back to
+ * the page in the server's words, with what was typed, or, for a reauthentication, as its dialog, drawn over
  * the page, whose one answer sends the form again whole. Each answer leads back to the app's page, keeping
- * where it was opened from, as the query carries it or, after the dialog, as the form carries it
- * ({@see OpenedFrom::keptOrSent()}), and acts in place, redrawing its head and its form ({@see ShowClient::DETAILS}).
+ * the page it was opened from, as the query carries it or, after the dialog, as the form carries it, and acts
+ * in place, redrawing its head and its form.
  */
 final readonly class ChangeClient
 {
@@ -40,7 +39,6 @@ final readonly class ChangeClient
     public const string DRAWN_ADDRESSES = 'drawnRedirectUris';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, or on to the dialog that confirms it is you.
      * @param  UrlGenerator  $urls  The app's page.
      */
@@ -53,7 +51,6 @@ final readonly class ChangeClient
     /**
      * Change the client.
      *
-     * @param  Request  $request  The form.
      * @param  string  $clientId  The client's id.
      */
     public function __invoke(Request $request, string $clientId): RedirectResponse

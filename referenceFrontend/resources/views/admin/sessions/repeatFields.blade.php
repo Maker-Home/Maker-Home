@@ -1,28 +1,15 @@
 {{--
-    How a session repeats, as one part of the group that gives its day and times (EVT-15,
-    admin/sessions/dateAndTime.blade.php), drawn directly under the times, as the usual calendars draw it.
-
-    "Repeat" is one select: "Does not repeat", first and chosen, then the usual rules worked out from the
-    session's day (App\Support\Admin\Sessions\RepeatPreset), then Custom…, which alone shows the custom
-    rule: "Repeat every" a number and day, week, month or year, said in the number's form; for weeks,
-    "Repeat on", a row of seven weekday buttons, Monday first, the session's own day pressed and
-    fixed where it is known; for months, its day of the month, its numbered weekday where that is the
-    first to the fourth, or the last such weekday where it is that (App\Support\Admin\Sessions\MonthlyRepeat).
-    "Ends" shows only while a rule is chosen: Never, On a day, or After a number of occurrences, which
-    starts at 13 for a weekly rule and 12 for a monthly one. Every rule is drawn, and those the day does
-    not fit are hidden; the words of each, and which are hidden, follow the start as it is typed in the
-    field named $dayFrom (data-mh-day-from, public/assets/formFits.js), and with script off or no day they
-    say how often alone ("Weekly"). The parts follow the choices (<x-fits>, drawn by the rule and the
-    unit chosen), and the unit's words and the count by the marks of the same script.
-
-    $form is the form's name; $start the session's day in the organization's time zone
-    (App\Support\Admin\Sessions\RepeatStart), as drawn or as typed, or null; $dayFrom the field of its
-    start. The server's words on any part of the recurrence are drawn on its field, or under "Repeat" where
-    the field is not drawn.
-
-    For a session of a run ($ofRun), the rule cannot be changed: "Repeat" is drawn disabled with the run's
-    rule ($rule, as readSession answered it, worded from $ruleDay) and its end under it, and the few words
-    that say why, and nothing of it is sent.
+    How a session repeats, one part of the group that gives its day and times, drawn directly under the times as
+    the usual calendars draw it: the select "Repeat", the custom rule it alone shows, and "Ends" while a rule is
+    chosen (EVT-15). $form is the form's name; $start the session's day in the organization's time zone, as
+    drawn or as typed, or null; $dayFrom the field of its start, which the words of each rule, and which are
+    hidden, follow as it is typed, saying how often alone with script off or no day; $ofRun whether the session
+    is of a run, when "Repeat" is drawn disabled with the run's rule ($rule, worded from $ruleDay) and its end,
+    the few words that say why, and nothing of it is sent. The select offers "Does not repeat", the usual rules
+    worked out from the session's day and Custom…, whose rule is a number of days, weeks, months or years, for
+    weeks a row of seven weekday buttons with the session's own day pressed and fixed, for months its day or its
+    numbered weekday; "Ends" is Never, On a day or After a number of occurrences. The server's words on any part
+    of the recurrence are drawn on its field, or under "Repeat" where the field is not drawn.
 --}}
 @use('App\ApiClient\RecurrenceFrequency')
 @use('App\ApiClient\RefusalCode')

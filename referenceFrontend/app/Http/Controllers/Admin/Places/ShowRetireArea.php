@@ -22,16 +22,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/areas/{areaId}/delete`: the dialog that deletes an area (ACC-29). It reads
- * what deleting would move from the API (previewAreaRetirement) and names each: the areas, tools and
- * hardware inside, the coming sessions held in it with the day each starts, the sessions and programs
- * whose access opens it, the certifications that belong to it and, where an area takes them, the age rules
- * that area takes, each part with how many more there are that the person can't see. It names the sessions
- * and programs whose door kept unlocked is turned off by the move, says how many people registered for the
- * published sessions moved are told of it and may cancel for a full refund, and says that past sessions keep
- * the area. Where the API says an area must take what moves, it asks "Move what is inside to", offering the areas
- * the person may manage that are not deleted, drawn as their tree, never the area itself or one inside it.
- * The area's page and the Areas page open it in a modal, and it is a page of its own with script off.
+ * `GET /admin/areas/{areaId}/delete`: the dialog that deletes an area, which names what deleting would move,
+ * as the API previews it, and asks where it moves to where the API says an area must take it (ACC-29).
+ *
+ * Each part of what moves says how many more there are that the person can't see. The dialog names the
+ * sessions and programs whose door kept unlocked is turned off by the move, says how many people registered
+ * for the published sessions moved are told of it and may cancel for a full refund, and says that past
+ * sessions keep the area. The areas offered to take what moves are those the person may manage that are
+ * not deleted, drawn as their tree, never the area itself or one inside it. The area's page and the Areas
+ * page open it in a modal, and it is a page of its own with script off.
  */
 final readonly class ShowRetireArea
 {
@@ -43,7 +42,6 @@ final readonly class ShowRetireArea
      * @param  Places  $places  The area, what deleting it moves and the areas to choose from.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  OrganizationTime  $time  The organization's time zone, for a session's day.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -55,8 +53,6 @@ final readonly class ShowRetireArea
 
     /**
      * The page.
-     *
-     * @param  Request  $request  The request.
      */
     public function __invoke(Request $request): Response
     {

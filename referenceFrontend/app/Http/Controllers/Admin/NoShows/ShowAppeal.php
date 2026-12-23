@@ -16,7 +16,6 @@ use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -24,23 +23,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/no-shows/appeals/{noShowAppealId}`: one appeal of a no-show (EVT-22,
- * readNoShowAppeal), which the task Appeal leads to: the person, linked, the class and the day it
- * ended, the person's reason and the appeal's status, and the person's history beside it
- * ({@see NoShowHistory}), drawn by the Block page's own tables. An appeal that waits offers Excuse, the
- * no-show's own; End block, while the block it called for holds; and Decline, a box that asks the reason,
- * sending its own idempotency key. Each is drawn disabled for a person who may not make its call, in the
- * kit's words. A refusal of the appeal is the refused page. Where the person may act on an appeal that
- * waits, the registration of its no-show is read (readRegistration), and the facts say the no-show it
- * decides on: whether it counts, with its step, and any excuse; Excuse carries that read's version tag. The
- * block that holds is read too (readRegistrationBlock), so End block carries its tag ({@see RecordTags}). A
- * refused read draws its box with none and its facts not at all.
+ * `GET /admin/no-shows/appeals/{noShowAppealId}`: one appeal of a no-show, with the person's history beside
+ * it, under the record head with no Save: Excuse, which grants it, where Save would stand, and End block
+ * and Decline in More (EVT-22).
  *
- * The appeal has no field of its own, so its page stands under the record head with no Save: Excuse, which
- * grants it, stands where Save would, and End block and Decline in More. No list holds appeals, so the head
- * draws Back alone: to the page of the admin screens it was opened from, as its block's, its person's or the
- * list's, its address kept ({@see OpenedFrom}); opened any other way, to the block its no-show called for, or
- * to the person where it called for none.
+ * Each act is drawn disabled for a person who may not make its call, in the kit's words. A refusal of the
+ * appeal is the refused page. Where the person may act on an appeal that waits, the registration of its
+ * no-show is read, and the facts say the no-show it decides on; Excuse carries that read's version tag. The
+ * block that holds is read too, so End block carries its tag. A refused read draws its box with none and
+ * its facts not at all. No list holds appeals, so the head draws Back alone: to the page of the admin
+ * screens it was opened from, its address kept; opened any other way, to the block its no-show called for,
+ * or to the person where it called for none.
  */
 final readonly class ShowAppeal
 {
@@ -48,20 +41,17 @@ final readonly class ShowAppeal
     public const string TITLE = 'Appeal';
 
     /**
-     * The parts Excuse, End block and Decline redraw in place (public/assets/parts.js): the head with its
-     * acts, the refusal of one under it, the appeal's facts with its status, and the history, which shows the
-     * no-show and the block.
+     * The parts Excuse, End block and Decline redraw in place: the head with its acts, the refusal of one under
+     * it, the appeal's facts with its status, and the history, which shows the no-show and the block.
      */
     public const string WHOLE = 'appealHead appealActs appealFacts '.NoShowHistory::PART;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  NoShowHistory  $history  The person's no-shows and blocks.
      * @param  IdempotencyKeys  $keys  The key Decline sends.
      * @param  OrganizationTime  $time  The organization's time zone, which a day is shown in.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The block's or the person's page, for Back alone.
      */
     public function __construct(

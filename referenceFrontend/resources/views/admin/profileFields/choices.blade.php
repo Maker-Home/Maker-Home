@@ -1,10 +1,9 @@
 {{--
-    A profile field's choices (MEM-13), one per line, as New field and Edit both ask them. $form is the
-    form's name, $choices the list drawn, $hint the words under it, and $shownWhen, where given, the rule
-    that shows it only while Type, drawn as $typeChosen, is a choice type (<x-fits>), and the frontend sends
-    it only for a choice type. After a refusal of this
-    form what was typed comes back, and a refusal that names the choices, or one of them, is drawn on it in
-    the API's words.
+    A profile field's choices (MEM-13), one per line, as New field and Edit both ask them. $form is the form's
+    name, $choices the list drawn, $hint the words under it, and $shownWhen, where given, the rule that shows it
+    only while Type, drawn as $typeChosen, is a choice type, and the frontend sends it only for a choice type.
+    After a refusal of this form what was typed comes back, and a refusal that names the choices, or one of
+    them, is drawn on it in the API's words.
 --}}
 @php
     $choicesFault = null;

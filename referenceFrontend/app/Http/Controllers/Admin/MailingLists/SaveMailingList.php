@@ -18,10 +18,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/mailing-lists`: make a mailing list (MSG-3, createMailingList), from New mailing
- * list ({@see MailingListInput::toCreate()}), and go on to its page. The form carries the idempotency key its
- * page drew, so a second press makes no second list. The operation asks no reauthentication. A refusal goes
- * back to New mailing list in the API's words, with what was typed put back.
+ * `POST /admin/mailing-lists`: make a mailing list from New mailing list, and go on to its page (MSG-3).
+ *
+ * The form carries the idempotency key its page drew, so a second press makes no second list (API-4). The
+ * operation asks no reauthentication. A refusal goes back to New mailing list in the API's words, with what
+ * was typed put back.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class SaveMailingList
@@ -30,10 +31,8 @@ final readonly class SaveMailingList
     public const string FORM = 'mailingList';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  MailingListChoices  $choices  The sets of people, which say the type of record each is chosen with.
      * @param  UrlGenerator  $urls  The list's page and the form.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -44,8 +43,6 @@ final readonly class SaveMailingList
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

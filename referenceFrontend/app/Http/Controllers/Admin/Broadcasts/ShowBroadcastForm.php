@@ -14,13 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts/new`: New broadcast (MSG-4, MSG-5, D317), a new record's page that is
- * its form, under the record head with Back alone to Broadcasts and Create where Save stands: the broadcast's
- * sections Message and Send to, as a draft's page draws them, empty, with what they choose from
- * ({@see BroadcastFormChoices}). Where the person may not make broadcasts the fields and Create are drawn
- * disabled with the kit's words. It carries the idempotency key its Create sends ({@see SaveBroadcast}), so a
- * second press makes no second broadcast; after a refusal the page is drawn again with what was typed and the
- * key that was sent, so a press after an outcome not known repeats that sending.
+ * `GET /admin/broadcasts/new`: New broadcast, a new record's page that is its form, under the record head
+ * with Back alone to Broadcasts and Create where Save stands (MSG-4, MSG-5).
+ *
+ * Where the person may not make broadcasts the fields and Create are drawn disabled with the kit's words.
+ * It carries the idempotency key its Create sends, so a second press makes no second broadcast; after a
+ * refusal the page is drawn again with what was typed and the key that was sent, so a press after an
+ * outcome not known repeats that sending (API-4).
  */
 final readonly class ShowBroadcastForm
 {
@@ -35,7 +35,6 @@ final readonly class ShowBroadcastForm
      * @param  CurrentPerson  $person  Whether the person may make broadcasts.
      * @param  IdempotencyKeys  $keys  The page's idempotency key.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private BroadcastFormChoices $choices,

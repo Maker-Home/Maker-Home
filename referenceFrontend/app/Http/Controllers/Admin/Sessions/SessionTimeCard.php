@@ -17,13 +17,14 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What the Class time card of a class's attendance page draws (INS-1, INS-2): each
- * instructor, as `listSessionTimeEntries` answers them and in its order, with the day and the times the
- * class was scheduled for, and when the instructor really started and stopped it, or that a
- * time was not recorded; a row that was corrected is marked so. The card is drawn only for an admin who
- * may call `listSessionTimeEntries`, and only where the list gives entries, which it does only for a timed
- * class; the page draws each row's Edit disabled for one who may not call `correctTimeEntry`; the server
- * judges both again. Every page of the list is read, up to {@see MOST_PAGES}.
+ * What the Class time card of a class's attendance page draws: each instructor, as the API answers them and
+ * in its order, with the day and the times the class was scheduled for, and when the instructor really
+ * started and stopped it, or that a time was not recorded (INS-1, INS-2).
+ *
+ * A row that was corrected is marked so. The card is drawn only for an admin who may list the entries, and
+ * only where the list gives entries, which it does only for a timed class; the page draws each row's Edit
+ * disabled for one who may not correct an entry; the server judges both again. Every page of the list is
+ * read, up to a limit of pages.
  */
 final readonly class SessionTimeCard
 {
@@ -43,7 +44,6 @@ final readonly class SessionTimeCard
     public const string NOT_RECORDED = 'Not recorded';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the admin may do.
      * @param  OrganizationTime  $organization  The zone every time is shown in.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the list fit to show.
@@ -76,7 +76,7 @@ final readonly class SessionTimeCard
      *
      * @param  string  $sessionId  The class.
      * @param  list<Relationship>  $relationships  What the admin is to the class, as its read names them: its instructor reads its times.
-     * @param  ?PendingCall<TimeEntryList>  $asked  Its first page, asked already ({@see ask()}); null to ask it now.
+     * @param  ?PendingCall<TimeEntryList>  $asked  Its first page, asked already; null to ask it now.
      * @return ?array{rows: list<array{instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: string}>, refused: ?ShownRefusal}
      */
     public function of(string $sessionId, array $relationships = [], ?PendingCall $asked = null): ?array

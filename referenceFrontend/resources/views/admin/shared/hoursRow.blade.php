@@ -1,9 +1,9 @@
 {{--
-    One row of the weekly hours (admin.shared.hoursRows, drawn by <x-repeater> as a table): Day, a choice of
-    Monday to Sunday, then Opens and Closes, each a text field taking HH:MM as typed, each in a cell of its
-    own, and Remove ($remove) last. $place is the row's place, or App\Support\Kit\Repeater::PLACE in the
-    template of an empty row; $row its values (`dayOfWeek`, `opens`, `closes`); $rowFaults what a refusal said
-    of each row's fields, by place, drawn in a second row under it, one cell across the table ($span columns).
+    One row of the weekly hours, drawn by the repeater as a table: Day, a choice of Monday to Sunday, Opens and
+    Closes, each a text field taking HH:MM as typed, and Remove, each in a cell of its own. $place is the row's
+    place, or the repeater's placeholder in the template of an empty row; $row its values (`dayOfWeek`, `opens`,
+    `closes`); $remove the Remove control; $rowFaults what a refusal said of each row's fields, by place, drawn
+    in a second row under it, one cell across the table ($span columns).
 --}}
 @use('App\Support\Admin\HoursInput')
 @use('App\Support\Admin\HoursWords')

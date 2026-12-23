@@ -1,33 +1,15 @@
 {{--
-    One broadcast, a page that is its form while it is a draft (App\Http\Controllers\Admin\Broadcasts\ShowBroadcast,
-    MSG-4, MSG-5, MSG-7, MSG-8, ADM-1, D317). Under its head (<x-record-head>, the part #broadcastHead), which stays
-    in view: the way back and stepping ($steps), its name, and in the head's line its status in its tone with what
-    its status says (scheduled for when, sending now, when it finished or was stopped) and, for one an announcement
-    holds, a link to the announcement; the links to its sections; Save, which sends the form, with Discard and
-    "Unsaved changes", for a draft that is $editable, drawn disabled with $saveWhyOff where the person may not change
-    broadcasts; and its acts.
-
-    A draft's More holds, under the words that they use the saved text, Preview and a test of each version its
-    channels carry (BroadcastWords::versions()), each a small form, a test's with its own idempotency key
-    ($testKeys); then Send, which opens its window in a modal (admin.broadcasts.send), and Delete, an "are you
-    sure" box that goes on to the list. Where its channels carry no version, a line says to choose how it is sent
-    before a test can be sent. A scheduled or sending broadcast's one act, Cancel send, stands where Save
-    would, an "are you sure" box. Each is drawn disabled where the person may not make its call (previewBroadcast,
-    sendBroadcastTest, sendBroadcast, removeBroadcast, cancelBroadcastSend), and Send, Delete and Cancel send with
-    the server's words where an announcement holds it (BroadcastWords::OF_ANNOUNCEMENT). A sent or canceled one has
-    no act. Preview redraws the head and the preview (ShowBroadcast::PREVIEW), and a test, Send's window and Cancel
-    send the head, the form and the results (ShowBroadcast::TEST, ShowBroadcast::SEND), so the page asks first
-    where the form holds changes not saved. Each refusal is said as the page's notice. Every address of the
-    page that comes back to it keeps where it was opened from ($kept).
-
-    The part #broadcastDetails holds the form (#broadcastForm, PATCH to admin.broadcasts.change, acting in place),
-    with $etag, its refusal, and in a hidden field the fields as drawn ($drawn), so a form sent unchanged sends
-    nothing: the broadcast's own fields (admin.broadcasts.fields), Message and Send to. Where $fieldsOpen is false
-    they are drawn disabled with one line saying why. After the form stand the part #broadcastPreview, the section
-    Preview once Preview was pressed (PreviewBroadcast::shown(), $preview), each channel's message as it will
-    arrive with how many it goes to now; and the part #broadcastResults, the section Results once the send
-    started, a row for each channel and each chat channel's post with its state, drawn as they were when the page
-    was loaded, which the browser's reload shows as they now are.
+    One broadcast, a page that is its form while it is a draft, with its acts in More and the sections Preview
+    and Results (MSG-4, MSG-5, MSG-7, MSG-8, ADM-1). $steps is the way back and the stepping, $editable
+    whether it is a draft with a form, $saveWhyOff why Save is drawn disabled, $etag its version tag, $drawn the
+    fields as drawn, so a form sent unchanged sends nothing, $fieldsOpen whether the fields are open, $testKeys
+    an idempotency key for each test send, $preview what Preview showed, and $kept the page it was opened from,
+    which every address of the page keeps. A draft's acts are Preview, a test of each version, Send, which opens
+    its window in a modal, and Delete; a scheduled or sending broadcast's one act is Cancel send; a sent or
+    canceled one has none, and each is drawn disabled where the person may not make its call, or with the
+    server's words where an announcement holds the broadcast. Preview redraws the head and the preview, every
+    other act the head, the form and the results, and the page asks first where the form holds changes not
+    saved. Results are drawn as they were when the page loaded.
 --}}
 @use('App\ApiClient\BroadcastStatus')
 @use('App\ApiClient\WordingVersion')

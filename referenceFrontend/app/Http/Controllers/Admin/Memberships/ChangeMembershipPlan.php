@@ -26,27 +26,25 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/memberships/{membershipId}/plan-changes`: Confirm a change of a member's plan as its review showed
- * it (MEM-7, PAY-40, PAY-41, `changeMembershipPlan`), with the way a move down takes effect as the
- * admin chose it: at the end of the paid term, sent with that day, or now, sent with the refund the review
- * showed, which the API refuses where it has moved. The API asks an admin for a recent reauthentication, so the
- * first answer may draw the dialog that confirms it is you over the page, and its one answer sends the kept form
- * again. A move made now that ordered a refund goes to the refund's page, which says when it has gone back;
- * anything else goes back to the membership's page, which says the plan changes once the payer's card is
- * charged, the day it changes, or that it has changed. The form's key is sent once, so a second press makes it
- * once. Confirm sends what the review showed the change charges, nothing for a move down ({@see AmountShown}).
- * A refusal, `priceChanged` among them, goes back to the review, in the API's words, drawn again with the
- * figures as they now stand.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `POST /admin/memberships/{membershipId}/plan-changes`: Confirm a change of a member's plan as its review
+ * showed it, with the way a move down takes effect as the admin chose it: at the end of the paid term,
+ * sent with that day, or now, sent with the refund the review showed, which the API refuses where it has
+ * moved (MEM-7, PAY-40, PAY-41).
+ *
+ * The API asks an admin for a recent reauthentication, so the first answer may draw the dialog that
+ * confirms it is you over the page, and its one answer sends the kept form again. A move made now that
+ * ordered a refund goes to the refund's page, which says when it has gone back; anything else goes back to
+ * the membership's page, which says the plan changes once the payer's card is charged, the day it changes,
+ * or that it has changed. The form's key is sent once, so a second press makes it once. Confirm sends what
+ * the review showed the change charges, nothing for a move down. A refusal, `priceChanged` among them,
+ * goes back to the review, in the API's words, drawn again with the figures as they now stand. The press
+ * goes with the version tag of the record the form was drawn from, and a change made since is refused in
+ * the server's words.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class ChangeMembershipPlan
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The pages.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      */
     public function __construct(
@@ -96,8 +94,6 @@ final readonly class ChangeMembershipPlan
     /**
      * The refund the review showed for a move made now, as the form carries it; omitted where the form carries
      * none that reads as an amount, which the API refuses as it would any change made now without it.
-     *
-     * @param  Request  $request  The form.
      */
     private static function refundShown(Request $request): ChangeMembershipPlanRequestRefundAmount|Omitted
     {

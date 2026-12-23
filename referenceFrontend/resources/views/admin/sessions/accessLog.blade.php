@@ -1,17 +1,13 @@
 {{--
-    Who came in on the class's passes, on the admins' page of a session people register for here
-    (admin/sessions/show.blade.php, EVT-37), as $accessLog says (App\Http\Controllers\Admin\Sessions\SessionAccessLog):
-    every scan of a pass of a registration for it, newest first, a page at a time: when, who, where (the
-    tool, or the area), the type of credential and the answer, "Allowed" or why it was refused
-    (App\Support\Admin\SessionAccessWords, App\Support\Admin\AccessRecordWords). A door kept unlocked by
-    itself for the session (EVT-39) is a row like the others, its door the place, and its answer the tag
-    Unlocked with until when. Each cell is what the server
-    gave this caller, and one it gave as null is a dash; nothing scanned is ever drawn. "Nobody has scanned
-    in for this class yet." for none. For an admin who may not call listSessionAccessRecords, the
-    card's one control, Show who came in, is drawn disabled with the kit's sentence and nothing is read.
-    Where the server asks the admin to confirm it is them first, the card says so, and Show who came in
-    opens the page again by its address to ask it. A refusal of the log is drawn in the server's words.
-    The card is the part #eventAccessLog, and its pager redraws it in place.
+    Who came in on the class's passes, on the admin's page of a session people register for here: every scan of
+    a pass of a registration for it, newest first, a page at a time (EVT-37, EVT-39). $accessLog is the log as
+    the server gave this caller, a value given as null drawn as a dash, nothing scanned ever drawn; a row is
+    when, who, where, the type of credential and the answer, "Allowed" or why it was refused, and a door kept
+    unlocked by itself for the session is a row like the others, its answer the tag Unlocked with until when.
+    For an admin who may not list the records the card's one control, Show who came in, is drawn disabled with
+    the kit's sentence and nothing is read; where the server asks the admin to confirm it is them first, the
+    card says so and Show who came in opens the page again by its address to ask it. A refusal of the log is
+    drawn in the server's words, and the card is the part #eventAccessLog, which its pager redraws in place.
 --}}
 @use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Sessions\SessionAccessLog')

@@ -1,23 +1,16 @@
 {{--
-    One profile field, a page that is its form (App\Http\Controllers\Admin\ProfileFields\ShowProfileField,
-    MEM-13, ADM-1, D317). Under its head (<x-record-head>, the part #profileFieldHead), which stays in view: the
-    way back and stepping ($steps), its name; Save, which sends the form, with Discard and "Unsaved changes",
-    drawn disabled with $saveWhyOff where the person may not change fields (changeProfileField); and More, which
-    holds Delete, an "are you sure" box that says how many values it removes and that the key can't be used
-    again, carries the field's name for the sentence that says it was deleted and its version tag as it was
-    read, and is sent as a page of its own (page), since it goes on to where the page was opened from, or to
-    the list of fields; it is drawn disabled with the kit's sentence for a person who may not make its call.
-    Every address of the page that comes back to it keeps where it was opened from ($kept).
-
-    The part #profileFieldDetails holds the form (#profileFieldForm, PATCH to the page's own address, acting in
-    place), with $etag, its refusal, the place it was opened from as a hidden field, and in hidden fields the
-    name, who sees a value, the website directory's tick and the choices as drawn, so a form sent unchanged
-    sends nothing. It is one section, so the head draws no links: Name; Choices, for a field of a choice type
-    alone, with the words that a choice taken away stays on whoever picked it; Visible to, whose classes that
-    more people see than the field's own are drawn disabled with the words that say why while people have a
-    value (admin.profileFields.visibility); and the website directory's tick; all open where $fieldsOpen. Its
-    key and its type are text, since they can't be changed, and so is how many people have a value, where the
-    API counted them. After a refusal what was typed is put back and each field the API names is marked.
+    One profile field, a page that is its form under its head, with Delete in More (MEM-13, ADM-1).
+    $steps is the way back and the stepping, $saveWhyOff why Save is drawn disabled, $etag its version tag,
+    $fieldsOpen whether the fields are open, and $kept the page it was opened from, which every address of the
+    page keeps and the form carries as a hidden field. The name, who sees a value, the website directory's tick
+    and the choices are sent as drawn, so a form sent unchanged sends nothing; Choices stands on a field of a
+    choice type alone, with the words that a choice taken away stays on whoever picked it; the classes of
+    Visible to that more people see than the field's own are drawn disabled with why while people have a value;
+    the key, the type and how many people have a value are text. Delete says how many values it removes and that
+    the key can't be used again, carries the field's name and its version tag, and is sent as a page of its own,
+    since it goes on to where the page was opened from or to the list; it is drawn disabled with the kit's
+    sentence for a person who may not make its call. After a refusal what was typed is put back and each field
+    the API names is marked.
 --}}
 @use('App\Http\Controllers\Admin\ProfileFields\ChangeProfileField')
 @use('App\Http\Controllers\Admin\ProfileFields\RetireProfileField')

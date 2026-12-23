@@ -1,11 +1,10 @@
 {{--
-    The organization's own profile fields (App\Http\Controllers\Admin\ProfileFields\ListProfileFields,
-    MEM-13): each field's name, key, type, who sees a value, the website directory and how many people
-    have a value (valueCount, which the API counts for a person who manages the fields alone). $fields is a
-    page of the API's list and $cursor the page's cursor. Each field's name leads to its page, carrying the
-    list's address ($from), so the page steps through the list. New field leads to its page, drawn disabled
-    where the person may not make a field (createProfileField); the list itself is public. On a phone the
-    table is a stack of blocks.
+    The organization's own profile fields (MEM-13): each field's name, key, type, who sees a value, the website
+    directory and how many people have a value (which the API counts for a person who manages the fields alone).
+    $fields is a page of the API's list and $cursor the page's cursor. Each field's name leads to its page,
+    carrying the list's address ($from), so the page steps through the list. New field leads to its page, drawn
+    disabled where the person may not make a field; the list itself is public. On a phone the table is a stack
+    of blocks.
 --}}
 @use('App\Support\Admin\ProfileFieldWords')
 <x-layouts.admin title="Profile fields">

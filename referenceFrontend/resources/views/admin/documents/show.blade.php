@@ -1,62 +1,19 @@
 {{--
-    With $document null it is a new document's page (App\Http\Controllers\Admin\Documents\DocumentForm::drawNew(),
-    CNT-1, CNT-7, D317): "New document" under the record head, Back alone ($steps) to the list, or for a
-    certification's new document ($certification) to the certification by its name, and Create where Save
-    stands, with no More and no Discard, which can be pressed from the start and is drawn disabled with
-    $saveWhyOff where the person may not make the document. Its line says how the document is kept. Its form
-    (#documentForm, in the part #documentDetails, sent as a page to admin.documents.store or the
-    certification's admin.certifications.documents.store, with its idempotency key $idempotencyKey and no
-    version tag) is one section, Details, so the head draws no links: the card Text, with Type (Text, PDF
-    drawn disabled with why, or Link; not for a certification's), Title, Description, the web address while Link is
-    chosen (admin.documents.linkField) and the text with its editor and Preview while Text is chosen
-    (admin.documents.textFields); beside it Who can read it (admin.documents.audienceFields, starting at the
-    holders of the certification for a certification's) and Where it is shown (admin.documents.menuField; not
-    for a certification's, which the server makes not in the menu), and, while the Type is Text, Signing
-    (admin.documents.signingFields, open where $signingOpen), set once the document is made. It draws no Files
-    and no Versions, which are of a document that exists. A refusal comes back with what was typed and the head marked as holding changes.
-
-    Otherwise, one document's page, which is its form (App\Http\Controllers\Admin\Documents\ShowDocument, CNT-1,
-    CNT-3, CNT-4, CNT-7, AGR-1, D317), for a text, a link and an agreement, under its head (<x-record-head>,
-    the part #documentHead), which stays in view: the way back and stepping ($steps), the title with "Deleted"
-    beside it where it is, Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with
-    $saveWhyOff where no field is open to the person or the document is deleted, and More, which holds Delete
-    behind a box that asks first (yours.mayRetire), carrying the document's version tag, with its refusal over
-    the sections, drawn as a notice, since it stands in no part a press redraws. The head links to Details, Files and Versions, and to Details and Versions on a link. It is
-    marked to renew (`renews`): a press on a file leaves the form as typed and the head's script takes the
-    document's new tag into it where that is sound (public/assets/recordHead.js).
-
-    The part #documentDetails holds the form (#documentForm, PATCH to admin.documents.change, acting in place
-    and redrawing ShowDocument::DETAILS), with $etag, the idempotency key $idempotencyKey a text's version is
-    published under, the form's refusal with Open the current version after a save over a change made since,
-    and $othersSaved; all of these stand outside its one section, Details. Its main column is the card Text
-    (Link on a link): on a text, Type (Text, PDF drawn disabled with why), Title, Description
-    (admin.documents.descriptionField, which changeDocument saves, drawn disabled where who can read it is) and the text in its editor
-    with Preview (admin.documents.textFields, reading its files from the part #documentFiles), the card drawn
-    with what Preview showed over the editor where it was pressed ($preview), in a part of its own
-    (#documentPreview), which Preview alone redraws, so the form and the head stay as typed; where the text is
-    not open to the person (not `publish`, a deleted document among them), Title drawn disabled and the text
-    as members read it ($text); on a link, Title, Description, Web address
-    and Open link to the address as saved; on an agreement, Description and its text as members read it ($text) and Publish
-    version N, a link to its own page; under each, "Version N, saved …", the part #documentVersionLine, which
-    holds no field. Its side: Who can read it, the choice and its lists (admin.documents.audienceFields, with
-    $choices), under the warning where the one it is for is gone, an agreement's as any document's;
-    Where it is shown, the menu's tick (admin.documents.menuField) with what carries it under it
-    (admin.documents.carriedBy), or on a deleted document that it is listed nowhere; and on a text or an
-    agreement Signing (admin.documents.signingFields). Each group is drawn disabled with the kit's sentence
-    where the person may not change it ($fieldsOpen), and then is not sent.
-
-    After the form: the section Files (admin.documents.filesCard, the part #documentFiles), or on a link that
-    part drawn empty, so every press names the same parts; and the section Versions: one card of the whole
-    width (#versionsList), every version of the document, the first first, $versions a page of the API's list
-    (a ShownRefusal where it was refused, said in the card) and $cursor its cursor. Each row is a link to the
-    version, read only, keeping the list's address, with the title it gave the document, how many files the
-    document held, who made it and when, a badge PDF after the title of a version given as a PDF, and for an
-    agreement the day by which everyone who signed an earlier version must sign it, where it asks that, and
-    Delete (admin.documents.versionRow). On the page that holds the current version, the versions before the
-    current one and the ShowDocument::NEWEST_SHOWN - 1 before it are folded under Show older versions, a
-    <details> as the kit folds what would make a card long, so it opens in place with script off. Its pager
-    redraws the card alone (ShowDocument::VERSIONS), and so does a version deleted, the row then gone and
-    nothing said; a refusal of a delete stands in the card, above the rows.
+    A document's page, which is its form: a new document's with Create where Save stands when $document is null,
+    else one document's with its sections Details, Files and Versions and Delete in More (CNT-1, CNT-3, CNT-4,
+    CNT-7, AGR-1). $steps is the way back and the stepping; $certification the certification a new
+    document is for, when the page goes back to it and Where it is shown is no field; $saveWhyOff why Save or
+    Create is drawn disabled; $etag the version tag and $idempotencyKey the key a text's version is published
+    under; $othersSaved the line that a later call was refused after an earlier one saved; $fieldsOpen which
+    groups are open, a group drawn disabled with the kit's sentence being not sent; $signingOpen whether Signing
+    is open; $preview what Preview showed over the editor, in a part Preview alone redraws, so the form and the
+    head stay as typed; $text the text as members read it where it is not open to the person; $choices the lists
+    of who can read it; $versions a page of the document's versions, newest first, or the refusal of their read,
+    with $cursor its cursor. The head is marked to renew: a press on a file leaves the form as typed and takes
+    the document's new tag into it. The form acts in place and redraws Details; the Files card and the Versions
+    card are parts that their own presses redraw, a version's delete leaving the row gone and nothing said; and
+    the versions before the newest few are folded under Show older versions, which opens in place with script
+    off.
 --}}
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Kit\NoPermission')

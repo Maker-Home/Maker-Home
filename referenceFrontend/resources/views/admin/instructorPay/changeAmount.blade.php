@@ -1,11 +1,10 @@
 {{--
-    Change amount (App\Http\Controllers\Admin\InstructorPay\ShowChangeEarningAmount, INS-5): the figure
-    the instructor of $line is to have for its class in all, left empty, and the reason. Above them, the
-    instructor's lines of the class ($theirs) as the server answers them, each with its type, amount and
-    status, and nothing added up; $more says more lines of the class are on record than were read. It is
-    a form's own page (<x-modal-page>), carrying $idempotencyKey, the line's currency and the page of the
-    tab it was opened from ($cursor). A fault of the amount or of its
-    currency (`amount.amount`, `amount.currency`) is drawn beside Amount.
+    Change amount (INS-5): the figure the instructor of $line is to have for its class in all, left empty, and
+    the reason. Above them, the instructor's lines of the class ($theirs) as the server answers them, each with
+    its type, amount and status, and nothing added up; $more says more lines of the class are on record than
+    were read. It is a form's own page, carrying $idempotencyKey, the line's currency and the page of the tab it
+    was opened from ($cursor). A fault of the amount or of its currency (`amount.amount`, `amount.currency`) is
+    drawn beside Amount.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')

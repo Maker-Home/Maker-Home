@@ -18,12 +18,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/plugins/{pluginId}/connect`: Connect, on the page of a plugin that connects by OAuth
- * (INT-17, QBO-1, W-148), by `connectPlugin`, which asks for a recent reauthentication. It sends
- * the page that the company sends the admin back to, this frontend's {@see FinishPluginConnection}, as the
- * return address, and is given the company's address where the admin grants access. Every page's policy lets
- * a form lead only to this frontend, so the browser goes on to {@see ShowPluginConnecting}, which holds the
- * link to that address, kept for it alone. A refusal comes back to the plugin's page in the server's words.
+ * `POST /admin/plugins/{pluginId}/connect`: Connect, on the page of a plugin that connects by OAuth, which
+ * asks for a recent reauthentication (INT-17, QBO-1, W-148).
+ *
+ * It sends the page that the company sends the admin back to, this frontend's own, as the return address,
+ * and is given the company's address where the admin grants access. Every page's policy lets a form lead
+ * only to this frontend, so the browser goes on to the page that holds the link to that address, kept for
+ * it alone. A refusal comes back to the plugin's page in the server's words.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class ConnectPlugin
@@ -35,7 +36,6 @@ final readonly class ConnectPlugin
     public const string KEPT = 'pluginConnect';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles a refusal.
      * @param  FormOutcome  $outcome  On to the next page, with the address kept for it.
      * @param  UrlGenerator  $urls  The pages' addresses.

@@ -16,18 +16,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/schedulable`: the jobs that may be put on a schedule (listSchedulableJobs,
- * OPS-12, D134), each with what it does and the parameters it declares, a page at a time
- * by the API's cursor. Each opens the form that schedules it or runs it now.
+ * `GET /admin/jobs/schedulable`: the jobs that may be put on a schedule, each with what it does and the
+ * parameters it declares, a page at a time by the API's cursor (OPS-12).
+ *
+ * Each opens the form that schedules it or runs it now.
  */
 final readonly class ListSchedulableJobs
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The pages' addresses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

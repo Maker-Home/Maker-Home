@@ -28,51 +28,32 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/memberships/{membershipId}`: one membership (MEM-6, MEM-11, readMembership):
- * its plan, its dates, its standing as the API derives it, why an admin assigned it where one did and
- * why one ended it early where one did. A membership that covers a household is answered as its payer's
- * (R207), so the page names the household and the person who pays for it. While the import source is in
- * charge of its dates and standing they are shown read-only, with the reason and when the source last
- * brought it (MIG-25, MIG-29). The form that ends one that has not ended, assigned or paid for
- * ({@see EndMembership}) is how a wrong assignment is undone, for a holder of the permission to assign
- * memberships. A paid membership whose renewal is on hold because its last term was refunded or voided
- * says so, and offers to resume it in an "are you sure" box ({@see ResumeRenewal}), for whoever may run
- * billing, and beside it the
- * end (PAY-6, PAY-10, R567). Each press is drawn disabled, with the kit's sentence, for a person who lacks
- * its permission, and left out where the membership's state rules it out: each `may` flag is the
- * permission alone, and the state is a flag of its own. A holder of the permission to change memberships is offered to cancel
- * one that renews for its payer ({@see CancelMembership}), and to keep one canceled that has not ended
- * ({@see ReactivateMembership}), as the member is offered on their own page (MEM-9), and to change its plan
- * ({@see ShowChangeMembershipPlan}), or cancel a change scheduled for the end of the paid term
- * ({@see CancelPlanChange}) (MEM-7, PAY-41). Where the API gives the plan's people, to an admin who may add them, it
- * draws them with the payer's own presses: Add a person, Send again and Remove (MEM-2, {@see PlanPeopleSection}).
- * Its free months (PAY-73) are a card of their own: how many are left, and the grants as the API lists
- * them, newest first, with Take back on one none of whose months is used ({@see TakeBackFreeMonths}).
- * Give free months ({@see GiveFreeMonths}) stands with the membership's other acts, for a holder of the
- * permission to assign memberships, and is drawn disabled, with the server's own sentence, where the
- * server would refuse it: the caller's own membership or their household's, as far as the read names
- * the people on it, one lapsed or ended, and one that does not renew.
+ * `GET /admin/memberships/{membershipId}`: one membership, a page under the record head with no Save, its
+ * acts in the head's More and Switch plan where Save would stand, with its free months and the plan's
+ * people as sections of their own (MEM-6, MEM-11, MEM-9, MEM-7, MEM-2, PAY-6, PAY-10, PAY-41, PAY-73,
+ * MIG-25, MIG-29, R207).
  *
- * The page stands under the record head with no Save, since a membership has no field of its own. Its acts
- * stand in the head's More, each with the "are you sure", the version tag and the idempotency key it carries:
- * Cancel membership, Keep membership, Cancel change, Resume renewal, Give free months and End membership;
- * Switch plan, which leads to the plans and their review, stands where Save would. Each is drawn disabled with
- * the kit's sentence for a person who may not make it, and left out where the membership's state rules it
- * out. Each press acts in place, comes back to the page as it was opened ({@see MembershipPresses}), and
- * redraws every part that shows the membership ({@see self::FROM_HEAD}); a refusal is drawn in the press's box
- * opened again, or, for a press with no box or one not drawn, as the page's notice. Its free months and the
- * plan's people are sections of their own. No list holds memberships, so the head has Back alone: to the page
- * it was opened from, where that is another page of the admin screens, and to the membership's person
- * otherwise, which Back names ({@see OpenedFrom}).
+ * A membership that covers a household is answered as its payer's, so the page names the household and the
+ * person who pays for it. While the import source is in charge of its dates and standing they are shown
+ * read-only, with the reason and when the source last brought it. Each act is drawn disabled, with the
+ * kit's sentence, for a person who lacks its permission, and left out where the membership's state rules
+ * it out: each `may` flag is the permission alone, and the state is a flag of its own. Give free months is
+ * drawn disabled with the server's own sentence where the server would refuse it: the caller's own
+ * membership or their household's, as far as the read names the people on it, one lapsed or ended, and
+ * one that does not renew. The plan's people are drawn where the API gives them, to an admin who may add
+ * them, with the payer's own presses. Each press acts in place, comes back to the page as it was opened,
+ * and redraws every part that shows the membership; a refusal is drawn in the press's box opened again,
+ * or, for a press with no box or one not drawn, as the page's notice. No list holds memberships, so the
+ * head has Back alone: to the page it was opened from, where that is another page of the admin screens,
+ * and to the membership's person otherwise, which Back names.
  */
 final readonly class ShowMembership
 {
     /**
-     * The parts of the page a press in the head's More redraws (public/assets/parts.js): Cancel membership,
-     * Keep membership, Cancel change, Resume renewal and End membership. Each changes the one membership, so
-     * each redraws every part that shows it: the head with its standing and its acts, the lines under it (a
-     * change of plan that waits, a cancellation, a hold on renewal, a refusal said as the page's notice), the
-     * summary, the details and the plan's people, whose card is drawn only where the API gives them.
+     * The parts of the page a press in the head's More redraws. Each changes the one membership, so each
+     * redraws every part that shows it: the head with its standing and its acts, the lines under it (a change
+     * of plan that waits, a cancellation, a hold on renewal, a refusal said as the page's notice), the summary,
+     * the details and the plan's people, whose card is drawn only where the API gives them.
      */
     public const string FROM_HEAD = 'membershipHead membershipState membershipSummary membershipFacts membershipPeople';
 
@@ -83,10 +64,8 @@ final readonly class ShowMembership
     public const string FROM_FREE_MONTHS = 'membershipFreeMonths';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  Factory  $views  Blade.
      * @param  PlanPeopleSection  $planPeople  The people on the plan, for an admin who may add them.
      * @param  RefusalsForPeople  $refusals  A refusal of the free months' list as a person reads it.
      * @param  IdempotencyKeys  $keys  The key Give free months carries, so a second press gives nothing twice.

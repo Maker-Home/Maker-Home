@@ -20,13 +20,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/webhooks/new`: sends the new subscription's form ({@see ShowNewWebhookSubscription};
- * INT-8, SEC-59), by `addWebhookSubscription`, which asks for a reauthentication each time. The
- * form posts to its own address, so the dialog that confirms it is you sends it again there, and a refusal
- * comes back to the form with what was typed. Its answer carries the signing secret, shown on the page this
- * once and never kept: the page is drawn in answer to the form, and is not stored along the way. The call
- * takes no idempotency key, since a kept answer would keep the secret, so the page says that reloading it adds
- * another webhook. "I have copied it" leads to the new subscription's page, stepping through the list.
+ * `POST /admin/webhooks/new`: send the new subscription's form, which asks for a reauthentication each time
+ * (INT-8, SEC-59).
+ *
+ * The form posts to its own address, so the dialog that confirms it is you sends it again there, and a
+ * refusal comes back to the form with what was typed. Its answer carries the signing secret, shown on the
+ * page this once and never kept: the page is drawn in answer to the form, and is not stored along the way.
+ * The call takes no idempotency key, since a kept answer would keep the secret, so the page says that
+ * reloading it adds another webhook. "I have copied it" leads to the new subscription's page, stepping
+ * through the list.
  */
 final readonly class AddWebhookSubscription
 {
@@ -34,9 +36,7 @@ final readonly class AddWebhookSubscription
     public const string AGAIN = 'Don\'t reload this page: that can add another webhook.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles a refusal or a reauthentication.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -86,7 +86,6 @@ final readonly class AddWebhookSubscription
      *
      * @param  AddedWebhookSubscription|Refusal  $result  The answer.
      * @param  IntegrationScreenResponses  $responses  Settles a refusal.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again.

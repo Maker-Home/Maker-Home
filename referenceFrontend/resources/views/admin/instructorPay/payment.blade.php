@@ -1,10 +1,8 @@
 {{--
-    A person payment (App\Http\Controllers\Admin\InstructorPay\ShowPersonPayment, INS-6):
-    $payment as read: whom it was paid to, the day, how, its reference and its amount, the server's; the
-    lines it covers, each with its class, what it was worked from and its amount; its note; who recorded
-    it; where it was voided, who voided it and why; and, where it has a posting to the books the person may
-    read ($posting), its posting line (<x-feature::accounting.posting-line>), whose Retry is a step of the modal. The page asking opens it in a modal, by the
-    element marked data-mh-modal-body; with script off it is a page of its own, with a way back.
+    A person payment, read only, in a modal or as a page of its own with script off (INS-6). $payment is the
+    payment as read: whom it was paid to, the day, how, its reference and its amount, the lines it covers with
+    their classes and amounts, its note, who recorded it, and, for one voided, who voided it and why;
+    $posting its posting to the books, where the person may read it, whose Retry is a step of the modal.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\PersonPaymentWords')

@@ -23,18 +23,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/notifications/{notificationKey}/previews`: Preview in More on a notification's page
- * ({@see ShowNotification}), which previews one version (NTF-1, D201) by `previewNotification`:
- * its button sends the page's form to this address, so the version's wording goes as it stands in the form,
- * saved or not, and the page is drawn again with the wording typed and what would be sent in a section after
- * the form. Nothing is sent and nothing is stored, so it is a press that only shows (data-mh-shows-only) and
- * acts in place, redrawing the head and the preview ({@see ShowNotification::PREVIEW_PARTS}). The form is marked
- * sent back, so it keeps the version tag it was sent with. A refusal is drawn at the form, with what was typed.
+ * `POST /admin/notifications/{notificationKey}/previews`: Preview in More on a notification's page, which
+ * previews one version as its wording stands in the form, saved or not (NTF-1).
+ *
+ * The page is drawn again with the wording typed and what would be sent in a section after the form.
+ * Nothing is sent and nothing is stored, so it is a press that only shows and acts in place, redrawing the
+ * head and the preview. The form is marked sent back, so it keeps the version tag it was sent with. A
+ * refusal is drawn at the form, with what was typed.
  */
 final readonly class PreviewNotification
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  A refusal sent back to the page.
      * @param  FormOutcome  $outcome  Keeps the preview for the page, and draws the form again.
      * @param  UrlGenerator  $urls  The pages' addresses.

@@ -25,30 +25,24 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * How a browser and everything between may keep each answer of the web group (SEC-62).
  *
- * - An answer of the admin area, every route named `admin.*` (each route file under /admin names its
- *   routes so, the files they serve included), is never stored: `no-store`, whoever asked. A page shared
- *   by every face and drawn in the admin's marks itself so ({@see self::forFace()}).
- * - An answer to a signed-in person anywhere else, or to a browser whose session holds what one person
- *   typed or started (a form's old input, a seat held, a joining, a checkout, a discount code or donation
- *   chosen on a session's panel, a link's token, a session walk-in code, a code to sign at a class's check-in, a code
- *   to sign at onboarding, or the key of the hardware the browser is), is `private`: kept by that
- *   person's own browser at most, never by the front or any shared cache along the way. A page, and any
- *   file that does not say otherwise, is `private, no-cache`, so the browser asks the site again before
- *   showing it. A file whose controller marked it `private` and `immutable`, served at an address that
- *   changes when the file does (the person's own picture), keeps that mark and is fetched once. An answer
- *   its controller marked `no-store` keeps it. Nothing is ever widened to `public`.
- * - Anything else (a public page drawn for a visitor with nothing personal in the session) is left as
- *   its controller made it.
- *
- * `private`, `no-cache` and `no-store` are RFC 9111's (sections 5.2.2.7, 5.2.2.4, 5.2.2.5,
- * https://www.rfc-editor.org/rfc/rfc9111); the front does not store an answer marked `private` or
- * `no-store` (https://developers.cloudflare.com/cache/concepts/cache-control/).
- *
+ * An answer of the admin area, every route named `admin.*`, is never stored: `no-store`, whoever asked; a
+ * page shared by every face and drawn in the admin's marks itself so. An answer to a signed-in person
+ * anywhere else, or to a browser whose session holds what one person typed or started (a form's old input,
+ * a seat held, a joining, a checkout, a discount code or donation chosen on a session's panel, a link's
+ * token, a session walk-in code, a code to sign at a class's check-in, a code to sign at onboarding, or the
+ * key of the hardware the browser is), is `private`: kept by that person's own browser at most, never by
+ * the front or any shared cache along the way; a page, and any file that does not say otherwise, is
+ * `private, no-cache`, so the browser asks the site again before showing it, a file whose controller
+ * marked it `private` and `immutable`, served at an address that changes when the file does, keeps that
+ * mark and is fetched once, an answer its controller marked `no-store` keeps it, and nothing is ever
+ * widened to `public`. Anything else, a public page drawn for a visitor with nothing personal in the
+ * session, is left as its controller made it. `private`, `no-cache` and `no-store` are RFC 9111's
+ * (sections 5.2.2.7, 5.2.2.4, 5.2.2.5, https://www.rfc-editor.org/rfc/rfc9111); the front does not store
+ * an answer marked `private` or `no-store` (https://developers.cloudflare.com/cache/concepts/cache-control/).
  * It is the outermost step of the web group, so an answer the steps inside it make (the forgery check's
- * 419) passes it too, and every address no page has is answered inside that group (bootstrap/app.php).
- * It asks after the page is made, so the answer that signs a person in carries it, and asks whether the
- * request served a signed-in person at any moment, so a page made before the sign-in ended in the
- * request carries it.
+ * 419) passes it too, and every address no page has is answered inside that group. It asks after the page
+ * is made, so the answer that signs a person in carries it, and asks whether the request served a
+ * signed-in person at any moment, so a page made before the sign-in ended in the request carries it.
  */
 final readonly class MarkCacheControl
 {
@@ -120,7 +114,7 @@ final readonly class MarkCacheControl
 
     /**
      * Whether a session holds what a person typed or started, asked just before it is written, while a
-     * form's old input drawn by the page is still in it ({@see StartBrowserSession}).
+     * form's old input drawn by the page is still in it.
      *
      * @param  Session  $session  The session.
      */

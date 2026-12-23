@@ -18,13 +18,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/no-shows`: the No-shows page (EVT-21, ADM-1, listRegistrationBlocks), the
- * blocks from registering that missed classes called for, the newest first, drawn from what the list
- * declares ({@see BlockList}): its address is read by the list's reader, and the API is asked with that,
- * paged by its cursor. Over the list stands the list's bar ({@see ListBars}): Views, with the built-in
- * views Waiting and Active, the Status filter and Clear all. An address the reader had to mend is
- * answered with a redirect to the address as mended. A row leads to the block's page. A refusal of the
- * list is the refused page.
+ * `GET /admin/no-shows`: the No-shows page, the blocks from registering that missed classes called for, the
+ * newest first, a page at a time under the list's bar (EVT-21, ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended. A row leads to the block's page. A refusal of the list is the refused page.
  */
 final readonly class ListBlocks
 {
@@ -37,7 +35,6 @@ final readonly class ListBlocks
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  OrganizationTime  $time  The organization's time zone, which a day is shown in.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private BlockList $blocks,

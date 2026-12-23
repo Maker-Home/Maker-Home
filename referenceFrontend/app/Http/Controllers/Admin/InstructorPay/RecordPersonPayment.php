@@ -18,20 +18,20 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructor-pay/instructors/{personId}/payments`: Record payment's Record
- * (INS-6, recordPersonPayment): the lines the form carries, how it was paid, its reference, the day it
- * was paid and a note, with the key the form carries, and back to the Approved tab, which the lines
- * then leave, saying the amount the server answers for the payment. The reference and the note are sent only where typed. No line, a method not chosen, or a
- * day that cannot be read is marked and nothing is sent. The API asks a recent reauthentication, so the
- * dialog may be drawn over the form's page; a refusal goes back to the form in the API's words, a fault
- * of a field beside it.
+ * `POST /admin/instructor-pay/instructors/{personId}/payments`: Record payment's Record: the lines the form
+ * carries, how it was paid, its reference, the day it was paid and a note, with the key the form carries,
+ * and back to the Approved tab, which the lines then leave, saying the amount the server answers for the
+ * payment (INS-6).
+ *
+ * The reference and the note are sent only where typed. No line, a method not chosen, or a day that cannot
+ * be read is marked and nothing is sent. The API asks a recent reauthentication, so the dialog may be
+ * drawn over the form's page; a refusal goes back to the form in the API's words, a fault of a field
+ * beside it.
  */
 final readonly class RecordPersonPayment
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the tab.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  MoneyForms  $forms  A field that cannot be sent.
      */
     public function __construct(

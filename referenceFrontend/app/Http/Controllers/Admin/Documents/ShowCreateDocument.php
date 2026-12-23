@@ -10,20 +10,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/new`: a new document's page (CNT-1, CNT-7, D317, createDocument), the
- * document's page drawn with no document ({@see DocumentForm::drawNew()}), which the list's New document
- * leads to: "New document" under the record head, with Back alone to the list and Create, its text written
- * in the editor, empty, for members in good standing until another audience is chosen, and shown in the
- * menu until its tick is taken off. Without the permission to make a document its fields and Create are
- * drawn disabled with the kit's sentence, or, for a person who manages agreements, the words that say who
- * makes one. It carries an idempotency key ({@see IdempotencyKeys}), so a second press creates no second
- * document. Its files are added once it is created, from its own page.
+ * `GET /admin/documents/new`: a new document's page, the document's page drawn with no document, under the
+ * record head with Back alone to the list and Create (CNT-1, CNT-7).
+ *
+ * Its text is written in the editor, empty, for members in good standing until another audience is chosen,
+ * and shown in the menu until its tick is taken off. Without the permission to make a document its fields
+ * and Create are drawn disabled with the kit's sentence, or, for a person who manages agreements, the words
+ * that say who makes one. It carries an idempotency key, so a second press creates no second document
+ * (API-4). Its files are added once it is created, from its own page.
  */
 final readonly class ShowCreateDocument
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  DocumentForm  $form  The form.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(

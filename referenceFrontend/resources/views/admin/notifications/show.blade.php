@@ -1,36 +1,19 @@
 {{--
-    One notification, a page that is its form (App\Http\Controllers\Admin\Notifications\ShowNotification, NTF-1,
-    SLK-5, D201, ADM-1, D317). Under its head (<x-record-head>, the part #notificationHead), which stays in view:
-    the way back and stepping ($steps), the notification named in words, as the catalogue names it, and beside it
-    its status for the whole organization: On, "Off: not sent to anyone." or, for one always enabled, "Always
-    sent."; the links to its sections; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff
-    where the person may not change notifications; and More. More holds, under the words that they use the text
-    in the form, a Preview of each version, a button that sends the page's form to the previews (its form and
-    formaction attributes) and only shows (data-mh-shows-only), redrawing the head and the preview
-    (ShowNotification::PREVIEW_PARTS); then, under the words that they use the saved text, a test of each
-    version, each a small form with its own idempotency key ($testKeys), sent to the person alone, redrawing the
-    head (ShowNotification::TEST); then the notification's switch, but for one always enabled: Enable where it
-    is off, at the first press, and Disable where it is on, behind an "are you sure", each with the
-    notification's version tag, redrawing the head and the form (ShowNotification::DETAILS), since the tag moves
-    with it. Each is drawn disabled with the kit's sentence where the person may not make its call
-    (previewNotification, sendNotificationTest, enableNotification, disableNotification), and a test's or a
-    switch's refusal is the page's notice. Every address
-    of the page that comes back to it keeps where it was opened from ($kept).
-
-    The part #notificationDetails holds the form (#notificationForm, POST to the page's own address, acting in
-    place), with $etag, its refusal and the place it was opened from as a hidden field, so it survives the dialog
-    that confirms it is you. Its first section, Text, holds the long and the short version, each where the
-    notification has it, with the channels that carry it; its second, Chat channels, where the notification is
-    told to a channel or has some, a table of the destinations saved, none where there are none, under the
-    headings Chat service and Channel, with Remove on each and "+ Add channel" under them (<x-repeater>,
-    admin.notifications.destinationRow). Each field carries the value the
-    page drew it with (`drawn[...]`), so only what the person changes is sent. Where the person may neither change
-    nor preview the text ($textOpen) the fields are drawn inside a disabled fieldset, with the kit's words.
-    After the form stands the section What it is, as text: what triggers it, who is told, by what, when, whether
-    people can turn it off, and its key, shown once as the name it is found by; then the part #notificationPreview,
-    the section Preview once a Preview was pressed ($preview), what would be sent, which scrolls into view. After a
-    refusal, or a press of Add, Remove or Preview with script off, what was typed is put back with the tag it was
-    sent with ($sentBack), and each field the API names is marked.
+    One notification, a page that is its form in the sections Text and Chat channels, with Preview, a test of
+    each version and its switch in More, and the sections What it is and Preview after the form (NTF-1, SLK-5,
+    ADM-1). $steps is the way back and the stepping; $saveWhyOff why Save is drawn disabled; $etag its
+    version tag; $testKeys an idempotency key for each test send; $textOpen whether the person may change or
+    preview the text, the fields drawn inside a disabled fieldset with the kit's words where not; $preview what
+    would be sent, once a Preview was pressed, which scrolls into view; $sentBack what was typed, put back with
+    the tag it was sent with after a refusal or a press of Add, Remove or Preview with script off; and $kept the
+    page it was opened from, which every address of the page keeps and the form carries as a hidden field, so it
+    survives the dialog that confirms it is you. Each field carries the value the page drew it with, so only
+    what the person changes is sent. Preview sends the page's form and only shows, redrawing the head and the
+    preview; a test uses the saved text, is sent to the person alone and redraws the head; Enable acts at the
+    first press and Disable behind an "are you sure", each with the version tag and redrawing the head and the
+    form, since the tag moves; each is drawn disabled with the kit's sentence where the person may not make its
+    call, and a test's or a switch's refusal is the page's notice. After a refusal each field the API names is
+    marked.
 --}}
 @use('App\ApiClient\WordingVersion')
 @use('App\Http\Controllers\Admin\Notifications\ChangeNotification')

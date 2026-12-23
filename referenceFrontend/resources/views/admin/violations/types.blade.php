@@ -1,21 +1,15 @@
 {{--
-    The Violation types page (App\Http\Controllers\Admin\Violations\ListViolationTypes, VIO-1, VIO-10): the page
-    head with one line under it and New violation type at the right, which leads to the new type's page, drawn
-    disabled where the person may not make types (createViolationType).
-
-    The card Thresholds (the part #violationThresholds): the points at which the board is asked to suspend a
-    person and to end their membership, $suspendAt and $endAt, each the setting as read, a refusal fit to show,
-    or null where the person may not read the settings, which the card then says with the kit's sentence. Edit
-    in its head opens its form's own page in a modal (admin.violationTypes.thresholds), drawn disabled where the
-    person may not set settings (setSetting).
-
-    The card Violation types (the part #violationTypesList), under the list's bar (<x-list-bar>, $bar), with
-    Deleted alone, shown from the start: $types a page of the API's list, by name, $kept the address's filter
-    and $cursor the page's cursor. Each row: the name, a link to the type's page, which is its form; its
-    points; how long a violation of it counts; whether the person is told; what usually follows; its status;
-    and Delete, which retires it, behind its "are you sure", drawn disabled where the person may not delete
-    types (retireViolationType). A retired type is greyed, "Retired", with no Delete, since it is offered on no
-    form. On a phone the table is a stack of blocks. Delete redraws the list in place, its refusal at its top.
+    The Violation types page: New violation type at the right of the head, the card Thresholds with Edit in its
+    head, and the card Violation types under the list's bar, with Delete on each row (VIO-1, VIO-10). $suspendAt
+    and $endAt are the points at which the board is asked to suspend a person and to end their membership, each
+    the setting as read, a refusal fit to show, or null where the person may not read the settings, which the
+    card then says with the kit's sentence; $types a page of the API's list, by name, $bar its bar, with Deleted
+    alone, $kept the address's filter and $cursor the page's cursor. A row names the type, a link to its page,
+    its points, how long a violation of it counts, whether the person is told, what usually follows and its
+    status; a retired type is greyed, "Retired", with no Delete, since it is offered on no form. New violation
+    type, Edit and Delete are each drawn disabled where the person may not make its call; Edit opens its form's
+    own page in a modal, and Delete, which retires the type behind its "are you sure", redraws the list in place
+    with its refusal at its top. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Violations\ListViolationTypes')
 @use('App\Http\Controllers\Admin\Violations\RetireViolationType')

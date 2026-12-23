@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The member's membership (MEM-7, MEM-9, POR-6), whose card is on the member's Billing page
- * (routes/web/portalPayments.php): the page that says what canceling means before it is done, and the two
+ * The member's membership (MEM-7, MEM-9, POR-6), whose card is on the member's Billing page: the page that
+ * says what canceling means before it is done, and the two
  * presses, cancel and keep; Change plan, the review of a change, its Confirm, the page that waits for its
  * payment, and Cancel change for a change that waits; and the people on the plan: Add a person, Send again and
  * Remove (MEM-2), whose presses the admin's membership page shares. Every route passes the sign-in door. None has an entry in the member's menu.

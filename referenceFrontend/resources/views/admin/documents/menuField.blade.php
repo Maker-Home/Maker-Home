@@ -1,11 +1,10 @@
 {{--
-    Where a document is shown (CNT-1): the menu's tick, as New document, a link's and a text's Edit and
-    Publish version write it. $form is the form's name, as its refusal names it, $input what the form holds
-    (DocumentInput), $managesIt whether the person's roles manage the document
-    (App\Http\Controllers\Admin\Documents\DocumentScreen::managesIt()), and $inCard, true where not given,
-    whether a card's heading names it already, so its legend is for a screen reader alone. Where the roles do
-    not manage it, the group is drawn disabled with the kit's sentence and nothing of it is sent. Its hidden "0" stands before the tick, so an
-    unticked box is sent as no, told apart from a group not sent. After a refusal the tick sent is put back.
+    Where a document is shown (CNT-1): the menu's tick, as New document, a link's and a text's Edit and Publish
+    version write it. $form is the form's name, as its refusal names it, $input what the form holds, $managesIt
+    whether the person's roles manage the document, and $inCard, true where not given, whether a card's heading
+    names it already, so its legend is for a screen reader alone. Where the roles do not manage it, the group is
+    drawn disabled with the kit's sentence and nothing of it is sent. Its hidden "0" stands before the tick, so
+    an unticked box is sent as no, told apart from a group not sent. After a refusal the tick sent is put back.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
 @use('App\Support\Kit\NoPermission')

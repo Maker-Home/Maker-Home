@@ -1,12 +1,11 @@
 {{--
-    The field "Allowed networks" of a key's form, for making a key and changing one
-    (API-22, SEC-60): a box, Building network, and a box of text with one IP address or range on each
-    line. Both left blank, the key is used from any network, and the form says so. `networks` is what the
-    form draws (App\Support\Admin\KeyNetworks), `refused` the refusal the last sending brought back, if any,
-    and `field` the name the operation gives the ranges, whose faults, each by its place, are drawn under
-    the box of text in the server's words. `disabled` draws the field disabled, and `why`, where given, is the
-    kit's sentence for a person who may not manage keys, drawn under it; a field disabled with no `why` (a key
-    that no longer works, which its page says once) draws no hint.
+    The field "Allowed networks" of a key's form, for making a key and changing one: a box, Building network,
+    and a box of text with one IP address or range on each line (API-22, SEC-60). `networks` is what the form
+    draws, `refused` the refusal the last sending brought back, if any, and `field` the name the operation gives
+    the ranges, whose faults, each by its place, are drawn under the box of text in the server's words.
+    `disabled` draws the field disabled, and `why`, where given, is the kit's sentence for a person who may not
+    manage keys, drawn under it; a field disabled with no `why`, for a key that works no more, which its page
+    says once, draws no hint. Both left blank, the key is used from any network, and the form says so.
 --}}
 @use('App\Support\Admin\KeyNetworks')
 @php

@@ -1,10 +1,10 @@
 {{--
-    The units board (SVC-14): under the page's head, the board's bar (<x-list-bar>, $bar), which redraws the
-    board in place; then a card for each item with numbered units ($cards), titled with its name, with how many
-    of its units stand in each state and how many people wait, then its units as tiles in the list's order,
-    each a link to the unit's page with the board's address ($from) as its way back. A card with no unit under
-    the bar's filters says so; one with more units than the board draws says how many more; one whose units
-    the API refused says so in the API's words.
+    The units board (SVC-14): under the page's head, the board's bar ($bar), which redraws the board in place;
+    then a card for each item with numbered units ($cards), titled with its name, with how many of its units
+    stand in each state and how many people wait, then its units as tiles in the list's order, each a link to
+    the unit's page with the board's address ($from) as its way back. A card with no unit under the bar's
+    filters says so; one with more units than the board draws says how many more; one whose units the API
+    refused says so in the API's words.
 --}}
 @use('App\ApiClient\UnitState')
 @use('App\Http\Controllers\Admin\Store\ShowUnitsBoard')

@@ -1,43 +1,13 @@
 {{--
-    The audit trail (App\Http\Controllers\Admin\Audit\ListAuditEntries, AUD-1, AUD-7, ADM-1): $entries is a
-    page of the API's list of transactions, the newest first, each whole with its entries, and $cursor the
-    page's cursor. Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Audit\AuditList): Views, with its built-in views and the saved views of the
-    list's report; then one form with Entry type, When and Done by, which opens on everything, and under Add
-    filter the person who did it, the API key, the personal access token, the person it is about, the record's
-    type and id, the setting, the action, the request and the transaction, sent by its one Apply; then Clear
-    all. A refusal of a saved view's Save view, Share, Unshare or Delete is shown above the bar. $entries is
-    null where the API refused, with $refusal then, shown above the entries.
-
-    Each transaction is one row of a table that stacks on a phone: when, which links to the list of that one
-    transaction; the type of its first entry; who did it, through what and from where; what was done, the
-    action's words or, where there is none, the cause's, then the first record changed and "and N more
-    records" where there are more; and its changes. What made a row tall is folded under it, in a <details>
-    element, so it opens on a press with script off: for a row of one entry, each field's change as its
-    audit class allows; for a row of several, each entry in order, its record as the first record is drawn
-    and its field changes, leaving out a field set from empty to a record of the same row, which is drawn
-    above it (a reference cleared or moved stays), and where the API gave only the first page of its entries, how many of how many, with a link to
-    the transaction; then the link to everything done in the same request. A person, a key, a record, an action, a
-    request and a transaction in a row each link to the list with that filter set, which the bar draws as a
-    pill, redrawn in place with the bar (App\Support\Admin\Lists\ListBar::TARGET); the links to an action, a
-    key and a personal token keep the list's Done by, and the others send none, so a history read from a row
-    is whole. The column From shows the address stated for the caller, else the address of the connection,
-    and nothing where there is neither, as for the system's own work (SEC-54). A row made with a personal
-    access token says so beside who acted, "with the token" and the token's name, which links to the list
-    of that token's entries, and under it what the token could do, in the words of $choices
-    (App\Support\SignIn\TokenChoiceWords): everything they can do, or the areas and the admin work chosen.
-
-    Filtered to one transaction ($transactionId), the page draws that transaction's entries one per row,
-    read by listAuditEntries under every filter of the bar and paged by the pager, under one header of when,
-    who and the action or the cause, read once from the transaction ($header), so it is the same on every
-    page; the bar is drawn as on every view, and its Clear all leaves the transaction.
-
-    Every value of the contract's lists is put in words here, the type of entry by
-    App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
-    this page does not know. The API gives who acted, the person it was for and the key as a reference, its
-    id and its name, and the record by id with its name where it has one: the name is then the link's text and
-    the id follows it, small, so it can still be read and copied (admin.audit.record). Where the API gives no
-    name, or a person or key not on file named by its id, the id is the link's text.
+    The audit trail, a page of transactions under the list's bar, each a row that folds its entries and their
+    field changes under it (AUD-1, AUD-7, ADM-1, SEC-54). $entries is a page of the API's list, newest first,
+    each whole with its entries, or null where the API refused, with $refusal then; $cursor the page's cursor;
+    $bar the list's bar; $transactionId the one transaction the page is filtered to, with $header read once from
+    it, so it is the same on every page; and $choices the words for what a personal access token could do. Every
+    link in a row leads to the list with that filter set, the links to an action, a key and a token keeping Done
+    by, so a history read from a row is whole. A name the API gives is a link's text with the id after it,
+    small; with none, the id is the text. Every value of the contract's lists is put in words here, and a value
+    this page does not know is worded by the shared words.
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php

@@ -12,10 +12,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/closures/new/sessions`: the second of the pages that declare a closure
- * (EVT-27), the sessions of the period with a choice for each, drawn from the period's form, from a set-all
- * button, which draws it again with every row set, or from Back on the check. Nothing is sent to the
- * server but the reads ({@see ClosurePages}).
+ * `POST /admin/closures/new/sessions`: the second of the pages that declare a closure, the sessions of the
+ * period with a choice for each (EVT-27).
+ *
+ * It is drawn from the period's form, from a set-all button, which draws it again with every row set, or
+ * from Back on the check. Nothing is sent to the server but the reads.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class ShowClosureSessions

@@ -1,14 +1,14 @@
 <?php
 
 /*
- * The person's page of their registrations (App\Http\Controllers\Portal\Registrations\ShowRegistrations),
- * behind the sign-in door, the form on it that cancels one, the one that sends a new session pass for one, and
- * the one that makes the address of the person's calendar feed; and a guardian's page of a child's
- * registrations (App\Http\Controllers\Portal\Registrations\ShowChildRegistrations), beside the child's page,
- * with the form on it that acknowledges the warning for the child's missed class. And Change option, the form
+ * The person's page of their registrations (EVT-7, EVT-33, EVT-44, EVT-46), behind the sign-in door, the
+ * form on it that cancels one, the one that sends a new session pass for one, and the one that makes the
+ * address of the person's calendar feed; and a guardian's page of a child's registrations, beside the
+ * child's page, with the form on it that acknowledges the warning for the child's missed class. And Change
+ * option, the form
  * that changes a registration's option from those pages, an admin's and an instructor's, and the page that shows
  * the code a person scans to pay for a dearer one. And the messages about a registration with its class's
- * instructors, with Send (EVT-46).
+ * instructors, with Send.
  */
 
 declare(strict_types=1);

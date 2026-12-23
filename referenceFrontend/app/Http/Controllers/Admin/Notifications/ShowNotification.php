@@ -29,31 +29,18 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/notifications/{notificationKey}`: one notification of the catalogue, a page that is its form
- * (NTF-1, SLK-5, D201, ADM-1, D317), by `readNotification`, under its head. Opened from the
- * catalogue, whose address its link carries ({@see NotificationList}), it steps through it
- * (readNotificationNeighbors); opened from another page of the admin screens, Back alone leads there
- * ({@see OpenedFrom}); opened any other way, Back alone leads to Notifications.
+ * under its head, with its versions and its chat channels open, what it is as text, and in More Preview and
+ * a test of each version and its switch (NTF-1, SLK-5, MIG-42, ADM-1).
  *
- * Its first sections hold the form the head's Save sends ({@see ChangeNotification}): its long and its short
- * version, each where the notification has it, with the channels that carry it said in words, and its chat
- * channels where it is told to one or has some. A channel carries one version as a fact of the channel, so the
- * page never asks which. After the form stands what it is, as text: what triggers it, who is told, its channels
- * and timing, whether people can turn it off, and its key. A destination's transport is chosen or named from
- * the message transports, by `listPlugins`, where the person may list plugins ({@see self::transports()}).
- *
- * More holds Preview of each version, which sends the version's text as it stands in the form, saved or not,
- * and draws what would be sent in a section after the form ({@see PreviewNotification}), and a test of each
- * version, sent to the person alone with the saved text ({@see SendNotificationTest}). Each test carries an
- * idempotency key of its own ({@see IdempotencyKeys}): a new one each time the head is drawn, but after a test of
- * that version whose outcome is not known, the one that was sent, so a test sent twice is sent once (API-4).
- * Save, each Preview and each test are drawn disabled with the kit's words where the API says the person may not
- * make its call, and the fields where they may neither change nor preview the text.
- *
- * Beside its name the head says whether it is on for the whole organization (NTF-1, MIG-42): On, Off and that
- * it is not sent to anyone, or that it is always sent, for one that is always enabled. More holds its switch,
- * Enable where it is off, at the first press, and Disable where it is on, behind an "are you sure", each with
- * the notification's version tag ({@see EnableNotification}, {@see DisableNotification}), drawn disabled with
- * the kit's words where the person may not make its call; one always enabled has no switch.
+ * Opened from the catalogue, it steps through it; opened from another page of the admin screens, Back
+ * alone leads there; opened any other way, Back alone leads to Notifications. A channel carries one version
+ * as a fact of the channel, so the page never asks which. A destination's transport is chosen or named from
+ * the message transports where the person may list plugins. Each test carries an idempotency key of its
+ * own: a new one each time the head is drawn, but after a test of that version whose outcome is not known,
+ * the one that was sent, so a test sent twice is sent once (API-4). Save, each Preview, each test and the
+ * switch are drawn disabled with the kit's words where the API says the person may not make its call, and
+ * the fields where they may neither change nor preview the text; a notification always enabled has no
+ * switch.
  */
 final readonly class ShowNotification
 {
@@ -75,7 +62,7 @@ final readonly class ShowNotification
     /** The part a test redraws: the head, whose More draws each test with its key. */
     public const string TEST = self::HEAD;
 
-    /** The name a preview is kept under for the page ({@see PreviewNotification}). */
+    /** The name a preview is kept under for the page. */
     public const string PREVIEW = 'notificationPreview';
 
     /** What Back says where the page was not opened from the list. */
@@ -85,9 +72,6 @@ final readonly class ShowNotification
     private const int MOST_TRANSPORTS = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminFeedback  $feedback  The last preview.
      * @param  CurrentPerson  $permissions  Which controls work.
@@ -162,7 +146,6 @@ final readonly class ShowNotification
      * The message transports a destination is named or chosen by, where the person may list plugins;
      * null where they may not or the list is refused, and a place's plugin is then typed by its id.
      *
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $permissions  Whether the person may list plugins.
      * @return ?list<Plugin>
      */

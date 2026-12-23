@@ -1,12 +1,10 @@
 {{--
-    The Announcements page (App\Http\Controllers\Admin\Announcements\ListAnnouncements, MSG-12, ADM-1):
-    $announcements is a page of the API's list, the newest start first, and $cursor the page's cursor. Over
-    it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Announcements\AnnouncementList): the Status filter and Clear all. Each row
-    names the announcement, a link to its page; when it starts and when it ends, in the organization's time;
-    and its status; the link carries the list's address ($from), so that page steps through the list. New
-    announcement leads to its page, whose review goes on to the new announcement's page, and is drawn
-    disabled where the person may not post one (postAnnouncement). On a phone the table is a stack of blocks.
+    The Announcements page (MSG-12, ADM-1): $announcements is a page of the API's list, the newest start first,
+    and $cursor the page's cursor. Over it stands the list's bar ($bar), drawn from what the list declares: the
+    Status filter and Clear all. Each row names the announcement, a link to its page; when it starts and when it
+    ends, in the organization's time; and its status; the link carries the list's address ($from), so that page
+    steps through the list. New announcement leads to its page, whose review goes on to the new announcement's
+    page, and is drawn disabled where the person may not post one. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 <x-layouts.admin title="Announcements">

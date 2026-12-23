@@ -20,15 +20,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/areas/{placeId}/stewards/new`, and the same by POST: the form Add steward, from the Stewards card
- * of an area's page (ACC-29, PRM-5), which the card opens in a modal: the Role to give, one of
- * the roles that hold a permission a holding limited to an area can carry, each with what it lets a steward do
- * there in the Roles page's words ({@see AreaStewardRoles}), and the Person, the kit's combobox as a value of
- * the form, whose source is this page: a search of the roll by the words of a name or an email address
- * (listPeople), ten at a time by its own cursor, only once enough is typed. With script the combobox asks it
- * by POST and picks a row into the form; with script off Search opens it by GET with the whole form, and it
- * draws the form again with the people found under the box, each with Add. Add gives the role
- * ({@see AddAreaSteward}). The area is read with the search (readArea), for its name.
+ * `GET /admin/areas/{placeId}/stewards/new`, and the same by POST: the form Add steward, from the Stewards
+ * card of an area's page, which the card opens in a modal: the Role to give and the Person (ACC-29, PRM-5).
+ *
+ * The roles offered are those that hold a permission a holding limited to an area can carry, each with
+ * what it lets a steward do there in the Roles page's words. The Person is the kit's combobox as a value of
+ * the form, whose source is this page: a search of the roll by the words of a name or an email address, ten
+ * at a time by its own cursor, only once enough is typed. With script the combobox asks it by POST and
+ * picks a row into the form; with script off Search opens it by GET with the whole form, and it draws the
+ * form again with the people found under the box, each with Add. The area is read with the search, for its
+ * name.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindAreaSteward
@@ -40,12 +41,10 @@ final readonly class FindAreaSteward
     public const string CURSOR = 'cursor';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  AreaStewardRoles  $roles  The roles a steward can be given.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  AdminResponses  $pages  The page when the API refuses the area or the roles.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

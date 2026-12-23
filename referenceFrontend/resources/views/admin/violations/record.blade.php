@@ -1,19 +1,13 @@
 {{--
-    Record violation (App\Http\Controllers\Admin\Violations\ShowRecordViolation, VIO-2, D317), a page that is its
-    form, which the Violations tab of a person's page leads to: under the record head (<x-record-head>, the part
-    #recordViolationHead) with Back to the person ($steps) and Record where Save stands, and no More and no
-    Discard. It is one section, so the head draws no links. The form (#recordViolationForm) is sent as a page
-    (data-mh-page), as multipart form data since it may carry a file, to admin.people.violations.store with the
-    idempotency key $idempotencyKey and the list the person's page was opened from ($fromList); its refusal is
-    drawn at the top of it and a field's beside the field, with what was typed kept and the head marked as
-    holding changes, and Record can be pressed from the start. Where the person may not record violations
-    ($saveWhyOff) every field and Record are drawn disabled with the kit's sentence.
-
-    Its fields: Type, of $types, the types not retired, each with its points; When, a date and a time in the
-    organization's time zone, $now to start with; then the fields every violation form shares
-    (admin.violations.fields), What follows starting as the usual consequence of $type, the type the address
-    named, where there is one, and otherwise saying that the type's usual one follows; and File, a picture or a
-    PDF, which is sent once the violation is recorded. $places are Where's options and $person the person.
+    Record violation, a page that is its form, which the Violations tab of a person's page leads to: Type, When,
+    the fields every violation form shares, and File (VIO-2). $person is the person and $steps the way
+    back to them; $saveWhyOff why Record is drawn disabled, when every field is too; $idempotencyKey the key the
+    form sends, with $fromList the list the person's page was opened from; $types the types not retired, each
+    with its points, and $type the type the address named, whose usual consequence What follows starts as; $now
+    what When starts with, in the organization's time zone; $places Where's options. The form is sent as a page
+    and as multipart form data, since it may carry a file, which is sent once the violation is recorded; Record
+    can be pressed from the start, and a refusal is drawn at the top of the form and a field's beside the field,
+    with what was typed kept and the head marked as holding changes.
 --}}
 @use('App\Http\Controllers\Admin\Violations\RecordViolation')
 @use('App\Http\Controllers\Admin\Violations\ShowRecordViolation')

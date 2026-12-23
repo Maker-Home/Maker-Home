@@ -1,22 +1,14 @@
 {{--
-    The session's form's "Post to" (App\Http\Controllers\Admin\Sessions\Listings\ListingChoices, EVT-38): a
-    tick for each place, by its name, with the line that it is posted when the session is published.
-    $listingChoices is what it draws (ListingFieldset): for a person who may not read the places a line that
-    says so; for a repeat the line that leads to the first session of its run; the refusal of the places; or
-    the line that none is set up. $form is the form's name, whose refusal brings back what was ticked.
-
-    Where the form may make a session of either type, its program not chosen yet as the page is drawn, a
-    tick is drawn for each place for each type, each under the type it is for, since the page does not
-    know the type of a program picked until it is sent: the server reads the one of the program's type,
-    a session's for New program…. Beside each place stand its defaults as
-    drawn, and, where $drawn, the tick as drawn, so the edit form sends only a change.
-
-    Where $rangeShownWhen is given, with $rangeCurrent the choice the form is drawn with, the edit form of a run's first session asks which sessions its change
-    takes (admin/sessions/rangeChoice.blade.php, EVT-15): the ticks are drawn as they are while This session is
-    chosen, and drawn again disabled, with "Set on the first session of the run" as their title and as words
-    a screen reader reads, while another choice is, since where a run is posted is set for that session alone.
-    After a refusal of the form the ticks are drawn as sent, unless $typedKept is false, where the refusal
-    kept nothing typed and they are drawn as the session has them.
+    The session's form's "Post to": a tick for each place, by its name, with the line that it is posted when the
+    session is published (EVT-38, EVT-15). $listingChoices is what it draws: the places with their defaults, a
+    line for a person who may not read the places, the line that leads to the first session of a run for a
+    repeat, the refusal of the places, or the line that none is set up; $form the form's name, whose refusal
+    brings back what was ticked; $drawn the ticks as drawn, so the edit form sends only a change;
+    $rangeShownWhen and $rangeCurrent, on the edit form of a run's first session, the choice of which sessions
+    its change takes, the ticks drawn disabled with "Set on the first session of the run" while another choice
+    than This session is; $typedKept false where the refusal kept nothing typed, when the ticks are drawn as the
+    session has them. Where the form may make a session of either type, its program not chosen yet, a tick is
+    drawn for each place under each type, since the server reads the one of the program's type.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')
 @use('App\Http\Controllers\Admin\Sessions\Listings\ListingChoices')

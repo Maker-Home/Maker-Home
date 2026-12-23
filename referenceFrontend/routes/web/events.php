@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The old address of the calendar's own page (App\Http\Controllers\Events\RedirectToHome): the home has
- * the calendar at its centre, so this address leads to the home, keeping what it asked of the calendar.
+ * The calendar's address, which leads to the home, where the calendar stands at the centre, keeping what
+ * it asked of the calendar (POR-20).
  */
 
 declare(strict_types=1);

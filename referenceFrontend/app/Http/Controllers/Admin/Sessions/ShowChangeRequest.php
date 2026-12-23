@@ -28,36 +28,31 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}`: an instructor's request to move or
- * cancel a class (EVT-11, QUE-3, ADM-1), read by itself (`readSessionChangeRequest`) beside
- * the class as `readSession` answers it, both in one round. It has no field of its own, so it stands under the
- * record head with no Save: the way back and stepping, its status, and its one main act, Approve
- * ({@see ApproveChangeRequest}), where Save would stand, with Approve anyway after a double booking, and
- * Decline in More, which opens its form ({@see ShowDeclineChangeRequest}), each drawn disabled for an admin
- * who may not make its call. Its one section holds the class by its title, linked to its page; who asked;
- * what is asked, a move as its start and end and its areas as they stand and as asked, side by side, a
- * cancel in words; the reason; and the day. A request decided or withdrawn says how it stands, by whom and when, with
- * the admin's words where it was declined, and offers nothing.
+ * `GET /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}`: an instructor's request to
+ * move or cancel a class, read by itself beside the class, both in one round, under the record head with no
+ * Save: Approve where Save would stand, with Approve anyway after a double booking, and Decline in More
+ * (EVT-11, QUE-3, ADM-1).
  *
- * Opened from the class's page, whose address its link carries as the list's ({@see SessionChangeRequestList}),
- * it steps through the class's requests, read once the request is given (readSessionChangeRequestNeighbors),
- * and Back leads to the class's page as it was, its own stepping kept. Opened from a task list, whose address its
- * link carries, Back alone leads to the task list by its name; opened any other way, Back alone leads to the
- * class by its title. Approve and Decline keep the address, so the page they come back to still steps.
+ * Each act is drawn disabled for an admin who may not make its call. A move is shown as its start and end
+ * and its areas as they stand and as asked, side by side, a cancel in words. A request decided or withdrawn
+ * says how it stands, by whom and when, with the admin's words where declined, and offers nothing.
+ * Opened from the class's page, whose address its link carries as the list's, it steps through the class's
+ * requests, read once the request is given, and Back leads to the class's page as it was, its own stepping
+ * kept. Opened from a task list, whose address its link carries, Back alone leads to the task list by its
+ * name; opened any other way, Back alone leads to the class by its title. Approve and Decline keep the
+ * address, so the page they come back to still steps.
  */
 final readonly class ShowChangeRequest
 {
     /** The page's title. */
     public const string TITLE = 'Request from an instructor';
 
-    /** The parts Approve and Decline's save redraw (public/assets/parts.js): the head with its actions, and everything under it, since a decided request offers nothing more. */
+    /** The parts Approve and Decline's save redraw: the head with its actions, and everything under it, since a decided request offers nothing more. */
     public const string WHOLE = 'requestHead requestBody';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key Approve carries.
-     * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the class's requests.
      * @param  ListRegistry  $lists  The task list an address names, for Back alone.
      * @param  UrlGenerator  $urls  The class's page, for Back alone.
@@ -142,7 +137,6 @@ final readonly class ShowChangeRequest
      * none for a cancel.
      *
      * @param  Session  $session  The class as it stands.
-     * @param  SessionChangeRequest  $asked  The request.
      * @param  \DateTimeZone  $zone  The organization's zone.
      * @return list<array{label: string, now: string|list<?\DateTimeImmutable>|null, asked: string|list<?\DateTimeImmutable>}>
      */

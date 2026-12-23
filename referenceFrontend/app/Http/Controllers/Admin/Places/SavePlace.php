@@ -39,23 +39,22 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/tools` and `POST /admin/areas`: Create, on a new tool's page or a new area's
- * (ACC-29, D285), which leads to the new one's page; a change is saved by {@see ChangePlace}. A tool's area left at None is sent
- * as none, and so is an area's Inside left at Nothing. An address left empty is sent as none. A tool's
- * Session and Time limit are sent as `sessionMode` and `sessionSeconds`, the minutes typed times sixty, and
- * the server alone says what it takes of them (ACC-9); a time limit that is not a whole number cannot be
- * sent, and goes back to the page marked. A refusal goes back to the new one's page in the API's words, with
- * what was typed and the same idempotency key, so a second press adds nothing more.
+ * `POST /admin/tools` and `POST /admin/areas`: Create, on a new tool's page or a new area's, which makes the
+ * place, then sets what its Access group and Requires ask, and leads to the new one's page (ACC-29).
  *
- * Once it is made, what its Access group and Requires ask is set as its page's Save sets it ({@see ChangePlace}),
- * each only where it was changed from what the new page drew, and each with the version tag the call before
- * answered: its Age rules, an area's Hours, then the certifications it requires, for an area with its
- * Requirements, the agreements signed and the ID check (setToolRequirements or setAreaRequirements). A band
- * with no line of the three, or hours that cannot be sent, are refused before anything is made. A refusal of
- * any of them leaves the place made: the rest is sent, and the browser goes on to its page, which shows the
- * first refusal above its sections as it shows a refusal of its Save, with what was typed, so it can be saved
- * again there. One that asks the person to confirm it is them draws that dialog, whose answer sends the form
- * again: the create, under the same key, answers the place it made, and the sets are sent again.
+ * A tool's area left at None is sent as none, and so is an area's Inside left at Nothing and an address
+ * left empty. A tool's Session and Time limit are sent as its mode and its seconds, the minutes typed times
+ * sixty, and the server alone says what it takes of them (ACC-9); a time limit that is not a whole number
+ * cannot be sent, and goes back to the page marked. A refusal of the create goes back to the new one's page
+ * in the API's words, with what was typed and the same idempotency key, so a second press adds nothing more
+ * (API-4). Once it is made, each set goes only where its group was changed from what the new page drew,
+ * each with the version tag the call before answered: its age rules, an area's hours, then the
+ * certifications it requires. A band with no line of the three, or hours that cannot be sent, are refused
+ * before anything is made. A refusal of any set leaves the place made: the rest is sent, and the browser
+ * goes on to its page, which shows the first refusal above its sections as it shows a refusal of its Save,
+ * with what was typed, so it can be saved again there. One that asks the person to confirm it is them
+ * draws that dialog, whose answer sends the form again: the create, under the same key, answers the place
+ * it made, and the sets are sent again.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class SavePlace
@@ -86,7 +85,6 @@ final readonly class SavePlace
 
     /**
      * @param  UrlGenerator  $urls  The new one's page, and the page it was made on.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  ApiClient  $api  The API: the tool or the area made, then what its Access and Requires ask.
      */
     public function __construct(
@@ -182,7 +180,6 @@ final readonly class SavePlace
      * The certifications a new one's Requires names, by id: for a tool each it requires; for an area each it
      * marks as required, true, and each other it lists, false.
      *
-     * @param  Request  $request  The form.
      * @param  HardwareLocationType  $type  A tool or an area.
      * @return array<string, bool>
      */
@@ -203,7 +200,6 @@ final readonly class SavePlace
      * A time limit typed that is not a whole number of minutes: nothing is sent, and the form is drawn again
      * with it marked and what was typed put back.
      *
-     * @param  Request  $request  The form.
      * @param  FormOutcome  $outcome  How the write is answered.
      * @param  string  $backTo  The form's page.
      */
@@ -215,7 +211,6 @@ final readonly class SavePlace
     /**
      * How a tool's sessions run, as chosen; left out for an area, or where nothing the server knows was chosen.
      *
-     * @param  Request  $request  The form.
      * @param  HardwareLocationType  $type  A tool or an area.
      */
     public static function sessionMode(Request $request, HardwareLocationType $type): ToolSessionMode|Omitted
@@ -235,8 +230,6 @@ final readonly class SavePlace
 
     /**
      * An area's address typed; null where every part of it was left empty.
-     *
-     * @param  Request  $request  The form.
      */
     public static function address(Request $request): ?PostalAddressInput
     {

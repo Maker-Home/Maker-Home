@@ -1,17 +1,15 @@
 {{--
-    An area's Stewards card on its page (App\Http\Controllers\Admin\Places\ShowPlace, ACC-29, PRM-5), the part
-    #placeStewards, which its Add and Remove redraw. $stewardRoles (App\Services\Admin\AreaStewardRoles) holds
-    the holdings that count now of roles given limited to $place, by person and role, each a row with the
-    steward's name, a link to their page, the role, and Remove, which ends that holding behind its "are you
-    sure" (admin.areas.stewards.remove); and under the rows, for each role held here, what it lets a steward do
-    in this area and every area inside it, in the words the Roles page gives a role ($stewardRoles['powers']),
-    so no list of permissions is written twice. Where no role is held limited to this area the card says who
-    looks after it, from $stewards (admin.places.stewards): the steward of an area above, or a system admin.
-    Add steward in its head opens the page that finds a person and gives the role chosen limited to this
-    area (admin.areas.stewards.find) in the modal. Add is drawn disabled with the kit's sentence where the
-    person may not give roles (grantRole), and Remove where they may not end one (endRoleGrant). A deleted
-    area offers neither. A refused Remove is drawn inside the card, in the server's words. Every address that
-    comes back to the page keeps the list it was opened from ($kept).
+    An area's Stewards card on its page (ACC-29, PRM-5), the part #placeStewards, which its Add and Remove
+    redraw. $stewardRoles holds the holdings that count now of roles given limited to $place, by person and
+    role, each a row with the steward's name, a link to their page, the role, and Remove, which ends that
+    holding behind its "are you sure"; and under the rows, for each role held here, what it lets a steward do in
+    this area and every area inside it, in the words the Roles page gives a role ($stewardRoles['powers']), so
+    no list of permissions is written twice. Where no role is held limited to this area the card says who looks
+    after it, from $stewards: the steward of an area above, or a system admin. Add steward in its head opens the
+    page that finds a person and gives the role chosen limited to this area in the modal. Add is drawn disabled
+    with the kit's sentence where the person may not give roles, and Remove where they may not end one. A
+    deleted area offers neither. A refused Remove is drawn inside the card, in the server's words. Every address
+    that comes back to the page keeps the list it was opened from ($kept).
 --}}
 @use('App\Http\Controllers\Admin\Places\RemoveAreaSteward')
 @php

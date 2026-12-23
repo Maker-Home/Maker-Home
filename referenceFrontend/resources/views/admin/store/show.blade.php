@@ -1,37 +1,24 @@
 {{--
-    An item's page, which is its form (SVC-1, SVC-3, SVC-11, SVC-13, ADM-1), and the new item's page ($item
-    null), drawn by this one view.
-
-    Under the head (<x-record-head>, the part #itemHead), which stays in view with $steps, Save, Discard and
-    "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change the item, everything is
-    the part #itemBody, which Save and Discard redraw (ShowItem::WHOLE). The page renews: the cards' presses
-    redraw their own cards, and the open form takes the item's new tag where what it holds is as drawn. The
-    form (#itemForm, PATCH to admin.store.change, acting in place) carries $etag, the item's version tag as read
-    or as sent where it comes back refused, $fromList, the list it was opened from, $othersSaved, the line that a
-    later call of the save was refused after an earlier one saved, and in hidden fields $drawnItem and
-    $drawnTaxClass, the fields as drawn, so the save sends only what differs
-    (App\Http\Controllers\Admin\Store\ChangeItem). Its sections are Details and Prices, each field named as
-    App\Http\Controllers\Admin\Store\ItemInput reads it, with the price rows (admin.store.priceRow), the tax
-    class ($classes, drawn only while a class is taxed, an empty list where the person may not read them or
-    $classesRefusal; disabled where $mayTax is false) and the included units (admin.store.includedUnits,
-    $included). A field that does not fit the item is drawn disabled, never hidden, with a few words that say
-    why, and is not sent; on a new item the choices of donation and of numbered units decide it as they are
-    made (<x-fits>, formFits.js). Every field is disabled with the kit's sentence where $fieldsOpen is false;
-    after a refusal, or a press of Add or Remove with script off, the form is drawn with what was typed.
-
-    After the form, the cards of other records: Pictures, each with Make first, carrying the item's version
-    tag, and Remove, and Add picture in the card's head, which redraw the part itemPictures; Units ($units, a
-    page of its units, a refusal, or null where the card is not drawn; $cursor its cursor, ShowItem::UNITS_CURSOR;
-    $unitsFrom the list's address each row's link carries; $holders the recurring item holding each unit, by
-    the unit's id), with Add a unit in its head, whose save redraws itemUnits, and under the rows what includes
-    its units (IncludedWords::itemLine); Recurring ($recurring, a page under the list's bar $bar, a refusal, or
-    null where the person may not list them; $recurringKept, $recurringCursor and $recurringFrom its filters,
-    page and address), redrawn in place by Apply, a view, Clear all and its pages; Waitlist ($waitlist, the
-    entries waiting or offered, a refusal, or null where the item has no waitlist). Each press is drawn
-    disabled, with the kit's sentence, for a person who may not make its call.
-
-    The new item's page has Back alone to the Store, Create where Save stands, Details and Prices alone, and is
-    sent as a page (data-mh-page) to admin.store.add with $idempotencyKey.
+    An item's page, which is its form in the sections Details and Prices, with the cards Pictures, Units,
+    Recurring and Waitlist after it, and the new item's page with Create where Save stands, drawn by this one
+    view (SVC-1, SVC-3, SVC-11, SVC-13, ADM-1). $item is the item as read, or null for a new one, whose page has
+    Details and Prices alone and is sent as a page with $idempotencyKey; $steps the way back and the stepping;
+    $saveWhyOff why Save is drawn disabled; $etag the version tag as read or as sent where it comes back
+    refused; $fromList the list it was opened from; $othersSaved the line that a later call of the save was
+    refused after an earlier one saved; $drawnItem and $drawnTaxClass the fields as drawn, so the save sends
+    only what differs; $classes the tax table's classes, drawn only while a class is taxed, an empty list where
+    the person may not read them, or $classesRefusal, disabled where $mayTax is false; $included the records the
+    units may be included with; $fieldsOpen whether the fields are open; $units a page of its units, a refusal,
+    or null where the card is not drawn, with $cursor, $unitsFrom the address each row's link carries, and
+    $holders the recurring item holding each unit; $recurring a page of the recurring items under the list's bar
+    $bar, a refusal, or null where the person may not list them, with $recurringKept, $recurringCursor and
+    $recurringFrom; $waitlist the entries waiting or offered, a refusal, or null where the item has no waitlist.
+    The page renews: the cards' presses redraw their own cards, and the open form takes the item's new tag where
+    what it holds is as drawn; Save and Discard redraw everything under the head. A field that does not fit the
+    item is drawn disabled, never hidden, with a few words that say why, and is not sent, a new item's choices
+    of donation and of numbered units deciding it as they are made; each press is drawn disabled with the kit's
+    sentence for a person who may not make its call; after a refusal, or a press of Add or Remove with script
+    off, the form is drawn with what was typed.
 --}}
 @use('App\ApiClient\ItemPriceTerm')
 @use('App\ApiClient\ItemTakenBy')

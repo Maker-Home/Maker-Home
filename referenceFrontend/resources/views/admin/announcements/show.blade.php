@@ -1,31 +1,12 @@
 {{--
-    One announcement, a page that is its form (App\Http\Controllers\Admin\Announcements\ShowAnnouncement, MSG-12,
-    ADM-1, D317). Under its head (<x-record-head>, the part #announcementHead), which stays in view: the way back
-    and stepping ($steps), its title, and in the head's line its status in its tone and when and by whom it was
-    posted; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where
-    the person may not change announcements; and More, for one not $ended, which holds Delete, an "are you sure"
-    box that carries the announcement's version tag as it was read, drawn disabled with the kit's sentence for a
-    person who may not make its call (retireAnnouncement). An ended one has no Save and no More. Save and
-    Discard redraw the head and the form (ShowAnnouncement::SAVE); Delete redraws them and Where it went
-    (ShowAnnouncement::WHOLE), the page asking first where the form holds changes not saved. A refusal of
-    Delete is said as the page's notice. Every address of the page that comes back to it keeps where it was
-    opened from ($kept), and the form carries it among its fields too, so the form sent again after the dialog
-    that confirms it is the person keeps it.
-
-    The part #announcementDetails holds the form (#announcementForm, PATCH to the page's own address, acting in
-    destination), with $etag, its refusal, and in hidden fields the fields as drawn ($drawn), so a form sent unchanged
-    sends nothing, and the moment each moment's field showed. Its one section, Announcement: Title; Body, with
-    the marks it may use; Starts ($startsAt), open while it is scheduled ($startEditable) and drawn disabled once
-    it has started; Ends ($endsAt); and Website. Where $fieldsOpen is false the fields are drawn disabled with one
-    line: when it ended or was retired, or the kit's sentence. Over the open fields of one that has started, one
-    line says what Save does to it: the homes show the change, and what was sent stays sent. After a refusal what was typed is put back and
-    each field the API names is marked.
-
-    After the form, the part #announcementWhere, the section Where it went: where it was sent ($broadcast, the
-    broadcast that sent it, or $broadcastRefused, the server's words where it could not be read), each channel
-    with its figures as the server gives them and each destination with its state, and a link to the
-    broadcast's page; then each pinned destination with where it stands there, as they stood when the page was
-    loaded.
+    One announcement, a page that is its form under its head, with Delete in More and the section Where it went
+    (MSG-12, ADM-1). $steps is the way back and the stepping, $saveWhyOff why Save is drawn disabled,
+    $ended whether it has no Save and no More, $etag its version tag, $drawn the fields as drawn, so a form sent
+    unchanged sends nothing, $startsAt and $endsAt its moments, $startEditable whether Starts is still open,
+    $fieldsOpen whether the fields are open at all, $broadcast the broadcast that sent it or $broadcastRefused
+    the server's words, and $kept the page it was opened from, which every address of the page keeps and the
+    form carries among its fields. Save and Discard redraw the head and the form in place, Delete redraws them
+    and Where it went, and the page asks first where the form holds changes not saved.
 --}}
 @use('App\ApiClient\AnnouncementWebsiteVisibility')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementInput')

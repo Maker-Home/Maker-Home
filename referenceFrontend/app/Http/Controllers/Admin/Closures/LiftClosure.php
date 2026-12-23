@@ -20,18 +20,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/closures/{closureId}/reopening/new`: lift a closure, with the reopening announcement
- * (liftClosure, EVT-27), from its review, and go to the closure's page, which says so
- * once. Every address it leads to keeps the place the closure's page was opened from ({@see self::kept()}).
- * Ends is read again as the review read it
- * ({@see AnnouncementInput::toReopening()}). The form's one idempotency key goes with it, and the closure's
- * version tag the form was drawn with ({@see RecordTags}). The API asks for a recent reauthentication:
- * the review's press is sent to the act's page's own address, so the dialog is drawn over the act's page,
- * the place it was opened from kept; its one answer sends this form again as it was, and its Cancel draws
- * the act's page with what was typed ({@see FormOutcome::refused()}). A refusal, a save made since by someone else among them, goes back to
- * the act's page in the API's words, with what was typed and ticked put back, and nothing is lifted. The
- * review's Back is sent here too (`press` = {@see self::BACK}): it lifts nothing, and draws the act's page
- * again with what was typed and the same key.
+ * `POST /admin/closures/{closureId}/reopening/new`: lift a closure, with the reopening announcement, from
+ * its review, and go to the closure's page, which says so once (EVT-27).
+ *
+ * Every address it leads to keeps the place the closure's page was opened from. Ends is read again as the
+ * review read it. The form's one idempotency key goes with it, and the closure's version tag the form was
+ * drawn with. The API asks for a recent reauthentication: the review's press is sent to the act's page's
+ * own address, so the dialog is drawn over the act's page, the place it was opened from kept; its one answer
+ * sends this form again as it was, and its Cancel draws the act's page with what was typed. A refusal, a
+ * save made since by someone else among them, goes back to the act's page in the API's words, with what was
+ * typed and ticked put back, and nothing is lifted. The review's Back is sent here too: it lifts nothing,
+ * and draws the act's page again with what was typed and the same key.
  */
 final readonly class LiftClosure
 {
@@ -42,9 +41,7 @@ final readonly class LiftClosure
     public const string BACK = 'back';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the closure's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  ShowLiftClosure  $form  The form, drawn again by Back.
      * @param  OrganizationTime  $time  Reads Ends.
      */
@@ -59,8 +56,8 @@ final readonly class LiftClosure
     /**
      * Lift it, or, for Back, draw the act's page again.
      *
-     * @param  Request  $request  The review's form ({@see AnnouncementInput}), with the form's `idempotencyKey`,
-     *                            the closure's tag and, where Back was pressed, `press`.
+     * @param  Request  $request  The review's form, with the form's `idempotencyKey`, the closure's tag and,
+     *                            where Back was pressed, `press`.
      * @param  string  $closureId  The closure's id, from the path.
      */
     public function __invoke(Request $request, string $closureId): RedirectResponse|Response

@@ -18,19 +18,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/plans`: make a plan (MEM-3, ACC-16) in one createPlan call, with its price, term,
- * people covered, grace period, and whether it needs approval and can be bought by the public; the areas it
- * grants where any was ticked and the person may see areas, and its hours where any row was filled
- * ({@see PlanLimitsInput}). The form carries the idempotency key its page drew, so a second press, or a press
- * again after an answer whose outcome is not known, makes no second plan and is answered the plan the first
- * made (API-4, R64).
+ * `POST /admin/plans`: make a plan in one call, with its own fields, the areas it grants where any was
+ * ticked and the person may see areas, and its hours where any row was filled (MEM-3, ACC-16).
  *
- * A person known not to be allowed to make a plan is refused before anything is sent
- * ({@see FormOutcome::notPermitted()}), and the group Areas is left out only where the token was read and says the person may not
- * list the areas. A number, a term or
- * a day that cannot be sent is refused before anything is sent. A refusal of any part makes no plan and comes
- * back to the new plan's page with what was typed, a refused period beside the row it came from
- * ({@see HoursInput::byRow()}). Made, the browser goes to the plan's page.
+ * The form carries the idempotency key its page drew, so a second press, or a press again after an answer
+ * whose outcome is not known, makes no second plan and is answered the plan the first made (API-4). A
+ * person known not to be allowed to make a plan is refused before anything is sent, and the group Areas is
+ * left out only where the token was read and says the person may not list the areas. A number, a term or a
+ * day that cannot be sent is refused before anything is sent. A refusal of any part makes no plan and
+ * comes back to the new plan's page with what was typed, a refused period beside the row it came from.
+ * Made, the browser goes to the plan's page.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreatePlan
@@ -42,9 +39,7 @@ final readonly class CreatePlan
     public const string CREATED = 'The plan was created.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The plan's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed to make a plan.
      */
     public function __construct(
@@ -56,8 +51,6 @@ final readonly class CreatePlan
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {

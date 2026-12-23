@@ -3,9 +3,8 @@
     No-shows card: a box that asks the reason, sent with $from, the page it goes back to. $id is the box's id,
     unique on its page, and $small draws it small, as the head and a row draw a button. It carries the block's
     version tag as the page drew it. It is drawn disabled with the kit's words where the person may not call
-    endRegistrationBlock. It acts in place (public/assets/parts.js) and redraws, on a row, the history the row is
-    in (NoShowHistory::PART), and, as the head's act ($inHead), the head, the
-    notice under it, the facts and the history (ShowBlock::WHOLE).
+    endRegistrationBlock. It acts in place and redraws, on a row, the history the row is in, and, as the head's
+    act ($inHead), the head, the notice under it, the facts and the history.
 --}}
 <x-permitted-action operation="endRegistrationBlock" label="End block" testid="endBlock" :small="$small">
     @if ($inHead ?? false)

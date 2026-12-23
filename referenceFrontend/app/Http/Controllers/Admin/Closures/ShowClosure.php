@@ -23,16 +23,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures/{closureId}`: one closure (readClosure, EVT-27, ADM-1), a record's page
- * with no field of its own under the record head: its facts, who declared it where the answer gives a name, a
- * link to its announcement, and, once lifted, when, by whom and a link to the reopening announcement, each
- * link drawn disabled where the person may not read announcements; the sessions of its period as they now
- * stand, published or canceled, each a link to its page; and, while it is not lifted, Lift the closure where
- * Save would stand, a link to the act's page ({@see ShowLiftClosure}), drawn disabled where the person may not
- * lift it ({@see ClosurePermission}). Opened from the list of closures, whose address its link carries
- * ({@see ClosureList}), it steps through the list (readClosureNeighbors). Opened from another page of the admin
- * screens, Back alone leads there, its address kept ({@see OpenedFrom}); opened any other way, Back alone
- * leads to Closures.
+ * `GET /admin/closures/{closureId}`: one closure, a record's page with no field of its own under the record
+ * head, with the sessions of its period as they now stand and, while it is not lifted, Lift the closure
+ * where Save would stand (EVT-27, ADM-1).
+ *
+ * Each link to an announcement is drawn disabled where the person may not read announcements, and Lift the
+ * closure where the person may not lift it. Opened from the list of closures, it steps through the list.
+ * Opened from another page of the admin screens, Back alone leads there, its address kept; opened any other
+ * way, Back alone leads to Closures.
  */
 final readonly class ShowClosure
 {
@@ -41,14 +39,12 @@ final readonly class ShowClosure
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PeriodSessions  $periodEvents  The sessions of its period.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes the sessions' refusal fit to show.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

@@ -11,7 +11,6 @@ use App\ApiClient\DocumentFile;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\Steps;
-use App\Support\Admin\RecordTags;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,29 +19,22 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * The pages that write a new document's text and its other fields, and an agreement's next version
- * (CNT-1, CNT-7, AGR-1, AGR-3), each drawn from the field views they share with the
- * document's own page ({@see ShowDocument}): admin.documents.textFields, linkField, audienceFields,
- * menuField, signAgain:
+ * The pages that write a new document's text and its other fields, and an agreement's next version, each
+ * drawn from the field views they share with the document's own page (CNT-1, CNT-7, AGR-1, AGR-3).
  *
- * - New document, and a certification's New document ({@see self::drawNew()}): the document's own page
- *   (admin.documents.show) drawn with no document, under the record head, with Create. New document asks its
- *   Type first, Text, PDF, drawn disabled since only an agreement can be a PDF ({@see self::PDF_ONLY_AGREEMENT}),
- *   or Link (CNT-7): with Link, the web address in place of the text and Preview. A certification's starts
- *   for the holders of that certification and asks no Type and nothing of the menu, since the server makes
- *   the document not in it. Both ask Signing, as the document's page does, while the Type is Text.
- * - Publish version N of an agreement ({@see self::drawPublish()}, admin.documents.publish): an act's page,
- *   its Type, Text or PDF, its title, its text or its PDF file, and whether everyone signs again and by
- *   which day. Where the agreement is shown is a field of its own page.
- *
- * The text is a text area holding its Markdown, which public/assets/documentEditor.js draws as the rich text
- * editor, offering the document's own files to insert ({@see ShowDocument::editorFiles()}). Drawn after Preview, a
- * page holds what was typed and shows the text over the editor as members see it, drawn by the frontend's
- * reader as the Markdown it will be saved in, so nothing typed becomes markup (SEC-19). A document whose
- * current version was written in the marks or as plain text is loaded as it stands, read as Markdown, and
- * the page says in one line that some of it may now read differently ({@see self::OLDER_FORMAT}); nothing of
- * it is converted. Who can read it is drawn from the plans, roles and certifications to choose from
- * ({@see DocumentAudiences}).
+ * New document, and a certification's New document, is the document's own page drawn with no document,
+ * under the record head, with Create. New document asks its Type first, Text, PDF, drawn disabled since
+ * only an agreement can be a PDF, or Link: with Link, the web address in place of the text and Preview. A
+ * certification's starts for the holders of that certification and asks no Type and nothing of the menu,
+ * since the server makes the document not in it. Both ask Signing, as the document's page does, while the
+ * Type is Text. Publish version N of an agreement is an act's page: its Type, Text or PDF, its title, its
+ * text or its PDF file, and whether everyone signs again and by which day. The text is a text area holding
+ * its Markdown, which the editor's script draws as the rich text editor, offering the document's own files
+ * to insert. Drawn after Preview, a page holds what was typed and shows the text over the editor as members
+ * see it, drawn by the frontend's reader as the Markdown it will be saved in, so nothing typed becomes
+ * markup (SEC-19). A document whose current version was written in the marks or as plain text is loaded as
+ * it stands, read as Markdown, and the page says in one line that some of it may now read differently;
+ * nothing of it is converted.
  */
 final readonly class DocumentForm
 {
@@ -72,7 +64,6 @@ final readonly class DocumentForm
     public const DocumentBodyFormat SAVED_FORMAT = DocumentBodyFormat::Markdown;
 
     /**
-     * @param  Factory  $views  Blade.
      * @param  DocumentAudiences  $audiences  The plans, roles and certifications to choose from.
      * @param  ClockInterface  $clock  Now, for the first day an agreement's day to sign again by may be.
      * @param  OrganizationTime  $time  The organization's time zone, whose days those are.
@@ -127,8 +118,8 @@ final readonly class DocumentForm
      * @param  DocumentInput  $input  What the form holds.
      * @param  bool  $preview  Whether to show the text as members see it; never while Type is PDF.
      * @param  ?string  $idempotencyKey  The key the version is published under.
-     * @param  string  $etag  The tag of the document the form was drawn with ({@see RecordTags}).
-     * @param  array<string, string>  $fromList  The list the document's page was opened from ({@see ShowDocument::fromList()}).
+     * @param  string  $etag  The tag of the document the form was drawn with.
+     * @param  array<string, string>  $fromList  The list the document's page was opened from.
      */
     public function drawPublish(Document $document, DocumentInput $input, bool $preview, ?string $idempotencyKey, string $etag, array $fromList): Response
     {
@@ -145,7 +136,7 @@ final readonly class DocumentForm
     }
 
     /**
-     * What every page that writes a document's text draws its text with ({@see admin.documents.textFields}).
+     * What every page that writes a document's text draws its text with.
      *
      * @param  ?Document  $document  The document, as it stands; null for a new one.
      * @param  DocumentInput  $input  What the form holds.

@@ -1,11 +1,10 @@
 {{--
-    The plans (App\Http\Controllers\Admin\Memberships\ListPlans, MEM-3), paged by the API's cursor: what
-    each costs and how often, how it renews, how many it covers, how long its grace lasts and who can join
-    on it, in a treasurer's words (App\Support\Admin\MembershipWords). Each row's name leads to the plan's
-    page with the list's address ($from), so that page steps through the list (App\Http\Controllers\Admin\Memberships\PlanList).
-    New plan leads to the new plan's page, and is drawn disabled, with the kit's sentence, for a person who
-    may not make one; and the page leads back to the list of people for a person who may list them
-    ($mayListPeople), which is where members are found by plan (D238).
+    The plans (MEM-3), paged by the API's cursor: what each costs and how often, how it renews, how many it
+    covers, how long its grace lasts and who can join on it, in a treasurer's words. Each row's name leads to
+    the plan's page with the list's address ($from), so that page steps through the list. New plan leads to the
+    new plan's page, and is drawn disabled, with the kit's sentence, for a person who may not make one; and the
+    page leads back to the list of people for a person who may list them ($mayListPeople), which is where
+    members are found by plan (ADM-1).
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin title="Plans">

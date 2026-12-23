@@ -23,30 +23,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions`: make a session under its program (createSession, EVT-1, EVT-11, W-39,
- * W-54), a draft or a private one, from New session's second step as {@see SessionInput} reads it, and go on
- * to its page. The program is known as the page is drawn, the pick having chosen or made it
- * ({@see PickSessionProgram}), and is sent as a hidden field. A refusal, or one of the form before anything is
- * sent, comes back to the page it was sent from (New session, Duplicate, Book an area or Schedule a session)
- * in the server's words, at its field where it names one, with what was typed; nothing is made. The form
- * carries an idempotency key, so a second press, or a press again after an answer whose outcome is not known,
- * makes no second session (API-4).
+ * `POST /admin/sessions`: make a session under its program, a draft or a private one, from New session's
+ * second step, then set its links, who teaches it and how it repeats, each where the form gave one, and go
+ * on to its page (EVT-1, EVT-11, EVT-15, W-39, W-54).
  *
- * Where the session is posted when it is published follows its program's type, which readProgram answers
- * ({@see ListingChoices}). What a registration lets its holder into is sent with the session where the Access
- * group was switched off its program's and differs from what the page drew ({@see ChangeSession::accessToSet()}).
- * Once it is made, its links are set (setSessionLinks) where any was typed, then who teaches it
- * (setSessionInstructors) where any was named, each with the version tag the call before answered. A refusal
- * of either leaves the session made: the rest is sent, and the browser goes on to the session's page, which
- * shows the refusal above its sections as it shows a refusal of its Save, the links typed drawn again for
- * another Save, and the people picked to teach it named on its card Who teaches it as not added, to add there.
- *
- * Where the form's Repeat chose a rule, the session is repeated last (repeatSession, EVT-15), with the form's
- * repeat key ({@see REPEAT_KEY}). A rule that cannot be sent is refused with the rest of the form, before
- * anything is made. Where the repeat alone is refused, the session stands: the browser goes to its page,
- * which draws its times as created, the rule as sent and the refusal on Repeat, under the notice that the
- * session was created and does not repeat yet ({@see ChangeSession::TIMES_SAVED}), and whose Save sends the
- * repeat alone with the key it was sent with.
+ * The program is known as the page is drawn, the pick having chosen or made it, and is sent as a hidden
+ * field. A refusal, or one of the form before anything is sent, comes back to the page it was sent from in
+ * the server's words, at its field where it names one, with what was typed; nothing is made. The form
+ * carries an idempotency key, so a second press, or a press again after an answer whose outcome is not
+ * known, makes no second session (API-4). Where the session is posted when it is published follows its
+ * program's type. What a registration lets its holder into is sent with the session where the Access group
+ * was switched off its program's and differs from what the page drew. Once it is made, its links are set
+ * where any was typed, then who teaches it where any was named, each with the version tag the call before
+ * answered. A refusal of either leaves the session made: the rest is sent, and the browser goes on to the
+ * session's page, which shows the refusal above its sections as it shows a refusal of its Save, the links
+ * typed drawn again for another Save, and the people picked to teach it named on its card Who teaches it
+ * as not added, to add there. Where the form's Repeat chose a rule, the session is repeated last, with the
+ * form's repeat key. A rule that cannot be sent is refused with the rest of the form, before anything is
+ * made. Where the repeat alone is refused, the session stands: the browser goes to its page, which draws
+ * its times as created, the rule as sent and the refusal on Repeat, under the notice that the session was
+ * created and does not repeat so far, and whose Save sends the repeat alone with the key it was sent with.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateSession
@@ -67,10 +63,8 @@ final readonly class CreateSession
     public const string NOT_REPEATED = 'The session was created. It does not repeat yet.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  Reads the times typed.
      * @param  UrlGenerator  $urls  The session's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -81,8 +75,6 @@ final readonly class CreateSession
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -168,7 +160,6 @@ final readonly class CreateSession
     /**
      * The people named to teach it, each once, in the order of their pills; none where the line was not sent.
      *
-     * @param  Request  $request  The form's request.
      * @return list<string>
      */
     private static function instructors(Request $request): array

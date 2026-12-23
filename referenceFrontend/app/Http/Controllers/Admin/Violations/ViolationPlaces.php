@@ -8,10 +8,11 @@ use App\ApiClient\Violation;
 use App\Http\Controllers\Admin\Sessions\AreaChoices;
 
 /**
- * The Where of a violation's form (VIO-2, VIO-9, ACC-29): one choice of an area or a tool, each
- * a value of its own, `area:` or `tool:` and the id, drawn as a select whose areas and tools stand under their
- * groups' words, and Nowhere in particular first. The areas and tools are those the person may see
- * ({@see AreaChoices}, {@see ToolChoices}), asked together with the page's other reads.
+ * The Where of a violation's form: one choice of an area or a tool, each a value of its own, `area:` or
+ * `tool:` and the id, drawn as a select whose areas and tools stand under their groups' words, and Nowhere
+ * in particular first (VIO-2, VIO-9, ACC-29).
+ *
+ * The areas and tools are those the person may see, asked together with the page's other reads.
  */
 final readonly class ViolationPlaces
 {

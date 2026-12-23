@@ -1,12 +1,12 @@
 {{--
-    One row of the item form's "Included with", drawn by <x-repeater> as a table: Type, a choice of that type's
-    records as $included holds them, with the row's own record added by its name ($row['name']) where the list
-    lacks it, Units, a whole number from 1, and Remove ($remove). Only the choice the row's Type takes is shown
-    (<x-fits>), and only the one its Type names is sent. $listable is the types the person may list: a type
-    they may not is drawn disabled with $deniedWords, a row already there of such a type is drawn read only in
-    one cell across the table ($span) and sent as it is, so a save keeps it, and an empty row where they may
-    list no type sends nothing. $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template
-    of an empty row; $row its values (`type`, `id`, `units`, `name`).
+    One row of the item form's "Included with", drawn by the repeater as a table: Type, a choice of that type's
+    records, Units, a whole number from 1, and Remove. $included holds the records by type, the row's own record
+    added by its name ($row['name']) where the list lacks it; $listable the types the person may list, a type
+    they may not drawn disabled with $deniedWords, a row already there of such a type drawn read only in one
+    cell across the table ($span) and sent as it is, so a save keeps it, and an empty row where they may list no
+    type sending nothing; $place the row's place, or the repeater's placeholder in the template of an empty row;
+    $row its values (`type`, `id`, `units`, `name`); $remove the Remove control. Only the choice the row's Type
+    takes is shown, and only the one its Type names is sent.
 --}}
 @use('App\ApiClient\IncludedUnitType')
 @use('App\Http\Controllers\Admin\Store\ItemInput')

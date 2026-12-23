@@ -1,10 +1,9 @@
 {{--
-    One row of a notification's chat channels (admin.notifications.show, drawn by <x-repeater> as a
-    table): the chat service, a choice of $transports by name, or its plugin's id typed where they cannot
-    be listed ($transports null), and the channel, each in a cell of its own, and Remove ($remove) last.
-    $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template of an empty row; $row
-    its values (`pluginId`, `destination`); a fault the refusal names on the row's fields ($refusal) is
-    drawn on that field.
+    One row of a notification's chat channels, drawn by the repeater as a table: the chat service, the channel
+    and Remove, each in a cell of its own. $transports are the chat services by name, or null where they cannot
+    be listed and the plugin's id is typed; $place the row's place, or the repeater's placeholder in the
+    template of an empty row; $row its values (`pluginId`, `destination`); $remove the Remove control; $refusal
+    the refusal, whose fault on the row's fields is drawn on that field.
 --}}
 @php
     $pluginField = 'destinations.'.$place.'.pluginId';

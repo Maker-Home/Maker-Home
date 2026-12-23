@@ -12,11 +12,11 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Paid tab of instructor pay as its list declares itself (ADM-1, INS-6,
- * listAllPersonPayments): the person paid, and the days paid, from the first through the last, each shown
- * from the start; a person's link in a row sets the person. It has no search, no orders, no
- * built-in views, no report and no stepping, since the operation takes none of them. It asks the API for a
- * page of the payments with the query as the list's reader kept it.
+ * The Paid tab of instructor pay as its list declares itself (ADM-1, INS-6), read a page at a time with the
+ * query as the list's reader kept it.
+ *
+ * A person's link in a row sets the person. It has no search, no orders, no built-in views, no report and
+ * no stepping, since the operation takes none of them.
  */
 final readonly class PaidList
 {
@@ -43,7 +43,7 @@ final readonly class PaidList
     ) {}
 
     /**
-     * The list's declaration, which AdminInstructorPayServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

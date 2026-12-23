@@ -1,16 +1,12 @@
 {{--
-    One stored incoming webhook (App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook, OPS-13, INT-9, ADM-1), a
-    record's page with no field of its own under its head (<x-record-head>, the part #incomingHead), which stays
-    in view: the way back and stepping ($steps), "Message received", and in the head's line where it stands, in
-    its tone, and when it was received. It has no Save. Where Save would stand, where something of the message
-    is kept, Retry processes it again with its idempotency key; where the API says it can be given up now, More
-    holds Give it up, behind an "are you sure" that says what that throws away. Where neither applies the head
-    draws no act and no More. Each is drawn disabled, with the kit's sentence, for a person who may not make its
-    call, and keeps where the page was opened from ($kept). Retry and Give it up redraw the head, the processing
-    and the message in place (ShowIncomingWebhook::PARTS).
-
-    Two sections, which the head links to: What was done with it (#incomingProcessing), and The message as it
-    arrived (#incomingMessage), as plain text, or why nothing of it is kept; each is a part of the page.
+    One stored incoming webhook, a record's page with no field of its own: the sections What was done with it
+    and The message as it arrived under its head, with Retry where Save would stand and Give it up in More
+    (OPS-13, INT-9, ADM-1). $steps is the way back and the stepping, $kept the page it was opened from, which
+    each act keeps. Retry, offered where something of the message is kept, processes it again with its
+    idempotency key; Give it up, offered where the API says it can be given up now, stands behind an "are you
+    sure" that says what is thrown away; where neither applies the head draws no act and no More. Each is drawn
+    disabled with the kit's sentence for a person who may not make its call, and redraws the head, the
+    processing and the message in place.
 --}}
 @inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @use('App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook')

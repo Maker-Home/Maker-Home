@@ -16,11 +16,12 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of plugins as it declares itself (ADM-1, ADM-4, listPlugins,
- * readPluginNeighbors): what a plugin is used for and its status, the names the page's address reads, with
+ * The list of plugins as it declares itself (ADM-1, ADM-4): what a plugin is used for and its status, with
  * no bar, view, search or order, since the page draws its status as plain choices and the operation takes
- * no order. A plugin's page opened from it steps through it as it was filtered; a plugin whose files are
- * missing has no page and is never a neighbor.
+ * no order.
+ *
+ * A plugin's page opened from it steps through it as it was filtered; a plugin whose files are missing has
+ * no page and is never a neighbor.
  */
 final readonly class InstalledPluginList implements NeighborsRead
 {
@@ -38,7 +39,7 @@ final readonly class InstalledPluginList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminPluginsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

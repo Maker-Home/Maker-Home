@@ -20,15 +20,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/instructor-pay/instructors/{personId}/payment`: Record payment, from a card of the Approved
- * tab (INS-6, recordPersonPayment), offered to a person who may manage instructor pay:
- * the lines ticked on the card (`earnings`, sent by the card's form), each with its amount, as the server
- * answers what the instructor is owed, and how it was paid, its reference, the day it was paid, today to
- * start with, and a note. The amount is the server's to work out from the lines, so the form shows no
- * total. A line ticked that is no longer owed is left out; where none is still owed (a payment of them
- * recorded by an answer that did not arrive, or by another treasurer), the page says so and leads to the
- * Paid tab, and offers no form. It reads what is owed once. A modal shows it; it is a page of its own
- * with script off. Opened from the To pay tab of the page Reimbursements, for a person's reimbursement lines
- * (PAY-75), it goes back there.
+ * tab, offered to a person who may manage instructor pay: the lines ticked on the card, each with its
+ * amount, as the server answers what the instructor is owed, and how it was paid, its reference, the day
+ * it was paid, today to start with, and a note (INS-6).
+ *
+ * The amount is the server's to work out from the lines, so the form shows no total. A line ticked that
+ * is owed no more is left out; where none is still owed (a payment of them recorded by an answer that did
+ * not arrive, or by another treasurer), the page says so and leads to the Paid tab, and offers no form. It
+ * reads what is owed once. A modal shows it; it is a page of its own with script off. Opened from the To
+ * pay tab of the page Reimbursements, for a person's reimbursement lines (PAY-75), it goes back there.
  */
 final readonly class ShowRecordPersonPayment
 {
@@ -39,12 +39,10 @@ final readonly class ShowRecordPersonPayment
     public const string LINES = 'earnings';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  OrganizationTime  $organization  Today, where the organization is.
      * @param  ClockInterface  $clock  Now.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
@@ -58,7 +56,6 @@ final readonly class ShowRecordPersonPayment
     /**
      * The lines a request names, by the query field the card's boxes send.
      *
-     * @param  Request  $request  The request.
      * @return list<string>
      */
     public static function linesOf(Request $request): array

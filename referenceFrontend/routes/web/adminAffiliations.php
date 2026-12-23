@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The admin screens for affiliations for a lower price (MEM-23): the affiliation types listed, one
- * made, renamed and retired; and from the Affiliations card of a person's page, the form that records an affiliation and
- * the one that ends an affiliation early. Each form is a page of its own that its list or card opens in a modal.
- * Every route passes the sign-in door.
+ * The admin screens for affiliations for a lower price (MEM-23): the affiliation types listed, one made,
+ * renamed and retired; and from the Affiliations card of a person's page, the form that records an
+ * affiliation and the one that ends an affiliation early. Each form is a page of its own that its list or
+ * card opens in a modal. Every route passes the sign-in door.
  */
 
 declare(strict_types=1);

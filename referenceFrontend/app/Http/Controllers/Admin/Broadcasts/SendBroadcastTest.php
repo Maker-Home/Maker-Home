@@ -19,13 +19,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/broadcasts/{broadcastId}/tests`: Send a test email or Send a test text on a broadcast's page
- * (MSG-4, MSG-8, sendBroadcastTest): one version of the saved broadcast, sent at once to the person
- * alone and recorded as a test, with the idempotency key the page drew. The page names nobody else, so the
- * call names no person. It sends the saved text, not what is typed and not saved, as More says over it. A
- * test that could not be sent is the API's refusal, said under the page's head, and is
- * never said to be sent; the refusal keeps the key that was sent, so after an answer whose outcome is not
- * known the press repeats that sending ({@see IdempotencyKeys}).
+ * `POST /admin/broadcasts/{broadcastId}/tests`: Send a test email or Send a test text on a broadcast's page:
+ * one version of the saved broadcast, sent at once to the person alone and recorded as a test, with the
+ * idempotency key the page drew (MSG-4, MSG-8).
+ *
+ * The page names nobody else, so the call names no person. It sends the saved text, not what is typed and
+ * not saved, as More says over it. A test that could not be sent is the API's refusal, said under the
+ * page's head, and is never said to be sent; the refusal keeps the key that was sent, so after an answer
+ * whose outcome is not known the press repeats that sending (API-4).
  */
 final readonly class SendBroadcastTest
 {
@@ -40,8 +41,6 @@ final readonly class SendBroadcastTest
     }
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The page's address.
      */
     public function __construct(

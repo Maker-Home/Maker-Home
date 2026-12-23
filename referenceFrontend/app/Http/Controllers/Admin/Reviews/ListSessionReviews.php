@@ -18,13 +18,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reviews`: the Reviews page (EVT-47, ADM-1, listSessionReviews), every
- * review asked, the newest first, drawn from what the list declares ({@see SessionReviewList}): its address is
- * read by the list's reader, and the API is asked with that, paged by its cursor. Over the list stands the
- * list's bar ({@see ListBars}): Views, with Answered and May be quoted, the filters Program, Status, May be
- * quoted and Answered, and Clear all. An address the reader had to mend is answered with a redirect to the
- * address as mended. A row opens its review in the modal ({@see ShowSessionReview}). A refusal of the list is
- * the refused page.
+ * `GET /admin/reviews`: the Reviews page, every review asked, the newest first (EVT-47, ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended. A row opens its review in the modal. A refusal of the list is the refused page.
  */
 final readonly class ListSessionReviews
 {
@@ -37,7 +34,6 @@ final readonly class ListSessionReviews
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $person,

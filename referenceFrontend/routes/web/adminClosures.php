@@ -7,7 +7,6 @@
  * check, whose form declares it; and the act's page that lifts one, with its review, each a page of its own,
  * the review's press sent to the act's page's own address, so the dialog that confirms it is the person is
  * drawn over that page.
- * App\Providers\ClosuresAdminServiceProvider adds the menu entry and the list's declaration.
  */
 
 declare(strict_types=1);

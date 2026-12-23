@@ -14,7 +14,6 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\TaxClass;
 use App\ApiClient\TaxTable;
 use App\Http\Controllers\Admin\Sessions\SessionInput;
-use App\Http\Controllers\Admin\Store\ItemFormChoices;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -23,13 +22,13 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The tax class of a program's own seat and of its materials fee, each set apart from the class of its type
- * of line (PAY-67, setProgramTaxClass), as the program's form asks them
- * ({@see ProgramTaxClasses}) and as the Store item's page asks its own ({@see ItemFormChoices}): the classes
- * offered, read from the tax table only while at least one of them is taxed, and drawn disabled, with the
- * kit's sentence, for a person who may not set them, with the classes where they may read the table and
- * empty where they may not; the values a form is drawn with, the choice as sent, and a refusal said at its
- * line's field.
+ * The tax class of a record's own seat and of its materials fee, each set apart from the class of its type
+ * of line, as a form asks them: the classes offered, the values a form is drawn with, the choice as sent,
+ * and a refusal said at its line's field (PAY-67).
+ *
+ * The classes are read from the tax table only while at least one of them is taxed, and drawn disabled,
+ * with the kit's sentence, for a person who may not set them, with the classes where they may read the
+ * table and empty where they may not.
  */
 final readonly class TaxClassChoices
 {
@@ -43,7 +42,6 @@ final readonly class TaxClassChoices
     public const array LINES = [InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee];
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  The refusal of the tax table or of a line, as a person reads it.
      */
@@ -66,10 +64,10 @@ final readonly class TaxClassChoices
     }
 
     /**
-     * Whether the person is known not to be allowed to set the classes ({@see CurrentPerson::knownNotPermitted()}).
-     * The lines are read from what the form sent, whoever sent it, and a form that sends a line the person may
-     * not set is answered before anything is sent, as its select, drawn disabled, would be
-     * (App\Services\Admin\FormOutcome::notPermitted()); where nothing is known, the line is sent and the server answers.
+     * Whether the person is known not to be allowed to set the classes. The lines are read from what the form
+     * sent, whoever sent it, and a form that sends a line the person may not set is answered before anything is
+     * sent, as its select, drawn disabled, would be; where nothing is known, the line is sent and the server
+     * answers.
      */
     public function knownNotPermitted(): bool
     {
@@ -77,10 +75,9 @@ final readonly class TaxClassChoices
     }
 
     /**
-     * Ask, in the request's pool, for the tax table the form offers, where the person may read it
-     * ({@see choices()}). It sends nothing.
+     * Ask, in the request's pool, for the tax table the form offers, where the person may read it. It sends
+     * nothing.
      *
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @return ?PendingCall<TaxTable> Null where the person may not read the table, and nothing was asked.
      */
     public function askChoices(ApiPool $pool): ?PendingCall
@@ -89,9 +86,9 @@ final readonly class TaxClassChoices
     }
 
     /**
-     * What the form draws, from the tax table as it was answered ({@see choices()}).
+     * What the form draws, from the tax table as it was answered.
      *
-     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null where the person may not read it, and it was not read.
+     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null where the person may not read it, so none was read.
      * @return array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}
      */
     public function choicesAnswered(TaxTable|Refusal|null $table): array
@@ -111,7 +108,7 @@ final readonly class TaxClassChoices
      * its type. None for a class, or where the person was not given the session's classes.
      *
      * @param  ?list<LineTypeTaxClass>  $taxClasses  The session's lines set apart, as the API answered them.
-     * @param  ?list<PricingLevel>  $levels  The session's levels, where several are offered each level's lines are its own fields ({@see LevelTaxClasses}); null to ask the two lines alone.
+     * @param  ?list<PricingLevel>  $levels  The session's levels, where several are offered each level's lines are its own fields; null to ask the two lines alone.
      * @return array<string, string>
      */
     public static function values(?array $taxClasses, ?array $levels = null): array
@@ -189,8 +186,6 @@ final readonly class TaxClassChoices
      * Whether the person chose a line apart from the class of its type on the
      * form that makes a record, for the record or in a level's row: on a session's form, and on a program's,
      * which names its fields the same.
-     *
-     * @param  Request  $request  The form.
      */
     public function choseApart(Request $request): bool
     {

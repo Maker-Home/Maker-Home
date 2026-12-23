@@ -1,7 +1,7 @@
 {{--
-    A client just registered (App\Http\Controllers\Admin\Clients\RegisterClient): its id and its secret,
-    shown on this page and on no other. Nothing keeps the secret. This is always a whole page, the answer
-    to the press that sent the form, and never a modal's page, so it cannot be opened again.
+    A client just registered: its id and its secret, shown on this page and on no other. Nothing keeps the
+    secret. This is always a whole page, the answer to the press that sent the form, and never a modal's page,
+    so it cannot be opened again.
 --}}
 <x-layouts.admin title="The app was registered" width="reading">
     <x-page-header title="The app was registered">{{ $registered->client->name }}</x-page-header>

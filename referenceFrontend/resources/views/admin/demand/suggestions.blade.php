@@ -1,14 +1,12 @@
 {{--
-    The Suggestions tab of the Demand page (App\Http\Controllers\Admin\Demand\ShowSessionRequests,
-    EVT-17): each open suggestion of a class no program is ($listed, paged by the API's cursor), with its
-    name and description as the person typed them, the person as the server names them or nothing, its area
-    or nothing, the days and the times that suit, since when, Set program, which opens its form in a modal,
-    Close (admin.classDemand.close), and, for one that names an area, Message the steward, with the number of
-    messages where there are some, which opens the thread in a modal; a suggestion no longer open says its
-    status, with Message the steward where its thread holds messages, to read. Each is drawn disabled for a person who
-    may not make its call (changeSessionRequest, withdrawSessionRequest, listSessionRequestMessages).
-    The list is the part #sessionRequests, which Set program's save and Close redraw in place, with a refusal
-    at its top.
+    The Suggestions tab of the Demand page: each open suggestion of a class no program is, with Set program,
+    Close and Message the steward on its row (EVT-17). $listed is the page of suggestions, paged by the API's
+    cursor. A row holds the suggestion's name and description as the person typed them, the person as the server
+    names them or nothing, its area or nothing, the days and the times that suit and since when; a closed
+    suggestion says its status in place of its acts, with Message the steward to read where its thread holds
+    messages. Set program and Message the steward open in a modal, and each act is drawn disabled for a person
+    who may not make its call. The list is the part #sessionRequests, which Set program's save and Close redraw
+    in place, with a refusal at its top.
 --}}
 @use('App\Http\Controllers\Admin\Demand\DemandWords')
 <x-layouts.admin title="Demand">

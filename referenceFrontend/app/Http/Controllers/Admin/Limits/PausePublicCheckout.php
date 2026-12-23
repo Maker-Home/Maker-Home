@@ -17,22 +17,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/limits/checkout/pause`: pause public checkout, in one step, with the reason the admin
- * typed (`pausePublicCheckout`, SEC-12, SEC-29). It asks no reauthentication. While a
- * pause holds the API answers it as it is, so a second press changes nothing.
+ * `PUT /admin/limits/checkout/pause`: pause public checkout, in one step, with the reason the admin typed
+ * (SEC-12, SEC-29).
  *
- * The form is a page of its own, which the public checkout page opens in a modal
- * ({@see ShowPausePublicCheckout}). A refusal goes back to that page with what was typed, so the modal
- * draws the form again with the API's words; the public checkout page is where a pause leads.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * It asks no reauthentication. While a pause holds the API answers it as it is, so a second press changes
+ * nothing. The form is a page of its own, which the public checkout page opens in a modal. A refusal goes
+ * back to that page with what was typed, so the modal draws the form again with the API's words; the public
+ * checkout page is where a pause leads. The press goes with the version tag of the record the form was
+ * drawn from, and a change made since is refused in the server's words.
  */
 final readonly class PausePublicCheckout
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  On to the public checkout page.
-     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
@@ -46,8 +43,6 @@ final readonly class PausePublicCheckout
 
     /**
      * Pause it.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

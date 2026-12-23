@@ -1,13 +1,11 @@
 {{--
-    The No-shows page (App\Http\Controllers\Admin\NoShows\ListBlocks, EVT-21, ADM-1): $blocks is a page of
-    the API's list of blocks from registering, the newest first, and $cursor the page's cursor. Over it
-    stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\NoShows\BlockList): Views, with Waiting and Active, the Status filter and
-    Clear all. Each row names the person, with a link to their page; the missed class that called for the
-    block and its day, which leads to the block's page with the list's address ($bar->from), so that page
-    steps through this list; how many no-shows it counts; its status; the day
-    it holds until, in the organization's time zone ($zone); and who decided it. On a phone the table is a
-    stack of blocks.
+    The No-shows page (EVT-21, ADM-1): $blocks is a page of the API's list of blocks from registering, the
+    newest first, and $cursor the page's cursor. Over it stands the list's bar ($bar), drawn from what the list
+    declares: Views, with Waiting and Active, the Status filter and Clear all. Each row names the person, with a
+    link to their page; the missed class that called for the block and its day, which leads to the block's page
+    with the list's address ($bar->from), so that page steps through this list; how many no-shows it counts; its
+    status; the day it holds until, in the organization's time zone ($zone); and who decided it. On a phone the
+    table is a stack of blocks.
 --}}
 @use('App\Support\Admin\NoShowWords')
 <x-layouts.admin title="No-shows">

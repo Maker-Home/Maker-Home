@@ -1,72 +1,27 @@
 {{--
-    A program's fields for the form 'program', named as the program operations name them, but the length,
-    typed in minutes and sent in seconds (App\Http\Controllers\Admin\Programs\ProgramInput): what it is, its
-    name, text, categories and certifications; its rules, who can come (<x-feature::sessions.who-can-come>), which
-    every class of it follows; and its
-    length, which every class of it takes, first on its tab, then how a person comes to its sessions,
-    Registration (admin.shared.registrationChoices, EVT-28), then its pricing levels and seats
-    (admin.shared.pricingLevels), its seats one number or a number on each level in the levels' table, and
-    the group Registration and cancellation (admin.shared.termsFields), one table of the terms each new
-    class of it starts with as its own, its change of option and its materials fee among them. $program
-    is the program they start from, or null for a new one; $currency is the organization's currency, which
-    every price is typed in and which the form carries. With a program, the form also carries what each
-    field was drawn with, so that only what is chosen otherwise is sent: its pricing levels are carried as
-    one text, and sent whole where they were typed otherwise. A price left empty is not set: it is never
-    sent as zero, which is free.
-
-    The description is Markdown, written in the documents' editor (public/assets/documentEditor.js, which
-    the program's page loads, admin.documents.editorAssets): its text area is marked data-mh-document-editor
-    with no files, so the editor offers nothing to insert, and the box grows with the text. With script off
-    the text area shows and is sent.
-
-    Under the description stand four lines of pills (<x-pills-field>), each "None" until something is
-    added and each adding through a search by name (admin.picks.*): Categories; Prerequisites, the
-    certifications a person must hold to register; Grants certifications, what completing a class of it
-    grants, and Refreshes certifications, what completing a class of it renews, each set here and nowhere
-    else (CERT-1), each drawn with no pills, the add control disabled and the kit's sentence, and never sent,
-    for an admin who may not list the certifications. A line's
-    add control is drawn disabled with the kit's sentence where the admin may not make its search's list
-    call. The search names the program that grants or refreshes each certification already, so the admin sees
-    what adding it moves. Grants and Refreshes are drawn with no add control and no remove marks, and with the
-    kit's sentence, where the admin may not call changeCertification ($mayGrant false), and are never sent then. Roster is a choice
-    among the roster types the API declares ($rosterTypes, or a ShownRefusal), by name: a new program
-    starts on the standard roster, and a program keeps its own type chosen, a key no longer declared listed
-    by itself and marked "(not installed)". It is drawn disabled with the kit's sentence, and never sent,
-    for an admin who may not manage programs ($mayManage false). Under it, its roster scope and the fields
-    its instructors can edit (admin/programs/rosterScopeFields.blade.php, from $editableFields). After the
-    pricing levels, the tax class of the seat and of the materials fee of every class of it
-    (admin/programs/taxClassFields.blade.php, from $taxChoices). Last, Access overrides, what a class's
-    registrations also unlock, the usual arrangement every class of it takes when it is made (R392): the one
-    partial admin/shared/sessionAccessFields.blade.php, offered from $accessChoices, which a new program draws
-    as it starts and a program draws as the server answered it, with what it drew so a save sends it only
-    where it differs, and under it that classes already scheduled keep their access. Where the server
-    gives no access of the program, the fieldset says the kit's sentence and sends nothing.
-
-    A program's type, Class or Event (EVT-1), heads `about`: on a new program the choice Type, drawn as words
-    with a hidden field where the address fixed it ($newType, `?type=`); on a program, its type as words, read
-    only, since it never changes. What is a class's alone, its prerequisites, the certifications it grants
-    and refreshes, its roster with its scope and its instructors' editable fields, and its reviews, is drawn
-    disabled on an Event program, with the words of the refusal `notAClass`
-    (App\Http\Controllers\Admin\Programs\ProgramWords::NOT_A_CLASS), never left out (D312); on a new program
-    it follows the choice Type (<x-fits> enabledWhen). An Event program's `attend` also asks Override
-    Agreements, ask for none (ProgramInput::AGREEMENTS), which a class never asks, since a class always asks
-    agreements.
-
-    `$only` draws one part of them, where the program's page lays them out in its sections
-    (admin/programs/show.blade.php): `about` (the hidden fields, the name, the description and the four
-    lines), `attend` (who can come), `roster` (the roster type, its scope and the fields its instructors can
-    edit), `reviews`, `prices` (the pricing levels and seats to the length) and `access`. Unset or null, it
-    draws them all, in the order above.
-
-    The group Reviews (`reviews`) says whether its classes ask their attendees for a review (EVT-47), behind
-    its own switch Use the organization's settings (ProgramInput::REVIEWS_FOLLOWS), after a hidden `0`: on
-    where the program's read leaves `reviewsAsked` out, as a new program's, and as it was sent where the
-    form is drawn again. On, the switch Ask attendees for a review is drawn disabled showing the value in
-    force: the program's `effectiveReviewsAsked`, or the organization's `sessionTerms` for a new program, so no
-    setting is read; and the kit's rule (<x-fits> enabledWhen) enables it while the switch is turned off,
-    keeping that value as a start. Where neither is given it is drawn off, with the words that it is set on
-    the Session settings page. Off, it is the program's own. The group Registration and cancellation draws the
-    values in force the same way, from the program's `effectiveTerms` or the organization's `sessionTerms`.
+    A program's fields for the form 'program', named as the program operations name them, in the parts `about`,
+    `attend`, `roster`, `reviews`, `prices` and `access`, which the program's page lays out in its sections
+    (EVT-1, EVT-28, EVT-43, EVT-47, CERT-1). $program is the program they start from, or null for a new one;
+    $only the one part to draw, or null for all in that order; $currency the organization's currency, which
+    every price is typed in and the form carries; $newType the type the address fixed for a new program, drawn
+    as words with a hidden field; $mayGrant whether the admin may change certifications, Grants and Refreshes
+    drawn with no add control, no remove marks and the kit's sentence where not, and never sent then; $mayManage
+    whether the admin may manage programs, Roster drawn disabled where not; $rosterTypes the roster types the
+    API declares, or their refusal, a type declared no more listed by itself and marked "(not installed)";
+    $editableFields the fields its instructors can edit; $taxChoices the tax classes; $accessChoices the areas
+    and tools a class's registrations also unlock, the fieldset saying the kit's sentence and sending nothing
+    where the server gives no access of the program. With a program the form carries what each field was drawn
+    with, so only what is chosen otherwise is sent, the pricing levels as one text; a price left empty is never
+    sent as zero, which is free; the length is typed in minutes and sent in seconds. The description is Markdown
+    in the documents' editor, with nothing to insert, the text area shown and sent with script off. The four
+    lines of pills, Categories, Prerequisites, Grants certifications and Refreshes certifications, each add
+    through a search by name that says which program grants or refreshes a certification already, and each is
+    drawn with no pills and the add control disabled for an admin who may not list the certifications. A
+    program's type heads `about`, read only on a program since it never changes; what is a class's alone is
+    drawn disabled on an Event program with the refusal's words, and on a new program follows the choice Type.
+    The group Reviews and the group Registration and cancellation each stand behind a switch Use the
+    organization's settings, which shows the value in force disabled while it is on and enables the program's
+    own while it is off.
 --}}
 @use('App\Http\Controllers\Admin\Programs\ProgramInput')
 @use('App\Support\Sessions\RosterTypeWords')

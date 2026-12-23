@@ -16,12 +16,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/profile-fields`: the organization's own profile fields (MEM-13,
- * listProfileFields), by key and paged by the API's cursor, as a table that stacks on a phone, drawn from
- * what the list declares ({@see ProfileFieldList}). The list is public, so anyone signed in reads it here,
- * the fields only admins see included where the API gives them. Each field's name leads to its page with the
- * list's address, so the page steps through the list; New field is drawn disabled for a person the API says
- * does not make fields.
+ * `GET /admin/profile-fields`: the organization's own profile fields, by key and paged by the API's cursor
+ * (MEM-13).
+ *
+ * The list is public, so anyone signed in reads it here, the fields only admins see included where the API
+ * gives them. Each field's name leads to its page with the list's address, so the page steps through the
+ * list; New field is drawn disabled for a person the API says does not make fields.
  */
 final readonly class ListProfileFields
 {
@@ -34,7 +34,6 @@ final readonly class ListProfileFields
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

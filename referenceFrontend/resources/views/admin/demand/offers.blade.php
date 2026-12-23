@@ -1,18 +1,16 @@
 {{--
-    The Offers tab of the Demand page (App\Http\Controllers\Admin\Demand\ShowOffers, EVT-18): the offers
-    to teach ($listed, paged by the API's cursor), under the list's bar (<x-list-bar>, $bar: Views with Open,
-    Program, Class, Status, Apply and Clear all, App\Http\Controllers\Admin\Demand\OffersList), which with
-    the pager redraws the bar and the list in place ($kept, the list's filters), each row its own anchor (`offer-` and its id). Its program, or its class with the class's first start;
-    the instructor as the server names them, leading to their page where $personLinks has its address, or
-    nothing; for an offer for a program, the starts offered;
-    the note; and when it was offered. A program's or a class's name leads to its page where $programLinks or
-    $classLinks has its address (DemandLinks), and is plain words where not. Accept: for a class's offer behind the confirm box, for a program's
-    a link to its form (admin.classDemand.offers.accept), opened in a modal. Decline asks the reason
-    behind the confirm box. Each form sends its row's key ($keys). Both are drawn disabled for a person
-    who may not make its call (acceptTeachingOffer, declineTeachingOffer), and only an open offer has them:
-    one decided says its status in their place. The list is the part #offersList: Decline, and the save of a
-    program's Accept, redraw it in place, with a refusal at its top; a class's Accept leads to the class's
-    page, so it is a page of its own.
+    The Offers tab of the Demand page (EVT-18): the offers to teach ($listed, paged by the API's cursor), under
+    the list's bar ($bar: Views with Open, Program, Class, Status, Apply and Clear all), which with the pager
+    redraws the bar and the list in place ($kept, the list's filters), each row its own anchor (`offer-` and its
+    id). Its program, or its class with the class's first start; the instructor as the server names them,
+    leading to their page where $personLinks has its address, or nothing; for an offer for a program, the starts
+    offered; the note; and when it was offered. A program's or a class's name leads to its page where
+    $programLinks or $classLinks has its address, and is plain words where not. Accept: for a class's offer
+    behind the confirm box, for a program's a link to its form, opened in a modal. Decline asks the reason
+    behind the confirm box. Each form sends its row's key ($keys). Both are drawn disabled for a person who may
+    not make its call, and only an open offer has them: one decided says its status in their place. The list is
+    the part #offersList: Decline, and the save of a program's Accept, redraw it in place, with a refusal at its
+    top; a class's Accept leads to the class's page, so it is a page of its own.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="Demand">

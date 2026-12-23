@@ -1,9 +1,8 @@
 {{--
     A document's description on its page (CNT-7): one line, under its title, saved by changeDocument with who
-    can read it, so it writes no version. $form is the form's name; $input what the form holds
-    (DocumentInput); $editable whether the person may change the document's properties ($fieldsOpen's
-    `audience`), where not the field is drawn disabled, with the kit's sentence where the document is not
-    deleted ($live).
+    can read it, so it writes no version. $form is the form's name; $input what the form holds; $editable
+    whether the person may change the document's properties ($fieldsOpen's `audience`), where not the field is
+    drawn disabled, with the kit's sentence where the document is not deleted ($live).
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')

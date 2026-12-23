@@ -1,18 +1,13 @@
 {{--
-    A card of the Session settings page drawn from the list of its settings (App\Support\Admin\Sessions\SessionSettingCards,
-    ADM-21), inside its tab's one form: $card the card's id, $tab the tab, $cardSettings every
-    setting of the tab as readSetting answered it, by key, $maySet whether the person may change settings, and
-    $faults the page's faults.
-
-    Each setting is drawn by the type its read declares, named and hinted by App\Support\Admin\SettingWords: a
-    setting kept in seconds (SessionSettingCards::SECONDS) as a time with a unit, minutes, hours or days
-    (<x-time-before>), a whole number as a number field with its unit in words after it, a yes-or-no as a switch after a hidden
-    `0`, and a text setting with choices as those choices (<x-choices>). The card carries each setting's value
-    as drawn and its type (the tab's form carries its tag), so the tab's Save
-    (App\Http\Controllers\Admin\Sessions\SessionSettings\SaveSessionSettings) sends only the settings typed
-    otherwise. A setting refused is marked beside its field in the server's words, with what was typed kept.
-    A card that names a setting set on its own page links to it. Without the permission to change settings
-    every field is drawn disabled with the kit's sentence.
+    A card of the Session settings page drawn from the list of its settings, inside its tab's one form, each
+    setting drawn by the type its read declares (ADM-21). $card is the card's id, $tab the tab, $cardSettings
+    every setting of the tab as read, by key, $maySet whether the person may change settings, every field drawn
+    disabled with the kit's sentence where not, and $faults the page's faults. A setting kept in seconds is a
+    time with a unit, a whole number a number field with its unit in words, a yes-or-no a switch after a hidden
+    `0`, and a text setting with choices those choices; a card that names a setting set on its own page links to
+    it. The card carries each setting's value as drawn and its type, so the tab's Save sends only the settings
+    typed otherwise, and a setting refused is marked beside its field in the server's words, with what was typed
+    kept.
 --}}
 @use('App\Support\Admin\Sessions\SessionSettingCards')
 @use('App\Support\Admin\SettingWords')

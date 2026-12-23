@@ -24,14 +24,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/profile-fields/new`: the Create of New profile field ({@see ShowCreateProfileField}): make a
- * profile field (MEM-13, createProfileField) from its name, key, type, who sees a person's
- * value and the website directory's tick, with its choices, one per line, each trimmed and an empty line left
- * out, for a choice type alone, and go on to the new field's page. The form carries the idempotency key its
- * page drew, so a second press, or a press again after an answer whose outcome is not known, makes no second
- * field (API-4, R64). A refusal goes back to the page with the API's words and what was typed; a form sent
- * with no type it offers, or no choice of who sees the field, is refused here, on that field, since the API
- * is not sent a field without one.
+ * `POST /admin/profile-fields/new`: the Create of New profile field, which makes a profile field from its
+ * name, key, type, who sees a person's value and the website directory's tick, with its choices for a choice
+ * type, and goes on to the new field's page (MEM-13).
+ *
+ * The choices are one per line, each trimmed and an empty line left out. The form carries the idempotency
+ * key its page drew, so a second press, or a press again after an answer whose outcome is not known, makes
+ * no second field (API-4). A refusal goes back to the page with the API's words and what was typed; a form
+ * sent with no type it offers, or no choice of who sees the field, is refused here, on that field, since
+ * the API is not sent a field without one.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateProfileField
@@ -40,9 +41,7 @@ final readonly class CreateProfileField
     public const string FORM = 'profileField';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The new field's page and the form's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

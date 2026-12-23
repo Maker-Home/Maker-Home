@@ -1,32 +1,20 @@
 {{--
-    What a registration also unlocks (EVT-34), the one set of fields of a session's page
-    (admin/sessions/show.blade.php) and of the program's Access overrides (admin/programs/fields.blade.php),
-    all under the group App\Support\Admin\Sessions\SessionAccessFields::GROUP, which reads them. $accessForm is
-    the form's name on its page, as its refusal names it; $accessPrefix what comes before the group's
-    fields in the operation's body ('access.' for a session and a program), so a refusal's field is drawn at
-    its place; $access what is set now as the server answered it, or null for a new program;
-    $accessChoices what App\Http\Controllers\Admin\Sessions\SessionAccessChoices offers; $accessDrawn whether
-    the form carries what it drew, so a change sends the group only where it differs.
-
-    One line of pills (<x-pills-field>), "During a class, also unlock an area or tool": the areas and the
-    tools set, each pill saying which it is, "None" until one is added, and "+ Add", which searches the
-    areas and the tools together by name (admin.picks.places). An area's pill sends it among the areas, a
-    tool's among the tools; a tool added waits for an instructor to start with. A retired place still set
-    has "(retired)" after its name, and the line says to remove it to save. The add control is drawn
-    disabled with the kit's sentence for an admin who may not see the areas and the tools.
-
-    Under the line, shown only while it holds a place (with script; with script off always), the window,
-    "From, minutes before" and "Until, minutes after", side by side, in whole minutes from 0 to 120, with
-    the hint that it is around its start and end, for everyone registered, each field carrying the seconds it
-    was drawn from, so one left as drawn sends those seconds exactly; whether outside doors wait for an
-    instructor; and, for each place set when the form was drawn, what it does beyond opening: a door kept
-    unlocked by itself (EVT-39, admin/shared/sessionAccessUnlock.blade.php), and a tool's "Waits for an
-    instructor" and "Keep switched on", "for" hours and minutes, carried and refused as a door's unlock
-    is. Each such line follows its pill: with script it is hidden, and sends nothing, once its pill is
-    removed. After a refused save every field is drawn as it was sent, and a refusal that names a place is
-    drawn under the line in the server's words, with the place's name; where the form goes on carrying the
-    tag it was sent with (App\Support\Admin\RecordTags::keptFromSending()), what the group was drawn with
-    is the one sent too.
+    What a registration also unlocks, the one set of fields of a session's page and of the program's Access
+    overrides: one line of pills of the areas and the tools set, and under it the window around the session,
+    whether outside doors wait for an instructor, and what each place does beyond opening (EVT-34, EVT-39).
+    $accessForm is the form's name on its page, as its refusal names it; $accessPrefix what comes before the
+    group's fields in the operation's body, so a refusal's field is drawn at its place; $access what is set now
+    as the server answered it, or null for a new program; $accessChoices the areas and the tools offered;
+    $accessDrawn whether the form carries what it drew, so a change sends the group only where it differs. The
+    line says "None" until a place is added, "+ Add" searches the areas and the tools together by name, an
+    area's pill is sent among the areas and a tool's among the tools, a retired place still set says "(retired)"
+    and the line says to remove it to save, and the add control is drawn disabled with the kit's sentence for an
+    admin who may not see the areas and the tools. The window is "From, minutes before" and "Until, minutes
+    after", in whole minutes from 0 to 120, each field carrying the seconds it was drawn from, so one left as
+    drawn sends those seconds exactly; each place's line, a door kept unlocked or a tool's "Waits for an
+    instructor" and "Keep switched on", follows its pill and sends nothing once the pill is removed. After a
+    refused save every field is drawn as it was sent, and a refusal that names a place is drawn under the line
+    in the server's words.
 --}}
 @use('App\Support\Admin\SessionAccessWords')
 @use('App\Support\Admin\Sessions\SessionAccessFields as F')

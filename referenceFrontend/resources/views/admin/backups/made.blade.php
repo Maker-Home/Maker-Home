@@ -1,6 +1,6 @@
 {{--
-    One backup that was made, as the API gives it (App\ApiClient\LastGoodBackup): $made, and $when, the
-    words for the moment it was made. The size is shown in units a person reads.
+    One backup that was made, as the API gives it: $made, and $when, the words for the moment it was made. The
+    size is shown in units a person reads.
 --}}
 @php
     $bytes = $made->sizeBytes;

@@ -1,12 +1,10 @@
 {{--
-    The head every tab of the Demand page shares (App\Http\Controllers\Admin\Demand\DemandTabs):
-    the page's title, the four tabs, each a page of its own, those the person may not open drawn disabled
-    ($disabledTabs). Suggestions, Offers and Applications each open their list's built-in view Open. The people interested in a program are no tab: their page names the tab the strip
-    marks ($currentTab, Demand), and every tab's own page marks itself. What the last form left is drawn
-    by each tab's page, inside the region its tabs switch, so it does not stay on the next tab. A refusal
-    of a row's form is drawn inside the tab's list (admin.classDemand.rowRefusal). A tab switches in place
-    (<x-tabs>): the head is the same on every tab and stays, and each tab's page marks what is under it
-    with <x-tab-panel> and loads the same scripts.
+    The head every tab of the Demand page shares: the page's title and the four tabs, each a page of its own,
+    which switch in place. $disabledTabs are the tabs the person may not open, drawn disabled; $currentTab the
+    tab the strip marks, which the people interested in a program, no tab themselves, name as Demand.
+    Suggestions, Offers and Applications each open on their list's built-in view Open. What the last form left
+    is drawn by each tab's page inside the region the tabs switch, so it does not stay on the next tab, and a
+    refusal of a row's form is drawn inside the tab's list.
 --}}
 @use('App\Http\Controllers\Admin\Demand\DemandTabs')
 <x-page-header :title="DemandTabs::TITLE" />

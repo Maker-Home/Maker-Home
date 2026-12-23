@@ -17,16 +17,17 @@ use App\Support\Kit\FileUploads;
 use Illuminate\Http\Request;
 
 /**
- * The picture field of a program's form, and of the new program the New session page makes
- * (EVT-1; setProgramPicture, removeProgramPicture), as {@see ProgramPictureInput} sends it: a file chosen in
- * the kit's one picture field, or, on the change form where the program has a picture, the tick that
- * removes it. It is sent after the program's own fields, and only once they are saved. The bytes go
- * to the API as they came, which reads their type from them and refuses a file that is no picture it
- * takes, or too large, in its own words; the frontend keeps nothing of it, and takes the file out of the
- * request, so it is never put back as old input. It is read by the one reader ({@see FileUploads}). A
- * file chosen that did not arrive, and a file chosen with the tick set, are refused before anything is
- * sent. A file chosen before the dialog that confirms it is you does not come with the form sent again
- * after it ({@see ChosenFiles}): it is asked for again beside its field, as a refusal of the picture is.
+ * The picture field of a program's form, and of the new program the New session page makes: a file chosen
+ * in the kit's one picture field, or, on the change form where the program has a picture, the tick that
+ * removes it (EVT-1).
+ *
+ * It is sent after the program's own fields, and only once they are saved. The bytes go to the API as they
+ * came, which reads their type from them and refuses a file that is no picture it takes, or too large, in
+ * its own words; the frontend keeps nothing of it, and takes the file out of the request, so it is never
+ * put back as old input. A file chosen that did not arrive, and a file chosen with the tick set, are
+ * refused before anything is sent. A file chosen before the dialog that confirms it is you does not come
+ * with the form sent again after it: it is asked for again beside its field, as a refusal of the picture
+ * is.
  */
 final readonly class PictureInput
 {
@@ -63,7 +64,6 @@ final readonly class PictureInput
     /**
      * The picture part of the form, with the file taken out of the request.
      *
-     * @param  Request  $request  The form's request.
      * @param  bool  $removable  Whether the form offers the tick: the change form's does, and the new
      *                           session's, whose session has no picture yet, does not, so a tick sent to it is not read.
      * @param  FileUploads  $uploads  The one reader of a file a form sends.
@@ -117,7 +117,7 @@ final readonly class PictureInput
     /**
      * Whether the form is drawn again after its other changes were saved and its picture refused.
      *
-     * @param  AdminFeedback  $feedback  Where it was kept.
+     * @param  AdminFeedback  $feedback  Where the line is kept.
      */
     public static function othersSaved(AdminFeedback $feedback): bool
     {

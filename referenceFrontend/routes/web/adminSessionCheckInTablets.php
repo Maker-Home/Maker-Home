@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The check-in tablets of a session, on the admins' page of it (App\Http\Controllers\Admin\Sessions\ShowSession,
- * HW-11): Point here and Release, on the card "Check-in tablets", each landing back on the
- * session's page. Each is behind the sign-in door, and the API says who may.
+ * The check-in tablets of a session, on the admins' page of it (HW-11): Point here and Release, on the card
+ * "Check-in tablets", each landing back on the session's page. Each is behind the sign-in door, and the
+ * API says who may.
  */
 
 declare(strict_types=1);

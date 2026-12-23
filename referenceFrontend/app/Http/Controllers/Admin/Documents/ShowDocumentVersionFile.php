@@ -11,19 +11,18 @@ use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/versions/{versionNumber}/files/{fileId}`: a file as one version of a document
- * held it (CNT-4, SEC-19, SEC-62, readDocumentVersionFile), one call, whatever the document holds
- * now. Its bytes are given as the API gave them, as an attachment that is not kept along the way and is never
- * shown as a page: a picture keeps its type, so the version's text can draw it, and any other file is given as
- * bytes alone, which a browser only saves. It is given as the document's own files are
- * ({@see ShowDocumentFile}): to a person whose role reads every document, and to one the document says may change
- * it ({@see DocumentScreen::unopenedFile()}).
+ * `GET /admin/documents/{documentId}/versions/{versionNumber}/files/{fileId}`: a file as one version of a
+ * document held it, one call, whatever the document holds now (CNT-4, SEC-19, SEC-62).
+ *
+ * Its bytes are given as the API gave them, as an attachment that is not kept along the way and is never
+ * shown as a page: a picture keeps its type, so the version's text can draw it, and any other file is
+ * given as bytes alone, which a browser only saves. It is given as the document's own files are: to a
+ * person whose role reads every document, and to one the document says may change it.
  */
 final readonly class ShowDocumentVersionFile
 {
     /**
      * @param  DocumentScreen  $screen  Whether the file is given to the person.
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $pages  The page when the API refuses.
      */
     public function __construct(

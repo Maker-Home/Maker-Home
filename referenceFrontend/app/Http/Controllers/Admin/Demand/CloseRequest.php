@@ -16,17 +16,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/demand/requests/{sessionRequestId}`: Close, from the confirm box of a row of the
- * people interested in a program or of the Suggestions tab (`withdrawSessionRequest`, EVT-17),
- * with the reason its person is told. The page it was sent from (`from`) then says "Request closed" once; a refusal is shown
- * at the top of that tab in the server's words. It goes with the version tag of the request's row as the list
- * drew it ({@see RecordTags}).
+ * `DELETE /admin/demand/requests/{sessionRequestId}`: Close, from the confirm box of a row of the people
+ * interested in a program or of the Suggestions tab, with the reason its person is told (EVT-17).
+ *
+ * The page it was sent from then says "Request closed" once; a refusal is shown at the top of that tab in
+ * the server's words. It goes with the version tag of the request's row as the list drew it.
  */
 final readonly class CloseRequest
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The tab it was sent from.
      */
     public function __construct(
@@ -37,8 +35,6 @@ final readonly class CloseRequest
 
     /**
      * The name of a row's form, as its refusal names it.
-     *
-     * @param  string  $sessionRequestId  The request.
      */
     public static function form(string $sessionRequestId): string
     {
@@ -47,9 +43,6 @@ final readonly class CloseRequest
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $sessionRequestId  The request.
      */
     public function __invoke(Request $request, string $sessionRequestId): RedirectResponse
     {

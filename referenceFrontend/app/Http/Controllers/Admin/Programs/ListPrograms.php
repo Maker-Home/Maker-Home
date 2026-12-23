@@ -19,15 +19,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/programs`: the programs not retired, by name or by when each was last offered
- * (EVT-1, ADM-1, listPrograms), paged by the API's cursor, each with its last and next class, each a link to
- * the class's page where the person may open it, how many instructors it has where the API gives that,
- * and the defaults it gives its classes, and the way to make one for a person who may call `createProgram`. Over the list stands the list's bar ({@see ListBars}), drawn from what
- * the list declares ({@see ProgramList}): its address is read by the list's reader, which keeps what the
- * operation allows, and an address it had to mend is answered with a redirect to the address as mended.
- * Its Views holds the saved views of the report `programList`, and the open one is kept from the address
- * while the bar names it.
- * It opens only for a person whose role reads every program ({@see AdminResponses::unlessRoleGrants()}).
+ * `GET /admin/programs`: the programs not retired, by name or by when each was last offered, paged by the
+ * API's cursor under the list's bar (EVT-1, ADM-1).
+ *
+ * A class named on a row is a link to its page where the person may open it. New program is drawn for a
+ * person who may make one. The address is read by the list's reader, which keeps what the operation
+ * allows, and one it had to mend is answered with a redirect to the address as mended. The open view is
+ * kept from the address while the bar names it. It opens only for a person whose role reads every program.
  */
 final readonly class ListPrograms
 {
@@ -36,7 +34,6 @@ final readonly class ListPrograms
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      * @param  DemandLinks  $links  The address of each class's page the person may open.
      */
     public function __construct(

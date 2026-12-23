@@ -1,12 +1,12 @@
 {{--
-    The review before a closure is lifted (App\Http\Controllers\Admin\Closures\ReviewLiftClosure, EVT-27), a
-    step of the act drawn as a page of its own, as a certification's review is: the reopening announcement's
-    title, then until when it is shown, who sees it on the website and each tick ($lines). Its one form carries
-    the whole of the act's form, the form's idempotency key and the closure's version tag ($etag) included, to
-    the lifting's address, the act's page's own, with the place the closure's page was opened from ($kept) in
-    its query and among its fields, so the form sent again after the dialog keeps it: Lift the closure lifts it
-    once and may ask the person to confirm it is them, the dialog drawn over the act's page; Back lifts
-    nothing and draws the act's page again with what was typed and the same key.
+    The review before a closure is lifted (EVT-27), a step of the act drawn as a page of its own, as a
+    certification's review is: the reopening announcement's title, then until when it is shown, who sees it on
+    the website and each tick ($lines). Its one form carries the whole of the act's form, the form's idempotency
+    key and the closure's version tag ($etag) included, to the lifting's address, the act's page's own, with the
+    place the closure's page was opened from ($kept) in its query and among its fields, so the form sent again
+    after the dialog keeps it: Lift the closure lifts it once and may ask the person to confirm it is them, the
+    dialog drawn over the act's page; Back lifts nothing and draws the act's page again with what was typed and
+    the same key.
 --}}
 @use('App\Http\Controllers\Admin\Closures\LiftClosure')
 <x-layouts.admin title="Lift the closure?">

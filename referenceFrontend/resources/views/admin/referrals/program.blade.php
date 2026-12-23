@@ -1,12 +1,11 @@
 {{--
-    The form of the referral program (App\Http\Controllers\Admin\Referrals\ShowReferralProgram, REF-1, REF-2,
-    OPS-9): $settings are the four settings as read, each with its version tag, by key, or null where
-    $readRefused, the refusal of a read fit to show, stands in the form's place; $currency is the organization's,
-    which the credit is in. Referrals, On or Off; Reward, Free months or Credit; Free months, a whole number; and
-    Credit, an amount; each with the value it was drawn with kept beside it, so Save sends only what was chosen
-    or typed otherwise. It is a form's own page (<x-modal-page>): the card Referral program's Edit opens it in a
-    modal, and it is a page of its own with script off. Save asks a reauthentication, as every setting does, and
-    is drawn disabled where the person may not set settings (setSetting).
+    The form of the referral program (REF-1, REF-2, OPS-9): $settings are the four settings as read, each with
+    its version tag, by key, or null where $readRefused, the refusal of a read fit to show, stands in the form's
+    place; $currency is the organization's, which the credit is in. Referrals, On or Off; Reward, Free months or
+    Credit; Free months, a whole number; and Credit, an amount; each with the value it was drawn with kept
+    beside it, so Save sends only what was chosen or typed otherwise. It is a form's own page: the card Referral
+    program's Edit opens it in a modal, and it is a page of its own with script off. Save asks a
+    reauthentication, as every setting does, and is drawn disabled where the person may not set settings.
 --}}
 @use('App\ApiClient\ReferralRewardType')
 @use('App\Http\Controllers\Admin\Referrals\ReferralProgram')

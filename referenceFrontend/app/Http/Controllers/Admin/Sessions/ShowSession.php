@@ -35,34 +35,24 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/{sessionId}`: one session's page, which is its form (W-39, W-54, EVT-1,
- * EVT-8, EVT-15, D317), for a session of a class or of a session, a draft or a private one among them, under
- * its head (`<x-record-head>`): the way back and stepping through the list of sessions it was opened from
- * (readSessionNeighbors, {@see Stepping}), or Back alone to the list; its title, its program's name with its
- * day beside it; its status, "Private" where it is and its type; Save, one for each choice of Which sessions
- * on a session of a run, with Discard; and More, which holds Publish, Duplicate and Cancel the session, each
- * offered only for a state that takes it ({@see SessionActions}) and drawn disabled for a person who may not
- * make its call.
+ * `GET /admin/sessions/{sessionId}`: one session's page, which is its form, for a session of a class or of
+ * an event, a draft or a private one among them, under its head, with its fields in two sections, the
+ * session's own and From the program, and the section Registrations after the form (W-39, W-54, EVT-1,
+ * EVT-8, EVT-15).
  *
- * Its fields stand open in two sections, the session's own first (EVT-1, W-39): Session, with When and
- * where, Who teaches it ({@see SessionInstructorCard}) and What this session says of its own, with its own
- * links, beside the card The program, read only, and Where it is posted; and From the program, with its
- * terms, its access and, for a session of a class, its instructors' pay, each behind a switch that takes
- * the program's. They are read in
- * one round by {@see SessionFormReader} once the session is given, and each group is open only as
- * {@see SessionFieldsOpen} says, which the Save asks too ({@see ChangeSession}). After the form, the section
- * Registrations: who is registered ({@see SessionRegistrants}) with the way to take its attendance
- * ({@see SessionAttendance}), who came in on its passes ({@see SessionAccessLog}; where that log first asks
- * the admin to confirm it is them, the page answers the way to that dialog), who is waiting
- * ({@see SessionWaitlist}), the seats held ({@see SessionHolds}) and the check-in tablets
- * ({@see CheckInTabletsCard}). Over the form stand the notices of a canceling, a move, a request that waits
- * and a session that is over, and where the session's program was just made with a picture that was
- * refused ({@see ProgramPictureInput::notSaved()}). A canceled session is the same page with every field
- * closed.
- *
- * Drawn after a refusal of Save, the form holds what was typed and the tag it was sent with, the head marked
- * as holding changes; after a later call refused, what was saved ({@see SeveralCallSave}); after a new
- * session's repeat was refused ({@see CreateSession}), the times as created and the rule as sent.
+ * The head holds the way back and stepping through the list of sessions it was opened from, or Back alone
+ * to the list; Save, one for each choice of Which sessions on a session of a run, with Discard; and More,
+ * which holds Publish, Duplicate and Cancel the session, each offered only for a state that takes it and
+ * drawn disabled for a person who may not make its call. From the program holds its terms, its access and,
+ * for a session of a class, its instructors' pay, each behind a switch that takes the program's. The
+ * fields' reads go in one round once the session is given, and each group is open only as the one place
+ * that decides says, which the Save asks too. Where the access log first asks the admin to confirm it is
+ * them, the page answers the way to that dialog. Over the form stand the notices of a canceling, a move, a
+ * request that waits and a session that is over, and where the session's program was just made with a
+ * picture that was refused. A canceled session is the same page with every field closed. Drawn after a
+ * refusal of Save, the form holds what was typed and the tag it was sent with, the head marked as holding
+ * changes; after a later call refused, what was saved; after a new session's repeat was refused, the times
+ * as created and the rule as sent.
  */
 final readonly class ShowSession
 {
@@ -85,8 +75,8 @@ final readonly class ShowSession
     public const string PEOPLE = 'eventPeople';
 
     /**
-     * The parts Save, Book anyway, Discard and Cancel the session redraw (public/assets/parts.js): the head,
-     * the notices, the form and everything after it.
+     * The parts Save, Book anyway, Discard and Cancel the session redraw: the head, the notices, the form and
+     * everything after it.
      */
     public const string SAVED = 'eventHead eventNotices eventDetails eventInstructorForms eventPeople';
 
@@ -121,13 +111,11 @@ final readonly class ShowSession
     public const string CANCELED = "A canceled session can't be changed.";
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  SessionFormReader  $reader  The reads of the session's fields.
      * @param  SessionFieldsOpen  $open  Which groups of the form are open to the person.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  CurrentPerson  $person  Who the person is.
      * @param  IdempotencyKeys  $keys  The boxes' and the form's idempotency keys.
-     * @param  Factory  $views  Blade.
      * @param  SessionRegistrants  $registrants  Who is registered.
      * @param  SessionHolds  $holds  The seats being held.
      * @param  SessionInstructorCard  $instructors  Who teaches it.
@@ -248,9 +236,9 @@ final readonly class ShowSession
     }
 
     /**
-     * The page's own address as the list's address a link to one of its class's requests carries
-     * ({@see SessionChangeRequestList}), whole, its own stepping in it, so the request's page steps through the
-     * class's requests and its Back leads to this page as it was; none where it is too long to carry.
+     * The page's own address as the list's address a link to one of its class's requests carries, whole, its
+     * own stepping in it, so the request's page steps through the class's requests and its Back leads to this
+     * page as it was; none where it is too long to carry.
      *
      * @param  string  $here  The page's own address, a path of this site with its query.
      * @return array<string, string>

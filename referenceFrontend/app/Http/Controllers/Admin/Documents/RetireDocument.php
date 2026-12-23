@@ -16,10 +16,12 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/documents/{documentId}`: delete a document, from the box on its page that asks first
- * (CNT-1, CNT-4, retireDocument). It is shown to nobody from then on and its files are
- * removed; it and every version of it are kept, and the list still shows it, as deleted. It goes with the
- * document's version tag the box was drawn with ({@see RecordTags}), so a document changed since it was
- * shown is not deleted unseen. A refusal is shown on the page in the API's words.
+ * (CNT-1, CNT-4).
+ *
+ * It is shown to nobody from then on and its files are removed; it and every version of it are kept, and
+ * the list still shows it, as deleted. It goes with the document's version tag the box was drawn with, so
+ * a document changed since it was shown is not deleted unseen. A refusal is shown on the page in the API's
+ * words.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RetireDocument
@@ -28,9 +30,7 @@ final readonly class RetireDocument
     public const string FORM = 'retire';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list and the document's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

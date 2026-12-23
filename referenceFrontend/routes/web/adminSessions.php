@@ -7,7 +7,6 @@
  * the same view, after its first step, the pick of its program. Publishing and canceling are "are you sure" boxes on the session's page. Where a session is posted: the posting defaults, a page of its own over the list, and the
  * form that marks a listing posted by hand, over the session's page (EVT-38). A canceled session, which offers no
  * Edit, has its picture removed from its page (EVT-1).
- * App\Providers\SessionsAdminServiceProvider adds the menu entry.
  */
 
 declare(strict_types=1);

@@ -21,18 +21,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructor-pay`: the Waiting tab of the treasurer's page of instructor pay
- * (INS-4, INS-5, listAllPersonEarnings): the lines that wait for approval, a page at a time by the API's
- * cursor, the oldest first, grouped under each class in the order its first line comes. A correction
- * names the line it corrects where that line is on the page or, where it is not, among the lines of its
- * class, which are read once for each such class; where that read is refused, it says Correction alone.
- * The tab is drawn from what its list declares ({@see WaitingList}): its address is read by the list's
- * reader, and over the lines stands the list's bar ({@see ListBars}) with Instructor and Class, sent by its
- * Apply, then Clear all; an address the reader had to mend is answered with a redirect to the address as
- * mended. Approve and Change amount are drawn for a person who
- * may manage instructor pay, and disabled for one who may not. Under the lines, the card Reimbursements waiting
- * (`listReimbursementRequests`, PAY-76, PAY-78): the requests that wait and name a class, oldest first, under the bar's
- * Instructor and Class, read in the page's first round beside the lines.
+ * `GET /admin/instructor-pay`: the Waiting tab of the treasurer's page of instructor pay, the lines that
+ * wait for approval, a page at a time under the list's bar, the oldest first, grouped under each class in
+ * the order its first line comes, with the card Reimbursements waiting under them (INS-4, INS-5, PAY-76,
+ * PAY-78).
+ *
+ * A correction names the line it corrects where that line is on the page or, where it is not, among the
+ * lines of its class, which are read once for each such class; where that read is refused, it says
+ * Correction alone. The address is read by the list's reader, and one it had to mend is answered with a
+ * redirect to the address as mended. Approve and Change amount are drawn for a person who may manage
+ * instructor pay, and disabled for one who may not. The card holds the requests that wait and name a
+ * class, oldest first, under the bar's filters, read in the page's first round beside the lines.
  */
 final readonly class ShowWaitingEarnings
 {
@@ -40,10 +39,8 @@ final readonly class ShowWaitingEarnings
     private const int CLASS_LINES = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
-     * @param  Factory  $views  Blade.
      * @param  WaitingList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.

@@ -1,32 +1,17 @@
 {{--
-    A plan's page, which is its form (App\Http\Controllers\Admin\Memberships\ShowPlan, MEM-3, ACC-16, ADM-1,
-    D317), and a new plan's page ($plan null, App\Http\Controllers\Admin\Memberships\ShowCreatePlan), drawn by
-    this one view from the same field views in the same sections.
-
-    Under its head (<x-record-head>, the part #planHead), which stays in view: the way back and stepping
-    ($steps), the plan's name, Save, which sends the form, with Discard and "Unsaved changes", drawn disabled
-    with $saveWhyOff where the person may not change a plan. The plan has no act of its own, so the head has no
-    More beyond Discard on a narrow screen. The head links to the three sections: Details, Areas and Hours.
-    The part #planDetails holds the form (#planForm, PATCH to admin.plans.change, acting in place and
-    redrawing ShowPlan::DETAILS), with $etag, the plan's version tag as the page read it or the one it was
-    sent with where it comes back refused, and the form's refusal, outside its sections. Details holds the
-    plan's own fields (admin.memberships.planFields, drawn with the values the page was drawn with so only
-    what was typed otherwise is sent) and, beside them as text, the way to the people on it in the list of
-    people (D238, drawn disabled with the kit's sentence for a person who may not list people) and when it
-    was last changed. Areas holds the areas the plan grants as a line of pills (admin.memberships.planAreasFields,
-    $areaChoices), Hours its weekly hours (admin.memberships.planHoursFields). $open says which groups are
-    open (App\Http\Controllers\Admin\Memberships\PlanScreen::drawn()): every field is drawn disabled with
-    the kit's sentence where the person may not change a plan, and Areas where they may not list the areas;
-    where the list of areas was refused or could not be read ($areasRefused), Areas alone is drawn closed
-    with the refusal and the areas the plan grants, and the rest of the page draws.
-    Save and Discard redraw the head and the form, which is drawn again from the plan as it stands. Every
-    address of the page keeps the list it was opened from ($kept).
-
-    A new plan's page has the head with Back alone to the plan list, Create where Save stands, and no More
-    and no Discard; its form (#planForm) is sent as a page (data-mh-page) to admin.plans.store with the
-    idempotency key ($idempotencyKey) that makes a second press make no second plan, and Create can be pressed
-    from the start. Its fields start empty but for one person covered, and a refusal comes back with what was
-    typed and the head marked as holding changes. Create leads to the new plan's page.
+    A plan's page, which is its form in the sections Details, Areas and Hours, and a new plan's page with Create
+    where Save stands, drawn by this one view (MEM-3, ACC-16, ADM-1). $plan is the plan as read, or null
+    for a new one; $steps the way back and the stepping; $saveWhyOff why Save or Create is drawn disabled; $etag
+    the plan's version tag as read, or the one it was sent with where it comes back refused; $areaChoices the
+    areas the plan may grant, drawn as pills; $open which groups are open, every field drawn disabled with the
+    kit's sentence where the person may not change a plan, and Areas where they may not list the areas;
+    $areasRefused the refusal of the areas' read, when Areas alone is drawn closed with the refusal and the
+    plan's areas, and the rest of the page draws; $idempotencyKey the key a new plan's form sends, so a second
+    press makes no second plan; $kept the list it was opened from, which every address of the page keeps. The
+    plan has no act of its own, so the head has no More beyond Discard on a narrow screen; the fields are sent
+    as drawn, so only what was typed otherwise goes; Save and Discard redraw the head and the form from the plan
+    as it stands; a new plan's Create can be pressed from the start, its fields start empty but for one person
+    covered, and a refusal comes back with what was typed and the head marked as holding changes.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\CreatePlan')
 @use('App\Http\Controllers\Admin\Memberships\ShowPlan')

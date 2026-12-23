@@ -13,17 +13,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/instructor-pay/earnings/{personEarningId}/approval`: Approve, from a row of the Waiting
- * tab (`approvePersonEarning`, INS-5). The API asks a recent reauthentication, so the
- * dialog may be drawn over the tab first. The tab is then drawn again as it was pressed on, without the
- * row, and says whose pay was approved; a refusal is drawn beside the row in the server's words. The
- * operation takes no idempotency key: an approval of a line approved already changes nothing.
+ * `PUT /admin/instructor-pay/earnings/{personEarningId}/approval`: Approve, from a row of the Waiting tab
+ * (INS-5).
+ *
+ * The API asks a recent reauthentication, so the dialog may be drawn over the tab first. The tab is then
+ * drawn again as it was pressed on, without the row, and says whose pay was approved; a refusal is drawn
+ * beside the row in the server's words. The operation takes no idempotency key: an approval of a line
+ * approved already changes nothing.
  */
 final readonly class ApproveEarning
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The tab.
      */
     public function __construct(
@@ -45,7 +45,6 @@ final readonly class ApproveEarning
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $personEarningId  The line, from the path.
      */
     public function __invoke(Request $request, string $personEarningId): RedirectResponse

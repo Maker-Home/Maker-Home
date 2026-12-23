@@ -1,9 +1,8 @@
 {{--
-    A program's or a session's pricing levels, read only, as rows of a <dl class="row"> (EVT-43):
-    where it offers one level, its member's price, its nonmember's price and its materials fee, each a row of
-    its own; where it offers several, one row for each level, its name and its prices on one line
-    (App\Http\Controllers\Admin\Programs\ProgramWords::levelPrices()). A level retired is not shown. $levels
-    are the levels as the API answered them.
+    A program's or a session's pricing levels, read only, as rows of a <dl class="row"> (EVT-43): where it
+    offers one level, its member's price, its nonmember's price and its materials fee, each a row of its own;
+    where it offers several, one row for each level, its name and its prices on one line. A level retired is not
+    shown. $levels are the levels as the API answered them.
 --}}
 @use('App\Http\Controllers\Admin\Programs\ProgramWords')
 @php

@@ -30,38 +30,32 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/new`: New session (createSession, EVT-1, EVT-11, W-39 steps 1 and 2,
- * W-54, D317), in two steps.
+ * `GET /admin/sessions/new`: New session, in two steps: the pick of a program, and Schedule a session for
+ * it, drawn by the session's own view with no session (EVT-1, EVT-11, W-39, W-54).
  *
  * With no `program` and no `from`, or with `?program=new`, which opens it with New program… chosen as the
- * combobox's last row does with script off, it is the pick (admin/sessions/pick.blade.php): one card, Program, the
- * combobox over the programs (admin.picks.programs) with New program… its last row, which unfolds on the same
- * page the fields of a new program of type Event, how people register among them, and Next, which
- * {@see PickSessionProgram} answers. `?hold=1` is Book an area, carried through the pick. Back leads to the
- * list.
- *
- * With `program` it is the second step, Schedule a session, drawn by the session's own view with no session
- * (admin/sessions/show.blade.php) for every way in: the pick, a program's page, the demand board and Book an
- * area. `?from=` is Duplicate: the program is the session's it starts from, and the server fills what is left
- * empty from that session. The page always knows its program as it is drawn: its title is followed by the
- * program's name, its facts stand read only in the card The program, its terms and access start as the
- * program's, and who teaches it is searched among a class's instructors (EVT-11) or the whole roll for an
- * event's hosts. Back leads to where it was opened from: the pick (`picked`), the session it duplicates, or
- * the program. The form carries an idempotency key for the session and one for the repeat its Repeat may ask
- * ({@see CreateSession::REPEAT_KEY}). Without the permission to make a session every field and the button
- * are drawn disabled with the kit's sentence; the links without the permission to set them, and the
+ * combobox's last row does with script off, it is the pick: one card, Program, the combobox over the
+ * programs with New program… its last row, which unfolds on the same page the fields of a new program of
+ * type Event, how people register among them, and Next. `?hold=1` is Book an area, carried through the
+ * pick. Back leads to the list. With `program` it is the second step, for every way in: the pick, a
+ * program's page, the demand board and Book an area. `?from=` is Duplicate: the program is the session's
+ * it starts from, and the server fills what is left empty from that session. The page always knows its
+ * program as it is drawn: its title is followed by the program's name, its facts stand read only in the
+ * card The program, its terms and access start as the program's, and who teaches it is searched among a
+ * class's instructors or the whole roll for an event's hosts. Back leads to the page it was opened from:
+ * the pick, the session it duplicates, or the program. The form carries an idempotency key for the session
+ * and one for the repeat its Repeat may ask. Without the permission to make a session every field and the
+ * button are drawn disabled with the kit's sentence; the links without the permission to set them, and the
  * instructors without the permissions to set them and to search. Where the pick made the program and its
- * picture was refused, the page says so ({@see ProgramPictureInput::notSaved()}).
+ * picture was refused, the page says so.
  */
 final readonly class ShowNewSession
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  SessionChoices  $choices  The areas and categories to choose from.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The form's idempotency keys.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the program fit to show.
-     * @param  Factory  $views  Blade.
      * @param  ListingChoices  $listings  Where the session is posted when it is published.
      * @param  CurrentPerson  $access  Whether the person may make a session.
      * @param  UrlGenerator  $urls  Where Back leads.
@@ -151,9 +145,8 @@ final readonly class ShowNewSession
     /**
      * The pick, New session's first step: the program, or New program… with its fields.
      *
-     * @param  Request  $request  The request.
      * @param  bool  $hold  Whether it is Book an area.
-     * @param  ?string  $chosen  What Program holds as it is drawn: New program… where the page was opened for it ({@see SessionInput::NEW_PROGRAM}), as the combobox's last row does with script off; null for none.
+     * @param  ?string  $chosen  What Program holds as it is drawn: New program… where the page was opened for it, as the combobox's last row does with script off; null for none.
      */
     private function pick(Request $request, bool $hold, ?string $chosen): Response
     {

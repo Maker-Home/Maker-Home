@@ -14,11 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/plugins/{pluginId}/disconnect`: Disconnect, on the page of a plugin that connects by OAuth
- * (INT-17), behind an "are you sure", by `disconnectPlugin` with the plugin's version tag as the
- * page read it. The server revokes the tokens at the company and forgets them. It leads back to the plugin's
- * page, keeping where it was opened from, which draws the connection again ({@see ShowPlugin::CONNECTION});
- * a refusal stands in the box, in the server's words.
+ * `POST /admin/plugins/{pluginId}/disconnect`: Disconnect, on the page of a plugin that connects by OAuth,
+ * behind an "are you sure", with the plugin's version tag as the page read it (INT-17).
+ *
+ * The server revokes the tokens at the company and forgets them. It leads back to the plugin's page,
+ * keeping the page it was opened from, which draws the connection again; a refusal stands in the box, in
+ * the server's words.
  */
 final readonly class DisconnectPlugin
 {
@@ -26,7 +27,6 @@ final readonly class DisconnectPlugin
     public const string FORM = 'disconnectPlugin';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

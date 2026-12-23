@@ -1,10 +1,9 @@
 {{--
-    Record an affiliation (App\Http\Controllers\Admin\Affiliations\ShowRecordAffiliation, MEM-23): $person is who holds it,
-    $title the form's title, $types the types not retired by id, and $idempotencyKey the key the form sends,
-    so a second press records no second affiliation. Type is required, and Expires, the day the document shows
-    it expires, is required. Nothing of the document is asked. It is a form's own page (<x-modal-page>): the
-    person's page opens it in a modal, and it is a page of its own with script off. A refusal comes back here
-    in the server's words, at the field it names, with what was chosen.
+    Record an affiliation (MEM-23): $person is who holds it, $title the form's title, $types the types not
+    retired by id, and $idempotencyKey the key the form sends, so a second press records no second affiliation.
+    Type is required, and Expires, the day the document shows it expires, is required. Nothing of the document
+    is asked. It is a form's own page: the person's page opens it in a modal, and it is a page of its own with
+    script off. A refusal comes back here in the server's words, at the field it names, with what was chosen.
 --}}
 @use('App\Http\Controllers\Admin\Affiliations\RecordAffiliation')
 @use('App\Support\Admin\IdempotencyKeys')

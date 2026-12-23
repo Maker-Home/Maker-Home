@@ -15,20 +15,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/jobs/{scheduledJobId}/remove`: take a job a person scheduled off the schedule
- * (removeScheduledJob, OPS-12), after the confirm on the schedule's page that names it. A
- * built-in job is declared in code and cannot be removed.
+ * `POST /admin/jobs/{scheduledJobId}/remove`: take a job a person scheduled off the schedule, after the
+ * confirm on the schedule's page that names it (OPS-12).
  *
- * It goes back to the page of the schedule it was pressed on: the form carries the schedule's cursor, so
- * a press made in place redraws that same page of it. A refusal keeps the job's id for that page, which
- * draws the refusal beside its Remove. The press goes with the version tag the row was drawn with
- * ({@see RecordTags}), and the call is made here, where the form is read, so the same form sent again after
- * a reauthentication makes the same call.
+ * A built-in job is declared in code and cannot be removed. It goes back to the page of the schedule it was
+ * pressed on: the form carries the schedule's cursor, so a press made in place redraws that same page of
+ * it. A refusal keeps the job's id for that page, which draws the refusal beside its Remove. The press goes
+ * with the version tag the row was drawn with, and the call is made here, where the form is read, so the
+ * same form sent again after a reauthentication makes the same call.
  */
 final readonly class RemoveScheduledJob
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  SystemScreenResponses  $responses  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The schedule's page.

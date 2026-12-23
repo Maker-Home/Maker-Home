@@ -17,12 +17,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Runs a plugin's own test against its outside system with the settings as saved
- * (ADM-4, INT-11), by `testPlugin`, with the idempotency key the page drew, so a test sent twice is run
- * once. A refusal names the form and keeps the key that was sent, so after an answer whose outcome is
- * not known the page draws that key again and the next press repeats this sending ({@see IdempotencyKeys}).
- * A test that did not pass is not a refusal: the page says so in the API's words, as a warning. It leads
- * back to the plugin's page, keeping where the page was opened from.
+ * Run a plugin's own test against its outside system with the settings as saved, with the idempotency key
+ * the page drew, so a test sent twice is run once (ADM-4, INT-11, API-4).
+ *
+ * A refusal names the form and keeps the key that was sent, so after an answer whose outcome is not known
+ * the page draws that key again and the next press repeats this sending. A test that did not pass is not a
+ * refusal: the page says so in the API's words, as a warning. It leads back to the plugin's page, keeping
+ * the page it was opened from.
  */
 final readonly class TestPlugin
 {
@@ -33,9 +34,7 @@ final readonly class TestPlugin
     public const string FORM = 'selfTest';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  A refusal sent back to the page.
-     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(

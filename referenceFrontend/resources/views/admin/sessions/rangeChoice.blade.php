@@ -1,14 +1,12 @@
 {{--
-    Which sessions of a run a cancel, a move, an edit or a change of instructors reaches
-    (EVT-15), as a calendar's box for a recurring session asks it: three plain radios, This session, This and
-    following sessions, All sessions. A choice that would change no session, as the session's read answered it
-    ($ranges, App\ApiClient\SessionRangeCounts), is drawn disabled, with $nothingLeft ("Nothing left to
-    cancel") as its title and as words a screen reader reads after it; where $thisEventOpen is true, This
-    session never is, since an edit or a change of instructors acts on a session that is over too. $form is the
-    form, whose refusal of `range` is drawn under the choice, and whose sent choice is drawn again after a
-    refusal; This session is chosen otherwise. $formAttribute, where given, is the id of a form elsewhere on
-    the page that each radio belongs to (its form attribute), for a choice drawn inside another form. The form's button follows the choice (<x-fits>), drawn by the
-    choice as App\Support\Admin\Sessions\SessionDetailsDrawn::rangeChosen(request(), ) gives it.
+    Which sessions of a run a cancel, a move, an edit or a change of instructors reaches, as a calendar's box
+    for a recurring session asks it: three plain radios, This session, This and following sessions, All sessions
+    (EVT-15). $form is the form, whose refusal of `range` is drawn under the choice and whose sent choice is
+    drawn again after a refusal, This session chosen otherwise; $ranges the counts the session's read answered,
+    a choice that would change no session drawn disabled with $nothingLeft as its title and as words a screen
+    reader reads; $thisEventOpen true keeps This session open on a session that is over, since an edit or a
+    change of instructors acts on it too; $formAttribute, where given, the id of a form elsewhere on the page
+    that each radio belongs to. The form's button follows the choice.
 --}}
 @use('App\ApiClient\SessionRange')
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')

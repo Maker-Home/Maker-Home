@@ -25,21 +25,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/mailing-lists/{mailingListId}`: one mailing list's page, which is its form (MSG-3,
- * MSG-4, MIG-25, ADM-1, readMailingList), under its head. Opened from the list of mailing lists, whose address
- * its link carries ({@see MailingListList}), it steps through that list (readMailingListNeighbors); opened from
- * another page of the admin screens, Back alone leads there ({@see OpenedFrom}); opened any other way, Back
- * alone leads to Mailing lists.
+ * `GET /admin/mailing-lists/{mailingListId}`: one mailing list's page, which is its form under its head,
+ * with its recipients now in a second section (MSG-3, MSG-4, MIG-25, ADM-1).
  *
- * Its first section, Mailing list, holds its own fields, open and filled in, which the head's Save sends
- * ({@see ChangeMailingList}): its name, what it is for, and for a subscribed list whether the public may ask to
- * join it; its type, the people a computed list follows, in the words of listPeopleSets with the name of the
- * record it names, and when it was made are text. A list the import keeps or a retired one draws its fields
- * disabled and has no Save; a person who may not change lists sees them and Save disabled with the kit's
- * words. More holds Delete for a list kept here, and Take over from the import for one the import keeps; a
- * retired one has no More. Its second section, Recipients, holds its recipients now, each address with its
- * person where it has one, paged in place, read only for a person who may see who is on a list, who is
- * otherwise told so.
+ * Opened from the list of mailing lists, it steps through that list; opened from another page of the admin
+ * screens, Back alone leads there; opened any other way, Back alone leads to Mailing lists. A list the
+ * import keeps or a retired one draws its fields disabled and has no Save; a person who may not change
+ * lists sees them and Save disabled with the kit's words. More holds Delete for a list kept here, and Take
+ * over from the import for one the import keeps; a retired one has no More. The recipients are paged in
+ * place, and read only for a person who may see who is on a list, who is otherwise told so.
  */
 final readonly class ShowMailingList
 {
@@ -56,14 +50,12 @@ final readonly class ShowMailingList
     public const string RECIPIENTS = 'mailingListRecipients';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  MailingListChoices  $choices  The words of each set of people.
      * @param  RefusalsForPeople  $refusals  A refused read of the recipients, as the card shows it.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

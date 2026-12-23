@@ -20,15 +20,16 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/broadcasts/{broadcastId}/send`: Send now or Schedule, from the window that sends a broadcast
- * (MSG-4, MSG-5, MSG-7, API-10, sendBroadcast). When is Now, sent as no time, or At a set time,
- * the date and time typed read in the organization's time. The press must be the one When asks for, so
- * with script off, where both presses are drawn, Schedule never sends at once and Send now never waits.
- * The API asks for a recent reauthentication: the browser then goes to the dialog that confirms it is
- * you, drawn over the window, whose one answer sends this form again as it was typed
- * ({@see FormOutcome::refused()}). Done, the browser goes back to the broadcast's page, which the modal redraws
- * in place, saying it was sent or when it is scheduled for. It sends the saved broadcast, which the window
- * names. Every answer keeps the place the page was opened from, from the query or, after the dialog, from the
- * form's fields ({@see OpenedFrom::keptOrSent()}). Refused, the window is drawn again with the refusal in the API's words beside its
+ * (MSG-4, MSG-5, MSG-7, API-10).
+ *
+ * When is Now, sent as no time, or At a set time, the date and time typed read in the organization's time.
+ * The press must be the one When asks for, so with script off, where both presses are drawn, Schedule
+ * never sends at once and Send now never waits. The API asks for a recent reauthentication: the browser
+ * then goes to the dialog that confirms it is you, drawn over the window, whose one answer sends this form
+ * again as it was typed. Done, the browser goes back to the broadcast's page, which the modal redraws in
+ * place, saying it was sent or when it is scheduled for. It sends the saved broadcast, which the window
+ * names. Every answer keeps the place the page was opened from, from the query or, after the dialog, from
+ * the form's fields. Refused, the window is drawn again with the refusal in the API's words beside its
  * form, and the time typed put back.
  */
 final readonly class SendBroadcast
@@ -43,9 +44,7 @@ final readonly class SendBroadcast
     public const string LATER = 'later';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  Reads the time typed and says the time scheduled.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The window and the broadcast's page.
      */
     public function __construct(
@@ -101,7 +100,6 @@ final readonly class SendBroadcast
     /**
      * Back to the window with a fault found here, before anything was asked of the API.
      *
-     * @param  Request  $request  The form.
      * @param  string  $window  The window's address.
      * @param  ShownRefusal  $refusal  The fault.
      */

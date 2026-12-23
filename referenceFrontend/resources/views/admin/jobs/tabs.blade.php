@@ -1,6 +1,6 @@
 {{--
-    The scheduled jobs' own pages, as a strip of tabs, the one shown marked. A tab switches in place
-    (<x-tabs>): each page draws its header as the part tabHead, since the four differ, marks what is under
-    the strip with <x-tab-panel>, and loads the same scripts, so no tab needs a script another did not load.
+    The scheduled jobs' own pages as a strip of tabs, the one shown marked, which switch in place. Each page
+    draws its header as the part tabHead, since the four differ, marks what is under the strip, and loads the
+    same scripts, so no tab needs a script another did not load.
 --}}
 <x-tabs label="Scheduled job pages" :tabs="['admin.jobs' => 'Schedule', 'admin.jobs.schedulable' => 'Schedule a job', 'admin.jobs.runs' => 'Runs', 'admin.jobs.queue' => 'Background jobs']" class="mb-3" />

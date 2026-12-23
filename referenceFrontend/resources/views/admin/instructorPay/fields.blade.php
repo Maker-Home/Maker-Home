@@ -1,20 +1,16 @@
 {{--
-    The group Instructor pay of a program's page and of a class's page (INS-3), as $pay says
-    (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup), inside the form named $form. Its fields
-    are sent under `pay` (App\Http\Controllers\Admin\InstructorPay\PayArrangementInput), with the
-    signature of what it drew, so a save sends the arrangement only where it changed. On a class it opens
-    with the switch Use the program's pay arrangement, on while the class follows its program; while it is on
-    the fields are drawn disabled, showing the program's arrangement and the split, and the kit's rule
-    (<x-fits> enabledWhen) enables them while it is turned off. The type comes first, the flat fee chosen where nothing is set; the fields of the types not
-    chosen hide, and only the chosen type's are sent. $shownWhen, where given, is the choice of the form the
-    whole group stands for, drawn as $shownCurrent. An amount is typed in $pay['currency']. $pay['shares'], for a
-    class taught by more than one, is each instructor with the percent in force, which must total 100. A
-    fault is drawn on its field (`pay.amount` on the chosen type's). After a refusal of the form that kept
-    what was typed, the fields hold it; otherwise they hold the arrangement as it stands. The whole group
-    is drawn disabled with the kit's sentence where $pay['whyOff'] says so, so none of it is sent; $off
-    disables it too, for a session of a run while another range than This session is chosen. Where
-    $pay['once'] says it is the one set of a class whose attendance was submitted with none set (INS-3),
-    a line under the legend says so, and the switch is not drawn.
+    The group Instructor pay of a program's page and of a class's page, inside the form named $form: the type of
+    arrangement, the chosen type's fields, and on a class the switch Use the program's pay arrangement (INS-3).
+    $pay is the arrangement as it stands, with $pay['currency'] the currency an amount is typed in,
+    $pay['shares'] each instructor's percent for a class taught by more than one, which must total 100,
+    $pay['whyOff'] the kit's sentence where the whole group is drawn disabled and sends nothing, and
+    $pay['once'] whether it is the one set of a class whose attendance was submitted with none set, when a line
+    under the legend says so and the switch is not drawn; $shownWhen, where given, the choice of the form the
+    whole group stands for, drawn as $shownCurrent; $off disables the group too, for a session of a run while
+    another range than This session is chosen. The fields are sent under `pay` with the signature of what was
+    drawn, so a save sends the arrangement only where it changed; the fields of the types not chosen hide and
+    are not sent; while the switch is on the fields show the program's arrangement, disabled. A fault is drawn
+    on its field, and after a refusal that kept what was typed the fields hold it.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementInput')
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')

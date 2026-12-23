@@ -19,11 +19,11 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/programs/{programId}/instructors/{personId}`: mark an instructor of a program active for it
- * or not (CERT-11, changeProgramInstructor), from Pause teaching or Resume teaching on their row
- * of the Instructors card. One press: it asks no reason and tells nobody. The form's `active` is `1` or `0`,
- * and anything else is refused with no call. A refusal is shown in the server's words, inside the card.
- * Back to the program's page. It goes with the version tag of the instructor's row as the list drew it ({@see
- * RecordTags}).
+ * or not, from Pause teaching or Resume teaching on their row of the Instructors card (CERT-11).
+ *
+ * One press: it asks no reason and tells nobody. The form's `active` is `1` or `0`, and anything else is
+ * refused with no call. A refusal is shown in the server's words, inside the card. Back to the program's
+ * page. It goes with the version tag of the instructor's row as the list drew it.
  */
 final readonly class ChangeProgramInstructor
 {
@@ -31,9 +31,7 @@ final readonly class ChangeProgramInstructor
     public const string ACTIVE = 'active';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The program's page.
-     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the card.
      */
     public function __construct(

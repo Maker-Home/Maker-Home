@@ -1,11 +1,9 @@
 {{--
-    Void (App\Http\Controllers\Admin\InstructorPay\ShowVoidPersonPayment, INS-6): a person payment
-    recorded by mistake. It shows $payment's person, amount and lines as the server answers
-    them, says what a void does, and asks the reason, which is needed. It is a form's own page
-    (<x-modal-page>), carrying $idempotencyKey and the filter and the page of the Paid tab it was opened
-    from ($kept), so Void goes back to them. A payment voided already, opened by its address, is drawn as
-    voided, with who voided it and why, and with no form, and so is one whose Void the server refused as voided
-    already, with its refusal.
+    Void (INS-6): a person payment recorded by mistake. It shows $payment's person, amount and lines as the
+    server answers them, says what a void does, and asks the reason, which is needed. It is a form's own page,
+    carrying $idempotencyKey and the filter and the page of the Paid tab it was opened from ($kept), so Void
+    goes back to them. A payment voided already, opened by its address, is drawn as voided, with who voided it
+    and why, and with no form, and so is one whose Void the server refused as voided already, with its refusal.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\PersonPaymentWords')

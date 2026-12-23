@@ -14,11 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/categories/{categoryId}`: retire a category (EVT-29, retireCategory), sent from the "are
- * you sure" box of its row, and go back to the list, which no longer shows it. The sessions in the category
- * keep it, and it is offered to no new session, as the API keeps it. A refusal is shown at the
- * top of the list, inside it, in the API's words. It goes with the version tag of the category's row as the
- * list drew it ({@see RecordTags}).
+ * `DELETE /admin/categories/{categoryId}`: retire a category, sent from the "are you sure" box of its row,
+ * and go back to the list, without it (EVT-29).
+ *
+ * The sessions in the category keep it, and it is offered to no new session, as the API keeps it. A refusal
+ * is shown at the top of the list, inside it, in the API's words. It goes with the version tag of the
+ * category's row as the list drew it.
  */
 final readonly class RetireCategory
 {
@@ -26,9 +27,7 @@ final readonly class RetireCategory
     public const string FORM = 'retireCategory';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list.
-     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the list with a refusal, named for the list.
      */
     public function __construct(
@@ -41,7 +40,6 @@ final readonly class RetireCategory
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form.
      * @param  string  $categoryId  The category's id, from the path.
      */
     public function __invoke(Request $request, string $categoryId): RedirectResponse

@@ -1,15 +1,10 @@
 {{--
-    One version of a document, read only (App\Http\Controllers\Admin\Documents\ShowDocumentVersion, CNT-4), under
-    the record head (<x-record-head>): its way back to the versions on the document's page and stepping
-    through the document's versions by their numbers ($steps), the title it gave the document with its
-    number, and in the head's line who made it and when. It has no Save, no main act and no More: a version
-    has no press. One section, so the head draws no links: where it asks everyone who signed an earlier
-    version of an agreement to sign it again, the day by which they must (AGR-3); its text as members saw
-    it, drawn as that version is drawn ($text, <x-feature::documents.version-body>), and every file the document held then, by
-    name, type and size ($files, by id), each a link that saves it as the version held it, and its picture
-    drawn, through the version (admin.documents.versions.file). A version of a document that is a link draws, in
-    place of its text and its files, the address it gave the link as text, and Open link, which opens it in
-    a new tab (<x-open-link>).
+    One version of a document, read only, under the record head: its text as members saw it, the files the
+    document held then, and for a link the address it gave (CNT-4, AGR-3). $steps is the way back to the
+    versions on the document's page and the stepping through them by number; $text the version's text, drawn as
+    that version is drawn; $files the files by id, each a link that saves it as the version held it, its picture
+    drawn through the version. The version has no Save, no main act and no More, and where an agreement's
+    version asks everyone who signed an earlier one to sign again, the day by which they must is said first.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Support\Admin\MembershipWords')

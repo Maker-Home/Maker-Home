@@ -16,8 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The runs of one import source, as the Import runs section of its plugin's page declares them (ADM-1,
- * MIG-3).
+ * The runs of one import source, as the Import runs section of its plugin's page declares them (ADM-1, MIG-3).
  *
  * The plugin is the id in the page's path, a filter set elsewhere; where a run stands is sent as the
  * operation's `state` under the page's own name, and its type under the operation's own name, since the

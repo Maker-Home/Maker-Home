@@ -1,9 +1,9 @@
 {{--
-    The documents a program or a certification carries, in the card Documents of its page (CNT-7):
-    $documents as the record's read gives them, in their order, each title a link to the document's admin
-    page, where it is managed, with "Must be signed" beside one that must be, "Link" beside one that is a link
-    and, beside one given as a PDF, PDF, which downloads its file (<x-download-link>); where it carries none, $empty, the page's sentence
-    of what the card is for. A document's description, where it has one, is drawn under its title (CNT-7).
+    The documents a program or a certification carries, in the card Documents of its page (CNT-7): $documents as
+    the record's read gives them, in their order, each title a link to the document's admin page, where it is
+    managed, with "Must be signed" beside one that must be, "Link" beside one that is a link and, beside one
+    given as a PDF, PDF, which downloads its file; where it carries none, $empty, the page's sentence of what
+    the card is for. A document's description, where it has one, is drawn under its title (CNT-7).
 --}}
 @if ($documents === [])
     <p class="text-secondary mb-0" data-testid="noDocuments">{{ $empty }}</p>

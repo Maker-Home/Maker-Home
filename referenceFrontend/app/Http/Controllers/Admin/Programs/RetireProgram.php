@@ -13,11 +13,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/programs/{programId}`: retire a program (EVT-1, retireProgram), from behind
- * the box on its page that asks first. It leaves the list and is offered to no new class; the classes
- * made from it keep its name and what they took from it. A program retired already is answered as it is. It
- * goes with the program's version tag the box was drawn with ({@see RecordTags}), and comes back to the page
- * with the list it was opened from, so its stepping stays.
+ * `DELETE /admin/programs/{programId}`: retire a program, from behind the box on its page that asks first
+ * (EVT-1).
+ *
+ * It leaves the list and is offered to no new class; the classes made from it keep its name and what they
+ * took from it. A program retired already is answered as it is. It goes with the program's version tag the
+ * box was drawn with, and comes back to the page with the list it was opened from, so its stepping stays.
  */
 final readonly class RetireProgram
 {
@@ -25,9 +26,7 @@ final readonly class RetireProgram
     public const string FORM = 'retire';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The program's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -38,7 +37,6 @@ final readonly class RetireProgram
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $programId  The program's id, from the path.
      */
     public function __invoke(Request $request, string $programId): RedirectResponse

@@ -12,11 +12,12 @@ use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 
 /**
- * Whether a page of class demand draws the holders whose certification is due for renewal or expired
- * (CERT-8, EVT-20, REP-10): only while the setting that counts them as demand is on. A
- * person who may read the settings is answered by the setting itself (readSetting). For one who may
- * not, or where it cannot be read, the demand shown answers it: while the setting is off the server
- * counts none, so the column is drawn only where some program on the page counts one.
+ * Whether a page of class demand draws the holders whose certification is due for renewal or expired: only
+ * while the setting that counts them as demand is on (CERT-8, EVT-20, REP-10).
+ *
+ * A person who may read the settings is answered by the setting itself. For one who may not, or where it
+ * cannot be read, the demand shown answers it: while the setting is off the server counts none, so the
+ * column is drawn only where some program on the page counts one.
  */
 final readonly class ExpiringDemand
 {
@@ -27,7 +28,6 @@ final readonly class ExpiringDemand
     public const string LABEL = 'Certifications expiring';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
@@ -36,8 +36,8 @@ final readonly class ExpiringDemand
     ) {}
 
     /**
-     * The setting, added to the request's pool so a page sends it with its other reads, as {@see shown()}
-     * reads it; null where the person may not read it.
+     * The setting, added to the request's pool so a page sends it with its other reads; null where the person
+     * may not read it.
      *
      * @return ?PendingCall<Setting>
      */
@@ -50,7 +50,7 @@ final readonly class ExpiringDemand
      * Whether the expiring holders are drawn beside this demand.
      *
      * @param  list<?ProgramDemand>  $demands  The demand the page shows, a program's null where it is not given.
-     * @param  ?PendingCall<Setting>  $asked  The setting, asked ({@see ask()}); null to read it here.
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null to read it here.
      */
     public function shown(array $demands, ?PendingCall $asked = null): bool
     {

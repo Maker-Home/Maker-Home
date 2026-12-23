@@ -18,14 +18,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/presences`: the admin's Who's here page (listPresences, HW-10, SEC-67):
- * everyone the server answers as in the building, in its order, read a page at a time up to
- * {@see MOST_PAGES} pages, each with their name, their area and their last scan. A name links to the
- * person's page only where the answer gives the person's id. Where the person may see areas and there
- * are two or more at the top that are not retired, links above the table filter by one, All first, each
- * redrawing the list ({@see LIST}) and following in the address (`areaId`). The list is the one read as
- * the page was loaded, and the browser's reload reads it again. A refused list is drawn in the list's place, in the server's
- * words, on a page answered with the status that refusal has on every screen.
+ * `GET /admin/presences`: the admin's Who's here page, everyone the server answers as in the building, in
+ * its order, read a page at a time up to a limit of pages (HW-10, SEC-67).
+ *
+ * A name links to the person's page only where the answer gives the person's id. Where the person may see
+ * areas and there are two or more at the top that are not retired, links above the table filter by one,
+ * All first, each redrawing the list in place. The list is the one read as the page was loaded, and the
+ * browser's reload reads it again. A refused list is drawn in the list's place, in the server's words, on
+ * a page answered with the status that refusal has on every screen.
  */
 final readonly class ListPresences
 {
@@ -45,10 +45,8 @@ final readonly class ListPresences
     private const string OPERATION = 'listPresences';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the person may see areas.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The addresses of the filters.
      */
     public function __construct(

@@ -17,15 +17,15 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of tools as it declares itself (ADM-1, ACC-29, listTools, readToolNeighbors): the
- * area a tool is in, which keeps the tools in it and in every area inside it, whether it is in service and
- * whether it is retired, each shown from the start, with the built-in view Deleted. It has no search and no orders, since the operation takes no
- * search or order. A tool's page opened from it steps through it as it was filtered, by name, its neighbors
- * read from the server with the same filters; the server gives each caller the tools the list gives them,
- * an area's steward those of their own area alone. Its report, `toolList`,
- * takes its filters by the same names, so its Views menu holds the person's own saved views and those
- * others share. The contract names no permission on either filter. It asks the API for
- * a page of the list with the query as the list's reader kept it.
+ * The list of tools as it declares itself (ADM-1, ACC-29), read a page at a time with the query as the list's
+ * reader kept it.
+ *
+ * The filter of the area keeps the tools in it and in every area inside it. It has no search and no orders,
+ * since the operation takes no search or order. A tool's page opened from it steps through it as it was
+ * filtered, by name, its neighbors read from the server with the same filters; the server gives each
+ * caller the tools the list gives them, an area's steward those of their own area alone. Its report takes
+ * its filters by the same names, so its Views menu holds the person's own saved views and those others
+ * share.
  */
 final readonly class ToolList implements NeighborsRead
 {
@@ -46,7 +46,7 @@ final readonly class ToolList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminPlacesServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

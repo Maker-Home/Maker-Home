@@ -18,16 +18,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violation-types`: the Violation types page (VIO-1, VIO-10, ADM-1,
- * listViolationTypes). The card Thresholds says the points at which the board is asked to suspend a person
- * and to end their membership ({@see ViolationThresholds}), with Edit in its head, a form of two fields that
- * opens in a modal ({@see ShowThresholds}). The card Violation types is a page of the API's list, by name,
- * under the list's bar ({@see ViolationTypeList}), with Deleted alone, shown from the start, and its built-in
- * view: the types offered, or the retired ones alone where it asks. A retired type is greyed, "Retired", with
- * no Edit or Delete. New violation type leads to the new type's page, which is its form
- * ({@see ShowCreateViolationType}); Edit leads to the type's page ({@see ShowViolationType}); Delete, which
- * retires it, asks first. Each is drawn disabled for a person who may not make its call. The page reads the
- * list's bar, the two settings and the list together.
+ * `GET /admin/violation-types`: the Violation types page: the card Thresholds, the points at which the board
+ * is asked to suspend a person and to end their membership, and the card Violation types, a page of the
+ * API's list by name under the list's bar (VIO-1, VIO-10, ADM-1).
+ *
+ * The types offered are listed, or the retired ones alone where the bar asks. A retired type is greyed,
+ * with no Edit or Delete. New violation type, Edit and Delete, which retires a type and asks first, are
+ * each drawn disabled for a person who may not make its call. The page reads the list's bar, the two
+ * settings and the list together.
  */
 final readonly class ListViolationTypes
 {
@@ -47,7 +45,6 @@ final readonly class ListViolationTypes
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

@@ -1,68 +1,27 @@
 {{--
-    One session's page, which is its form (App\Http\Controllers\Admin\Sessions\ShowSession, ADM-1, W-39, W-54,
-    EVT-1, EVT-8, EVT-15, D317), for a session of a class and of a session, under its head (<x-record-head>, the
-    part #eventHead, marked `renews`), which stays in view: the way back and stepping ($steps), the title, its
-    program's name with its day beside it, in its line the session's status in its tone, "Private" where it
-    is, its type and "of" its program's name, a link to the program, and under it, in small type, its day and
-    times and its place (`facts`); Save, which sends the form, and for a session of a run one Save for each choice of Which
-    sessions, each carrying the count the read answered ($session->ranges), "Save 4 sessions", and shown while
-    its choice is chosen; Discard and "Unsaved changes"; and More. Save is drawn disabled with $saveWhyOff
-    where no group is open to the person, or the session is canceled. More holds, as $actions offers them for
-    the session's state (App\Support\Admin\Sessions\SessionActions), each drawn disabled where the person
-    may not make its call: Publish behind its box, which says who will see it and that it is never taken back;
-    Duplicate, a link to the page that makes a session from this one; and, under a divider, Cancel the
-    session, with its reason, and for a session of a run which sessions (admin.sessions.rangeChoice) with
-    the button of each and how many will be told and refunded. $publishKey and $cancelKey are the boxes'
-    idempotency keys; each carries the session's tag.
-
-    Under the head, in a part of its own that holds no field (#eventNotices): Canceled, with its reason and
-    its moment; Moved after it was published; the line that leads to an instructor's request that waits;
-    "It has ended."; and the notice that a new program's picture was not saved.
-
-    The part #eventDetails holds the form (#eventForm, PATCH to admin.sessions.change, acting in place and
-    redrawing ShowSession::SAVED), with the token, $etag, the idempotency key the repeat is sent with, the
-    form's refusal, the line of what was saved ($othersSaved), $notices, and for a session of a run Which
-    sessions, all standing before its first section. Most of a session is its program's, so the form is
-    drawn in two sections, the session's own first (EVT-1, W-39):
-    - Session: When and where, its start and end with the areas it books, how it repeats and its location
-      (admin.sessions.dateAndPlace), in one card whose areas are a table; Who teaches it
-      (admin.sessions.instructors, whose Add and Remove act in place by forms drawn after the form, in the
-      part #eventInstructorForms, and redraw the form too where $instructorsRedrawForm says it draws
-      Instructor pay); and What this session says of its own: its note, its own links (admin.sessions.linksAndPosting,
-      `links`), each in the order typed, drawn disabled with the kit's sentence where $linksOff says the person
-      may not set them, and, while it is not published, whether it is private (admin.sessions.facts). Beside
-      them, The program (admin.sessions.programFacts), what every session of it reads, its documents and links
-      counted, with Open the program; and under it Where it is posted, the choices of Post to
-      (admin.sessions.listings.choices) and where it is posted (admin.sessions.listings.card, #eventListings).
-    - From the program: a line that the session took these from its program, then three cards, each behind
-      one switch: Registration and cancellation, behind Use the program's terms, on where the session's three
-      terms equal the program's as they stand now, the line under it saying the program's, with the guests
-      each person may bring and when a seat frees under them, where people register for the program here;
-      Access (admin.sessions.access), behind Use the program's access, on where the session's access equals
-      the program's, where the read gives it; and Instructor pay, for a session of a class, behind Use the
-      program's pay arrangement (admin.sessions.instructorPay), or the arrangement as words where the group
-      is not drawn (admin.instructorPay.card).
-    Each group is drawn disabled with the kit's sentence where $open says it is not open to the person, and is
-    then not sent. A canceled session draws every group disabled.
-
-    After the form, in the part #eventPeople, the section Registrations: the card Seats, how many are taken of
-    how many (the part #eventSeats, which every press that changes the count redraws), who is registered, who
-    came in on its passes ($accessLog), who is waiting, the seats held and the check-in tablets.
-
-    With $session null it is New session's second step (App\Http\Controllers\Admin\Sessions\ShowNewSession),
-    for a program known as it is drawn ($program): New session, Duplicate ($from) or Book an area ($hold),
-    under the same head, its title followed in the muted small text by "of" and the program's name, a link to
-    the program, with Back alone ($steps) to where the page was opened from, its button, Create or Book the
-    area, drawn disabled with $saveWhyOff where the person may not make a session, and neither More nor
-    Discard. The lines under the head say what is the program's and what is set here, and that it is created
-    as a draft. Its form (#eventForm, POST to admin.sessions.create) carries its idempotency keys, the
-    session's and the repeat's ($repeatKey), the program as a hidden field, and the same two sections: Who
-    teaches it is a line of pills among a class's instructors (admin.picks.programInstructors,
-    $instructorsProgram) or from the roll (admin.picks.people), drawn without its add control and the kit's
-    sentence where $instructorsWhyOff says so; the links typed ($links, $linksWhyOff) stand under the note;
-    Where it is posted, Post to alone, which Book an area does not draw; the terms stand behind Use the
-    program's terms, on from the start; and Access from what it starts with ($newAccess), behind Use the
-    program's access.
+    A session's page, which is its form in the sections Session and From the program, with the section
+    Registrations after it, and New session's second step with Create or Book the area where Save stands, drawn
+    by this one view (ADM-1, EVT-1, EVT-8, EVT-15, W-39, W-54). $session is the session as read, or null
+    on New session's second step, for $program, the program known as it is drawn, as New session, Duplicate
+    ($from) or Book an area ($hold); $steps the way back and the stepping; $saveWhyOff why Save is drawn
+    disabled, where no group is open to the person or the session is canceled; $etag the version tag and
+    $othersSaved the line of what was saved; $actions the acts More offers for the session's state, Publish
+    behind its box, Duplicate and Cancel the session, with $publishKey and $cancelKey their idempotency keys;
+    $repeatKey the key the repeat is sent with; $notices what stands under the head in a part of its own,
+    Canceled with its reason, Moved, an instructor's request that waits, "It has ended." and a new program's
+    picture not saved; $open which groups are open, a group drawn disabled with the kit's sentence being not
+    sent, every group on a canceled session; $linksOff and $linksWhyOff why the links are drawn disabled;
+    $instructorsRedrawForm whether Who teaches it redraws the form too, since it draws Instructor pay;
+    $instructorsProgram and $instructorsWhyOff a new session's instructors and why they cannot be chosen;
+    $newAccess what a new session's Access starts with; $accessLog who came in on its passes. For a session of a
+    run one Save stands for each choice of Which sessions, carrying the count the read answered and shown while
+    its choice is chosen. The head is marked to renew, so a card's press takes the session's new tag into the
+    open form. Most of a session is its program's, so From the program holds three cards each behind a switch,
+    Registration and cancellation, Access and Instructor pay, on where the session's equals the program's; Who
+    teaches it acts in place by forms drawn after the form; Registrations holds the card Seats, which every
+    press that changes the count redraws, who is registered, who is waiting, the seats held and the check-in
+    tablets. New session's lines under the head say what is the program's, what is set here and that it is
+    created as a draft, and its form carries the program as a hidden field.
 --}}
 @use('App\ApiClient\Program')
 @use('App\ApiClient\SessionRange')

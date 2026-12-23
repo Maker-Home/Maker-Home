@@ -16,12 +16,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/sessions/posting-defaults`: the save of the posting defaults ({@see ShowListingDefaults};
- * setSessionPublisherDefaults, EVT-38): for each place whose ticks were changed from how the
- * form drew them, both its defaults, written whole. The list of sessions then says they were saved; a
- * refusal goes back to the form in the server's words, with the places before it saved and what was
- * ticked kept. Each call is a PUT that writes whole, so it takes no idempotency key: a second press writes
- * the same. Each place's call sends back that place's version tag as its row gave it ({@see RecordTags}).
+ * `PUT /admin/sessions/posting-defaults`: the save of the posting defaults: for each place whose ticks were
+ * changed from how the form drew them, both its defaults, written whole (EVT-38).
+ *
+ * The list of sessions then says they were saved; a refusal goes back to the form in the server's words,
+ * with the places before it saved and what was ticked kept. Each call is a PUT that writes whole, so it
+ * takes no idempotency key: a second press writes the same. Each place's call sends back that place's
+ * version tag as its row gave it.
  */
 final readonly class SetListingDefaults
 {
@@ -35,8 +36,6 @@ final readonly class SetListingDefaults
     public const string DRAWN = 'drawn';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The list's address and the form's.
      */
     public function __construct(
@@ -47,8 +46,6 @@ final readonly class SetListingDefaults
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {

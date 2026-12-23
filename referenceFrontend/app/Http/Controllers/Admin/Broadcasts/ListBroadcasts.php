@@ -18,13 +18,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts`: the Broadcasts page (MSG-4, ADM-1, listBroadcasts): a page of the
- * API's list, the newest first, each broadcast with its status, who ordered its send, when it is sent, and
- * how many it went to and reached, summed over its channels from the server's results. It is drawn from
- * what the list declares ({@see BroadcastsList}): its address is read by the list's reader, and the API is
- * asked with that. Over the list stands the list's bar ({@see ListBars}) with Status, sent by its Apply,
- * then Clear all. An address the reader had to mend is answered with a redirect to the address as mended.
- * Each row leads to its page with the list's address, so that page steps through the list. New broadcast leads to its page and is drawn disabled for a person who may not write broadcasts.
+ * `GET /admin/broadcasts`: the Broadcasts page, a page of the API's list, the newest first, under the
+ * list's bar (MSG-4, ADM-1).
+ *
+ * How many a broadcast went to and reached is summed over its channels from the server's results. The
+ * address is read by the list's reader, and one it had to mend is answered with a redirect to the address
+ * as mended. Each row leads to its page with the list's address, so that page steps through the list. New
+ * broadcast is drawn disabled for a person who may not write broadcasts.
  */
 final readonly class ListBroadcasts
 {
@@ -37,7 +37,6 @@ final readonly class ListBroadcasts
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

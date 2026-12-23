@@ -10,7 +10,6 @@ use App\ApiClient\DeclareClosureRequest;
 use App\ApiClient\DeclareClosureRequestSessions;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Services\Admin\Closures\ClosurePages;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
@@ -26,19 +25,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/closures`: declare a closure (declareClosure, EVT-27), from the check's
- * form, with its idempotency key: the period, the reason, the announcement with its ticks
- * ({@see AnnouncementInput::toClosureAnnouncement()}), and each
- * session to cancel or whose instructor to ask; a session kept is not sent. The server asks a fresh
- * reauthentication, which leads to the dialog as on every admin form ({@see Reauthentications::roundTrip()}),
- * whose answer sends the form again. Once declared, the closure's page says so once. A refusal is drawn on the page whose
- * field it names ({@see ClosurePages::refused()}).
+ * `POST /admin/closures`: declare a closure from the check's form, with its idempotency key: the period, the
+ * reason, the announcement with its ticks, and each session to cancel or whose instructor to ask (EVT-27).
+ *
+ * A session kept is not sent. The server asks a fresh reauthentication, which leads to the dialog as on
+ * every admin form, whose answer sends the form again. Once declared, the closure's page says so once. A
+ * refusal is drawn on the page whose field it names.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class DeclareClosure
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ClosurePages  $pages  The pages a refusal is drawn on.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.

@@ -1,9 +1,8 @@
 {{--
-    The form that adds a file to a document (App\Http\Controllers\Admin\Documents\ShowAddDocumentFile, CNT-3, CNT-4):
-    the file, and the name it is put at, the file's own name where none is given. $document's files are
-    listed by name, since a file added at a name the document already has replaces that file; so it carries
-    $etag, the version tag of the document it was drawn with (App\Support\Admin\RecordTags). A form's own
-    page (<x-modal-page>), sent as multipart form data, which the document's page opens in a modal.
+    The form that adds a file to a document (CNT-3, CNT-4): the file, and the name it is put at, the file's own
+    name where none is given. $document's files are listed by name, since a file added at a name the document
+    already has replaces that file; so it carries $etag, the version tag of the document it was drawn with. A
+    form's own page, sent as multipart form data, which the document's page opens in a modal.
 --}}
 @use('App\Http\Controllers\Admin\Documents\AddDocumentFile')
 @php

@@ -1,9 +1,8 @@
 {{--
-    The outgoing webhook subscriptions (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscriptions), a
-    page at a time, with Add a webhook in the page's header, which opens its form in a modal and is drawn
-    disabled, with the kit's sentence, for a person who may not add one. Each address leads to the
-    subscription's page with the list's address ($from), so the page steps through the list. On a phone the
-    table stacks.
+    The outgoing webhook subscriptions, a page at a time, with Add a webhook in the page's header, which opens
+    its form in a modal and is drawn disabled, with the kit's sentence, for a person who may not add one. Each
+    address leads to the subscription's page with the list's address ($from), so the page steps through the
+    list. On a phone the table stacks.
 --}}
 <x-layouts.admin title="Outgoing webhooks">
     <x-slot:scripts>

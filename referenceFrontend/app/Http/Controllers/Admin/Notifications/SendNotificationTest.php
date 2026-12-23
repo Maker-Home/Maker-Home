@@ -18,15 +18,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/notifications/{notificationKey}/tests`: a test in More on a notification's page
- * ({@see ShowNotification}), which sends one version of the notification, with its saved text, to the person
- * themselves, and to nobody else (NTF-1, MSG-8, D201), by `sendNotificationTest`, with the
- * idempotency key the page drew. It leads back to the page, keeping where it was opened from, and acts in
- * place, redrawing the head ({@see ShowNotification::TEST}). The API sends it by a
- * channel of the notification that carries the version. A test that could not be sent is the API's
- * refusal, and is never said to be sent. A refusal names the version's form and keeps the key that was
- * sent, so after an answer whose outcome is not known that form draws the key again and the next press
- * repeats this sending ({@see IdempotencyKeys}).
+ * `POST /admin/notifications/{notificationKey}/tests`: a test in More on a notification's page, which sends
+ * one version of the notification, with its saved text, to the person themselves, and to nobody else, with
+ * the idempotency key the page drew (NTF-1, MSG-8).
+ *
+ * It leads back to the page, keeping the page it was opened from, and acts in place, redrawing the head.
+ * The API sends it by a channel of the notification that carries the version. A test that could not be sent
+ * is the API's refusal, and is never said to be sent. A refusal names the version's form and keeps the key
+ * that was sent, so after an answer whose outcome is not known that form draws the key again and the next
+ * press repeats this sending (API-4).
  */
 final readonly class SendNotificationTest
 {
@@ -41,7 +41,6 @@ final readonly class SendNotificationTest
     }
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

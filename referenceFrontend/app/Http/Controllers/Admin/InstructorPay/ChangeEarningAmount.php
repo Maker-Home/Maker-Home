@@ -18,21 +18,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructor-pay/classes/{sessionId}/earnings/{personEarningId}/corrections`: Change
- * amount's Save (INS-5, correctPersonEarning): the figure the instructor is to have for
- * the class in all, nothing allowed, and the reason, with the key the form carries, and back to the
- * Waiting tab at the page it was opened from (`cursor`, which the form carries), from which the server
- * has taken every waiting line of that instructor's for the class. An
- * amount that cannot be read, or no reason, is marked and nothing is sent. The API asks a recent
- * reauthentication, so the dialog may be drawn over the form's page; a refusal goes back to the form in
- * the API's words, a fault of the amount or its currency beside Amount.
+ * `POST /admin/instructor-pay/classes/{sessionId}/earnings/{personEarningId}/corrections`: Change amount's
+ * Save: the figure the instructor is to have for the class in all, nothing allowed, and the reason, with
+ * the key the form carries, and back to the Waiting tab at the page it was opened from (INS-5).
+ *
+ * The server then takes every waiting line of that instructor's for the class off the tab. An amount that
+ * cannot be read, or no reason, is marked and nothing is sent. The API asks a recent reauthentication, so
+ * the dialog may be drawn over the form's page; a refusal goes back to the form in the API's words, a
+ * fault of the amount or its currency beside Amount.
  */
 final readonly class ChangeEarningAmount
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the tab.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  MoneyForms  $forms  A field that cannot be sent.
      */
     public function __construct(

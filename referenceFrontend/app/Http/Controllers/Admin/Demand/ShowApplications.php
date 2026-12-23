@@ -19,16 +19,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/demand/applications`: the Applications tab of the Demand page (EVT-41,
- * ADM-1, listInstructorApplications): the instructor applications, paged by the API's cursor, each row its
- * own anchor, so a task leads to it. It is drawn from what its list declares
- * ({@see ApplicationsList}): its address is read by the list's reader, and over the rows stands the list's
- * bar ({@see ListBars}): Views, with Open, which the tab opens, then Program and Status, sent by its Apply,
- * then Clear all. An address the reader had to mend is answered with a redirect to the address as mended.
- * An open application offers Accept, which asks first in the confirm box, and Decline, which asks the
- * reason; one decided says its status. Each sends the key its row drew,
- * so a second press decides it once; each is drawn disabled for a person who may not make its
- * call.
+ * `GET /admin/demand/applications`: the Applications tab of the Demand page, the instructor applications,
+ * paged by the API's cursor under the list's bar, each row its own anchor, so a task leads to it (EVT-41,
+ * ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended. An open application offers Accept, which asks first in the confirm box, and Decline,
+ * which asks the reason; one decided says its status. Each sends the key its row drew, so a second press
+ * decides it once; each is drawn disabled for a person who may not make its call.
  */
 final readonly class ShowApplications
 {
@@ -40,7 +38,6 @@ final readonly class ShowApplications
      * @param  IdempotencyKeys  $keys  The key each row's forms carry.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApplicationsList $applications,

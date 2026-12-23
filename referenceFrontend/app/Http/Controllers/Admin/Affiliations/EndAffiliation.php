@@ -17,9 +17,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/affiliations/{affiliationId}/end`: end an affiliation for a lower price early, with a reason
- * (MEM-23, endAffiliation). From today its holder's lower price no longer applies. It goes with
- * the version tag of the affiliation as its form drew it ({@see RecordTags}). A refusal goes back to the form in
+ * `POST /admin/people/{personId}/affiliations/{affiliationId}/end`: end an affiliation for a lower price
+ * early, with a reason, so that from today its holder pays the full price (MEM-23).
+ *
+ * It goes with the version tag of the affiliation as its form drew it. A refusal goes back to the form in
  * the server's words; a save redraws the Affiliations card of the person's page.
  */
 final readonly class EndAffiliation
@@ -28,9 +29,7 @@ final readonly class EndAffiliation
     public const string FORM = 'endAffiliation';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      */
     public function __construct(
         private ApiClient $api,

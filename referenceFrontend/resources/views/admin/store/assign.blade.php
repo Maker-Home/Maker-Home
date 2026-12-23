@@ -1,14 +1,13 @@
 {{--
-    Assigning a person an item (SVC-2), a form's own page (<x-modal-page>). $person is the person it is for;
-    $items the items on offer that are no donation, each recurring price a choice by its id, an item with no
-    free unit said so and offering none, with $itemsRefusal where the list was refused; $idempotencyKey the
-    key the form sends; $refusal the refusal drawn beside the form, the assignment's or the preview's.
-
-    Assign sends the form back, and the page then draws the confirm in its place: $preview, what the
-    assignment would charge, with $chosenPrice, the item and the price chosen, and $shown, the amount the
-    payer's saved card will be charged as Confirm carries it back; the choices are carried in hidden fields,
-    and Confirm is drawn disabled with the reason where no unit is free. $keyFor names the assignment the key
-    was last sent for, so Assign keeps the key for the same assignment and makes a new one for another.
+    Assigning a person an item, a form's own page: the item and its recurring price, then the confirm of what
+    the assignment would charge (SVC-2). $person is the person it is for; $items the items on offer that are no
+    donation, each recurring price a choice by its id, an item with no free unit said so and offering none, or
+    $itemsRefusal where the list was refused; $idempotencyKey the key the form sends, and $keyFor the assignment
+    it was last sent for, so Assign keeps the key for the same assignment and makes a new one for another;
+    $refusal the refusal drawn beside the form, the assignment's or the preview's; $preview what the assignment
+    would charge, drawn after Assign in the form's place, with $chosenPrice the item and the price chosen and
+    $shown the amount the payer's saved card will be charged, which Confirm carries back in hidden fields.
+    Confirm is drawn disabled with the reason where no unit is free.
 --}}
 @use('App\ApiClient\ItemPriceTerm')
 @use('App\Http\Controllers\Admin\Store\AssignItem')

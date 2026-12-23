@@ -13,18 +13,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/keys/people/{personId}/personal-tokens/{personalTokenId}`: revoke a person's personal
- * token from the Personal tokens section of the page of keys (`revokePersonalToken`,
- * API-18): it stops working at once, and its person is told. It is behind an "are you sure" on the
- * token's row, and the browser goes back to the page of keys as it was pressed on, its pages included
- * ({@see RefererPage}), where the section is drawn again in place. A refusal is said in the API's words,
- * in a line under the token's row.
+ * `DELETE /admin/keys/people/{personId}/personal-tokens/{personalTokenId}`: revoke a person's personal token
+ * from the Personal tokens section of the page of keys, so that it stops working at once and its person is
+ * told (API-18).
+ *
+ * It is behind an "are you sure" on the token's row, and the browser goes back to the page of keys as it
+ * was pressed on, its pages included, where the section is drawn again in place. A refusal is said in the
+ * API's words, in a line under the token's row.
  */
 final readonly class RevokePersonalToken
 {
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The page of keys.
      */
     public function __construct(
@@ -36,7 +35,6 @@ final readonly class RevokePersonalToken
     /**
      * Revoke the token.
      *
-     * @param  Request  $request  The form.
      * @param  string  $personId  The token's person, from the path.
      * @param  string  $personalTokenId  The personal token's id, from the path.
      */

@@ -1,27 +1,15 @@
 {{--
-    One appeal of a no-show (App\Http\Controllers\Admin\NoShows\ShowAppeal, EVT-22, ADM-1), a record's page
-    with no field of its own, under its head (<x-record-head>, the part #appealHead), which stays in view: Back
-    alone ($steps, Steps::backAlone(), saying where it leads), the title "Appeal: " and the person's name, and in
-    the head's line the appeal's status, in its tone. It has no Save. An appeal that waits has Excuse as its one
-    main act, where Save would stand: the no-show's own box that asks the reason, which grants the appeal. More
-    holds End block, a box that asks the reason, while the block the no-show called for holds, and Decline, a box
-    that asks the reason, sending $declineKey. Each is drawn disabled with the kit's words where the person may not
-    make its call (excuseNoShow, endRegistrationBlock, declineNoShowAppeal). Decline carries the appeal's version
-    tag, Excuse the registration's as $noShowRead gives it, and End block the block's ($blockTag), as the page
-    read them.
-
-    Under the head, the part #appealActs: the refusal of Excuse, End block or Decline, in the server's words, as
-    the page's notice. A row's Excuse of the no-show appealed shares Excuse's form, so its refusal is drawn
-    there too; every other row's refusal is drawn at the history's top. Then the two sections the
-    head links to. Appeal (#appealFacts, a part): the person, with a link to their page, the class, with a link
-    to the admin's page of it, the day it ended, the person's reason, and the appeal's status, with who declined
-    it and why for one declined; and, where the page read the registration of the no-show ($noShowRead,
-    readRegistration), whether the no-show counts, with its step, and the excuse that stands on it.
-    History: the person's no-shows ($noShows) and blocks ($blocks), each or its refusal, which costs that table
-    alone (admin.noShows.tables); the no-shows' pager keeps the place the page was opened from.
-
-    Each act acts in place (public/assets/parts.js), comes back to the page as it was opened, and redraws the
-    head, the notice under it, the facts and the history (ShowAppeal::WHOLE).
+    One appeal of a no-show, a record's page with no field of its own: the sections Appeal and History under its
+    head, with Excuse where Save would stand and End block and Decline in More (EVT-22, ADM-1). $steps is the
+    way back alone, saying where it leads; $declineKey Decline's idempotency key; $noShowRead the registration
+    of the no-show appealed, where the page read it, whose version tag Excuse carries and whose count, step and
+    excuse the Appeal section says; $blockTag the version tag End block carries; $noShows and $blocks the
+    person's no-shows and blocks, each or its refusal, which costs that table alone. Excuse is offered while the
+    appeal waits, End block while the block the no-show called for holds; each is drawn disabled with the kit's
+    words where the person may not make its call, acts in place, comes back to the page as it was opened and
+    redraws the head, the notice under it, the facts and the history. A refusal of an act of the head is the
+    page's notice; a row's Excuse of the no-show appealed shares Excuse's form, and every other row's refusal is
+    drawn at the history's top.
 --}}
 @use('App\ApiClient\NoShowAppealStatus')
 @use('App\ApiClient\RegistrationBlockStatus')

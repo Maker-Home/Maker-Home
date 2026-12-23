@@ -1,6 +1,6 @@
 {{--
-    The form that adds a unit to an item (SVC-1), a form's own page (<x-modal-page>): $itemId is the item's id
-    and $itemName its name. It asks the unit's number and where it is.
+    The form that adds a unit to an item (SVC-1), a form's own page: $itemId is the item's id and $itemName its
+    name. It asks the unit's number and where it is.
 --}}
 @use('App\Http\Controllers\Admin\Store\SaveUnit')
 @php

@@ -1,11 +1,10 @@
 {{--
-    The item page's fieldset "Included with" (SVC-11): one row (admin.store.includedRow) for each row of units
-    a plan, a role or a certification includes, as readItem gives them, and "+ Add plan, role or certification"
-    (<x-repeater>). $included holds the records to choose from by type, with a list's refusal, drawn in the
-    fieldset with its type disabled, or that the person may not list the type; where they may list none, Add is
-    drawn disabled with the sentence that says why. The field ItemInput::INCLUDED_DRAWN says the form drew the
-    rows, so a save with every row removed sends none. For a new item it is enabled only while it has numbered
-    units, and says so while disabled (<x-fits>).
+    The item page's fieldset "Included with": one row for each row of units a plan, a role or a certification
+    includes, and "+ Add plan, role or certification" (SVC-11). $included holds the records to choose from by
+    type, with a list's refusal, drawn in the fieldset with its type disabled, or that the person may not list
+    the type, Add drawn disabled with the sentence that says why where they may list none. A hidden field says
+    the form drew the rows, so a save with every row removed sends none. For a new item the fieldset is enabled
+    only while it has numbered units, and says so while disabled.
 --}}
 @use('App\ApiClient\IncludedUnitType')
 @use('App\Http\Controllers\Admin\Store\ItemInput')

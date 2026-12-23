@@ -18,23 +18,22 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/violations/{violationId}`: the Save of a violation's page, which is its form
- * (VIO-8, D317, changeViolation): what happened, the words for the person, what follows, where and the links,
- * and nothing else. The violation is read first, and only the fields typed otherwise than it stands are sent,
- * in one call, with the version tag the form was drawn with ({@see RecordTags}), so a change made since is
- * refused in the server's words; where none differs, nothing is sent. A text emptied is sent as none; a place
- * changed sends both the area and the tool, the one not chosen as none. A press of the links' Add or Remove
- * with script off saves nothing and draws the page again with one row more or one less. A person who may not
- * change violations is refused before anything is read. Back on the violation's page with the list it was
- * opened from, redrawn in place; a refusal comes back with the refusal at its field, what was typed and the
- * tag it was sent with.
+ * `PATCH /admin/violations/{violationId}`: the Save of a violation's page, which is its form: what happened,
+ * the words for the person, what follows, where and the links, and nothing else (VIO-8).
+ *
+ * The violation is read first, and only the fields typed otherwise than it stands are sent, in one call,
+ * with the version tag the form was drawn with, so a change made since is refused in the server's words;
+ * where none differs, nothing is sent. A text emptied is sent as none; a place changed sends both the area
+ * and the tool, the one not chosen as none. A press of the links' Add or Remove with script off saves
+ * nothing and draws the page again with one row more or one less. A person who may not change violations
+ * is refused before anything is read. Back on the violation's page with the list it was opened from,
+ * redrawn in place; a refusal comes back with the refusal at its field, what was typed and the tag it was
+ * sent with.
  */
 final readonly class ChangeViolation
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The violation's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(

@@ -1,9 +1,9 @@
 {{--
-    The record of one audit entry (admin.audit.index): its type in words ($recordWords), and where the API
-    names it through the record it belongs to, that record first, "{parent words} {parent name} › {record
-    words}". Each name links to the list of that record's history; a name the API gives is the link's text with
-    the id after it, small, and with none the id is the link's text. A database migration has no id: it is
-    named by the name the trail keeps, as plain text with no link. $record is the entry's AuditRecord.
+    The record of one audit entry: its type in words ($recordWords), and where the API names it through the
+    record it belongs to, that record first, "{parent words} {parent name} › {record words}". Each name links to
+    the list of that record's history; a name the API gives is the link's text with the id after it, small, and
+    with none the id is the link's text. A database migration has no id: it is named by the name the trail
+    keeps, as plain text with no link. $record is the entry's AuditRecord.
 --}}
 @if ($record->parent !== null)
     {{ $recordWords($record->parent->type) }}

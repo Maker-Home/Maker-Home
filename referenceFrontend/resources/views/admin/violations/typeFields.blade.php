@@ -1,10 +1,10 @@
 {{--
-    The six fields of a violation type (VIO-1), the one card of its new page (admin.violations.typeCreate) and
-    of its own page (admin.violations.typeShow): Name, Description, Points, Counts for, in days, whether the
-    person is told, and what usually follows, which a new violation of the type starts with. $form is the
-    form's name, whose refusal of a field is drawn under it ($faults), $type the type as read, or null on the
-    new page, and $off whether the person may not save it, which draws each field disabled with the kit's
-    sentence. A form drawn again after a refusal holds what was typed.
+    The six fields of a violation type (VIO-1), the one card of its new page and of its own page: Name,
+    Description, Points, Counts for, in days, whether the person is told, and what usually follows, which a new
+    violation of the type starts with. $form is the form's name, whose refusal of a field is drawn under it
+    ($faults), $type the type as read, or null on the new page, and $off whether the person may not save it,
+    which draws each field disabled with the kit's sentence. A form drawn again after a refusal holds what was
+    typed.
 --}}
 @php($off ??= false)
 <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" :value="$type?->name ?? ''" :required="! $off" maxlength="80" hint="Such as Safety violation. Unique among the types offered." autocomplete="off" :no-permission="$off" testid="typeName" />

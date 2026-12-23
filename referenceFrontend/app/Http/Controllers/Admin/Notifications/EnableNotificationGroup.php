@@ -13,16 +13,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/notification-groups/{group}/enable`: Enable all on a group on the catalogue, which turns every
- * notification of the group that has a switch on for the whole organization (NTF-1, MIG-42),
- * by `enableNotificationGroup`, which asks for a reauthentication each time. It redraws the groups and the list
- * in place ({@see ShowNotifications::GROUPS_AND_LIST}), on the page of the catalogue the press was made on; a
+ * `POST /admin/notification-groups/{group}/enable`: Enable all on a group on the catalogue, which turns
+ * every notification of the group that has a switch on for the whole organization, and asks for a
+ * reauthentication each time (NTF-1, MIG-42).
+ *
+ * It redraws the groups and the list in place, on the page of the catalogue the press was made on; a
  * refusal is the page's notice, in the server's words, or the dialog that confirms it is you.
  */
 final readonly class EnableNotificationGroup
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The catalogue's address.
      */

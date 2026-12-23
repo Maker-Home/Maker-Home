@@ -1,11 +1,11 @@
 {{--
-    The session's waiting list, on the admins' page of it (admin/sessions/show.blade.php, EVT-31), drawn only
-    where the session has one, for an admin the API says may see every registration ($waitlist,
-    App\Http\Controllers\Admin\Sessions\SessionWaitlist): which way it gives out a seat that frees, then each
-    person waiting in the order they joined, by name where the server gives it, or by the email address of
-    a place made without signing in, with since when, and whether a seat is offered to them and until
-    when. With nobody: "Nobody is waiting." A refusal of the list is drawn in the server's words. It is
-    drawn in the part #eventWaitlist, always, so a registration's Cancel can redraw it.
+    The session's waiting list, on the admin's page of it: which way it gives out a seat that frees, then each
+    person waiting in the order they joined, with since when and whether a seat is offered to them and until
+    when (EVT-31). $waitlist is the list, drawn only where the session has one, for an admin the API says may
+    see every registration; a person is named by name where the server gives it, or by the email address of a
+    place made without signing in, and with nobody the card says "Nobody is waiting." A refusal of the list is
+    drawn in the server's words, and the card is the part #eventWaitlist, drawn always so a registration's
+    Cancel can redraw it.
 --}}
 @use('App\Support\Admin\Sessions\SessionWords')
 @use('App\Support\Api\ShownRefusal')

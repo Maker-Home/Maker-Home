@@ -1,10 +1,10 @@
 {{--
-    The Instructor pay card of a program's page and of a class's page (INS-3), as $pay says
-    (App\Http\Controllers\Admin\InstructorPay\InstructorPayCard): the arrangement in one line, "From the
-    program." on a class that follows its program, and for a class taught by more than one each instructor
-    with their percent, and "Equal parts" where they are. It draws no press. A program's page draws it inside
-    its part #instructorPay. A class's page draws it, `bare`, as the words of its section Instructor pay,
-    where the class's pay can no longer be set: its attendance is submitted with one set, or it is canceled.
+    The Instructor pay card of a program's page and of a class's page: the arrangement in one line, with each
+    instructor's percent for a class taught by more than one (INS-3). $pay is the arrangement as read; a class
+    that follows its program says "From the program.", and equal shares say "Equal parts". The card draws no
+    press. A program's page draws it inside its part #instructorPay; a class's page draws it bare, as the words
+    of its section Instructor pay, once the class's pay can be set no more, because its attendance is submitted
+    with one set or it is canceled.
 --}}
 @if ($bare ?? false)
 <div data-testid="instructorPay">

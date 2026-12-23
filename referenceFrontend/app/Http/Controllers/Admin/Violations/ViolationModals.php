@@ -14,18 +14,19 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * Where Withdraw and Review of a violation come back to (VIO-5, VIO-8): each is a form's own page
- * opened in a modal from two pages, the violation's own page and the Violations tab of the person's page. The
- * tab's opener names it in the address's field {@see ON} as `person`, which the form carries; the form then
- * leads back to the person's page, redrawing the tab's parts, and otherwise to the violation's page, redrawing
- * it whole. Either way the list the page was opened from goes with it.
+ * Where Withdraw and Review of a violation come back to: each is a form's own page opened in a modal from
+ * two pages, the violation's own page and the Violations tab of the person's page (VIO-5, VIO-8).
+ *
+ * The tab's opener names itself in a field of the address, which the form carries; the form then leads
+ * back to the person's page, redrawing the tab's parts, and otherwise to the violation's page, redrawing it
+ * whole. Either way the list the page was opened from goes with it.
  */
 final readonly class ViolationModals
 {
     /** The field that names the page the form was opened from. */
     public const string ON = 'on';
 
-    /** The value of {@see ON} for the Violations tab of the person's page. */
+    /** The value of the opener's field for the Violations tab of the person's page. */
     public const string PERSON = 'person';
 
     /**
@@ -44,7 +45,7 @@ final readonly class ViolationModals
     }
 
     /**
-     * What the form's own address and its fields carry: where it was opened from, and the list that page was.
+     * What the form's own address and its fields carry: the page it was opened from, and the list that page was.
      *
      * @param  Request  $request  The page's or the form's request.
      * @return array<string, string>
@@ -76,8 +77,6 @@ final readonly class ViolationModals
 
     /**
      * The parts of the page the form leads back to that it redraws.
-     *
-     * @param  Request  $request  The form's request.
      */
     public static function parts(Request $request): string
     {

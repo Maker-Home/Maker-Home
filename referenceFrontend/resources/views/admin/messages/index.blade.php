@@ -1,10 +1,9 @@
 {{--
-    The Messages page under Communications (App\Http\Controllers\Admin\Messages\ListMessages, MSG-8, W-142): $messages
-    is a page of the API's list of every message sent to a person, the newest first, and $cursor the page's cursor.
-    Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Messages\MessagesList): the search of the recipient, Source, Channel, Status and
-    When, a Person pill and the built-in views; the bar and the list redraw in place and the address follows. Each
-    row is drawn by admin.messages.row, with the person it went to. With nothing in the list it says so.
+    The Messages page under Communications: every message sent to a person, newest first, a page at a time under
+    the list's bar (MSG-8, W-142). $messages is a page of the API's list and $cursor the page's cursor; $bar the
+    list's bar, with the search of the recipient, Source, Channel, Status and When, a Person pill and the
+    built-in views. The bar and the list redraw in place and the address follows; with nothing in the list it
+    says so.
 --}}
 @use('App\Http\Controllers\Admin\Messages\ListMessages')
 <x-layouts.admin :title="ListMessages::TITLE">

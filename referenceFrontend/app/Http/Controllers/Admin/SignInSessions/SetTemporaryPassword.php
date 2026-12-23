@@ -17,22 +17,21 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/sessions/temporary-passwords/{personId}`: set a temporary password for another person
- * (`setTemporaryPassword`, SEC-69), which asks for a recent reauthentication. The server makes
- * the password, and it is shown on the page that answers this request and on no other: it is never put in
- * the session, a log line, a redirect or a later page, and the page is not stored along the way. The form is
- * marked shown once, so the browser sends it itself, never a script, and the page is a whole page, never a
- * part. It takes no idempotency key, since the API keeps no answer of this call. It is offered on the
- * person's page alone, in More, and a refusal leads back there.
+ * `POST /admin/sessions/temporary-passwords/{personId}`: set a temporary password for another person, which
+ * asks for a recent reauthentication (SEC-69).
+ *
+ * The server makes the password, and it is shown on the page that answers this request and on no other:
+ * it is never put in the session, a log line, a redirect or a later page, and the page is not stored along
+ * the way. The form is marked shown once, so the browser sends it itself, never a script, and the page is
+ * a whole page, never a part. It takes no idempotency key, since the API keeps no answer of this call. It
+ * is offered on the person's page alone, in More, and a refusal leads back there.
  */
 #[RespondsWith(PageReason::ShownOnce)]
 final readonly class SetTemporaryPassword
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  Back to the person's page with a refusal.
      * @param  UrlGenerator  $urls  The person's page.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
@@ -44,7 +43,6 @@ final readonly class SetTemporaryPassword
     /**
      * Set it and show it, once.
      *
-     * @param  Request  $request  The form.
      * @param  string  $personId  The person's id.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse|Response

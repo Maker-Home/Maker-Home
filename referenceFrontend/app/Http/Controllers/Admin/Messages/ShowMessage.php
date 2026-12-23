@@ -17,13 +17,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/messages/{messageId}`: one message as it was sent (MSG-8, EVT-46, readMessage,
- * W-142), opened from a row of the Messages page or of a person's Messages card in the window, and a page of its
- * own with script off. It is read whole: who it is from, whom it went to, its channel, when it was sent, its
- * status, its notification and its broadcast, and its text as plain text, or "Not kept." for a message whose
- * content is not kept. A message of a registration's thread shows the whole conversation under it, read once the
- * message is given (listRegistrationMessages), newest first; where the person may not read it, its refusal
- * stands in its place. It changes nothing.
+ * `GET /admin/messages/{messageId}`: one message as it was sent, read whole, in the window or as a page of
+ * its own with script off (MSG-8, EVT-46, W-142).
+ *
+ * Its text is drawn as plain text, or "Not kept." for a message whose content is not kept. A message of a
+ * registration's thread shows the whole conversation under it, read once the message is given, newest first;
+ * where the person may not read it, its refusal stands in its place. It changes nothing.
  */
 final readonly class ShowMessage
 {
@@ -35,11 +34,9 @@ final readonly class ShowMessage
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal of the message.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the thread fit to show.
      * @param  OrganizationTime  $time  The organization's time zone, in which the thread's moments are said.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -53,7 +50,6 @@ final readonly class ShowMessage
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
      * @param  string  $messageId  The message's id, from the path.
      */
     public function __invoke(Request $request, string $messageId): Response

@@ -1,10 +1,9 @@
 {{--
-    The form that schedules one job or runs it once now (App\Http\Controllers\Admin\Jobs\ShowScheduleForm),
-    a form's own page (<x-modal-page>): the list of jobs that can be scheduled opens it in a modal, and
-    it is a page of its own with script off. It asks first whether the job runs on a schedule or once
-    now, then how often, as plain choices, each fixed time shown as the organization's own; a date and
-    time for a job that runs once at a time; and a field for each option the job takes, a yes or no as
-    plain choices. One Save sends it; the API may ask the person to confirm it is them.
+    The form that schedules one job or runs it once now, a form's own page: the list of jobs that can be
+    scheduled opens it in a modal, and it is a page of its own with script off. It asks first whether the job
+    runs on a schedule or once now, then how often, as plain choices, each fixed time shown as the
+    organization's own; a date and time for a job that runs once at a time; and a field for each option the job
+    takes, a yes or no as plain choices. One Save sends it; the API may ask the person to confirm it is them.
 --}}
 @php
     $fieldError = static fn (string $field): ?string => $refusal?->fields[$field] ?? null;

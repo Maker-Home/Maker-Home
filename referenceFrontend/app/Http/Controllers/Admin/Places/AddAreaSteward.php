@@ -19,13 +19,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/areas/{placeId}/stewards`: make a person a steward of an area (ACC-29, PRM-5),
- * from Add of the form Add steward ({@see FindAreaSteward}): the role chosen, given to the person picked limited
- * to the area through the operation that gives any role (`grantRole`), which asks for a reauthentication each
- * time. The person is the one a row's Add names, where the form was drawn with the people found, or else the
- * one the combobox picked; none picked is refused beside the field with nothing sent. A refusal sends the
- * browser back to the form, drawn again in the modal, in the server's words; done, the area's page draws its
- * Stewards card again.
+ * `POST /admin/areas/{placeId}/stewards`: make a person a steward of an area, from Add of the form Add
+ * steward: the role chosen, given to the person picked limited to the area through the operation that gives
+ * any role, which asks for a reauthentication each time (ACC-29, PRM-5).
+ *
+ * The person is the one a row's Add names, where the form was drawn with the people found, or else the one
+ * the combobox picked; none picked is refused beside the field with nothing sent. A refusal sends the
+ * browser back to the form, drawn again in the modal, in the server's words; done, the area's page draws
+ * its Stewards card again.
  */
 final readonly class AddAreaSteward
 {
@@ -42,7 +43,6 @@ final readonly class AddAreaSteward
     public const string ROLE = 'roleId';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  On to the area's page, or back to the page that finds a person.
      * @param  UrlGenerator  $urls  The area's page and the page that finds a person.
      */

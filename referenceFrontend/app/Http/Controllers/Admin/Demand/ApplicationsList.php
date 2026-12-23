@@ -14,11 +14,10 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Applications tab of the Demand page as its list declares itself (ADM-1, EVT-41,
- * listInstructorApplications): the program and the status, each shown from the start, and the built-in view
- * Open, which the tab opens. It has no search, no orders, no report and no stepping, since the operation
- * takes none of them. It asks the API for a page of the applications with the query as the list's reader
- * kept it.
+ * The Applications tab of the Demand page as its list declares itself (ADM-1, EVT-41), read a page at a time
+ * with the query as the list's reader kept it.
+ *
+ * It has no search, no orders, no report and no stepping, since the operation takes none of them.
  */
 final readonly class ApplicationsList
 {
@@ -36,7 +35,7 @@ final readonly class ApplicationsList
     ) {}
 
     /**
-     * The list's declaration, which DemandAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

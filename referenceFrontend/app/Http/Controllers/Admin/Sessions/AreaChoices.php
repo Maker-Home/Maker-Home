@@ -12,8 +12,8 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The areas the list of sessions is filtered by (ADM-1, listAreas): the API's, asked only
- * of a person who may see areas, up to the largest page it gives.
+ * The areas the list of sessions is filtered by: the API's, asked only of a person who may see areas, up to
+ * the largest page it gives (ADM-1).
  */
 #[Scoped]
 final class AreaChoices implements RecordChoices
@@ -28,7 +28,6 @@ final class AreaChoices implements RecordChoices
     private ?PendingCall $asked = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(

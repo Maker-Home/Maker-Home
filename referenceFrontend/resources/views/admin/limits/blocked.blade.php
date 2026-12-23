@@ -1,11 +1,9 @@
 {{--
-    The blocked addresses (App\Http\Controllers\Admin\Limits\ListBlockedAddresses), a page at a time, each
-    with lifting it behind an "are you sure". Blocking one leads, in the page's header: a link to the form's
-    own page (admin.limits.blockForm) that opens it in a modal over this page, and is that page with script
-    off. Block an IP address and each Unblock are drawn disabled, with the kit's sentence, where the
-    person may not make the call each makes. The block's save and each Unblock redraw the list in place. A
-    refused Unblock is drawn in a line under its row ($faults), or by the page's notice where the row is no
-    longer on the page (every-refusal). On a phone the table stacks.
+    The blocked addresses, a page at a time, with Block an IP address in the header and Unblock on each row.
+    $faults are the refusals of an Unblock, each drawn in a line under its row, or by the page's notice where
+    the row has left the page. Block an IP address opens the form's own page in a modal, and is that page with
+    script off; it and each Unblock are drawn disabled with the kit's sentence where the person may not make the
+    call, and each redraws the list in place. On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-notices.from every-refusal />

@@ -13,9 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/closures/new/review`: the last of the pages that declare a closure
- * (EVT-27), the check of what is about to happen, whose one form carries a new idempotency key and
- * sends the declaration ({@see ClosurePages}). Nothing is declared here.
+ * `POST /admin/closures/new/review`: the last of the pages that declare a closure, the check of what is
+ * about to happen, whose one form carries a new idempotency key and sends the declaration (EVT-27).
+ *
+ * Nothing is declared here.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class ReviewClosure

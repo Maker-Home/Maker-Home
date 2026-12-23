@@ -1,21 +1,11 @@
 {{--
-    One directory sync, a page that is its form (App\Http\Controllers\Admin\DirectorySyncs\ShowDirectorySync, SLK-4,
-    ADM-1, D317). Under its head (<x-record-head>, the part #directorySyncHead), which stays in view: the way back
-    and stepping ($steps), its channel's name; Save, which sends the form, with Discard and "Unsaved changes",
-    drawn disabled with $saveWhyOff where the person may not change directory syncs (changeDirectorySync); and
-    More, which holds Stop syncing, an "are you sure" box that says what stays, carries the directory sync's
-    version tag as it was read, and is sent as a page of its own (page), since it goes on to the Directory sync
-    page; it is drawn disabled with the kit's sentence for a person who may not make its call. Every address of
-    the page that comes back to it keeps where it was opened from ($kept).
-
-    The form (#directorySyncChangeForm, PATCH to the page's own address) is sent as a page (data-mh-page), so the
-    dialog that confirms it is the person is drawn over this page, with $etag, its refusal, the channel it was
-    opened from as a hidden field, so it survives the dialog, and in a hidden field the part of the directory as
-    drawn ($drawn), so a form sent unchanged sends nothing. It is one section, so the head draws no links:
-    Directory (admin.directorySyncs.fields), filled in with the directory sync's own part and record
-    ($drawnRecords), or what was typed after a refusal; then as text its chat service, its channel with Private
-    where it is, whether it removes people, when it last synced, its status and when it was added; then the add
-    form's line on when people are added and removed.
+    One directory sync, a page that is its form under its head, with Stop syncing in More (SLK-4, ADM-1). $steps is the way back and the stepping, $saveWhyOff why Save is drawn disabled, $etag its version
+    tag, $drawn the part of the directory as drawn, so a form sent unchanged sends nothing, $drawnRecords the
+    record chosen in each record's field, and $kept the page it was opened from, which every address of the page
+    keeps and the form carries as a hidden field, so it survives the dialog that confirms it is the person. The
+    form is sent as a page, so that dialog is drawn over this page; Stop syncing is sent as a page of its own,
+    since it goes on to the Directory sync page, and says what stays. The chat service, the channel, whether it
+    removes people, when it last synced, its status and when it was added are text.
 --}}
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\Http\Controllers\Admin\DirectorySyncs\ChangeDirectorySync')

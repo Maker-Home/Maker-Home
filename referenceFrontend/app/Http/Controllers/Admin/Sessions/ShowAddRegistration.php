@@ -21,16 +21,16 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/sessions/{sessionId}/registrations/new/{personId}`: the form by which an admin registers a
- * person for a session (ADM-1, `registerPersonForSession`): the reason, and whether at no
- * charge or with an invoice left for the person to pay. No saved method of anyone's is charged. It is a
- * form's own page, which the list of people found opens in a modal, and a page of its own with script
- * off. The person's name is read where the admin may read it; a person the API does not find is not
- * found here either. Where the class requires certifications (readSession) it names them, and where the
- * admin may see every holding of the person's (listPersonCertificationHoldings, given them with no limit
- * by their own permissions, listPersonPermissions) it names those the person does not hold, current or
- * due for renewal. Where the admin's view is limited to a program or an area, what they lack is not said,
- * since a holding outside the limit is not seen. An admin's registration is not refused for them (CERT-5),
- * so the admin goes on.
+ * person for a session: the reason, and whether at no charge or with an invoice left for the person to pay
+ * (ADM-1, CERT-5).
+ *
+ * No saved method of anyone's is charged. It is a form's own page, which the list of people found opens in
+ * a modal, and a page of its own with script off. The person's name is read where the admin may read it; a
+ * person the API does not find is not found here either. Where the class requires certifications it names
+ * them, and where the admin may see every holding of the person's, given them with no limit by their own
+ * permissions, it names those the person does not hold, current or due for renewal. Where the admin's view
+ * is limited to a program or an area, what they lack is not said, since a holding outside the limit is not
+ * seen. An admin's registration is not refused for them, so the admin goes on.
  */
 final readonly class ShowAddRegistration
 {
@@ -50,10 +50,8 @@ final readonly class ShowAddRegistration
     public const string FORM = 'addRegistration';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API does not find the person.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
-     * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Who the admin is, and whether they may see a person's certifications.
      */
     public function __construct(

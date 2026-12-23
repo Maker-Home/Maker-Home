@@ -28,33 +28,23 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/keys/{integrationKeyId}`: one integration key's page, which is its form (API-22,
- * INT-14, SEC-60, ADM-1, readIntegrationKey), under its head. Opened from the list of keys, whose address its
- * link carries ({@see IntegrationKeyList}), it steps through that list as it was filtered
- * (readIntegrationKeyNeighbors); opened from another page of the admin screens, Back alone leads there
- * ({@see OpenedFrom}); opened any other way, Back alone leads to API keys.
+ * `GET /admin/keys/{integrationKeyId}`: one integration key's page, which is its form under its head, with
+ * its permissions read only, its unusual activity, and Replace the key and Revoke the key in More (API-22,
+ * INT-14, SEC-60, SEC-28, PRM-12, ADM-1).
  *
- * Its first section, API key, holds its own fields, open and filled in, which the head's Save sends
- * ({@see ChangeIntegrationKey}): its name, how long it may go unused before a warning, and the networks it may
- * be used from. A key that no longer works, revoked or past its end, draws them disabled and has no Save, since
- * the API changes no such key, and says so once over them, with no words of permission; a person who may not change keys sees them and Save disabled with the kit's
- * words. What else the key is stands there as text: whether it signs people in and for which client, named
- * where the caller may list the clients, who made it, whose powers a key given chosen permissions shares (R71),
- * as the key's answer names them and otherwise as someone the caller may not see, when it was made and last
- * used, its end, fixed when it is made (R131), and its id. Its value is never here: it was shown once, when it
- * was made.
- *
- * Its second section, Permissions, draws what it was given in the permissions component, read only: filled
- * where given, amber where given and not usable now; where the catalogue cannot be read, how many. A key's
- * permissions are fixed when it is made, so they are no field. Its third, Unusual activity, lists its recent
- * unusual uses as the answer gives them (SEC-28), to be judged before it is revoked.
- *
- * More holds Replace the key while it works, a page of its own since its answer shows the new value once, and
- * Revoke the key while it is not revoked, which acts in place and redraws the head and the form
- * ({@see self::DETAILS}). Where the key is this site's own, the one it sends on every call (API-17), told by the
- * short public id that the key's text carries, the page and both boxes say that replacing or revoking it stops
- * every page of this site; for this site's own key that carries the mark of a first-party frontend, the box
- * that revokes it names the command that makes its replacement for the same client.
+ * Opened from the list of keys, it steps through that list as it was filtered; opened from another page of
+ * the admin screens, Back alone leads there; opened any other way, Back alone leads to API keys. A key that
+ * works no more, revoked or past its end, draws its fields disabled and has no Save, since the API changes
+ * no such key, and says so once over them, with no words of permission; a person who may not change keys
+ * sees them and Save disabled with the kit's words. A key's permissions and its end are fixed when it is
+ * made, so they are no field, and its value is never here: it was shown once, when it was made. The maker
+ * of a key given chosen permissions is named as the key's answer names them, and otherwise as someone the
+ * caller may not see. Replace the key is a page of its own, since its answer shows the new value once;
+ * Revoke the key acts in place and redraws the head and the form. Where the key is this site's own, the one
+ * it sends on every call (API-17), told by the short public id that the key's text carries, the page and
+ * both boxes say that replacing or revoking it stops every page of this site; for this site's own key that
+ * carries the mark of a first-party frontend, the box that revokes it names the command that makes its
+ * replacement for the same client.
  */
 final readonly class ShowIntegrationKey
 {
@@ -68,9 +58,9 @@ final readonly class ShowIntegrationKey
     public const string FORM_PART = 'keyDetails';
 
     /**
-     * The parts Save, Discard and Revoke redraw (public/assets/parts.js): the head, with its status and its
-     * acts, and the part that holds the form, drawn again from the key as it stands with its new version tag;
-     * where it holds changes not saved, the page asks first.
+     * The parts Save, Discard and Revoke redraw: the head, with its status and its acts, and the part that
+     * holds the form, drawn again from the key as it stands with its new version tag; where it holds changes
+     * not saved, the page asks first.
      */
     public const string DETAILS = self::HEAD.' '.self::FORM_PART;
 
@@ -78,7 +68,6 @@ final readonly class ShowIntegrationKey
     public const string BACK_TO = 'API keys';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  Whether the person may change keys.
@@ -87,7 +76,6 @@ final readonly class ShowIntegrationKey
      * @param  PermissionCatalogue  $catalogue  The grid its permissions are drawn in.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list of keys, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
@@ -147,8 +135,8 @@ final readonly class ShowIntegrationKey
     }
 
     /**
-     * Why a key that no longer works can't be changed, said once over its fields, which are drawn disabled
-     * with no words of permission; null for a key that works, and for a state this site does not know.
+     * Why a key that works no more can't be changed, said once over its fields, which are drawn disabled with
+     * no words of permission; null for a key that works, and for a state this site does not know.
      *
      * @param  IntegrationKeyState|string  $state  How the key stands, or a state a newer server added.
      */

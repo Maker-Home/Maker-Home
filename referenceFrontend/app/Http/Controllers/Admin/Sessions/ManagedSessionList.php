@@ -22,23 +22,18 @@ use App\Support\Admin\Sessions\SessionStates;
 use App\Support\Admin\Sessions\SessionWords;
 
 /**
- * The list of sessions as it declares itself (ADM-1, W-39, W-54, listSessions,
- * readSessionNeighbors), every state asked where its Status is not set, since the list without a state is
- * the calendar's: the search by the session's name, first on its bar; where a session stands, its category and
- * the days it meets, shown from the start; who it is for, how a person comes (Registration), its program,
- * its area and whether it needs a teacher, under Add filter. Its days are each a day, as the operation takes them, and the last is included
- * ("To"), or a preset. It has no orders, since the operation takes none. Its report, `managedEventList`,
- * takes its search and its filters by the same names, so its Views menu holds its built-in views, Drafts,
- * Private, Canceled and Needs a teacher, beside the person's own saved views and those others share. It asks
- * the API for a page of the list, and for a session's neighbors in it, with the query as the list's reader
- * kept it, the search included.
+ * The list of sessions as it declares itself (ADM-1, W-39, W-54, EVT-15), read a page at a time, with a
+ * session's neighbors in it, with the query as the list's reader kept it, the search included.
  *
- * One more filter, the run (`firstOfRunId`, EVT-15), is set by the session's page alone, by its All sessions
- * of the run, and is not offered under Add filter ({@see ListFilter::setElsewhere()}); the page says it as
- * "One run" with Remove filter. The contract says only a person who reads every session is shown a run
- * (`x-shownWith`), and the API refuses the filter to anyone else, so it is drawn disabled for them as any
- * such filter is. listSessions and readSessionNeighbors take it as they take the others, so a session opened
- * from one run's list is drawn with Previous and Next.
+ * Every state is asked where its Status is not set, since the list without a state is the calendar's. Its
+ * days are each a day, as the operation takes them, and the last is included, or a preset. It has no
+ * orders, since the operation takes none. Its report takes its search and its filters by the same names,
+ * so its Views menu holds its built-in views beside the person's own saved views and those others share.
+ * One more filter, the run, is set by the session's page alone, by its All sessions of the run, and is not
+ * offered under Add filter; the page says it as "One run" with Remove filter. The contract says only a
+ * person who reads every session is shown a run, and the API refuses the filter to anyone else, so it is
+ * drawn disabled for them as any such filter is. The list and the neighbors take it as they take the
+ * others, so a session opened from one run's list is drawn with Previous and Next.
  */
 final readonly class ManagedSessionList implements NeighborsRead
 {
@@ -62,7 +57,7 @@ final readonly class ManagedSessionList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which SessionsAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

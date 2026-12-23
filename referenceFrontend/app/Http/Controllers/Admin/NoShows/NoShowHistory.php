@@ -13,13 +13,12 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the No-shows history of a block's page and of a person's No-shows card draws
- * (EVT-21): a page of the person's no-shows, the newest class first (listPersonNoShows), and the person's
- * blocks (listRegistrationBlocks by the person). Each read is its refusal, as the page shows it, where it
- * was refused, so that the rest of the page is still drawn. A page that reads several things at once asks
- * for both with its other reads ({@see self::ask()}) and draws them from those calls ({@see self::drawn()});
- * a page that has the no-shows already, as the person's page has them with the person, asks for the blocks
- * alone ({@see self::askBlocks()}) and draws the two together ({@see self::drawnWith()}).
+ * What the No-shows history of a block's page and of a person's No-shows card draws: a page of the person's
+ * no-shows, the newest class first, and the person's blocks (EVT-21).
+ *
+ * Each read is its refusal, as the page shows it, where that read was refused, so that the rest of the page is
+ * still drawn. A page that has the no-shows already, as the person's page has them with the person, asks
+ * for the blocks alone.
  */
 final readonly class NoShowHistory
 {
@@ -34,7 +33,6 @@ final readonly class NoShowHistory
     public const string PART = 'noShowHistory';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      */
     public function __construct(
@@ -70,7 +68,7 @@ final readonly class NoShowHistory
     }
 
     /**
-     * The person's no-shows and blocks, from what {@see self::ask()} asked.
+     * The person's no-shows and blocks, from what was asked.
      *
      * @param  array{noShows: PendingCall<PersonNoShowList>, blocks: PendingCall<RegistrationBlockList>}  $asked  What was asked.
      * @return array{noShows: PersonNoShowList|ShownRefusal, blocks: RegistrationBlockList|ShownRefusal}
@@ -98,7 +96,7 @@ final readonly class NoShowHistory
     }
 
     /**
-     * The person's no-shows as the page has them, and their blocks from what {@see self::askBlocks()} asked.
+     * The person's no-shows as the page has them, and their blocks from what was asked.
      *
      * @param  PersonNoShowList|ShownRefusal  $noShows  The page of no-shows, or its refusal fit to show.
      * @param  PendingCall<RegistrationBlockList>|RegistrationBlockList  $blocks  The read of the blocks, or the blocks as the person's read gave them.

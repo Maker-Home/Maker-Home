@@ -19,27 +19,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/directory-syncs/{directorySyncId}`: save a directory sync's page (SLK-4,
- * changeDirectorySync), the part of the directory it follows, with the version tag the page was drawn with. A
- * form sent as it was drawn sends nothing. The API asks for a recent reauthentication: the form is sent as a
- * page to the page's own address, so the one dialog that confirms it is you is drawn over the page, and its one
- * answer sends this form again as it was typed ({@see FormOutcome::refused()}). Done, the page is drawn again
- * saying "{channel} now follows {directory}."; refused, with the refusal in the API's words and what was typed
- * put back. Where the page was opened from is kept either way.
+ * `PATCH /admin/directory-syncs/{directorySyncId}`: save a directory sync's page, the part of the directory
+ * it follows, with the version tag the page was drawn with (SLK-4).
+ *
+ * A form sent as it was drawn sends nothing. The API asks for a recent reauthentication: the form is sent
+ * as a page to the page's own address, so the one dialog that confirms it is you is drawn over the page,
+ * and its one answer sends this form again as it was typed. Done, the page is drawn again saying "{channel}
+ * now follows {directory}."; refused, with the refusal in the API's words and what was typed put back. The
+ * page it was opened from is kept either way.
  */
 final readonly class ChangeDirectorySync
 {
     /** The form's name on its page. */
     public const string FORM = 'directorySyncChange';
 
-    /** The hidden field of the part of the directory as the form was drawn, as {@see self::drawn()} writes it. */
+    /** The hidden field of the part of the directory as the form was drawn, written as the form writes what it sends. */
     public const string DRAWN = 'drawn';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  MailingListChoices  $choices  The sets of people, which say the type of record each is chosen with.
      * @param  UrlGenerator  $urls  The directory sync's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,

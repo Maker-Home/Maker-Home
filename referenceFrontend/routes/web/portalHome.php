@@ -1,9 +1,9 @@
 <?php
 
 /*
- * What the member's home offers beyond the page itself (routes/web/portal.php holds the page), from the
- * card of what is left to finish: sending again the link that confirms the person's address for messages,
- * and acknowledging the warning for a missed class. Every route here passes the sign-in door.
+ * What the member's home offers beyond the page itself, from the card of what is left to finish: sending
+ * again the link that confirms the person's address for messages, and acknowledging the warning for a
+ * missed class (POR-5, SEC-14, EVT-21). Every route here passes the sign-in door.
  */
 
 declare(strict_types=1);

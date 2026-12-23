@@ -1,16 +1,10 @@
 {{--
-    One closure (App\Http\Controllers\Admin\Closures\ShowClosure, EVT-27, ADM-1), a record's page with no field
-    of its own, under its head (<x-record-head>, the part #closureHead), which stays in view: the way back and
-    stepping ($steps), the title "Closure: " and its reason, and in the head's line its status, in its tone. It
-    has no Save and no More. While it is $liftable its one main act, Lift the closure, stands where Save would:
-    a link to the act's page that lifts it, keeping the place the page was opened from ($kept), drawn disabled
-    with $liftRefused where the person may not lift it.
-
-    It is one section, Closure, so the head draws no links. Its Details card: From, Until, Status, Reason,
-    Declared by where the answer gives a name, Announcement, and, once lifted, Lifted, Lifted by and Reopening
-    announcement, each announcement a link to its page drawn disabled where the person may not read it; and
-    its Sessions card: $sessions, the sessions of its period as they now stand, each a link to its page with its
-    state, or $eventsRefusal where they could not be listed.
+    One closure, a record's page with no field of its own: its Details card and its Sessions card under its
+    head, with Lift the closure where Save would stand (EVT-27, ADM-1). $steps is the way back and the stepping,
+    $liftable whether Lift the closure is offered, $liftRefused why it is drawn disabled, $kept the page it was
+    opened from, which the act's page keeps, and $sessions the sessions of its period as they now stand, each a
+    link to its page with its state, or $eventsRefusal where they could not be listed. Each announcement is a
+    link to its page, drawn disabled where the person may not read it.
 --}}
 @use('App\Support\Admin\Closures\ClosureWords')
 @use('App\Support\Admin\Sessions\SessionWords')

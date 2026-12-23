@@ -1,10 +1,10 @@
 {{--
-    One row of a list of messages (MSG-8, ADM-2), on the Messages page and in a person's Messages card: who it is
-    from, a link to the person where it names one, else the integration key's name, the sender's words or
-    System (MessageWords::fromWords), with a broadcast's name under "Broadcast:" as a link to its page; on the
-    Messages page ($withRecipient) whom it went to; its subject, or its notification's words for a short version,
-    a link that opens the message in the window (admin.messages.show, data-mh-modal), with the Test mark on a test
-    an admin sent themselves; its channel; when it was sent; and its status.
+    One row of a list of messages (MSG-8, ADM-2), on the Messages page and in a person's Messages card: who it
+    is from, a link to the person where it names one, else the integration key's name, the sender's words or
+    System, with a broadcast's name under "Broadcast:" as a link to its page; on the Messages page
+    ($withRecipient) whom it went to; its subject, or its notification's words for a short version, a link that
+    opens the message in the window (data-mh-modal), with the Test mark on a test an admin sent themselves; its
+    channel; when it was sent; and its status.
 --}}
 @use('App\Support\Admin\MessageWords')
 <tr data-testid="message">

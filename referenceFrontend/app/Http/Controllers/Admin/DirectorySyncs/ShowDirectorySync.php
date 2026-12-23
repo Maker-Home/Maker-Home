@@ -27,18 +27,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/directory-syncs/{directorySyncId}`: one directory sync's page, which is its form
- * (SLK-4, ADM-1, D317, readDirectorySync), under its head. Opened from the Directory sync page, whose address
- * its link carries ({@see DirectorySyncList}), it steps through that list (readDirectorySyncNeighbors); opened
- * from another page of the admin screens, as a program's, Back alone leads there ({@see OpenedFrom}); opened any
- * other way, Back alone leads to the Directory sync page.
+ * `GET /admin/directory-syncs/{directorySyncId}`: one directory sync's page, which is its form under its
+ * head, the part of the directory it follows open and the rest as text (SLK-4, ADM-1).
  *
- * Its one section, Directory, holds the part of the directory it follows, open and filled in, as the add form
- * draws it ({@see MailingListChoices}), which the head's Save sends ({@see ChangeDirectorySync}); the record
- * the directory sync names is offered even where the add form would no longer offer it. Then, as text, its chat
- * service, its channel with whether it is private, whether it removes people, when it last synced, its status
- * and when it was added. A person who may not change directory syncs sees the fields and Save disabled with the
- * kit's words. More holds Stop syncing, drawn disabled for a person who may not stop one.
+ * Opened from the Directory sync page, it steps through that list; opened from another page of the admin
+ * screens, as a program's, Back alone leads there; opened any other way, Back alone leads to the Directory
+ * sync page. The record the directory sync names is offered even where the add form would not offer it now.
+ * A person who may not change directory syncs sees the fields and Save disabled with the kit's words, and
+ * Stop syncing in More is drawn disabled for a person who may not stop one.
  */
 final readonly class ShowDirectorySync
 {
@@ -49,13 +45,11 @@ final readonly class ShowDirectorySync
     public const string FORM_ID = 'directorySyncChangeForm';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  MailingListChoices  $choices  The sets of people and their records.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
@@ -122,7 +116,7 @@ final readonly class ShowDirectorySync
 
     /**
      * The records each type offers, with the one the directory sync names among its type's choices where the
-     * add form would no longer offer it, as a past session, so its select draws it chosen.
+     * add form would not offer it now, as a past session, so its select draws it chosen.
      *
      * @param  DirectorySync  $sync  The directory sync.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gave, by key.

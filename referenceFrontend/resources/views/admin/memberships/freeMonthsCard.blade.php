@@ -1,12 +1,11 @@
 {{--
-    The card of a membership's free months, on its page (App\Http\Controllers\Admin\Memberships\ShowMembership,
-    PAY-73): how many are left as the API works it out ($membership->freeMonthsLeft), then the grants as the
-    API lists them, newest first ($grants): how many months each gave and how many of them are used, its
-    reason, when it was given and, where the answer names them, who gave it, and when and by whom one was
-    taken back. A grant none of whose months is used offers Take back
-    (App\Http\Controllers\Admin\Memberships\TakeBackFreeMonths), which carries the grant's version tag and
-    acts in place, redrawing this card (ShowMembership::FROM_FREE_MONTHS); its refusal is drawn in its row.
-    Take back is drawn disabled, with the kit's sentence, for a person who may not take a grant back. A list the API refused is drawn in the card's place in its words ($grantsRefused).
+    The card of a membership's free months, on its page (PAY-73): how many are left as the API works it out
+    ($membership->freeMonthsLeft), then the grants as the API lists them, newest first ($grants): how many
+    months each gave and how many of them are used, its reason, when it was given and, where the answer names
+    them, who gave it, and when and by whom one was taken back. A grant none of whose months is used offers Take
+    back, which carries the grant's version tag and acts in place, redrawing this card; its refusal is drawn in
+    its row. Take back is drawn disabled, with the kit's sentence, for a person who may not take a grant back. A
+    list the API refused is drawn in the card's place in its words ($grantsRefused).
 --}}
 @use('App\Http\Controllers\Admin\Memberships\TakeBackFreeMonths')
 @use('App\Support\Admin\RecordTags')

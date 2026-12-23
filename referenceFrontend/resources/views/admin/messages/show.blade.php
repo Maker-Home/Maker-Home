@@ -1,13 +1,12 @@
 {{--
-    One message as it was sent (App\Http\Controllers\Admin\Messages\ShowMessage, MSG-8, EVT-46): the read-only form
-    of a form's own page (<x-modal-page read-only>), so a row opens it in the window and it is a page of its own
-    with script off. Its title is the message's subject, or its notification's words (MessageWords::title); then
-    From, To, Channel, Sent, Status, its Notification and, where it was one, its Broadcast, a link to its page;
-    then its text as plain text, line breaks kept (.mh-message-text), or "Not kept." where the message keeps no
-    content. A message of a registration's thread ($thread) shows the whole conversation under the heading
-    Conversation, each message with its writer, what they were to the registration, its text and when
-    (<x-feature::sessions.message-thread>), or the refusal of the thread where the person may not read it. Close goes back to
-    the page it was opened from.
+    One message as it was sent, the read-only form of a form's own page: a row opens it in the window, and it is
+    a page of its own with script off (MSG-8, EVT-46). $thread is the registration's conversation where the
+    message is of one, shown whole under the heading Conversation, each message with its writer, what they were
+    to the registration, its text and when, or the refusal of the thread where the person may not read it. The
+    title is the message's subject, or its notification's words; From, To, Channel, Sent, Status, its
+    Notification and, for one a broadcast sent, its Broadcast, a link to its page, come first; the text is plain text
+    with line breaks kept, or "Not kept." where the message keeps no content. Close goes back to the page it was
+    opened from.
 --}}
 @use('App\Support\Admin\MessageWords')
 @use('App\Support\Api\ShownRefusal')

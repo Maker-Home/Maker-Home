@@ -1,21 +1,15 @@
 {{--
     A session's own links and where it is posted, as the tab Session of the session's page and of New session
-    draws them, in two parts, each drawn where `parts` names it, or both where it is null:
-    - `links`: where the read gives the session's links ($links, App\Http\Controllers\Admin\Sessions\SessionLinksInput,
-      EVT-11), the rows the instructor's Links draws (events.linkRow, <x-repeater>), each with Edit, Remove,
-      and Move up and Move down where there are two or more (public/assets/orderRows.js), and "+ Add link"
-      under them, beside what the list was drawn with, so Save sends the list whole only where
-      it changed. It is drawn disabled with the kit's sentence ($linksWhyOff) where the session's answer says the
-      person may not set them (`yours.maySetLinks`), and without it where $closed says the session is
-      canceled, so nothing of it is sent. A refusal of a link is drawn at
-      its row, and one of the list under the rows.
-    - `posting`: where the session is posted (admin.events.listings.choices, $listingChoices), as its listings
-      say, drawn disabled while another choice than This session is chosen for a session of a run ($runRanges,
-      with $rangeNow the choice the form is drawn with). On New session ($drawn false) it is drawn as nothing
-      was posted yet.
-
-    It draws its fields alone: where it stands is the caller's. $form is the form's name, $faults the page's
-    faults, and $typedKept whether the refusal kept what was typed.
+    draws them, in the parts `links` and `posting`, each drawn where `parts` names it, or both where it is null
+    (EVT-11, EVT-15, EVT-38). $form is the form's name, $faults the page's faults, $typedKept whether the
+    refusal kept what was typed; $links the session's links, each row with Edit, Remove and, with two or more,
+    Move up and Move down, "+ Add link" under them, beside what the list was drawn with, so Save sends the list
+    whole only where it changed; $linksWhyOff the kit's sentence where the person may not set them, and $closed
+    whether the session is canceled, when the rows are drawn disabled without it and nothing is sent;
+    $listingChoices where the session is posted, drawn disabled while another choice than This session is chosen
+    for a session of a run ($runRanges, with $rangeNow the choice the form is drawn with); $drawn false on New
+    session, where nothing is posted. A refusal of a link is drawn at its row, and one of the list under the
+    rows. It draws its fields alone: where it stands is the caller's.
 --}}
 @use('App\ApiClient\SessionRange')
 @php

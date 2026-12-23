@@ -18,18 +18,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/{sessionId}/registrations/people`, and the same by POST, which its box, the kit's combobox, asks as a person types: find the person an admin registers for a session,
- * by the words of their name or email address (`listPeople`, ADM-1), ten at a time.
- * Each person found leads to the form that registers them, which opens in a modal
- * ({@see ShowAddRegistration}). A search the API refuses is shown under the search box, which stays.
+ * `GET /admin/sessions/{sessionId}/registrations/people`, and the same by POST, which its box, the kit's
+ * combobox, asks as a person types: find the person an admin registers for a session, by the words of
+ * their name or email address, ten at a time (ADM-1).
+ *
+ * Each person found leads to the form that registers them, which opens in a modal. A search the API
+ * refuses is shown under the search box, which stays.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindRegistrant
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,

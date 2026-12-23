@@ -16,18 +16,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/publication`: publish a session, so it is on the calendar for everyone it
- * is for (publishSession, W-39 step 7; decision 16 of the sessions plan). A session that lacks
- * what publishing needs is refused with what it lacks, which its page then lists in the server's words.
- * A published session is never taken back. The box carries an idempotency key, so a second press publishes
- * once. It goes with the session's version tag the box was drawn with ({@see RecordTags}).
+ * `POST /admin/sessions/{sessionId}/publication`: publish a session, so it is on the calendar for everyone
+ * it is for (W-39).
+ *
+ * A session that lacks what publishing needs is refused with what it lacks, which its page then lists in
+ * the server's words. A published session is never taken back. The box carries an idempotency key, so a
+ * second press publishes once (API-4). It goes with the session's version tag the box was drawn with.
  */
 final readonly class PublishSession
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The session's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -38,7 +37,6 @@ final readonly class PublishSession
     /**
      * Publish it.
      *
-     * @param  Request  $request  The box's form.
      * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse

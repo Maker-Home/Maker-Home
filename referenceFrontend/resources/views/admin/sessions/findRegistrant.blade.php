@@ -1,14 +1,13 @@
 {{--
-    Finding the person an admin registers for a session (App\Http\Controllers\Admin\Sessions\FindRegistrant).
-    The box is the kit's combobox, Name or email address, whose source is this page: as a person types it
-    asks the page by POST and shows the rows it draws under the box. Each person found ($people, a page of
-    listPeople, null before a search) is a row with their name, their email address where the API answers
-    it, so two people of one name are told apart, and Register, which opens the form that registers them. A
-    refused search is drawn in place of the rows, in the server's words. The session's page opens this page
-    in a modal that stays open while a search, a page of the people found, or that form is drawn in it
-    (data-mh-modal-stays); the form's save closes it and redraws the registrations on the page under it.
-    With script off each is a page of its own, Search draws the rows under the box with their pages, and
-    Cancel leads back to the session.
+    Finding the person an admin registers for a session. The box is the kit's combobox, Name or email address,
+    whose source is this page: as a person types it asks the page by POST and shows the rows it draws under the
+    box. Each person found ($people, a page of listPeople, null before a search) is a row with their name, their
+    email address where the API answers it, so two people of one name are told apart, and Register, which opens
+    the form that registers them. A refused search is drawn in place of the rows, in the server's words. The
+    session's page opens this page in a modal that stays open while a search, a page of the people found, or
+    that form is drawn in it (data-mh-modal-stays); the form's save closes it and redraws the registrations on
+    the page under it. With script off each is a page of its own, Search draws the rows under the box with their
+    pages, and Cancel leads back to the session.
 --}}
 @use('App\Http\Controllers\Admin\Programs\ChangeProgram')
 @php($kept = ChangeProgram::listOf(request()))

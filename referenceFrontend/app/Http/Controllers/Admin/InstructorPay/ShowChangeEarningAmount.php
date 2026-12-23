@@ -15,13 +15,14 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/instructor-pay/classes/{sessionId}/earnings/{personEarningId}/amount`: Change amount, from
- * a row of the Waiting tab (INS-5, correctPersonEarning): the figure the instructor is
- * to have for the class in all, never below nothing, with the treasurer's reason, offered to a person who
- * may manage instructor pay. It reads the class's lines once, finds the row's line among them, and shows
- * the instructor's lines of the class as the server answers them, each with its amount and status; it
- * adds nothing up, and the amount is left empty. It keeps the page of the tab it was opened from
- * (`cursor`), so Save goes back to it. A modal shows it; it is a page of its own with script off.
+ * `GET /admin/instructor-pay/classes/{sessionId}/earnings/{personEarningId}/amount`: Change amount, from a
+ * row of the Waiting tab: the figure the instructor is to have for the class in all, never below nothing,
+ * with the treasurer's reason, offered to a person who may manage instructor pay (INS-5).
+ *
+ * It reads the class's lines once, finds the row's line among them, and shows the instructor's lines of
+ * the class as the server answers them, each with its amount and status; it adds nothing up, and the
+ * amount is left empty. It keeps the page of the tab it was opened from, so Save goes back to it. A modal
+ * shows it; it is a page of its own with script off.
  */
 final readonly class ShowChangeEarningAmount
 {
@@ -32,10 +33,8 @@ final readonly class ShowChangeEarningAmount
     private const int CLASS_LINES = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
@@ -47,7 +46,6 @@ final readonly class ShowChangeEarningAmount
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
      * @param  string  $sessionId  The class, from the path.
      * @param  string  $personEarningId  The line, from the path.
      *

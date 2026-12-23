@@ -1,14 +1,14 @@
 <?php
 
 /*
- * The pages of an emailed link (API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21, D199): where
+ * The pages of an emailed link (API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21): where
  * every link of the server's sign-in pages lands, whatever its type, which with no secret is the page of a
  * sign-in link, with its press; the password a set-up or reset link sets; the press of a link that confirms a
  * new sign-in address, undoes a change of it or confirms an address for messages; and the request for a reset
  * link and for a sign-in link. A result has no address of its own: each page draws what its press did, kept
  * for one request, and a link that does not work is said so where it stands. None is behind the signed-in
- * door: the browser that opens a link, or asks for one, is often signed in as nobody. The paths are
- * App\Support\SignIn\LinkPaths, by which other parts of the frontend reach these pages.
+ * door: the browser that opens a link, or asks for one, is often signed in as nobody. The paths are held in
+ * one place, by which other parts of the frontend reach these pages.
  */
 
 declare(strict_types=1);

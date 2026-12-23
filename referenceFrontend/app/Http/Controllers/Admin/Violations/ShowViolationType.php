@@ -18,12 +18,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violation-types/{violationTypeId}`: one violation type's page, which is its form
- * (VIO-1, D317, readViolationType), under its head with Back alone to the types, since the API gives no
- * neighbors of a type, and its status, Offered or Retired. Its one section holds the type's six fields, open
- * and filled in, which the head's Save sends ({@see ChangeViolationType}); for a person who may not change types
- * every field and Save are drawn disabled with the kit's sentence. A retired type's fields are read-only and it
- * has no Save. Drawn after a refusal of Save, the form holds what was typed and the tag it was sent with.
+ * `GET /admin/violation-types/{violationTypeId}`: one violation type's page, which is its form, under its
+ * head with Back alone to the types, since the API gives no neighbors of a type (VIO-1).
+ *
+ * For a person who may not change types every field and Save are drawn disabled with the kit's sentence. A
+ * retired type's fields are read-only and it has no Save. Drawn after a refusal of Save, the form holds
+ * what was typed and the tag it was sent with.
  */
 final readonly class ShowViolationType
 {
@@ -45,7 +45,6 @@ final readonly class ShowViolationType
      * @param  OrganizationTime  $time  The organization, read with the type for the page's frame.
      * @param  AdminResponses  $pages  The page when the API refuses the type.
      * @param  UrlGenerator  $urls  The types, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

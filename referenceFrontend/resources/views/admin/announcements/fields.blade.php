@@ -1,18 +1,17 @@
 {{--
-    The fields of an announcement (MSG-12), drawn inside a form: the New announcement form
-    and the closure's forms. It asks the title; the body, with the marks it may use listed under it, as a
-    document's body lists them, without the marks of a file or a picture, since an announcement has none;
-    by $period, Starts ($startsAt), carrying beside it the value it was drawn with ($startsAtShown), and
-    Ends ($endsAt) (`startsAndEnds`), Ends alone (`ends`), or neither (`none`); Website, Everyone or Signed in
-    only, $website chosen on a fresh form; and Send to: each message transport in $transports
-    (App\Http\Controllers\Admin\Announcements\AnnouncementTransport) under its name, with a tick for email
-    and for text where it offers them, a tick for each destination it lists now, or the server's refusal
-    to list them in their destination, and, where it lists any, Pinned destinations with a tick for each. Where the
-    transports cannot be read, $transportsRefused says so in the server's words. $typed is what was typed
+    The fields of an announcement (MSG-12), drawn inside a form: the New announcement form and the closure's
+    forms. It asks the title; the body, with the marks it may use listed under it, as a document's body lists
+    them, without the marks of a file or a picture, since an announcement has none; by $period, Starts
+    ($startsAt), carrying beside it the value it was drawn with ($startsAtShown), and Ends ($endsAt)
+    (`startsAndEnds`), Ends alone (`ends`), or neither (`none`); Website, Everyone or Signed in only, $website
+    chosen on a fresh form; and Send to: each message transport in $transports under its name, with a tick for
+    email and for text where it offers them, a tick for each destination it lists now, or the server's refusal
+    to list them in their destination, and, where it lists any, Pinned destinations with a tick for each. Where
+    the transports cannot be read, $transportsRefused says so in the server's words. $typed is what was typed
     and ticked; null for a form opened afresh. $form is the form's name, which its refusal names, and
     $faultPrefix, empty unless given, is put before each field's name where the refusal names it, as an
-    operation that takes the announcement as one of its fields names them (`announcement.title`). Each
-    field takes the whole width and the radios stand one under the other, so it fits a phone.
+    operation that takes the announcement as one of its fields names them (`announcement.title`). Each field
+    takes the whole width and the radios stand one under the other, so it fits a phone.
 --}}
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementInput')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')

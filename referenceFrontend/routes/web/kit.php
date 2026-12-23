@@ -2,21 +2,22 @@
 
 /*
  * Frontend components, in the reference's own layout: the overview of the kit's groups (/components), each
- * group's page of parts (/components/{group}, App\Enums\KitGroup) and each group's page of the theme's
- * elements (/components/theme/{group}, App\Enums\ThemeGroup), registered after the kit's other pages so each
- * keeps its own address; and the sample pages, each in an app's layout:
+ * group's page of parts (/components/{group}) and each group's page of the theme's elements
+ * (/components/theme/{group}), registered after the kit's other pages so each keeps its own address; and
+ * the sample pages, each in an app's layout:
  * the overview in the kit's own shell in each area (/components/shell/public, member, admin), with a sample form's
  * page that it opens in the modal (/components/modal), and the approved sketches drawn whole from the
  * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), and the
  * roster's parts with the addresses their sample forms and their live scan panel send to (/components/roster), and onboarding's list of steps (/components/onboarding), and the registration panel in each face's
  * layout (/components/register, /components/register/{face}),
  * and a sample guided tour over the sample form
- * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and a record's page in
- * sections that is no form (/components/record), and one that is its form and is saved in several ways (/components/record/saves), and the parts that act in place with the addresses their presses send to, the
- * note's form and the guests' sheet (/components/in-place), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served on every site
- * (App\Http\Controllers\Kit\ShowComponents, ShowComponentGroup, ShowThemeGroup, ShowComponentShell,
- * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample,
- * ShowOnboardingParts, ShowRegisterParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample, ShowComboboxParts).
+ * (/components/tour), and a strip of tabs that switch in place (/components/tabs,
+ * /components/tabs/reading), and a record's page in sections that is no form (/components/record), and one
+ * that is its form and is saved in several ways (/components/record/saves), and the parts that act in place
+ * with the addresses their presses send to, the note's form and the guests' sheet (/components/in-place),
+ * and the permissions with the address their sample form sends to (/components/permissions), and the
+ * combobox in each of its states, which answers its live sample's rows by POST (/components/combobox),
+ * served on every site.
  */
 
 declare(strict_types=1);

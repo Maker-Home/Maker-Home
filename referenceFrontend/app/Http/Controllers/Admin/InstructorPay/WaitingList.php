@@ -17,11 +17,11 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Waiting tab of instructor pay as its list declares itself (ADM-1, INS-4, INS-5,
- * listAllPersonEarnings): the instructor and the class, each shown from the start. The tab is the lines
- * that wait for approval, so the status is always waiting and has no pill. It has no search, no orders, no
- * built-in views, no report and no stepping, since the operation takes none of them. It asks the API for a
- * page of the lines with the query as the list's reader kept it.
+ * The Waiting tab of instructor pay as its list declares itself (ADM-1, INS-4, INS-5), read a page at a
+ * time with the query as the list's reader kept it.
+ *
+ * The tab is the lines that wait for approval, so the status is always waiting and has no pill. It has no
+ * search, no orders, no built-in views, no report and no stepping, since the operation takes none of them.
  */
 final readonly class WaitingList
 {
@@ -48,7 +48,7 @@ final readonly class WaitingList
     ) {}
 
     /**
-     * The list's declaration, which AdminInstructorPayServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

@@ -14,12 +14,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugin-interfaces`: the index of the server's plugin interfaces (INT-19), for
- * someone writing a plugin, drawn from `listPluginInterfaces` alone: how a plugin is written, then what
- * every plugin implements, the capabilities, those a plugin implements beside its capability and what the
- * core hands a plugin, each a table whose rows lead to the interface's own page (ShowPluginInterface).
- * Every word on it but its headings and its first paragraph is the server's. A refused read is drawn in the
- * page's place.
+ * `GET /admin/plugin-interfaces`: the index of the server's plugin interfaces, for someone writing a plugin,
+ * drawn from one read alone (INT-19).
+ *
+ * Every word on it but its headings and its first paragraph is the server's. Each table's rows lead to the
+ * interface's own page. A refused read is drawn in the page's place.
  */
 final readonly class ListPluginInterfaces
 {
@@ -27,8 +26,6 @@ final readonly class ListPluginInterfaces
     public const string TITLE = 'Plugin interfaces';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  CurrentPerson  $person  Who is calling, read first, as every page of the admin screens does.
      */

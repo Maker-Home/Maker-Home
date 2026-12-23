@@ -45,50 +45,28 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugins/{pluginId}`: one plugin's page, which is its form (ADM-1, ADM-4, INT-2,
- * INT-4, INT-6, INT-11, INT-15, R575), by `readPlugin`, under its head. Opened from the list of plugins, whose
- * address its link carries ({@see InstalledPluginList}), it steps through that list as it was filtered
- * (readPluginNeighbors); opened from another page of the admin screens, Back alone leads there
- * ({@see OpenedFrom}); opened any other way, Back alone leads to Plugins.
+ * `GET /admin/plugins/{pluginId}`: one plugin's page, which is its form under its head, with what it is as
+ * text, its settings as the form, its connection where it connects by OAuth, and the sections the read
+ * gives it, in the read's order (ADM-1, ADM-4, INT-2, INT-4, INT-6, INT-11, INT-15, INT-17, PAY-15, QBO-6,
+ * QBO-8).
  *
- * The problems with its settings the plugin reports lead, each a notice in the plugin's own words. About this
- * plugin is the first section, as text (its status, its type, the abilities it declares, the least authority
- * its key needs, its webhook address and its id). Its settings, the form the head's Save sends
- * ({@see ChangePluginSettings}), each field drawn by the type its manifest declares, a key never drawn back,
- * are the next, each picked from the plugin's own list by a search of it ({@see SearchPluginChoices}), and a
- * map of picks a table of the core's entries. A plugin that connects by OAuth (INT-17) has a section
- * Connection between the two, outside the form, since its presses lead to its company or revoke its tokens:
- * whether it is connected, the address to register at the company as the app's redirect address, and
- * Connect ({@see ConnectPlugin}), or Disconnect behind an "are you sure" ({@see DisconnectPlugin}), each drawn
- * disabled where the person may not make its call. An accounting plugin (PAY-15, QBO-6, QBO-8) has, after the
- * settings, its section Postings: how many tasks of the list Accounting postings the person is given, read as the admin's
- * home reads them (`listTaskLists`) and left out where the person works no such list, with Open the posting log,
- * drawn disabled where the person may not list the postings; then its section Clearing balances, by
- * `listAccountingBalances`, drawn where the person may read it. The
- * other sections follow in the order the read gives them ({@see PluginPage::types()}), the
- * head's links in that same order: at the settings' place, its recent faults by `listPluginFaults`,
- * a page at a time; its facts, a short list of lines; a message transport's channels a post may go to, by
- * `listDestinations`, every page of them ({@see TransportDestinations}), or the refusal's words where the
- * transport cannot be asked, the page drawn whatever the call answers, and the card drawn disabled with the
- * kit's words for a person who may not list them; and an import source's runs, by `listImportRuns` for
- * this source, filtered by status and a page at a time, with the form that starts a dry run where the section
- * says the person may. A type of section this frontend does not know is passed over. A plugin with no
- * setting an admin may change, and a person the API shows no settings, have no form and no Save. A person
- * shown no settings sees no status, no act and no setting.
- *
- * More holds Test the connection, where the plugin can run, whose form carries an idempotency key
- * ({@see IdempotencyKeys}): a new one each time the page is drawn, but after a test whose outcome is not known,
- * where it is the one that was sent, so a test sent twice is run once (API-4); and the plugin's one plain
- * switch, Enable where it is not on, at the first press, and Disable where it is on, behind an "are you sure".
- * Each is drawn disabled, with the kit's words, where the person may not make its call, as Save and the
- * fields are. Every form of the page carries where it was opened from.
- *
- * Its presses act in place (public/assets/parts.js): Save, Enable and Disable redraw the head, the notice that
- * it is not used here, what it is, and the part that holds the form, drawn again from the plugin as it stands
- * with its new version tag, the page asking first where the form holds changes not saved ({@see self::STATE});
- * Test redraws the head, with a new key, and its recent problems ({@see self::TEST}). A form that holds a
- * key's field is sent as a page by the script, whatever it names. Start a dry run goes on to the run's page,
- * a page of its own.
+ * Opened from the list of plugins, it steps through that list as it was filtered; opened from another page
+ * of the admin screens, Back alone leads there; opened any other way, Back alone leads to Plugins. The
+ * problems with its settings the plugin reports lead, each a notice in the plugin's own words. Each setting
+ * is drawn by the type its manifest declares, a key never drawn back, a pick from the plugin's own list by
+ * a search of it, and a map of picks as a table of the core's entries. The Connection section stands
+ * outside the form, since its presses lead to its company or revoke its tokens. An accounting plugin's
+ * Postings section is left out where the person works no such list. A type of section this frontend does
+ * not know is passed over. A plugin with no setting an admin may change, and a person the API shows no
+ * settings, have no form and no Save; a person shown no settings sees no status, no act and no setting.
+ * Test the connection carries an idempotency key: a new one each time the page is drawn, but after a test
+ * whose outcome is not known, the one that was sent, so a test sent twice is run once (API-4). Every act,
+ * Save and the fields are drawn disabled, with the kit's words, where the person may not make the call.
+ * Every form of the page carries the page it was opened from. Save, Enable and Disable redraw the head,
+ * the notices, what it is and the form in place, from the plugin as it stands with its new version tag,
+ * the page asking first where the form holds changes not saved; Test redraws the head, with a new key, and
+ * its recent problems. A form that holds a key's field is sent as a page by the script, whatever it names.
+ * Start a dry run goes on to the run's page, a page of its own.
  */
 final readonly class ShowPlugin
 {
@@ -111,8 +89,6 @@ final readonly class ShowPlugin
     public const string BACK_TO = 'Plugins';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of faults as the page shows it.

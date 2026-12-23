@@ -20,21 +20,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/limits/blocked`: block an address or a range, until a time or until it is lifted
- * (`blockAddress`, SEC-7, SEC-29). The API refuses a range that holds the caller's own
- * address unless the form says to block it anyway, which a box on the form sends.
+ * `POST /admin/limits/blocked`: block an address or a range, until a time or until it is lifted (SEC-7,
+ * SEC-29).
  *
- * The form is a page of its own, which the blocked addresses' page opens in a modal
- * ({@see ShowBlockAddress}). A refusal goes back to that page, whatever page it was sent from, with
- * what was typed, so the modal draws the form again with the API's words; the blocked addresses' page
- * is where a block that was made leads.
+ * The API refuses a range that holds the caller's own address unless the form says to block it anyway,
+ * which a box on the form sends. The form is a page of its own, which the blocked addresses' page opens in
+ * a modal. A refusal goes back to that page, whatever page it was sent from, with what was typed, so the
+ * modal draws the form again with the API's words; the blocked addresses' page is where a block that was
+ * made leads.
  */
 final readonly class BlockAddress
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  On to the blocked addresses.
-     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you, where the API asks for it.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
@@ -52,8 +50,6 @@ final readonly class BlockAddress
 
     /**
      * Block it.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

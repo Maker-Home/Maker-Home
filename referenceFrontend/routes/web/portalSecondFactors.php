@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The presses on a signed-in person's own authenticator apps and recovery codes (SEC-2,
- * D199): an app set up and confirmed with its first code, an app removed, a new set of recovery codes, and
+ * The presses on a signed-in person's own authenticator apps and recovery codes (SEC-2, API-13): an app set up and confirmed with its first code, an app removed, a new set of recovery codes, and
  * Done, which goes on to the page a sign-in kept while a set-up was due. They are listed, and each press
- * is begun, on How you sign in (routes/web/portalSignInSecurity.php), and each comes back there. No page
+ * is begun, on How you sign in, and each comes back there. No page
  * stands at /portal/security/second-factors itself. Every route passes the sign-in door.
  */
 

@@ -23,19 +23,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The catalogue of notifications (NTF-1, MSG-2), by `listNotifications`, a page at a
- * time, under the list's bar (ADM-1, {@see NotificationList}): the search, Group and Status
- * from the start, and the built-in views On and Off. Each row says the hook that triggers it, who is told,
- * the channels it may use, when it goes and whether the person can turn it off, and opens the notification's
- * own page with the list's address, so the page steps through the list.
+ * `GET /admin/notifications`: the catalogue of notifications, a page at a time under the list's bar, with
+ * each group of notifications and its switch above the list (NTF-1, MSG-2, MIG-42, ADM-1).
  *
- * Each notification is on or off for the whole organization (NTF-1, MIG-42), and the list says which. Above
- * the list stands each group of notifications with its state, read from one read of the list filtered by the
- * group, the four sent together with the page's own ({@see NotificationGroupSwitch}): On where every
- * notification of it that has a switch is on, Off and that nothing in the group is sent to anyone where none
- * is, and how many are on otherwise; with Enable all where some are off and Disable all where some are on
- * ({@see EnableNotificationGroup}, {@see DisableNotificationGroup}), which redraw the groups and the list in
- * place ({@see self::GROUPS_AND_LIST}).
+ * A row opens the notification's own page with the list's address, so that page steps through the list.
+ * Each group's state comes from one read of the list filtered by the group, the four sent together with the
+ * page's own: On where every notification of it that has a switch is on, Off where none is, and how many
+ * are on otherwise; Enable all and Disable all redraw the groups and the list in place.
  */
 final readonly class ShowNotifications
 {
@@ -50,8 +44,6 @@ final readonly class ShowNotifications
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  NotificationList  $notifications  The list's call to the API.
      * @param  ListRegistry  $lists  The list's declaration.

@@ -15,14 +15,15 @@ use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What the Instructors card of a session's page draws (EVT-11, CERT-11): the people who
- * teach it, in the order the server answers them, and which of the card's controls the admin may use.
- * The controls are never drawn on a canceled session (`open`), and the page draws each disabled for an admin
- * who may not call `setSessionInstructors`. Add instructor stands in the card's head while fewer than eight
- * are named (`room`), and opens its form in a modal: for a class, a choice among its program's instructors
- * who are not named on it yet ({@see offered()}, read by the form alone); for a session of an Event
- * program, whose hosts are anyone on the roll ({@see fromTheRoll()}), the page that finds a person. A name is a link to the person's page where the admin may call `readPerson` (`links`), and
- * plain words otherwise.
+ * What the Instructors card of a session's page draws: the people who teach it, in the order the server
+ * answers them, and which of the card's controls the admin may use (EVT-11, CERT-11).
+ *
+ * The controls are never drawn on a canceled session, and the page draws each disabled for an admin who
+ * may not set the instructors. Add instructor stands in the card's head while fewer than eight are named,
+ * and opens its form in a modal: for a class, a choice among its program's instructors who are not named
+ * on it, read by the form alone; for a session of an Event program, whose hosts are anyone on the roll,
+ * the page that finds a person. A name is a link to the person's page where the admin may read the
+ * person, and plain words otherwise.
  */
 final readonly class SessionInstructorCard
 {
@@ -36,7 +37,6 @@ final readonly class SessionInstructorCard
     private const int PAGE = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the admin may do.
      * @param  UrlGenerator  $urls  Each instructor's page.
      */
@@ -75,8 +75,8 @@ final readonly class SessionInstructorCard
     }
 
     /**
-     * What the form that adds an instructor to a class offers ({@see ShowChooseSessionInstructor}): the
-     * program's instructors who are not named on the class yet; none where the class has no room, the
+     * What the form that adds an instructor to a class offers: the program's instructors who are not named on
+     * the class; none where the class has no room, the
      * person may not set its instructors or list its program's, or the list is refused.
      *
      * @param  Session  $session  The class, as readSession answered it.

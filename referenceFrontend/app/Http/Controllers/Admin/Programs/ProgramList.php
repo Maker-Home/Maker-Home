@@ -20,18 +20,15 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of programs as it declares itself (ADM-1, EVT-1, listPrograms, readProgramNeighbors): the search by
- * name; its type, Class or Event, whether a program has a session coming and whether it needs a teacher,
- * shown from the start; whether it has unmet demand and whether it needs more instructors, each yes or
- * no, and its instructor, a person, under Add filter. The two of demand and the instructor are shown with the
- * permission the contract names for their fields; the API takes the caller's own person as the instructor
- * from anyone, and another person only from a caller who sees the instructors of every program. Its orders are
- * by name and by when each was last offered, each either way, which every reader may ask for; its built-in
- * views are Classes, Events and Deleted. A program's page opened from it steps through it. Its report,
- * `programList`, takes its search, its filters and its order by the same names, so its Views menu holds the
- * person's own saved views and those others share; a saved view that holds a filter the person may not use
- * is refused by the API, and the page draws the refusal above the bar. It asks the API for a page of the
- * list, and for a program's neighbors in it, with the query as the list's reader kept it.
+ * The list of programs as it declares itself (ADM-1, EVT-1), read a page at a time, with a program's
+ * neighbors in it, with the query as the list's reader kept it.
+ *
+ * The filters of demand and the instructor carry the permission the contract names for their fields; the
+ * API takes the caller's own person as the instructor from anyone, and another person only from a caller
+ * who sees the instructors of every program. Its orders every reader may ask for. A program's page opened
+ * from it steps through it. Its report takes its search, its filters and its order by the same names, so
+ * its Views menu holds the person's own saved views and those others share; a saved view that holds a
+ * filter the person may not use is refused by the API, and the page draws the refusal above the bar.
  */
 final readonly class ProgramList implements NeighborsRead
 {
@@ -55,7 +52,7 @@ final readonly class ProgramList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which ProgramsAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

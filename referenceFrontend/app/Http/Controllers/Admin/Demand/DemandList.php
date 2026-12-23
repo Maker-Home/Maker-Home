@@ -14,12 +14,11 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Demand tab of the Demand page as its list declares itself (ADM-1, EVT-20, listPrograms):
- * whether a program needs a teacher and whether it has unmet demand, each yes or no, then Show, the
- * classes with demand, which the list opens on, or every class; each shown from the start, with the
- * permission the contract names for its field. A needs-attention list's links set one of them. It has no
- * search, no orders, no built-in views, no report and no stepping. It asks the API for a page of the
- * programs of type class alone with the query as the list's reader kept it.
+ * The Demand tab of the Demand page as its list declares itself (ADM-1, EVT-20), read a page at a time, of
+ * the programs of type class alone, with the query as the list's reader kept it.
+ *
+ * Each filter carries the permission the contract names for its field. A needs-attention list's links set
+ * one of them. It has no search, no orders, no built-in views, no report and no stepping.
  */
 final readonly class DemandList
 {
@@ -43,7 +42,7 @@ final readonly class DemandList
     ) {}
 
     /**
-     * The list's declaration, which DemandAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

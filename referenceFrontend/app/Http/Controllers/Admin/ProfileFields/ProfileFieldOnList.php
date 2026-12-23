@@ -9,9 +9,10 @@ use App\ApiClient\ProfileField;
 use App\ApiClient\Refusal;
 
 /**
- * One profile field as the API's list answers it (listProfileFields), found by its key, for the field's
- * page, which is its form: the API reads no single field, so its pages are read in turn until the field is on one. A
- * field on no page, a deleted one or a key that names none, is not found.
+ * One profile field as the API's list answers it, found by its key.
+ *
+ * The API reads no single field, so its pages are read in turn until the field is on one. A field on no
+ * page, a deleted one or a key that names none, is not found.
  */
 final readonly class ProfileFieldOnList
 {
@@ -29,7 +30,6 @@ final readonly class ProfileFieldOnList
     /**
      * The field.
      *
-     * @param  string  $profileFieldKey  Its key.
      * @return ProfileField|Refusal|null The field; the API's refusal of the list; null when no page holds it.
      */
     public function find(string $profileFieldKey): ProfileField|Refusal|null

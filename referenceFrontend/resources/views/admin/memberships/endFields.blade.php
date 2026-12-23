@@ -1,7 +1,6 @@
 {{--
-    What the box that ends a membership early asks (admin.memberships.endForm): the refusal of the last end
-    sent, in the API's words, what ending does, and the reason and the last day, with what was typed after a
-    refusal.
+    What the box that ends a membership early asks: the refusal of the last end sent, in the API's words, what
+    ending does, and the reason and the last day, with what was typed after a refusal.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\EndMembership')
 @include('admin.shared.formRefusal', ['form' => EndMembership::FORM])

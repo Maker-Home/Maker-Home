@@ -12,7 +12,6 @@ use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\RecordTags;
 use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
@@ -21,16 +20,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/{sessionId}/instructors/new`, and the same by POST: Add a host to a session of an Event
- * program, whose hosts are anyone on the roll (EVT-11), from its Instructors card: a search of the roll by the words of a name
- * or an email address (listPeople), ten at a time by its own cursor, only once enough is typed. Each person
- * found has Add, a button of the one form that names them as an instructor ({@see AddSessionInstructor}). Its
- * box is the kit's combobox, which asks this page by POST as a person types and reads its rows; with script
- * off it is a GET form, and each search is a page of its own. The session is read with the search
- * (readSession), so the rows carry the version tag of the read that drew them ({@see RecordTags}), and each
- * row's Add says what it would change. For a session of a run, the form first asks which sessions take the
- * person (EVT-15), which the page draws above the box when it opens, so the choice stands while the person
- * types.
+ * `GET /admin/sessions/{sessionId}/instructors/new`, and the same by POST: Add a host to a session of an
+ * Event program, whose hosts are anyone on the roll, from its Instructors card: a search of the roll by
+ * the words of a name or an email address, ten at a time by its own cursor, only once enough is typed,
+ * each person found with Add (EVT-11, EVT-15).
+ *
+ * Its box is the kit's combobox, which asks this page by POST as a person types and reads its rows; with
+ * script off it is a GET form, and each search is a page of its own. The session is read with the search,
+ * so the rows carry the version tag of the read that drew them, and each row's Add says what it would
+ * change. For a session of a run, the form first asks which sessions take the person, which the page draws
+ * above the box when it opens, so the choice stands while the person types.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindSessionInstructor
@@ -42,10 +41,8 @@ final readonly class FindSessionInstructor
     public const string CURSOR = 'cursor';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,

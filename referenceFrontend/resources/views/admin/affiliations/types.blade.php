@@ -1,13 +1,11 @@
 {{--
-    The affiliation types for a lower price (App\Http\Controllers\Admin\Affiliations\ListAffiliationTypes, MEM-23): $types
-    is a page of the API's list, by name, under its bar (<x-list-bar>, $bar), with Deleted alone, shown from
-    the start, and its built-in view: the types offered, or the retired ones alone where it asks. $kept is
-    the address's filter, and $cursor the page's cursor. A retired type
-    is greyed, "Retired", with no Rename or Delete, since it is offered in no form. New, Rename and Delete
-    are each drawn disabled where the person may not make its call (createAffiliationType, changeAffiliationType,
-    retireAffiliationType). New and Rename open their form's own page in a modal; Delete, which retires it, is an "are you sure" box.
-    On a phone the table is a stack of blocks. The list is the part #affiliationTypesList: each save redraws it in
-    place, Delete's refusal drawn at its top.
+    The affiliation types for a lower price (MEM-23): $types is a page of the API's list, by name, under its bar
+    ($bar), with Deleted alone, shown from the start, and its built-in view: the types offered, or the retired
+    ones alone where it asks. $kept is the address's filter, and $cursor the page's cursor. A retired type is
+    greyed, "Retired", with no Rename or Delete, since it is offered in no form. New, Rename and Delete are each
+    drawn disabled where the person may not make its call. New and Rename open their form's own page in a modal;
+    Delete, which retires it, is an "are you sure" box. On a phone the table is a stack of blocks. The list is
+    the part #affiliationTypesList: each save redraws it in place, Delete's refusal drawn at its top.
 --}}
 @use('App\Http\Controllers\Admin\Affiliations\RetireAffiliationType')
 <x-layouts.admin title="Affiliations">

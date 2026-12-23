@@ -14,9 +14,10 @@ use App\Support\Admin\Words;
 
 /**
  * How the instructors of a program or a class are paid, in one line, as the Instructor pay card says it
- * (INS-3): "Not set" where nothing is, "None" for a class taught unpaid, and for each other
- * type its name, its amount in the organization's currency or its percent, and what it is counted on. The
- * form offers the types in the order of {@see self::TYPES}, the flat fee first. A type a newer server sends
+ * (INS-3).
+ *
+ * "Not set" where nothing is, "None" for a class taught unpaid, and for each other type its name, its amount
+ * in the organization's currency or its percent, and what it is counted on. A type a newer server sends
  * that this frontend does not know reads as its own words.
  */
 final class PayArrangementWords

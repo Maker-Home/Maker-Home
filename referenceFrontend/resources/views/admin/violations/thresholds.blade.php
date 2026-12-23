@@ -1,11 +1,10 @@
 {{--
-    The form of the two thresholds of points (App\Http\Controllers\Admin\Violations\ShowThresholds, VIO-1, OPS-9):
-    $suspend and $end are the settings as read, each with its version tag, or null where $readRefused, the
-    refusal of a read fit to show, stands in the form's place. Suspension at and Ending the membership at, each
-    a whole number of points from 1 to 100, with the value each was drawn with kept beside it, so Save sends
-    only what was typed otherwise. It is a form's own page (<x-modal-page>): the Thresholds card's Edit opens
-    it in a modal, and it is a page of its own with script off. Save asks a reauthentication, as every setting
-    does, and is drawn disabled where the person may not set settings (setSetting).
+    The form of the two thresholds of points (VIO-1, OPS-9): $suspend and $end are the settings as read, each
+    with its version tag, or null where $readRefused, the refusal of a read fit to show, stands in the form's
+    place. Suspension at and Ending the membership at, each a whole number of points from 1 to 100, with the
+    value each was drawn with kept beside it, so Save sends only what was typed otherwise. It is a form's own
+    page: the Thresholds card's Edit opens it in a modal, and it is a page of its own with script off. Save asks
+    a reauthentication, as every setting does, and is drawn disabled where the person may not set settings.
 --}}
 @use('App\Http\Controllers\Admin\Violations\SaveThresholds')
 @use('App\Http\Controllers\Admin\Violations\ShowThresholds')

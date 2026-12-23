@@ -1,18 +1,12 @@
 {{--
-    The background jobs (App\Http\Controllers\Admin\Jobs\ListJobQueueItems, ADM-1): $items is a page of
-    listJobQueueItems and $cursor the page's cursor. Over it stands the list's bar (<x-list-bar>, $bar),
-    drawn from what the list declares (App\Http\Controllers\Admin\Jobs\JobQueueList): Views, with a
-    built-in view for each status; then one form with Status and Job type, sent by its one Apply; then
-    Clear all. $items is null where the API refused, with $listRefusal then, shown above the jobs. $kept
-    is the address's filters, for the pager. Each job is shown by its type in words, and its status by
-    App\Support\Admin\JobWords, as the bar's choices are. A failed job can be tried again, drawn disabled,
-    with the kit's sentence, where the person may not try it again, and See the log leads to
-    its lines in the system log.
-
-    Try again acts in place (public/assets/parts.js): it carries the list's filters, its page and its open
-    view, and redraws the results. What it left is said by the page's notice (<x-notices>); its refusal is drawn
-    beside the job's Try again ($rowRefusal, for $refusedFor), or by the page's notice where the job is
-    not on this page.
+    The background jobs, a page of jobs under the list's bar, with Try again on a failed job and See the log on
+    each (ADM-1). $items is a page of the API's list, or null where the API refused, with $listRefusal then;
+    $cursor the page's cursor; $bar the list's bar; $kept the address's filters, for the pager; $rowRefusal the
+    refusal of a Try again, drawn beside the job's Try again where $refusedFor names a job on this page, or said
+    by the page's notice. A job is shown by its type in words and its status as the bar's choices are. Try again
+    is drawn disabled with the kit's sentence where the person may not try it, and acts in place, carrying the
+    list's filters, its page and its open view and redrawing the results, with what it left said by the page's
+    notice.
 --}}
 @php
     use App\Enums\Tone;

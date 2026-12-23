@@ -1,28 +1,16 @@
 {{--
-    One mailing list, a page that is its form (App\Http\Controllers\Admin\MailingLists\ShowMailingList, MSG-3, MSG-4,
-    MIG-25, ADM-1, D317). Under its head (<x-record-head>, the part #mailingListHead), which stays in view: the way
-    back and stepping ($steps), its name, and in the head's line its status in its tone; Save, which sends the
-    form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change
-    lists (changeMailingList); and More. A list kept here ($keptHere) has Save and holds Delete in More; a list
-    the import keeps ($imported) has no Save, its fields drawn disabled under the line that the import keeps it,
-    and holds Take over from the import in More; a retired list has no Save and no More. Delete and Take over
-    are "are you sure" boxes that carry the list's version tag as it was read, each drawn disabled with the
-    kit's sentence for a person who may not make its call, and each redraws the head and the form
-    (ShowMailingList::PARTS), the page asking first where the form holds changes not saved. Every address of
-    the page that comes back to it keeps where it was opened from ($kept).
-
-    The part #mailingListDetails holds the form (#mailingListForm, PATCH to the page's own address, acting in
-    place), with $etag, its refusal, and in a hidden field the fields as drawn ($drawn), so a form sent
-    unchanged sends nothing. Its section, Mailing list, holds the list's fields (admin.mailingLists.fields):
-    Name, Description, and for a subscribed list Open to the public, open where $fieldsOpen; then its type and,
-    for a computed list, the people it follows ($people), which are fixed once the list is made and are text,
-    with when it was made. After a refusal what was typed is put back and each field the API names is marked.
-
-    After the form, the section Recipients (#mailingListRecipients) counts them and lists each address with its
-    person, a link to the person's page, where it has one ($members, a page of listMailingListMembers or its
-    refusal), paged in place (ShowMailingList::RECIPIENTS), keeping where the page was opened from. Where the
-    person may not see who is on a list, the members are a record they are not shown: $members is null, and
-    the card says so and draws no table.
+    One mailing list, a page that is its form under its head, with Delete or Take over from the import in More
+    and the section Recipients after the form (MSG-3, MSG-4, MIG-25, ADM-1). $steps is the way back and
+    the stepping; $saveWhyOff why Save is drawn disabled; $keptHere whether the list is kept here, when it has
+    Save and Delete; $imported whether the import keeps it, when it has no Save, its fields drawn disabled under
+    the line that says so, and Take over from the import; a retired list has neither; $etag its version tag;
+    $drawn the fields as drawn, so a form sent unchanged sends nothing; $fieldsOpen whether the fields are open;
+    $people the people a computed list follows, text since they are fixed once the list is made; $members a page
+    of the recipients, each address with its person, or its refusal, or null where the person may not see who is
+    on a list, when the card says so; and $kept the page it was opened from, which every address of the page
+    keeps. Delete and Take over carry the version tag, are drawn disabled with the kit's sentence for a person
+    who may not make the call, and redraw the head and the form, the page asking first where the form holds
+    changes not saved. After a refusal what was typed is put back and each field the API names is marked.
 --}}
 @use('App\Http\Controllers\Admin\MailingLists\ChangeMailingList')
 @use('App\Http\Controllers\Admin\MailingLists\ShowMailingList')

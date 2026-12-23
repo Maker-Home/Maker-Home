@@ -12,17 +12,16 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/affiliation-types/{affiliationTypeId}/rename`: the form that renames an affiliation type for a lower price
- * (MEM-23), with the name it has now, as readAffiliationType answers it. The list opens it in a
- * modal, and it is a page of its own with script off.
+ * `GET /admin/affiliation-types/{affiliationTypeId}/rename`: the form that renames an affiliation type for
+ * a lower price, with the name it has now (MEM-23).
+ *
+ * The list opens it in a modal, and it is a page of its own with script off.
  */
 final readonly class ShowRenameAffiliationType
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

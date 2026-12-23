@@ -22,14 +22,15 @@ use App\Support\Admin\MoneyWords;
 use App\Support\Api\ShownRefusal;
 
 /**
- * Who is registered for a session, for the admins' page of it (ADM-1, EVT-3,
- * `listSessionRegistrations`): each person by name, how their registration stands and what the session asks
- * that they still have to sign, the first registered first, canceled ones included, a page at a
- * time: the first from the session's read, which names it as an include (`registrations`, API-25), and a later one
- * from the list. It is drawn only for a person who may call `listSessionRegistrations`; the page draws Add a person,
- * Cancel and Send a new pass (EVT-33) each by the operation it calls. The server leaves out a person the admin may not be given.
- * A canceled registration whose money is not refunded yet says how much, led to the payment it is owed on for an
- * admin who may read payments ({@see refundOwed()}).
+ * Who is registered for a session, for the admins' page of it: each person by name, how their registration
+ * stands and what the session asks that they still have to sign, the first registered first, canceled ones
+ * included, a page at a time (ADM-1, EVT-3, EVT-33, API-25).
+ *
+ * The first page comes from the session's read, which names it as an include, and a later one from the
+ * list. It is drawn only for a person who may list the registrations; the page draws Add a person, Cancel
+ * and Send a new pass each by the operation it calls. The server leaves out a person the admin may not be
+ * given. A canceled registration whose money is still to be refunded says how much, led to the payment it
+ * is owed on for an admin who may read payments.
  */
 final readonly class SessionRegistrants
 {
@@ -40,7 +41,6 @@ final readonly class SessionRegistrants
     public const string CURSOR = 'registrationsCursor';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  What the admin may do.
      * @param  RefusalsForPeople  $refusals  A refused list as the page shows it.
      */
@@ -51,8 +51,8 @@ final readonly class SessionRegistrants
     ) {}
 
     /**
-     * A later page of the registrations, added to the request's pool, as {@see of()} reads it; null for the
-     * first, which the session's read gives, and where the admin may not list them.
+     * A later page of the registrations, added to the request's pool; null for the first, which the session's
+     * read gives, and where the admin may not list them.
      *
      * @param  string  $sessionId  The session.
      * @param  ?string  $cursor  The page's cursor; null for the first.
@@ -71,7 +71,7 @@ final readonly class SessionRegistrants
      * @param  Session  $session  The session, read with its registrations included.
      * @param  ?string  $cursor  The page's cursor; null for the first.
      * @param  list<Relationship>  $relationships  What the admin is to the session, as its read names them: its instructor reads its roster.
-     * @param  ?PendingCall<RegistrantList>  $asked  A later page, asked with the same arguments ({@see ask()}); null to read it here.
+     * @param  ?PendingCall<RegistrantList>  $asked  A later page, asked with the same arguments; null to read it here.
      * @return array{shown: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
      */
     public function of(Session $session, ?string $cursor, array $relationships = [], ?PendingCall $asked = null): array
@@ -113,7 +113,7 @@ final readonly class SessionRegistrants
     }
 
     /**
-     * What of a canceled registration is not refunded yet, as its row says it: "$25.00 not refunded yet";
+     * What of a canceled registration is still to be refunded, as its row says it: "$25.00 not refunded yet";
      * null where nothing is owed back, it is not canceled, or the server gives the admin none of its money.
      *
      * @param  Registrant  $registrant  The registration.

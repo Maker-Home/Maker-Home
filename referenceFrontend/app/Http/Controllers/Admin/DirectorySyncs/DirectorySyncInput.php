@@ -27,25 +27,22 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the form that adds a directory sync, and the form of a directory sync's page, hold
- * (SLK-4). The form of a directory sync's page holds the part of the directory alone, as the add form asks it
- * ({@see self::toChange()}). The add form holds the chat service, by its plugin's
- * id, chosen among those that sync channels or fixed where there is one; an existing channel of that
- * service, chosen in that service's own select by the chat service's own id for it as listChatChannels
- * gave it ({@see self::channelIdField()}), or a new one by its name, private or not; and the part of the
- * directory it follows, with the record a part of one plan, role, certification, session or program names,
- * chosen in the field of its type as the mailing list form has it. A form that cannot be sent at all
- * (neither type of channel, no chat service, no channel chosen, no part, a part that names a record with
- * none chosen) is answered here as the API answers a malformed field, on that field; the API judges
- * everything else.
+ * What the form that adds a directory sync, and the form of a directory sync's page, hold (SLK-4).
  *
- * The form can be opened with its part of the directory fixed, by the set's key and its record's id in
- * the query of its address, as its fields name them ({@see self::fixed()}): a program's page opens it so
- * for the people who completed the program. The fixed part is checked against the sets and records the
- * form would offer, and sent as hidden fields with {@see self::FIXED}, so its refusal opens the form fixed
- * again. Fixed to a program, the form asks which of the program's directories the channel follows
- * ({@see self::programChoices()}): the people who completed it, chosen from the start, or the holders of a
- * certification it grants, sent as {@see self::PROGRAM_DIRECTORY}.
+ * The form of a directory sync's page holds the part of the directory alone, as the add form asks it. The
+ * add form holds the chat service, by its plugin's id, chosen among those that sync channels or fixed where
+ * there is one; an existing channel of that service, chosen in that service's own select by the chat
+ * service's own id for it, or a new one by its name, private or not; and the part of the directory it
+ * follows, with the record a part of one plan, role, certification, session or program names, chosen in
+ * the field of its type as the mailing list form has it. A form that cannot be sent at all (neither type
+ * of channel, no chat service, no channel chosen, no part, a part that names a record with none chosen) is
+ * answered here as the API answers a malformed field, on that field; the API judges everything else. The
+ * form can be opened with its part of the directory fixed, by the set's key and its record's id in the
+ * query of its address: a program's page opens it so for the people who completed the program. The fixed
+ * part is checked against the sets and records the form would offer, and sent as hidden fields, so its
+ * refusal opens the form fixed again; fixed to a program, the form asks which of the program's directories
+ * the channel follows, the people who completed it, chosen from the start, or the holders of a
+ * certification it grants.
  */
 final readonly class DirectorySyncInput
 {
@@ -98,7 +95,6 @@ final readonly class DirectorySyncInput
     /**
      * The new directory sync, as createDirectorySync takes it.
      *
-     * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key, which say the type of record each is chosen with.
      * @return CreateDirectorySyncRequest|ShownRefusal `invalidArgument`, on its field, for a form that cannot be sent.
      */
@@ -131,7 +127,6 @@ final readonly class DirectorySyncInput
     /**
      * The changed directory sync, as changeDirectorySync takes it: the part of the directory chosen on its page.
      *
-     * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key, which say the type of record each is chosen with.
      * @return ChangeDirectorySyncRequest|ShownRefusal `invalidArgument`, on its field, for a form that cannot be sent.
      */
@@ -155,10 +150,9 @@ final readonly class DirectorySyncInput
     }
 
     /**
-     * The part of the directory a form sends, written as {@see written()} writes it: the set chosen and the
-     * record in that set's field, blank where the set names none.
+     * The part of the directory a form sends, written as one text to compare: the set chosen and the record
+     * in that set's field, blank where the set names none.
      *
-     * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key.
      */
     public static function typed(Request $request, array $sets): string
@@ -173,7 +167,6 @@ final readonly class DirectorySyncInput
      * The part of the directory a form sends, checked as the API would check it can be sent: a set the sets
      * give, and the record of a set that names one.
      *
-     * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key.
      * @return array{0: ChangeDirectorySyncRequestPeopleSetSet, 1: string|Omitted}|ShownRefusal The set and its record, or `invalidArgument` on its field.
      */
@@ -205,7 +198,6 @@ final readonly class DirectorySyncInput
      * people who completed the program in its record's field, or the holders of the certification named
      * after {@see self::HOLDERS}.
      *
-     * @param  Request  $request  The form.
      * @param  string  $chosen  The choice sent.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key.
      * @return array{0: ChangeDirectorySyncRequestPeopleSetSet, 1: string}|ShownRefusal The set and its record, or `invalidArgument` on the set's field.
@@ -294,8 +286,8 @@ final readonly class DirectorySyncInput
 
     /**
      * The form's address a refusal opens again: with the set and its record fixed where the form was sent
-     * fixed, so it is drawn as it was, and where its page was opened from, from the query or, after the dialog
-     * that confirms it is the person, the form's fields ({@see OpenedFrom::keptOrSent()}), as a query value.
+     * fixed, so it is drawn as it was, and the page its page was opened from, from the query or, after the
+     * dialog that confirms it is the person, the form's fields, as a query value.
      *
      * @param  Request  $request  The form sent.
      * @param  UrlGenerator  $urls  The form's address.
@@ -321,7 +313,7 @@ final readonly class DirectorySyncInput
     /**
      * The query of the form's page that its form is sent with, so a refusal or the dialog that confirms it is the
      * person draws the page as it was opened: the part of the directory its address fixes, by the set's key and
-     * its record's id, and where it was opened from ({@see OpenedFrom::kept()}), each only as a query value.
+     * its record's id, and the page it was opened from, each only as a query value.
      *
      * @param  Request  $request  The page's request.
      * @return array<string, string>
@@ -358,9 +350,9 @@ final readonly class DirectorySyncInput
     }
 
     /**
-     * Where an add or a stop goes back to: the page of the program it was sent for, where it was sent
-     * from that page, as its Referer says ({@see RefererPage}), so the program's Synced program directory card is redrawn in
-     * channel; the page given otherwise.
+     * Where an add or a stop goes back to: the page of the program it was sent for, where the form was sent
+     * from that page, as its Referer says, so the program's Synced program directory card is redrawn in
+     * place; the page given otherwise.
      *
      * @param  Request  $request  The form or the confirm sent, with the program's id where a program's page drew it.
      * @param  UrlGenerator  $urls  The program's page.

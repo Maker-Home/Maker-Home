@@ -8,8 +8,8 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/clients/new`: the form that registers a client (API-14): its name and the
- * exact addresses it may send people back to, one on each line.
+ * `GET /admin/clients/new`: the form that registers a client: its name and the exact addresses it may send
+ * people back to, one on each line (API-14).
  */
 final readonly class ShowNewClient
 {

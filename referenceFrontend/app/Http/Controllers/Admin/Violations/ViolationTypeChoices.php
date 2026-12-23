@@ -13,9 +13,8 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The violation types not retired (VIO-1, listViolationTypes), up to the largest page the API
- * gives, asked only of a person who may see the types: the choices of the Violations list's Type filter and of
- * Record violation's Type, which offers no retired type.
+ * The violation types not retired, up to the largest page the API gives, asked only of a person who may see
+ * the types: the choices of the Violations list's Type filter and of Record violation's Type (VIO-1).
  */
 #[Scoped]
 final class ViolationTypeChoices implements RecordChoices
@@ -30,7 +29,6 @@ final class ViolationTypeChoices implements RecordChoices
     private ?PendingCall $asked = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(

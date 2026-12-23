@@ -1,8 +1,8 @@
 {{--
-    The client form's fields, for registering one and on an app's page: its name and its exact return
-    addresses, one on each line. Included inside Register an app's <x-modal-page> with $client null, and in
-    the app's page's form with $client, and with $refused, the refusal the last sending brought back, if any. Registering one first says what an app is
-    given, since a client's token is everything its person may do.
+    The client form's fields, for registering an app and on an app's page: its name and its exact return
+    addresses, one on each line. $client is the app whose page holds the form, or null when one is registered;
+    $refused the refusal the last sending brought back, if any. Registering one first says what an app is given,
+    since a client's token is everything its person may do.
 --}}
 @php
     $addressesFaults = $refused === null ? [] : array_filter($refused->fields, static fn (string $field): bool => $field === 'redirectUris' || str_starts_with($field, 'redirectUris.'), ARRAY_FILTER_USE_KEY);

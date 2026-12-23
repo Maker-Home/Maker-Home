@@ -1,23 +1,13 @@
 {{--
-    One app, a registered client, a page that is its form (App\Http\Controllers\Admin\Clients\ShowClient, API-14,
-    ADM-1, D317). Under its head (<x-record-head>, the part #clientHead), which stays in view: the way back and
-    stepping ($steps), its name; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled
-    with $saveWhyOff where the person may not change apps (changeClient); and More, which holds Delete,
-    an "are you sure" box that says what stops, carries the app's version tag as it was read, says it may ask to
-    confirm it is you, and is sent as a page of its own (page), since it goes on to where the page was opened
-    from, or to the list of apps; it is drawn disabled with the kit's sentence for a person who may not make its
-    call. Every address of the page that comes back to it keeps where it was opened from ($kept).
-
-    For this site's own client ($ownClient) the page says, over the form, what stops working and that only a
-    system admin, on the server, restores it, and names the return addresses this site uses ($ownAddresses, one
-    for each of its own addresses), which must stay; the remove box says it too.
-
-    The part #clientDetails holds the form (#clientForm, PATCH to the page's own address, acting in place), with
-    $etag, its refusal, the place it was opened from as a hidden field, so it survives the dialog that confirms
-    it is you, and in hidden fields the name and the return addresses as drawn, so a form sent unchanged sends
-    nothing. It is one section, so the head draws no links: Name and Redirect URIs (admin.clients.form), open
-    where $fieldsOpen, then when it was registered and its Client ID as text. After a refusal what was typed is
-    put back and each field the API names is marked.
+    One app, a registered client, a page that is its form under its head, with Delete in More (API-14, ADM-1). $steps is the way back and the stepping, $saveWhyOff why Save is drawn disabled, $etag its version
+    tag, $fieldsOpen whether the fields are open, $ownClient whether it is this site's own client, when the page
+    says over the form what stops working and that only a system admin restores it, with $ownAddresses, the
+    return addresses this site uses, which must stay, and $kept the page it was opened from, which every address
+    of the page keeps and the form carries as a hidden field, so it survives the dialog that confirms it is you.
+    Delete is sent as a page of its own, since it goes on to where the page was opened from or to the list, and
+    says what stops and that it may ask to confirm it is you. The name and the return addresses are sent as
+    drawn, so a form sent unchanged sends nothing; after a refusal what was typed is put back and each field the
+    API names is marked.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\Clients\ChangeClient')

@@ -1,9 +1,9 @@
 {{--
-    The form that registers a client (App\Http\Controllers\Admin\Clients\ShowNewClient). It is a form's own
-    page (<x-modal-page>): the list opens it in a modal, and it is a page of its own with script off. The
-    client's secret is never shown here, nor in the modal: the form is marked shown once (`shownOnce`,
-    data-mh-shown-once), so the browser sends it itself and the secret is shown on the whole page that
-    answers it, or that answers the dialog that confirms it is you where the API asks for a recent one.
+    The form that registers a client. It is a form's own page: the list opens it in a modal, and it is a page of
+    its own with script off. The client's secret is never shown here, nor in the modal: the form is marked shown
+    once (`shownOnce`, data-mh-shown-once), so the browser sends it itself and the secret is shown on the whole
+    page that answers it, or that answers the dialog that confirms it is you where the API asks for a recent
+    one.
 --}}
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();

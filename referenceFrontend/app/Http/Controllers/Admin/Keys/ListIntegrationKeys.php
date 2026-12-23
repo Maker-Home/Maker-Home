@@ -28,25 +28,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/keys`: the integration keys, a page at a time, with when each last called and whether one
- * expected to call has gone quiet (API-22, INT-14, ADM-1), drawn from what the list
- * declares ({@see IntegrationKeyList}): its address is read by the list's reader, which keeps what the
- * operation allows and drops the rest, and the API is asked with that, paged by its cursor. Over the keys
- * stands the list's bar ({@see ListBars}): Views, with the saved views of the report `integrationKeyList`;
- * then the bar's one form, with Revoked, Stopped checking in and Maker can no longer back it, sent by its
- * one Apply; then Clear all.
- * An address the reader had to mend is answered with a redirect to the address as mended before anything
- * is read for the bar; the personal tokens' own cursor is no field of the list, and is left as it is. Each
- * key with how it stands (`state`), its name leading to its page with the list's address, so the page steps
- * through the list as it was filtered. A key that passes on sign-ins (`firstParty`, API-13) says so, with
- * the client it serves, named where the caller may list the clients; the clients are read only where a
- * key on the page serves one.
+ * `GET /admin/keys`: the integration keys, a page at a time under the list's bar, with when each last called
+ * and whether one expected to call has gone quiet, and under them the personal tokens of people, a page at a
+ * time by a cursor of their own (API-22, INT-14, API-18, ADM-1).
  *
- * Under the keys, the personal tokens of people (`listAllPersonalTokens`, API-18), a page
- * at a time by a cursor of their own, each with whose it is and what it may do in the words of the
- * server's list of the choices, read only where a token on the page is limited, and Revoke. They are read
- * only for a caller who may call `listAllPersonalTokens`; for anyone else the section is drawn saying they
- * lack the permission, and nothing of the tokens is read. A refusal of the read is drawn in the section.
+ * The address is read by the list's reader, which keeps what the operation allows and drops the rest, and
+ * one it had to mend is answered with a redirect to the address as mended before anything is read for the
+ * bar; the personal tokens' own cursor is no field of the list, and is left as it is. A key's name leads
+ * to its page with the list's address, so the page steps through the list as it was filtered. A key that
+ * passes on sign-ins says so, with the client it serves, named where the caller may list the clients; the
+ * clients are read only where a key on the page serves one (API-13). A token's choices are put in words
+ * from the server's list of them, read only where a token on the page is limited. The tokens are read only
+ * for a caller who may list them all; for anyone else the section is drawn saying they lack the
+ * permission, and nothing of the tokens is read. A refusal of the read is drawn in the section.
  */
 final readonly class ListIntegrationKeys
 {
@@ -67,14 +61,12 @@ final readonly class ListIntegrationKeys
     }
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IntegrationKeyList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  RegisteredClients  $clients  The names of the clients the keys serve.
      * @param  CurrentPerson  $access  Whether the person may make a key, and whether people's tokens are read.
-     * @param  Factory  $views  Blade.
      * @param  TokenChoices  $choices  What each personal token can do, in words.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the tokens' read fit to show.
      */

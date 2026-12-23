@@ -14,10 +14,11 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of every closure as it declares itself (ADM-1, EVT-27, listClosures,
- * readClosureNeighbors): no filter, no search and no order of its own, the newest first, lifted and ended
- * closures included, its page alone in its address. It draws no bar. A closure's page opened from it steps
- * through it, its neighbors read from the server with nothing but the closure's id.
+ * The list of every closure as it declares itself (ADM-1, EVT-27): no filter, no search and no order of its
+ * own, the newest first, lifted and ended closures included, its page alone in its address.
+ *
+ * It draws no bar. A closure's page opened from it steps through it, its neighbors read from the server
+ * with nothing but the closure's id.
  */
 final readonly class ClosureList implements NeighborsRead
 {
@@ -35,7 +36,7 @@ final readonly class ClosureList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which ClosuresAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

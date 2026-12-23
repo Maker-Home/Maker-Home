@@ -15,13 +15,13 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of integration keys as it declares itself (ADM-1, API-22, INT-14,
- * listIntegrationKeys): whether a key is revoked, whether one expected to call has stopped checking in,
- * and whether its maker can no longer back it, each a yes or no shown from the start. It has no search, no orders and no built-in views, since the operation takes no search
- * or order. A key's page steps through it as it was filtered (readIntegrationKeyNeighbors). Its report,
- * `integrationKeyList`, takes its filters by the same names, so its Views menu holds the person's own
- * saved views and those others share. The contract names no permission on any
- * filter. It asks the API for a page of the list with the query as the list's reader kept it.
+ * The list of integration keys as it declares itself (ADM-1, API-22, INT-14), read a page at a time with the
+ * query as the list's reader kept it.
+ *
+ * Its three filters are each a yes or no. It has no search, no orders and no built-in views, since the
+ * operation takes no search or order. A key's page steps through it as it was filtered. Its report takes
+ * its filters by the same names, so its Views menu holds the person's own saved views and those others
+ * share.
  */
 final readonly class IntegrationKeyList implements NeighborsRead
 {
@@ -42,7 +42,7 @@ final readonly class IntegrationKeyList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminKeysServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

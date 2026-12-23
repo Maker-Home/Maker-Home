@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens of certifications (CERT-1, CERT-2, CERT-4, CERT-9, D317): the list, a new
+ * The admin screens of certifications (CERT-1, CERT-2, CERT-4, CERT-9): the list, a new
  * certification's page and its Create, one certification's page, which is its form, and its Save, whose answer
  * is the review where what it carries changed (PRM-3, PRM-7), and deleting it; a new document written for it
  * (CNT-7); Grant from its page, which

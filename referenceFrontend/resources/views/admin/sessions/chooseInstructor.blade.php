@@ -1,13 +1,11 @@
 {{--
-    The form that adds an instructor to a class (App\Http\Controllers\Admin\Sessions\ShowChooseSessionInstructor,
-    EVT-11): a choice among $offered, its program's instructors not named on it yet, carrying the session's
-    version tag ($etag). Where none is left to offer, it says so, with a link to the program's page, and Add
-    is drawn disabled. For a session of a run it first asks which sessions take the person
-    (admin/sessions/rangeChoice.blade.php, EVT-15); the button alone carries the count the read answered,
-    "Add" or "Save 4 sessions", following the choice (<x-fits>; public/assets/formFits.js, which this page and
-    the session's page load, keeps it in step), and a button of a range sends that range itself. A form's own page
-    (<x-modal-page>), which Add instructor on the session's card Instructors opens in a modal; its save redraws
-    the card with how the instructors are paid (ShowSession::INSTRUCTORS), and a refusal draws it again here.
+    The form that adds an instructor to a class, a form's own page that Add instructor on the session's card
+    Instructors opens in a modal: a choice among the program's instructors not named on it, and for a session of
+    a run which sessions take the person (EVT-11, EVT-15). $offered are the instructors to choose from, Add
+    drawn disabled with a link to the program's page where none is left; $etag the session's version tag the
+    form carries. The button alone carries the count the read answered, "Add" or "Save 4 sessions", following
+    the choice, and a button of a range sends that range itself. Its save redraws the card with how the
+    instructors are paid, and a refusal draws the form again here.
 --}}
 @use('App\ApiClient\SessionRange')
 @use('App\Http\Controllers\Admin\Sessions\AddSessionInstructor')

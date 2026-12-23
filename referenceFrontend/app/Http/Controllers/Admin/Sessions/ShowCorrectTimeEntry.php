@@ -14,13 +14,14 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/sessions/{sessionId}/attendance/time-entries/{personId}`: the form that
- * corrects when an instructor started and stopped a class (INS-2, `correctTimeEntry`).
- * The instructor and the scheduled day and times are facts, with the last
- * correction's reason, who made it and when, where there was one; Started and Ended are each a date and
- * a time in the organization's time zone, filled with what is recorded and empty for not recorded; and the
- * reason. It is a form's own page, which the Class time card opens in a modal. The entry is the one the
- * class's list answers for that person; one it does not answer is not found here either.
+ * `GET /admin/sessions/{sessionId}/attendance/time-entries/{personId}`: the form that corrects when an
+ * instructor started and stopped a class (INS-2).
+ *
+ * The instructor and the scheduled day and times are facts, with the last correction's reason, who made it
+ * and when, where there was one; Started and Ended are each a date and a time in the organization's time
+ * zone, filled with what is recorded and empty for not recorded; and the reason. It is a form's own page,
+ * which the Class time card opens in a modal. The entry is the one the class's list answers for that
+ * person; one it does not answer is not found here either.
  */
 final readonly class ShowCorrectTimeEntry
 {
@@ -32,7 +33,6 @@ final readonly class ShowCorrectTimeEntry
      * @param  SessionTimeCard  $card  The class's entries, and how one is shown.
      * @param  AdminResponses  $responses  The page when the API refuses the list.
      * @param  OrganizationTime  $organization  The zone the times are shown and typed in.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

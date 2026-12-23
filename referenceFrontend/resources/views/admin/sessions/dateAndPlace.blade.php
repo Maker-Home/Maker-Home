@@ -1,41 +1,22 @@
 {{--
-    A session's section Date and place, as the session's page draws it (EVT-15, EVT-8), in two
-    parts, each drawn where `parts` names it:
-    - `times`: while $timesOpen says the session is not over, Date and time (admin.events.dateAndTime), its
-      Starts and Ends with its Areas under them (admin.events.areas, EVT-25), offered from $areas and every
-      area it books already, shown while Location is An area, and how it repeats under them, worded from its
-      start, and for a session of a run its rule, disabled, the line of its run and All sessions in this
-      run. The group carries, under `drawn`, what its areas said as drawn. A session that is over draws
-      its start, its end and its areas as text.
-    - `place`: while the session is not over, Location (admin.events.place), with a double booking shown as a warning at the place (admin.events.doubleBooking,
-      from $refusal) and Book anyway beside its words (admin.events.saveAnyway); and for a published session the
-      Reason for a move, which people read on the calendar, marked data-mh-shown-on-change
-      (public/assets/formFits.js), so with script it is shown once a time, an area or the place is changed,
-      and with script off it is always shown; drawn again after a sending, it is shown. The group carries,
-      under `drawn`, the place as drawn. A session that is over shows its location alone, as words, with the
-      online link, which only admins see.
-
-    Save sends the times, the areas and the place only where they changed. Each time is drawn and typed in
-    the organization's zone (App\Services\Admin\OrganizationTime), and carries the moment it was drawn with,
-    so a time sent back as drawn keeps its moment where the clocks repeat an hour. Each group is drawn
-    disabled with the kit's sentence where $ownWhyOff is not null, and without it where $closed says the
-    session is canceled, and nothing of it is sent.
-
-    Where $timesSaved says the times were saved before a later call was refused, or a new session's repeat was
-    refused, the times, the areas and the place are drawn as the session holds them, the rule as sent. They
-    are drawn as typed only where they were sent back with a refusal, and otherwise from the session. Where
-    the form is drawn again from what was sent with its tag (App\Support\Admin\RecordTags::keptFromSending(),
-    nothing saved), the place and the areas go back under `drawn` as they were sent, so a second press
-    sends only what the person changed.
-
-    The idempotency key the repeat is sent with is not in it: it stands before the form's sections, since a
-    key drawn anew is no change of a field. $session is the session as readSession answered it, $form the form's
-    name and $faults the page's faults.
-
-    On a new session's page $session is null: `times` is Starts and Ends and its Areas, with how it repeats
-    under them, worded from the start as it was typed ($typedStart), so one Create makes a repeating session;
-    and `place` is Location as $values holds it, its empty choice saying $leftLabel, with a double booking's
-    words and Book anyway beside them.
+    A session's section Date and place, as the session's page draws it, in the parts `times`, Starts and Ends
+    with the Areas under them and how it repeats, and `place`, Location with the Reason for a move, each drawn
+    where `parts` names it (EVT-8, EVT-15, EVT-25). $session is the session as read, or null on a new session's
+    page, when `times` is worded from the start as typed ($typedStart), so one Create makes a repeating session,
+    and `place` is Location as $values holds it, its empty choice saying $leftLabel; $form the form's name and
+    $faults the page's faults; $timesOpen whether the session is not over, a session that is over drawing its
+    times, its areas and its location as text; $areas the areas offered, with every area the session books
+    already; $refusal the form's refusal, a double booking shown as a warning at the place with Book anyway
+    beside it; $ownWhyOff the kit's sentence where each group is drawn disabled, and $closed whether the session
+    is canceled, when it is drawn disabled without it and nothing is sent; $timesSaved whether the times were
+    saved before a later call was refused, when the times, the areas and the place are drawn as the session
+    holds them and the rule as sent. Save sends the times, the areas and the place only where they changed: each
+    group carries what it was drawn with under `drawn`, each time is drawn and typed in the organization's zone
+    and carries the moment it was drawn with, so a time sent back as drawn keeps its moment where the clocks
+    repeat an hour, and where the form is drawn again from what was sent the place and the areas go back under
+    `drawn` as sent. The Reason for a move on a published session is shown once a time, an area or the place is
+    changed, always with script off, and after a sending. The idempotency key the repeat is sent with stands
+    before the form's sections, since a key drawn anew is no change of a field.
 --}}
 @use('App\ApiClient\SessionState')
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')

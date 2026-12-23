@@ -20,17 +20,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/webhook-deliveries`: the delivery log of the outgoing webhooks (ADM-5, INT-8,
- * OPS-4, ADM-1, listWebhookDeliveries), each delivery with its tries and where it stands, drawn from what
- * the list declares ({@see WebhookDeliveryList}): its address is read by the list's reader, and the API is
- * asked with that, paged by its cursor. Over the deliveries stands the list's bar ({@see ListBars}): Views,
- * with the built-in views; then the bar's one form, with Status and What happened, sent by its one Apply;
- * then Clear all. The outgoing webhook a webhook's page sets has no pill and is said in a line of its own,
- * which clears it. An address the reader had to mend is answered with a redirect to the address as mended
- * before anything is read for the bar. The operation asks for a recent reauthentication: without one the
- * page is drawn under the dialog that confirms it is you, and is opened again once it is given. Any other
- * refusal is shown above the deliveries in the API's words, on a page answered with the status that
- * refusal has on every screen ({@see AdminResponses::statusOf()}).
+ * `GET /admin/webhook-deliveries`: the delivery log of the outgoing webhooks, each delivery with its tries
+ * and where it stands, a page at a time under the list's bar (ADM-5, INT-8, OPS-4, ADM-1).
+ *
+ * The outgoing webhook a webhook's page sets has no pill and is said in a line of its own, which clears it.
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended before anything is read for the bar. The operation asks for a recent reauthentication:
+ * without one the page is drawn under the dialog that confirms it is you, and is opened again once it is
+ * given. Any other refusal is shown above the deliveries in the API's words, on a page answered with the
+ * status that refusal has on every screen.
  */
 final readonly class ShowWebhookDeliveries
 {
@@ -41,7 +39,6 @@ final readonly class ShowWebhookDeliveries
      * @param  ListBars  $bars  The list's bar.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

@@ -17,28 +17,27 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/mailing-lists/{mailingListId}`: save a mailing list from its page, which is its form, by the head's
- * Save (MSG-3, changeMailingList), with the version tag the form was drawn with, and go back to
- * its page, which the press redraws in place, keeping where the page was opened from. A form sent as it was
- * drawn (the hidden field {@see self::DRAWN}, as {@see self::drawn()} writes it) calls nothing. Otherwise it
- * reads the list, whose type says whether the public may be asked, and sends its name, what it is for where
- * something is said, and for a subscribed list whether the public may ask to join it
- * ({@see MailingListInput::toChange()}): its type and its people never change. The operation asks no
- * reauthentication. A refusal, one for a list the import keeps and a save made since by someone else among
- * them, goes back to the page in the API's words, with what was typed put back.
+ * `PATCH /admin/mailing-lists/{mailingListId}`: save a mailing list from its page, which is its form, with
+ * the version tag the form was drawn with, and go back to its page, which the press redraws in place,
+ * keeping the page it was opened from (MSG-3).
+ *
+ * A form sent as it was drawn, which a hidden field carries, calls nothing. Otherwise it reads the list,
+ * whose type says whether the public may be asked, and sends its name, what it is for where something is
+ * said, and for a subscribed list whether the public may ask to join it: its type and its people never
+ * change. The operation asks no reauthentication. A refusal, one for a list the import keeps and a save
+ * made since by someone else among them, goes back to the page in the API's words, with what was typed put
+ * back.
  */
 final readonly class ChangeMailingList
 {
     /** The form's name on its page. */
     public const string FORM = 'mailingListChange';
 
-    /** The hidden field of the fields as the form was drawn, as {@see self::drawn()} writes them. */
+    /** The hidden field of the fields as the form was drawn, written as one text to compare. */
     public const string DRAWN = 'drawn';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -76,8 +75,9 @@ final readonly class ChangeMailingList
     }
 
     /**
-     * The fields of a list as its page draws them, written as {@see typed()} writes what a form sends: its name,
-     * what it is for, and whether the public may ask to join it, which only a subscribed list's page draws.
+     * The fields of a list as its page draws them, written as one text to compare with what a form sends: its
+     * name, what it is for, and whether the public may ask to join it, which only a subscribed list's page
+     * draws.
      *
      * @param  MailingListView  $list  The list as read.
      */
@@ -87,9 +87,7 @@ final readonly class ChangeMailingList
     }
 
     /**
-     * What the form sends, written as {@see drawn()} writes the fields as drawn.
-     *
-     * @param  Request  $request  The form.
+     * What the form sends, written as one text to compare with the fields as drawn.
      */
     private static function typed(Request $request): string
     {

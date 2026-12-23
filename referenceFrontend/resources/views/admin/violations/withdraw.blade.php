@@ -1,10 +1,9 @@
 {{--
-    Withdraw a violation (App\Http\Controllers\Admin\Violations\ShowWithdrawViolation, VIO-8): $violation is the
-    violation as read, $title the form's title, with its type and day. Reason is required, for the admins. It
-    goes with the violation's version tag and the key $idempotencyKey, and carries where it was opened from
-    ($carried), which $back leads to. It is a form's own page (<x-modal-page>): the violation's page and the
-    person's Violations tab open it in a modal, and it is a page of its own with script off. Withdraw is drawn
-    disabled where the person may not withdraw violations (withdrawViolation).
+    Withdraw a violation, a form's own page: the reason, required, for the admins (VIO-8). $violation is the
+    violation as read, $title the form's title, with its type and day, $idempotencyKey the key the form sends,
+    and $carried the page it was opened from, which the form carries and $back leads to. It goes with the
+    violation's version tag; the violation's page and the person's Violations tab open it in a modal, and it is
+    a page of its own with script off. Withdraw is drawn disabled where the person may not withdraw violations.
 --}}
 @use('App\Http\Controllers\Admin\Violations\WithdrawViolation')
 @use('App\Support\Admin\IdempotencyKeys')

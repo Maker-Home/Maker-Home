@@ -16,12 +16,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violations/{violationId}/review`: record the board's review of a violation that counts
- * (VIO-5, reviewViolation), its words, as "warned, no further act": a review on the person's
- * newest counting violation takes them off the board's list. It goes with the version tag of the violation as
- * its form drew it ({@see RecordTags}). A refusal, a violation reviewed already or no longer counting among
- * them, goes back to the form in the server's words; a save redraws the page it was opened from
- * ({@see ViolationModals}). A person who may not review violations is refused before anything is sent.
+ * `POST /admin/violations/{violationId}/review`: record the board's review of a violation that counts, its
+ * words, as "warned, no further act" (VIO-5).
+ *
+ * A review on the person's newest counting violation takes them off the board's list. It goes with the
+ * version tag of the violation as its form drew it. A refusal, a violation reviewed already or one that
+ * counts no more among them, goes back to the form in the server's words; a save redraws the page it was
+ * opened from. A person who may not review violations is refused before anything is sent.
  */
 final readonly class ReviewViolation
 {
@@ -32,9 +33,7 @@ final readonly class ReviewViolation
     public const string TITLE = 'Review';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  ViolationModals  $modals  Where the form leads back to.
      */
@@ -49,7 +48,7 @@ final readonly class ReviewViolation
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `words`, where it was opened from and its tag.
+     * @param  Request  $request  The form, with `words`, the page it was opened from and its tag.
      * @param  string  $violationId  The violation's id, from the path.
      */
     public function __invoke(Request $request, string $violationId): RedirectResponse

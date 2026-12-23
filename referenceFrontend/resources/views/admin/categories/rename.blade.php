@@ -1,8 +1,7 @@
 {{--
-    Renaming a category of session (App\Http\Controllers\Admin\Categories\ShowRenameCategory,
-    EVT-29): $category is the category as the API's list answers it, whose name the field starts with. It
-    is a form's own page (<x-modal-page>): the list opens it in a modal, and it is a page of its own with
-    script off.
+    Renaming a category of session (EVT-29): $category is the category as the API's list answers it, whose name
+    the field starts with. It is a form's own page: the list opens it in a modal, and it is a page of its own
+    with script off.
 --}}
 @use('App\Http\Controllers\Admin\Categories\RenameCategory')
 <x-layouts.admin title="Rename the category" width="reading">

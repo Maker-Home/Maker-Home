@@ -20,14 +20,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violations/{violationId}/files`: add a file to a violation (VIO-2, VIO-8,
- * addViolationFile), a picture or a PDF, from the file chooser Add file in the head of the violation's card
- * Files opens, which sends the file as soon as it is chosen, or, with script off, from its form
- * ({@see ShowAddViolationFile}). Its bytes go to the API as they came, and the API reads their type from them
- * and refuses a file that is no picture or PDF, one too large, or an eleventh, in its own words; the frontend
- * keeps nothing of it. The press carries the idempotency key its page drew, so a second press adds it once.
- * Back to the violation's page, where the card drawn again shows the new file, or with the refusal to the card
- * where the press came from it ({@see FROM_CARD}), else to the form, drawn again with its key.
+ * `POST /admin/violations/{violationId}/files`: add a file to a violation, a picture or a PDF, from the file
+ * chooser Add file in the head of the violation's card Files opens, which sends the file as soon as it is
+ * chosen, or, with script off, from its form (VIO-2, VIO-8).
+ *
+ * Its bytes go to the API as they came, and the API reads their type from them and refuses a file that is
+ * no picture or PDF, one too large, or an eleventh, in its own words; the frontend keeps nothing of it. The
+ * press carries the idempotency key its page drew, so a second press adds it once (API-4). Back to the
+ * violation's page, where the card drawn again shows the new file, or with the refusal to the card where
+ * the press came from it, else to the form, drawn again with its key.
  */
 final readonly class AddViolationFile
 {
@@ -38,7 +39,6 @@ final readonly class AddViolationFile
     public const string FILE_FIELD = 'file';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  FormOutcome  $outcome  How the write is answered.

@@ -1,8 +1,8 @@
 {{--
-    The form that adds a picture to an item (SVC-1), a form's own page (<x-modal-page>) sent as multipart form
-    data: one picture field (App\Enums\PictureField), which sends $pictureKey once, with its limits under it.
-    A picture longer than the kit draws, or larger in bytes than the API takes, is made smaller in the browser
-    before it is sent. Its save redraws the card Pictures.
+    The form that adds a picture to an item (SVC-1), a form's own page sent as multipart form data: one picture
+    field, which sends $pictureKey once, with its limits under it. A picture longer than the kit draws, or
+    larger in bytes than the API takes, is made smaller in the browser before it is sent. Its save redraws the
+    card Pictures.
 --}}
 @use('App\Enums\PictureField')
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')

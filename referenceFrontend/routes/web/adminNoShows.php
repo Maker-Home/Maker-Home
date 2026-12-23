@@ -3,7 +3,7 @@
 /*
  * The admin's no-shows (EVT-21): the list of blocks from registering, one block with the
  * person's no-shows and blocks, approving, declining or ending a block, and excusing a no-show or clearing
- * its excuse; and one appeal of a no-show (EVT-22), with Decline. App\Providers\NoShowsAdminServiceProvider adds the menu entry and registers the list.
+ * its excuse; and one appeal of a no-show (EVT-22), with Decline.
  */
 
 declare(strict_types=1);

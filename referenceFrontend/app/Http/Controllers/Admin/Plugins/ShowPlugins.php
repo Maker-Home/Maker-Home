@@ -22,18 +22,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The plugins (ADM-4, INT-2, INT-15, R575): every plugin whose directory is in place and
- * that the API shows the person something of, with its capability, and its state and its recent faults
- * where the person may see its settings, by `listPlugins`, filtered by capability and state as the
- * operation takes them, a page at a time by the API's cursor. The filter by state is drawn only for a
- * person the API says may see plugins' settings, since it filters by a field nobody else is shown
- * (SEC-10): the states to filter by are then every state, and otherwise none.
+ * `GET /admin/plugins`: the plugins, every plugin whose directory is in place and that the API shows the
+ * person something of, filtered by capability and state, a page at a time by the API's cursor (ADM-4,
+ * INT-2, INT-15, INT-6).
+ *
+ * A plugin's state and its recent faults are shown where the person may see its settings. The filter by
+ * state is drawn only for a person the API says may see plugins' settings, since it filters by a field
+ * nobody else is shown (SEC-10).
  */
 final readonly class ShowPlugins
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  CurrentPerson  $permissions  Whether the person is shown plugins' states.

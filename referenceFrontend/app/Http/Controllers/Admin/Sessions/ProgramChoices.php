@@ -12,8 +12,8 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The programs the list of sessions and the list of people are filtered by (ADM-1, listPrograms):
- * the API's, asked only of a person who may see programs, up to the largest page it gives.
+ * The programs the list of sessions and the list of people are filtered by: the API's, asked only of a
+ * person who may see programs, up to the largest page it gives (ADM-1).
  */
 #[Scoped]
 final class ProgramChoices implements RecordChoices
@@ -28,7 +28,6 @@ final class ProgramChoices implements RecordChoices
     private ?PendingCall $asked = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(

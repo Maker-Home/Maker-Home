@@ -1,24 +1,12 @@
 {{--
-    A broadcast's own fields (MSG-4, MSG-5), drawn inside a form as two sections: a draft's page
-    (admin.broadcasts.show) and New broadcast (admin.broadcasts.new). $broadcast is the broadcast as read, or null
-    for a new one; $form the form's name, which its refusal names.
-
-    Message (#broadcastMessageSection): the name; Send by, a box for each channel; the subject and body an email
-    carries; the text version a text and a chat channel carry, with the words texts end with as its hint.
-
-    Send to (#broadcastSendToSection): the mailing lists, a line of pills (<x-pills-field>) of the lists the
-    broadcast goes to, each with its recipients where $lists, the lists in use, holds it, added through a search
-    by name (admin.picks.mailingLists); a list the import keeps is a pill marked Managed by the import with no
-    remove mark, sent as it stands, and the search never offers one. Where $lists is null, the lists were not read: the broadcast's
-    own lists are drawn with no remove marks and the add control disabled with the kit's sentence, and no
-    list is sent, so a save leaves them as they are. Then, for a chat
-    channel, the rows of chat service and channel ($transports: the message transports by name, or null where
-    they are typed by id), shown only while Chat channel is ticked (<x-fits>): a table of the broadcast's
-    channels, none where it has none, under the headings Chat service and Channel, with Remove on each and
-    "+ Add channel" under them (<x-repeater>,
-    admin.broadcasts.destinationRow); not once its send has started ($started), since Results lists each chat channel
-    with its state. After a refusal what was typed is put back and each field the API names is
-    marked, a chat channel's on its row.
+    A broadcast's own fields, drawn inside a form as the sections Message and Send to (MSG-4, MSG-5). $broadcast
+    is the broadcast as read, or null for a new one; $form the form's name, which its refusal names; $lists the
+    mailing lists in use, each with its recipients, or null where they were not read, when the broadcast's own
+    lists are drawn with no remove marks, the add control disabled and no list sent, so a save leaves them;
+    $transports the chat services by name, or null where they are typed by id; $started whether the send has
+    started, after which the chat channels are no field. A list the import keeps is marked Managed by the import
+    and is sent as it stands. After a refusal what was typed is put back and each field the API names is marked,
+    a chat channel's on its row.
 --}}
 @use('App\ApiClient\BroadcastChannel')
 @use('App\ApiClient\MailingListCharge')

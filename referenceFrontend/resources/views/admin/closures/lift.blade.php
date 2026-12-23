@@ -1,18 +1,10 @@
 {{--
-    Lifting a closure (App\Http\Controllers\Admin\Closures\ShowLiftClosure, EVT-27, D317), an act's page that
-    is its form, opened from the closure's page: the record head (<x-record-head>, the part #liftHead) with
-    Back alone to the closure's page ($steps, keeping the place that page was opened from, $kept), Lift the
-    closure where Save stands, and no More and no Discard. Its line names the closure's period. It is one
-    section, the card Reopening announcement, so the head draws no links: the reopening announcement's fields
-    (admin.announcements.fields) with Ends alone of its moments, as $typed holds them, and each transport in
-    $transports, or $transportsRefused. Where the person may not lift it ($saveWhyOff, the kit's words or that
-    posting announcements is needed) the fields and the button are drawn disabled with it.
-
-    The form (#liftClosureForm) is sent as a page (data-mh-page) to the review before it is lifted, with the
-    same place kept, and its button can be pressed from the start. It carries $idempotencyKey and the closure's
-    version tag ($etag), which the review carries on to the press that lifts it. A refusal is drawn at the top
-    of the form, and one that names the announcement's fields as `announcement.title` is marked on the field it
-    names, with what was typed kept.
+    Lifting a closure, an act's page that is its form, sent to the review before the closure is lifted (EVT-27). $steps is the way back to the closure's page, keeping $kept, the page that page was opened from;
+    $saveWhyOff why the button is drawn disabled, the kit's words or that posting announcements is needed;
+    $typed the reopening announcement's fields as typed, with Ends alone of its moments; $transports the message
+    transports or $transportsRefused; $idempotencyKey and $etag, the closure's version tag, which the review
+    carries on to the press that lifts it. The button can be pressed from the start, and a refusal that names
+    the announcement's fields as `announcement.title` is marked on the field it names, with what was typed kept.
 --}}
 @use('App\Http\Controllers\Admin\Closures\LiftClosure')
 @use('App\Http\Controllers\Admin\Closures\ShowLiftClosure')

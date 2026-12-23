@@ -17,10 +17,9 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reviews/{sessionReviewId}`: one session review as an admin reads it (EVT-47,
- * readSessionReview), a record to read that the list of reviews opens in the modal and that stands as a page
- * of its own by its address: who wrote it, the class with its day, the program, where it stands and when it
- * was asked, answered and closes, then every question with its answer and whether the words may be quoted.
+ * `GET /admin/reviews/{sessionReviewId}`: one session review as an admin reads it, a record to read that the
+ * list of reviews opens in the modal and that stands as a page of its own by its address (EVT-47).
+ *
  * Nothing on it is changed. A refusal is the refused page.
  */
 final readonly class ShowSessionReview
@@ -33,11 +32,9 @@ final readonly class ShowSessionReview
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  UrlGenerator  $urls  The list, which Close leads to.
-     * @param  Factory  $views  Blade.
      * @param  Session  $sessionStore  What the last press left.
      */
     public function __construct(

@@ -1,11 +1,10 @@
 <?php
 
 /*
- * The presses on a signed-in person's own passkeys and security keys (POR-16, SEC-2,
- * D199): beginning one's set-up, which answers the step that names it, registering what the browser made,
+ * The presses on a signed-in person's own passkeys and security keys (POR-16, SEC-2, API-13): beginning one's set-up, which answers the step that names it, registering what the browser made,
  * which answers the person's new recovery codes once, and removing one. They are listed, and each press
- * is made, on How you sign in (routes/web/portalSignInSecurity.php), and each comes back there. No page
- * stands here of its own. Every route passes the sign-in door.
+ * is made, on How you sign in, and each comes back there. No page stands here of its own. Every route
+ * passes the sign-in door.
  */
 
 declare(strict_types=1);

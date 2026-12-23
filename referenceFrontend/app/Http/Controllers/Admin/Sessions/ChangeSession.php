@@ -19,7 +19,6 @@ use App\ApiClient\SessionRange;
 use App\ApiClient\SessionState;
 use App\ApiClient\SetSessionLinksRequest;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -35,51 +34,40 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/sessions/{sessionId}`: the Save of the session's page, which is its form (W-39
- * step 5, EVT-15, EVT-34, D317; {@see ShowSession}), sending only what was typed otherwise than the form was
- * drawn with; a form sent with nothing changed calls nothing. Its program's facts are no field of it: they
- * are changed on the program (EVT-1). Its calls go in one order, each with the version tag the call before it
- * answered ({@see SeveralCallSave}):
+ * `PATCH /admin/sessions/{sessionId}`: the Save of the session's page, which is its form, sending only what
+ * was typed otherwise than the form was drawn with (W-39, EVT-1, EVT-11, EVT-15, EVT-25, EVT-34, INS-3).
  *
- * 1. The session's own facts (changeSession, {@see SessionInput}): whether it is private, its note, its
- *    terms, guests and when a seat frees, with what a registration lets its holder into
- *    ({@see SessionAccessFields}) among them, sent whole where it differs from what the form drew, and its
- *    times, areas and location (EVT-15, EVT-25) where a time, an area or the place differs from what the
- *    form drew ({@see SessionInput::timesChanged()}), with the reason for a published session. It follows
- *    the range chosen. Where the switch Use the program's terms, or Use the program's access, was turned on,
- *    the program is read and its terms, or its arrangement, as they stand now are sent in their place.
- *    A double booking saves nothing: the page comes back with the server's words at the
- *    place and Book anyway beside them, which sends the form again with the double booking allowed.
- * 2. Its links (setSessionLinks, EVT-11, {@see SessionLinksInput}), the list whole, where the group Links was
- *    drawn and the list sent differs from the one drawn. It follows the range chosen, as the facts do, and
- *    a refusal of the range, or of a range the person may not set every session of, is drawn at the choice
- *    ({@see linksOnTheRange()}).
- * 3. How the instructors of a session of a class are paid (INS-3, {@see PayArrangementInput}), where the group
- *    Instructor pay was drawn and changed, and only while This session is chosen: setSessionPayArrangement
- *    with the chosen type's fields alone and each instructor's percent, or clearSessionPayArrangement where
- *    From the program was ticked on a session that had its own. Its answer carries no tag of the session.
- * 4. How it repeats (repeatSession), where a rule is chosen on a session of no run, last, so its repeats take
- *    everything above, with the form's idempotency key; it takes no tag. A session of a run draws its rule
- *    disabled and sends none.
- *
- * For a session of a run, the facts, the access, the times and the links go to this session, this and
- * following sessions, or all sessions of the run, as the form's choice sent it (EVT-15). Each group is read
- * only where {@see SessionFieldsOpen} says it is open to the person, the one place the page asks too: the
- * times, the location, the repeat, the session's own fields, its access and where it is posted for a person
- * who may change the session, the pay for one who may set it, and the links where the session's answer says
- * the person may set them, read again for that where the links are sent. The page draws each disabled for
- * anyone else. A change of a group posted anyway by a person known not to be allowed it is answered as its
- * disabled controls would be, and nothing is sent ({@see FormOutcome::notPermitted()}); where nothing is
- * known, a group closed on the page is not read. A time, a place or a rule, a window or a door's time that
- * cannot be sent, and an amount or a percent of the pay that cannot be read, are refused before anything is
- * sent. A refusal with nothing saved yet comes back to the session's page in the server's words, with what
- * was typed; one after an earlier call saved comes back with the refusal at its field and the line that the
- * other changes were saved, or that some were and the rest is to be sent again, with what was typed where it
- * was not saved, and otherwise drawn from the session as it now stands
- * ({@see SeveralCallSave::refusedAfterSaving()}); where the times were saved, they are drawn as saved
- * ({@see TIMES_SAVED}), and the form says they were, and, for a published session, that the people
- * registered were told. A press of "+ Add area" or an area's Remove sent with script off saves nothing and
- * draws the form again with one row more or one row less ({@see FormOutcome::rowsChanged()}).
+ * A form sent with nothing changed calls nothing. Its program's facts are no field of it: they are changed
+ * on the program. Its calls go in one order, each with the version tag the call before it answered: the
+ * session's own facts, what a registration lets its holder into among them, sent whole where it differs
+ * from what the form drew, and its times, areas and location where any differs, with the reason for a
+ * published session, following the range chosen, the program's terms or arrangement as they stand now sent
+ * in their place where the switch to use the program's was turned on, and a double booking saving nothing,
+ * the page coming back with the server's words at the place and Book anyway beside them, which sends the
+ * form again with the double booking allowed; its links, the list whole, where the group Links was drawn
+ * and the list sent differs from the one drawn, following the range chosen, a refusal of the range, or of
+ * a range the person may not set every session of, drawn at the choice; how the instructors of a session
+ * of a class are paid, where the group Instructor pay was drawn and changed, and only while This session
+ * is chosen, the chosen type's fields alone and each instructor's percent set, or the session's own
+ * cleared where From the program was ticked, whose answer carries no tag of the session; and last how it
+ * repeats, where a rule is chosen on a session of no run, so its repeats take everything above, with the
+ * form's idempotency key, which takes no tag, a session of a run drawing its rule disabled. For a session
+ * of a run, the facts, the access, the times and the links go to this session, this and following
+ * sessions, or all sessions of the run, as the form's choice sent it. Each group is read only where it is
+ * open to the person, the one place the page asks too: the times, the location, the repeat, the session's
+ * own fields, its access and where it is posted for a person who may change the session, the pay for one
+ * who may set it, and the links where the session's answer says the person may set them, read again for
+ * that where the links are sent. The page draws each disabled for anyone else, and a change of a group
+ * posted anyway by a person known not to be allowed it is answered as its disabled controls would be, and
+ * nothing is sent; where nothing is known, a group closed on the page is not read. A time, a place or a
+ * rule, a window or a door's time that cannot be sent, and an amount or a percent of the pay that cannot be
+ * read, are refused before anything is sent. A refusal with nothing saved comes back to the session's page
+ * in the server's words, with what was typed; one after an earlier call saved comes back with the refusal
+ * at its field and the line that the other changes were saved, or that some were and the rest is to be
+ * sent again, with what was typed where nothing was saved, and otherwise drawn from the session as it now
+ * stands; where the times were saved, they are drawn as saved, and the form says they were, and, for a
+ * published session, that the people registered were told. A press of "+ Add area" or an area's Remove
+ * sent with script off saves nothing and draws the form again with one row more or one row less.
  */
 final readonly class ChangeSession
 {
@@ -99,10 +87,8 @@ final readonly class ChangeSession
     public const string TIMES_SAVED_TOLD = 'The times and location were saved, and the people registered were told of the change.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  Gives the organization's currency, and reads the times typed.
      * @param  UrlGenerator  $urls  The session's page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  SessionFieldsOpen  $open  Which groups of the form are open to the person.
      */
@@ -118,7 +104,6 @@ final readonly class ChangeSession
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
@@ -307,16 +292,14 @@ final readonly class ChangeSession
     }
 
     /**
-     * Whether the form sends a change of a group the person is known not to be allowed to make
-     * ({@see SessionFieldsOpen}, {@see CurrentPerson::knownNotPermitted()}): the times, the repeat, the session's
-     * own fields or its access without `changeSession`, or a class's pay without `setSessionPayArrangement`. Each group is drawn disabled
-     * for such a person, so a browser sends none of it; one that arrives anyway, sent by hand or from a page
-     * drawn before the person's role changed, is answered as its disabled control would be, before anything
-     * is sent, so no part of what was typed is left out without a word. Where nothing is known, each group is
-     * read as {@see SessionFieldsOpen} says, and the server answers what is sent. The links, whose permission
-     * the session's answer gives, are judged where they are read ({@see linksToSet()}).
+     * Whether the form sends a change of a group the person is known not to be allowed to make: the times, the
+     * repeat, the session's own fields or its access without the session's change, or a class's pay without
+     * its own operation. Each group is drawn disabled for such a person, so a browser sends none of it; one
+     * that arrives anyway, sent by hand or from a page drawn before the person's role changed, is answered as
+     * its disabled control would be, before anything is sent, so no part of what was typed is left out without
+     * a word. Where nothing is known, each group is read as the page opens it, and the server answers what is
+     * sent. The links, whose permission the session's answer gives, are judged where they are read.
      *
-     * @param  Request  $request  The form's request.
      * @param  SessionInput  $input  The form's fields.
      */
     private function postedWithoutPermission(Request $request, SessionInput $input): bool
@@ -336,9 +319,8 @@ final readonly class ChangeSession
     /**
      * What a registration lets its holder into, to send among the facts: the Access group read whole where
      * the form drew it, its switch Use the program's access is off, and what was sent differs from what the
-     * form drew; the new session's page ({@see CreateSession}) sends it so too.
+     * form drew; the new session's page sends it so too.
      *
-     * @param  Request  $request  The form's request.
      * @return SessionAccessInput|Refusal|null Malformed, on its field, for a window or a door's time that cannot
      *                                         be sent; null where there is nothing to send.
      */
@@ -358,13 +340,12 @@ final readonly class ChangeSession
     }
 
     /**
-     * The links to send, whole ({@see SessionLinksInput::toSet()}), with the range the form's choice names,
-     * where the links are open to the person: the session is read again for its answer of whether they may set
-     * them ({@see SessionFieldsOpen::links()}), only where a list that differs was sent. Where the answer says
+     * The links to send, whole, with the range the form's choice names, where the links are open to the
+     * person: the session is read again for its answer of whether they may set them, only where a list that
+     * differs was sent. Where the answer says
      * they may not, the group was drawn disabled, and a list sent anyway is answered as its disabled controls
      * would be, before anything is sent.
      *
-     * @param  Request  $request  The form's request.
      * @param  SessionInput  $input  The form's other fields, the range chosen among them.
      * @param  string  $sessionId  The session's id.
      * @return SetSessionLinksRequest|Refusal|false|null Malformed, on its field, for a range that cannot be sent;
@@ -395,7 +376,6 @@ final readonly class ChangeSession
      * This session is the range chosen or no range is asked, and what was sent differs from what the form drew.
      * From the program ticked clears the session's own; otherwise the fields are set.
      *
-     * @param  Request  $request  The form's request.
      * @param  SessionInput  $input  The form's other fields.
      * @return PayArrangementInput|Refusal|null Malformed, on its field, for an amount or a percent that cannot
      *                                          be sent; null where there is nothing to send.
@@ -419,7 +399,6 @@ final readonly class ChangeSession
      * Where what was typed cannot be sent: back to the form with what was typed, nothing sent; a picture
      * chosen is asked for again.
      *
-     * @param  Request  $request  The form's request.
      * @param  Refusal  $refused  The refusal, `invalidArgument` on its field.
      * @param  string  $operation  The operation it would have gone to.
      * @param  string  $form  The form's page.
@@ -431,17 +410,15 @@ final readonly class ChangeSession
 
     /**
      * Where the times, the facts, the access, the links, the pay or the repeat are refused: back to the form,
-     * with the line that the other changes were saved where an earlier call saved
-     * ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise with what was typed; a picture chosen is
-     * asked for again.
+     * with the line that the other changes were saved where an earlier call saved, and otherwise with what
+     * was typed; a picture chosen is asked for again.
      *
-     * @param  Request  $request  The form's request.
      * @param  SeveralCallSave  $save  The calls made so far.
      * @param  Refusal  $refused  The refusal.
      * @param  string  $operation  The operation refused.
      * @param  string  $form  The form's page.
      * @param  ?string  $timesSaved  Where the times and location were saved before it, what the form then says
-     *                               of them ({@see keepTimesSaved()}); null where they were not.
+     *                               of them; null where they were not saved.
      */
     private function refusedLater(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?string $timesSaved): RedirectResponse
     {
@@ -466,8 +443,8 @@ final readonly class ChangeSession
     }
 
     /**
-     * What a call of the pay answers the save: its refusal, its fields put on the group's; or, where it was
-     * saved, the tag it was sent with, since its answer carries no tag of the session. Only the repeat, which
+     * What a call of the pay answers the save: its refusal, its fields put on the group's; or, where the pay
+     * was saved, the tag it was sent with, since its answer carries no tag of the session. Only the repeat, which
      * takes no tag, follows it.
      *
      * @param  SessionPayArrangement|Refusal  $result  The API's answer.

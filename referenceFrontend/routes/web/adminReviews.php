@@ -2,8 +2,7 @@
 
 /*
  * The admin's session reviews (EVT-47, ADM-1): the list of reviews, and one review to read,
- * which the list opens in the modal. App\Providers\SessionReviewsAdminServiceProvider adds the menu entry and
- * registers the list.
+ * which the list opens in the modal.
  */
 
 declare(strict_types=1);

@@ -1,34 +1,18 @@
 {{--
-    New API key (App\Http\Controllers\Admin\Keys\ShowNewIntegrationKey, API-22, PRM-12, D317), a new record's
-    page that is its form: the record head (<x-record-head>, the part #keyNewHead) with Back alone ($steps),
-    Create where Save stands, and no More and no Discard; its button can be pressed from the start. Where the
-    person may not make a key ($saveWhyOff) the fields and Create are drawn disabled with the kit's words. It
-    is one section, API key, so the head draws no links: its name, its permissions in the permissions component
-    ($grid), a tick box form with no Advanced, its end, how long it may go unused before a warning, and the
-    networks it may be used from.
-
-    The form (#keyNewForm) is sent to this page's own address as a page (data-mh-page), so the dialog that
-    confirms it is you, where the API asks for a recent one, stands over this page. It is marked shown once
-    (data-mh-shown-once): the browser sends it itself, never a script, and the key it makes is never shown here,
-    nor in a part or a modal, only on the whole page that answers it, or that answers the dialog. It carries no
-    idempotency key: the API keeps no answer of the call that makes a key, since the answer holds the key's
-    value, which is shown once and kept nowhere.
-
-    The permissions are every one a role can give. One the maker's roles do not give them for every
-    record (not in $given, the keys they do; null where their permissions could not be read, when none is
-    held back) is drawn disabled, "Your roles don't give you this." The words over the permissions say what a key can
-    do, and those under the end that it may be left empty. A refusal of the API is
-    drawn at the top of the form and beside the field it names, with what was typed kept.
-
-    The mark of a first-party frontend ($mark, null where the catalogue does not hold it) is ticked under
-    System, Also; beside it here the words that say such a key can sign people in, and the app it serves
-    ($clients). Where no app is registered, or the caller may not list them ($clientsRefused), the mark is
-    drawn disabled in the component with words that say why ($closed), the app's field disabled with the
-    kit's sentence, and the form says to ask a system admin.
-
-    Allowed networks (admin.keys.networks) names the building network, the key's own IP addresses and
-    ranges, or both; left blank, the key is used from any network. It is drawn disabled, with the kit's
-    sentence, where $mayManage says the person may not make keys.
+    New API key, a new record's page that is its form: its name, its permissions, its end, how long it may go
+    unused before a warning, and the networks it may be used from (API-22, PRM-12, SEC-60). $steps is
+    the way back; $saveWhyOff why Create is drawn disabled; $grid the permissions component, a tick box form
+    with no Advanced, every permission a role can give, one the maker's roles do not give them for every record
+    drawn disabled, "Your roles don't give you this."; $given the permissions the maker's roles give, or null
+    where they could not be read, when none is held back; $mark the mark of a first-party frontend, or null
+    where the catalogue does not hold it, ticked under System with the words that such a key can sign people in;
+    $clients the apps it may serve, $clientsRefused whether they could not be listed, and $closed the words that
+    say why the mark is then drawn disabled and the form says to ask a system admin; $mayManage whether the
+    person may make keys, Allowed networks drawn disabled with the kit's sentence where not. The form is sent to
+    this page's own address as a page, so the dialog that confirms it is you stands over this page; it is marked
+    shown once, so the browser sends it itself and the key is shown only on the whole page that answers; and it
+    carries no idempotency key, since the API keeps no answer of the call that makes a key. A refusal is drawn
+    at the top of the form and beside the field it names, with what was typed kept.
 --}}
 @use('App\Http\Controllers\Admin\Keys\MakeIntegrationKey')
 @php

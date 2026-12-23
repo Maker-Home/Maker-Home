@@ -4,7 +4,6 @@
  * The admin's feedback reports (ADM-19): the menu's way in, which opens the list on the new
  * reports, the list, a report's page with its screenshot and
  * recording, closing a report as done or declined, reopening it, and deleting it.
- * App\Providers\AdminFeedbackServiceProvider adds the list to the menu.
  */
 
 declare(strict_types=1);

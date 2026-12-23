@@ -17,17 +17,16 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/mailing-lists/{mailingListId}/take-over` and `POST /admin/mailing-lists/{mailingListId}/retire`,
- * each behind its "are you sure" box in More on the list's page (`changeMailingList`, MSG-3,
- * MSG-4, MIG-25): take a list from the import into this system's charge, once and for good, or retire
- * it, so nothing more is sent to it; a retired list stays in the list of lists, so its page stays its way
- * back. Each goes back to the list's page, keeping where the page was opened from, whose head and form the
- * box redraws in place ({@see ShowMailingList::PARTS}), with a sentence for what was done; a refusal is said
- * in the API's words as a notice that stays.
+ * each behind its "are you sure" box in More on the list's page: take a list from the import into this
+ * system's charge, once and for good, or retire it, so nothing more is sent to it (MSG-3, MSG-4, MIG-25).
+ *
+ * A retired list stays in the list of lists, so its page stays its way back. Each goes back to the list's
+ * page, keeping the page it was opened from, whose head and form the box redraws in place, with a sentence
+ * for what was done; a refusal is said in the API's words as a notice that stays.
  */
 final readonly class ChangeMailingListCharge
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  Back to the list's page.
      * @param  UrlGenerator  $urls  The list's page.
      */
@@ -40,7 +39,6 @@ final readonly class ChangeMailingListCharge
     /**
      * Take the list over from the import.
      *
-     * @param  Request  $request  The form.
      * @param  string  $mailingListId  The list's id.
      */
     public function takeOver(Request $request, string $mailingListId): RedirectResponse
@@ -51,7 +49,6 @@ final readonly class ChangeMailingListCharge
     /**
      * Retire the list.
      *
-     * @param  Request  $request  The form.
      * @param  string  $mailingListId  The list's id.
      */
     public function retire(Request $request, string $mailingListId): RedirectResponse

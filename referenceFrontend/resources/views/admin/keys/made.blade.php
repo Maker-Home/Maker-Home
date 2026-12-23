@@ -1,27 +1,16 @@
 {{--
-    A key just made or replaced (App\Http\Controllers\Admin\Keys\MakeIntegrationKey and
-    ReplaceIntegrationKey, and on the Hardware page App\Http\Controllers\Admin\Hardware\SetUpHardwareKey and
-    ReplaceHardwareKey), headed $heading: its value as text, the server's address as text, the fingerprint of
-    the server's certificate as text where the server gives one (a self-signed certificate, which the device
-    pins), and the QR code the server drew, which holds the key, one space and the server's address, and one
-    more space and the fingerprint where there is one, drawn large to be held up to a device's scanner at
-    arm's length. They are shown on this page and on no other, and nothing keeps
-    them. This is always a whole page, the answer to the press that sent the form, never stored
-    (App\Http\Middleware\MarkCacheControl), and never a modal's page: it holds no part a modal could take,
-    so it cannot be opened again. $fromHardware, the address of the piece of hardware's page where the key is
-    a piece's, leads back there; null leads to the key. $again, where reloading the page would send the press
-    again and make another key, says so beside "shown once"; null where it is not given.
-
-    For a piece of hardware it also offers the Wi-Fi network's name, security and password
-    (HW-4), typed into fields that belong to no form: public/assets/wifiCode.js draws the QR code again with
-    the network in it as they are typed. They are sent nowhere and kept nowhere.
-
-    $type is the piece's type, and says how it takes its key (HW-4), in its type's words
-    (App\Support\Admin\HardwareWords::keyWay); absent or null for a key of no hardware. A type whose key is
-    sent draws no QR code and no Wi-Fi: the key went to the piece, and the page says whether the piece took
-    it, in the server's words where it did not, with the key as text still shown once. A type whose key is
-    typed into its program on the server host draws no QR code and no Wi-Fi either, and shows the command
-    that takes it, beside the key, the server's address and the fingerprint, where there is one, to type after it.
+    A key just made or replaced, shown on this page and on no other: its value, the server's address and the
+    fingerprint of the server's certificate as text, and the QR code that holds them, drawn large for a device's
+    scanner (HW-4). $heading is the page's title; $fromHardware the address of the piece of hardware's page
+    where the key is a piece's, which leads back there, or null, which leads to the key; $again the words that
+    reloading the page would send the press again and make another key, or null; $type the piece's type, which
+    says how it takes its key, or null for a key of no hardware. For a piece of hardware the page also offers
+    the Wi-Fi network's name, security and password, typed into fields that belong to no form, which redraw the
+    QR code with the network in it and are sent and kept nowhere. A type whose key is sent to the piece draws no
+    QR code and no Wi-Fi and says whether the piece took it, in the server's words where it did not; a type
+    whose key is typed into its program on the server host shows the command that takes it instead. This is
+    always a whole page, the answer to the press that sent the form, never a modal's page and never stored, so
+    it cannot be opened again.
 --}}
 @php($type = $type ?? null)
 @php($sent = $type !== null && \App\Support\Admin\HardwareWords::typeSendsKey($type))

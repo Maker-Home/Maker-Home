@@ -13,9 +13,10 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/documents/{documentId}/files/{fileId}`: remove a file from a document, from the box on its
- * page that asks first (CNT-3, CNT-4, removeDocumentFile), which makes the document's next
- * version, and go back to its page. The versions that held it keep it, and text that named it shows the mark as typed. A
- * refusal is shown on the page in the API's words.
+ * page that asks first, which makes the document's next version, and go back to its page (CNT-3, CNT-4).
+ *
+ * The versions that held it keep it, and text that named it shows the mark as typed. A refusal is shown on
+ * the page in the API's words.
  */
 final readonly class RemoveDocumentFile
 {
@@ -23,9 +24,7 @@ final readonly class RemoveDocumentFile
     public const string FORM = 'removeFile';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The document's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -36,7 +35,6 @@ final readonly class RemoveDocumentFile
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $documentId  The document's id, from the path.
      * @param  string  $fileId  The file's id, from the path.
      */

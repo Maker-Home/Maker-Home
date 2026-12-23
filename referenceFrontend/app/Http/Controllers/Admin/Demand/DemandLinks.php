@@ -9,9 +9,10 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * The addresses a tab of the Demand page leads a program's, a class's or a person's name to, for the person
- * who may open that page: a program's where they may open programs, a class's where they may see every
- * session, a person's where they may open people. A name with no address is drawn as plain words. A
- * record's name is not a control, so it is not drawn disabled (docs/codingStandards.md, Pages).
+ * who may open that page.
+ *
+ * A name with no address is drawn as plain words: a record's name is not a control, so it is not drawn
+ * disabled (docs/codingStandards.md).
  */
 final readonly class DemandLinks
 {
@@ -64,7 +65,8 @@ final readonly class DemandLinks
     }
 
     /**
-     * The address of each person's page, by their id; left out where the signed-in person may not open that person's page ({@see CurrentPerson::mayOpenPerson()}).
+     * The address of each person's page, by their id; left out where the signed-in person may not open that
+     * person's page.
      *
      * @param  list<?string>  $personIds  The people a tab names, null for a row that names nobody.
      * @return array<string, string>

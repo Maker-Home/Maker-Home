@@ -1,24 +1,16 @@
 {{--
-    The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), a page at a time, each with
-    how it stands and, for a key that signs people in, the client it serves ($clientNames, each client's
-    name by its id). Over them stands the list's bar (<x-list-bar>, $bar), drawn from what the list
-    declares (App\Http\Controllers\Admin\Keys\IntegrationKeyList): Views, with the saved views of the
-    list's report; then one form with Revoked, Stopped checking in and Maker can no longer back it, sent by
-    its one Apply; then Clear all. $filtered says whether a filter is set, and
-    $kept and $cursor are the address's filters and page, for the pager. Each key's name leads to its page,
-    carrying the list's address ($from), so the page steps through the list as it was filtered. A refusal of a saved view's form is
-    shown above the bar. The Key ID is on the key's own
-    page only. On a phone the table's rows stack. New key leads to the new key's page, and is drawn
-    disabled, with the kit's sentence, where the person lacks the permission to make one.
-    A key tied to a piece of hardware says "Key of" the hardware's name in its row, with a link to the
-    piece's page.
-
-    Under the keys, the Personal tokens section, the part personalTokensList: every person's personal
-    token the caller is shown ($tokens, a page of them, or the refusal of the read), a page at a time by its
-    own cursor, each with whose it is (a link to their page), what it may do in the words of $tokenWords,
-    and Revoke behind an "are you sure" box that acts in place and draws the section again, its refusal in a
-    line under its row, or the page's notice where the row is no longer on the page (every-refusal). For a caller
-    without the permission to revoke sign-ins nothing was read ($tokens null), and the section says so.
+    The integration keys, a page at a time under the list's bar, each a row that leads to its page, and under
+    them the section Personal tokens (API-22, SEC-60). $clientNames is each client's name by its id, for a key
+    that signs people in; $bar the list's bar; $filtered whether a filter is set; $kept and $cursor the
+    address's filters and page, for the pager; $from the list's address, which each key's link carries, so the
+    page steps through the list as it was filtered; $tokens a page of every person's personal token the caller
+    is shown, by its own cursor, or the refusal of the read, or null for a caller without the permission to
+    revoke sign-ins, when the section says so; $tokenWords the words for what a token may do. A refusal of a
+    saved view's form is shown above the bar; the Key ID is on the key's own page only; a key tied to a piece of
+    hardware says "Key of" the hardware's name with a link to the piece's page; New key is drawn disabled with
+    the kit's sentence where the person may not make one. Revoke on a token stands behind an "are you sure" box
+    that acts in place and redraws the section, its refusal in a line under its row, or the page's notice where
+    the row has left the page. On a phone the table's rows stack.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Api\ShownRefusal')

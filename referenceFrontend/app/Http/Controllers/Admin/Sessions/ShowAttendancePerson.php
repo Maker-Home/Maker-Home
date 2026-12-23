@@ -19,22 +19,21 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}`: one
- * person's sheet on a session's roster on the admin's side (EVT-9, EVT-10), which More on
- * their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in, each a
- * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The session is read
- * as the roster reads it (`readSession`); the acts are drawn as the roster draws its marks: to press where
- * the admin may take the attendance, and once it is submitted only for an admin who may manage sessions
- * (`changeSession`, an instructor's mark included), and disabled with the kit's sentence for anyone else, and
- * the guests only while it is not submitted. For a person waiting to sign, while the session is not
- * canceled and its attendance not submitted, Email the link (`admin.events.attendance.signatureRequests`,
- * AGR-6), drawn disabled where the admin may not take the attendance. For a person here, Did not complete,
- * which opens its form ({@see ShowAttendanceNotCompleted}), or its Undo once marked (EVT-10).
+ * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}`: one person's sheet on a
+ * session's roster on the admin's side, which More on their row opens: No-show and its Undo, Late, Left
+ * early, how many guests came and Undo check-in, each a form to the route the row's marks have (EVT-9,
+ * EVT-10, AGR-6).
+ *
+ * The session is read as the roster reads it; the acts are drawn as the roster draws its marks: to press
+ * where the admin may take the attendance, and once it is submitted only for an admin who may manage
+ * sessions, an instructor's mark included, and disabled with the kit's sentence for anyone else, and the
+ * guests only while it is not submitted. For a person waiting to sign, while the session is not canceled
+ * and its attendance not submitted, Email the link, drawn disabled where the admin may not take the
+ * attendance. For a person here, Did not complete, which opens its form, or its Undo once marked.
  */
 final readonly class ShowAttendancePerson
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterSheet  $sheet  The sheet.
      * @param  AdminResponses  $responses  The page when the session cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage sessions.

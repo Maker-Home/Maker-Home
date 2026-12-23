@@ -22,15 +22,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/violations/new`: Record violation, a page that is its form
- * (VIO-2, D317, recordViolation), which the Violations tab of a person's page leads to: under the record head
- * with Back to the person and Record where Save stands, drawn disabled with the kit's sentence for a person who
- * may not record violations. Its fields: the type, of those not retired ({@see ViolationTypeChoices}); when it
- * happened, now to start with; what happened; the words for the person; what follows, which starts as the
- * chosen type's usual consequence where the address names a type, and is otherwise left to the type; where
- * ({@see ViolationPlaces}); the links; and a file, a picture or a PDF, sent after the violation is recorded.
- * The page reads the person, the organization, the types, the areas and the tools together. Drawn after a
- * refusal of Record, it holds what was typed and the key it was sent with.
+ * `GET /admin/people/{personId}/violations/new`: Record violation, a page that is its form, which the
+ * Violations tab of a person's page leads to, under the record head with Back to the person and Record
+ * where Save stands (VIO-2).
+ *
+ * The fields and Record are drawn disabled with the kit's sentence for a person who may not record
+ * violations. The type is chosen of those not retired; what follows starts as the chosen type's usual
+ * consequence where the address names a type, and is otherwise left to the type; a file, a picture or a
+ * PDF, is sent after the violation is recorded. The page reads the person, the organization, the types,
+ * the areas and the tools together. Drawn after a refusal of Record, it holds what was typed and the key
+ * it was sent with.
  */
 final readonly class ShowRecordViolation
 {
@@ -45,14 +46,12 @@ final readonly class ShowRecordViolation
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first, and whether they may record violations.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ViolationTypeChoices  $types  The types not retired.
      * @param  ViolationPlaces  $places  The areas and tools of Where.
      * @param  OrganizationTime  $time  The organization's time zone, which the moment is typed in.
      * @param  IdempotencyKeys  $keys  The key Record sends, kept across a refusal.
      * @param  AdminResponses  $pages  The page when the API refuses the person.
      * @param  UrlGenerator  $urls  The person's page, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

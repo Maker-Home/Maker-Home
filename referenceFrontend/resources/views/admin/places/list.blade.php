@@ -1,9 +1,8 @@
 {{--
-    The card of the tools or the areas on their page (admin.places.index), the part #placesList: its rows
-    and, for tools, its pager. It is given what the page is given. Each row's name leads to its page,
-    carrying the list's address ($from), so the page steps through the list. Each row's box that asks first carries
-    the row's version tag as the list read it (App\Support\Admin\RecordTags), so a press after a refusal
-    acts on the row as the list now draws it.
+    The card of the tools or the areas on their page, the part #placesList: its rows and, for tools, its pager.
+    It is given what the page is given. Each row's name leads to its page, carrying the list's address ($from),
+    so the page steps through the list. Each row's box that asks first carries the row's version tag as the list
+    read it, so a press after a refusal acts on the row as the list now draws it.
 --}}
 @use('App\Support\Admin\PlaceWords')
 @php

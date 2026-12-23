@@ -12,11 +12,11 @@ use Illuminate\Log\Context\Repository;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Gives every request to the frontend an id of its own (LOG-2): in Laravel's context,
- * so every log line carries it, on every call to the API the request makes, and on the answer as
- * `MH-Request-Id`. The id is the frontend's own: one a browser sends is not taken. It is the first step
- * every request passes, so it also starts the request's deadline ({@see RequestDeadline}), before the
- * request waits for its session's lock.
+ * Gives every request to the frontend an id of its own: in Laravel's context, so every log line carries
+ * it, on every call to the API the request makes, and on the answer as `MH-Request-Id` (LOG-2).
+ *
+ * The id is the frontend's own: one a browser sends is not taken. It is the first step every request
+ * passes, so it also starts the request's deadline, before the request waits for its session's lock.
  */
 final readonly class TraceRequest
 {
@@ -40,7 +40,6 @@ final readonly class TraceRequest
     /**
      * Give the request its id, and start its deadline.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

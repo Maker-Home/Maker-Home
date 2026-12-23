@@ -18,16 +18,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Who came in on a class's passes, for the Access log card of a session's admin page
- * (EVT-37, `listSessionAccessRecords`): every scan of a pass of a registration for it, newest first,
- * {@see PAGE} a page, paged by the API's cursor in {@see CURSOR}. It is read only for an admin who may
- * make that call; for any other the card is drawn disabled. Each row is what the
- * server gives this caller, and the server leaves out a scan whose person the caller may not see.
+ * Who came in on a class's passes, for the Access log card of a session's admin page: every scan of a pass
+ * of a registration for it, newest first, paged by the API's cursor (EVT-37).
  *
- * The read asks a recent reauthentication. Where the server asks it, the card says so and offers Show
- * who came in, which opens the page again with {@see SHOW} in its address; only that request asks for
- * the dialog that confirms it is you ({@see Reauthentications::roundTrip()}), and once it is given the
- * page opens again with the log. So the session's page itself never waits behind the dialog.
+ * It is read only for an admin who may make that call; for any other the card is drawn disabled. Each row
+ * is what the server gives this caller, and the server leaves out a scan whose person the caller may not
+ * see. The read asks a recent reauthentication: where the server asks it, the card says so and offers Show
+ * who came in, which opens the page again with a mark in its address; only that request asks for the
+ * dialog that confirms it is you, and once it is given the page opens again with the log, so the session's
+ * page itself never waits behind the dialog.
  */
 final readonly class SessionAccessLog
 {
@@ -44,7 +43,6 @@ final readonly class SessionAccessLog
     public const string OPERATION = 'listSessionAccessRecords';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the admin may read the log.
      * @param  RefusalsForPeople  $refusals  A refused log as the card shows it.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
@@ -57,8 +55,7 @@ final readonly class SessionAccessLog
     ) {}
 
     /**
-     * The page of the log, added to the request's pool, as {@see of()} reads it; null where the admin may
-     * not read it.
+     * The page of the log, added to the request's pool; null where the admin may not read it.
      *
      * @param  string  $sessionId  The session.
      * @param  Request  $request  The page's request, with the log's cursor.
@@ -73,8 +70,8 @@ final readonly class SessionAccessLog
      * The log for the card, or the way to the dialog where the page asked for it.
      *
      * @param  string  $sessionId  The session.
-     * @param  Request  $request  The page's request, with the log's cursor and {@see SHOW}.
-     * @param  ?PendingCall<AccessRecordList>  $asked  The page, asked ({@see ask()}); null to read it here.
+     * @param  Request  $request  The page's request, with the log's cursor and the mark that asks for the dialog.
+     * @param  ?PendingCall<AccessRecordList>  $asked  The page, asked; null to read it here.
      * @return RedirectResponse|array{shown: bool, list: ?AccessRecordList, refused: ?ShownRefusal, confirmFirst: bool} `shown` is false
      *                                                                                                                  where the card is drawn disabled; `confirmFirst` where the server asks a reauthentication
      *                                                                                                                  before it gives the log.

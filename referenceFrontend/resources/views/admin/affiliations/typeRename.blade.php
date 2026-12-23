@@ -1,7 +1,7 @@
 {{--
-    Renaming an affiliation type for a lower price (App\Http\Controllers\Admin\Affiliations\ShowRenameAffiliationType,
-    MEM-23): $type is the type as readAffiliationType answers it, whose name the field starts with. It is a form's
-    own page (<x-modal-page>): the list opens it in a modal, and it is a page of its own with script off.
+    Renaming an affiliation type for a lower price (MEM-23): $type is the type as readAffiliationType answers
+    it, whose name the field starts with. It is a form's own page: the list opens it in a modal, and it is a
+    page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Affiliations\RenameAffiliationType')
 <x-layouts.admin title="Rename the affiliation type" width="reading">

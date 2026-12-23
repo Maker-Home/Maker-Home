@@ -15,10 +15,11 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * A session's waiting list, for the admins' page of it (EVT-31, `listSessionWaitlistEntries`):
- * the people waiting or with a seat offered, in the order they joined, as the server lists them. It is
- * drawn only where the session has a waiting list, a limit of seats on a session people register for here,
- * and only for a person who may call `listSessionWaitlistEntries`.
+ * A session's waiting list, for the admins' page of it: the people waiting or with a seat offered, in the
+ * order they joined, as the server lists them (EVT-31).
+ *
+ * It is drawn only where the session has a waiting list, a limit of seats on a session people register for
+ * here, and only for a person who may list its entries.
  */
 final readonly class SessionWaitlist
 {
@@ -26,7 +27,6 @@ final readonly class SessionWaitlist
     public const int PAGE = 100;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  What the admin may do.
      * @param  RefusalsForPeople  $refusals  A refused list as the page shows it.
      */

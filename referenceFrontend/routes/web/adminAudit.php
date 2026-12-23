@@ -1,8 +1,7 @@
 <?php
 
 /*
- * The admin screen for the audit trail (AUD-7). Under /admin, behind the sign-in
- * door; the menu entry is App\Providers\AdminAuditServiceProvider's.
+ * The admin screen for the audit trail (AUD-7), under /admin, behind the sign-in door.
  */
 
 declare(strict_types=1);

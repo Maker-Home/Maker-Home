@@ -16,12 +16,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/directory-syncs/{directorySyncId}`: stop a directory sync (SLK-4,
- * removeDirectorySync), sent from Stop syncing's confirm on its row, and go back to the Directory sync
- * page, or to the program's page the confirm was drawn on ({@see DirectorySyncInput::backTo()}), whose list
- * the confirm redraws in place, saying "Stopped syncing {channel}." by the channel's name the confirm
- * carries. The channel and the people in it stay at the chat service, and nobody is added or removed any
- * more. A refusal is drawn at the top of the list, in the API's words.
+ * `DELETE /admin/directory-syncs/{directorySyncId}`: stop a directory sync, sent from Stop syncing's confirm
+ * on its row, and go back to the Directory sync page, or to the program's page the confirm was drawn on
+ * (SLK-4).
+ *
+ * The confirm redraws that page's list in place, saying "Stopped syncing {channel}." by the channel's name
+ * the confirm carries. The channel and the people in it stay at the chat service, and nobody is added or
+ * removed any more. A refusal is drawn at the top of the list, in the API's words.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RemoveDirectorySync
@@ -36,7 +37,6 @@ final readonly class RemoveDirectorySync
     public const string CHANNEL_NAME = 'channelName';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The Directory sync page.
      * @param  AdminResponses  $responses  Back to the page, saying it was done.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the list.

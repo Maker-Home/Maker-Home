@@ -20,13 +20,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violation-types/thresholds`: Save of the form of the two thresholds (VIO-1, OPS-9,
- * setSetting), each a setting of its own sent only where it was typed otherwise than the form was drawn with,
- * with that setting's version tag, each asking a reauthentication as every setting does. The ending threshold
- * is never below the suspension one as stored, so where the new suspension threshold is above the ending one
+ * `POST /admin/violation-types/thresholds`: Save of the form of the two thresholds, each a setting of its
+ * own (VIO-1, OPS-9).
+ *
+ * A setting is sent only where its field was typed otherwise than the form was drawn with, with that
+ * setting's version tag, each asking a reauthentication as every setting does. The ending threshold is
+ * never below the suspension one as stored, so where the new suspension threshold is above the ending one
  * as it stands, the ending one goes first; otherwise the suspension one does. A field that is not a whole
- * number is refused beside it with nothing sent. A refusal with nothing saved comes back to the form in the
- * server's words; one after the first was saved says so. Saved, it redraws the card Thresholds.
+ * number is refused beside it with nothing sent. A refusal with nothing saved comes back to the form in
+ * the server's words; one after the first was saved says so. Saved, it redraws the card Thresholds.
  */
 final readonly class SaveThresholds
 {
@@ -40,9 +42,7 @@ final readonly class SaveThresholds
     public const array DRAWN = [ViolationThresholds::SUSPEND => 'drawnSuspendAtPoints', ViolationThresholds::END => 'drawnEndAtPoints'];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The types' page and the form's.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  RefusalsForPeople  $refusals  A refusal after the first was saved, as a person reads it.
      */

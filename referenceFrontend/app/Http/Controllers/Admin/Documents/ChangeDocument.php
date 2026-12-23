@@ -24,45 +24,33 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/documents/{documentId}`: the Save of a document's page, which is its form
- * (CNT-1, CNT-4, CNT-7, AGR-1, AGR-3, API-26), and back to its page, keeping the list it was opened from
- * ({@see ShowDocument::fromList()}). The document is read first (readDocument), and each part of what was
- * typed is sent only where the page drew it open for this person ({@see DocumentScreen::fieldsOpen()}) and it
- * differs from the document as it stands: a group drawn disabled is not sent, and a change of one posted
- * anyway by a person not allowed it is answered as its disabled control would be, before anything is sent
- * ({@see FormOutcome::notPermitted()}). A form sent with nothing changed calls nothing. Its calls go in this one order, each with the
- * version tag the call before it answered, the first with the tag the form holds ({@see SeveralCallSave}):
+ * `PATCH /admin/documents/{documentId}`: the Save of a document's page, which is its form, and back to its
+ * page, keeping the list it was opened from (CNT-1, CNT-4, CNT-7, AGR-1, AGR-3, API-26).
  *
- * 1. The tick It must be signed taken off an agreement (clearDocumentSigning), where it was drawn open
- *    (clearDocumentSigning) and came back off, first.
- * 2. Its title and text, or its title and web address, published as its next version
- *    (publishDocumentVersion), with the idempotency key the form carries, so a second press publishes no
- *    second version. Never on an agreement, whose next version is published on a page of its own
- *    ({@see PublishDocumentVersion}): a title or a text posted to it is not read. The text is the Markdown
- *    the editor wrote into the text area, or what was typed there with script off, its line ends sent as
- *    line feeds; a text nobody changed is sent exactly as loaded, so it publishes no version.
- * 3. Its description, who can read it and whether it is in the menu (changeDocument), one call with each
- *    only where it changed, which writes no version. A plan, a role or a certification chosen with none named is refused
- *    before anything is sent.
- * 4. The tick put on, or its terms changed (setDocumentSigning), last, so people are asked to sign the
- *    document as it then stands, for whoever then can read it: whether it holds a membership
- *    until it is signed, and how many days a signature counts, from the question whether signatures expire
- *    ({@see AgreementInput}). A yes with no whole number is refused on its field before anything is sent.
- *    Calls 1 and 4 are never both sent.
- *
- * A refusal of a signing call stands at the tick, or at Days where the server names it, in the server's
- * words; any other at the field the server names, or over the form. A refusal with nothing saved yet comes
- * back with what was typed and the tag it was sent with ({@see RecordTags}): after "someone changed this
- * since you opened it" the page offers Open the current version. A Save with nothing to send over a tag the
- * document no longer has (a field it drew open closed since, as signing turned on by another, or the
- * document deleted) is answered the same way, with what was typed kept, never as no change. A refusal of a later call after an
- * earlier one saved comes back with the line that says what was saved
- * ({@see SeveralCallSave::refusedAfterSaving()}), what was typed, so the text is never lost, the tag read
- * afresh, and a new idempotency key where a version was published, since that version took the one sent.
- *
- * Sent with Preview, nothing is changed: the page is drawn again with what was typed and the tag it was sent
- * with, the head marked as holding changes, and the text shown as members will read it
- * ({@see ShowDocument::PREVIEWED}).
+ * The document is read first, and each part of what was typed is sent only where the page drew it open for
+ * this person and it differs from the document as it stands: a group drawn disabled is not sent, and a
+ * change of one posted anyway by a person not allowed it is answered as its disabled control would be,
+ * before anything is sent. A form sent with nothing changed calls nothing. Its calls go in one order, each
+ * with the version tag the call before it answered, the first with the tag the form holds: the tick It
+ * must be signed taken off an agreement, first; then its title and text, or its title and web address,
+ * published as its next version with the idempotency key the form carries, so a second press publishes no
+ * second version, never on an agreement, whose next version is published on a page of its own, and a text
+ * nobody changed sent exactly as loaded, so it publishes no version; then its description, who can read it
+ * and whether it is in the menu, one call with each only where it changed, which writes no version; and
+ * the tick put on, or its terms changed, last, so people are asked to sign the document as it then stands,
+ * for whoever then can read it. The first and the last are never both sent. A plan, a role or a
+ * certification chosen with none named, and a yes to expiring signatures with no whole number, are refused
+ * on their fields before anything is sent. A refusal of a signing call stands at the tick, or at Days
+ * where the server names it, in the server's words; any other at the field the server names, or over the
+ * form. A refusal with nothing saved comes back with what was typed and the tag it was sent with: after
+ * "someone changed this since you opened it" the page offers Open the current version. A Save with nothing
+ * to send over a tag the document does not have now (a field it drew open closed since, as signing turned
+ * on by another, or the document deleted) is answered the same way, with what was typed kept, never as no
+ * change. A refusal of a later call after an earlier one saved comes back with the line that says what was
+ * saved, what was typed, so the text is never lost, the tag read afresh, and a new idempotency key where a
+ * version was published, since that version took the one sent. Sent with Preview, nothing is changed: the
+ * page is drawn again with what was typed and the tag it was sent with, the head marked as holding
+ * changes, and the text shown as members will read it.
  */
 final readonly class ChangeDocument
 {
@@ -70,9 +58,7 @@ final readonly class ChangeDocument
     public const string CHANGED_SINCE = 'Someone changed this since you opened it. Open it again and make your change there.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The document's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  DocumentScreen  $screen  Which fields of the page are open to the person.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      */
@@ -178,12 +164,11 @@ final readonly class ChangeDocument
 
     /**
      * Whether the form sends a change of a field that applies to the document and is closed to the person for
-     * want of permission ({@see DocumentScreen::closedByPermission()}). Such a field is drawn disabled, so a
+     * want of permission. Such a field is drawn disabled, so a
      * browser sends none of it; one that arrives anyway, sent by hand or from a page drawn before the person's
      * role changed, is answered as its disabled control would be, before anything is sent, so no part of what
      * was typed is left out without a word.
      *
-     * @param  Request  $request  The form.
      * @param  Document  $document  The document as it stands.
      * @param  DocumentInput  $input  What the form holds.
      */
@@ -205,7 +190,6 @@ final readonly class ChangeDocument
      * differs from the document as it stands; a group posted without its field is not sent, never read as
      * cleared. The description goes with who can read it, which the same permission opens.
      *
-     * @param  Request  $request  The form.
      * @param  Document  $document  The document as it stands.
      * @param  DocumentInput  $input  What the form holds.
      * @param  array{publish: bool, audience: bool, menu: bool, set: bool, clear: bool}  $open  The fields open to the person.
@@ -234,7 +218,6 @@ final readonly class ChangeDocument
      * open (setDocumentSigning) and sent, the tick is on (ticked, or, on an agreement, drawn disabled and so
      * not sent), and the document must not be signed yet or its terms differ.
      *
-     * @param  Request  $request  The form.
      * @param  Document  $document  The document as it stands.
      * @param  bool  $mayAsk  Whether the terms were drawn open to the person.
      * @return SetDocumentSigningRequest|ShownRefusal|null Null where nothing is to be set; `invalidArgument`, on
@@ -263,15 +246,12 @@ final readonly class ChangeDocument
     /**
      * Where a call is refused: back to the page, the refusal of a signing call at the tick where the server
      * names no field and it is not of a version changed since; with the line that says what was saved where
-     * an earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), without the idempotency key a
-     * version took, so the page draws a new one; otherwise as any refusal, with what was typed and the tag it
-     * was sent with.
+     * an earlier call saved, without the idempotency key a version took, so the page draws a new one;
+     * otherwise as any refusal, with what was typed and the tag it was sent with.
      *
-     * @param  Request  $request  The form's request.
      * @param  SeveralCallSave  $save  The calls made so far.
      * @param  Refusal  $refused  The refusal.
      * @param  string  $operation  The operation refused.
-     * @param  string  $backTo  The page.
      */
     private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $backTo): RedirectResponse
     {

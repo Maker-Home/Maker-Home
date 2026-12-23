@@ -14,15 +14,15 @@ use App\Support\Sessions\SessionLinkRows;
 use Illuminate\Http\Request;
 
 /**
- * The group Links of the session's page (EVT-11): the session's own links as rows
- * (events.linkRow, {@see SessionLinkRows}), beside the line of what the list was drawn with ({@see DRAWN}), so
- * that Save sends the list (`setSessionLinks`) only where it changed. A form that sent no such line drew no
- * group, or drew it disabled for a person who may not set the links, and sends nothing of it: a group
- * missing is never a list emptied.
+ * The group Links of the session's page: the session's own links as rows, beside the line of what the list
+ * was drawn with, so that Save sends the list only where it changed (EVT-11).
+ *
+ * A form that sent no such line drew no group, or drew it disabled for a person who may not set the links,
+ * and sends nothing of it: a group missing is never a list emptied.
  */
 final readonly class SessionLinksInput
 {
-    /** The field that carries what the list was drawn with ({@see SessionLinkRows::signature()}). */
+    /** The field that carries what the list was drawn with, as one text. */
     public const string DRAWN = 'linksDrawn';
 
     /** What "+ Add link" says where the session has as many as it may. */
@@ -32,7 +32,6 @@ final readonly class SessionLinksInput
      * list differs from the one drawn. The rows are put back in the request in that order, so a refusal
      * that names a link by its place is drawn at that row.
      *
-     * @param  Request  $request  The form's request.
      * @return ?list<array{title: string, description: string, url: string, position: string}> Null where there is nothing to send.
      */
     public static function toSet(Request $request): ?array
@@ -53,7 +52,7 @@ final readonly class SessionLinksInput
     /**
      * The call's body: the list whole, and the range chosen where it is not This session.
      *
-     * @param  list<array{title: string, description: string, url: string, position: string}>  $rows  The rows to send ({@see toSet()}).
+     * @param  list<array{title: string, description: string, url: string, position: string}>  $rows  The rows to send.
      * @param  SessionRange|Omitted  $range  The range the page's choice of Which sessions names; Omitted for a session of no run.
      */
     public static function toRequest(array $rows, SessionRange|Omitted $range): SetSessionLinksRequest
@@ -65,8 +64,8 @@ final readonly class SessionLinksInput
      * The rows the form draws, by their place, and what the list was drawn with: what was typed where the
      * form is drawn again with it, after a refusal or a press of Add or Remove with script off, and the
      * session's links otherwise; the line it was drawn with is the one sent where the form is drawn again
-     * from what was sent with its tag ({@see RecordTags::keptFromSending()}), so a second press sends only
-     * what the person changed, and the session's as it now stands otherwise.
+     * from what was sent with its tag, so a second press sends only what the person changed, and the
+     * session's as it now stands otherwise.
      *
      * @param  Request  $request  The request for the form, with what the last sending of it left.
      * @param  Session  $session  The session as readSession answered it.

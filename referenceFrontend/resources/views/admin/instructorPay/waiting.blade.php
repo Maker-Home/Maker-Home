@@ -1,26 +1,15 @@
 {{--
-    The Waiting tab of the treasurer's page of instructor pay
-    (App\Http\Controllers\Admin\InstructorPay\ShowWaitingEarnings, INS-4, INS-5): the lines that wait for
-    approval ($listed, paged by the API's cursor), grouped under each class ($groups, the oldest line
-    first), the class's title leading to its admin page. Each row is its own anchor (`earning-` and its
-    id), so a task leads to it: the instructor, leading to their admin page; what the line was
-    worked from; its amount with its sign; and its type, a correction naming the line it corrects where
-    $read holds it (EarningWords). Approve sends the row's line at once; Edit amount opens its form in a
-    modal (admin.instructorPay.changeAmount), carrying the page of the list shown ($cursor) so its Save
-    comes back to it. Both are drawn disabled, with the kit's sentence, for
-    a person who may not make the call each makes. Over the list stands the list's bar (<x-list-bar>, $bar),
-    drawn from what the list declares (App\Http\Controllers\Admin\InstructorPay\WaitingList): Instructor and
-    Class, sent by its Apply, then Clear all, which with the pager redraw the bar and the list in place. The
-    list is the part #waitingList, which both presses redraw in place. A refusal of Approve is drawn in its row, or at the top of the
-    list where its row is no longer on it.
-
-    Under it, the card Reimbursements waiting ($requests, PAY-76, PAY-78, the part #reimbursementsWaiting, which the
-    bar's Apply and Clear all redraw with the list): the requests that wait and name a class, each the one request
-    the page Reimbursements shows too, a row and its own anchor (`reimbursementRequest-` and its id): Instructor,
-    Class, Amount, What for, Way, the receipt, each picture small and opening whole in a new tab, Asked (the day it
-    was made), and Approve and Decline, each opening the one form of that answer in a modal
-    (admin.reimbursements.approve, decline), marked as opened from here so it comes back here, and drawn disabled
-    for a person who may not make the call.
+    The Waiting tab of the treasurer's page of instructor pay: the lines that wait for approval, grouped under
+    each class, with Approve and Edit amount on each row, and under them the card Reimbursements waiting (INS-4,
+    INS-5, PAY-76, PAY-78). $listed is the page of lines, paged by the API's cursor, $groups the lines under
+    each class, oldest first, $read the lines a correction may name, $cursor the page shown, which Edit amount's
+    form carries so its Save comes back to it, $bar the list's bar, whose Apply and Clear all redraw the bar,
+    the list and the card in place, and $requests the reimbursement requests that wait and name a class, each
+    the one request the page Reimbursements shows too. Each row and each request is its own anchor, so a task
+    leads to it. Approve sends the row's line at once, its refusal drawn in its row or at the top of the list
+    where the row has left it; Edit amount, Approve and Decline on a request open their form in a modal marked
+    as opened from here; and each press is drawn disabled with the kit's sentence for a person who may not make
+    its call. The list is the part #waitingList and the card the part #reimbursementsWaiting.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs')

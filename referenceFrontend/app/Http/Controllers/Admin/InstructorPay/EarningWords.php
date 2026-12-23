@@ -15,14 +15,13 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
- * What a line of what an instructor earned says on the treasurer's page of instructor pay
- * (INS-4, INS-5): what it was worked from, in words, its amount with its sign, and its type. A pay line is
- * worked from the arrangement, in the words of the Instructor pay card ({@see PayArrangementWords}), and
- * then the facts that arrangement reads: the hours of pay by the hour, the people of pay by the head, the fees of a percent of them, and the instructor's share of
- * what the class earned as a whole where it is not all of it. A correction says its reason instead. A
- * correction names the line it corrects by that line's type and amount, where the page has read it. A
- * line's status reads Waiting, Approved, or Paid with the day of its payment (INS-6). A reimbursement line says
- * what it was for, and one that names no class says so in place of the class (PAY-75).
+ * What a line of what an instructor earned says on the treasurer's page of instructor pay: what it was
+ * worked from, its amount with its sign, its type and its status (INS-4, INS-5, INS-6, PAY-75).
+ *
+ * A pay line is worked from the arrangement, in the words of the Instructor pay card, and then the facts
+ * that arrangement reads; a correction says its reason instead, and names the line it corrects by that
+ * line's type and amount, where the page has read it. A reimbursement line says what it was for, and one
+ * that names no class says so in place of the class.
  */
 final class EarningWords
 {

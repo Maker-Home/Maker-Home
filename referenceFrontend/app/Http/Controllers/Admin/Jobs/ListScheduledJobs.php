@@ -19,12 +19,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs`: the schedule (listScheduledJobs, OPS-12): the built-in jobs and the
- * jobs a person scheduled, each with its last run and last success, a page at a time by the API's
- * cursor. A job a person scheduled can be removed, after a confirm that names it, in place
- * (public/assets/parts.js): Remove redraws the schedule ({@see LIST}). What it left is said as the
- * notice; a refusal of it is drawn beside the job's Remove, or, where the job is no longer on the page,
- * as the notice. Its runs and the job queue are pages of their own.
+ * `GET /admin/jobs`: the schedule, the built-in jobs and the jobs a person scheduled, each with its last run
+ * and last success, a page at a time by the API's cursor (OPS-12).
+ *
+ * A job a person scheduled can be removed, after a confirm that names it, in place: Remove redraws the
+ * schedule. What it left is said as the notice; a refusal of it is drawn beside the job's Remove, or, where
+ * the job has left the page, as the notice. Its runs and the job queue are pages of their own.
  */
 final readonly class ListScheduledJobs
 {
@@ -39,12 +39,10 @@ final readonly class ListScheduledJobs
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The pages' addresses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

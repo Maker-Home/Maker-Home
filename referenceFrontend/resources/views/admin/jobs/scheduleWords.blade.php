@@ -1,7 +1,6 @@
 {{--
-    When a job a person scheduled runs, in words ($schedule, the API's Schedule or the text it sent;
-    $runAt, the time of a job that runs once; $zone, the organization's time zone), as
-    App\Support\Admin\JobWords::schedule() says it.
+    When a job a person scheduled runs, in words. $schedule is the API's schedule or the text it sent, $runAt
+    the time of a job that runs once, and $zone the organization's time zone.
 --}}
 {{ \App\Support\Admin\JobWords::schedule($schedule, $zone) }}
 @if (isset($runAt) && $runAt !== null)

@@ -1,13 +1,12 @@
 <?php
 
 /*
- * The member portal: a signed-in person's own pages, made for a phone first (`docs/requirements/portal.md`).
- * Every route here passes the sign-in door: the home, the profile, which is its form and is saved by a PATCH to its own
- * address, with the form of a separate address for messages and the form of one's own date of birth, and a guardian's
- * page for each child, which is the child's form and is saved alike,
- * and the security page. App\Providers\PortalServiceProvider adds their menu entries. The manifest, the
- * service worker and the badge page, which a browser fetches with nobody signed in, are
- * routes/web/portalShell.php.
+ * The member portal: a signed-in person's own pages, made for a phone first (POR-1, POR-5). Every route
+ * here passes the sign-in door: the home, the profile, which is its form and is saved by a PATCH to its own
+ * address, with the form of a separate address for messages and the form of one's own date of birth, and a
+ * guardian's page for each child, which is the child's form and is saved alike, and the security page. The
+ * manifest, the service worker and the badge page, which a browser fetches with nobody signed in, are a
+ * route file of their own.
  */
 
 declare(strict_types=1);

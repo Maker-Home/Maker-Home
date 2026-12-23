@@ -18,10 +18,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/schedulable/{job}`: the form that puts one schedulable job on a schedule, or runs it
- * once now (scheduleJob, OPS-12), with a field for each parameter it declares. The job is
- * found in listSchedulableJobs, which is the only answer that holds its parameters. Scheduling asks for
- * a reauthentication each time (SEC-59), which the API says when the form is sent.
+ * `GET /admin/jobs/schedulable/{job}`: the form that puts one schedulable job on a schedule, or runs it once
+ * now, with a field for each parameter it declares (OPS-12).
+ *
+ * The job is found in the list of schedulable jobs, the only answer that holds its parameters. Scheduling
+ * asks for a reauthentication each time (SEC-59), which the API says when the form is sent.
  */
 final readonly class ShowScheduleForm
 {
@@ -33,11 +34,9 @@ final readonly class ShowScheduleForm
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, in which a time to run is typed.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

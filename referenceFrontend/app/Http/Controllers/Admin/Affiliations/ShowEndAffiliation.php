@@ -13,9 +13,11 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/people/{personId}/affiliations/{affiliationId}/end`: End, the form that ends an affiliation for a lower price
- * early with a reason (MEM-23, endAffiliation), opened in a modal from the Affiliations card of the
- * person's page. The affiliation is found on the person's list of affiliations, which gives its version tag.
+ * `GET /admin/people/{personId}/affiliations/{affiliationId}/end`: End, the form that ends an affiliation
+ * for a lower price early with a reason, opened in a modal from the Affiliations card of the person's page
+ * (MEM-23).
+ *
+ * The affiliation is found on the person's list of affiliations, which gives its version tag.
  */
 final readonly class ShowEndAffiliation
 {
@@ -24,9 +26,7 @@ final readonly class ShowEndAffiliation
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

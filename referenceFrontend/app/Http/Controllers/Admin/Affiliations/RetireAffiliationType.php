@@ -14,11 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/affiliation-types/{affiliationTypeId}`: retire an affiliation type for a lower price (MEM-23,
- * retireAffiliationType), sent from the "are you sure" box of its row, and go back to the list, which shows it
- * greyed. The affiliations and discounts that name it keep it, and it is offered to no new affiliation or discount. A
- * refusal is shown at the top of the list, inside it, in the API's words. It goes with the version tag of
- * the type's row as the list drew it ({@see RecordTags}).
+ * `DELETE /admin/affiliation-types/{affiliationTypeId}`: retire an affiliation type for a lower price, sent
+ * from the "are you sure" box of its row, and go back to the list, which shows it greyed (MEM-23).
+ *
+ * The affiliations and discounts that name it keep it, and it is offered to no new affiliation or discount.
+ * A refusal is shown at the top of the list, inside it, in the API's words. It goes with the version tag of
+ * the type's row as the list drew it.
  */
 final readonly class RetireAffiliationType
 {
@@ -26,9 +27,7 @@ final readonly class RetireAffiliationType
     public const string FORM = 'retireAffiliationType';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list.
-     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the list with a refusal, named for the list.
      */
     public function __construct(
@@ -41,7 +40,6 @@ final readonly class RetireAffiliationType
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form.
      * @param  string  $affiliationTypeId  The type's id, from the path.
      */
     public function __invoke(Request $request, string $affiliationTypeId): RedirectResponse

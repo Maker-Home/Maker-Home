@@ -1,14 +1,13 @@
 {{--
-    The check before a closure is declared (App\Services\Admin\Closures\ClosurePages, EVT-27): what is about
-    to happen as counted lines, $canceled sessions canceled with their $registrations, the instructors of
-    $asked sessions asked, then where and until when the announcement is shown and each of its ticks
-    ($announcementLines); under Announcement its title and its body; then the period, $startsAt and
-    $endsAt, and the reason. Its form carries what the pages took and $idempotencyKey, and Declare the
-    closure sends it, which may ask to confirm it is you, drawn disabled with $declareRefused where the
-    person may not declare it. Back draws the sessions' page again with the choices made and the
-    announcement as typed. $faults holds a refusal that names neither the period nor a session. It is the last
-    step of a flow, whose Declare leads to the closure's page, so its form is a page of its own, sent once
-    by its press.
+    The check before a closure is declared (EVT-27): what is about to happen as counted lines, $canceled
+    sessions canceled with their $registrations, the instructors of $asked sessions asked, then where and until
+    when the announcement is shown and each of its ticks ($announcementLines); under Announcement its title and
+    its body; then the period, $startsAt and $endsAt, and the reason. Its form carries what the pages took and
+    $idempotencyKey, and Declare the closure sends it, which may ask to confirm it is you, drawn disabled with
+    $declareRefused where the person may not declare it. Back draws the sessions' page again with the choices
+    made and the announcement as typed. $faults holds a refusal that names neither the period nor a session. It
+    is the last step of a flow, whose Declare leads to the closure's page, so its form is a page of its own,
+    sent once by its press.
 --}}
 @use('App\Services\Admin\Closures\ClosurePages')
 @use('App\Support\Admin\Closures\ClosureWords')

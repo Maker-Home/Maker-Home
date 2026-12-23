@@ -1,12 +1,11 @@
 {{--
-    Assigning a membership (App\Http\Controllers\Admin\Memberships\ShowAssignMembership, MEM-11, D309): $person
-    is the person it is for, and $plans the plans the API gave, with $plansRefusal where it refused (a
-    dropdown, since a plan is one of as many as the organization keeps). Payment is one of two choices:
-    paid by the member, or sponsored, without charge; Reason and Ends on are for a sponsored membership and
-    are sent only for one: they are hidden while Paid by the member is chosen (<x-fits>), and show with
-    their hints otherwise. $idempotencyKey is the key the form sends, so a second press assigns no second
-    membership. It is a form's own page (<x-modal-page>): the person's page opens it in a modal, and it is a
-    page of its own with script off.
+    Assigning a membership (MEM-11): $person is the person it is for, and $plans the plans the API gave,
+    with $plansRefusal where it refused (a dropdown, since a plan is one of as many as the organization keeps).
+    Payment is one of two choices: paid by the member, or sponsored, without charge; Reason and Ends on are for
+    a sponsored membership and are sent only for one: they are hidden while Paid by the member is chosen, and
+    show with their hints otherwise. $idempotencyKey is the key the form sends, so a second press assigns no
+    second membership. It is a form's own page: the person's page opens it in a modal, and it is a page of its
+    own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\AssignMembership')
 @use('App\Support\Admin\IdempotencyKeys')

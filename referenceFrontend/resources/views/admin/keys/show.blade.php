@@ -1,39 +1,23 @@
 {{--
-    One integration key, a page that is its form (App\Http\Controllers\Admin\Keys\ShowIntegrationKey, API-22,
-    INT-14, SEC-60, ADM-1, D317). Under its head (<x-record-head>, the part #keyHead), which stays in view: the way
-    back and stepping ($steps), its name, and in the head's line how it stands (<x-feature::keys.key-state>, in $tone),
-    with a mark where its maker can no longer back it; Save, which sends
-    the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change
-    keys; and More. A key that works ($working) has Save, and holds Replace the key and Revoke the key in More; a
-    key past its end has no Save and holds Revoke the key alone; a revoked key has neither Save nor More. Replace
-    the key is an "are you sure" box sent as a page of its own (page), so a replaced key's new value is shown on
-    the whole page that answers, never in a box or a part. Revoke the key is an "are you sure" box that carries
-    the key's version tag as it was read and redraws the head and the form (ShowIntegrationKey::DETAILS), the
-    page asking first where the form holds changes not saved. Each is drawn disabled with the kit's sentence for
-    a person who may not make its call, and says it may ask to confirm it is you. Where the key is this site's
-    own ($ownKey), the page and both boxes say what stops, and say that a system admin must act on the server.
-    Every address of the page that comes back to it keeps where it was opened from ($kept).
-
-    Over the form, a key tied to a piece of hardware says "Key of" the hardware's name, with a link to the
-    piece's page, and is changed, replaced and revoked here as any key. The part #keyDetails holds the form
-    (#keyForm, PATCH to the page's own address, acting in place), with $etag, its refusal, the line that the
-    other changes were saved ($othersSaved), the place it was opened from as a hidden field, so it survives the
-    dialog that confirms it is you, and in hidden fields the name, how often it calls and the networks as drawn
-    ($drawn), so a form sent unchanged sends nothing. Its section, API key, holds Name, Warn if not used for
-    (admin.keys.every) and Allowed networks (admin.keys.networks), open where $fieldsOpen; over them one line:
-    for a key that no longer works, why it can't be changed ($stateWhyOff), with the fields disabled and no words
-    of permission; for a person who may not change keys, the kit's words ($saveWhyOff), which the networks
-    repeat; otherwise what cannot be changed. Then, as text, whether
-    it signs people in and for which client ($clientName, null where the caller may not list it), who made it
-    ($maker, null where the API does not let the caller see their name), when it was made and last used, its
-    expiration, which cannot be changed, and its Key ID. After a refusal what was typed is put back and each field
-    the API names is marked.
-
-    After the form, the section Permissions draws what it was given in the permissions component, read only and
-    with no Advanced ($grid): filled where given, amber where given and not usable now ($unusable), with "Not
-    usable now" at the right of such a permission; where the catalogue could not be read ($grid null), how many
-    it was given and can use now. A key's permissions are fixed when it is made. Then the section Unusual
-    activity.
+    One integration key, a page that is its form under its head, with Replace the key and Revoke the key in More
+    and the sections Permissions and Unusual activity after the form (API-22, INT-14, SEC-60, ADM-1).
+    $steps is the way back and the stepping; $tone the tone of how it stands, with a mark where its maker can
+    back it no more; $working whether it works, when it has Save and both acts, a key past its end holding
+    Revoke alone and a revoked key neither Save nor More; $saveWhyOff why Save is drawn disabled; $stateWhyOff
+    why a key that works no more cannot be changed, when the fields are disabled with no words of permission;
+    $ownKey whether it is this site's own, when the page and both boxes say what stops and that a system admin
+    must act on the server; $etag its version tag; $othersSaved the line that the other changes were saved;
+    $drawn the name, how often it calls and the networks as drawn, so a form sent unchanged sends nothing;
+    $fieldsOpen whether the fields are open; $clientName the client it signs people in for, null where the
+    caller may not list it; $maker who made it, null where the API hides their name; $grid the permissions
+    component, read only, with $unusable the permissions given and not usable now, or null where the catalogue
+    could not be read, when the counts are said instead; and $kept the page it was opened from, which every
+    address of the page keeps and the form carries as a hidden field, so it survives the dialog that confirms it
+    is you. Replace the key is sent as a page of its own, so the new value is shown on the whole page that
+    answers; Revoke the key redraws the head and the form, the page asking first where the form holds changes
+    not saved; each is drawn disabled with the kit's sentence for a person who may not make its call. A key tied
+    to a piece of hardware says "Key of" the hardware's name over the form and is changed here as any key. After
+    a refusal what was typed is put back and each field the API names is marked.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\Keys\ChangeIntegrationKey')

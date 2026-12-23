@@ -15,12 +15,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/mailing-lists/new`: New mailing list (MSG-3, D317), a new record's page that is its
- * form, under the record head with Back alone to Mailing lists and Create where Save stands. It asks the list's
- * name, what it is for, its type, and for a computed list the people it follows ({@see MailingListChoices}),
- * or for a subscribed list whether the public may ask to join it. It carries the idempotency key its save
- * sends, kept after a sending whose outcome is not known ({@see IdempotencyKeys::forForm()}). A person who may
- * not make a list sees the fields and Create drawn disabled with the kit's words.
+ * `GET /admin/mailing-lists/new`: New mailing list, a new record's page that is its form, under the record
+ * head with Back alone to Mailing lists and Create where Save stands (MSG-3).
+ *
+ * It carries the idempotency key its save sends, kept after a sending whose outcome is not known. A person
+ * who may not make a list sees the fields and Create drawn disabled with the kit's words.
  */
 final readonly class ShowMailingListForm
 {
@@ -34,7 +33,6 @@ final readonly class ShowMailingListForm
      * @param  MailingListChoices  $choices  What a new list may follow.
      * @param  CurrentPerson  $person  Whether the person may make a list.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
-     * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(

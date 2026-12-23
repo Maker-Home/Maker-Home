@@ -18,15 +18,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/directory-syncs`: the Directory sync page (SLK-4): a page of the directory
- * syncs as listDirectorySyncs answers them ({@see DirectorySyncList}), each with the part of the directory it
- * follows, its channel named with its chat service, a link to the directory sync's page that carries the
- * list's address, so the page steps through the list, whether it removes people, when it last synced and
- * its status, with Stop syncing on each row. Add a directory sync leads to its page; it is drawn disabled
- * where no chat plugin that syncs channels is enabled ({@see DirectorySyncTransports}). Add and Stop syncing are drawn
- * disabled where the person may not manage directory syncs. A refused read of the syncs is drawn in the
- * list's place; a refused read of the sets leaves a part the frontend does not know named by its key in
- * words. The pager and a stop redraw the list in place ({@see self::PART}).
+ * `GET /admin/directory-syncs`: the Directory sync page, a page of the directory syncs, each with the part of
+ * the directory it follows and its channel, with Stop syncing on each row (SLK-4).
+ *
+ * A row's link to the directory sync's page carries the list's address, so that page steps through the
+ * list. Add a directory sync is drawn disabled where no chat plugin that syncs channels is enabled, and
+ * Add and Stop syncing where the person may not manage directory syncs. A refused read of the syncs is
+ * drawn in the list's place; a refused read of the sets leaves a part the frontend does not know named by
+ * its key in words. The pager and a stop redraw the list in place.
  */
 final readonly class ListDirectorySyncs
 {
@@ -41,7 +40,6 @@ final readonly class ListDirectorySyncs
      * @param  DirectorySyncTransports  $services  The chat services that sync channels.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  A refused read, as the page shows it.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private DirectorySyncList $syncs,

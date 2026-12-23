@@ -15,14 +15,12 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The runs of scheduled jobs as they declare themselves (ADM-1, OPS-12,
- * listScheduledJobRuns): where a run stands, in the words its rows read ({@see JobWords}), and its job,
- * by its key as text, both shown from the start; and the scheduled job a person made, which the schedule's
- * Runs sets, so it has no pill and the page says it in a line of its own. It has no search, no orders, no
- * report and no stepping, since the operation takes no search or order and the server has no report of it
- * and no read of a run's neighbors. The contract names no permission on any of its filters. Its built-in
- * views are each status: Running, Succeeded and Failed. It asks the API for a page of the list with the
+ * The runs of scheduled jobs as they declare themselves (ADM-1, OPS-12), read a page at a time with the
  * query as the list's reader kept it.
+ *
+ * The scheduled job a person made, which the schedule's Runs sets, has no pill, so the page says it in a
+ * line of its own. It has no search, no orders, no report and no stepping, since the operation takes no
+ * search or order and the server has no report of it and no read of a run's neighbors.
  */
 final readonly class ScheduledJobRunList
 {
@@ -43,7 +41,7 @@ final readonly class ScheduledJobRunList
     ) {}
 
     /**
-     * The list's declaration, which AdminJobsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

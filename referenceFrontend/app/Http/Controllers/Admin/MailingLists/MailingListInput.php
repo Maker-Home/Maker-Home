@@ -20,14 +20,15 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the mailing list form holds (MSG-3): its name, what it is for, its type, and for a
- * computed list the set of people it follows with the record a set of one plan, role, certification or
- * session names, or for a subscribed list whether the public may ask to join it. A record is chosen in the
- * field of its type ({@see self::recordField()}), so each type keeps its own choice while the set
- * changes. A form that cannot be sent at all (no type, a computed list with no set, a set that names a
- * record with none chosen) is answered here as the API answers a malformed field, on that field; the API
- * judges everything else. A change sends the name, what the list is for where something is said, and for
- * a subscribed list whether the public may ask to join it: the type and the people never change.
+ * What the mailing list form holds: its name, what it is for, its type, and for a computed list the set of
+ * people it follows with the record it names, or for a subscribed list whether the public may ask to join
+ * it (MSG-3).
+ *
+ * A record is chosen in the field of its type, so each type keeps its own choice while the set changes. A
+ * form that cannot be sent at all (no type, a computed list with no set, a set that names a record with
+ * none chosen) is answered here as the API answers a malformed field, on that field; the API judges
+ * everything else. A change sends the name, what the list is for where something is said, and for a
+ * subscribed list whether the public may ask to join it: the type and the people never change.
  */
 final readonly class MailingListInput
 {
@@ -65,7 +66,6 @@ final readonly class MailingListInput
     /**
      * The new list, as createMailingList takes it.
      *
-     * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key, which say the type of record each is chosen with.
      * @return CreateMailingListRequest|ShownRefusal `invalidArgument`, on its field, for a form that cannot be sent.
      */
@@ -100,7 +100,6 @@ final readonly class MailingListInput
     /**
      * The change of a list, as changeMailingList takes it.
      *
-     * @param  Request  $request  The form.
      * @param  MailingListView  $list  The list as it stands, whose type says whether the public may be asked.
      */
     public static function toChange(Request $request, MailingListView $list): ChangeMailingListRequest

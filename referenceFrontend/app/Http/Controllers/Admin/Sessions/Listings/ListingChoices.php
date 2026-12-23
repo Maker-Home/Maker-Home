@@ -21,20 +21,18 @@ use App\Services\Api\RefusalsForPeople;
 use Illuminate\Http\Request;
 
 /**
- * The session's form's "Post to" (createSession and changeSession's `listingChoices`, EVT-38): a
- * tick for each place listSessionPublishers gives, by its name.
+ * The session's form's "Post to": a tick for each place the API lists, by its name (EVT-38).
  *
- * A new session's ticks start as each place's default for the type of session says, or, started from another
- * session, as that session's listings say for its own type; where the program is not known as the page is
- * drawn, the session may be of a class or of an event, so a tick is drawn for each, and the one of the
- * program's type is read. A session's ticks on its edit form, of its own type alone, start as its listings say. A repeat, which is posted with the first session of its run, draws no
- * tick, and nor does a form for a person who may not read the places (`listSessionPublishers`).
- *
- * Each place's tick is sent beside its defaults, as the form drew them, so the form sends `listingChoices`
- * whole: each place whose tick differs from its default for the type of session its tick is read for, with
- * whether it is posted there. A place whose default is not known is always sent. The edit form sends it
- * only where a tick was changed from how it was drawn, so a save of the other fields leaves where the
- * session is posted as it is.
+ * A new session's ticks start as each place's default for the type of session says, or, started from
+ * another session, as that session's listings say for its own type; where the program is not known as the
+ * page is drawn, the session may be of a class or of an event, so a tick is drawn for each, and the one of
+ * the program's type is read. A session's ticks on its edit form, of its own type alone, start as its
+ * listings say. A repeat, which is posted with the first session of its run, draws no tick, and nor does a
+ * form for a person who may not read the places. Each place's tick is sent beside its defaults, as the
+ * form drew them, so the form sends the choices whole: each place whose tick differs from its default for
+ * the type of session its tick is read for, with whether it is posted there. A place whose default is not
+ * known is always sent. The edit form sends it only where a tick was changed from how it was drawn, so a
+ * save of the other fields leaves where the session is posted as it is.
  */
 final readonly class ListingChoices
 {
@@ -51,7 +49,6 @@ final readonly class ListingChoices
     private const int MOST = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the person may read the places.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the places fit to show.
      */
@@ -66,7 +63,7 @@ final readonly class ListingChoices
      *
      * @param  ?Session  $from  The session it starts from, as readSession answered it; null for none.
      * @param  ?bool  $class  Whether its program is a class, a session where false, as the program known as the form is drawn says; null where the program is not known yet, and both types are drawn.
-     * @param  ?PendingCall<SessionPublisherList>  $asked  The places, asked ({@see askForNew()}); null to read them here.
+     * @param  ?PendingCall<SessionPublisherList>  $asked  The places, asked; null to read them here.
      */
     public function forNew(?Session $from, ?bool $class, ?PendingCall $asked = null): ListingFieldset
     {
@@ -105,10 +102,9 @@ final readonly class ListingChoices
     }
 
     /**
-     * Ask, in the request's pool, for the places a session's edit form ticks, where it draws them
-     * ({@see forChange()}). It sends nothing.
+     * Ask, in the request's pool, for the places a session's edit form ticks, where it draws them. It sends
+     * nothing.
      *
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Session  $session  The session, as readSession answered it.
      * @return ?PendingCall<SessionPublisherList> Null where the form reads no place, and nothing was asked.
      */
@@ -118,10 +114,10 @@ final readonly class ListingChoices
     }
 
     /**
-     * The ticks of a session's edit form, from the places as they were answered ({@see forChange()}).
+     * The ticks of a session's edit form, from the places as they were answered.
      *
      * @param  Session  $session  The session, as readSession answered it.
-     * @param  SessionPublisherList|Refusal|null  $answered  listSessionPublishers's answer; null where it was not read.
+     * @param  SessionPublisherList|Refusal|null  $answered  listSessionPublishers's answer; null for a list not read.
      */
     public function forChangeAnswered(Session $session, SessionPublisherList|Refusal|null $answered): ListingFieldset
     {
@@ -158,7 +154,6 @@ final readonly class ListingChoices
      * The choices a new session's form sends: each place drawn whose tick differs from its default for the
      * type of session the form is sent as.
      *
-     * @param  Request  $request  The form's request.
      * @param  bool  $general  Whether the session is of an Event program.
      * @return list<CreateSessionRequestListingChoices>|Omitted Omitted where the form drew no tick.
      */
@@ -176,7 +171,6 @@ final readonly class ListingChoices
      * The choices a session's edit form sends: as a new session's, and only where a tick was changed from
      * how it was drawn.
      *
-     * @param  Request  $request  The form's request.
      * @param  bool  $general  Whether the session is of an Event program.
      * @return list<ChangeSessionRequestListingChoices>|Omitted Omitted where the form drew no tick, or none was changed.
      */
@@ -193,7 +187,7 @@ final readonly class ListingChoices
     /**
      * The places, by name, or what the fieldset says in their place.
      *
-     * @param  ?PendingCall<SessionPublisherList>  $asked  The places, asked ({@see askForNew()}); null to read them here.
+     * @param  ?PendingCall<SessionPublisherList>  $asked  The places, asked; null to read them here.
      * @return list<SessionPublisher>|ListingFieldset
      */
     private function places(?PendingCall $asked = null): array|ListingFieldset
@@ -206,8 +200,8 @@ final readonly class ListingChoices
     }
 
     /**
-     * The places a new session may be listed at, added to the request's pool, as {@see forNew()} reads them;
-     * null where the person may not list them.
+     * The places a new session may be listed at, added to the request's pool; null where the person may not
+     * list them.
      *
      * @return ?PendingCall<SessionPublisherList>
      */
@@ -247,7 +241,6 @@ final readonly class ListingChoices
      * the one type a session's edit form draws, its own, or of the two New session draws before its program
      * is known, the type sent.
      *
-     * @param  Request  $request  The form's request.
      * @param  bool  $general  Whether the form is sent for a session of an Event program, where it drew both types.
      * @return ?array{choices: list<array{0: string, 1: bool}>, changed: bool} Null where the form drew no tick.
      */

@@ -15,11 +15,10 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Offers tab of the Demand page as its list declares itself (ADM-1, EVT-18,
- * listTeachingOffers): the program, the class and the status, each shown from the start, and the built-in
- * view Open, which the tab opens. It has no search, no orders, no report and no stepping, since the
- * operation takes none of them. It asks the API for a page of the offers with the query as the list's
- * reader kept it.
+ * The Offers tab of the Demand page as its list declares itself (ADM-1, EVT-18), read a page at a time with
+ * the query as the list's reader kept it.
+ *
+ * It has no search, no orders, no report and no stepping, since the operation takes none of them.
  */
 final readonly class OffersList
 {
@@ -40,7 +39,7 @@ final readonly class OffersList
     ) {}
 
     /**
-     * The list's declaration, which DemandAdminServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

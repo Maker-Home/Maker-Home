@@ -16,11 +16,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/clients`: the frontends and apps registered to send people to the sign-in pages
- * (API-14, ADM-1), a page at a time, drawn from what the list declares ({@see AppList}): its
- * address is read by the list's reader, which keeps its page and drops the rest. Each app's name leads to its
- * page with the list's address, so the page steps through the list. Registering one is drawn enabled where
- * the person may call registerClient.
+ * `GET /admin/clients`: the frontends and apps registered to send people to the sign-in pages, a page at a
+ * time (API-14, ADM-1).
+ *
+ * The address is read by the list's reader, which keeps its page and drops the rest. Each app's name leads
+ * to its page with the list's address, so the page steps through the list. Registering one is drawn disabled
+ * where the person may not register a client.
  */
 final readonly class ListClients
 {
@@ -33,7 +34,6 @@ final readonly class ListClients
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

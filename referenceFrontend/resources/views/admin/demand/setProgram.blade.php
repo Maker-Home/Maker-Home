@@ -1,10 +1,9 @@
 {{--
-    Set program (App\Http\Controllers\Admin\Demand\ShowSetProgram, EVT-17), a form's own page
-    (<x-modal-page>): the suggestion's name ($suggestion), Program, a choice among $programs (what
-    listPrograms gave, or a ShownRefusal), Area, No area or one of $areas (what listSessionAreas gave; a
-    ShownRefusal draws it disabled with the kit's sentence), the suggestion's own area chosen, and Set program.
-    The area is sent only where it was changed. A refusal is drawn at the top in the server's
-    words and at the program where it names it, with the choice kept.
+    Set program, a form's own page that names the program a suggestion is for, and its area (EVT-17).
+    $suggestion is the suggestion, $programs the programs to choose from or the refusal of their read, and
+    $areas the areas or their refusal, which draws Area disabled with the kit's sentence; the suggestion's own
+    area starts chosen, and the area is sent only where it changed. A refusal is drawn at the top in the
+    server's words and at the program where it names it, with the choice kept.
 --}}
 @use('App\Http\Controllers\Admin\Demand\SetProgram')
 @use('App\Http\Controllers\Admin\Demand\ShowSetProgram')

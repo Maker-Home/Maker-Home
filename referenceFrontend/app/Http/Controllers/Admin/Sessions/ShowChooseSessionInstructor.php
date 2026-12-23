@@ -14,14 +14,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/{sessionId}/instructors/choose`: the form that adds an instructor to a class
- * (EVT-11, setSessionInstructors), a choice among its program's instructors not named on it
- * yet ({@see SessionInstructorCard}), which Add instructor in the head of the session's card Instructors opens
- * in a modal, and which is a page of its own with script off. It reads the session (readSession), for its
- * version tag and, for a session of a run, which sessions the change can reach, and the program's instructors
- * (listProgramInstructors). For a session of a run it first asks which sessions take the person
- * (admin/sessions/rangeChoice.blade.php, EVT-15). Its press is {@see AddSessionInstructor}, which sends a
- * refusal back here.
+ * `GET /admin/sessions/{sessionId}/instructors/choose`: the form that adds an instructor to a class, a
+ * choice among its program's instructors not named on it, which Add instructor in the head of the
+ * session's card Instructors opens in a modal, and which is a page of its own with script off (EVT-11,
+ * EVT-15).
+ *
+ * It reads the session, for its version tag and, for a session of a run, which sessions the change can
+ * reach, and the program's instructors. For a session of a run it first asks which sessions take the
+ * person. A refusal of its press is sent back here.
  */
 final readonly class ShowChooseSessionInstructor
 {
@@ -30,10 +30,8 @@ final readonly class ShowChooseSessionInstructor
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  SessionInstructorCard  $card  The instructors offered.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

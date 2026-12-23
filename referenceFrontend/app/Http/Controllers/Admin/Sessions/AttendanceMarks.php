@@ -11,13 +11,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The marks of a session's roster on the admin's side (EVT-9, EVT-10), under
- * `/admin/sessions/{sessionId}/attendance`: Check in, Late and Left early, how many
- * guests came, No-show, Mark completed and Did not complete, each with its Undo, New code and Close on the page of a
- * person's code to sign and Email the link (AGR-6, {@see TeachingSignatureRequests}), and Submit attendance. Each calls
- * its one operation ({@see RosterActions}) and comes back to the roster it was pressed at, New code to the code's page
- * ({@see ShowAttendance}), with a refusal in the server's words where there is one; a refusal of a press
- * on the person's sheet goes back to the sheet ({@see ShowAttendancePerson}).
+ * The marks of a session's roster on the admin's side, under `/admin/sessions/{sessionId}/attendance`:
+ * Check in, Late and Left early, how many guests came, No-show, Mark completed and Did not complete, each
+ * with its Undo, New code and Close on the page of a person's code to sign and Email the link, and Submit
+ * attendance (EVT-9, EVT-10, AGR-6).
+ *
+ * Each calls its one operation and comes back to the roster it was pressed at, New code to the code's
+ * page, with a refusal in the server's words where there is one; a refusal of a press on the person's
+ * sheet goes back to the sheet.
  */
 final readonly class AttendanceMarks
 {
@@ -35,7 +36,6 @@ final readonly class AttendanceMarks
     /**
      * Check in, with the form's idempotency key.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      */
@@ -47,7 +47,6 @@ final readonly class AttendanceMarks
     /**
      * Late or Left early, or how many guests came: sets the one mark the form sends.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      * @param  string  $checkInId  The check-in.
@@ -60,7 +59,6 @@ final readonly class AttendanceMarks
     /**
      * Undo a check-in.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      * @param  string  $checkInId  The check-in.
@@ -73,7 +71,6 @@ final readonly class AttendanceMarks
     /**
      * No-show.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      */
@@ -85,7 +82,6 @@ final readonly class AttendanceMarks
     /**
      * Undo a no-show.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      */
@@ -96,9 +92,8 @@ final readonly class AttendanceMarks
 
     /**
      * Mark completed: from the row's own button, every certification the program grants; from the form
-     * that names them ({@see ShowAttendanceCompletion}), the ones ticked, a refusal going back to it.
+     * that names them, the ones ticked, a refusal going back to it.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      */
@@ -110,10 +105,8 @@ final readonly class AttendanceMarks
     }
 
     /**
-     * Did not complete, with its note, sent from its form ({@see ShowAttendanceNotCompleted}), a refusal
-     * going back to it.
+     * Did not complete, with its note, sent from its form, a refusal going back to it.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      */
@@ -127,7 +120,6 @@ final readonly class AttendanceMarks
     /**
      * Undo Completed, or Did not complete.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      */
@@ -141,7 +133,6 @@ final readonly class AttendanceMarks
      * line then says it is submitted, with the sentence that says so, which a press made in place says as
      * a notice; or the refusal.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The session.
      */
     public function submit(Request $request, string $sessionId): RedirectResponse
@@ -153,8 +144,8 @@ final readonly class AttendanceMarks
 
     /**
      * New code on the page of a person's code to sign, or Send of Email the link: a signature request for
-     * the person waiting to sign, a code back to the code's page ({@see ShowAttendanceSigningCode}), an email
-     * back to the roster, or to the person's sheet with a refusal.
+     * the person waiting to sign, a code back to the code's page, an email back to the roster, or to the
+     * person's sheet with a refusal.
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $sessionId  The session.

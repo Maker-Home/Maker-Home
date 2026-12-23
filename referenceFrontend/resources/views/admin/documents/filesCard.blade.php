@@ -1,13 +1,12 @@
 {{--
-    The Files card of a document's page (App\Http\Controllers\Admin\Documents\ShowDocument, CNT-3, CNT-7), the
-    part #documentFiles, which stands after the page's form: the document's files ($document->files), each a
-    link that saves it, with its type, its size and the mark that puts it in the text, and Remove behind a box
-    that asks first, with its refusal in the card; in its head Add file, which opens its form in a modal. Each
-    is drawn disabled where the document says the person may not change it. A file is a record of its own: its press redraws this
-    card, the version's line, the versions and the head (ShowDocument::FILES), never the form, so what is
-    typed stays as typed. The part carries the list the editor offers to insert ($editorFiles, in
-    data-mh-document-files), which the editor reads again each time the part is redrawn. A deleted document
-    offers no press and says it holds no files.
+    The Files card of a document's page (CNT-3, CNT-7), the part #documentFiles, which stands after the page's
+    form: the document's files ($document->files), each a link that saves it, with its type, its size and the
+    mark that puts it in the text, and Remove behind a box that asks first, with its refusal in the card; in its
+    head Add file, which opens its form in a modal. Each is drawn disabled where the document says the person
+    may not change it. A file is a record of its own: its press redraws this card, the version's line, the
+    versions and the head, never the form, so what is typed stays as typed. The part carries the list the editor
+    offers to insert ($editorFiles, in data-mh-document-files), which the editor reads again each time the part
+    is redrawn. A deleted document offers no press and says it holds no files.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Http\Controllers\Admin\Documents\RemoveDocumentFile')

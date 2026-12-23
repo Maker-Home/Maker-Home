@@ -1,8 +1,7 @@
 {{--
-    A new affiliation type for a lower price (App\Http\Controllers\Admin\Affiliations\ShowCreateAffiliationType, MEM-23):
-    its name and nothing else. $idempotencyKey is the key the form sends, so a second press makes no second
-    type. It is a form's own page (<x-modal-page>): the list opens it in a modal, and it is a page of its own
-    with script off.
+    A new affiliation type for a lower price (MEM-23): its name and nothing else. $idempotencyKey is the key the
+    form sends, so a second press makes no second type. It is a form's own page: the list opens it in a modal,
+    and it is a page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Affiliations\CreateAffiliationType')
 @use('App\Support\Admin\IdempotencyKeys')

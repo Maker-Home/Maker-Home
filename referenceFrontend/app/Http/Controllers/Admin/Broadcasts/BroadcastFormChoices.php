@@ -15,11 +15,13 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 
 /**
- * What a broadcast's fields choose from (MSG-4, MSG-5), read for New broadcast and for a draft's
- * page: the mailing lists in use that `listMailingLists` answers, each with its recipients, read only for a
- * person whose role views them, its powers live now, since the API's list is open to anyone; and the message
- * transports by name, read only for a person who may list plugins. Where either is not read, or cannot be,
- * it is null: the lists' field is then drawn disabled and says so, and a chat service is typed by its id.
+ * What a broadcast's fields choose from: the mailing lists in use, each with its recipients, and the message
+ * transports by name (MSG-4, MSG-5).
+ *
+ * The lists are read only for a person whose role views them, its powers live now, since the API's list is
+ * open to anyone, and the transports only for a person who may list plugins. Where either is not read, or
+ * cannot be, it is null: the lists' field is then drawn disabled and says so, and a chat service is typed
+ * by its id.
  */
 final readonly class BroadcastFormChoices
 {
@@ -27,7 +29,6 @@ final readonly class BroadcastFormChoices
     private const int MOST = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the mailing lists and the chat services can be listed.
      */
     public function __construct(
@@ -56,7 +57,7 @@ final readonly class BroadcastFormChoices
     }
 
     /**
-     * The mailing lists alone, as {@see read()} gives them, for the search of a broadcast's line of lists.
+     * The mailing lists alone, for the search of a broadcast's line of lists.
      *
      * @return ?list<MailingListView> Null where they are not read, or cannot be.
      */

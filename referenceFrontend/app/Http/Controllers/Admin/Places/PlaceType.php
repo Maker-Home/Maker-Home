@@ -8,15 +8,13 @@ use App\ApiClient\HardwareLocationType;
 use Illuminate\Http\Request;
 
 /**
- * Which of the two a page of tools and areas is for (ACC-29): its route says so, by the
- * default `type`, so one controller serves the Tools pages and the Areas pages alike.
+ * Which of the two a page of tools and areas is for: its route says so, by the default `type`, so one
+ * controller serves the Tools pages and the Areas pages alike (ACC-29).
  */
 final class PlaceType
 {
     /**
      * The type a request's route names.
-     *
-     * @param  Request  $request  The request.
      *
      * @throws \LogicException When the route names none, which no route of tools or areas leaves out.
      */
@@ -30,8 +28,6 @@ final class PlaceType
     /**
      * The tool's or the area's id a request's path names; null for a path that names none, as a new
      * one's form. It is read by name, since the route's defaults stand beside it among the parameters.
-     *
-     * @param  Request  $request  The request.
      */
     public static function id(Request $request): ?string
     {
@@ -42,8 +38,6 @@ final class PlaceType
 
     /**
      * The id a request's path names, where it always names one.
-     *
-     * @param  Request  $request  The request.
      *
      * @throws \LogicException When it names none, which no such route leaves out.
      */

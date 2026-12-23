@@ -1,9 +1,8 @@
 {{--
-    The form that declines an instructor's request (App\Http\Controllers\Admin\Sessions\ShowDeclineChangeRequest,
-    EVT-11), a form's own page (<x-modal-page>): Reason, which the instructor is told, and Decline. A
-    refusal is drawn at the top in the server's words and at the reason where it names it, with what was
-    typed kept. $idempotencyKey is the key the form sends. Its way back and its sending keep the address the
-    request's page was opened from, so the page it comes back to still steps.
+    The form that declines an instructor's request (EVT-11), a form's own page: Reason, which the instructor is
+    told, and Decline. A refusal is drawn at the top in the server's words and at the reason where it names it,
+    with what was typed kept. $idempotencyKey is the key the form sends. Its way back and its sending keep the
+    address the request's page was opened from, so the page it comes back to still steps.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\DeclineChangeRequest')
 @use('App\Http\Controllers\Admin\Sessions\ShowDeclineChangeRequest')

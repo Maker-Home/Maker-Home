@@ -29,23 +29,23 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `PATCH /admin/webhooks/{webhookSubscriptionId}`: the Save of a subscription's page, which is its form
- * ({@see ShowWebhookSubscription}; INT-8, R70), by `changeWebhookSubscription`, which asks for a
- * reauthentication each time, in one call with the subscription's version tag the page was drawn with. Only
- * what the person changed is sent: the form carries the address and the hooks as the page drew them (`drawn[...]`), and each is sent only where what was sent differs from that, never because
- * another admin changed the subscription since the page was drawn. A field the form drew no value for is
- * compared with the subscription as it stands. A form whose fields were drawn disabled sends none of them, and
- * changes nothing. A form sent with nothing changed calls nothing.
+ * `PATCH /admin/webhooks/{webhookSubscriptionId}`: the Save of a subscription's page, which is its form,
+ * which asks for a reauthentication each time, in one call with the subscription's version tag the page was
+ * drawn with (INT-8).
  *
- * The form is sent as a page of its own, never in place, since its answer may show a secret. A new address
- * gets a new signing secret, which the answer shows this once, as when the subscription was added, on a page
- * drawn here and kept nowhere; a reload sends the change again with the tag it was drawn with, which the API
- * refuses, so it shows nothing again, and the page says the secret was already shown: where that refusal comes
- * to a form that sent a new address which the subscription already has. Saved otherwise, back to the subscription's page, which says so.
- * Refused, the page comes back with the address and the hooks as they were sent, or,
- * for a reauthentication, its dialog is drawn over the page, and its one answer sends the form again whole.
- * Every answer keeps where the page was opened from, as the query carries it or, after the dialog, as the
- * form carries it ({@see OpenedFrom::keptOrSent()}).
+ * Only what the person changed is sent: the form carries the address and the hooks as the page drew them,
+ * and each is sent only where what was sent differs from that, never because another admin changed the
+ * subscription since the page was drawn. A field the form drew no value for is compared with the
+ * subscription as it stands. A form whose fields were drawn disabled sends none of them, and changes
+ * nothing; one sent with nothing changed calls nothing. The form is sent as a page of its own, never in
+ * place, since its answer may show a secret: a new address gets a new signing secret, which the answer
+ * shows this once, as when the subscription was added, on a page drawn here and kept nowhere. A reload
+ * sends the change again with the tag it was drawn with, which the API refuses, so it shows nothing again,
+ * and the page says the secret was already shown where that refusal comes to a form that sent a new
+ * address which the subscription already has. Saved otherwise, back to the subscription's page, which says
+ * so. Refused, the page comes back with the address and the hooks as they were sent, or, for a
+ * reauthentication, its dialog is drawn over the page, and its one answer sends the form again whole. Every
+ * answer keeps the page the subscription's page was opened from.
  */
 #[RespondsWith(PageReason::ShownOnce)]
 final readonly class ChangeWebhookSubscription
@@ -54,10 +54,7 @@ final readonly class ChangeWebhookSubscription
     public const string SECRET_SHOWN = 'This URL was already saved, and its new signing secret was shown then. It can\'t be shown again.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles a refusal or a reauthentication.
-     * @param  FormOutcome  $outcome  How the write is answered: the one path.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -170,14 +167,11 @@ final readonly class ChangeWebhookSubscription
     /**
      * The page for the operation's answer: a new secret shown once, the change said, or the browser
      * sent back to the subscription's page with the refusal or to give the reauthentication over it, keeping
-     * where the page was opened from.
+     * the page it was opened from.
      *
      * @param  ChangedWebhookSubscription|Refusal  $result  The answer.
      * @param  string  $webhookSubscriptionId  The subscription's id.
-     * @param  Request  $request  The form.
      * @param  IntegrationScreenResponses  $responses  Settles a refusal.
-     * @param  FormOutcome  $outcome  How the write is answered: the one path.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again after a refusal.

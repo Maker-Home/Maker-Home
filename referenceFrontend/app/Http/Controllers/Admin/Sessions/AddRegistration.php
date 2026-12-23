@@ -17,12 +17,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/registrations/{personId}`: an admin registers a person for a session, with
- * a reason, at no charge or with an invoice left for them to pay (ADM-1,
- * `registerPersonForSession`). The server runs every check a person's own registering runs, and charges
- * nobody's saved method. The form carries the idempotency key its page drew, so a second press registers
- * once. Registered, the admin goes back to the session's page with the sentence; refused, back to the form
- * with the server's words and what was typed.
+ * `POST /admin/sessions/{sessionId}/registrations/{personId}`: an admin registers a person for a session,
+ * with a reason, at no charge or with an invoice left for them to pay (ADM-1).
+ *
+ * The server runs every check a person's own registering runs, and charges nobody's saved method. The form
+ * carries the idempotency key its page drew, so a second press registers once (API-4). Registered, the
+ * admin goes back to the session's page with the sentence; refused, back to the form with the server's
+ * words and what was typed.
  */
 final readonly class AddRegistration
 {
@@ -30,8 +31,6 @@ final readonly class AddRegistration
     public const string DONE = 'The person is registered.';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The session's page and the form's.
      */
     public function __construct(

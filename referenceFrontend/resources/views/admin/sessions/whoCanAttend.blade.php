@@ -1,16 +1,13 @@
 {{--
-    A session's section Who can attend, as the session's page draws it, a new session's page among them
-    (EVT-1). A class's who can come is its program's: from $programFacts, the class as the API
-    answered it or the program scheduled as readProgram answered it, drawn read only with a link to the program
-    ($programFactsId) where it is changed. A session, $programFacts null, asks who can come
-    (<x-feature::sessions.who-can-come>, as $group holds it, a new session's as it starts) and, as one tick, Override
-    Agreements, ask for none, ticked where it asks none (`agreementsAsked` false) and unticked on a new session.
-
-    It draws its fields alone: where it stands, and whether it is shown for the program chosen, is the
-    caller's. admin/sessions/facts.blade.php draws it inside the program's facts or the session's.
-    $form is the form's name, $faults the page's faults, $now the value a field stands at and $fault a
-    field's fault (App\Support\Admin\Sessions\SessionDetailsDrawn), and $fromLabel, where not null, says under
-    the choice that one left unchosen is the session's it starts from.
+    A session's section Who can attend, as the session's page and a new session's draw it: a class's is its
+    program's, read only with a link to the program, and a session's asks who can come and, as one tick,
+    Override Agreements, ask for none (EVT-1). $programFacts is the class or the program scheduled as the API
+    answered it, with $programFactsId the program the link leads to, or null for a session, which asks the
+    fields as $group holds them, a new session's as it starts, the tick ticked where it asks no agreements and
+    unticked on a new session; $form the form's name, $faults the page's faults, $now the value a field stands
+    at, $fault a field's fault, and $fromLabel, where not null, the line that a choice left unchosen is the
+    session's it starts from. It draws its fields alone: where it stands, and whether it is shown for the
+    program chosen, is the caller's.
 --}}
 @if ($programFacts !== null)
     <x-feature::sessions.who-can-come :form="$form" :faults="$faults" :group="$programFacts->whoCanCome" :read-only="true" :program="$programFactsId === null ? null : route('admin.programs.show', ['programId' => $programFactsId])" testid="classWhoCanCome" />

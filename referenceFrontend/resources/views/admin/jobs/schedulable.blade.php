@@ -1,9 +1,8 @@
 {{--
-    The jobs that may be put on a schedule (App\Http\Controllers\Admin\Jobs\ListSchedulableJobs), each
-    by its name in words and what it does, with Schedule or run, which opens the form in a modal over this
-    page (a page of its own with script off), drawn disabled, with the kit's sentence, where the person
-    may not schedule a job. What a job asks for is asked on the form. Its save schedules or
-    runs a job and goes to the schedule, another page, so the link is marked a page of its own
+    The jobs that may be put on a schedule, each by its name in words and what it does, with Schedule or run,
+    which opens the form in a modal over this page (a page of its own with script off), drawn disabled, with the
+    kit's sentence, where the person may not schedule a job. What a job asks for is asked on the form. Its save
+    schedules or runs a job and goes to the schedule, another page, so the link is marked a page of its own
     (data-mh-page) and names no part of this one.
 --}}
 <x-layouts.admin title="Schedule a job">

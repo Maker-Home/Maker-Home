@@ -11,20 +11,20 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/instructors`: name one more person as an instructor of a session
- * (EVT-11, setSessionInstructors), from the form where a class chooses among its program's
- * instructors ({@see ShowChooseSessionInstructor}), or from Add on the page that finds a person, for an
- * session with no program; Add instructor in the head of the session's card Instructors opens either in a
- * modal. The person is added after those named already; one named already is left where they are. A
- * refusal is shown in the server's words: on the form that chooses, drawn again, where it came from
- * there ({@see FROM}), or else at the card.
+ * `POST /admin/sessions/{sessionId}/instructors`: name one more person as an instructor of a session, from
+ * the form where a class chooses among its program's instructors, or from Add on the page that finds a
+ * person, for a session with no program (EVT-11).
+ *
+ * Add instructor in the head of the session's card Instructors opens either in a modal. The person is
+ * added after those named already; one named already is left where they are. A refusal is shown in the
+ * server's words: on the form that chooses, drawn again, where it came from there, or else at the card.
  */
 final readonly class AddSessionInstructor
 {
     /** The form's field that names the person. */
     public const string PERSON = 'personId';
 
-    /** The hidden field of the form that chooses among a class's program's instructors ({@see ShowChooseSessionInstructor}). */
+    /** The hidden field of the form that chooses among a class's program's instructors. */
     public const string FROM = 'from';
 
     /** Its value, which sends a refusal back to that form, drawn again in the modal. */

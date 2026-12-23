@@ -2,9 +2,8 @@
 
 /*
  * The admin screens for integration keys (API-22, PRM-12, INT-14): the keys, the page that
- * makes one, one key's page, which is its form, revoking and replacing it; and revoking a person's personal token
- * from the page of keys (API-18). App\Providers\AdminKeysServiceProvider
- * adds the menu entry.
+ * makes one, one key's page, which is its form, revoking and replacing it; and revoking a person's personal
+ * token from the page of keys (API-18).
  */
 
 declare(strict_types=1);

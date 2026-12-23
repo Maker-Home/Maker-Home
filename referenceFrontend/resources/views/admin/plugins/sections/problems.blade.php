@@ -1,7 +1,7 @@
 {{--
-    The problems section of a plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin): each problem
-    with its settings that the plugin reports, as a notice in the plugin's own words, what cannot be done
-    in bold and then what to change, with when the plugin last met it.
+    The problems section of a plugin's page: each problem with its settings that the plugin reports, as a notice
+    in the plugin's own words, what cannot be done in bold and then what to change, with when the plugin last
+    met it.
 --}}
 <div id="pluginProblems" data-testid="pluginProblems">
     @foreach ($problems as $problem)

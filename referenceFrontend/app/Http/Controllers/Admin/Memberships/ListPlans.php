@@ -17,12 +17,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plans`: the plans (MEM-3, ADM-1, listPlans), the oldest first, a page of the API's
- * list at a time, as the list declares itself ({@see PlanList}). Each row's name leads to the plan's page with
- * the list's address, so that page steps through the list. New plan leads to the new plan's page, and is
- * drawn disabled for a person who may not make one; the page leads back to the list of people for a person
- * who may list them. An address the list's reader had to mend is answered with a redirect to the address as
- * mended. It makes one call.
+ * `GET /admin/plans`: the plans, the oldest first, a page of the API's list at a time (MEM-3, ADM-1).
+ *
+ * Each row's name leads to the plan's page with the list's address, so that page steps through the list.
+ * New plan is drawn disabled for a person who may not make one; the page leads back to the list of people
+ * for a person who may list them. An address the list's reader had to mend is answered with a redirect to
+ * the address as mended. It makes one call.
  */
 final readonly class ListPlans
 {
@@ -35,7 +35,6 @@ final readonly class ListPlans
      * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page for a refusal.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private PlanList $plans,

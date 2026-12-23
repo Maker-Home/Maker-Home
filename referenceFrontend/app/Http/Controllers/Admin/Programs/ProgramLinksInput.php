@@ -14,16 +14,17 @@ use App\Support\Sessions\SessionLinkRows;
 use Illuminate\Http\Request;
 
 /**
- * The card Links of the program's page (EVT-11): the links the program lists of its own, which
- * every session of it shows after the program's documents, as the rows a session's links are drawn with
- * (events.linkRow, {@see SessionLinkRows}), with no limit on their count, beside the line of what the list was
- * drawn with ({@see DRAWN}), so that Save sends the list (`setProgramLinks`) only where it changed. A form that
- * sent no such line drew no card, or drew it disabled for a person who may not change the program, and sends
- * nothing of it: a card missing is never a list emptied.
+ * The card Links of the program's page: the links the program lists of its own, which every session of it
+ * shows after the program's documents, as the rows a session's links are drawn with, with no limit on
+ * their count (EVT-11).
+ *
+ * The card carries the line of what the list was drawn with, so that Save sends the list only where it
+ * changed. A form that sent no such line drew no card, or drew it disabled for a person who may not change
+ * the program, and sends nothing of it: a card missing is never a list emptied.
  */
 final readonly class ProgramLinksInput
 {
-    /** The field that carries what the list was drawn with ({@see SessionLinkRows::signature()}). */
+    /** The field that carries what the list was drawn with, as one text. */
     public const string DRAWN = 'linksDrawn';
 
     /** The name under which the words are kept where a new program's links were refused once it was made. */
@@ -34,7 +35,6 @@ final readonly class ProgramLinksInput
      * list differs from the one drawn. The rows are put back in the request in that order, so a refusal that
      * names a link by its place is drawn at that row.
      *
-     * @param  Request  $request  The form's request.
      * @return ?list<array{title: string, description: string, url: string, position: string}> Null where there is nothing to send.
      */
     public static function toSet(Request $request): ?array
@@ -55,7 +55,7 @@ final readonly class ProgramLinksInput
     /**
      * The call's body: the list whole.
      *
-     * @param  list<array{title: string, description: string, url: string, position: string}>  $rows  The rows to send ({@see toSet()}).
+     * @param  list<array{title: string, description: string, url: string, position: string}>  $rows  The rows to send.
      */
     public static function toRequest(array $rows): SetProgramLinksRequest
     {
@@ -66,7 +66,7 @@ final readonly class ProgramLinksInput
      * The rows the card draws, by their place, and what the list was drawn with: what was typed where the form
      * is drawn again with it, after a refusal or a press of Add or Remove with script off, and the program's
      * links otherwise; the line it was drawn with is the one sent where the form is drawn again from what was
-     * sent with its tag ({@see RecordTags::keptFromSending()}), so a second press sends only what the person
+     * sent with its tag, so a second press sends only what the person
      * changed, and the program's as it now stands otherwise.
      *
      * @param  Request  $request  The request for the form, with what the last sending of it left.
@@ -104,7 +104,7 @@ final readonly class ProgramLinksInput
     }
 
     /**
-     * The words the program's page says, in a notice that stays, where it was just made and its links were
+     * The words the program's page says, in a notice that stays, where the program was just made and its links were
      * refused; null where they were not.
      *
      * @param  AdminFeedback  $feedback  Where they were kept.

@@ -10,12 +10,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/referrals/program`: the form of the referral program (REF-1, REF-2, OPS-9,
- * setSetting), which Edit in the head of the Referrals page's card Referral program opens in a modal, and which
- * is a page of its own with script off: Referrals on or off, the Reward, free months or credit, the Free months
- * and the Credit, each filled in from its setting with its version tag ({@see ReferralProgram}). A refused read
- * of a setting, or of the organization's currency the credit is in, is drawn in the form's place, which then
- * has no field.
+ * `GET /admin/referrals/program`: the form of the referral program, which the Referrals page opens in a
+ * modal and which is a page of its own with script off (REF-1, REF-2, OPS-9).
+ *
+ * Each field is filled in from its setting with its version tag. A refused read of a setting, or of the
+ * organization's currency the credit is in, is drawn in the form's place, which then has no field.
  */
 final readonly class ShowReferralProgram
 {
@@ -26,7 +25,6 @@ final readonly class ShowReferralProgram
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ReferralProgram  $program  The four settings.
      * @param  OrganizationTime  $organization  The organization, read with them for the page's frame and its currency.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

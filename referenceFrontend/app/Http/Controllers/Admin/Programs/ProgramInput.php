@@ -29,38 +29,29 @@ use App\Support\Sessions\RosterTypeWords;
 use Illuminate\Http\Request;
 
 /**
- * A program form's fields as the program operations take them (createProgram, changeProgram): its name, text,
- * categories, who can come ({@see WhoCanComeForm}), the certifications it grants and those it
- * requires before registering, its roster type, its roster scope and the fields its instructors can edit, and the pricing levels ({@see PricingLevelForm}), length and seats every class of it takes,
- * saved together. A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed in whole units of the organization's
- * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
- * as the minor units the API counts ({@see MoneyAmount}). A field left empty is not set: on a new
- * program it is left out, and on a change it is sent as null, which takes the value away. It is never
- * sent as zero, which is free. The length is typed in minutes and sent in seconds. The roster type is
- * sent only where it was chosen otherwise: on a new program, otherwise than the standard roster it starts
- * on; on a change, otherwise than the page drew. A choice drawn disabled sends nothing, and so is never
- * sent. The roster scope is sent as the roster type is: on a new program otherwise than `registered`, on a
- * change otherwise than the page drew. The fields instructors can edit are a line of pills, each field's
- * token sent under {@see EDITABLE}: the list sent is the pills, in their order, and it is sent whole, on a
- * new program where it names any, on a change where it is otherwise than the page drew. A list drawn disabled sends nothing. What a class's registrations open ({@see SessionAccessFields}) is sent whole as `access`: always on a
- * new program, so one left as it starts opens nothing, 15 minutes either side and outside doors waiting;
- * on a change, only where it differs from what the page drew. The documents it carries are sent whole, in
- * their order, where the form drew them and they differ from what it drew, which on a new program is none
- * ({@see CarriedDocuments}), and so are the Store items it lists ({@see ListedItemsChoice}). Whether its
- * classes ask for a review is the group Reviews, headed by its own Use the organization's settings
- * ({@see REVIEWS_FOLLOWS}): on, a new program leaves it out and a change sends null where the record stated its
- * own; off, the switch's yes or no is sent, on a new program always and on a change where it differs from
- * what the page drew. The terms each new class of it starts with
- * are read by {@see TermsForm}, the switch of pricing level and the tick Refund materials fee among them: on a
- * new program those typed, on a change those typed otherwise, each that follows the organization's settings
- * as null.
+ * A program form's fields as the program operations take them (EVT-1, EVT-5, EVT-28, EVT-47, CNT-7).
  *
- * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
- * amount or a number that cannot be read, a price when the organization's currency could not be read, a
- * description emptied on a change, which the contract does not take. Everything else, the bounds among
- * it, is the API's to judge, in its words.
- *
- * The change form carries, beside each field, the text the page was drawn with, under {@see DRAWN}: only
+ * A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed
+ * in whole units of the organization's currency, which the form carries as the page drew it, and is sent
+ * as the minor units the API counts. A field left empty is not set: on a new program it is left out, and
+ * on a change it is sent as null, which takes the value away; it is never sent as zero, which is free. The
+ * length is typed in minutes and sent in seconds. The roster type and the roster scope are sent only where
+ * chosen otherwise: on a new program, otherwise than what it starts on; on a change, otherwise than the
+ * page drew. A choice or a list drawn disabled sends nothing, and so is never sent. The fields instructors
+ * can edit are a line of pills, sent whole in their order, on a new program where it names any, on a
+ * change where it is otherwise than the page drew. What a class's registrations open is sent whole: always
+ * on a new program, so one left as it starts opens nothing, 15 minutes either side and outside doors
+ * waiting; on a change, only where it differs from what the page drew. The documents it carries and the
+ * Store items it lists are sent whole, in their order, where the form drew them and they differ from what
+ * it drew. Whether its classes ask for a review is the group Reviews, headed by its own Use the
+ * organization's settings: on, a new program leaves it out and a change sends null where the record stated
+ * its own; off, the switch's yes or no is sent, on a new program always and on a change where it differs
+ * from what the page drew. The terms each new class of it starts with are sent on a new program as typed,
+ * on a change as typed otherwise, each that follows the organization's settings as null. What cannot be
+ * sent at all is answered here as the API answers a malformed field, on that field: an amount or a number
+ * that cannot be read, a price when the organization's currency could not be read, a description emptied
+ * on a change, which the contract does not take. Everything else, the bounds among it, is the API's to
+ * judge, in its words. The change form carries, beside each field, the text the page was drawn with: only
  * a field typed otherwise is sent, so a save from a page drawn before someone else's change does not put
  * that change back.
  */
@@ -96,7 +87,7 @@ final readonly class ProgramInput
     /** The field the roster scope is chosen in, by its value. */
     public const string ROSTER_SCOPE = 'rosterScope';
 
-    /** The operations' field of the fields instructors can edit, which a refusal names, the drawn text is kept under and each pill sends its field's token in ({@see EditableFieldWords::token()}). */
+    /** The operations' field of the fields instructors can edit, which a refusal names, the drawn text is kept under and each pill sends its field's token in. */
     public const string EDITABLE = 'instructorEditableFields';
 
     /** The field that says the list was drawn to be chosen, so that one drawn disabled sends nothing. */
@@ -105,15 +96,15 @@ final readonly class ProgramInput
     /**
      * The field that says whether every class of the program asks the people checked in for a review once its
      * attendance is handed in (EVT-47), `1` or `0`: a switch, after a hidden `0`, so one left off sends `0`.
-     * It is read only while {@see REVIEWS_FOLLOWS} is off. The page draws it with `''` where the program
-     * follows the setting.
+     * It is read only while the switch Use the organization's settings is off. The page draws it with `''`
+     * where the program follows the setting.
      */
     public const string SESSION_REVIEWS = 'reviewsAsked';
 
     /**
      * The switch Use the organization's settings of the group Reviews, `1` or `0` after a hidden `0`: on, the
-     * program follows the setting `reviewsAsked`. The group Registration and cancellation's own switch
-     * takes {@see TermsForm::FOLLOWS} on the same form.
+     * program follows the setting `reviewsAsked`. The group Registration and cancellation has a switch of its
+     * own on the same form.
      */
     public const string REVIEWS_FOLLOWS = 'reviewsFollowOrganizationSettings';
 
@@ -141,7 +132,7 @@ final readonly class ProgramInput
     public function __construct(private Request $request) {}
 
     /**
-     * The program to make, of the type chosen ({@see TYPE}): what is left empty is left out, so the program
+     * The program to make, of the type chosen: what is left empty is left out, so the program
      * does not set it. An Event program is sent none of a class's own fields, its instructors' editable
      * fields, roster, certifications and reviews, which the form draws disabled for it (EVT-1).
      *

@@ -1,13 +1,10 @@
 {{--
-    The part of the directory a directory sync follows (SLK-4), drawn inside the form that adds one
-    (admin.directorySyncs.form) and the form of a directory sync's page (admin.directorySyncs.show), $form the
-    form's name. Directory is one of $sets (listPeopleSets, by key, or its refusal, which for a person who may
-    not see them says so: DirectorySyncWords::partsRefused()), each a radio in the part's
-    words (DirectorySyncWords::part()), with the record a part names chosen from $records (by the type of
-    record: its records by id, or the refusal of their read, when the field is drawn disabled), as the mailing
-    list's fields have them. $chosenSet is the part chosen and $chosenRecords the record chosen in each record's
-    field, by the field's name: what was typed after a refusal, the directory sync's own on its page, nothing on
-    the add form. Only the record's select of the part chosen stands (<x-fits>).
+    The part of the directory a directory sync follows, drawn inside the form that adds one and the form of a
+    directory sync's page (SLK-4). $form is the form's name; $sets the parts of the directory by key, or their
+    refusal, which says so for a person who may not see them; $records, by the type of record, the records a
+    part names by id, or the refusal of their read, when the field is drawn disabled; $chosenSet the part chosen
+    and $chosenRecords the record chosen in each record's field: what was typed after a refusal, the directory
+    sync's own on its page, nothing on the add form. Only the record's select of the part chosen stands.
 --}}
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')

@@ -1,12 +1,11 @@
 {{--
-    The group Store items of a program's and of a session's page (EVT-45, SVC-13): the items the record lists,
-    as a line of pills (<x-pills-field>) with a search of the Store's items to add one (admin.picks.storeItems),
-    sent in the same save as the record's other fields. $rows are the pills, as
-    App\Http\Controllers\Admin\Store\ListedItemsChoice::chosenAnswered() gives them, or the list's refusal,
-    drawn in place of the line, when nothing of the group is sent; $listed what the record lists as it was read,
-    which the form sends back so the list goes only where it changed; $form the form whose refusal of an item,
-    by its place among those sent, stands under the line; $whyOff the kit's sentence where the person may not
-    read every item, else null, which draws the line as one they may not see and sends nothing of it.
+    The group Store items of a program's and of a session's page: the items the record lists as a line of pills,
+    with a search of the Store's items to add one, sent in the same save as the record's other fields (EVT-45,
+    SVC-13). $rows are the pills, or the list's refusal, drawn in place of the line, when nothing of the group
+    is sent; $listed what the record lists as it was read, which the form sends back so the list goes only where
+    it changed; $form the form whose refusal of an item, by its place among those sent, stands under the line;
+    $whyOff the kit's sentence where the person may not read every item, which draws the line as one they may
+    not see and sends nothing of it, else null.
 --}}
 @use('App\Http\Controllers\Admin\Store\ListedItemsChoice')
 @use('App\Support\Api\ShownRefusal')

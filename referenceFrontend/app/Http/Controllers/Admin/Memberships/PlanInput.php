@@ -16,19 +16,19 @@ use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
 /**
- * A plan form's fields as the plan operations take them (createPlan, changePlan). The price is typed in
- * whole units of its currency, with that currency's decimals, and sent as the count of minor units the
- * API takes ({@see MoneyAmount}); the grace period is typed in days and sent in seconds. A number that is
- * not one of those, a grace period too long to count in seconds, or a term that is not one of the
- * contract's, cannot be sent at all, so it is answered here as the API answers a malformed field, on
- * that field; everything else is the API's to judge. The description is sent with its line ends as a
- * line feed; a description left blank is not sent with a new plan, and is sent as none in a change. The
- * program its first term starts after is sent as chosen, None as none, and only where its choice was drawn open.
+ * A plan form's fields as the plan operations take them (MEM-3).
  *
- * The change form carries, beside each field, the value the page was drawn with, under {@see DRAWN}.
- * Only a field typed otherwise is sent, so a save from a page drawn before someone else's change does not
- * put that change back, and a grace period that is not a whole number of days is sent only when its days
- * were changed. A form that carries no drawn values sends every field.
+ * The price is typed in whole units of its currency, with that currency's decimals, and sent as the count
+ * of minor units the API takes; the grace period is typed in days and sent in seconds. A number that is
+ * not one of those, a grace period too long to count in seconds, or a term that is not one of the
+ * contract's, cannot be sent at all, so it is answered here as the API answers a malformed field, on that
+ * field; everything else is the API's to judge. The description is sent with its line ends as a line
+ * feed; a description left blank is not sent with a new plan, and is sent as none in a change. The program
+ * its first term starts after is sent as chosen, None as none, and only where its choice was drawn open.
+ * The change form carries, beside each field, the value the page was drawn with, and only a field typed
+ * otherwise is sent, so a save from a page drawn before someone else's change does not put that change
+ * back, and a grace period that is not a whole number of days is sent only when its days were changed. A
+ * form that carries no drawn values sends every field.
  */
 final readonly class PlanInput
 {

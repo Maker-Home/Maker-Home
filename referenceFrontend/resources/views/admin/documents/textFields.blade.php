@@ -1,25 +1,15 @@
 {{--
-    The text of a document as a form writes it (CNT-1, CNT-7), the one view every page that writes a
-    document's text draws it with: New document and a certification's New document (show.blade.php with no
-    document), Publish version of an agreement (publish.blade.php) and a document's page (show.blade.php).
-    $form is the form's name, as its refusal names it; $input what the form holds (DocumentInput);
-    $preview the text as members will read it after Preview was pressed, or null; $files the document's
-    files by id and $address the address of each, for that preview; $editorFiles the files the editor offers
-    to insert; $olderFormat whether the text was written in an older format. On a document's page
-    ($filesFrom, the part of its Files card) the editor reads the list of files from that part, which a file
-    added or removed redraws while the form stays as typed. There $previewPart names a part that holds
-    Preview's card, and Preview names it alone (data-mh-target on the button), so a press of Preview redraws
-    the card and leaves the form, its tag and the head as they are.
-
-    Preview's card stands over the editor where Preview was pressed. Then the note of a text in an older
-    format, and the text: one text area, labelled Text, that holds the Markdown, starting on the line after
-    its tag, since a browser drops a line end that follows the tag. public/assets/documentEditor.js draws
-    the rich text editor in its place (the page loads it, admin.documents.editorAssets), and writes the
-    Markdown back into the text area as it changes. With script off the text area shows and is sent. Under
-    it, one line says that Preview shows the document as members will read it, and Preview, a button of the
-    form named preview, which sends the form to be drawn again with what was typed. Preview only shows and
-    writes nothing (`shows-only`), so in place it goes without the form's idempotency key and leaves the
-    form free for Save.
+    The text of a document as a form writes it: one text area that holds the Markdown, the rich text editor
+    drawn in its place with script on, and Preview, which shows the text as members will read it and writes
+    nothing (CNT-1, CNT-7). $form is the form's name, as its refusal names it; $input what the form holds;
+    $preview the text as members will read it after Preview was pressed, or null; $files the document's files by
+    id and $address the address of each, for that preview; $editorFiles the files the editor offers to insert;
+    $olderFormat whether the text was written in an older format, which a note says; $filesFrom, on a document's
+    page, the part of its Files card the editor reads the list of files from, so a file added or removed leaves
+    the form as typed; $previewPart the part that holds Preview's card, which Preview alone redraws, leaving the
+    form, its tag and the head as they are. The text starts on the line after its tag, since a browser drops a
+    line end that follows the tag; with script off the text area shows and is sent; and Preview goes without the
+    form's idempotency key, leaving the form free for Save.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')

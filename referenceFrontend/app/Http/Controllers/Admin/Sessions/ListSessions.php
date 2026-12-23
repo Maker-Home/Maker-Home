@@ -17,18 +17,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions`: every session, drafts and private ones among them, by its start, a page at
- * a time (listSessions, ADM-1, W-39, W-54), drawn from what the list declares
- * ({@see ManagedSessionList}): its address is read by the list's reader, which keeps what the operation allows and
- * drops the rest, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
- * ({@see ListBars}): Views, with the built-in views and the saved views of the report `managedEventList`;
- * then the bar's one form, with Status, Category and Meets, Add filter and Apply; then Clear all. The admin's home opens
- * it for today's classes with Meets set to today. An address the reader had to mend is answered with a
- * redirect to the address as mended before anything is read for the bar. Each row's link carries the
- * list's address, so the session's page steps through it. Each session shows its state as the API answers it,
- * when it first meets, where, who it is for, how a person comes and, for a session of a run, the day its
- * run ends. New session and Book an area are offered where the person may call `createSession`; Book
- * an area is the same form opened with private chosen. A refusal of the list is the refused page.
+ * `GET /admin/sessions`: every session, drafts and private ones among them, by its start, a page at a time
+ * under the list's bar (ADM-1, W-39, W-54).
+ *
+ * The address is read by the list's reader, which keeps what the operation allows and drops the rest, and
+ * one it had to mend is answered with a redirect to the address as mended before anything is read for the
+ * bar. The admin's home opens it for today's classes with Meets set to today. Each row's link carries the
+ * list's address, so the session's page steps through it. A session's state is drawn as the API answers
+ * it. New session and Book an area are offered where the person may make a session; Book an area is the
+ * same form opened with private chosen. A refusal of the list is the refused page.
  */
 final readonly class ListSessions
 {
@@ -37,7 +34,6 @@ final readonly class ListSessions
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ManagedSessionList $sessions,

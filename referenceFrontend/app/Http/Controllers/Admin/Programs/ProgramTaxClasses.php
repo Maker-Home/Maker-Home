@@ -25,20 +25,17 @@ use Illuminate\Http\Request;
 
 /**
  * The tax class of the seat and of the materials fee of every class of a program, each set apart from the
- * class of its type of line (PAY-67, setProgramTaxClass), on the form that changes the program,
- * as a session's form asks its own ({@see TaxClassChoices}), with the same fields, words and order.
+ * class of its type of line, on the forms that make and change the program, as a session's form asks its
+ * own, with the same fields, words and order (PAY-67).
  *
- * The form offers the classes of the tax table as the session's does ({@see TaxClassChoices::choices()}).
  * Each line whose class chosen is not the one the form was drawn with is set, the seat first, with on whose
- * advice and the version tag the form was drawn with, before anything else is saved ({@see toSetOnChange()}).
- * The form's controller sends each line itself: each write answers the program with its new tag, which the
- * next line, and the save after the lines, send back, so nothing is read again for a tag.
- *
- * The form that makes a program asks the same fields, each line at the class of its type. Once the program is
- * made, each line chosen apart from the class of its type is set the same way, the first with the tag the
- * creation answered ({@see toSetOnNew()}); a refusal leaves the program made and is said on its page.
- *
- * A class's form draws its program's two classes read only, beside its program's prices ({@see forClass()}).
+ * advice and the version tag the form was drawn with, before anything else is saved. The form's controller
+ * sends each line itself: each write answers the program with its new tag, which the next line, and the
+ * save after the lines, send back, so nothing is read again for a tag. The form that makes a program asks
+ * the same fields, each line at the class of its type; once the program is made, each line chosen apart
+ * from the class of its type is set the same way, the first with the tag the creation answered, and a
+ * refusal leaves the program made and is said on its page. A class's form draws its program's two classes
+ * read only, beside its program's prices.
  */
 final readonly class ProgramTaxClasses
 {
@@ -52,7 +49,6 @@ final readonly class ProgramTaxClasses
     public const string NOT_SAVED = 'programTaxClassesNotSaved';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  FormOutcome  $outcome  Where the browser goes after a refusal.
      * @param  RefusalsForPeople  $refusals  The refusal of the tax table or of a line, as a person reads it.
@@ -77,10 +73,10 @@ final readonly class ProgramTaxClasses
     }
 
     /**
-     * Whether the person is known not to be allowed to set the classes ({@see CurrentPerson::knownNotPermitted()}).
-     * The lines are read from what the form sent, whoever sent it, and a form that sends a line the person may
-     * not set is answered before anything is sent, as its select, drawn disabled, would be
-     * (App\Services\Admin\FormOutcome::notPermitted()); where nothing is known, the line is sent and the server answers.
+     * Whether the person is known not to be allowed to set the classes. The lines are read from what the form
+     * sent, whoever sent it, and a form that sends a line the person may not set is answered before anything is
+     * sent, as its select, drawn disabled, would be; where nothing is known, the line is sent and the server
+     * answers.
      */
     public function knownNotPermitted(): bool
     {
@@ -89,8 +85,8 @@ final readonly class ProgramTaxClasses
 
     /**
      * Whether the form that makes a program chose a line apart from the class of its type, which the person is
-     * known not to be allowed to set ({@see knownNotPermitted()}): the form is then answered before the program
-     * is made, as its select, drawn disabled, would be.
+     * known not to be allowed to set: the form is then answered before the program is made, as its select,
+     * drawn disabled, would be.
      *
      * @param  Request  $request  The form that makes the program.
      */
@@ -100,7 +96,7 @@ final readonly class ProgramTaxClasses
     }
 
     /**
-     * The tax classes offered, from the tax table asked with the page's other reads, as {@see choices()} reads them.
+     * The tax classes offered, from the tax table asked with the page's other reads.
      *
      * @param  TaxTable|Refusal|null  $table  The table; null where the person may not read it.
      * @return array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}
@@ -133,7 +129,7 @@ final readonly class ProgramTaxClasses
 
     /**
      * The lines to set on the change form: each whose class chosen is not the one the form was drawn with,
-     * where the form drew them and sent them, the seat first ({@see toSet()}).
+     * where the form drew them and sent them, the seat first.
      *
      * @param  Request  $request  The form, with its drawn values.
      * @return list<array{line: InvoiceLineType, body: SetProgramTaxClassRequest, level: ?string}>
@@ -154,7 +150,6 @@ final readonly class ProgramTaxClasses
      *
      * @param  array<string, array<string, ?string>>  $current  The class of each line of each level to compare with.
      * @param  array<string, array<string, string>>  $chosen  The classes chosen.
-     * @param  Request  $request  The form.
      * @return list<array{line: InvoiceLineType, body: SetProgramTaxClassRequest, level: ?string}>
      */
     private function toSetByLevel(array $current, array $chosen, Request $request): array
@@ -183,7 +178,7 @@ final readonly class ProgramTaxClasses
         }
         $read = $this->pool->readProgram($programId)->answer();
         $rows = LevelTaxClasses::chosenInRows($request);
-        // Where it was made with several levels, each level's lines are those chosen in the row it was made from, or those chosen for the whole of it (EVT-43).
+        // Where the program was made with several levels, each level's lines are those chosen in the row it was made from, or those chosen for the whole of it (EVT-43).
         $levels = $read instanceof Refusal ? [] : LevelTaxClasses::drawnLevels($read->pricingLevels);
         if ($levels !== []) {
             return $this->toSetByLevel(LevelTaxClasses::current($read->taxClasses, $levels), LevelTaxClasses::byLevel($rows, $levels, FormInput::named($request, self::FIELD)), $request);
@@ -196,7 +191,6 @@ final readonly class ProgramTaxClasses
      * Where a line of the change form is refused, the way back to the form, with the server's words beside
      * that line's select.
      *
-     * @param  Request  $request  The form.
      * @param  Refusal  $refusal  The refusal.
      * @param  InvoiceLineType  $line  The line refused.
      * @param  string  $programId  The program.
@@ -210,8 +204,7 @@ final readonly class ProgramTaxClasses
     }
 
     /**
-     * Where a line of a program just made is refused, the words its page says, in a notice that stays
-     * ({@see notSavedWords()}).
+     * Where a line of a program just made is refused, the words its page says, in a notice that stays.
      *
      * @param  Refusal  $refusal  The refusal.
      */
@@ -221,7 +214,7 @@ final readonly class ProgramTaxClasses
     }
 
     /**
-     * The words the program's page says, in a notice that stays, where it was just made and a line's class
+     * The words the program's page says, in a notice that stays, where the program was just made and a line's class
      * was refused; null where none was.
      *
      * @param  AdminFeedback  $feedback  Where they were kept.
@@ -248,7 +241,6 @@ final readonly class ProgramTaxClasses
      * tag the one before answered, stopping at the first refused.
      *
      * @param  ?array<string, ?string>  $current  The class of each line to compare with; null where nothing is to be set.
-     * @param  Request  $request  The form.
      * @param  ?array<string, string>  $chosen  The lines chosen; null for the form's own fields of the record's lines.
      * @return list<array{line: InvoiceLineType, body: SetProgramTaxClassRequest, level: ?string}>
      */
@@ -288,9 +280,8 @@ final readonly class ProgramTaxClasses
 
     /**
      * Ask, in the request's pool, for the tax table a class's form names its program's classes from, where
-     * the program's answer sets a line apart from the class of its type ({@see forClass()}). It sends nothing.
+     * the program's answer sets a line apart from the class of its type. It sends nothing.
      *
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Program|ShownRefusal|null  $program  The class's program as readProgram answered it.
      * @return ?PendingCall<TaxTable> Null where no class is to be named, and nothing was asked.
      */
@@ -300,11 +291,10 @@ final readonly class ProgramTaxClasses
     }
 
     /**
-     * What a class's form draws of its program's classes, from the tax table as it was answered
-     * ({@see forClass()}).
+     * What a class's form draws of its program's classes, from the tax table as it was answered.
      *
      * @param  Program|ShownRefusal|null  $program  The class's program as readProgram answered it.
-     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null where it was not read, as where no line is set apart.
+     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null for a table not read, as where no line is set apart.
      * @return ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal} Each line as its type, label and class.
      */
     public function forClassAnswered(Program|ShownRefusal|null $program, TaxTable|Refusal|null $table): ?array

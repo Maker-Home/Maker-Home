@@ -11,10 +11,11 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/violations/{violationId}/files/{violationFileId}`: a file of a violation, read from the
- * violation's card Files (VIO-2, VIO-7, readViolationFile), one call. Its bytes are given as the
- * API gave them, as an attachment that is not kept along the way and is never shown as a page: a PDF, a JPEG, a
- * PNG or a WebP keeps its type, and anything else is given as bytes alone, which a browser only saves. A file
- * the admin may not have is refused in the API's words.
+ * violation's card Files, one call (VIO-2, VIO-7).
+ *
+ * Its bytes are given as the API gave them, as an attachment that is not kept along the way and is never
+ * shown as a page: a PDF, a JPEG, a PNG or a WebP keeps its type, and anything else is given as bytes
+ * alone, which a browser only saves. A file the admin may not have is refused in the API's words.
  */
 final readonly class DownloadViolationFile
 {
@@ -25,7 +26,6 @@ final readonly class DownloadViolationFile
     public const string BYTES = 'application/octet-stream';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $pages  The page for a refusal.
      */
     public function __construct(

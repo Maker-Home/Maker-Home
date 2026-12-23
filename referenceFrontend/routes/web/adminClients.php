@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The admin screens for clients (API-14, API-17, D185): the clients, registering one with
- * its secret shown once, one client's page, which is its form, and removing one.
- * App\Providers\AdminClientsServiceProvider adds the menu entry.
+ * The admin screens for clients (API-14, API-17): the clients, registering one with its secret shown once,
+ * one client's page, which is its form, and removing one.
  */
 
 declare(strict_types=1);

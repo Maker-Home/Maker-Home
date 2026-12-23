@@ -1,12 +1,11 @@
 {{--
-    The Reviews page (App\Http\Controllers\Admin\Reviews\ListSessionReviews, EVT-47, ADM-1): $reviews
-    is a page of the API's list of reviews, the newest first, and $cursor the page's cursor. Over it stands
-    the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Reviews\SessionReviewList): Views, with Answered, May be quoted and Pictures to approve,
-    the filters Program, Status, May be quoted, Pictures and Answered, and Clear all. Each row says when it was answered,
-    which opens the review in the modal (admin.sessionReviews.show), "Not answered" where it was not; the
-    class with its day; the program; who wrote it, with their picture and a link to their page; its status;
-    whether its words may be quoted; and how many pictures it has and how many wait for approval. On a phone the table is a stack of reviews.
+    The Reviews page: every session review, newest first, a page at a time under the list's bar, each row
+    opening the review in the modal (EVT-47, ADM-1). $reviews is a page of the API's list and $cursor the page's
+    cursor; $bar the list's bar, with the views Answered, May be quoted and Pictures to approve and the filters
+    Program, Status, May be quoted, Pictures and Answered. A row says when it was answered, or "Not answered";
+    the class with its day; the program; who wrote it, with their picture and a link to their page; its status;
+    whether its words may be quoted; and how many pictures it has and how many wait for approval. On a phone the
+    table is a stack of reviews.
 --}}
 @use('App\Support\Admin\SessionReviewWords')
 @use('App\Support\Portal\SessionReviewForm')

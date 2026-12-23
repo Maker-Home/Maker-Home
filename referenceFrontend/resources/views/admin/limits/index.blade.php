@@ -1,9 +1,8 @@
 {{--
-    Who is over a rate limit now (App\Http\Controllers\Admin\Limits\ListRateLimitHits), filtered by the
-    type of limit with plain choices that are links, a page at a time, each limit and what it counts by
-    in words. The choices and Show all limits redraw the choices, #limitChips, and the list, #hitsList, in
-    place. Public checkout, in the header, is drawn disabled, with the kit's sentence, for a person who
-    may not read its alerts. On a phone the table stacks.
+    Who is over a rate limit now, filtered by the type of limit with plain choices that are links, a page at a
+    time, each limit and what it counts by in words. The choices and Show all limits redraw the choices,
+    #limitChips, and the list, #hitsList, in place. Public checkout, in the header, is drawn disabled, with the
+    kit's sentence, for a person who may not read its alerts. On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php

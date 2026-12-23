@@ -17,22 +17,15 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The audit trail as it declares itself (ADM-1, AUD-1, AUD-7, listAuditTransactions), one
- * row for each transaction: the type of entry and the days it was made in, shown from the start, each day
- * sent as the moment it begins in the organization's time zone, from the first and before the second; Done
- * by, shown from the start, which opens on everything, with people and keys (a request or the command line)
- * and the system (a job or an import) one choice away, sent as `actorOrigin` to the operation and the
- * report; and, under Add filter, who did it (a person, an API key or a personal access token), the person
- * an entry is about, the record's type and id, a system setting's key, the action, the request and the
- * transaction. A link from another page or from a row sets one of these; set to one transaction, the list
- * is that transaction's entries one by one, read by `listAuditEntries` under the other filters too and
- * paged ({@see entriesOfTransaction()}), under the transaction's header ({@see transaction()}). It has no
- * search and no orders, since the operation takes neither, and no stepping, since the API has no read of
- * an entry's neighbors and an entry has no page of its own. The contract names no permission on any of
- * its filters. Its report is `auditTrail`, which takes every filter by the same name, a day as its moment,
- * and Done by as the origins it sends; the report has no default, so a view that holds no origins is Everything.
- * Its built-in views: Sign-ins and Security alerts. It asks the API for a page
- * of the list with the query as the list's reader kept it.
+ * The audit trail as it declares itself (ADM-1, AUD-1, AUD-7), one row for each transaction, read a page at
+ * a time with the query as the list's reader kept it.
+ *
+ * Every filter of the list is a filter of the operation and of its report, which takes each by the same
+ * name, a day sent as the moment it begins in the organization's time zone and Done by as the origins it
+ * sends; the report has no default, so a view that holds no origins is Everything. Set to one transaction,
+ * the list is that transaction's entries one by one, under the other filters too and paged. It has no
+ * search and no orders, since the operation takes neither, and no stepping, since an entry has no page of
+ * its own.
  */
 final readonly class AuditList
 {
@@ -49,7 +42,6 @@ final readonly class AuditList
     public const string DONE_BY = 'doneBy';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of the filters is in.
      */
     public function __construct(
@@ -58,7 +50,7 @@ final readonly class AuditList
     ) {}
 
     /**
-     * The list's declaration, which AdminAuditServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {
@@ -131,9 +123,8 @@ final readonly class AuditList
     }
 
     /**
-     * A page of the entries of the one transaction the list is filtered to (AUD-7), one by one, by the
-     * list of entries and its pager, under every other filter of the list as well: a transaction longer
-     * than a page is read on here.
+     * A page of the entries of the one transaction the list is filtered to (AUD-7), under every other filter
+     * of the list as well.
      *
      * @param  ListQuery  $query  The list's query, its page and its transaction included.
      */
@@ -164,9 +155,7 @@ final readonly class AuditList
 
     /**
      * The one transaction the list is filtered to, read once for its header, which every page of its
-     * entries shares: when it was made, who did it and the action or the cause.
-     *
-     * @param  string  $transactionId  The transaction.
+     * entries shares.
      */
     public function transaction(string $transactionId): AuditTransactionList|Refusal
     {

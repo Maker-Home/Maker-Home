@@ -18,17 +18,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Who used a tool, for the Sessions card of the tool's page (ACC-9, ACC-13,
- * `listToolSessions`): its sessions, newest first, {@see PAGE} a page, paged by the API's cursor in
- * {@see CURSOR}. They are read only for a person who holds the permission to read the access record;
- * for any other the card says they cannot see who used the tool, and nothing is read. A steward limited
- * to an area holds that permission too, and the server alone keeps them to their area's tools. Each row
- * is what the server gives this caller.
+ * Who used a tool, for the Sessions card of the tool's page: its sessions, newest first, paged by the API's
+ * cursor (ACC-9, ACC-13).
  *
- * The read asks a recent reauthentication. Where the server asks it, the card says so and offers Confirm
- * it's you, which opens the page again with {@see SHOW} in its address; only that request asks for the
- * dialog that confirms it is you ({@see Reauthentications::roundTrip()}), and once it is given the page
- * opens again with the sessions. So the tool's page itself never waits behind the dialog.
+ * They are read only for a person who holds the permission to read the access record; for any other the
+ * card says they cannot see who used the tool, and nothing is read. A steward limited to an area holds
+ * that permission too, and the server alone keeps them to their area's tools. Each row is what the server
+ * gives this caller. The read asks a recent reauthentication: where the server asks it, the card says so
+ * and offers Confirm it's you, which opens the page again with a mark in its address; only that request
+ * asks for the dialog that confirms it is you, and once it is given the page opens again with the
+ * sessions, so the tool's page itself never waits behind the dialog.
  */
 final readonly class ToolSessions
 {
@@ -48,7 +47,6 @@ final readonly class ToolSessions
     public const string OPERATION = 'listToolSessions';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the person may read the access record.
      * @param  RefusalsForPeople  $refusals  A refused read as the card shows it.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
@@ -61,8 +59,8 @@ final readonly class ToolSessions
     ) {}
 
     /**
-     * The page of the sessions, added to the request's pool, as {@see of()} reads it; null where the person
-     * may not see who used the tool.
+     * The page of the sessions, added to the request's pool; null where the person may not see who used the
+     * tool.
      *
      * @param  string  $toolId  The tool.
      * @param  Request  $request  The page's request, with the card's cursor.
@@ -77,8 +75,8 @@ final readonly class ToolSessions
      * The sessions for the card, or the way to the dialog where the page asked for it.
      *
      * @param  string  $toolId  The tool.
-     * @param  Request  $request  The page's request, with the card's cursor and {@see SHOW}.
-     * @param  ?PendingCall<ToolSessionList>  $asked  The page, asked ({@see ask()}); null to read it here.
+     * @param  Request  $request  The page's request, with the card's cursor and the mark that asks for the dialog.
+     * @param  ?PendingCall<ToolSessionList>  $asked  The page, asked; null to read it here.
      * @return RedirectResponse|array{shown: bool, list: ?ToolSessionList, refused: ?ShownRefusal, confirmFirst: bool} `shown` is false
      *                                                                                                                 where the person may not see who used the tool; `confirmFirst` where the server asks a
      *                                                                                                                 reauthentication before it gives the sessions.

@@ -21,18 +21,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/webhook-deliveries/{webhookDeliveryId}`: one delivery to an outgoing webhook
- * (INT-8, ADM-5, ADM-1), by `readWebhookDelivery`, a record's page with no field of its own under its head:
- * what was sent, the hook's ids and the fields that changed; and its attempts. The operation asks for a recent reauthentication, as the log does, so the
- * delivery is read first, and the dialog drawn where it is asked, before its neighbors. Opened from the
- * delivery log, whose address its link carries ({@see WebhookDeliveryList}), it steps through that log as it
- * was filtered, kept to one outgoing webhook where that webhook's page opened the log
- * (readWebhookDeliveryNeighbors); opened from another page of the admin screens, Back alone leads there
- * ({@see OpenedFrom}); opened any other way, Back alone leads to Webhook deliveries.
+ * `GET /admin/webhook-deliveries/{webhookDeliveryId}`: one delivery to an outgoing webhook, a record's page
+ * with no field of its own under its head, with what was sent and its attempts, and Resend where Save would
+ * stand (INT-8, ADM-5, ADM-1).
  *
- * Resend, the page's one act, stands where Save would, drawn disabled with the kit's words for a person the
- * API says may not resend; it acts in place (public/assets/parts.js), redrawing the head, with the state and
- * a new key, and the attempts ({@see self::PARTS}), and keeps where the page was opened from.
+ * The operation asks for a recent reauthentication, as the log does, so the delivery is read first, and
+ * the dialog drawn where it is asked, before its neighbors. Opened from the delivery log, it steps through
+ * that log as it was filtered, kept to one outgoing webhook where that webhook's page opened the log;
+ * opened from another page of the admin screens, Back alone leads there; opened any other way, Back alone
+ * leads to Webhook deliveries. Resend is drawn disabled with the kit's words for a person the API says may
+ * not resend; it acts in place, redrawing the head, with the state and a new key, and the attempts, and
+ * keeps the page it was opened from.
  */
 final readonly class ShowWebhookDelivery
 {
@@ -44,8 +43,6 @@ final readonly class ShowWebhookDelivery
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
      * @param  IntegrationScreenResponses  $responses  A refused read as a page, or the reauthentication.
      * @param  AdminFeedback  $feedback  What the last replay said.
      * @param  Stepping  $stepping  The way to step through the log the page was opened from.

@@ -25,21 +25,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/directory-syncs/new`: the form that adds a directory sync (SLK-4). It reads the
- * chat services that sync channels ({@see DirectorySyncTransports}) and the channels they list
- * (listChatChannels, every page), and offers, for each service, its channels not synced yet, or a new
- * channel by its name, private or not; and the parts of the directory with the records a part names
- * ({@see MailingListChoices}). It is a new record's page that is its form (D317), under the record head with
- * Back alone, to the Directory sync page or to the page it was opened from ({@see OpenedFrom}), and Sync where
- * Save stands, drawn disabled with every field, with the kit's words, for a person who may not add one. It
- * carries the idempotency key its save sends, kept after a sending whose outcome is not known
- * and after the dialog that confirms it is the person was cancelled. A refused read of the services or of
- * the channels is drawn with no form, and so is a site where no chat plugin that syncs channels is enabled,
- * saying so. Where the chat services hold more channels than one request reads, the form says how many it
- * shows. A program's page opens it with its part of the directory fixed to the program
- * ({@see DirectorySyncInput::fixed()}), and the form then asks which of the program's directories, as the
- * program's read names the certifications it grants ({@see DirectorySyncInput::programChoices()}); the form is sent to the page's own address with its query, so
- * the dialog that confirms it is the person is drawn over this page as it was opened.
+ * `GET /admin/directory-syncs/new`: the form that adds a directory sync, a new record's page that is its
+ * form, under the record head with Back alone and Sync where Save stands (SLK-4).
+ *
+ * It reads the chat services that sync channels and every page of the channels they list, and offers, for
+ * each service, its channels not synced so far, or a new channel by its name, private or not, and the
+ * parts of the directory with the records a part names. Every field and Sync are drawn disabled with the
+ * kit's words for a person who may not add one. It carries the idempotency key its save sends, kept after a
+ * sending whose outcome is not known and after the dialog that confirms it is the person was cancelled. A
+ * refused read of the services or of the channels is drawn with no form, and so is a site where no chat
+ * plugin that syncs channels is enabled, saying so. Where the chat services hold more channels than one
+ * request reads, the form says how many it shows. A program's page opens it with its part of the directory
+ * fixed to the program, and the form then asks which of the program's directories; the form is sent to the
+ * page's own address with its query, so the dialog that confirms it is the person is drawn over this page
+ * as it was opened.
  */
 final readonly class ShowDirectorySyncForm
 {
@@ -50,11 +49,9 @@ final readonly class ShowDirectorySyncForm
     private const int PAGES = 20;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  DirectorySyncTransports  $services  The chat services that sync channels.
      * @param  MailingListChoices  $choices  The sets of people and their records.
      * @param  RefusalsForPeople  $refusals  A refused read, as the form shows it.
-     * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  UrlGenerator  $urls  The Directory sync page, which Back leads to.
      * @param  CurrentPerson  $person  Whether the person may add a directory sync.
@@ -111,9 +108,9 @@ final readonly class ShowDirectorySyncForm
 
     /**
      * The part of the directory the address fixes, with the choices of the program's directories where it is
-     * fixed to a program ({@see DirectorySyncInput::programChoices()}), or the refusal of the program's read.
+     * fixed to a program, or the refusal of the program's read.
      *
-     * @param  array{set: string, field: ?string, recordId: ?string, words: string}|ShownRefusal|null  $fixed  The part fixed, as {@see DirectorySyncInput::fixed()} gives it.
+     * @param  array{set: string, field: ?string, recordId: ?string, words: string}|ShownRefusal|null  $fixed  The part fixed, as the form's input checks it.
      * @return array{set: string, field: ?string, recordId: ?string, words: string, program: ?array{choices: array<string, string>, disabled: list<string>, hints: array<string, string>}}|ShownRefusal|null
      */
     private function withProgramChoices(array|ShownRefusal|null $fixed): array|ShownRefusal|null
@@ -165,7 +162,7 @@ final readonly class ShowDirectorySyncForm
     }
 
     /**
-     * The channels of each chat service that are not synced yet, by the service's plugin id.
+     * The channels of each chat service that no directory sync follows, by the service's plugin id.
      *
      * @param  list<DirectorySyncTransport>  $services  The chat services that sync channels.
      * @param  list<ChatChannel>  $channels  Every channel listChatChannels gave.

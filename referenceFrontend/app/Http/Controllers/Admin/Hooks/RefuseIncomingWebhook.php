@@ -12,16 +12,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Gives up a stored incoming webhook that failed (OPS-13, INT-9), by `refuseIncomingWebhook`,
- * from the call's page behind a confirm that says what is thrown away: the call is marked refused and is
- * not processed, and the later calls about its record, which it held, go on without it. A proven call
- * given up can still be processed again from its page. Done or refused, the browser goes back to the
- * call's page, keeping where it was opened from, a refusal in the API's words.
+ * Give up a stored incoming webhook that failed, from the call's page behind a confirm that says what is
+ * thrown away: the call is marked refused and is not processed, and the later calls about its record, which
+ * it held, go on without it (OPS-13, INT-9).
+ *
+ * A proven call given up can still be processed again from its page. Done or refused, the browser goes
+ * back to the call's page, keeping the page it was opened from, a refusal in the API's words.
  */
 final readonly class RefuseIncomingWebhook
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */

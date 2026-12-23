@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The pages an invitation to take a place on a plan opens (MEM-2, D271, SEC-32): the landing at
+ * The pages an invitation to take a place on a plan opens (MEM-2, SEC-32): the landing at
  * /membership-invitation, whose query carries the link's secret once, as the server writes the link, which is
  * exchanged and sent on; the invitation's page, with Accept and Decline; and the press that answers it. An
- * invitation that no longer works is said so at its own address. No route asks a sign-in: the link's token is
+ * invitation that works no more is said so at its own address. No route asks a sign-in: the link's token is
  * the credential, and a call from these pages carries it and never a signed-in person's token.
  */
 

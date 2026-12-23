@@ -1,11 +1,9 @@
 {{--
-    The posting defaults (App\Http\Controllers\Admin\Sessions\Listings\ShowListingDefaults, EVT-38), a form's
-    own page (<x-modal-page>) opened in the modal over the list of sessions: $places, as listSessionPublishers
-    answered them, each by its name with two ticks, Classes and Events, ticked as its defaults
-    stand, or as they were sent where the form comes back refused, and beside them the ticks as drawn, so
-    only a place changed is saved, and the place's version tag as its row gave it, one for each place
-    (App\Support\Admin\RecordTags). The line under the title says what they are for. With no place set up,
-    it says so in place of the ticks.
+    The posting defaults (EVT-38), a form's own page opened in the modal over the list of sessions: $places, as
+    listSessionPublishers answered them, each by its name with two ticks, Classes and Events, ticked as its
+    defaults stand, or as they were sent where the form comes back refused, and beside them the ticks as drawn,
+    so only a place changed is saved, and the place's version tag as its row gave it, one for each place. The
+    line under the title says what they are for. With no place set up, it says so in place of the ticks.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\Listings\ListingChoices')
 @use('App\Http\Controllers\Admin\Sessions\Listings\SetListingDefaults')

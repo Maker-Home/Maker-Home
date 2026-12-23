@@ -1,10 +1,8 @@
 {{--
-    Pausing public checkout (App\Http\Controllers\Admin\Limits\ShowPausePublicCheckout, sent to
-    App\Http\Controllers\Admin\Limits\PausePublicCheckout). It is a form's own page (<x-modal-page>): the
-    public checkout page opens it in a modal, and it is a page of its own with script off. $refusal is
-    the API's refusal of its last sending, drawn in the API's words with the reason marked where the API
-    names it and what was typed put back. It carries $etag, the version tag of how checkout stands as read
-    (App\Support\Admin\RecordTags).
+    Pausing public checkout, a form's own page: the public checkout page opens it in a modal, and it is a page
+    of its own with script off. $refusal is the API's refusal of its last sending, drawn in the API's words with
+    the reason marked where the API names it and what was typed put back; $etag the version tag of how checkout
+    stands as read, which the form carries.
 --}}
 <x-layouts.admin title="Pause checkout" width="reading">
     <x-modal-page operation="pausePublicCheckout" title="Pause checkout" id="pause" testid="pauseForm" save="Pause checkout" method="put"

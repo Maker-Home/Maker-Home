@@ -19,14 +19,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/sessions/{sessionId}/listings/{publisherId}/posting`: the save of the form that marks a listing
- * posted by hand ({@see ShowMarkListing}; markSessionListingPosted, EVT-38), with the
- * listing's address at the place where one was typed. The session's page then says what was marked, and its
- * card "Posted to" is redrawn; a refusal goes back to the form in the server's words, what was typed kept.
- * The operation is a PUT that writes once, so it takes no idempotency key: a second press marks nothing
- * twice. The form carries the session's version tag as the form read it, a listing being a part of its session,
- * and sends it back as it came ({@see RecordTags}); the server answers the session, whose listing names the
- * place.
+ * `PUT /admin/sessions/{sessionId}/listings/{publisherId}/posting`: the save of the form that marks a
+ * listing posted by hand, with the listing's address at the place where one was typed (EVT-38).
+ *
+ * The session's page then says what was marked, and its card "Posted to" is redrawn; a refusal goes back
+ * to the form in the server's words, what was typed kept. The operation is a PUT that writes once, so it
+ * takes no idempotency key: a second press marks nothing twice. The form carries the session's version tag
+ * as the form read it, a listing being a part of its session, and sends it back as it came; the server
+ * answers the session, whose listing names the place.
  */
 final readonly class MarkListing
 {
@@ -37,8 +37,6 @@ final readonly class MarkListing
     public const string DUE = 'due';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The session's page and the form's.
      */
     public function __construct(
@@ -50,7 +48,6 @@ final readonly class MarkListing
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The session.
      * @param  string  $publisherId  The place.
      */

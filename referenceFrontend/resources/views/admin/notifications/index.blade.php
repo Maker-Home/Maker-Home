@@ -1,15 +1,13 @@
 {{--
-    The catalogue of notifications (App\Http\Controllers\Admin\Notifications\ShowNotifications), a page at
-    a time, as a table that stacks on a phone, under its bar (<x-list-bar>, $bar): the search, Group and
-    Status, and the built-in views On and Off. $kept is the address's search and filters, and $cursor the
-    page's cursor. A notification and the session that triggers it are named in
-    words, as the notification's own page names them, and never by their keys, each with its group and its
-    status for the organization: On, Off, or Always on. Each opens the notification's page with the list's
-    address ($bar->from), so the page steps through the list. Above it, the Groups card: each group's state as
-    its notifications read ($groups, App\Support\Admin\NotificationGroupSwitch), with Enable all where some
-    are off and Disable all, behind an "are you sure", where some are on, each drawn disabled with the kit's
-    words where the person may not make its call, and each redrawing the groups and the list in place with
-    the list's search, filters and page kept.
+    The catalogue of notifications, a page at a time, as a table that stacks on a phone, under its bar ($bar):
+    the search, Group and Status, and the built-in views On and Off. $kept is the address's search and filters,
+    and $cursor the page's cursor. A notification and the session that triggers it are named in words, as the
+    notification's own page names them, and never by their keys, each with its group and its status for the
+    organization: On, Off, or Always on. Each opens the notification's page with the list's address
+    ($bar->from), so the page steps through the list. Above it, the Groups card: each group's state as its
+    notifications read ($groups), with Enable all where some are off and Disable all, behind an "are you sure",
+    where some are on, each drawn disabled with the kit's words where the person may not make its call, and each
+    redrawing the groups and the list in place with the list's search, filters and page kept.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;

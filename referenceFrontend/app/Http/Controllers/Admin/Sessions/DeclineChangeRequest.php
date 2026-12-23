@@ -19,11 +19,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/decline`: Decline, from its form
- * ({@see ShowDeclineChangeRequest}) (`declineSessionChangeRequest`, EVT-11), with the reason
- * the instructor is told and the form's idempotency key. The request's page then says "Request declined"
- * once; a refusal goes back to the form in the server's words, what was typed kept. It goes with the
- * request's version tag as its form read it ({@see RecordTags}).
+ * `POST /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/decline`: Decline, from its
+ * form, with the reason the instructor is told and the form's idempotency key (EVT-11).
+ *
+ * The request's page then says "Request declined" once; a refusal goes back to the form in the server's
+ * words, what was typed kept. It goes with the request's version tag as its form read it.
  */
 final readonly class DeclineChangeRequest
 {
@@ -31,8 +31,6 @@ final readonly class DeclineChangeRequest
     public const string FORM = 'declineChangeRequest';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The request's page and the form's.
      */
     public function __construct(
@@ -44,9 +42,7 @@ final readonly class DeclineChangeRequest
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The class.
-     * @param  string  $sessionChangeRequestId  The request.
      */
     public function __invoke(Request $request, string $sessionId, string $sessionChangeRequestId): RedirectResponse
     {

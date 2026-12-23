@@ -1,27 +1,17 @@
 {{--
     A session's group Registration and cancellation, and a new program's prices, terms and Store items on New
-    session (EVT-1, EVT-7, EVT-43, EVT-45), each part drawn where `parts` names it:
-    - `sessionTerms`: the session's own Registration and cancellation (admin.shared.termsFields) from $terms:
-      `closes`, `cancel` and `refund`, behind the switch Use the program's terms. On New session ($newPage) it
-      is on from the start, its values the program's, each null for the organization's setting, and its
-      fields in their own group (SessionInput::SESSION_TERMS). On a session's page it is on where $termsFollow
-      says the session's three equal the program's, turning it on sends the program's, and the line under it
-      says the program's ($programTermsWords). $termsInForce is the terms in force it draws a row stated by
-      none from: the session's `effectiveTerms`, or on New session its program's. $termsNoPermission draws it
-      disabled with the kit's sentence.
-    - `guests`: the guests each person may bring and when a seat frees (admin.sessions.guestFields). The
-      caller draws both only where people register for the program here.
-    - `programPrices`: a new program's pricing levels and seats (admin.shared.pricingLevels) in $currency.
-    - `programTerms`: a new program's Registration and cancellation, which each session of it starts with,
-      with Switch pricing level and Refund materials fee, from $values, a row left empty drawn as the
-      organization's `sessionTerms` give it.
-    - `items`: a new program's Store items (admin.store.listedFields, EVT-45), where $itemRows is given, with
-      $itemsWhyOff the kit's sentence where the person may not choose.
-
-    It draws its fields alone: where it stands is the caller's. $form is the form's name, $faults the page's
-    faults, $values each field's value as the record holds it, $now the value a field stands at
-    (SessionDetailsDrawn), and $fromLabel, where not null, says that a field left empty is the session's it
-    starts from.
+    session, in the parts `sessionTerms`, `guests`, `programPrices`, `programTerms` and `items`, each drawn
+    where `parts` names it (EVT-1, EVT-7, EVT-43, EVT-45). $form is the form's name, $faults the page's faults,
+    $values each field's value as the record holds it, $now the value a field stands at, and $fromLabel, where
+    not null, that a field left empty is the session's it starts from; $terms the session's own `closes`,
+    `cancel` and `refund`, behind the switch Use the program's terms, on from the start on New session
+    ($newPage) and where $termsFollow says the three equal the program's, turning it on sending the program's,
+    with $programTermsWords the line under it and $termsInForce the terms a row stated by none takes,
+    $termsNoPermission drawing it disabled with the kit's sentence; $currency the currency a new program's
+    prices are typed in; $itemRows a new program's store items and $itemsWhyOff the kit's sentence where the
+    person may not choose. The caller draws the session's terms and guests only where people register for the
+    program here; a new program's terms row left empty is drawn as the organization's setting gives it. It draws
+    its fields alone: where it stands is the caller's.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\SessionInput')
 @use('App\Support\Admin\Sessions\PricingLevelForm')

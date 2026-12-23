@@ -20,19 +20,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/no-shows/{registrationBlockId}`: one block from registering for missed classes
- * (EVT-21, ADM-1, readRegistrationBlock), with the person's history beside it
- * ({@see NoShowHistory}): a page of their no-shows, its cursor in the query, and their blocks. A block that
- * waits offers Approve and Decline, each sending its own idempotency key; one that holds offers End block; a
- * no-show offers Excuse or Clear excuse. Each is drawn disabled for a person who may not make its call. A
- * refusal of the block is the refused page; one of the history's reads is shown in place of its table, and
- * costs that table alone.
+ * `GET /admin/no-shows/{registrationBlockId}`: one block from registering for missed classes, with the
+ * person's history beside it, under the record head with no Save: its one main act where Save would stand,
+ * and Decline in More (EVT-21, ADM-1).
  *
- * The block has no field of its own, so its page stands under the record head with no Save: its one main act,
- * Approve for a block that waits and End block for one that holds, stands where Save would, and Decline in
- * More. Opened from the list of blocks, whose address its link carries ({@see BlockList}), it steps through
- * the list (readRegistrationBlockNeighbors). Opened from another page of the admin screens, as a person's or
- * an appeal's, Back alone leads there, its address kept ({@see OpenedFrom}); opened any other way, Back alone
+ * Each act is drawn disabled for a person who may not make its call. A refusal of the block is the refused
+ * page; one of the history's reads is shown in place of its table, and costs that table alone. Opened from
+ * the list of blocks, it steps through the list. Opened from another page of the admin screens, as a
+ * person's or an appeal's, Back alone leads there, its address kept; opened any other way, Back alone
  * leads to the list of blocks.
  */
 final readonly class ShowBlock
@@ -41,20 +36,17 @@ final readonly class ShowBlock
     public const string TITLE = 'Block';
 
     /**
-     * The parts Approve, Decline and End block redraw in place (public/assets/parts.js): the head with its
-     * acts, the refusal of one under it, the block's facts, and the history, whose Blocks table shows the
-     * block.
+     * The parts Approve, Decline and End block redraw in place: the head with its acts, the refusal of one
+     * under it, the block's facts, and the history, whose Blocks table shows the block.
      */
     public const string WHOLE = 'blockHead blockActs blockFacts '.NoShowHistory::PART;
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  NoShowHistory  $history  The person's no-shows and blocks.
      * @param  IdempotencyKeys  $keys  The keys Approve and Decline send.
      * @param  OrganizationTime  $time  The organization's time zone, which a day is shown in.
-     * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list of blocks, for Back alone.
      */

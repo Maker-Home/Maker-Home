@@ -38,36 +38,25 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/tools/{toolId}` and `GET /admin/areas/{areaId}`: a tool's page and an area's, which is its form
- * (ACC-29, ACC-12, ACC-16, ACC-30, AGE-4, HW-5, ADM-1, D284, D285, D317), under its head; and
- * `GET /admin/tools/new` and `GET /admin/areas/new`, a new one's page, drawn by the same view with no place.
- * Opened from the Tools page or the Areas page, its head steps through that list as it was filtered
- * ({@see Stepping}, with readToolNeighbors or readAreaNeighbors asked once the place is given) and Back leads
- * to the list; opened from another page of the admin screens, Back alone leads there ({@see OpenedFrom});
- * opened any other way, Back alone leads to its list. Every link and form of the page that comes back to it
- * carries where it was opened from, so a press keeps its stepping.
+ * under its head, with the cards of other records after the form; and `GET /admin/tools/new` and
+ * `GET /admin/areas/new`, a new one's page, drawn by the same view with no place (ACC-29, ACC-12, ACC-16,
+ * ACC-30, AGE-4, HW-5, PRM-7, ADM-1).
  *
- * Its fields are open and the head's Save sends them ({@see ChangePlace}): in Details its name, a tool's area
- * and its Session and Time limit, an area's Inside and its address; in Access an area's Requirements, the
- * agreements signed and the ID check, the Age rules, a row for each band, and an area's Hours. A tool's area
- * for a person who may not see areas is said in words and no list is read. The agreements a requirement may
- * name are read (listDocuments, `signing`) only where the group is open; where that read is refused the group
- * says so, draws the requirements in words and sends nothing. Every group and Save are drawn disabled with
- * the kit's sentence for a person who may not call the place's change operation; a deleted place has no
- * Save, no More and every field disabled. After the form stand the cards of other records: the
- * certifications it requires, with Add and Remove; an area's areas inside and its tools, each a link to its
- * page; the hardware located there, each a link to its page, with New hardware here; a tool's sessions; and
- * an area's stewards, where the person may see who holds roles: the holdings of roles limited to the area,
- * each with Remove, Add steward, and what each role held there lets a steward do, in the Roles page's words
- * ({@see AreaStewardRoles}); where none is held here, who looks after it from above. An area's Delete is drawn disabled, saying
- * what the person lacks, where moving what is inside asks a permission they do not hold (ACC-29, PRM-7).
- *
+ * Opened from the Tools page or the Areas page, its head steps through that list as it was filtered, the
+ * neighbors asked once the place is given, and Back leads to the list; opened from another page of the
+ * admin screens, Back alone leads there; opened any other way, Back alone leads to its list. Every link
+ * and form of the page that comes back to it carries the page it was opened from, so a press keeps its
+ * stepping. A tool's area for a person who may not see areas is said in words and no list is read. The
+ * agreements a requirement may name are read only where the group is open; where that read is refused the
+ * group says so, draws the requirements in words and sends nothing. Every group and Save are drawn
+ * disabled with the kit's sentence for a person who may not call the place's change operation; a deleted
+ * place has no Save, no More and every field disabled. An area's stewards are drawn where the person may
+ * see who holds roles; where none is held here, who looks after it from above. An area's Delete is drawn
+ * disabled, saying what the person lacks, where moving what is inside asks a permission they do not hold.
  * A new one's page has the head with Back alone to the list, Create, no More and no Discard, with an
- * idempotency key, so a second press adds nothing more ({@see SavePlace}). It asks what the page asks: its
- * Details; Access, each of the organization's age bands at Alone, and for an area its Requirements, none, and
- * its Hours, every hour; and the certifications it requires, as a line of pills, for an area a second line
- * of those it marks as required. Access and the certifications are drawn disabled with the kit's sentence
- * where the person may not change one, since Create sets them once it is made. Its areas inside, tools,
- * hardware, sessions and stewards wait until it exists.
+ * idempotency key, so a second press adds nothing more; its Access and the certifications it requires are
+ * drawn disabled with the kit's sentence where the person may not change one, since Create sets them once
+ * it is made, and its areas inside, tools, hardware, sessions and stewards wait until it exists.
  */
 final readonly class ShowPlace
 {
@@ -78,9 +67,9 @@ final readonly class ShowPlace
     public const string HEAD = 'placeHead';
 
     /**
-     * The parts Save, Discard and every act in More redraw (public/assets/parts.js): the head, with its name,
-     * its status and its acts, and everything under it, the form among it, drawn again from the place as it
-     * stands with its new version tag; where the form holds changes not saved, the page asks first.
+     * The parts Save, Discard and every act in More redraw: the head, with its name, its status and its acts,
+     * and everything under it, the form among it, drawn again from the place as it stands with its new version
+     * tag; where the form holds changes not saved, the page asks first.
      */
     public const string WHOLE = self::HEAD.' placeBody';
 
@@ -98,7 +87,6 @@ final readonly class ShowPlace
     private const int AGREEMENTS_READ = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page when the API refuses.
@@ -109,7 +97,6 @@ final readonly class ShowPlace
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
      * @param  ToolSessions  $sessions  A tool's Sessions card.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
-     * @param  Factory  $views  Blade.
      * @param  AreaStewardRoles  $stewardRoles  An area's stewards as holdings of roles limited to it.
      * @param  OrganizationTime  $organization  The organization's age bands, which a new one's Age rules draws.
      */

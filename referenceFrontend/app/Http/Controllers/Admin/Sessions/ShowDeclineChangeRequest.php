@@ -15,10 +15,11 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/decline`: the form that declines an
- * instructor's request to move or cancel a class (EVT-11), a page of its own that opens in
- * the modal over the request's page: Reason, which the instructor is told, and Decline
- * ({@see DeclineChangeRequest}). The request is read by itself (`readSessionChangeRequest`).
+ * `GET /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/decline`: the form that declines
+ * an instructor's request to move or cancel a class, a page of its own that opens in the modal over the
+ * request's page: Reason, which the instructor is told, and Decline (EVT-11).
+ *
+ * The request is read by itself.
  */
 final readonly class ShowDeclineChangeRequest
 {
@@ -27,10 +28,8 @@ final readonly class ShowDeclineChangeRequest
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form carries.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -43,7 +42,6 @@ final readonly class ShowDeclineChangeRequest
     /**
      * The form.
      *
-     * @param  Request  $request  The request.
      * @param  string  $sessionId  The class, from the path.
      * @param  string  $sessionChangeRequestId  The request, from the path.
      *

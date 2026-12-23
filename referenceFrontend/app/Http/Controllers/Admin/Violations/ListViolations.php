@@ -20,15 +20,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violations`: the Violations page (VIO-10, ADM-1, listViolations), every violation,
- * the newest that happened first, drawn from what the list declares ({@see ViolationList}): its address is read
- * by the list's reader, and the API is asked with that, paged by its cursor. Over the list stands the list's
- * bar ({@see ListBars}): Views, with the built-in views Counting, At a threshold and Withdrawn, the Type and
- * Status filters, Add filter with the period, the person, whether at a threshold, the area and the tool, and
- * Clear all. An address the reader had to mend is answered with a redirect to the address as mended. A row
- * leads to the violation's page with the list's address, so that page steps through this list. A refusal of
- * the list is the refused page. A violation names its person by id alone, so the people of the page are read
- * together once the page is given, each once, for their names; one that cannot be read is called Person.
+ * `GET /admin/violations`: the Violations page, every violation, the newest that happened first, a page at a
+ * time under the list's bar (VIO-10, ADM-1).
+ *
+ * The address is read by the list's reader, and one it had to mend is answered with a redirect to the
+ * address as mended. A row leads to the violation's page with the list's address, so that page steps
+ * through this list. A refusal of the list is the refused page. A violation names its person by id alone,
+ * so the people of the page are read together once the page is given, each once, for their names; one that
+ * cannot be read is called Person.
  */
 final readonly class ListViolations
 {
@@ -42,7 +41,6 @@ final readonly class ListViolations
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  ApiPool  $pool  The people of the page, read together.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

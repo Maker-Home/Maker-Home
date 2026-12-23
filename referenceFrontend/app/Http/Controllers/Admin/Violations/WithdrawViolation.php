@@ -17,12 +17,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violations/{violationId}/withdraw`: withdraw a violation with a reason (VIO-8,
- * withdrawViolation): it counts for nothing from now, stays on the record as withdrawn with who, when and why,
- * and is never undone; where its type told the person, they are told it is withdrawn. It goes with the version
- * tag of the violation as its form drew it ({@see RecordTags}) and the form's idempotency key. A refusal goes
- * back to the form in the server's words; a save redraws the page it was opened from ({@see ViolationModals}).
- * A person who may not withdraw violations is refused before anything is sent.
+ * `POST /admin/violations/{violationId}/withdraw`: withdraw a violation with a reason: it counts for nothing
+ * from now, stays on the record as withdrawn with who, when and why, and is never undone (VIO-8).
+ *
+ * Where its type told the person, they are told it is withdrawn. It goes with the version tag of the
+ * violation as its form drew it and the form's idempotency key. A refusal goes back to the form in the
+ * server's words; a save redraws the page it was opened from. A person who may not withdraw violations is
+ * refused before anything is sent.
  */
 final readonly class WithdrawViolation
 {
@@ -30,9 +31,7 @@ final readonly class WithdrawViolation
     public const string FORM = 'withdrawViolation';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  ViolationModals  $modals  Where the form leads back to.
      */
@@ -47,7 +46,7 @@ final readonly class WithdrawViolation
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `reason`, the person it is for (`personId`), where it was opened from, its key and its tag.
+     * @param  Request  $request  The form, with `reason`, the person it is for (`personId`), the page it was opened from, its key and its tag.
      * @param  string  $violationId  The violation's id, from the path.
      */
     public function __invoke(Request $request, string $violationId): RedirectResponse

@@ -1,21 +1,14 @@
 {{--
-    A session's day and times with how it repeats, one group, Date and time (EVT-15), as the usual calendars
-    draw it: the session's page (admin/sessions/show.blade.php) draws it, a new session's page among them, and how it
-    repeats (admin.events.repeatFields) stands directly under the times.
-
-    Starts and Ends, each a date and a time in the organization's zone, with its Areas under them
-    (admin.events.areas), offered from $areaChoices (EVT-25), shown while Location is An area, as
-    $placeTypeNow, the Location the form is drawn with, says. $times holds the values drawn (`startsAt`,
-    `endsAt`, `shownStartsAt`, `shownEndsAt`) and $areaRows the rows of its areas by their place, as drawn
-    or as typed. For a session that exists the form carries the moments its times were drawn with, so a time
-    sent back as drawn keeps its moment where the clocks repeat an hour; a new session's carries none. A new
-    session's Starts is required, and its Ends left empty is its program's length, which its hint names where
-    the program is known ($knownProgram, the page's), or the length of the session it starts from ($from); a
-    session's Ends left empty keeps its length.
-
-    $form is the form's name; $start the session's day in the organization's zone
-    (App\Support\Admin\Sessions\RepeatStart), as drawn or as typed, or null; $ofRun, $rule and $ruleDay say,
-    for a session of a run, the rule drawn disabled (admin.events.repeatFields).
+    A session's day and times with how it repeats, one group, Date and time: Starts and Ends, each a date and a
+    time in the organization's zone, with its Areas under them and how it repeats directly under the times, as
+    the usual calendars draw it (EVT-15, EVT-25). $form is the form's name; $times the values drawn (`startsAt`,
+    `endsAt`, `shownStartsAt`, `shownEndsAt`); $areaRows the rows of its areas by their place, as drawn or as
+    typed, offered from $areaChoices and shown while Location is An area, as $placeTypeNow says; $start the
+    session's day as drawn or as typed, or null; $knownProgram the page's program and $from the session a new
+    one starts from, which the hint of a new session's Ends, left empty for its program's length, names; $ofRun,
+    $rule and $ruleDay the rule of a session of a run, drawn disabled. A session that exists carries the moments
+    its times were drawn with, so a time sent back as drawn keeps its moment where the clocks repeat an hour; a
+    new session's Starts is required, and a session's Ends left empty keeps its length.
 --}}
 @php
     $isNew = $times['shownStartsAt'] === '';

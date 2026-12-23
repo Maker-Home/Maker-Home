@@ -10,10 +10,11 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the form of a violation type sent (VIO-1): its name, its description, its points, how
- * many days a violation of it counts, whether the person is told, and what usually follows, each trimmed, an
- * empty description or consequence read as none. A number that is not a whole number is refused beside its
- * field with nothing sent; every other limit is the API's to say.
+ * What the form of a violation type sent: its name, its description, its points, how many days a violation
+ * of it counts, whether the person is told, and what usually follows, each trimmed (VIO-1).
+ *
+ * An empty description or consequence is read as none. A number that is not a whole number is refused
+ * beside its field with nothing sent; every other limit is the API's to say.
  */
 final readonly class ViolationTypeInput
 {
@@ -37,7 +38,6 @@ final readonly class ViolationTypeInput
     /**
      * Read the form.
      *
-     * @param  Request  $request  The form.
      * @return self|ShownRefusal A refusal that marks each number that is not a whole number.
      */
     public static function from(Request $request): self|ShownRefusal
