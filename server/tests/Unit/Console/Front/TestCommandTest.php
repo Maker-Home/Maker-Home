@@ -177,7 +177,7 @@ final class TestCommandTest extends TestCase
         mkdir($this->checkout.'/referenceFrontend');
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner([], [
-            $this->fileListing($this->checkout.'/server/tests/Unit/Api/RouteWalkTest.php', $this->checkout.'/server/tests/Feature/Api/EveryListTest.php'),
+            $this->fileListing($this->checkout.'/server/tests/Unit/Api/RouteWalkTest.php', $this->checkout.'/server/tests/Feature/Api/EveryRecordTest.php'),
             $this->fileListing($this->checkout.'/referenceFrontend/tests/Feature/WordsTest.php'),
         ], ["PHPUnit 13.4.6 by Sebastian Bergmann and contributors.\n\nOK (2 tests, 9 assertions)\n"]);
         $terminal = new MemoryTerminal;
@@ -190,29 +190,29 @@ final class TestCommandTest extends TestCase
         $this->assertSame([
             "php vendor/bin/phpunit --list-test-files {$choose}",
             "php vendor/bin/phpunit --list-test-files {$choose}",
-            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/Api/EveryListTest.php",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/Api/EveryRecordTest.php",
             "php vendor/bin/phpunit --no-progress {$choose} tests/Unit/Api/RouteWalkTest.php",
             "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/WordsTest.php",
         ], $processes->commandLines());
         $this->assertSame([2], $processes->atOnce());
         $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[4]['workingDirectory']);
         // One line a run that holds, and none of its own lines.
-        $this->assertMatchesRegularExpression('#^Running 3 rule test runs, 2 at once\.\nserver/tests/Feature/Api/EveryListTest\.php: holds in \d+\.\ds\nserver/tests/Unit/Api/RouteWalkTest\.php: holds in \d+\.\ds\nreferenceFrontend/tests/Feature/WordsTest\.php: holds in \d+\.\ds\n3 rule test runs ran in \d+\.\ds\.\nmh test rules: all hold\.\n$#', $terminal->output());
+        $this->assertMatchesRegularExpression('#^Running 3 rule test runs, 2 at once\.\nserver/tests/Feature/Api/EveryRecordTest\.php: holds in \d+\.\ds\nserver/tests/Unit/Api/RouteWalkTest\.php: holds in \d+\.\ds\nreferenceFrontend/tests/Feature/WordsTest\.php: holds in \d+\.\ds\n3 rule test runs ran in \d+\.\ds\.\nmh test rules: all hold\.\n$#', $terminal->output());
         $this->assertStringNotContainsString('PHPUnit', $terminal->output());
     }
 
     public function test_rules_runs_every_rule_test_after_one_fails_and_names_those_that_failed(): void
     {
         $processes = new RecordingProcessRunner([1, 2, 0], [
-            $this->fileListing('/opt/makerhome/server/tests/Feature/Permissions/RefusalRuleTest.php', '/opt/makerhome/server/tests/Unit/Api/RouteWalkTest.php', '/opt/makerhome/server/tests/Feature/Api/EveryListTest.php'),
-        ], ["1) Tests\\Feature\\Permissions\\RefusalRuleTest::test_refusals\nFAILURES!\n", "1) Tests\\Feature\\Api\\EveryListTest::test_every_list\nFAILURES!\n", "OK (1 test, 1 assertion)\n"]);
+            $this->fileListing('/opt/makerhome/server/tests/Feature/Permissions/RefusalRuleTest.php', '/opt/makerhome/server/tests/Unit/Api/RouteWalkTest.php', '/opt/makerhome/server/tests/Feature/Api/EveryRecordTest.php'),
+        ], ["1) Tests\\Feature\\Permissions\\RefusalRuleTest::test_refusals\nFAILURES!\n", "1) Tests\\Feature\\Api\\EveryRecordTest::test_every_record\nFAILURES!\n", "OK (1 test, 1 assertion)\n"]);
         $terminal = new MemoryTerminal;
 
         $exit = $this->command($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['rules']);
 
         $this->assertSame(1, $exit);
         $this->assertCount(4, $processes->runs());
-        $this->assertStringEndsWith("mh test rules: failed: server/tests/Feature/Permissions/RefusalRuleTest.php, server/tests/Feature/Api/EveryListTest.php.\n", $terminal->output());
+        $this->assertStringEndsWith("mh test rules: failed: server/tests/Feature/Permissions/RefusalRuleTest.php, server/tests/Feature/Api/EveryRecordTest.php.\n", $terminal->output());
         // A failed run's lines whole, then its line.
         $this->assertMatchesRegularExpression('#^1\) Tests\\\\Feature\\\\Permissions\\\\RefusalRuleTest::test_refusals\nFAILURES!\nserver/tests/Feature/Permissions/RefusalRuleTest\.php: failed in \d+\.\ds$#m', $terminal->output());
         $this->assertStringNotContainsString('OK (1 test', $terminal->output());

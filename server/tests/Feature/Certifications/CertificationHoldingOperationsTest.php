@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /** Granting by hand, renewing and revoking a certification (CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, SEC-59). */
 final class CertificationHoldingOperationsTest extends CertificationsTestCase
 {
+    use CountsStatements;
+
     public function test_a_grant_behind_a_recent_reauthentication_starts_a_holding_from_today_with_its_note(): void
     {
         $admin = $this->keeper();
@@ -64,6 +68,45 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $grants = $this->callOperation('GET', '/api/v1/certificationHoldings/'.$first->json('id').'/grants', headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$renewed->json('lastGrant.id'), $first->json('lastGrant.id')], $this->ids($grants), 'The grants are listed newest first.');
         $this->assertSame(2, $this->stored(CertificationGrant::class)->whereIn('certification_holding_id', $this->stored(CertificationHolding::class)->where('person_id', $person->id)->pluck('id'))->count());
+    }
+
+    public function test_a_page_of_four_grants_by_four_keepers_costs_the_statements_of_one(): void
+    {
+        $admin = $this->keeper();
+        $person = $this->people->person();
+        $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']]);
+        $holding = (string) $this->grant($admin['headers'], $person, $id)->assertStatus(200)->json('id');
+        // The reader is a keeper of their own, so no grant on the page is the caller's.
+        $as = $this->keeper()['headers'];
+        $page = function () use ($holding, &$as): mixed {
+            return $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holding.'/grants', headers: $as)->assertStatus(200);
+        };
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->travel(28)->days();
+            $this->grant($this->keeper()['headers'], $person, $id)->assertStatus(200);
+        }
+        $as = $this->keeper()['headers'];
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four grants, each by a keeper of its own, cost what one does.');
+    }
+
+    public function test_a_page_of_a_persons_activity_reads_four_certifications_in_the_statements_of_one(): void
+    {
+        $person = $this->people->person();
+        foreach (range(1, 4) as $more) {
+            $keeper = $this->keeper();
+            $this->grant($keeper['headers'], $person, $this->certification($keeper['headers']))->assertStatus(200);
+        }
+        $reader = $this->keeper();
+        $this->grantPermissions($reader['person'], [Permission::MembersActivityView]);
+        $as = $reader['headers'];
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity?types=certification&limit='.$limit, headers: $as)->assertStatus(200)->assertJsonCount($limit, 'items');
+        $page(1)();
+
+        $this->assertSame($this->statementCount($page(1)), $this->statementCount($page(4)), 'Four certifications, each granted by a keeper of its own, cost what one does.');
     }
 
     public function test_an_expired_holding_renews_from_the_day_after_it_ended_and_a_lapsed_one_starts_again_today(): void

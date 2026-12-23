@@ -15,6 +15,7 @@ use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\SchedulerRuns;
 use Illuminate\Console\Scheduling\Schedule;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operation listScheduledJobs: every built-in job by key with when it runs as declared, then the jobs people
@@ -22,6 +23,8 @@ use Illuminate\Console\Scheduling\Schedule;
  */
 final class ListScheduledJobsTest extends JobsTestCase
 {
+    use CountsStatements;
+
     public function test_the_built_in_jobs_and_the_rows_are_listed_with_their_last_runs_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
@@ -120,6 +123,33 @@ final class ListScheduledJobsTest extends JobsTestCase
         } while (is_string($cursor));
 
         $this->assertSame($this->allItems($as), $paged);
+    }
+
+    public function test_a_page_reads_the_rows_of_four_people_in_the_statements_of_one(): void
+    {
+        $this->reauthentications->given = true;
+        $runs = $this->app->make(SchedulerRuns::class);
+        $scheduled = function () use ($runs): array {
+            [$adminId, $as] = $this->person();
+            $this->permissions->grant($adminId, Permission::SystemScheduledJobView);
+            $this->permissions->grant($adminId, Permission::SystemScheduledJobCreate);
+            $id = (string) $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'testing.recordThing', 'schedule' => 'morning', 'parameters' => ['name' => $this->ownName('counted')]], $as)->assertStatus(201)->json('id');
+            $runs->finish($runs->start('testing.recordThing', $id), null);
+
+            return [$id, $as];
+        };
+        [$first, $as] = $scheduled();
+        // The rows follow the built-in jobs, oldest first, and the page starts at the test's first.
+        $path = $this->pageFrom('/api/v1/scheduledJobs?', $first, $as);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.id', $first);
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            $scheduled();
+        }
+
+        $this->assertNotContains(null, array_column((array) $page(4)()->assertJsonCount(4, 'items')->json('items'), 'lastRunAt'), 'Each row was scheduled and run by a person of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     /**

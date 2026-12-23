@@ -13,12 +13,15 @@ use Database\Fixtures\BroadcastFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /** The admins' operations on broadcasts (MSG-4, MSG-5, MSG-7, SEC-10, API-10). */
 final class BroadcastOperationsTest extends BroadcastsTestCase
 {
+    use CountsStatements;
+
     public function test_a_broadcast_is_made_once_under_one_key_and_answered_as_declared(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
@@ -91,6 +94,28 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->assertNotContains($older->public_id, $scheduled);
         $this->callOperation('GET', '/api/v1/broadcasts?status=lost', headers: $as)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/broadcasts/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_a_page_of_four_broadcasts_ordered_by_four_admins_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $ordered = function () use ($list): string {
+            $broadcast = $this->broadcasts->draft([$list]);
+            $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => now()->addDay()->toIso8601String()], $this->signedIn(self::ADMIN)[1])->assertStatus(202);
+
+            return $broadcast->public_id;
+        };
+        $page = fn (int $limit): \Closure => fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/broadcasts?limit='.$limit, headers: $as)->assertStatus(200)->json('items'), 'id');
+        $made = [$ordered()];
+        $this->assertSame($made, $page(1)());
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            array_unshift($made, $ordered());
+        }
+
+        $this->assertSame($made, $page(4)(), 'The newest four are the test\'s own, each ordered by an admin of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_a_broadcast_counts_who_it_would_reach_until_its_send_starts(): void

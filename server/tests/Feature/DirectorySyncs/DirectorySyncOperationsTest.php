@@ -11,11 +11,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /** The operations of directory syncs (SLK-4, SLK-12, SEC-59, API-4, SEC-10, SEC-17). */
 final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 {
+    use CountsStatements;
+
     public function test_an_existing_channel_is_made_a_directory_sync_once_under_one_key_and_the_app_joins_it(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete, Permission::MessagesDirectorySyncView]);
@@ -139,6 +142,28 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         sort($sorted, SORT_STRING);
         $this->assertSame($sorted, $names, 'By the channel\'s name.');
         $this->callOperation('GET', '/api/v1/directorySyncs?sort=roleHolders', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
+    }
+
+    public function test_a_page_reads_the_runs_of_four_channels_in_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView]);
+        $chat = $this->keeper();
+        $role = $this->role();
+        $run = function () use ($chat, $role): void {
+            $this->syncOnce($this->synced($chat, $this->channelId(), $role));
+        };
+        $page = fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/directorySyncs?set=roleHolders&recordId='.$role->public_id, headers: $as)->assertStatus(200)->json('items'), 'syncedAt');
+        $run();
+        $this->assertCount(1, $page());
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $run();
+        }
+
+        $synced = $page();
+        $this->assertCount(4, $synced);
+        $this->assertNotContains(null, $synced, 'Each channel was kept by a run of its own.');
+        $this->assertSame($one, $this->statementCount($page));
     }
 
     public function test_deleting_one_leaves_the_channel_and_its_people_and_nobody_is_added_or_removed_any_more(): void

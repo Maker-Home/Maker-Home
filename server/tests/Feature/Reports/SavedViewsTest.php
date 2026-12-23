@@ -11,6 +11,7 @@ use App\Services\Reports\ReportOrderColumns;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * Saved views: a person's own named sets of a report's parameters, group and order, shared unless their maker says not,
@@ -20,6 +21,8 @@ use Tests\ApiTestCase;
  */
 final class SavedViewsTest extends ReportsTestCase
 {
+    use CountsStatements;
+
     /** What lets a caller run the list of people's report, open the list itself and filter it by standing. */
     private const array LISTS_PEOPLE = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView];
 
@@ -48,6 +51,22 @@ final class SavedViewsTest extends ReportsTestCase
 
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
         $this->assertFalse($this->stored(SavedView::class)->where('public_id', $viewId)->exists());
+    }
+
+    public function test_a_page_of_four_views_costs_the_statements_of_one(): void
+    {
+        [, $owner] = $this->signedIn(self::LISTS_PEOPLE);
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $owner)->assertStatus(200);
+        $saved = fn (string $status): mixed => $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Standing '.$status, 'parameters' => ['status' => $status]], [...$owner, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
+        $saved('good');
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (['grace', 'lapsed', 'none'] as $status) {
+            $saved($status);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four views, each with a filter of its own, cost what one does.');
     }
 
     public function test_a_view_is_refused_without_a_key_for_a_report_it_cannot_run_and_for_what_its_report_does_not_take(): void

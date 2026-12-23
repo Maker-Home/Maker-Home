@@ -15,6 +15,7 @@ use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Programs\ProgramInstructors;
 use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -24,6 +25,8 @@ use Tests\Support\FakeActorContext;
  */
 final class ProgramInstructorsTest extends ProgramsTestCase
 {
+    use CountsStatements;
+
     public function test_a_caller_who_may_adds_an_instructor_making_the_certification_once_lists_them_by_name_and_takes_one_off(): void
     {
         [$admin, $as] = $this->programAdmin();
@@ -192,6 +195,23 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         $this->callOperation('GET', $this->listOf($program).'?limit=1', headers: $naming)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.person.name', 'Avery Example');
         $page = $this->callOperation('GET', $this->listOf($program).'?limit=1', headers: $blind)->assertStatus(200)->assertJsonPath('items.0.person.name', 'Avery Example');
         $this->assertIsString($page->json('nextCursor'), 'An instructor is read by the list\'s own permission.');
+    }
+
+    public function test_a_page_of_four_instructors_costs_the_statements_of_one(): void
+    {
+        $program = $this->programs->forMembers();
+        $instructors = $this->app->make(ProgramInstructors::class);
+        [, $naming] = $this->programAdmin();
+        $page = fn (): mixed => $this->callOperation('GET', $this->listOf($program), headers: $naming)->assertStatus(200);
+        $this->assertTrue($instructors->add(null, $program, $this->people->person()));
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->assertTrue($instructors->add(null, $program, $this->people->person()));
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four instructors, each a person of their own, cost what one does.');
     }
 
     public function test_the_program_s_read_names_the_certification_of_its_teachers_to_whoever_reads_every_program_and_never_one_deleted(): void

@@ -19,12 +19,15 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Badges\PhoneKey;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations of the badge's enrollments (ACC-5, ACC-18, ACC-26, ACC-28, POR-5, NTF-9, AUD-3, SEC-10, PRM-14).
  */
 final class BadgeEnrollmentOperationsTest extends BadgesTestCase
 {
+    use CountsStatements;
+
     public function test_a_member_enrolls_their_own_phone_and_is_told_and_the_trail_says_who(): void
     {
         $member = $this->callers->signedIn($this->states->inGoodStanding());
@@ -212,6 +215,25 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $this->callOperationFromRead('DELETE', $this->enrollmentsOf($member['person']).'/'.$this->ids->next()->value, headers: $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertNull($this->stored(BadgeEnrollment::class)->whereKey($phone['enrollment']->id)->value('revoked_at'));
+    }
+
+    public function test_a_page_reads_the_last_use_of_four_phones_in_the_statements_of_one(): void
+    {
+        $reader = $this->reader();
+        $member = $this->callers->signedIn($this->states->inGoodStanding());
+        $used = function () use ($member, $reader): void {
+            $this->check($this->codeOfPhone($this->phoneOf($member['person']), $member['person']), $reader)->assertJsonPath('allowed', true);
+        };
+        $page = fn (): mixed => $this->callOperation('GET', $this->enrollmentsOf($member['person']), headers: $member['headers'])->assertStatus(200);
+        $used();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $used();
+        }
+
+        $this->assertNotContains(null, array_column((array) $page()->assertJsonCount(4, 'items')->json('items'), 'lastUsedAt'), 'Each phone was used.');
+        $this->assertSame($one, $this->statementCount($page));
     }
 
     public function test_an_undeclared_field_and_a_key_that_is_not_32_bytes_of_base64url_are_refused(): void

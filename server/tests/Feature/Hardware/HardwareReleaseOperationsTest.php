@@ -31,6 +31,7 @@ use Illuminate\Testing\TestResponse;
 use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\HardwareReleases\ReleaseFixture;
@@ -46,6 +47,7 @@ use Tests\Support\TableText;
  */
 final class HardwareReleaseOperationsTest extends HardwareTestCase
 {
+    use CountsStatements;
     use LocalStorageInTest;
 
     /** A moment still inside an order's 24 hours, in seconds from when it was made. */
@@ -420,6 +422,21 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->assertNotContains($gone['id'], $ids);
         $newest = $this->callOperation('GET', '/api/v1/hardwareReleases?type=reader&limit=1', headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$kept['id']], array_column((array) $newest->json('items'), 'id'), 'A page of one holds the newest release with its program, the newer one without passed over.');
+    }
+
+    public function test_a_page_of_four_releases_by_four_uploaders_costs_the_statements_of_one(): void
+    {
+        $as = $this->manager()['headers'];
+        $page = fn (int $limit): \Closure => fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/hardwareReleases?type=reader&limit='.$limit, headers: $as)->assertStatus(200)->json('items'), 'id');
+        $made = [$this->released($this->manager()['headers'])['id']];
+        $this->assertSame($made, $page(1)());
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            array_unshift($made, $this->released($this->manager()['headers'])['id']);
+        }
+
+        $this->assertSame($made, $page(4)(), 'The newest four are the test\'s own, each uploaded by a person of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_an_order_from_a_version_no_release_on_file_has_goes_back_from_none(): void

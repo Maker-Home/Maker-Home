@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Notifications\RecordingTransport;
@@ -40,6 +41,8 @@ use Tests\Support\TableText;
  */
 final class RegistrationMessagesTest extends AttendanceTestCase
 {
+    use CountsStatements;
+
     private const string FRONTEND = 'https://members.example.org';
 
     #[\Override]
@@ -208,6 +211,30 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         foreach ($addresses as $address) {
             $this->assertStringNotContainsString((string) $address, $carried.$kept, 'No notice names an address of either side.');
         }
+    }
+
+    public function test_a_page_of_four_messages_by_four_writers_costs_the_statements_of_one(): void
+    {
+        $this->recordingTransport();
+        $session = $this->aClass();
+        $teachers = [$this->people->withSignIn(), $this->people->withSignIn(), $this->people->withSignIn()];
+        $this->teach($session, $teachers);
+        $person = $this->member(null);
+        $registration = $this->registered($session, $person);
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationView, Permission::EventsRegistrationMessageView]);
+        $page = fn (): mixed => $this->thread($registration, $asAdmin)->assertStatus(200);
+        $written = function (Person $writer, string $text) use ($registration): void {
+            $this->noticesOf((string) $this->send($registration, $this->signedIn(person: $writer)[1], $text)->assertStatus(201)->json('id'));
+        };
+        $written($person, 'Is parking free?');
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach ($teachers as $index => $teacher) {
+            $written($teacher, 'Answer '.$index.'.');
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four messages, each by a writer of its own and delivered, cost what one does.');
     }
 
     public function test_the_roster_row_counts_the_messages_for_an_instructor(): void

@@ -26,6 +26,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -34,6 +35,8 @@ use Tests\Support\FakeActorContext;
  */
 final class ClosureDeclarationsTest extends ClosuresTestCase
 {
+    use CountsStatements;
+
     public function test_a_closure_cancels_what_is_marked_asks_what_is_asked_and_keeps_what_is_left_out(): void
     {
         $canceled = $this->aClass(2);
@@ -220,6 +223,22 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $this->assertSame(['declared', 'lifted', 'ended'], [$states[$declared], $states[$lifted], $states[$ended]]);
         $this->callOperation('GET', '/api/v1/closures/'.$ended, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->travelBack();
+    }
+
+    public function test_a_page_of_four_closures_by_four_admins_costs_the_statements_of_one(): void
+    {
+        $as = $this->boardAdmin();
+        $declared = fn (): string => (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
+        $page = fn (int $limit): \Closure => fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/closures?limit='.$limit, headers: $as)->assertStatus(200)->json('items'), 'id');
+        $made = [$declared()];
+        $this->assertSame($made, $page(1)());
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            array_unshift($made, $declared());
+        }
+
+        $this->assertSame($made, $page(4)(), 'The newest four are the test\'s own, each declared by an admin of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     /**

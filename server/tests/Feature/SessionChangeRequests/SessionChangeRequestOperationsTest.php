@@ -11,6 +11,7 @@ use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The rest of what requests to move or cancel a class do: one request of a class waits at a time, a move that changes
@@ -19,6 +20,8 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class SessionChangeRequestOperationsTest extends SessionChangeRequestsTestCase
 {
+    use CountsStatements;
+
     public function test_a_second_request_while_one_waits_is_refused_carrying_it_and_a_move_that_changes_nothing_is_refused(): void
     {
         [$session, $teacher] = $this->taughtClass();
@@ -28,6 +31,26 @@ final class SessionChangeRequestOperationsTest extends SessionChangeRequestsTest
 
         $this->ask($session, $this->moveBody($session), $as)->assertStatus(409)->assertJsonPath('error.code', 'changeRequestPending')
             ->assertJsonPath('error.changeRequest', ['id' => $first, 'type' => 'cancel']);
+    }
+
+    public function test_a_page_of_four_requests_of_four_classes_costs_the_statements_of_one(): void
+    {
+        $as = $this->sessionsAdmin();
+        $asked = function (): string {
+            [$session, $teacher] = $this->taughtClass();
+
+            return (string) $this->ask($session, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
+        };
+        $page = fn (int $limit): \Closure => fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/sessionChangeRequests?state=pending&limit='.$limit, headers: $as)->assertStatus(200)->json('items'), 'id');
+        $made = [$asked()];
+        $this->assertSame($made, $page(1)());
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            array_unshift($made, $asked());
+        }
+
+        $this->assertSame($made, $page(4)(), 'The newest four are the test\'s own, each of a class and an instructor of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_a_move_asked_is_bounded_as_an_instructors_own_scheduling_is(): void

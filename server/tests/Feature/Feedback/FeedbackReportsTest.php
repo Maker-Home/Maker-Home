@@ -9,10 +9,13 @@ use App\Models\Feedback\FeedbackReport;
 use App\Models\People\Person;
 use App\Services\Feedback\FeedbackFiles;
 use App\Services\Files\StoredFiles;
+use Tests\Support\Database\CountsStatements;
 
 /** Sending a feedback report with its files, and listing and reading reports (ADM-19). */
 final class FeedbackReportsTest extends FeedbackTestCase
 {
+    use CountsStatements;
+
     public function test_a_signed_in_person_sends_a_report_with_its_files_and_an_admin_reads_it_whole(): void
     {
         [$sender, $as] = $this->signedIn();
@@ -166,5 +169,22 @@ final class FeedbackReportsTest extends FeedbackTestCase
         $this->callOperation('GET', '/api/v1/feedbackReports/'.$id, headers: $admin)->assertStatus(404);
         $files = $this->app->make(StoredFiles::class);
         $this->assertSame([[], []], [$files->of(FeedbackFiles::SCREENSHOT, $record), $files->of(FeedbackFiles::VIDEO, $record)]);
+    }
+
+    public function test_a_page_of_four_reports_with_files_by_four_senders_costs_the_statements_of_one(): void
+    {
+        [, $admin] = $this->signedIn(self::WORKING);
+        $word = 'counted-'.$this->uuid();
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/feedbackReports?page='.$word, headers: $admin)->assertStatus(200);
+        $sent = fn (): string => $this->sent(['url' => 'https://frontend.example.org/portal/'.$word], true);
+        $sent();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $sent();
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four reports, each by a sender of its own with a screenshot and a video, cost what one does.');
     }
 }

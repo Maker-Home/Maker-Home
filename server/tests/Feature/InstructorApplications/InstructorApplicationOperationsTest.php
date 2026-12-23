@@ -14,6 +14,7 @@ use App\Services\InstructorApplications\PersonOfInstructorApplication;
 use App\Services\Programs\ProgramInstructors;
 use App\Support\Notifications\RecordNames;
 use App\Support\Programs\ProgramSettings;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations of instructor applications: applying, listing, withdrawing, declining and accepting, which certifies
@@ -21,6 +22,8 @@ use App\Support\Programs\ProgramSettings;
  */
 final class InstructorApplicationOperationsTest extends InstructorApplicationsTestCase
 {
+    use CountsStatements;
+
     public function test_a_member_applies_and_a_repeat_with_the_same_key_makes_no_second(): void
     {
         $program = $this->neededProgram();
@@ -140,6 +143,26 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame([$first], array_column((array) $this->callOperation('GET', '/api/v1/instructorApplications?programId='.$program->public_id.'&status=withdrawn', headers: $admin)->json('items'), 'id'));
         $this->assertSame([], (array) $this->callOperation('GET', '/api/v1/instructorApplications?programId='.$this->unknownId()->value, headers: $admin)->assertStatus(200)->json('items'));
         $this->callOperation('GET', '/api/v1/instructorApplications?status=maybe', headers: $admin)->assertStatus(400);
+    }
+
+    public function test_a_page_of_four_applications_by_four_members_costs_the_statements_of_one(): void
+    {
+        $program = $this->neededProgram();
+        [, $admin] = $this->sessionsAdmin();
+        $applied = function () use ($program): void {
+            [$person, $as] = $this->member();
+            $this->apply($person, ['programId' => $program->public_id, 'note' => 'I have used it for years.'], $as)->assertStatus(201);
+        };
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/instructorApplications?programId='.$program->public_id, headers: $admin)->assertStatus(200);
+        $applied();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $applied();
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four applications, each by a member of its own, cost what one does.');
     }
 
     public function test_the_person_withdraws_their_own_once_and_an_admin_declines_one_with_a_reason_the_person_is_told(): void

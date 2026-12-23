@@ -44,6 +44,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Integrations\IntegrationsTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakeAccountingExporterPlugin;
 use Tests\Support\Integrations\FakeBooks;
@@ -54,6 +55,8 @@ use Tests\Support\Integrations\FakeBooks;
  */
 final class AccountingExportTest extends IntegrationsTestCase
 {
+    use CountsStatements;
+
     private FakeBooks $books;
 
     private InstalledPlugin $plugin;
@@ -211,6 +214,27 @@ final class AccountingExportTest extends IntegrationsTestCase
             ->assertStatus(200)->assertJsonPath('recordType', 'payment')->assertJsonPath('amount', ['amount' => 700, 'currency' => $this->app->make(LedgerFixture::class)->money(700)->currency])
             ->assertJsonPath('externalLink', 'https://books.example/'.$posting->externalId);
         $this->assertSame(AccountingLine::PAY, 'Instructor pay');
+    }
+
+    public function test_a_page_of_four_postings_to_four_payers_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->person([Permission::MoneyAccountingPostingView]);
+        $posted = function (int $amount): string {
+            $payment = $this->paidByCheck($amount);
+            $this->runJob();
+
+            return $this->postingOf(AccountingRecordType::Payment, $payment->public_id)->publicId;
+        };
+        $page = fn (int $limit): \Closure => fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/accountingPostings?limit='.$limit, null, $as)->assertStatus(200)->json('items'), 'id');
+        $made = [$posted(610)];
+        $this->assertSame($made, $page(1)());
+        $one = $this->statementCount($page(1));
+        foreach ([620, 630, 640] as $amount) {
+            array_unshift($made, $posted($amount));
+        }
+
+        $this->assertSame($made, $page(4)(), 'The newest four are the test\'s own, each to a payer of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_a_posting_answers_the_customer_it_posts_to(): void

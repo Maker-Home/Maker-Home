@@ -8,8 +8,10 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\Violations\Violation;
 use App\Services\Violations\ViolationTypes;
+use App\Support\Violations\ViolationPlace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * Recording, reading, changing, withdrawing and reviewing violations, with each refusal, since a violation is personal
@@ -17,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class ViolationOperationsTest extends ViolationsTestCase
 {
+    use CountsStatements;
+
     public function test_an_admin_records_a_violation_that_keeps_its_types_values_and_the_trail_says_who(): void
     {
         $person = $this->person();
@@ -67,6 +71,36 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $this->assertCount(2, (array) $admin->json('items'));
         $this->assertSame('Left the lathe running unattended.', $admin->json('items.0.happened'));
         $this->callOperation('GET', '/api/v1/violations/'.$told->public_id, headers: $this->signedIn($person))->assertStatus(403)->assertJsonPath('error.permission', 'members.violation.view');
+    }
+
+    public function test_a_page_of_four_violations_costs_the_statements_of_one(): void
+    {
+        $type = $this->violationType();
+        $admin = $this->signedIn($this->staff(self::RECORDER));
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/violations?violationTypeId='.$type->public_id, headers: $admin)->assertStatus(200);
+        $recorded = fn (): Violation => $this->violationOf($this->person(), $type, 1, new ViolationPlace($this->area()));
+        $recorded();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $recorded();
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four violations, each of a person, a recorder and an area of its own, cost what one does.');
+    }
+
+    public function test_a_page_of_a_persons_activity_reads_four_violations_in_the_statements_of_one(): void
+    {
+        $person = $this->person();
+        $admin = $this->signedIn($this->staff([...self::RECORDER, Permission::MembersActivityView]));
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity?types=violation&limit='.$limit, headers: $admin)->assertStatus(200)->assertJsonCount($limit, 'items');
+        foreach (range(1, 4) as $daysAgo) {
+            $this->violationOf($person, $this->violationType(), $daysAgo, new ViolationPlace($this->area()));
+        }
+        $page(1)();
+
+        $this->assertSame($this->statementCount($page(1)), $this->statementCount($page(4)), 'Four violations, each of a type, a recorder and an area of its own, cost what one does.');
     }
 
     public function test_an_admin_changes_the_words_and_a_withdrawn_violation_is_changed_no_more(): void

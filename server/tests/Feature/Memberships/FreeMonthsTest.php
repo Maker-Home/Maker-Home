@@ -320,6 +320,22 @@ final class FreeMonthsTest extends LedgerTestCase
         $read()->assertJsonPath('freeMonthsLeft', 4);
     }
 
+    public function test_a_page_of_four_grants_by_four_admins_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $membership = $this->fixture->inGoodStanding();
+        $page = fn (): TestResponse => $this->callOperation('GET', $this->path($membership), headers: $as)->assertStatus(200);
+        $this->giveMonths($membership, 1, $this->signedIn(self::ADMIN)[1])->assertStatus(201);
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementsOf($page);
+        foreach (range(1, 3) as $more) {
+            $this->giveMonths($membership, 1, $this->signedIn(self::ADMIN)[1])->assertStatus(201);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementsOf($page), 'Four grants, each by an admin of its own, cost what one does.');
+    }
+
     /**
      * Give a membership free months through the API.
      *

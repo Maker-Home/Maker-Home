@@ -6,13 +6,17 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Permission;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\ScriptedReauthentications;
+use Tests\Support\Database\CountsStatements;
 
 /** Listing the tool sessions, `GET /toolSessions`, with the clock stopped (ACC-9, ACC-13, SEC-59). */
 final class ListToolSessionsTest extends ToolSessionsTestCase
 {
+    use CountsStatements;
+
     public function test_an_admin_lists_every_session_newest_first_with_what_it_names_and_where_it_stands(): void
     {
         $tool = $this->tool();
@@ -80,6 +84,38 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         $this->assertSame([], $this->ids($this->list('toolId='.$outside, $steward)->assertStatus(200)), 'A tool beyond the limit keeps nothing, as one that is not there.');
         $this->assertSame([$mine], $this->ids($this->list('toolId='.$inside, $steward)));
         $this->assertSame([$mine], $this->ids($this->list('personId='.$person->public_id, $steward)), 'A filter on a person narrows the sessions the steward reads.');
+    }
+
+    public function test_a_page_costs_the_same_statements_for_one_session_as_for_four(): void
+    {
+        $readers = array_map(fn (int $each): array => $this->readerAt($this->tool()), range(1, 4));
+        // Two hours on, so the page started from then holds this test's sessions alone.
+        $this->travel(2)->hours();
+        $from = now()->utc()->format('Y-m-d\TH:i:s\Z');
+        $page = fn (): TestResponse => $this->list('startedAtFrom='.$from)->assertStatus(200);
+        $this->scan($this->states->inGoodStanding(), $readers[0]);
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (array_slice($readers, 1) as $reader) {
+            $this->scan($this->states->inGoodStanding(), $reader);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four sessions, each of its own person, tool and reader, cost what one does.');
+    }
+
+    public function test_a_page_of_a_persons_activity_reads_four_tool_sessions_in_the_statements_of_one(): void
+    {
+        $person = $this->states->inGoodStanding();
+        foreach (range(1, 4) as $more) {
+            $this->scan($person, $this->readerAt($this->tool()));
+            $this->travel(1)->minutes();
+        }
+        $as = $this->admin([...self::everyPermissionOf([Area::Access]), Permission::MembersActivityView, Permission::MembersPersonView])['headers'];
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity?types=toolSession&limit='.$limit, headers: $as)->assertStatus(200)->assertJsonCount($limit, 'items');
+        $page(1)();
+
+        $this->assertSame($this->statementCount($page(1)), $this->statementCount($page(4)), 'Four sessions, each at a tool and a reader of its own, cost what one does.');
     }
 
     public function test_it_asks_the_permission_and_a_recent_reauthentication(): void

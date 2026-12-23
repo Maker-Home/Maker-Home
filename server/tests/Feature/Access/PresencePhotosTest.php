@@ -23,6 +23,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Areas\AreasTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
@@ -31,6 +32,7 @@ use Tests\Support\Files\LocalStorageInTest;
  */
 final class PresencePhotosTest extends AreasTestCase
 {
+    use CountsStatements;
     use LocalStorageInTest;
 
     /** The settings the store is named in. */
@@ -74,6 +76,23 @@ final class PresencePhotosTest extends AreasTestCase
         $response = $this->callOperation('GET', (string) parse_url($photoUrl, PHP_URL_PATH), headers: $headers)->assertStatus(200);
         $this->assertSame($bytes, $response->streamedContent());
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_a_page_of_four_adults_with_photos_costs_the_statements_of_one(): void
+    {
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
+        $building = $this->area($admin['headers']);
+        $headers = $this->withKey($this->screen($admin['headers']));
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/presences?areaId='.$building, headers: $headers)->assertStatus(200);
+        $this->photo($this->inside($building, CarbonImmutable::now()->subYears(30)));
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->photo($this->inside($building, CarbonImmutable::now()->subYears(30 + $more)));
+        }
+
+        $this->assertNotContains(null, array_column((array) $page()->assertJsonCount(4, 'items')->json('items'), 'photoUrl'));
+        $this->assertSame($one, $this->statementCount($page), 'Four people inside, each with a photo of their own, cost what one does.');
     }
 
     public function test_a_file_that_is_not_a_shown_photo_on_the_roster_now_is_not_found(): void

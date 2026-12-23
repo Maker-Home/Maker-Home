@@ -25,6 +25,7 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\WithheldAuthorization;
 use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
@@ -34,6 +35,8 @@ use Tests\Support\Lists\OrganizationDays;
  */
 final class ListAccessRecordsTest extends AreasTestCase
 {
+    use CountsStatements;
+
     /** Each person's badge, a phone enrolled for them at their first code. */
     private ?BadgeCodes $badges = null;
 
@@ -243,6 +246,27 @@ final class ListAccessRecordsTest extends AreasTestCase
 
         $this->assertSame([], $this->ids($this->list('', $oldSteward['headers'])), 'A check belongs to its tool\'s area now: the old area\'s steward is no longer given it.');
         $this->assertSame($check, $this->ids($this->list('', $newSteward['headers'])), 'The new area\'s steward is given it.');
+    }
+
+    public function test_a_page_of_four_checks_costs_the_statements_of_one(): void
+    {
+        $admin = $this->recordReader();
+        $areaId = $this->area($admin['headers']);
+        $checked = function () use ($admin, $areaId): void {
+            $atTool = $this->reader($admin['headers']);
+            $this->locate($admin['headers'], $atTool['id'], 'tool', $this->tool($admin['headers'], $areaId))->assertStatus(200);
+            $this->scan($this->badgeOf($this->member()), $atTool['key']);
+        };
+        $page = fn (): mixed => $this->list('areaId='.$areaId, $admin['headers'])->assertStatus(200);
+        $checked();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $checked();
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four checks, each of its own person, tool and reader, cost what one does.');
     }
 
     public function test_it_asks_the_permission_and_a_recent_reauthentication_of_a_person_and_of_a_key_alike(): void

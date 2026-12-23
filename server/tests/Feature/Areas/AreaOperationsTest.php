@@ -7,10 +7,13 @@ namespace Tests\Feature\Areas;
 use Database\Fixtures\AccessBenchFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /** Tools and areas through their operations (ACC-29, ACC-12). */
 final class AreaOperationsTest extends AreasTestCase
 {
+    use CountsStatements;
+
     public function test_an_area_is_made_inside_another_read_listed_changed_and_retired_and_then_takes_no_change(): void
     {
         $admin = $this->manager();
@@ -148,5 +151,21 @@ final class AreaOperationsTest extends AreasTestCase
         foreach ($counts as $index => $byLevels) {
             $this->assertSame($byLevels[1] ?? null, $byLevels[4], 'Read '.$index.' costs no more four levels down.');
         }
+    }
+
+    public function test_a_page_of_four_tools_reads_their_areas_in_the_statements_of_one(): void
+    {
+        $admin = $this->manager();
+        $building = $this->area($admin['headers']);
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/tools?areaId='.$building, headers: $admin['headers'])->assertStatus(200);
+        $this->tool($admin['headers'], $this->area($admin['headers'], $building));
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->tool($admin['headers'], $this->area($admin['headers'], $this->area($admin['headers'], $building)));
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four tools, each in an area of its own, cost what one does.');
     }
 }

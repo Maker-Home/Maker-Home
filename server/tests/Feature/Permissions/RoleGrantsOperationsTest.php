@@ -10,6 +10,7 @@ use App\Models\Permissions\RoleGrant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on the roles given to people and what a person may do: listRoleGrants, grantRole, changeRoleGrant,
@@ -20,6 +21,8 @@ use PHPUnit\Framework\Attributes\Group;
  */
 final class RoleGrantsOperationsTest extends PermissionsTestCase
 {
+    use CountsStatements;
+
     public function test_give_role_gives_it_at_once_audited_and_names_who_gave_it(): void
     {
         $admin = $this->admin();
@@ -309,5 +312,37 @@ final class RoleGrantsOperationsTest extends PermissionsTestCase
     {
         $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/roleGrants', ['roleId' => 'not an id'], $this->signedIn($this->admin()))->assertStatus(404);
         $this->callOperation('POST', '/api/v1/people/'.$this->person()->public_id.'/roleGrants', ['roleId' => 'not an id'], $this->signedIn($this->admin()))->assertStatus(400);
+    }
+
+    public function test_a_page_of_four_holdings_of_a_role_costs_the_statements_of_one(): void
+    {
+        $as = $this->signedIn($this->admin());
+        $role = $this->role([Permission::CertificationsCertificationView]);
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role->public_id, headers: $as)->assertStatus(200);
+        $this->grantRoleTo($this->person(), $role);
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->grantRoleTo($this->person(), $role);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four holdings, each of a person of its own, cost what one does.');
+    }
+
+    public function test_a_page_of_a_persons_permissions_from_four_roles_costs_the_statements_of_one(): void
+    {
+        $person = $this->person();
+        $as = $this->signedIn($this->admin());
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(200);
+        $this->grantRoleTo($person, $this->role([Permission::CertificationsCertificationView]));
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach ([Permission::EventsProgramView, Permission::MembersPersonListView, Permission::AccessToolView] as $permission) {
+            $this->grantRoleTo($person, $this->role([$permission]));
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four permissions, each given by a role of its own, cost what one does.');
     }
 }

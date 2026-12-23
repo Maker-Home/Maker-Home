@@ -10,6 +10,7 @@ use App\Services\Memberships\MembershipMetrics;
 use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\Metrics\SampleMetricSource;
 
 /**
@@ -18,6 +19,8 @@ use Tests\Support\Metrics\SampleMetricSource;
  */
 final class ListMetricsTest extends MetricsTestCase
 {
+    use CountsStatements;
+
     public function test_a_metric_is_given_only_to_a_holder_of_its_own_permission_for_every_record(): void
     {
         $this->addSource(self::source('sampleSends', Permission::MessagesBroadcastSend));
@@ -35,6 +38,15 @@ final class ListMetricsTest extends MetricsTestCase
         $this->assertSame([], $response->json('items'), 'A metric whose own permission the caller lacks is left out, never refused.');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertArrayNotHasKey('sampleSends', $this->metricsOf($limited), 'One held only under a limit is left out too.');
+    }
+
+    public function test_a_page_of_both_metrics_of_a_source_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        $page = fn (string $keys): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/metrics?key='.$keys, headers: $as)->assertStatus(200)->assertJsonCount(substr_count($keys, ',') + 1, 'items');
+        $page(MembershipMetrics::GOOD)();
+
+        $this->assertSame($this->statementCount($page(MembershipMetrics::GOOD)), $this->statementCount($page(MembershipMetrics::GOOD.','.MembershipMetrics::GRACE)), 'A source reads every key of the page it holds at once.');
     }
 
     public function test_the_list_keeps_to_the_keys_named_and_refuses_a_key_named_twice(): void

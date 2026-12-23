@@ -7,6 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
+use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionRepository;
@@ -14,6 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Settings\SettingChecks;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * Who may make a signature request, and when one is made: an instructor of the class and an admin who takes attendance
@@ -23,6 +25,8 @@ use App\Support\Settings\SettingChecks;
  */
 final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
 {
+    use CountsStatements;
+
     public function test_an_instructor_of_the_class_makes_a_code_shown_once_and_each_audience_is_given_its_fields(): void
     {
         $at = $this->arrivedWaiting();
@@ -50,6 +54,23 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $roster->assertJsonMissingPath('secret');
         $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
             ->assertJsonPath('items.0.id', $made->json('id'))->assertJsonPath('items.0.status', 'open')->assertJsonPath('items.0.createdBy.id', $at['teacher']->public_id)->assertJsonMissingPath('items.0.secret');
+    }
+
+    public function test_a_page_of_four_requests_at_four_check_ins_costs_the_statements_of_one(): void
+    {
+        $others = [$this->member(null), $this->member(null), $this->member(null)];
+        $at = $this->arrivedWaiting(null, $others);
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200);
+        $this->press($at['checkInId'], $at['as'])->assertStatus(201);
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach ($others as $other) {
+            $registration = $this->stored(Registration::class)->where('session_id', $at['event']->id)->where('person_id', $other->id)->sole();
+            $this->press((string) $this->checkIn($at['event'], $registration, $at['as'])->assertStatus(201)->json('id'), $at['as'])->assertStatus(201);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four requests, each at the check-in of a person of its own, cost what one does.');
     }
 
     public function test_an_admin_who_takes_every_classes_attendance_makes_one(): void

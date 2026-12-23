@@ -18,6 +18,7 @@ use App\Support\Sessions\SessionTimesInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\SessionFixture;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The times areas are taken by private uses: each area a private session books is answered as that area and the times
@@ -25,6 +26,8 @@ use Database\Fixtures\SessionFixture;
  */
 final class AreaBusyTimesTest extends SessionsTestCase
 {
+    use CountsStatements;
+
     public function test_each_private_use_is_its_area_and_times_alone_the_same_to_every_caller_and_nothing_else_of_the_event_reaches_one(): void
     {
         $area = $this->ground->area();
@@ -67,6 +70,23 @@ final class AreaBusyTimesTest extends SessionsTestCase
             $this->assertStringNotContainsString($secret, $body);
         }
         $this->assertSame([], $this->sessionHooks(), 'A private event announces nothing.');
+    }
+
+    public function test_a_page_of_four_busy_times_in_four_areas_costs_the_statements_of_one(): void
+    {
+        // Days far on, which few other tests' events reach.
+        $category = $this->ground->category('Hidden category');
+        $page = fn (): array => (array) $this->callOperation('GET', $this->busySpan(302, 311).'&limit=200')->assertStatus(200)->json('items');
+        $used = fn (int $day): mixed => $this->sessions->event('Private use', [$category], SessionFixture::area($this->ground->area('Area '.$day)), $this->at($day), ['private' => true, 'registration' => SessionRegistration::None], minutes: 60, publish: false);
+        $used(303);
+        $before = count($page());
+        $one = $this->statementCount($page);
+        foreach ([304, 305, 306] as $day) {
+            $used($day);
+        }
+
+        $this->assertCount($before + 3, $page(), 'Three uses more, each of an area of its own.');
+        $this->assertSame($one, $this->statementCount($page));
     }
 
     public function test_each_area_an_event_books_is_its_own_block_for_its_part(): void

@@ -24,6 +24,7 @@ use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
@@ -34,6 +35,8 @@ use Tests\Support\MailingLists\QueuedJobWithId;
  */
 final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
 {
+    use CountsStatements;
+
     /** The highest id of the queue's jobs when the test began: the jobs pushed before are other tests'. */
     private int $jobsFloor = 0;
 
@@ -133,6 +136,44 @@ final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
         $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->sendMessageNotices(), 'A refused message tells nobody.');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests', headers: $as)->assertJsonPath('items.0.messageCount', 1)->assertJsonMissingPath('items.0.mayMessage');
+    }
+
+    public function test_a_page_of_four_messages_by_four_stewards_costs_the_statements_of_one(): void
+    {
+        $shop = $this->area('Wood shop');
+        [$person, $as] = $this->signedIn();
+        [, $reader] = $this->steward($shop);
+        $id = (string) $this->ask($person, ['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => $shop->public_id]], $as)->json('id');
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $reader)->assertStatus(200);
+        $this->write($id, 'Yes, on Saturdays.', $this->steward($shop)[1])->assertStatus(201);
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->write($id, 'Or on Sunday '.$more.'.', $this->steward($shop)[1])->assertStatus(201);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four messages, each by a steward of its own, cost what one does.');
+    }
+
+    public function test_a_page_of_four_suggestions_costs_the_statements_of_one(): void
+    {
+        [, $reader] = $this->sessionsAdmin();
+        $suggested = function (): string {
+            [$person, $as] = $this->signedIn();
+
+            return (string) $this->ask($person, ['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => $this->area('Wood shop')->public_id]], $as)->assertStatus(201)->json('id');
+        };
+        $page = fn (int $limit): \Closure => fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/sessionRequests?suggestion=true&limit='.$limit, headers: $reader)->assertStatus(200)->json('items'), 'id');
+        $made = [$suggested()];
+        $this->assertSame($made, $page(1)());
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            array_unshift($made, $suggested());
+        }
+
+        $this->assertSame($made, $page(4)(), 'The newest four are the test\'s own, each of a person and an area of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_a_request_that_names_no_area_has_no_thread(): void

@@ -14,12 +14,15 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /** An integration key blocks an address, and the block names the key and no person (SEC-63, API-22, AUD-1). */
 final class KeyBlockAddressTest extends KeyActsTestCase
 {
+    use CountsStatements;
+
     /**
      * The form requests the operations of this test bind.
      *
@@ -51,6 +54,22 @@ final class KeyBlockAddressTest extends KeyActsTestCase
 
         $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['blockedByIntegrationKey']['id'] ?? null);
         $this->assertSame($made->key->public_id, $this->listed($id, $unseeing)['blockedByIntegrationKey']['id'] ?? null, 'A caller who may not read keys is given the key that blocked it.');
+    }
+
+    public function test_a_page_names_the_keys_of_four_blocks_in_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn([Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemIntegrationKeyView]);
+        $block = fn (): string => (string) $this->block(KeysAlone::headers($this->blockKey()))->assertStatus(201)->json('id');
+        $page = fn (int $limit): \Closure => fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/blockedAddresses?limit='.$limit, headers: $as)->assertStatus(200)->json('items'), 'id');
+        $made = [$block()];
+        $this->assertSame($made, $page(1)());
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            array_unshift($made, $block());
+        }
+
+        $this->assertSame($made, $page(4)(), 'The newest four are the test\'s own, each blocked by a key of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_the_check_holds_a_block_to_exactly_one_who_made_it(): void

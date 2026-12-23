@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The events role's task list of offers to teach: each open offer is an item about its instructor saying what it is for
@@ -36,6 +37,8 @@ use Tests\ApiTestCase;
  */
 final class TeachingOfferTaskListTest extends TeachingOffersTestCase
 {
+    use CountsStatements;
+
     /**
      * Call an operation, as the base class does, forgetting the task list's form request too.
      *
@@ -125,6 +128,29 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
 
         $this->assertSame($few, $many, 'A page of two reads no more with more offers open.');
         $this->assertCount($before + 6, $this->items($headers));
+    }
+
+    public function test_a_page_of_four_offers_costs_the_statements_of_one(): void
+    {
+        $headers = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], true);
+        $offered = function (): string {
+            $program = $this->neededProgram();
+            [$teacher, $as] = $this->teacherOf($program);
+
+            return (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
+        };
+        $first = $offered();
+        // The items are oldest first, and the page starts at the test's first, whatever offers earlier tests left.
+        $path = $this->pageFrom('/api/v1/taskLists/teachingOffers/tasks?', $first, $headers);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $headers)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.id', $first);
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            $offered();
+        }
+
+        $page(4)()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page(4)), 'Four offers, each by an instructor of its own for a program of its own, cost what one does.');
     }
 
     /**

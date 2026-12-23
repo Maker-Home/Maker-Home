@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on the catalogue and the roles: listPermissions, listPermissionHolders, listRoles, createRole,
@@ -24,6 +25,8 @@ use Tests\ApiTestCase;
  */
 final class RolesOperationsTest extends PermissionsTestCase
 {
+    use CountsStatements;
+
     public function test_list_permissions_answers_every_row_of_the_catalogue_to_a_holder_of_the_permission(): void
     {
         $as = $this->signedIn($this->admin());
@@ -275,5 +278,42 @@ final class RolesOperationsTest extends PermissionsTestCase
         $holders = $this->callOperation('GET', '/api/v1/permissions/members.personList.view/holders', headers: $as)->assertStatus(403);
         $unknown = $this->callOperation('GET', '/api/v1/permissions/members.person.nothing/holders', headers: $as)->assertStatus(403);
         $this->assertSame($unknown->getContent(), $holders->getContent());
+    }
+
+    public function test_a_page_of_four_holders_of_a_permission_costs_the_statements_of_one(): void
+    {
+        $as = $this->signedIn($this->admin());
+        $permission = Permission::CertificationsCertificationDocumentCreate;
+        $first = $this->person();
+        $this->grantRoleTo($first, $this->role([$permission]));
+        // The holders are by person, and the page starts at the test's first, whatever holders earlier tests left.
+        $path = $this->pageFrom('/api/v1/permissions/'.$permission->value.'/holders?', $first->public_id, $as, 'person.id');
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.person.id', $first->public_id);
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            $this->grantRoleTo($this->person(), $this->role([$permission]));
+        }
+
+        $page(4)()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page(4)), 'Four holders, each by a role of its own, cost what one does.');
+    }
+
+    public function test_a_page_of_four_roles_costs_the_statements_of_one(): void
+    {
+        $as = $this->signedIn($this->admin());
+        $first = $this->role([Permission::CertificationsCertificationView]);
+        $this->grantRoleTo($this->person(), $first);
+        // The roles are oldest first, and the page starts at the test's first, whatever roles earlier tests left.
+        $path = $this->pageFrom('/api/v1/roles?', $first->public_id, $as);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.id', $first->public_id);
+        $one = $this->statementCount($page(1));
+        foreach ([Permission::EventsProgramView, Permission::MembersPersonListView, Permission::AccessToolView] as $permission) {
+            $this->grantRoleTo($this->person(), $this->role([$permission]));
+        }
+
+        $page(4)()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page(4)), 'Four roles, each with a permission and a holder of its own, cost what one does.');
     }
 }

@@ -19,6 +19,7 @@ use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Notifications\RecordNames;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations of offers to teach: one of a program's instructors offers while the program or a coming session of it
@@ -27,6 +28,8 @@ use Database\Fixtures\SessionFixture;
  */
 final class TeachingOfferOperationsTest extends TeachingOffersTestCase
 {
+    use CountsStatements;
+
     public function test_an_instructor_offers_for_a_program_that_needs_a_teacher_and_a_repeat_with_the_same_key_makes_no_second(): void
     {
         $program = $this->neededProgram();
@@ -120,6 +123,26 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $this->assertSame([$second], array_column((array) $byClass->json('items'), 'id'));
         $this->assertSame([], $this->callOperation('GET', '/api/v1/teachingOffers?programId='.$this->unknownId()->value, headers: $asAdmin)->assertStatus(200)->json('items'));
         $this->callOperation('GET', '/api/v1/teachingOffers?state=open', headers: $asAdmin)->assertStatus(400);
+    }
+
+    public function test_a_page_of_four_offers_by_four_instructors_costs_the_statements_of_one(): void
+    {
+        $program = $this->neededProgram();
+        [, $asAdmin] = $this->sessionsAdmin();
+        $offered = function () use ($program): void {
+            [$teacher, $as] = $this->teacherOf($program);
+            $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $as)->assertStatus(201);
+        };
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/teachingOffers?programId='.$program->public_id, headers: $asAdmin)->assertStatus(200);
+        $offered();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $offered();
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four offers, each by an instructor of its own, cost what one does.');
     }
 
     public function test_an_instructor_withdraws_their_own_and_an_admin_declines_one_with_a_reason_the_instructor_is_told(): void

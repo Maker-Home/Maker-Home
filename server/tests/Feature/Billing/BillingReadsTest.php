@@ -37,6 +37,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 use Tests\Support\Payments\GivenPaymentPluginUses;
@@ -49,6 +50,8 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  */
 final class BillingReadsTest extends BillingTestCase
 {
+    use CountsStatements;
+
     #[Group('slow')]
     public function test_a_held_renewal_is_listed_on_its_day_with_its_reasons_outside_the_total_and_its_run_writes_the_same_row(): void
     {
@@ -88,6 +91,35 @@ final class BillingReadsTest extends BillingTestCase
         $named = array_values(array_filter($rows, static fn (array $one): bool => ($one['payer']['id'] ?? null) === $payer->public_id));
         $this->assertSame([['id' => $payer->public_id, 'name' => $payer->display_name], 'leftOut', null], ApiTestCase::withoutTags([$named[0]['payer'], $named[0]['outcome'], $named[0]['invoiceId']]));
         $this->assertArrayNotHasKey('payerPersonId', $named[0]);
+    }
+
+    #[Group('slow')]
+    public function test_a_day_of_four_payers_run_costs_the_statements_of_a_day_of_one(): void
+    {
+        $today = $this->billingToday();
+        $plan = $this->planOf();
+        $days = [MembershipTermDays::after($today, 3) => 1, MembershipTermDays::after($today, 6) => 4];
+        $payers = [];
+        foreach ($days as $due => $count) {
+            for ($made = 0; $made < $count; $made++) {
+                $payers[$due][] = $payer = $this->payer();
+                $this->paidMembership($payer, $plan, MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
+            }
+        }
+        foreach (array_keys($days) as $due) {
+            $this->onDay($due);
+            $this->runHour();
+        }
+        [, $as] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $page = fn (string $day): \Closure => fn (): array => (array) $this->callOperation('GET', '/api/v1/billingRuns?from='.$day.'&until='.$day, headers: $as)->assertStatus(200)->json('items');
+        [$few, $many] = array_keys($days);
+        $page($few)();
+
+        $named = static fn (array $rows): array => array_values(array_unique(array_filter(array_map(static fn (array $row): ?string => $row['payer']['id'] ?? null, $rows))));
+        foreach ($days as $due => $count) {
+            $this->assertSame([], array_diff(array_map(static fn (Person $payer): string => $payer->public_id, $payers[$due]), $named($page($due)())), 'Each day names its payers.');
+        }
+        $this->assertSame($this->statementCount($page($few)), $this->statementCount($page($many)), 'A day of four payers costs what a day of one does.');
     }
 
     public function test_a_preset_lists_the_renewals_and_the_runs_its_two_days_list_and_without_either_the_days_are_needed(): void

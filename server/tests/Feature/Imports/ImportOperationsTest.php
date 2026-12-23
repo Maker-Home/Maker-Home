@@ -17,10 +17,13 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /** The five operations of the imports tag, each through the whole API layer (MIG-2, MIG-3, MIG-29). */
 final class ImportOperationsTest extends ImportsTestCase
 {
+    use CountsStatements;
+
     /** The fields of a run, in order. */
     private const array RUN_FIELDS = ['id', 'etag', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount', 'startedByIntegrationKey', 'type', 'changedSince'];
 
@@ -93,6 +96,22 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
         $this->assertSame($runs + 1, $this->rows('import_runs'));
+    }
+
+    public function test_a_page_of_four_runs_costs_the_statements_of_one(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportRunView]);
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value, headers: $as)->assertStatus(200);
+        $this->importFrom($source, true);
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->importFrom($source, true);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four runs cost what one does.');
     }
 
     public function test_the_runs_are_listed_newest_first_by_source_and_by_state_and_paged(): void

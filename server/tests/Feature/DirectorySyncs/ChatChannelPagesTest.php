@@ -7,6 +7,7 @@ namespace Tests\Feature\DirectorySyncs;
 use App\Enums\Catalogue\Permission;
 use App\Services\DirectorySyncs\ChatChannelListing;
 use App\Support\Integrations\InstalledPlugin;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The pages of the channels the chat plugins can keep, read whole and cut while the lists end within the calls one
@@ -14,6 +15,8 @@ use App\Support\Integrations\InstalledPlugin;
  */
 final class ChatChannelPagesTest extends DirectorySyncsTestCase
 {
+    use CountsStatements;
+
     public function test_the_channels_of_two_transports_come_whole_and_in_order_with_every_page_but_the_last_full(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView]);
@@ -35,6 +38,24 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         $this->assertSame([3, 3, 3, 1], $sizes, 'Every page but the last is full.');
         $synced = array_values(array_filter($seen, static fn (array $item): bool => $item['directorySyncId'] !== null));
         $this->assertSame([[$transports[1]->id->value, $channelIds[3], $channel->public_id]], array_map(static fn (array $item): array => [$item['plugin']['id'], $item['channelId'], $item['directorySyncId']], $synced));
+    }
+
+    public function test_a_page_reads_the_syncs_of_four_channels_in_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView]);
+        $chat = $this->keeper();
+        $page = fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/chatChannels?pluginId='.$chat->id->value, headers: $as)->assertStatus(200)->json('items'), 'directorySyncId');
+        $this->synced($chat, $this->channelId(), $this->role());
+        $this->assertCount(1, $page());
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $this->synced($chat, $this->channelId(), $this->role());
+        }
+
+        $synced = $page();
+        $this->assertCount(4, $synced);
+        $this->assertNotContains(null, $synced, 'Each channel is kept by a sync of its own.');
+        $this->assertSame($one, $this->statementCount($page));
     }
 
     public function test_a_chat_service_of_more_than_ten_pages_ends_at_ten_and_says_it_holds_more(): void

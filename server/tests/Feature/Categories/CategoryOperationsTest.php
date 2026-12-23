@@ -8,12 +8,18 @@ use App\Contracts\Sessions\CategoryRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Categories\Category;
 use App\Services\Categories\Categories;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Testing\TestResponse;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /** The operations on categories of session (EVT-29, OPS-9). */
 final class CategoryOperationsTest extends CategoriesTestCase
 {
+    use CountsStatements;
+
     public function test_a_category_is_refused_without_a_key_without_a_name_and_with_a_field_it_does_not_take(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit]);
@@ -45,6 +51,30 @@ final class CategoryOperationsTest extends CategoriesTestCase
         }
         $this->assertContains(['id' => $later->id, 'name' => $later->name, 'comingSessionCount' => 0], ApiTestCase::withoutTags($items));
         $this->callOperation('GET', '/api/v1/categories?sort=name')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
+    }
+
+    public function test_a_page_of_four_categories_with_coming_events_costs_the_statements_of_one(): void
+    {
+        $stem = 'Counted '.$this->ids->next()->value;
+        $made = function (int $number) use ($stem): string {
+            $category = $this->categories->category($stem.' '.$number);
+            $sessions = $this->app->make(SessionFixture::class);
+            $sessions->event('Coming class '.$number, [$category], SessionFixture::area($this->app->make(AreaFixture::class)->area('Room')), CarbonImmutable::now()->addDays(3 + $number)->toDateTimeImmutable(), ['prices.member' => $sessions->money(0), 'prices.nonmember' => $sessions->money(0)]);
+
+            return $category->id;
+        };
+        $first = $made(1);
+        // The list is by name, and the page starts at the test's first, whatever categories earlier tests left.
+        $path = $this->pageFrom('/api/v1/categories?', $first, []);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.comingSessionCount', 1);
+        $one = $this->statementCount($page(1));
+        foreach (range(2, 4) as $number) {
+            $made($number);
+        }
+
+        $this->assertSame([1, 1, 1, 1], array_column((array) $page(4)()->json('items'), 'comingSessionCount'), 'Each of the four has a coming event of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_the_public_list_answers_the_same_with_and_without_a_token(): void

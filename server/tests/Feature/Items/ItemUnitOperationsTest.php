@@ -9,6 +9,7 @@ use App\Models\Items\ItemUnit;
 use App\Services\Items\ItemUnits;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on the units of extra items: listItemUnits under the permission to view units, and addItemUnit,
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class ItemUnitOperationsTest extends ItemsTestCase
 {
+    use CountsStatements;
+
     public function test_a_unit_is_added_audited_and_answered_as_declared(): void
     {
         $item = $this->items->item();
@@ -86,6 +89,22 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=outOfUse', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=held', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?held=true', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['held']]]);
+    }
+
+    public function test_a_page_of_four_held_units_costs_the_statements_of_one(): void
+    {
+        $item = $this->items->item();
+        [, $as] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersRecurringItemView]);
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units', headers: $as)->assertStatus(200);
+        $this->occupancy->hold($this->items->unit($item, 'T-1'));
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(2, 4) as $number) {
+            $this->occupancy->hold($this->items->unit($item, 'T-'.$number));
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four units, each held, cost what one does.');
     }
 
     public function test_a_unit_is_renumbered_and_moved_and_a_number_taken_is_refused(): void

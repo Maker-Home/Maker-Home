@@ -131,6 +131,25 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $this->assertSame($this->statementsOf($read(1)), $this->statementsOf($read(3)));
     }
 
+    public function test_a_page_of_four_registrations_read_by_their_person_costs_the_statements_of_one(): void
+    {
+        $person = $this->member(null);
+        $as = $this->reader($person);
+        $page = function () use ($person, $as): void {
+            $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $as)->assertStatus(200);
+        };
+        $count = fn (): int => count((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $as)->json('items'));
+        $this->registered($this->aClass(3), $person);
+        $this->assertSame(1, $count());
+        $one = $this->statementsOf($page);
+        foreach ([4, 5, 6] as $days) {
+            $this->registered($this->aClass($days), $person);
+        }
+
+        $this->assertSame(4, $count());
+        $this->assertSame($one, $this->statementsOf($page), 'Four registrations, each for a class and a program of its own, cost what one does.');
+    }
+
     /**
      * Three registrations of a person for three classes, a minute apart, the oldest first.
      *

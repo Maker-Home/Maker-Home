@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Items\ItemPrice;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on extra items: listItems and readItem for anyone, createItem and changeItem under the permission to
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class ItemOperationsTest extends ItemsTestCase
 {
+    use CountsStatements;
+
     public function test_an_item_is_made_with_its_terms_audited_and_answered_as_declared(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
@@ -77,6 +80,29 @@ final class ItemOperationsTest extends ItemsTestCase
         $ids = collect((array) $page->json('items'))->pluck('id')->all();
         $this->assertLessThan(array_search($plain->public_id, $ids, true), array_search($item->public_id, $ids, true));
         $this->callOperation('GET', '/api/v1/items?cursor=madeUp')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
+    }
+
+    public function test_a_page_of_four_items_costs_the_statements_of_one(): void
+    {
+        $made = function (): string {
+            $item = $this->items->item(monthly: 600);
+            $this->occupancy->hold($this->items->unit($item));
+            $this->items->unit($item);
+
+            return $item->public_id;
+        };
+        $first = $made();
+        // The items are oldest first, and the page starts at the test's first, whatever items earlier tests left.
+        $path = $this->pageFrom('/api/v1/items?', $first, []);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.id', $first);
+        $one = $this->statementCount($page(1));
+        foreach (range(1, 3) as $more) {
+            $made();
+        }
+
+        $this->assertSame([1, 1, 1, 1], array_column((array) $page(4)()->assertJsonCount(4, 'items')->json('items'), 'freeUnits'), 'Each item has prices and units of its own, one of them held.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_a_caller_who_may_not_manage_items_reads_only_what_is_offered_and_no_tax_class(): void

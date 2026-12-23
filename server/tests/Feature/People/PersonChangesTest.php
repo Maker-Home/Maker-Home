@@ -22,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingKeyVerifier;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\People\ChargedPeople;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
@@ -32,6 +33,8 @@ use Tests\Support\Permissions\FixedKeyPermissions;
  */
 final class PersonChangesTest extends PeopleOperationsTestCase
 {
+    use CountsStatements;
+
     public function test_create_person_makes_a_record_with_no_sign_in_and_warns_of_whom_it_looks_like(): void
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
@@ -75,6 +78,24 @@ final class PersonChangesTest extends PeopleOperationsTestCase
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $lacking->value);
             $this->assertSame(0, DB::table('people')->where('legal_name', $legal)->count(), 'Nothing is made without '.$lacking->value.'.');
         }
+    }
+
+    public function test_a_page_of_four_possible_duplicates_costs_the_statements_of_one(): void
+    {
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
+        $body = ['legalName' => 'Sample Twin '.$this->ids->next()->value, 'dateOfBirth' => $this->fixture->bornYearsAgo(31)->format('Y-m-d')];
+        $made = fn (): string => (string) $this->callOperation('POST', '/api/v1/people', $body, $as)->assertStatus(201)->json('person.id');
+        $person = $made();
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/people/'.$person.'/possibleDuplicates', headers: $as)->assertStatus(200);
+        $made();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $made();
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four people alike, each a person of their own, cost what one does.');
     }
 
     public function test_create_person_keeps_a_display_name_given_beside_the_legal_name_and_refuses_a_name_of_two_lines(): void

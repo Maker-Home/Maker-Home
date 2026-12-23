@@ -7,6 +7,7 @@ namespace Tests\Feature\People;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Affiliation;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations of a person's affiliations for a lower price: an admin records one by its type and the day it expires,
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class AffiliationOperationsTest extends AffiliationsTestCase
 {
+    use CountsStatements;
+
     public function test_an_admin_records_an_affiliation_as_the_one_who_recorded_it_now_and_the_trail_says_who(): void
     {
         $person = $this->person();
@@ -58,6 +61,23 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $stored = $this->stored(Affiliation::class)->where('person_id', $person->id)->sole();
         $this->assertSame(null, $stored->recorded_by_person_id);
         $this->assertNotNull($stored->recorded_by_integration_key_id);
+    }
+
+    public function test_a_page_of_four_affiliations_costs_the_statements_of_one(): void
+    {
+        $person = $this->person();
+        $as = $this->signedIn($this->staff(self::RECORDER));
+        $page = fn (): mixed => $this->callOperation('GET', $this->affiliationsOf($person), headers: $as)->assertStatus(200);
+        $recorded = fn (): Affiliation => $this->affiliationOf($person, $this->affiliationType(), $this->staff(self::RECORDER));
+        $recorded();
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(1, 3) as $more) {
+            $recorded();
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four affiliations, each of a type and a recorder of its own, cost what one does.');
     }
 
     public function test_a_retired_type_and_a_day_before_today_are_refused(): void

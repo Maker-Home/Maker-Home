@@ -35,6 +35,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -46,6 +47,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  */
 final class RecoveryFollowThroughTest extends RecoveryTestCase
 {
+    use CountsStatements;
+
     /** What an admin who follows cases through holds. */
     private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
 
@@ -408,6 +411,26 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
             $this->assertNotInstanceOf(Refusal::class, $page);
             $this->assertLessThanOrEqual($include->statements(), $this->statements, $include->name()->value);
         }
+    }
+
+    public function test_a_page_of_four_notes_by_four_admins_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $case = $this->donationCase(700);
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'/notes', headers: $as)->assertStatus(200);
+        $noted = function (int $made) use ($case): void {
+            $writer = $this->signedIn(self::ADMIN)[0];
+            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($writer), 'Note '.$made, false));
+        };
+        $noted(1);
+        $page()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page);
+        foreach (range(2, 4) as $made) {
+            $noted($made);
+        }
+
+        $page()->assertJsonCount(4, 'items');
+        $this->assertSame($one, $this->statementCount($page), 'Four notes, each by an admin of its own, cost what one does.');
     }
 
     public function test_the_next_step_is_the_soonest_of_a_retry_a_message_and_the_day_for_a_contact_which_stays_until_one_is_logged(): void
