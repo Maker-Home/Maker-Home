@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
  * billed for the days up to that day, so it falls into step (PAY-33, PAY-43).
  *
  * It leaves out, as never due: a membership another biller bills, one an admin sponsored, without charge
- * (MEM-11, which nothing bills, so nothing holds a reduced amount: question 78), one canceled (MEM-9,
+ * (MEM-11, which nothing bills, so nothing holds a reduced amount), one canceled (MEM-9,
  * which runs to the end of what is paid and is charged no more), one whose end falls before its next
  * term, one with no last day paid for, and one that is neither good nor in grace now and whose term does
  * not start on the day asked: lapsed, ended or not yet started, which a member comes back from by joining

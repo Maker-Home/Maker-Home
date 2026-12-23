@@ -348,7 +348,7 @@ Built: 24 of 28.
 | The roster shows each person's photo to the instructor, and a session's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | ✓ |
 | An instructor schedules a session of a class they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | ✓ |
 | An instructor moves or cancels a session they teach themselves while nobody is signed up for it. Once somebody is, they ask, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
-| A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, question 99 | ✓ |
+| A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, CNT-7 | ✓ |
 | Members-only documents and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the documents for members, with an audience of certification holders, and the admin's screens; and an audience of the people registered for a session of a class; no migration of the old pages (CNT-6) |
 | Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown, and whether it must be accepted and what for. A program and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before coming to a session of the program, which a program's page shows once, marked Must be signed. A document can be just a link. A document that is a PDF downloads straight from its link in every list. An instructor adds links to a session they teach, for the people registered; a program's documents are the admins' alone. A document's text is Markdown, written in an editor that shows it as it will read, with a switch to the source | Launch | Asked | CNT-7 | ✓ |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
@@ -443,7 +443,7 @@ Built: 1 of 1.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| The member system is the sign-in for the hackerspace's other services, such as the wiki and its Google accounts | Future | Asked | SSO-1, question 48 | |
+| The member system is the sign-in for the hackerspace's other services, such as the wiki and its Google accounts | Future | Asked | SSO-1 | |
 | OpenID Connect, so a connected service is set up by configuration | Future | Asked | SSO-1, SSO-2 | |
 | A connected service can learn status, roles and certifications, where granted | Future | Asked | SSO-3 | |
 | A lapsed membership closes members-only parts of other services | Future | WA | SSO-4 | |
@@ -614,29 +614,7 @@ What could go wrong, and the answer to each:
 
 ## 5. What is still open, and where the detail is
 
-The decisions made so far are listed in `design.md` section 19, and the open questions in section 20. The open questions that shape the most:
-
-- Who builds it, who looks after it, and on what budget.
-- Whether members on a PayPal subscription are asked to move to a saved card, and when.
-- Where the text of the reasons to join comes from, on the panel that a person who is not signed in sees when they open something for members (question 99).
-- Which extra services are offered besides storage, and whether each is billed by the month or the year.
-- Which admin roles exist, and what each may do.
-- Whether MakerHome gets a registered name of its own for its web addresses.
-- In what form the website directory comes back, since its pages are out of the website for now (question 101).
-
-The files below are in the `docs/` folder, next to this one.
-
-| To find | Read |
-|---|---|
-| Everything Wild Apricot does today, to be checked off | Appendix A |
-| The other systems in use and what happens to each | Appendix B |
-| Ideas held for later | Appendix C |
-| Why it is built the way it is | Appendix D |
-| Every requirement, the decisions, the open questions, and what each word means | `design.md` |
-| Each task step by step, as a person would do it | `workflows.md` |
-| The move off Wild Apricot, stage by stage | `migrationPlan.md` |
-| How the code is to be written and tested | `codingStandards.md` |
-| What is protected, from whom, how, and what is left | `threatReview.md` |
+What waits for the project lead's answer, each question and proposal with its number and a recommended answer, is `questions.md`. The index of the documents, and the map of where every id lives, is `README.md`. Both are in the `docs/` folder, next to this one.
 
 ---
 
@@ -644,91 +622,12 @@ Everything below is reference.
 
 ## Appendix A. Everything Wild Apricot does
 
-The hackerspace uses nearly every feature of Wild Apricot, so every row below has to be replaced, moved somewhere else or deliberately dropped before Wild Apricot can be turned off. This is the checklist for that (MIG-1). Ids, sections and questions are those of `design.md`.
-
-| Wild Apricot does | What happens to it |
-|---|---|
-| Contact and member database | Replaced: MEM-1 |
-| Membership levels and automatic renewals | Replaced: MEM-3, PAY-6. Wild Apricot records on each member whether they renew automatically, and the import brings that, to name who gives a card (MIG-5) |
-| Family bundles | Replaced: MEM-2. A bundle becomes a household on a family plan, and its coordinator the payer (MIG-2) |
-| Online join form and onboarding paperwork | Replaced: MEM-4, MEM-22, section 7.1 |
-| Card payments and saved cards | Replaced: section 8. Wild Apricot starts each renewal itself, from a card that it holds. That card is not taken over: each member who renews by card gives a card again, once (MIG-5, section 16.1) |
-| Invoices, payment records, receipts | Replaced: PAY-5, PAY-13 |
-| Discount codes | Replaced: PAY-17 |
-| Donation page | Replaced: PAY-18 |
-| Sales tax on invoices | Replaced: PAY-65 to PAY-72. The account inventory found no tax on the newest invoices. Whether any tax is set up is to confirm on Wild Apricot's own tax screen (MIG-40) |
-| Event calendar and event pages | Replaced: EVT-1, EVT-2 |
-| Event registration with member prices | Replaced: EVT-3 to EVT-5 |
-| Members-only events, which a visitor is asked to log in to see | Replaced: EVT-12. A visitor sees one whole, with the way to join in place of registering (EVT-2) |
-| Waitlists | Replaced: EVT-6, EVT-31 |
-| An event made by copying an earlier one, which is how every event is made today | Replaced: EVT-15 |
-| Free events answered by an RSVP, events nobody registers for, and outside events listed with registration off | Replaced: EVT-5, EVT-28. An outside event is listed as a drop-in session, and its description says how to sign up |
-| A host's ticket on each class, opened by a code, which puts the instructor on the roster in a seat | Replaced: the instructors are recorded on the session (EVT-11). A host's ticket is brought across as an instructor of the session, never as a seat (MIG-6) |
-| A room booked for a private use, posted as an event | Replaced: EVT-26, a private session |
-| Event calendar feed | Replaced: EVT-14 |
-| Member phone app (register, cancel) | Replaced: the portal, POR-2 |
-| Admin phone app (scan attendees) | Replaced: the teacher card, POR-12 |
-| Email blasts and newsletters | Replaced: MSG-3, MSG-4 |
-| Automatic emails (renewals, event reminders) | Replaced: NTF-1 |
-| Text messages | Replaced: MSG-9, sent through a plugin, Twilio first. Consent to texts is a field on each contact today, and is brought across (MSG-11) |
-| Web pages on the membership site | Replaced by the member system's public pages |
-| Members-only pages and files | Replaced: section 12.1 |
-| Member directory | Replaced: section 7.3 |
-| Custom member fields | Replaced: MEM-13. The fields the hackerspace keeps there for its other systems are brought across by the import |
-| Member groups, which record today each orientation, tool sign-off, door and role | Replaced: certifications (CERT-1) and the access decision (ACC-2). The groups are the record of sign-offs that the import brings, and the import makes a certification for each group an admin has not marked as standing for none or mapped by hand (CERT-12, MIG-21). A group that is a role gives nobody a role: a system admin gives roles (PRM-7). A door is never read from a group (ACC-2) |
-| Saved searches and built-in reports | Replaced: ADM-1, section 13.2 |
-| Exports to spreadsheets | Dropped: no list or report is exported; the voting roll and the accounting file are the only files, each read into another system (REP-3) |
-| Sign-in for other sites | Not replaced at launch: each other service is confirmed to sign people in by itself before shutdown (MIG-41). Signing in through the member system is a future feature (section 5.6) |
-| Board election voting | Not replaced. The voting roll comes from the member system (MEM-17), and the vote is run by other means (section 22.1, question 50) |
-| Forums or discussion | Dropped: Slack does this |
-| Online store | Moved: the store is on Square |
-| Anything outside Wild Apricot that reads from it through its API | Each one becomes a plugin or a webhook, or is dropped |
+Moved: `docs/wildApricotFeatures.md`
 
 ## Appendix B. The other systems in use
 
-Ids, sections and questions are those of `design.md`.
-
-| System | Used for today | What happens |
-|---|---|---|
-| Square | Storage fees, the store, donations | Becomes one of the payment companies. The store stays in Square, and what is taken there is read into the member system and kept beside its ledger. Storage moves into the member system as a service (section 7.2), and the member system takes donations itself (PAY-18). |
-| PayPal | Legacy members' dues, through subscriptions that PayPal runs itself | Stays for them. The member system records each payment PayPal reports, and they can move to a saved card when they choose. Also a payment company for one-time payments. |
-| The legacy PayPal program | Receives PayPal's notifications and keeps each member current in Wild Apricot. It records no payment there: only the member's last paid day moves | Replaced by the member system, which records each payment (PAY-54). |
-| AffiniPay | The payment company Wild Apricot charges members' cards through, in an account the hackerspace owns. Wild Apricot starts each renewal itself, from a card that it holds | Kept, to refund past payments. It cannot charge those cards without Wild Apricot, so it takes no new payment: its plugin is on, the payment settings offer it nowhere, and it is named for the refunds of Wild Apricot's payments (D276, PAY-50). |
-| QuickBooks Online | The treasurer's books | Stays. It gets the plain file and a direct export (PAY-15). |
-| Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
-| Online learning site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningInterface` (CERT-14). Once MakerHome gives online classes itself, its online classes can move there (`design.md` section 11.9). Question 24. |
-| Wiki | Policies, tool pages, how-to | Stays. The member system links from a tool to its page on the wiki. |
-| Shared drives | Release forms, manuals, the storage policy | Signed release forms come into the member system (AGR-7). The rest stays. |
-| Text message service | Announcements and reminders to people who opted in | The member system sends its texts through a plugin, and Twilio is the first (MSG-9). Still to find: which service sends texts today, what it sends, where its record of who agreed is kept, and whether it is already a Twilio account that the hackerspace holds (question 34). |
-| Access card system | Reads the access cards and looks them up in a database of its own | Its readers stay at the doors and ask the member system's access check themselves, over plain HTTP, until they are replaced (ACC-21, SEC-68). Most likely retired over time (ACC-22). |
-| The public website | Information, links to join and to classes | Stays, and can embed the calendar (EVT-16). |
+Moved: `docs/systemsInUse.md`
 
 ## Appendix C. Ideas held for later
 
-Not designed and not promised. Each is here so it is not forgotten, and so the design does nothing that would rule it out.
-
-| Idea | Note |
-|---|---|
-| Booking time on a tool | Written up in `design.md` section 22.2, with what the architecture keeps open for it. |
-| An orientation given as a video, with the ID checked in person afterwards | `design.md` ONL-2, CERT-14 and CERT-15, and `workflows.md` W-128. What an area and a certification require says whether an ID check is asked before the grant, so nothing built now rules it out. |
-| A starting set of certifications made when the system is installed, such as an orientation | Ordinary records that an organization renames, changes or deletes. Nothing is built into the system for one organization's way of working. |
-| Billing by use: laser time, printer filament | Written up in `design.md` section 22.3. Tool session length is recorded from launch. |
-| Selling consumables and merchandise | Stays on Square for now. |
-| A daily summary to the books per payment company | `design.md` QBO-8. |
-| Running board elections | Written up in `design.md` section 22.1, with what the architecture keeps open for it. |
-| A tip for the instructor on a review of a session | Written up in `design.md` section 22.7, with what the architecture keeps open for it. |
-| Hand-over: an admin passes their device to a person, who fills in their own details on forms that start empty, joins, signs and pays by their own hand, or does the same on their own phone from a scanned code | Written up in `design.md` section 22.8, as an idea to discuss. Until then an admin makes the record or assigns a membership, and the person signs and pays on their own device. A paper waiver covers a person with no device. |
-| Signing in to the wiki and other services through the member system | Written up in `design.md` section 5.6, with three ways to build it and what the architecture keeps open for it. The base for the first way is in place, and nothing is connected. |
-| Volunteer hours and workday attendance | A workday is already a session of an event, with check-in. |
-| Incident and safety reports | Would join the access record and tool sessions. |
-| Maintenance schedules per tool | Tool hours are recorded from launch. |
-| A minimum of two people present for dangerous tools | Would be an `accessRule`. |
-| A member card in the phone's wallet | A static credential only. |
-| Gift memberships and gift certificates for classes | Needs the coupon work (PAY-17). |
-| Youth programs with guardian accounts | Age bands and guardians are on record from launch (`design.md` section 7.4). |
-| Outside groups renting the classroom, with invoicing | Private sessions hold the area at launch (EVT-26). |
-| Label printing for totes and pallets | Units and holders are known from launch. |
-| A printed or on-screen "today at the hackerspace" board | From the calendar and tool states. |
-| Plugins on both sides: a plugin of the server that adds operations of its own, and a plugin of a frontend that adds pages and menu entries | Written up in `design.md` section 22.9, with what the architecture keeps open for it. Today a plugin connects one outside system through one of the core's interfaces, and adds no operation or menu entry of its own (INT-6). |
-
-
+Moved: `docs/futureIdeas.md`
