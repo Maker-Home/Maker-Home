@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of making a broadcast (MSG-4, D201): its name, and as much of the rest as is written
+ * The input of making a broadcast (MSG-4, NTF-1): its name, and as much of the rest as is written
  * so far. A broadcast is made a draft, and nothing is checked of whether it can be sent until its send is
  * ordered.
  */

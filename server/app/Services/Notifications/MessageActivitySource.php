@@ -18,7 +18,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\MergedBound;
 
 /**
- * The message lines of a person's activity (ADM-2, R525, MSG-8): each message sent to
+ * The message lines of a person's activity (ADM-2, MSG-8): each message sent to
  * them, the same messages listPersonMessages lists, at the moment it was made. Lines at one moment come
  * by the message's id, the greater first, compared byte by byte. A line names the notification, the
  * channel, how its delivery stands, whether it was a test, and, to a caller who may read broadcasts, the
@@ -30,7 +30,8 @@ final readonly class MessageActivitySource implements ActivitySource
     private const array COLUMNS = ['id', 'public_id', 'notification_key', 'channel', 'state', 'test', 'broadcast_id', 'created_at'];
 
     /**
-     * @param  \Closure(): Caller  $caller  Who is calling now, to tell the broadcast only to a caller who may read broadcasts.
+     * @param  \Closure(): Caller  $caller  Who is calling now, to tell the broadcast only to a caller who may
+     *                                      read broadcasts.
      * @param  BroadcastRepository  $broadcasts  The broadcasts the messages were of.
      * @param  Authorizer  $permissions  Whether the caller may read broadcasts.
      */

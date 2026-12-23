@@ -20,11 +20,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An address unsubscribed, from one mailing list or from every one (MSG-5, MSG-11; decision
- * 47 of the plan): kept by the address, for ever, never changed and never removed, whoever the address
- * belongs to. It wins over every list it covers: the address is sent none of them, a computed list's
- * included, until its owner chooses one again by an act of their own made after it. Made only through
- * {@see ListSubscriptions}.
+ * An address unsubscribed, from one mailing list or from every one (MSG-5, MSG-11): kept by the address,
+ * for ever, never changed and never removed, whoever the address belongs to. It wins over every list it
+ * covers: the address is sent none of them, a computed list's included, until its owner chooses one again
+ * by an act of their own made after it. Made only through {@see ListSubscriptions}.
  *
  * @property int $id
  * @property string $public_id

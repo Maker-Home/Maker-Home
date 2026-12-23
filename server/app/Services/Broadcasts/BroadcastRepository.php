@@ -50,13 +50,16 @@ use Psr\Clock\ClockInterface;
 final readonly class BroadcastRepository implements MessageOriginReader
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  CursorPager  $pager  Pages the broadcasts.
      * @param  ClockInterface  $clock  The time of each moment of a send.
      * @param  MailingListRepository  $lists  The lists a broadcast names.
      * @param  MessageTransports  $transports  The transports a destination is at.
-     * @param  KeyColumns  $keyColumns  Writes who made a broadcast and who ordered its send, the integration key's columns once they are there.
-     * @param  PostDestinations  $destinations  The destinations each transport lists now, whose names a broadcast's destinations keep.
+     * @param  KeyColumns  $keyColumns  Writes who made a broadcast and who ordered its send, the integration
+     *                                  key's columns where the database has them.
+     * @param  PostDestinations  $destinations  The destinations each transport lists now, whose names a
+     *                                          broadcast's destinations keep.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -167,9 +170,10 @@ final readonly class BroadcastRepository implements MessageOriginReader
     /**
      * Remove a broadcast, its lists and its destinations.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @param  bool  $hasMessages  Whether a message of it is on record, a test included, as the record of messages says.
-     * @return true|Refusal A refusal with code `alreadySent` once a message of it is on record or a send of it started.
+     * @param  bool  $hasMessages  Whether a message of it is on record, a test included, as the record of
+     *                             messages says.
+     * @return true|Refusal A refusal with code `alreadySent` once a message of it is on record or a send of it
+     *                      started.
      */
     public function remove(Broadcast $broadcast, bool $hasMessages): true|Refusal
     {
@@ -550,7 +554,9 @@ final readonly class BroadcastRepository implements MessageOriginReader
      * is asked its destinations once.
      *
      * @param  list<TransportDestination>  $destinations  The destinations.
-     * @return list<array{plugin_id: int, destination: string, name: ?string}>|Refusal A refusal with code `unknownReference` naming the first that is not.
+     * @return list<array{plugin_id: int, destination: string, name: ?string}>|Refusal A refusal with code
+     *                                                                                 `unknownReference` naming
+     *                                                                                 the first that is not.
      */
     private function destinationRows(array $destinations): array|Refusal
     {
@@ -603,8 +609,8 @@ final readonly class BroadcastRepository implements MessageOriginReader
     /**
      * Replace a broadcast's destinations with the ones given, keeping those that stay.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @param  list<array{plugin_id: int, destination: string, name: ?string}>  $rows  The destinations, by transport row key, each with its name now.
+     * @param  list<array{plugin_id: int, destination: string, name: ?string}>  $rows  The destinations, each
+     *                                                                                 with its name now.
      */
     private function replaceDestinations(Broadcast $broadcast, array $rows): void
     {

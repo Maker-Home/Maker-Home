@@ -17,10 +17,9 @@ use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
- * A mail application's one-click unsubscribe (MSG-5, SEC-32; decision 47 of the plan): the
- * address the message went to leaves every list at once, with no page and no press, since that is what
- * the request means, kept by the address for ever. It is the one request that acts on a link's secret
- * without a press.
+ * A mail application's one-click unsubscribe (MSG-5, SEC-32): the address the message went to leaves
+ * every list at once, with no page and no press, since that is what the request means, kept by the
+ * address for ever. It is the one request that acts on a link's secret without a press.
  *
  * It is public, and takes the form the standard for one-click unsubscribes sends. The secret is that of
  * the link to manage the address's subscriptions the message carried, in the query of the address it
@@ -39,7 +38,8 @@ final readonly class UnsubscribeOneClick
      * @param  SinglePurposeLinkService  $links  Proves the secret.
      * @param  ListSubscriptions  $subscriptions  The address and its unsubscribe.
      * @param  FailureLimit  $failures  Records a secret that does not work.
-     * @param  BroadcastRecipients  $recipients  The broadcast whose email carried the link, which the unsubscribe names (MSG-4).
+     * @param  BroadcastRecipients  $recipients  The broadcast whose email carried the link, which the unsubscribe
+     *                                           names (MSG-4).
      */
     public function __construct(
         private SinglePurposeLinkService $links,

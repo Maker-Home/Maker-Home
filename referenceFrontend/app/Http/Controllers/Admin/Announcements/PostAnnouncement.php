@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * twice. The API asks for a recent reauthentication: the browser then goes to that dialog, whose one answer
  * sends this form again as it was ({@see FormOutcome::refused()}). A refusal goes back to the New page in the
  * API's words, with what was typed and ticked put back, and nothing is posted. The review's Back is sent
- * here too (`press` = {@see self::BACK}): it posts nothing, and draws the New page again with what was typed
+ * here too (`press` set to `back`): it posts nothing, and draws the New page again with what was typed
  * and the same key.
  */
 #[RespondsWith(PageReason::OtherAddress)]

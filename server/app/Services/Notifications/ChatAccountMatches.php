@@ -30,41 +30,24 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Finds people's chat accounts by their email address (SLK-2, D149, R78, R103, R206,
- * R242): the caller of the ability a message transport declares to find an account by an email address.
+ * Finds people's chat accounts by their email address, through the ability a message transport declares
+ * (SLK-2, INT-9, SEC-14).
  *
- * The address asked about is the person's match address: their sign-in address, or, for a person whose
- * details an import source is in charge of, the address the import brought. An address a person typed
- * and confirmed by a link counts for notices only, and nothing is matched by it. Before a transport is
- * asked, the people known by that address are counted: the person who signs in with it is the only one
- * an account found by it is tied to, and where nobody signs in with it, the one person known by it;
- * where two or more are known by it and none signs in with it, nobody is tied, no call is made for them,
- * and the log says so without naming them. What a transport finds is tied as a match by
- * {@see ChatAccountService}, which decides what a match may replace; an account an admin untied from the
- * person by hand is never tied to them again by a match.
- *
- * A person is asked about when they gain or change a sign-in address; a match found by an address an
- * import brought is untied when the import changes it, and the run asks by the new one. A match is only
- * ever what the person's match address finds now: where the address
- * asked about finds the person no account of their own, because it finds none, or one that cannot be
- * tied to them, the match tied before is untied, so an account an earlier address found never outlasts
- * it. A transport that cannot be asked then is reported, so the hook's job is tried again, but only
- * where the person holds a match there that the new address may replace: a person with no account there
- * is left to the run, which asks them anyway.
- *
- * People with a match address and no account at a transport are asked about by a run every ten minutes:
- * a bounded number of calls each run, the setting {@see PER_RUN_SETTING}, under a ceiling of
- * {@see MOST_PER_RUN}, and no more than {@see MOST_RUN_SECONDS} of the run's time, the newest first and
- * in turn from where the last run stopped, so the people added most recently are asked about first and
- * over the runs everyone is. A person the account could not be tied to costs no call and moves the turn
- * on. The transports take turns at the head of the run, so a transport behind one with many people to
- * ask still gets the run's calls every other run. The number is kept under the rate a chat service
- * documents for its lookup by email, some fifty a minute, with room left for the lookups a sign-in
- * address change makes in the same minute, and what a run does not reach is carried to the next. One run
- * works at a time: a run holds a named lock for as long as it is at work, released when it ends or when
- * its process dies, and a second run that finds it held asks nothing. Where a run stopped, and which
- * transport led it, is working state in the cache, and losing it only starts the turn again. A transport
- * that cannot be asked now is asked nothing more in that run.
+ * The address asked about is the person's match address: their sign-in address, or the address an import
+ * source in charge of their details brought; a typed and confirmed address counts for notices alone. An
+ * account found by an address is tied only to the person who signs in with it, or, where nobody does, to
+ * the one person known by it; where several are known by it, nobody is tied, no call is made, and the log
+ * names none of them. A match is only what the match address finds now: an address that finds no account
+ * the person may hold unties the match tied before, and an account an admin untied by hand is never tied
+ * again by a match ({@see ChatAccountService}). A transport that cannot be asked at an address change is
+ * reported, so the hook's job is tried again, only where the person holds a match it may replace; everyone
+ * else is left to the run. The run asks about people with a match address and no account, a bounded number
+ * of calls each run ({@see PER_RUN_SETTING}, at most {@see MOST_PER_RUN}, within {@see MOST_RUN_SECONDS}),
+ * newest first and in turn from where the last run stopped, the transports taking turns at the head; the
+ * number stays under the rate a chat service documents for its lookup by email, with room for the lookups
+ * an address change makes in the same minute. One run at a time, under a named lock released when it ends
+ * or its process dies; where it stopped is working state in the cache, and losing it only starts the turn
+ * again.
  */
 final readonly class ChatAccountMatches
 {
@@ -74,7 +57,10 @@ final readonly class ChatAccountMatches
     /** The setting's default: half of the fifty lookups a minute a chat service documents for its lookup by email. */
     public const int DEFAULT_PER_RUN = 25;
 
-    /** The setting's ceiling: a run's calls go out together, so they stay under the fifty a minute, with room for a sign-in address change's. */
+    /**
+     * The setting's ceiling: a run's calls go out together, so they stay under the fifty a minute, with room
+     * for a sign-in address change's.
+     */
     public const int MOST_PER_RUN = 40;
 
     /** How long a run goes on making calls, in seconds, so a slow chat service never holds the tick for long. */
@@ -128,7 +114,7 @@ final readonly class ChatAccountMatches
 
     /**
      * The address a person is matched by: their sign-in address, or the address the import brought for a
-     * person an import source is in charge of; null for one with neither (R242).
+     * person an import source is in charge of; null for one with neither (SLK-2).
      *
      * @param  Person  $person  The person.
      */
@@ -283,7 +269,8 @@ final readonly class ChatAccountMatches
      * The transports in the order this run asks them: beginning at the one after the transport the last
      * run began at, so each leads a run in its turn; the one it begins at is kept for the next.
      *
-     * @param  list<array{0: InstalledPlugin, 1: MessageTransportInterface}>  $finders  The transports, in the registry's order.
+     * @param  list<array{0: InstalledPlugin, 1: MessageTransportInterface}>  $finders  The transports, in the
+     *                                                                                  registry's order.
      * @return list<array{0: InstalledPlugin, 1: MessageTransportInterface}>
      */
     private function inTurn(array $finders): array
@@ -346,7 +333,7 @@ final readonly class ChatAccountMatches
 
     /**
      * Who an account found by an address may be tied to: the person who signs in with it, or where nobody
-     * does, the one person whose match address it is (R78, MEM-20).
+     * does, the one person whose match address it is (SLK-2, MEM-20).
      *
      * @param  string  $email  The address.
      * @return array{0: ?int, 1: bool} The row key of that person, null for nobody; whether they sign in with it.
@@ -374,7 +361,7 @@ final readonly class ChatAccountMatches
 
     /**
      * Note that an account found by the person's match address could not be tied to them, so no call is
-     * made, and untie the match tied there before, which that address no longer bears out.
+     * made, and untie the match tied there before, which that address does not bear out now.
      *
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  Person  $person  The person.

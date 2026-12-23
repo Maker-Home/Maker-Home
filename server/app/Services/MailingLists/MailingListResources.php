@@ -29,8 +29,7 @@ final readonly class MailingListResources
     ) {}
 
     /**
-     * The answer for a list, whole: its read and its writes are called only by a caller who views or manages
-     * the lists.
+     * The answer for a list, whole, for a caller who views or manages the lists.
      *
      * @param  MailingList  $list  The list.
      */

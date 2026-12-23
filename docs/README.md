@@ -31,7 +31,10 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `workflows/certifications.md` | The Certifications workflows step by step. Read to check that a requirement is complete |
 | `requirements/integrations.md` | The requirements of integrations: plugins, hooks, outgoing and incoming webhooks and rules, one row an id. Read to check a rule by its id |
 | `reference/pluginsAndHooks.md` | How plugins, hooks and rules work: a plugin is on or off and the using area's setting says which does what, the capabilities, the guard, a hook's path through the outbox, webhooks in and out, rules, and what adding a plugin looks like. Read to learn the mechanism |
-| `workflows/README.md`, `workflows/certifications.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
+| `requirements/messages.md` | The requirements of messages, notifications, mailing lists, broadcasts, announcements and Slack, one row an id. Read to check a rule by its id |
+| `reference/messages.md` | How messages work: transports and channels, a notification's path from the event to the person, preferences, mailing lists, broadcasts and announcements, and Slack as one transport among them. Read to learn the mechanism |
+| `workflows/messages.md` | The Messages workflows step by step. Read to check that a requirement is complete |
+| `workflows/README.md`, `workflows/certifications.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/messages.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -64,9 +67,9 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `QUE-` | Task lists | `requirements/admin.md` |
 | `REP-` | Reports | `requirements/admin.md` |
 | `PRM-` | Permissions | `requirements/admin.md` |
-| `MSG-` | Transports, channels and mailing lists | `design.md` sections 14.1 to 14.3 |
-| `NTF-` | Notifications | `design.md` section 14.2 |
-| `SLK-` | Slack | `design.md` section 14.4 |
+| `MSG-` | Transports, channels, the message record, texts, mailing lists, broadcasts and announcements | `requirements/messages.md` |
+| `NTF-` | Notifications | `requirements/messages.md` |
+| `SLK-` | Slack | `requirements/messages.md` |
 | `SEC-` | Security and privacy | `design.md` sections 15.1 to 15.7 and 15.9 |
 | `AUD-` | Audit | `design.md` section 15.8 |
 | `LOG-` | Logs | `design.md` section 15.8 |
@@ -80,4 +83,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, the Sign-in, website directory and pages workflows, `workflows/portal.md`, the Admins workflows, `workflows/admin.md`, the Certifications workflows, `workflows/certifications.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the moved workflows in `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md`, `workflows/messages.md`, and the index, `workflows/README.md` |

@@ -15,8 +15,8 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List every message sent to a person (MSG-8, ADM-1): the admin's page Messages, under
- * Communications, draws it. Every message to anyone, the newest first, with whom it went to, where it came
+ * List every message sent to a person (MSG-8, ADM-1): every message to anyone, the newest first, with
+ * whom it went to, where it came
  * from (the system, an instructor, a student, an admin or a broadcast), who it is from, its subject, its
  * channel, when it was sent and its delivery state, kept to the sources, channels, states, span of moments,
  * person and words in the recipient's name asked, each filter a condition of the list's query. It never gives

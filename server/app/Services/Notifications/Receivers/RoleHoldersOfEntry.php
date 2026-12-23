@@ -19,16 +19,16 @@ use App\Support\System\AlertHandler;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who a notification to a role tells (NTF-1, NTF-5, D127, R211, P13): everyone who holds
+ * Who a notification to a role tells (NTF-1, NTF-5, SEC-59, P13): everyone who holds
  * one of the roles the entry names when the hook is worked but the person who caused it, each at every
  * address they have, filled with their own name and the name of the person the hook is about, as
  * `personId` or, for a key, `madeByPersonId` names them, or else of the person who caused it, for a hook
  * about a record that is no person's, such as an outgoing webhook. A person whose record was merged into
  * another by the time the hook is worked is named as the person kept (MEM-14); one who cannot be found at
- * all is said at warning and named {@see NOBODY_NAMED}, as is a hook that names nobody, caused by no
- * person, and the notice still goes. Where the entry names the hook's id of the record it is about,
- * {@see RECORD} is the record's name with that id beside it, as the record's part names it
- * ({@see RecordNames}).
+ * all is said at warning and named {@see NOBODY_NAMED}; a hook that names nobody and was caused by no
+ * person names {@see NOBODY_NAMED} too, and the notice still goes. Where the entry names the hook's id
+ * of the record it is about, {@see RECORD} is the record's name with that id beside it, as the record's
+ * part names it ({@see RecordNames}).
  *
  * An oversight that tells only the overseen is no oversight, and one that reaches nobody is none either.
  * Every holder of the roles but the person who caused the hook is told; where none of them can be reached
@@ -69,7 +69,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
     ) {}
 
     /**
-     * Every holder of the entry's roles but the person who caused the hook, and whom R211 turns to.
+     * Every holder of the entry's roles but the person who caused the hook, and whom NTF-5 turns to.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  HookAnnouncement  $hook  The hook.
@@ -101,7 +101,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
     }
 
     /**
-     * Whom a notice to a role tells (R211), and whether any of them can be reached: every holder but the
+     * Whom a notice to a role tells (NTF-5), and whether any of them can be reached: every holder but the
      * person who caused it; with them, where none of them can be reached, the other system admins who can
      * be, asked only then; else, with them, that person, where they hold the roles or are a system admin
      * and can be reached.

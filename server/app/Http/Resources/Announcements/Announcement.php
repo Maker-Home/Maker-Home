@@ -28,14 +28,14 @@ final readonly class Announcement
      * @param  string  $title  Its title, one line.
      * @param  string  $body  Its body, plain text with the documents' marks, but no file or picture.
      * @param  AnnouncementStatus  $status  Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired.
-     * @param  \DateTimeInterface  $startsAt  When it is first shown, and sent where it was ticked.
-     * @param  \DateTimeInterface  $endsAt  When it is no longer shown, unless it was retired before.
+     * @param  \DateTimeInterface  $startsAt  When it is first shown, and sent wherever ticked.
+     * @param  \DateTimeInterface  $endsAt  When it stops being shown, unless it was retired before.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website while it is current. Every home of a person signed in shows it while it is current.
      * @param  \DateTimeInterface  $postedAt  When it was posted.
      * @param  ?Reference  $postedBy  Who posted it; null to a caller not signed in, or where an integration key posted it.
      * @param  ?Reference  $postedByIntegrationKey  The integration key that posted it, where a key did; null where a person did.
      * @param  ?PublicId  $broadcastId  The broadcast that sent it by email, by text or to destinations, which tells where it went and how each place stands; null where it went to the homes alone.
-     * @param  ?\DateTimeInterface  $retiredAt  When it was retired, which ended it at once; null where it was not.
+     * @param  ?\DateTimeInterface  $retiredAt  When it was retired, which ended it at once; null for one not retired.
      * @param  list<AnnouncementPin>  $pinnedDestinations  The pinned destinations it is kept in from its start to its end, such as a channel's description, in the order they were chosen, each with where it stands there; none where none was chosen.
      */
     public function __construct(

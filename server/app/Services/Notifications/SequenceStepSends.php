@@ -14,15 +14,15 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 
 /**
- * The claims that a step of a sequence was sent (NTF-4, D154): the working table
+ * The claims that a step of a sequence was sent (NTF-4, AUD-1): the working table
  * `notification_step_sends`, one row for each step of one sequence about one record, and the one writer
  * and reader of it.
  *
  * A sequence's start is the row of its first step. A run claims a row before it sends the step, and the
  * claim lapses after a while, so a run that died is taken over by a later one; the notifier sends
  * nothing twice for one step's origin, so a step taken over is sent to nobody twice. A step sent is
- * marked so, in the transaction that writes the row of the next step; a step whose reason no longer
- * holds is marked stopped, and no row follows it. The unique key on the sequence, the record and the
+ * marked so, in the transaction that writes the row of the next step; a step whose reason holds no
+ * more is marked stopped, and no row follows it. The unique key on the sequence, the record and the
  * step makes each step one row, so a sequence started twice for one record is one sequence. A sequence
  * anchored to a day of its record keeps that anchor on each of its rows, as it keeps its start.
  */
@@ -69,7 +69,7 @@ final readonly class SequenceStepSends
 
     /**
      * One batch of the steps waiting to be sent, whose claim, where they have one, has lapsed, in the
-     * order they were written: a step not yet due is answered too, since when it is due is the setting's.
+     * order they were written: a step whose moment has not come is answered too, since when it is due is the setting's.
      * None while the table's migration is pending, so no step waits until it is applied; inside a
      * transaction the read runs under a savepoint, so a missing table leaves the transaction usable.
      *
@@ -189,7 +189,7 @@ final readonly class SequenceStepSends
     }
 
     /**
-     * Mark a step stopped: its reason no longer holds, and no later step is sent.
+     * Mark a step stopped: its reason holds no more, and no later step is sent.
      *
      * @param  int  $rowKey  The step's row key.
      * @param  \DateTimeInterface  $now  The moment now.

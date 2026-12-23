@@ -42,11 +42,10 @@ use Psr\Log\LoggerInterface;
  * {@see self::EMAILS_PER_RUN} emails and {@see self::TEXTS_PER_RUN} texts, and texts only in the decent
  * hours; every post to a destination goes at once. A send reaches no further on a channel while a
  * message of it on that channel still waits to be handed over, so while a transport cannot take messages,
- * or texts wait for the decent hours, no more of them are put in line to run out of tries. The worker hands each message over
- * ({@see BroadcastHandOver}). A send whose every recipient was reached and none of whose messages still waits
- * is finished.
- *
- * Once a send ended and the links its emails carried have run out, its recipients are purged.
+ * or texts wait for the decent hours, no more of them are put in line to run out of tries. The worker hands
+ * each message over ({@see BroadcastHandOver}). A send whose every recipient was reached and none of whose
+ * messages still waits is finished. Once a send ended and the links its emails carried have run out, its
+ * recipients are purged.
  */
 final readonly class BroadcastSending
 {
@@ -75,7 +74,8 @@ final readonly class BroadcastSending
      * @param  Dispatcher  $jobs  Queues each message's job, in the transaction that records it.
      * @param  TextHours  $hours  The decent hours.
      * @param  SettingsReader  $settings  How long a link to manage subscriptions works.
-     * @param  ConnectionResolverInterface  $connections  The transaction a message and its job are written in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction a message and its job are written in.
+     *                                                    Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      * @param  AnnouncementRepository  $announcements  Stops the send of an announcement that has ended.
@@ -220,7 +220,8 @@ final readonly class BroadcastSending
      * @param  ?Person  $person  The person it is for, where one is.
      * @param  array<int, PublicId>  $plugins  The public ids of the transports a destination is at, by row key.
      *
-     * @throws \LogicException For a destination whose transport is not on record, or a text with no person, which the start never writes.
+     * @throws \LogicException For a destination whose transport is not on record, or a text with no person,
+     *                         which the start never writes.
      */
     private function recipientOf(BroadcastRecipient $recipient, ?Person $person, array $plugins): Recipient
     {

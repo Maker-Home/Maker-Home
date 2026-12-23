@@ -23,8 +23,9 @@ use App\Support\Notifications\Recipient;
  * alone, that is no person's, goes by email and nothing else, and is never known to be anyone's (SEC-14).
  * An email address is known to be the person's when it is one of their contact points that
  * was confirmed or that they sign in with, or either address of their latest change of sign-in address;
- * any other, an address named that is no longer on file among them, is not (R80, MEM-21). It is the one decider of that, for the address a chat account is matched by too.
- * Whether the address is on the do-not-send list is not asked here.
+ * any other, an address named that is not on file among them, is not (SEC-14, MEM-21). It is the one
+ * decider of that, for the address a chat account is matched by too. Whether the address is on the
+ * do-not-send list is not asked here.
  */
 final readonly class Destinations
 {
@@ -121,7 +122,7 @@ final readonly class Destinations
 
     /**
      * The email address known to be the person's that stands for them: the one they sign in with, else the
-     * one their messages go to where it was confirmed, else another they confirmed; null when none is.
+     * one their messages go to if it is confirmed, else another they confirmed; null when none is.
      *
      * @param  Person  $person  The person.
      */

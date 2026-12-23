@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Sending a notice by text (MSG-9, NTF-2, NTF-7, D94): a text goes only for the notices D94
+ * Sending a notice by text (MSG-9, NTF-2, NTF-7): a text goes only for the notices MSG-9
  * names, only to a number its owner confirmed and consented at, only in the decent hours, and carries the
  * short version; a reply that says stop withdraws the consent before the next message, and one that asks
  * for help is answered.

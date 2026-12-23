@@ -28,27 +28,22 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The mailing lists (MSG-3, MIG-25): the one place a list is made, changed, retired, taken
- * into this system's charge, found and listed. Who may do so is the permission function's; each change is
- * audited.
+ * The mailing lists (MSG-3, MIG-25): the one place a list is made, changed, retired, taken into this
+ * system's charge, found and listed, each change audited.
  *
- * A computed list names a set of people from the registry of sets ({@see PeopleSets}), with the plan or role
- * the set names, which must be on record when it is chosen; it is worked out when it is used, so its set
- * is never changed after: a list for another set is another list. A subscribed list is joined and left by
- * its subscribers, and may be open for the public to ask to join.
- *
- * A list made here is in this system's charge. A list the import brings is made in the source's charge
- * ({@see createInSourceCharge()}), and is read-only here until an admin takes it into this system's
- * charge: once and for good, so a list is never handed back. A retired list is kept, sent nothing, and
- * changed no more.
- *
- * Who is given which lists is asked here alone ({@see readable()}): a caller who reads every list is given
+ * A computed list names a set of people from the registry of sets ({@see PeopleSets}), with the plan or
+ * role the set names, which must be on record when it is chosen; its set is never changed after, since a
+ * list for another set is another list. A subscribed list is joined and left by its subscribers, and may be
+ * open for the public to ask to join. A list made here is in this system's charge; one the import brings is
+ * in the source's charge and read-only here until an admin takes it into this system's charge, once and for
+ * good. A retired list is kept, sent nothing and changed no more. A caller who reads every list is given
  * every one, and anyone else the lists that take a sign-up from the public.
  */
 final readonly class MailingListRepository
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  PeopleSets  $sets  The sets a computed list may name.
      * @param  ClockInterface  $clock  The time a list is retired.
@@ -179,8 +174,9 @@ final readonly class MailingListRepository
 
     /**
      * One page of the lists the caller may read, the first made first, in one query: every list, those not
-     * retired or the retired ones alone, for a caller who reads every list ({@see readsEvery()}), and the lists that take a sign-up from
-     * the public ({@see takesSignUps()}) for anyone else, a caller with no credential included.
+     * retired or the retired ones alone, for a caller who reads every list ({@see readsEvery()}), and the
+     * lists that take a sign-up from the public ({@see takesSignUps()}) for anyone else, a caller with no
+     * credential included.
      *
      * @param  bool  $readsEvery  Whether the caller reads every list, as {@see readsEvery()} answers, asked
      *                            once for the call.
@@ -220,8 +216,9 @@ final readonly class MailingListRepository
 
     /**
      * The lists the caller may read, as a page of them and a list's neighbors both read them: every list,
-     * those not retired or the retired ones alone, for a caller who reads every list, and the lists that take a sign-up for anyone
-     * else, under the filter; the first made first, by row key, which is total and holds no null.
+     * those not retired or the retired ones alone, for a caller who reads every list, and the lists that
+     * take a sign-up for anyone else, under the filter; the first made first, by row key, which is total and
+     * holds no null.
      *
      * @param  bool  $readsEvery  Whether the caller reads every list.
      * @param  ?bool  $takesSignUps  Only the lists that take a sign-up, or only those that do not; null for both.

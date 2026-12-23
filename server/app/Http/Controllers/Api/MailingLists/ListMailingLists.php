@@ -18,12 +18,12 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * List the mailing lists (MSG-3, MIG-25, W-57, API-25): the public's page to join a list, and
- * the admin's list of every list. The first made first.
+ * List the mailing lists (MSG-3, MIG-25, W-57, API-25), the first made first.
  *
  * Anyone may call it, and it lists for each caller the lists they may read. A caller who holds the permission
- * to view the lists or to manage them is given every list, those not retired or the retired ones alone as asked, each whole, with its size now
- * and who is in charge of it. Anyone else, a caller with no credential, a link's token and a key without either
+ * to view the lists or to manage them is given every list, those not retired or the retired ones alone as
+ * asked, each whole, with its size now and who is in charge of it. Anyone else, a caller with no credential,
+ * a link's token and a key without either
  * permission included, is given the lists that take a sign-up from the public (a subscribed list, open to the
  * public, in use and in this system's charge), each with its name, what it is for and nothing about who is on
  * it. A personal token lists what its person would.

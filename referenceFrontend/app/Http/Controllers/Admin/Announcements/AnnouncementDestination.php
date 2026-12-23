@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 /**
  * One destination an announcement may be posted to, or kept in as a pinned destination, as the form's tick
- * carries it (MSG-12): the message transport's id and the destination's id, which postAnnouncement takes, and the names
- * the server gave them when the form was drawn, which only the confirm reads. The tick's value is the
- * four as one JSON text, so a destination's id is carried whatever characters it holds.
+ * carries it (MSG-12): the message transport's id and the destination's id, which postAnnouncement takes,
+ * and the names the server gave them when the form was drawn, for the confirm's words. The tick's value is
+ * the four as one JSON text, so a destination's id is carried whatever characters it holds.
  */
 final readonly class AnnouncementDestination
 {

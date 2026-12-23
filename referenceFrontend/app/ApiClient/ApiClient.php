@@ -14324,7 +14324,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Preview one version of a notification as it would be sent, the long or the short, with the saved wording or with wording of that version not yet saved, filled in with its made-up values.
+     * Preview one version of a notification as it would be sent, the long or the short, with the saved wording or with unsaved wording of that version sent with the call, filled in with its made-up values.
      *
      * `POST /api/v1/notifications/{notificationKey}/preview`, permission messages.notification.edit.
      *
@@ -14738,7 +14738,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the mailing lists.
+     * List the mailing lists, the first made first.
      *
      * `GET /api/v1/mailingLists`, public.
      *
@@ -15878,7 +15878,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the directory syncs.
+     * List the directory syncs, every one or those of one set.
      *
      * `GET /api/v1/directorySyncs`, permission messages.directorySync.view.
      *

@@ -25,8 +25,8 @@ use Illuminate\Validation\Validator;
  * What the requests that write an announcement share (MSG-12, EVT-27): how its start and end
  * are written, and its website choice, each read from the request as a typed value; and, under a prefix
  * (`''` for posting one, `'announcement.'` for a closure's), the fields an announcement is posted with, their
- * checks beyond the rules, and the announcement they write. Every request that uses it uses the broadcasts'
- * fields too ({@see BroadcastFields}).
+ * checks beyond the rules, and the announcement they write. Its fields stand beside the broadcasts'
+ * ({@see BroadcastFields}).
  */
 trait AnnouncementFields
 {
@@ -76,7 +76,7 @@ trait AnnouncementFields
     }
 
     /**
-     * Refuse a start that has passed, where it was sent and its rules passed.
+     * Refuse a start that has passed, when one was sent and its rules passed.
      *
      * @param  Validator  $validator  The validator, its rules run.
      * @param  CarbonImmutable  $now  The time now.
@@ -90,7 +90,7 @@ trait AnnouncementFields
     }
 
     /**
-     * A moment, checked; null where it was left out.
+     * A moment, checked; null when left out.
      *
      * @param  string  $field  The field.
      */
@@ -102,7 +102,7 @@ trait AnnouncementFields
     }
 
     /**
-     * The website choice, checked; null where it was left out.
+     * The website choice, checked; null when left out.
      */
     public function websiteVisibility(): ?AnnouncementWebsiteVisibility
     {
@@ -209,7 +209,7 @@ trait AnnouncementFields
     }
 
     /**
-     * The destinations sent in one field, checked; none where it was left out.
+     * The destinations sent in one field, checked; none when left out.
      *
      * @param  string  $field  The field, its prefix included.
      * @return list<TransportDestination>

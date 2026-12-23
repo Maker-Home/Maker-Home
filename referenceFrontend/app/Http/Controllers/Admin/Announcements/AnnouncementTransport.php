@@ -22,7 +22,7 @@ final readonly class AnnouncementTransport
      * @param  ?list<AnnouncementDestination>  $destinations  The destinations it lists now; null where it posts to none.
      * @param  ?ShownRefusal  $destinationsRefused  Why its destinations could not be read; null where they were.
      * @param  list<array{destination: AnnouncementDestination, most: int}>  $pinnedDestinations  The destinations it lists as
-     *                                                                                            persistent, each with the
+     *                                                                                            pinned, each with the
      *                                                                                            most characters it holds.
      */
     public function __construct(

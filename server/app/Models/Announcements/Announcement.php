@@ -28,18 +28,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * An announcement (MSG-12): a title and a body shown on the homes from its start to its end,
  * who sees it on the website, who posted it, and the one broadcast that sent it to its other places at its
  * start, where any was ticked. When it was posted is when it was made. Retired, it ends at once and stays on
- * record with its broadcast. Whether it is scheduled, current or ended is {@see status()}, never kept. Made,
- * changed and retired only through {@see AnnouncementRepository}.
+ * record with its broadcast. Whether it is scheduled, current or ended is worked out from its moments, never
+ * kept. Made, changed and retired only through {@see AnnouncementRepository}.
  *
  * @property int $id
  * @property string $public_id
  * @property string $title
  * @property string $body The admin's text with the documents' marks.
  * @property CarbonImmutable $starts_at When it is first shown, and its broadcast sent.
- * @property CarbonImmutable $ends_at When it is no longer shown; always after its start.
+ * @property CarbonImmutable $ends_at When it stops being shown; always after its start.
  * @property AnnouncementWebsiteVisibility $website_visibility
  * @property ?int $posted_by_person_id Who posted it; null for a caller who is no person.
- * @property ?int $posted_by_integration_key_id The integration key that posted it, where a key called alone; null otherwise.
+ * @property ?int $posted_by_integration_key_id The integration key that posted it, where a key called alone;
+ *                                              null otherwise.
  * @property ?int $broadcast_id The broadcast that sent it beyond the homes; null where nothing was sent.
  * @property ?CarbonImmutable $retired_at
  * @property CarbonImmutable $created_at
@@ -76,11 +77,9 @@ final class Announcement extends Model implements AuditedRecord, Referable
     }
 
     /**
-     * Where it stands at a moment: ended where it was retired or its end has come; else scheduled where its
+     * Where it stands at a moment: ended once retired or once its end has come; else scheduled while its
      * start is to come; else current. The one rule, which {@see AnnouncementRepository::page()} keeps as query
      * conditions.
-     *
-     * @param  CarbonImmutable  $now  The time now.
      */
     public function status(CarbonImmutable $now): AnnouncementStatus
     {

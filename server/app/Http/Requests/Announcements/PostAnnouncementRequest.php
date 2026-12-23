@@ -87,7 +87,7 @@ final class PostAnnouncementRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: a start not yet passed, an end after the start and after now,
+     * The checks the rules cannot state: a start that has not passed, an end after the start and after now,
      * where a text or a post is ticked, the title and the body together fitting in the short version a text
      * and a post carry, and each pinned destination named once.
      *

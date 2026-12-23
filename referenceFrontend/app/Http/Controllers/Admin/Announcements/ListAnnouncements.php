@@ -21,8 +21,9 @@ use Illuminate\Http\Response;
  * the newest start first, drawn from what the list declares ({@see AnnouncementList}): each announcement's
  * title, a link to its page, when it starts, when it ends and its status. Over the list stands the
  * list's bar ({@see ListBars}) with the Status filter. An address the reader had to mend is answered with a
- * redirect to the address as mended. Each row leads to its page with the list's address, so that page steps through the list. New announcement leads to its page and is drawn disabled for
- * a person who may not post announcements. A refusal of the list is the refused page.
+ * redirect to the address as mended. Each row leads to its page with the list's address, so that page steps
+ * through the list. New announcement leads to its page and is drawn disabled for a person who may not post
+ * announcements. A refusal of the list is the refused page.
  */
 final readonly class ListAnnouncements
 {

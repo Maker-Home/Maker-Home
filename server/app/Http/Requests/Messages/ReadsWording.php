@@ -9,8 +9,8 @@ use App\Services\Notifications\NotificationWordings;
 use App\Support\Notifications\Wording;
 
 /**
- * What a form request of the messages tag reads of a notification's wording (NTF-1,
- * D201): a version of it, sent under the field of that version (`longVersion`, `shortVersion`). The long
+ * What a form request of the messages tag reads of a notification's wording (NTF-1):
+ * a version of it, sent under the field of that version (`longVersion`, `shortVersion`). The long
  * version is a subject and a body, the short version a body alone, so a subject sent with the short one
  * is a field the request does not declare.
  */

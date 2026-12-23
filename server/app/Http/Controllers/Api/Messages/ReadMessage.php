@@ -11,8 +11,8 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read one message to a person, as it was sent (MSG-8, EVT-46): an admin opens it from a row of
- * the list of messages, and a person opens their own. It gives what a row gives and its text, each secret it
+ * Read one message to a person, as it was sent (MSG-8, EVT-46). A person reads their own; who else may
+ * is the permission function's. It gives what a row of the list gives and its text, each secret it
  * carried written as its name in brackets, or no text for a message whose content is not kept. A message of a
  * registration's thread names its registration, whose messages are read whole by their own list. A post to a
  * destination belongs to nobody, and is answered as an id that names nothing.

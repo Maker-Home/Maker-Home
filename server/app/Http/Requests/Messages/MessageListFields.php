@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
 /**
  * The fields that say which messages a list of them keeps (MSG-8, ADM-1): sources, channels and
  * states, each one or more with a comma between, and when they were recorded, by two moments or by a preset of
- * days, each optional, as both lists of messages read them ({@see filter()}).
+ * days, each optional.
  */
 trait MessageListFields
 {
@@ -83,7 +83,7 @@ trait MessageListFields
     }
 
     /**
-     * The cases of an enum a field names, each once, in the enum's order; none where it was not sent.
+     * The cases of an enum a field names, each once, in the enum's order; none when not sent.
      *
      * @template T of \BackedEnum
      *

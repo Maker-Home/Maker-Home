@@ -8,8 +8,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `notification_wordings` keeps its wording by version yet (docs/design.md
- * NTF-1, D201), and keeps the answer once it is yes: a migration is never taken back, so the column
+ * Asks the database whether `notification_wordings` keeps its wording by version yet (NTF-1), and
+ * keeps the answer once it is yes: a migration is never taken back, so the column
  * stays. Until the migration that adds it has run, code that reads the wording answers the default and
  * code that changes it waits, so a server whose code is newer than its database keeps sending.
  */

@@ -10,8 +10,8 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of previewing a broadcast (MSG-4, D201): versions not yet saved, to preview in place
- * of the saved ones; with neither, the broadcast as it is saved.
+ * The input of previewing a broadcast (MSG-4, NTF-1): unsaved versions, to preview in place of
+ * the saved ones; with neither, the broadcast as it is saved.
  */
 #[NamedInput('longVersion', 'broadcastLongVersionInput')]
 #[NamedInput('shortVersion', 'broadcastShortVersionInput')]

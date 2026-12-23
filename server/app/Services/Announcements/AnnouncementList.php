@@ -19,9 +19,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * The list of announcements as a caller is given it (MSG-12, ADM-1, SEC-28): one page of it, and
- * an announcement's place in it, both read from one query ({@see AnnouncementRepository::page()},
- * {@see AnnouncementRepository::neighbors()}) under the one sight worked out in one place ({@see self::getVisibility()}).
+ * The list of announcements as a caller is given it (MSG-12, ADM-1, SEC-28): one page of it, and an
+ * announcement's place in it, both read from one query ({@see AnnouncementRepository::page()},
+ * {@see AnnouncementRepository::neighbors()}) under one sight, worked out in one place.
  *
  * A caller who reads every broadcast is given every announcement, of the status asked where one is. Anyone
  * else is given the current ones alone, and a visitor only those shown to everyone on the website. The
@@ -106,7 +106,8 @@ final readonly class AnnouncementList
      * the website are; or the refusal of a status the caller may not ask for, counted.
      *
      * @param  ?AnnouncementStatus  $status  The status asked; null for none.
-     * @param  bool  $retired  Whether the retired ones alone are asked, which only a caller who reads every broadcast may ask.
+     * @param  bool  $retired  Whether the retired ones alone are asked, which only a caller who reads every
+     *                         broadcast may ask.
      * @param  Caller  $caller  Who is asking.
      * @param  AddressDetails  $details  Where the call came from.
      * @param  bool  $readsAll  Whether the caller reads every broadcast.

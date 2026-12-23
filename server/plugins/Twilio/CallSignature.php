@@ -9,22 +9,20 @@ use App\Contracts\Capabilities\WebhookVerification;
 
 /**
  * Proves a call Twilio posted (SEC-26), as Twilio's page on its security documents it.
- * The string signed is the address as it was given to Twilio, with its port where it has one and without
- * its fragment, which Twilio does not sign, followed by every field of the form, sorted by name in byte
- * order, each name and its value joined with nothing between. The signature is the Base64 of the HMAC of
- * that string, under the account's primary token, with SHA-1, and arrives in `X-Twilio-Signature`.
  *
- * The address is the setting `webhookUrl` and never one built from the request, since a proxy in front
- * changes what the server sees, and SEC-26 reads nothing of the call to prove it. Every field received
- * is signed over, never a fixed list, since Twilio adds fields without notice.
- *
- * Where the account has a signing key of its own for the address, the call also carries
- * `X-Twilio-Webhooks-Signature-Settings: key=<id>,algorithm=<HMAC_SHA1 or HMAC_SHA256>`, and is checked
- * with that algorithm under the setting `signingSecret`, when the id is the setting `signingKeyId`. That
- * the string is the same under such a key is to confirm. A header that names another key cannot be
- * proven now, since the setting may be out of date; a call with no such header while `signingKeyId` is
- * set is refused. No time is signed, so a call has no age rule: what stops a call recorded and posted
- * again is the sender's id the plugin names it by. Signatures are compared in constant time.
+ * The string signed is the address as it was given to Twilio, with its port and without its fragment,
+ * which Twilio does not sign, followed by every field of the form sorted by name in byte order, each name
+ * and value joined with nothing between; the signature is the Base64 of the HMAC of that string under the
+ * account's primary token, with SHA-1, in `X-Twilio-Signature`. The address is the setting `webhookUrl`
+ * and never one built from the request, since a proxy in front changes what the server sees and SEC-26
+ * reads nothing of the call to prove it; every field received is signed over, never a fixed list, since
+ * Twilio adds fields without notice. Where the account has a signing key for the address, the call also
+ * carries `X-Twilio-Webhooks-Signature-Settings: key=<id>,algorithm=<HMAC_SHA1 or HMAC_SHA256>` and is
+ * checked with that algorithm under the setting `signingSecret` when the id is the setting `signingKeyId`;
+ * that the string is the same under such a key is to confirm. A header that names another key cannot be
+ * proven now, since the setting may be out of date, and a call with no such header while `signingKeyId` is
+ * set is refused. No time is signed, so a call has no age rule; what stops a call posted again is the
+ * sender's id the plugin names it by. Signatures are compared in constant time.
  */
 final readonly class CallSignature
 {

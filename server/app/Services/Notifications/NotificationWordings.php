@@ -20,20 +20,16 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A notification's wording and its destinations, as an admin left them (NTF-1, SLK-5,
- * D201): a row over the default its part declares for each version, the long or the short, that an
- * admin changed, and the destinations a notification to a destination is posted to. Wording is never kept
- * for a channel: a channel carries one of the two versions. Wording set back to the default leaves no
- * row, so a later change to the default reaches it.
+ * A notification's wording and its destinations as an admin left them (NTF-1, NTF-5, SLK-5, SEC-59).
  *
- * A notice the system sends to a starting role, the board's among them, oversees the people who may
- * change its wording, so a wording of it keeps every parameter its default in that version names, in
- * each version there is: it can be put in other words and never made to say nothing of the act (D127,
- * NTF-5, R299). One function judges a wording sent, {@see judge()}, for a save and for a preview alike.
- *
- * Two saves of one notification at once are taken one after the other, under a lock named for its key,
- * so the second finds the row the first made. While the migration that keeps wording by version is
- * pending, every wording read is the default and a change waits for the upgrade.
+ * A row holds only a version, the long or the short, that an admin changed over the default its part
+ * declares, and the destinations a notification to a destination is posted to; wording is never kept for a
+ * channel, since a channel carries one of the two versions, and wording set back to the default leaves no
+ * row, so a later change to the default reaches it. A wording of a notice the system sends to a starting
+ * role keeps every parameter its default names in that version, so it can be put in other words and never
+ * made to say nothing of the act; one function judges a wording for a save and a preview alike. Two saves
+ * of one notification at once are taken one after the other under a lock named for its key, so the second
+ * finds the row the first made.
  */
 final readonly class NotificationWordings
 {
@@ -239,7 +235,7 @@ final readonly class NotificationWordings
 
     /**
      * The parameters a wording of a notice to a starting role leaves out of those its default in the
-     * same version names (NTF-5, R299); empty for a notice to anyone else, and for a wording that keeps
+     * same version names (NTF-1, NTF-5); empty for a notice to anyone else, and for a wording that keeps
      * them all.
      *
      * @param  NotificationEntry  $entry  The notification, which carries the wording's version.

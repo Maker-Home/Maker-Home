@@ -17,9 +17,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Choose what an address is sent (MSG-5, SEC-32, R56): the press on the page a link to
- * manage an address's subscriptions opens, with the token that link was exchanged for, which may name no
- * person. The lists named are chosen and every other list shown is left, or the address leaves every list,
+ * Choose what an address is sent (MSG-5, SEC-32): called with the token a link to manage an address's
+ * subscriptions was exchanged for, which may name no person. The lists named are chosen and every other
+ * list shown is left, or the address leaves every list,
  * a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would
  * change nothing writes nothing. A list the import source is in charge of is not changed here. Where the
  * link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.
@@ -30,7 +30,8 @@ final readonly class ChangeAddressSubscriptions
      * @param  SubscriptionResources  $resources  The address and its lists.
      * @param  SubscriptionChoices  $choices  Makes the choices.
      * @param  SinglePurposeLinkRepository  $links  The link the token was exchanged from.
-     * @param  BroadcastRecipients  $recipients  The broadcast whose email carried that link, which each list left names (MSG-4).
+     * @param  BroadcastRecipients  $recipients  The broadcast whose email carried that link, which each list left
+     *                                           names (MSG-4).
      */
     public function __construct(
         private SubscriptionResources $resources,

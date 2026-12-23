@@ -17,8 +17,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Post an announcement (MSG-12): the admin's form, New announcement. It shows from its start,
- * the moment of the post where none is given, to its end, on the homes of everyone signed in, and on the
+ * Post an announcement (MSG-12). It shows from its start, the moment of the post where none is given,
+ * to its end, on the homes of everyone signed in, and on the
  * visitors' home where it is shown to everyone. Where email, text or a destination is ticked, it is sent
  * there once, at its start, by one broadcast to the members in good standing and the places ticked, scheduled
  * where the start is to come, which the broadcasts part sends at the pace the transports allow, with the

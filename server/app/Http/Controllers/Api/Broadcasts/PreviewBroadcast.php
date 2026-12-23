@@ -10,9 +10,9 @@ use App\Models\Broadcasts\Broadcast;
 use App\Services\Broadcasts\BroadcastPreviews;
 
 /**
- * Preview a broadcast as its recipients will get it (MSG-4, MSG-5, D201): its page shows each
- * channel's message, from the saved versions or from versions not yet saved, and how many it would go to
- * now, before it is sent. Nothing is sent and nothing is stored.
+ * Preview a broadcast as its recipients will get it (MSG-4, MSG-5): each channel's message, from the
+ * saved versions or from unsaved versions sent with the call, and how many it would go to now, before it
+ * is sent. Nothing is sent and nothing is stored.
  */
 final readonly class PreviewBroadcast
 {
@@ -24,7 +24,7 @@ final readonly class PreviewBroadcast
     /**
      * The preview.
      *
-     * @param  PreviewBroadcastRequest  $request  The versions not yet saved, if any.
+     * @param  PreviewBroadcastRequest  $request  The unsaved versions, if any.
      * @param  Broadcast  $broadcastId  The broadcast the path names.
      */
     public function __invoke(PreviewBroadcastRequest $request, Broadcast $broadcastId): BroadcastPreview

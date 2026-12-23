@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace Plugins\Twilio;
 
 /**
- * What a call Twilio posts to the plugin's address says, read without proving it, as Twilio's pages on
- * its calls document them: a form, `application/x-www-form-urlencoded`, whose fields Twilio adds to
- * without notice. One address takes two types of call: a message's delivery state, which carries
- * `MessageStatus`, and an incoming message, which does not and carries `From` and `Body`.
+ * What a call Twilio posts to the plugin's address says, read without proving it, as Twilio's pages on its
+ * calls document them.
  *
- * The body is parsed here, byte for byte as it arrived, and never by PHP's own form reader, which
- * rewrites some names: so every field is kept as sent, a space at either end of a value included, and
- * every field is in the string the signature covers. A name sent twice is kept twice for the signature,
- * and is read as no value, since which one Twilio meant cannot be told.
- *
- * What a message says is the `OptOutType` Twilio sends with it where Advanced Opt-Out is on (STOP,
- * START or HELP); otherwise its body, trimmed and read without regard to case, where it is one of
- * Twilio's standard words alone: a word of stopping, START or UNSTOP, or HELP. A longer message is none
- * of them.
+ * A call is a form, `application/x-www-form-urlencoded`, whose fields Twilio adds to without notice; one
+ * address takes a message's delivery state, which carries `MessageStatus`, and an incoming message, which
+ * carries `From` and `Body`. The body is parsed byte for byte as it arrived, never by PHP's own form
+ * reader, which rewrites some names, so every field is kept as sent, a space at either end of a value
+ * included, and every field is in the string the signature covers; a name sent twice is kept twice for the
+ * signature and read as no value, since which one Twilio meant cannot be told. What a message says is the
+ * `OptOutType` Twilio sends where Advanced Opt-Out is on (STOP, START or HELP), otherwise its body trimmed
+ * and read without regard to case where it is one of Twilio's standard words alone; a longer message is
+ * none of them.
  */
 final readonly class TwilioCall
 {

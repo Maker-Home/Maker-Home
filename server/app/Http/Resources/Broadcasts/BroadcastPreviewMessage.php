@@ -7,8 +7,8 @@ namespace App\Http\Resources\Broadcasts;
 use App\Enums\Broadcasts\BroadcastChannel;
 
 /**
- * One channel's message of a broadcast as it will arrive, and how many it would go to now (docs/design.md
- * MSG-4, MSG-5): the words as written, with what the system adds to them, and in an email's place of the
+ * One channel's message of a broadcast as it will arrive, and how many it would go to now (MSG-4,
+ * MSG-5): the words as written, with what the system adds to them, and in an email's place of the
  * link each recipient is given of their own, a sentence that says so.
  */
 final readonly class BroadcastPreviewMessage

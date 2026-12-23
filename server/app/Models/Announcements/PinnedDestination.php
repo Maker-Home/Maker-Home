@@ -18,23 +18,27 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One stretch in which the system holds a pinned destination (MSG-12): the message transport
- * and its own id for the destination, the most characters the destination holds as listed when the stretch began, the
- * text the destination held before, the text last handed to the transport, the text the transport answered it
+ * One stretch in which the system holds a pinned destination (MSG-12): the message transport and its own id
+ * for the destination, the most characters the destination holds as listed when the stretch began, the text
+ * the destination held before, the text last handed to the transport, the text the transport answered it
  * then held, the text being handed while its answer is not kept, when a person was found to have changed
- * it, when and why it failed, and when the stretch ended. At most one stretch of a destination is open. What the destination should hold is worked out, never kept.
- * Made and changed only by {@see PinSync}.
+ * it, when and why it failed, and when the stretch ended. At most one stretch of a destination is open. What
+ * the destination should hold is worked out, never kept. Made and changed only by {@see PinSync}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $plugin_id The message transport.
  * @property string $destination The transport's own id for the destination.
- * @property ?int $most The most characters the destination holds; null where the stretch failed before it was listed.
- * @property ?string $held_before What the destination held when the stretch began; null where it failed before it was read.
+ * @property ?int $most The most characters the destination holds; null where the stretch failed before it was
+ *                      listed.
+ * @property ?string $held_before What the destination held when the stretch began; null where it failed before
+ *                                it was read.
  * @property ?string $written_text The text last handed to the transport; null before the first write.
  * @property ?string $shown_text The text the transport answered the destination held at the last read or write.
- * @property ?string $pending_text The text handed to the transport at a write whose answer is not kept yet; null where none is.
- * @property ?CarbonImmutable $left_changed_at When a person was found to have changed the destination, which leaves it alone.
+ * @property ?string $pending_text The text handed to the transport at a write whose answer is not kept yet; null
+ *                                 where none is.
+ * @property ?CarbonImmutable $left_changed_at When a person was found to have changed the destination, which
+ *                                             leaves it alone.
  * @property ?CarbonImmutable $failed_at When the transport refused the destination for good.
  * @property ?string $failure_reason Why, in the transport's words; set exactly where it failed.
  * @property ?CarbonImmutable $ended_at When the stretch ended.

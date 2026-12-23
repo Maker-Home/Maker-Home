@@ -12,8 +12,8 @@ use App\Support\Notifications\Wording;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of previewing a notification (NTF-1, D201): the version, and wording of that
- * version not yet saved, to preview in place of the saved wording.
+ * The input of previewing a notification (NTF-1): the version, and unsaved wording of that
+ * version, to preview in place of the saved wording.
  */
 #[Describes('The version previewed: the long one, which email carries, or the short one, which a chat message carries.', field: 'version')]
 #[NamedInput('longVersion', 'notificationLongVersionInput')]
@@ -49,8 +49,7 @@ final class PreviewNotificationRequest extends ApiRequest
     }
 
     /**
-     * The wording sent, the long first; empty to preview the saved wording. The controller refuses
-     * wording of the version not previewed.
+     * The wording sent, the long first; empty to preview the saved wording.
      *
      * @return list<Wording>
      */

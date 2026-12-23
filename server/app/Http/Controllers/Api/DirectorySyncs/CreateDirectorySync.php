@@ -11,12 +11,11 @@ use App\Services\DirectorySyncs\DirectorySyncs;
 use App\Support\Refusal;
 
 /**
- * Make a channel a directory sync (SLK-4, D96, D288): an admin presses Add on the form that adds
- * a directory sync. It names a channel the chat plugin lists, which the plugin's own app then joins,
- * or a name for a channel the plugin makes, private or not, and the set of people the channel follows.
- * Within ten minutes the people who qualify are added and the people in it who no longer qualify are
- * removed and told, so it asks a recent reauthentication. A channel is synced once. A repeat under the
- * same idempotency key answers the first.
+ * Make a channel a directory sync (SLK-4, SLK-1). It names a channel the chat plugin lists, which the
+ * plugin's own app then joins, or a name for a channel the plugin makes, private or not, and the set of
+ * people the channel follows. Within ten minutes the people who qualify are added and the people in it
+ * who do not qualify are removed and told, so it asks a recent reauthentication. A channel is synced once.
+ * A repeat under the same idempotency key answers the first.
  */
 final readonly class CreateDirectorySync
 {

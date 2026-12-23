@@ -13,7 +13,7 @@ use App\Services\DirectorySyncs\DirectorySyncs;
 /**
  * Read where a directory sync stands in the list of directory syncs (ADM-1, SLK-4): the
  * directory syncs before and after it under the list's own filters, by the channel's name, its place and the
- * total, so that a directory sync's page can step through the list. Each neighbor is named by its channel's
+ * total, so that a client can step through the list. Each neighbor is named by its channel's
  * name, as the list's row names it. The list is worked out afresh and nothing is kept.
  *
  * The list shows every caller who may view directory syncs every one, since that permission is never held

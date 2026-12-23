@@ -13,8 +13,8 @@ use App\Support\Notifications\WordingRenderer;
 use App\Support\Refusal;
 
 /**
- * Preview one version of a notification as it would be sent (NTF-1, D201), the long or the
- * short, with the saved wording or with wording of that version not yet saved, filled in with its
+ * Preview one version of a notification as it would be sent (NTF-1), the long or the short, with the
+ * saved wording or with unsaved wording of that version sent with the call, filled in with its
  * made-up values. Unsaved wording is judged as a save would judge it, so what is previewed can be saved.
  * Nothing is sent and nothing is stored.
  */

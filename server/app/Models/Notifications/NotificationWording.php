@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An admin's wording of one notification in one version, the long or the short, over the default its part
- * declares (NTF-1, D201): at most one for each notification and version, with a subject in
- * the long version and none in the short one. With none, the default is used. Made and changed only
- * through {@see NotificationWordings}.
+ * declares (NTF-1): at most one for each notification and version, with a subject in the long version and
+ * none in the short one. With none, the default is used. Made and changed only through
+ * {@see NotificationWordings}.
  *
  * @property int $id
  * @property string $public_id

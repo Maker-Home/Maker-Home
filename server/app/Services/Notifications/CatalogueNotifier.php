@@ -27,27 +27,18 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends notifications of the catalogue through Laravel's notification system (NTF-1,
- * NTF-6, MSG-2, R81): the {@see Notifier} every part uses, the send on the next channel when a message
- * bounced, and an admin's test send.
+ * Sends notifications of the catalogue through Laravel's notification system (NTF-1, NTF-6, MSG-2, SLK-9).
  *
- * Each is sent at once, in the process that asks, and never inside a transaction: a transport is called
- * before it returns, and a transaction rolled back after a transport took a message would take its
- * record with it, so a retry would make a new idempotency key and send it twice. So `send()` throws
- * when one is open. A hook's notifications are sent in the worker that runs the notifications part's
- * listener, so a send that could not be made now is tried again with the listener's job. A notice that
- * goes everywhere is sent on each channel on its own, so one channel waiting holds up no other. A
- * notice to people never goes to a destination, and a post to a destination never to a person (SLK-9).
- *
- * A notification that is off for the organization ({@see NotificationSwitches}, NTF-1, MIG-42) is held: sent
- * on no channel and recorded nowhere, as a notice sent on no channel is, with one line in the log. One that
- * is always enabled ({@see NotificationEntry::$alwaysEnabled}) has no switch and goes, and a test send goes
- * whatever the switch says.
- *
- * The test send is the one exception to the transaction rule: an operation sends it, and the API layer
- * runs every operation in one transaction. A repeat with the same idempotency key is answered from the
- * kept answer and sends nothing, and a test send falls back to nothing, so what a rollback can cost is
- * the record of one test.
+ * Each is sent at once, in the process that asks, and never inside a transaction: a transaction rolled back
+ * after a transport took a message would take its record with it, and a retry would send it twice, so
+ * `send()` throws when one is open. A notice that goes everywhere is sent on each channel on its own, so
+ * one channel waiting holds up no other; a notice to people never goes to a destination, nor a post to a
+ * destination to a person (SLK-9). A notification that is off for the organization
+ * ({@see NotificationSwitches}, MIG-42) is held: sent on no channel, recorded nowhere, one line in the log;
+ * one that is always enabled has no switch, and a test send goes whatever the switch says. The test send is
+ * the one exception to the transaction rule, since an operation sends it: a repeat under the same
+ * idempotency key sends nothing and a test falls back to nothing, so a rollback can cost only the record of
+ * one test.
  */
 final readonly class CatalogueNotifier implements Notifier
 {
@@ -58,7 +49,8 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  MessageRecords  $records  Finds a test send's message.
      * @param  PublicIdGenerator  $ids  The origin of a test send.
      * @param  Container  $container  Makes a notification's reason check.
-     * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is
+     *                                                    asked at each call.
      * @param  NotificationSwitches  $switches  Whether a notification is on for the organization.
      * @param  LoggerInterface  $log  The log.
      */
@@ -141,8 +133,8 @@ final readonly class CatalogueNotifier implements Notifier
     }
 
     /**
-     * Send an admin one version of a notification's wording, filled with its made-up values (NTF-1, D201,
-     * R81): to them and to nobody else, recorded as a test, by the first of the notification's channels
+     * Send an admin one version of a notification's wording, filled with its made-up values (NTF-1): to
+     * them and to nobody else, recorded as a test, by the first of the notification's channels
      * that carries the version and reaches the admin. A destination is never one, since a test goes to
      * the admin alone: where every channel of the notification that carries the version is a shared
      * destination, as for a post, the test goes by the first channel to a person that carries it, so a post's

@@ -8,8 +8,8 @@ use App\Enums\Notifications\WordingVersion;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One version of a notification as it would be sent, filled in with made-up facts (NTF-1,
- * D201). The body is the text a transport is handed.
+ * One version of a notification as it would be sent, filled in with made-up facts (NTF-1).
+ * The body is the text a transport is handed.
  */
 final readonly class NotificationPreview
 {

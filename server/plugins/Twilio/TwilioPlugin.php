@@ -27,31 +27,25 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Texts through Twilio (MSG-1, MSG-6, MSG-9, D206): the first message transport that
- * carries texts, and the receiver of the calls Twilio posts back, a text's delivery state and an incoming
- * message. Every fact of Twilio's here is from Twilio's own pages; what only a real account can show is
- * listed in the comment of its sandbox test.
+ * Texts through Twilio (MSG-1, MSG-6, MSG-9): a message transport that carries texts, and the receiver of
+ * the calls Twilio posts back, a text's delivery state and an incoming message, every fact of Twilio's
+ * here from Twilio's own pages.
  *
- * A text is sent through one Messaging Service, never from a single number: sent with the service's id
- * and no sender, Twilio picks the sender from the service's pool. It goes to one number in its full form,
- * a plus and 7 to 15 digits, with the subject on a line of its own above the text, nothing escaped, since
- * a text has no markup, and at most 1,600 characters; any other channel, a destination, another number
- * or a longer text is `channelUnsupported` before any call. The plugin's own address for calls is the
- * text's status callback, and the setting `validitySeconds` bounds how long Twilio may queue it. Twilio
- * takes no idempotency key, so none is passed: a run that dies after Twilio's answer can send one text
- * twice, as the contract says. A number Twilio refuses is `channelUnsupported`, and one that opted out at
- * Twilio is first taken as a stop, through the core's {@see TextReplies}. Too many calls at once, the key
- * refused, Twilio failing and any other refusal are `unavailable`, naming at most Twilio's code; Twilio out
- * of reach is a time-out fault.
- *
- * A call is proven at the door by its signature ({@see CallSignature}); no time is signed, so each is named
- * by Twilio's own id: a state by its message and its status, a message by its message. A failed state is a
- * bounce handed to the core's {@see DeliveryReports} ({@see DeliveryFaults}); a message that says stop or
- * asks for help is handed to {@see TextReplies}, and the words the core answers with are not sent, since
- * Twilio has replied already. What the plugin does with a stop, a dead number or who is texted is the
- * core's to decide. Of a call it keeps only what it processes ({@see KeptCall}), and a reply's words never.
- * Neither a text, a number, a call's body, Twilio's own words nor a secret reaches the log, a refusal, a
- * fault or a summary.
+ * A text is sent through one Messaging Service with no sender, so Twilio picks the sender from the
+ * service's pool, to one number in its full form, a plus and 7 to 15 digits, the subject on a line above
+ * the text, nothing escaped since a text has no markup, at most 1,600 characters; any other channel, a
+ * destination, another number or a longer text is `channelUnsupported` before any call. The setting
+ * `validitySeconds` bounds how long Twilio may queue a text. Twilio takes no idempotency key, so a run that
+ * dies after Twilio's answer can send one text twice, as the contract says. A number Twilio refuses is
+ * `channelUnsupported`, and one that opted out at Twilio is first taken as a stop; too many calls at once,
+ * the key refused, Twilio failing and any other refusal are `unavailable`, naming at most Twilio's code;
+ * Twilio out of reach is a time-out fault. A call is proven by its signature ({@see CallSignature}); no
+ * time is signed, so each is named by Twilio's own id, a state by its message and its status, a message by
+ * its message. A failed state is a bounce ({@see DeliveryFaults}); a message that says stop or asks for
+ * help is a reply, and the words the core answers with are not sent, since Twilio has replied already;
+ * what follows a stop or a dead number is the core's to decide. Of a call only what it processes is kept
+ * ({@see KeptCall}), a reply's words never, and neither a text, a number, a call's body, Twilio's own words
+ * nor a secret reaches the log, a refusal, a fault or a summary.
  */
 final readonly class TwilioPlugin implements MessageTransportInterface, WebhookReceiver
 {

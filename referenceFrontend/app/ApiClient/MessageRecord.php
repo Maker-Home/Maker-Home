@@ -21,13 +21,13 @@ final readonly class MessageRecord
      * @param  PersonReference|null  $from  The person who wrote it under their own name, or who ordered the send of its broadcast; null for the system, an integration key, the organization's general sender, and a caller not given the writer's name.
      * @param  Reference|null  $fromIntegrationKey  The integration key that wrote it, or that ordered the send of its broadcast; null otherwise.
      * @param  string|null  $sender  The words shown as its sender where it names nobody, as a message an admin sent as the organization's general sender does; null otherwise.
-     * @param  string|null  $notificationKey  The notification it was, where it was one.
+     * @param  string|null  $notificationKey  The notification it is, for a notification's message.
      * @param  Channel|string  $channel  The channel.
      * @param  string|null  $subject  Its subject as it was sent, each secret it carried written as its name in brackets; null for a short version, which has none, and for a message whose content is not kept.
      * @param  \DateTimeImmutable  $createdAt  When it was recorded, as it was about to be handed over: the moment a span of days filters by.
      * @param  \DateTimeImmutable|null  $sentAt  When a transport took it; null when none did.
      * @param  MessageState|string  $state  Its delivery state.
-     * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
+     * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1).
      * @param  Reference|null  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
      * @param  string|null  $registrationId  The registration whose thread it is of (EVT-46), from which the thread is read whole; null for any other message.
      * @param  string|null  $body  Its text as it was sent, plain text, each secret it carried written as its name in brackets; null for a message whose content is not kept: one recorded before content was kept, and one no transport was handed. Given by the read alone.

@@ -19,18 +19,17 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * Where announcements stand at the pinned destinations they ticked (MSG-12, P6), worked out at
- * each read and never kept: from each one's status, the holding its tick was taken into, and what the destination
- * should hold now ({@see PinText}), the one rule the job that keeps the destinations writes by. A page
- * is answered in a fixed number of statements however many it holds.
+ * Where announcements stand at the pinned destinations they ticked (MSG-12, P6), worked out at each read
+ * and never kept.
  *
- * - Scheduled: waiting for its start.
- * - Current: failed where its holding failed; else waiting for room where the destination has none for it, for
- *   its plugin where that is off, does not fit or cannot keep it, or for the next run where its part, whole
- *   or cut, is not in what was last written there; else shown.
- * - Ended: taken down, whether or not it was ever put up.
- *
- * It was changed in between where its holding was found changed by a person before it ended.
+ * A state follows from the announcement's status, the holding its tick was taken into and what the
+ * destination should hold now ({@see PinText}), the one rule the job that keeps the destinations writes
+ * by, so the two never disagree. Scheduled is waiting for its start. Current is failed where its holding
+ * failed; else waiting, for room where the destination has none for it, for its plugin where that is off,
+ * does not fit or cannot keep it, or for the next run where its part, whole or cut, is not in what was
+ * last written there; else shown. Ended is taken down, whether or not it was ever put up. Changed in
+ * between is where a person changed its holding before it ended. A page is answered in a fixed number of
+ * statements however many it holds.
  */
 final readonly class PinStates
 {
@@ -44,7 +43,8 @@ final readonly class PinStates
      *
      * @param  list<Announcement>  $announcements  The announcements.
      * @param  CarbonImmutable  $now  The time now.
-     * @return array<int, list<PinResource>> By the announcement's row key, in the order the destinations were chosen; none for one with none.
+     * @return array<int, list<PinResource>> By the announcement's row key, in the order the destinations were
+     *                                       chosen; none for one with none.
      */
     public function getByAnnouncement(array $announcements, CarbonImmutable $now): array
     {

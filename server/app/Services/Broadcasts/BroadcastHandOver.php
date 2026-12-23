@@ -38,24 +38,22 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Hands one message of a broadcast to its transport, once (MSG-4, MSG-5, MSG-8, MSG-9, NTF-7,
- * R101): the worker's half of a send, and the whole of a test.
+ * Hands one message of a broadcast to its transport, once (MSG-4, MSG-5, MSG-8, MSG-9, NTF-7): the
+ * worker's half of a send, and the whole of a test.
  *
  * Under the lock every message is handed over under ({@see MessageDelivery::LOCK}), taken without waiting,
  * the message is read again and handed over only while it still waits, and what the transport answered is
  * written to its record before the lock is let go; its public id is the idempotency key the transport is
  * given, so a try again never sends twice. A run that finds the lock held leaves it to the run that holds it.
- *
  * Each recipient is checked again at the hand-over: nothing more goes once the send was canceled; an email
  * goes only while its address is on the do-not-send list nowhere and is still sent one of the broadcast's
  * lists; a text goes only to the number its person may be texted at now, and only in the decent hours. A
  * message that is not to go is marked failed. An email's link to manage subscriptions is made here, in the
  * worker, so its secret is in that email and its transport's one-click address alone, and the link is
- * named on the recipient's row, so an unsubscribe from it is told to the broadcast.
- *
- * What the transport cannot take now, and a text that meets the end of the decent hours, waits for the
- * job's next try ({@see MessageNotYetSent}), and on its last try is marked failed. A test is never tried
- * again: it answers what happened.
+ * named on the recipient's row, so an unsubscribe from it is told to the broadcast. What the transport
+ * cannot take now, and a text that meets the end of the decent hours, waits for the job's next try
+ * ({@see MessageNotYetSent}), and on its last try is marked failed. A test is never tried again: it answers
+ * what happened.
  */
 final readonly class BroadcastHandOver
 {
@@ -70,7 +68,8 @@ final readonly class BroadcastHandOver
      * @param  SinglePurposeLinkService  $links  The id of the link made.
      * @param  OneClickUrls  $oneClick  The one-click unsubscribe address.
      * @param  ListSubscriptions  $subscriptions  Whether an address is still sent a list.
-     * @param  MailingListRecipients  $listRecipients  Whether an address's person is in a computed list's set now.
+     * @param  MailingListRecipients  $listRecipients  Whether an address's person is in a computed list's set
+     *                                                 now.
      * @param  SuppressionList  $doNotSend  The addresses nothing goes to.
      * @param  TextConsents  $texts  The number a person may be texted at now.
      * @param  TextHours  $hours  The decent hours.
@@ -134,7 +133,6 @@ final readonly class BroadcastHandOver
      * Hand a test over, at once, under its lock.
      *
      * @param  Message  $message  The test, recorded and waiting.
-     * @param  Broadcast  $broadcast  Its broadcast.
      * @return true|Refusal A refusal with code `channelUnsupported` when no transport carries it or the
      *                      transport refused the recipient, or no page can be linked to; `unavailable`
      *                      when the transport could not take it now.
@@ -161,7 +159,6 @@ final readonly class BroadcastHandOver
      * Check the recipient again, make the message and hand it to its transport, under the message's lock.
      *
      * @param  Message  $message  The message, as it was read under the lock.
-     * @param  Broadcast  $broadcast  Its broadcast.
      * @param  bool  $test  Whether it is a test, which is checked for nothing and tried once.
      * @return true|Refusal|MessageNotYetSent True when it was handed over; a refusal, with the message marked
      *                                        failed, when it is not to go or the transport refused it;
@@ -222,7 +219,7 @@ final readonly class BroadcastHandOver
         // A test of the short version by a direct message reads as a post does.
         $text = $this->words->message($channel ?? BroadcastChannel::ChatChannel, $version->hasSubject() ? $broadcast->subject : null, $body, $managePage);
         // The record keeps the same text with the words that stand for the recipient's own link in place of the
-        // link to manage their subscriptions, which is built from their single-purpose secret (MSG-5, MSG-8).
+        // link to manage their subscriptions, which is made from their single-purpose secret (MSG-5, MSG-8).
         $keptText = $this->words->message($channel ?? BroadcastChannel::ChatChannel, $version->hasSubject() ? $broadcast->subject : null, $body, null);
         $kept = new KeptContent($keptText->subject, $keptText->text);
         $recipient = $message->destination !== null ? MessageRecipient::destination($message->destination) : MessageRecipient::person((string) $message->address);
@@ -251,9 +248,6 @@ final readonly class BroadcastHandOver
     /**
      * Why a message of a send is not to go now, asked again at the hand-over.
      *
-     * @param  Message  $message  The message.
-     * @param  Broadcast  $broadcast  Its broadcast.
-     * @param  ?BroadcastChannel  $channel  Its channel.
      * @return string|MessageNotYetSent|null Why it is not to go at all; what to throw where it may go later,
      *                                       a text outside the decent hours; null where it goes now.
      */
@@ -289,9 +283,6 @@ final readonly class BroadcastHandOver
      * Whether an address on record is still sent at least one of the broadcast's lists: a subscribed list it is
      * subscribed to, or a computed list a person the address is for is in the set of now and that the
      * address did not leave.
-     *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @param  MessageAddress  $address  The address.
      */
     private function stillSentOneOf(Broadcast $broadcast, MessageAddress $address): bool
     {

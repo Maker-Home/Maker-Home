@@ -166,7 +166,7 @@ use Illuminate\Support\Str;
  * and their consent to texts, with the settings of texts, the transport texts go by among the things a
  * plugin serves, and the taker of the replies a text transport hears of; the sequences of notifications,
  * whose steps a run every ten minutes sends ({@see SendDueSequenceSteps}); and, once every part has
- * booted, the guard that only the notices D94 names go by text, and the check of every sequence's
+ * booted, the guard that only the notices MSG-9 names go by text, and the check of every sequence's
  * default steps, either of which stops the application at its start.
  */
 final class NotificationsServiceProvider extends ServiceProvider

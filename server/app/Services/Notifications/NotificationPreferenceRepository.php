@@ -20,7 +20,7 @@ use Illuminate\Database\QueryException;
 
 /**
  * What people chose about their notifications (NTF-3): the one writer of
- * `notification_preferences` and the reader the sender's preferences are answered from.
+ * `notification_preferences` and the reader a person's choices are answered from.
  *
  * A person chooses, for one notification that tells people one by one, the channels they want it on in
  * their order, each one of the notification's own, or none, which switches it off. A notice the person

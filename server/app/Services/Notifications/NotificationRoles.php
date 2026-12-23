@@ -16,7 +16,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * The roles a notification to a role tells, and who holds them (NTF-1, NTF-5, P13, R108):
+ * The roles a notification to a role tells, and who holds them (NTF-1, NTF-5, P13, PRM-3):
  * the roles still in use made as the starting roles the entry names, found by their starting key, which
  * a rename does not change, and everyone whose holding of one of them counts now. A suspended holder is
  * told nothing, since a role gives a suspended person nothing, and nor is a record merged into another.
@@ -87,7 +87,7 @@ final readonly class NotificationRoles
 
     /**
      * Everyone who holds the global admin permission through a role now, each once, in the order they were
-     * recorded: whom a notice to a role turns to when its roles reach nobody else (R211).
+     * recorded: whom a notice to a role turns to when its roles reach nobody else (NTF-5).
      *
      * @return list<Person>
      */
@@ -100,7 +100,7 @@ final readonly class NotificationRoles
      * Which notices to a role a person is told now, as a test of each: one whose roles they hold, by a whole
      * holding of a role in use made as one of its starting roles, and every one where a role gives them the
      * global admin permission, since a notice to a role turns to the system admins when its roles reach
-     * nobody else, and three are sent to them alone (NTF-5, R211). Whom the list of a person's choices
+     * nobody else, and three are sent to them alone (NTF-5). Whom the list of a person's choices
      * gives a role's notice to (NTF-3, POR-9).
      *
      * @param  Person  $person  The person.

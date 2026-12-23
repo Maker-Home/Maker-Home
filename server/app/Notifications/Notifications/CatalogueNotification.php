@@ -13,17 +13,16 @@ use App\Support\Notifications\Recipient;
 use Illuminate\Notifications\Notification;
 
 /**
- * One notification of the catalogue to one recipient, on Laravel's notification system (docs/design.md
- * NTF-1, NTF-4, NTF-6, NTF-9): the entry with its key, the recipient with the plain parameters and the
- * secret ones, and the id of what caused it.
+ * One notification of the catalogue to one recipient, on Laravel's notification system (NTF-1, NTF-4,
+ * NTF-6, NTF-9): the entry with its key, the recipient with the plain parameters and the secret ones, and
+ * the id of what caused it.
  *
- * `via()` asks {@see ChannelChoice} which channels it may use, in the order they are tried. A notice
- * that goes everywhere is sent on every one; any other on the first, and a channel that fails hands it to
- * the next one allowed ({@see channelAfter()}). For a notice that may not be switched off that order goes
- * on past what the person chose, so a notice whose chosen channels all failed at hand-over still reaches
- * the person on a channel that works (NTF-3, NTF-6). `shouldSend()` is the check, made just before each channel sends, that its
- * reason still holds. A test send, which an admin makes to themselves on one channel, is not checked
- * and does not fall back.
+ * {@see ChannelChoice} decides which channels it may use, in the order they are tried. A notice that goes
+ * everywhere is sent on every one; any other on the first, and a channel that fails hands it to the next
+ * one allowed. For a notice that may not be switched off that order goes on past what the person chose, so
+ * a notice whose chosen channels all failed at hand-over still reaches the person on a channel that works
+ * (NTF-3, NTF-6). Just before each channel sends, the check that its reason still holds is made. A test
+ * send, which an admin makes to themselves on one channel, is not checked and does not fall back.
  */
 final class CatalogueNotification extends Notification
 {
@@ -76,8 +75,8 @@ final class CatalogueNotification extends Notification
     }
 
     /**
-     * The channel class to try when one fails (NTF-6): the next allowed after it, or, when it is no longer
-     * allowed (its address was listed for a bounce), the first allowed; null when there is none, for a
+     * The channel class to try when one fails (NTF-6): the next allowed after it, or, when it is not among
+     * the allowed (its address was listed for a bounce), the first allowed; null when there is none, for a
      * notice that went on every channel already, and for a test send.
      *
      * @param  Channel  $failed  The channel that failed.
@@ -98,7 +97,6 @@ final class CatalogueNotification extends Notification
     /**
      * The class that sends on a channel.
      *
-     * @param  Channel  $channel  The channel.
      * @return class-string
      */
     public static function channelClass(Channel $channel): string

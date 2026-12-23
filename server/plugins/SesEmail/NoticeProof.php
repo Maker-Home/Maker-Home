@@ -14,24 +14,19 @@ use Aws\Sns\MessageValidator;
 use Psr\Log\LoggerInterface;
 
 /**
- * Proves a notice Amazon's notice service posted (SEC-26), as Amazon documents it: the
- * notice is one of its three types, from the topic in the settings, signed within the window around its
- * arrival, and its signature (version 1 or 2) verifies under the certificate at the address in the
- * settings. The signature is checked by Amazon's own validator, which is given the certificate this
- * plugin fetched itself ({@see SigningCertificates}), so the address a notice names is compared and
- * never fetched.
+ * Proves a notice Amazon's notice service posted (SEC-26), as Amazon documents it.
  *
- * A notice that fails any of these is refused with a reason that carries nothing of it; one whose
- * signature fields are not of the form Amazon gives is refused before anything is fetched. When the
- * settings are not complete, or the certificate cannot be had now, nothing can be told and the answer is
- * a refusal with code `unavailable`, so Amazon sends the notice again later.
- *
- * A notice from the topic in the settings that is signed with a certificate at another address of
- * Amazon's own form may mean that Amazon has changed its certificate and the setting is out of date
- * (R102). It is answered `unavailable`, so Amazon sends it again and it is not lost once the setting is
- * corrected, and an error that gives both addresses is logged, at most once in
- * {@see ALERT_EVERY_SECONDS} for the plugin whatever the address, so nobody can fill the faults with it.
- * That address is never fetched. A certificate address of any other form is refused.
+ * A notice is accepted when it is one of Amazon's three types, from the topic in the settings, signed
+ * within the window around its arrival, and its signature (version 1 or 2) verifies under the certificate
+ * at the address in the settings, checked by Amazon's own validator given the certificate this plugin
+ * fetched itself ({@see SigningCertificates}), so the address a notice names is compared and never
+ * fetched. A notice that fails any of these is refused with a reason that carries nothing of it, one whose
+ * signature fields are not of Amazon's form before anything is fetched. Settings not complete, or a
+ * certificate that cannot be had now, answer `unavailable`, so Amazon sends the notice again. A notice
+ * signed with a certificate at another address of Amazon's own form may mean Amazon changed its certificate
+ * and the setting is out of date: it is answered `unavailable`, so it is not lost once the setting is
+ * corrected, and an error giving both addresses is logged at most once in {@see ALERT_EVERY_SECONDS} for
+ * the plugin, so nobody can fill the faults with it; an address of any other form is refused.
  */
 final readonly class NoticeProof
 {

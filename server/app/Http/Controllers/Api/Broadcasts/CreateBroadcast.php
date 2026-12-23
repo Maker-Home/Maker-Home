@@ -15,12 +15,12 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Make a broadcast (MSG-4, D201): an admin's new message to mailing lists, made a draft, with as
+ * Make a broadcast (MSG-4): an admin's new message to mailing lists, made a draft, with as
  * much of it as is written so far. Whether it can be sent is judged when its send is ordered. The
  * idempotency key is required, so a broadcast sent twice is made once.
  *
  * An integration key given the permission makes a broadcast as an admin does, and the broadcast records the key as
- * who made it (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
+ * who made it (API-22).
  */
 final readonly class CreateBroadcast
 {
@@ -43,7 +43,7 @@ final readonly class CreateBroadcast
      * @param  CreateBroadcastRequest  $request  The broadcast.
      * @return Broadcast|Refusal A refusal with code `unknownReference` naming the field for a list that is not
      *                           on record or was deleted, or a destination at no transport that posts to one;
-     *                           `unavailable` for a key while the update that keeps it has not run.
+     *                           `unavailable` for a key where the broadcast cannot record one.
      */
     public function __invoke(CreateBroadcastRequest $request): Broadcast|Refusal
     {

@@ -25,7 +25,7 @@ use Illuminate\Validation\Rule;
 #[Example(['changes' => [['notificationKey' => 'program.teacherNeeded', 'etag' => '"l3f2a9c41d07b6e58a1c9d2e4f6a8b0c1"', 'channels' => []], ['notificationKey' => 'events.registered', 'etag' => '"l9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e"', 'channels' => ['email']]]])]
 final class BatchChangePersonNotificationPreferencesRequest extends ApiRequest
 {
-    /** The most changes one batch carries, which every notification there is today fits. */
+    /** The most changes one batch carries, which every notification of the catalogue fits. */
     public const int MOST_CHANGES = 200;
 
     /**

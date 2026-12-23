@@ -11,7 +11,7 @@ use App\Services\Notifications\NotificationWordings;
 use App\Support\Notifications\NotificationEntry;
 
 /**
- * Read one notification of the catalogue (NTF-1, D201).
+ * Read one notification of the catalogue (NTF-1).
  *
  * Its long version and its short version, each with the channels that carry it, are the ones an admin
  * saved, or the defaults its part declares where none was saved; a version none of its channels carries

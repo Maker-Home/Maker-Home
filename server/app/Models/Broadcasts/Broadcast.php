@@ -26,17 +26,15 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A broadcast (MSG-4, D102, D206): an admin's message to mailing lists, its name, its long version
- * (a subject and a body, which an email carries) and its short version (a body, which a text and a post to a
- * destination carry), each empty until it is written, the channels it goes by, who made it, and its one
- * send: when it is to start, who ordered it, and when it started, finished or was canceled. Its status is
- * worked out from those ({@see status()}), never kept. Its lists and its destinations are records of their
- * own. Made, changed and removed only through {@see BroadcastRepository}.
+ * A broadcast (MSG-4, MSG-7, MSG-9): an admin's message to mailing lists, with its long version for email,
+ * its short version for a text and a post to a destination, the channels it goes by and its one send, made,
+ * changed and removed only through {@see BroadcastRepository}.
  *
- * Once a send is ordered its words and its lists are not changed, so what was sent is what it says. A
- * holding limited to a mailing list sends a broadcast only where every list of the broadcast is under the
- * caller's limits taken together and the broadcast posts to no destination (MSG-7, PRM-5): the book tells
- * the broadcast its lists when it reads it.
+ * Its status is worked out from the send's moments, never kept; its lists and its destinations are records
+ * of their own. Once a send is ordered its words and its lists are not changed, so what was sent is what it
+ * says. A holding limited to a mailing list covers a broadcast only where every list of the broadcast is
+ * under the caller's limits taken together and the broadcast posts to no destination (PRM-5): the
+ * repository tells the broadcast its lists when it reads it.
  *
  * @property int $id
  * @property string $public_id
@@ -48,10 +46,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $by_text
  * @property bool $by_chat_channel
  * @property ?int $made_by_person_id Who made it; null for a caller who is no person.
- * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
+ * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null
+ *                                            otherwise.
  * @property ?CarbonImmutable $send_at When its send is to start; null while no send is ordered.
  * @property ?int $ordered_by_person_id Who ordered the send; null while none is, or for a caller who is no person.
- * @property ?int $ordered_by_integration_key_id The integration key that ordered the send, where a key called alone; null otherwise.
+ * @property ?int $ordered_by_integration_key_id The integration key that ordered the send, where a key called
+ *                                               alone; null otherwise.
  * @property ?CarbonImmutable $started_at
  * @property ?CarbonImmutable $finished_at
  * @property ?CarbonImmutable $canceled_at When a send under way was canceled.
@@ -66,7 +66,7 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Ref
     use HasPublicId;
     use WritesMoments;
 
-    /** @var ?list<string> The public ids of its lists, as the book read them; null until it did. */
+    /** @var ?list<string> The public ids of its lists, as the repository read them; null until it did. */
     private ?array $listIds = null;
 
     /**
@@ -156,7 +156,7 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Ref
      *
      * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      *
-     * @throws \LogicException When its lists were not read with it, which only the book does.
+     * @throws \LogicException When its lists were not read with it, which only the repository does.
      */
     #[\Override]
     public function isUnderLimits(array $limits): bool

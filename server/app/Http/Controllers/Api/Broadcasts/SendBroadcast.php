@@ -18,14 +18,14 @@ use App\Support\Refusal;
 
 /**
  * Set a broadcast's send, now or at a set time, or move it until it starts (MSG-4, MSG-5, MSG-7,
- * API-10): its page's "Send now" and Schedule. The send is carried out afterwards, at the pace the
- * transports allow, and the answer is the broadcast, whose status and results follow it. Who it goes to is
+ * API-10). The send is carried out afterwards, at the pace the transports allow, and the answer is the
+ * broadcast, whose status and results follow it. Who it goes to is
  * worked out once, when it starts. The caller must hold the permission to send for every list of the
  * broadcast, so a holding limited to one list sends to that list alone and posts to no destination, and must
  * have confirmed it is them a little while ago. Sent again, it sets the same send; once the send started it is refused.
  *
  * An integration key given the permission orders a send as an admin does, and the broadcast records the key as
- * who ordered it (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
+ * who ordered it (API-22).
  */
 final readonly class SendBroadcast
 {
@@ -57,7 +57,7 @@ final readonly class SendBroadcast
      *                           `inChargeElsewhere` for a list the import source is still in charge of;
      *                           `settingsNeeded` naming each setting of the system an email needs that is
      *                           empty; `channelUnsupported` for a channel no transport in use carries now;
-     *                           `unavailable` for a key while the update that keeps it has not run.
+     *                           `unavailable` for a key where the broadcast cannot record one.
      */
     public function __invoke(SendBroadcastRequest $request, BroadcastRecord $broadcastId): Broadcast|Refusal
     {

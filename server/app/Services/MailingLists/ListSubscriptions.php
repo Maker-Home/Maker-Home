@@ -25,24 +25,21 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 
 /**
- * Who is on which mailing list, by address (MSG-3, MSG-5, MSG-11, SEC-14; decision 47 of the
- * plan): the one place an address is recorded, a sign-up is asked for and confirmed, an address is
- * subscribed and unsubscribed, and the one decider of whether an address is sent a list.
+ * Who is on which mailing list, by address (MSG-3, MSG-5, MSG-11, SEC-14): the one place an address is
+ * recorded, a sign-up asked for and confirmed, an address subscribed and unsubscribed, and the one decider
+ * of whether an address is sent a list.
  *
  * Everything is kept by the address, in lower case, whoever it belongs to ({@see MessageAddress}). A
  * subscription and an unsubscribe are each an act of the address's owner, kept as written for ever; an
- * unsubscribe names one list or every list. Whether an address is sent a list is worked out from the last
- * of those acts that covers the list: a subscribed list sends to an address whose last such act is a
- * subscription to it, and a computed list to anyone in its set whose address has no unsubscribe covering
- * it, or chose the list again after the last one. So an unsubscribe wins over every list it covers until
- * the owner's own later choice, and nothing an admin or the import does on another list undoes it. Acts
- * are told apart by the moment each was made; two at the very same moment count as unsubscribed.
- *
- * An address is on a subscribed list only once its owner confirmed it from the email a sign-up sends
- * ({@see confirm()}), from a link sent to the address, or signed in with that address known to be theirs.
- * Each change is written in a transaction that holds the address's row, so two acts for one address come
- * one after the other; each subscription and each unsubscribe that changes what the address is sent is
- * announced, and one that would change nothing is not written.
+ * unsubscribe names one list or every list. Whether an address is sent a list follows the last act that
+ * covers the list: a subscribed list sends to an address whose last such act is a subscription to it, and
+ * a computed list to anyone in its set whose address has no unsubscribe covering it, or chose the list
+ * again after the last one; so an unsubscribe wins over every list it covers until the owner's own later
+ * choice, and nothing an admin or the import does on another list undoes it. Two acts at the very same
+ * moment count as unsubscribed. An address is on a subscribed list only once its owner confirmed it from a
+ * link sent to the address, or signed in with that address known to be theirs. Each change is written in a
+ * transaction that holds the address's row; each change to what the address is sent is announced, and one
+ * that would change nothing is not written.
  */
 final readonly class ListSubscriptions
 {
@@ -134,7 +131,8 @@ final readonly class ListSubscriptions
         SQL;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  ClockInterface  $clock  When a request runs out.
      * @param  HookAnnouncer  $hooks  Announces each subscription and unsubscribe.
      * @param  SettingsReader  $settings  How long a sign-up's link lives.
@@ -281,7 +279,7 @@ final readonly class ListSubscriptions
      *
      * @param  ListSubscriptionRequest  $request  The request.
      * @return ListSubscription|Refusal A refusal with code `notFound` for a request that ran out, or whose
-     *                                  list no longer takes sign-ups.
+     *                                  list does not take sign-ups now.
      */
     public function confirm(ListSubscriptionRequest $request): ListSubscription|Refusal
     {
@@ -332,7 +330,8 @@ final readonly class ListSubscriptions
      * @param  ?MailingList  $list  The list; null for every list.
      * @param  ListUnsubscribeWay  $way  How.
      * @param  bool  $inSet  For a computed list, whether a person the address is for is in its set now.
-     * @param  ?int  $broadcastId  The row key of the broadcast whose email carried the link it is made from (MSG-4); null for none.
+     * @param  ?int  $broadcastId  The row key of the broadcast whose email carried the link it is made from
+     *                             (MSG-4); null for none.
      * @return bool Whether anything was written: an unsubscribe from one list where the address is sent it
      *              now, and from every list unless that is the address's last act already.
      */
@@ -512,7 +511,8 @@ final readonly class ListSubscriptions
      * and addresses are asked.
      *
      * @param  array<int, list<MessageAddress>>  $addressesByList  By each computed list's row key, the addresses.
-     * @return array<int, list<int>> By each list's row key, in the order its addresses were given; every list asked is there.
+     * @return array<int, list<int>> By each list's row key, in the order its addresses were given; every list
+     *                               asked is there.
      */
     public function notUnsubscribedAmongEach(array $addressesByList): array
     {
@@ -595,7 +595,8 @@ final readonly class ListSubscriptions
      * @param  \DateTimeInterface  $at  The moment.
      * @param  list<int>  $listKeys  The lists' row keys, at least one.
      * @param  ?list<int>  $addressKeys  The addresses' row keys; null for every address.
-     * @return array<int, list<int>> By the list's row key, the addresses' row keys, the lowest first; a list sent to nobody is not there.
+     * @return array<int, list<int>> By the list's row key, the addresses' row keys, the lowest first; a list
+     *                               sent to nobody is not there.
      */
     private function subscribersAt(\DateTimeInterface $at, array $listKeys, ?array $addressKeys): array
     {

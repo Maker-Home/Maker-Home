@@ -35,30 +35,21 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Confirming a person's phone number by a code texted to it and typed back (SEC-14, MSG-9,
- * MSG-6): the one decider of whether a number is confirmed this way, which no text plugin decides. Texts
- * go only to a number its owner confirmed and consented at; this is how a number typed here comes to be
- * confirmed, and the import of consent to texts confirms a number through the same record.
+ * Confirms a person's phone number by a code texted to it and typed back (SEC-14, MSG-6, MSG-9): the one
+ * decider of whether a number is confirmed this way, which no text plugin decides.
  *
- * Asking ({@see ask()}) reads the person's number for messages as it is on record, in its full form,
- * E.164 ({@see PhoneNumbers::toE164()}). A number confirmed already and on no do-not-send list is answered as confirmed
- * and nothing is sent. Otherwise, under the limits on asking ({@see PhoneCodeLimits}), a new code takes
- * the place of the one before, to work for a while, a setting, and a job is pushed that makes and texts it
- * ({@see sendCode()}): the code is made there, outside the call, so it never stands in the job's row
- * either. It is six digits from the system's random source, kept only as its keyed fingerprint, and goes
- * to the number it was asked for and to no other, by the text plugin's ordinary send, at any hour. A
- * number changed since the asking has no code.
- *
- * Answering ({@see answer()}) is made outside any transaction: the answer is counted against the code
- * before it is checked, so the count stands when the call is refused, and taken back when it was right.
- * Five wrong answers end a code, and each wrong one is also written as a refused credential against the
- * caller's address; the rate limit step counts the refusal once, as a failure of the operation's class,
- * and holds a source past the class's failure number before its code is looked at. A right answer marks the number confirmed on the person's record, takes it off
- * the do-not-send list and uses the code up, in one transaction; of two right answers at once, the second
- * finds the code used and is answered as the first. With no code standing, a number confirmed and on no
- * list is answered as confirmed, so a second press does nothing.
- *
- * The code is in no row, no record of the message, no log line, no audit entry and no answer.
+ * Asking reads the person's number for messages in E.164 ({@see PhoneNumbers::toE164()}); a number
+ * confirmed already and on no do-not-send list is answered as confirmed and nothing is sent. Otherwise,
+ * under the limits on asking ({@see PhoneCodeLimits}), a new code takes the place of the one before and a
+ * job makes and texts it, so the code never stands in the job's row; it is six digits from the system's
+ * random source, kept only as its keyed fingerprint, and goes to the number it was asked for at any hour.
+ * A number changed since the asking has no code. Answering is made outside any transaction: the answer is
+ * counted against the code before it is checked, so the count stands when the call is refused, and taken
+ * back when it was right; five wrong answers end a code, and each is written as a refused credential
+ * against the caller's address. A right answer marks the number confirmed, takes it off the do-not-send
+ * list and uses the code up in one transaction; of two right answers at once, the second finds the code
+ * used and is answered as the first. The code is in no row, no record of the message, no log line, no
+ * audit entry and no answer.
  */
 final readonly class PhoneConfirmations
 {

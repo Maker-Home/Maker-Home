@@ -9,8 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The fields that say which directory syncs the list keeps (SLK-4, ADM-1): only those that
- * follow one set, or whose set names one record, each if wanted, as the list and a directory sync's place in
- * it both read them.
+ * follow one set, or whose set names one record, each if wanted.
  */
 trait DirectorySyncListFields
 {

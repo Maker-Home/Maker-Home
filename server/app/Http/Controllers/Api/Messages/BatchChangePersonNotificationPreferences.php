@@ -22,9 +22,8 @@ use Illuminate\Http\Request;
 /**
  * Change what a person chose for several notifications at once (NTF-3, POR-9, MSG-9): for
  * each, the channels they want it on, in the order they want them tried, or none, which switches it off,
- * as a change of one choice takes them. A client calls it where one press sets a group of notifications, as
- * the member's Notifications page does for a group's switch or one of its channels. Every change is made,
- * or none is: each is held to the rules of a change of one choice, and to the version tag of the choice as
+ * as a change of one choice takes them, for setting a group of notifications in one call. Every change is
+ * made, or none is: each is held to the rules of a change of one choice, and to the version tag of the choice as
  * the list of the person's choices gave it, before anything is written, under the one lock of the person's
  * choices. Each request of the batch carries its own tag in its body, so the call takes no `If-Match`
  * (AIP-234). A notification the list does not give the person, a notice to a role they are not told among
@@ -48,11 +47,13 @@ final readonly class BatchChangePersonNotificationPreferences
      *
      * @param  BatchChangePersonNotificationPreferencesRequest  $request  The changes.
      * @param  Person  $personId  The person the path named.
-     * @return NotificationPreferenceChanges|Refusal A refusal with code `changedSinceRead` for a choice changed since its
-     *                                               tag was read; `channelNeeded` for none, of a notification that
+     * @return NotificationPreferenceChanges|Refusal A refusal with code `changedSinceRead` for a choice changed
+     *                                               since its tag was read; `channelNeeded` for none, of a
+     *                                               notification that
      *                                               cannot be switched off; `consentNeeded` for text, by a person
      *                                               who may not be texted now; `invalidArgument` for a notification the
-     *                                               person does not choose for, one named twice, or a channel the notification does not go on or named twice.
+     *                                               person does not choose for, one named twice, or a channel the
+     *                                               notification does not go on or named twice.
      */
     public function __invoke(BatchChangePersonNotificationPreferencesRequest $request, Person $personId): NotificationPreferenceChanges|Refusal
     {

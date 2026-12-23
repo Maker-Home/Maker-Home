@@ -21,12 +21,12 @@ use App\Support\Api\ShownRefusal;
  * What the form of a new announcement sent (MSG-12), as postAnnouncement takes it: the
  * title and the body as typed; Starts as typed, with the value the field was drawn with; Ends as typed;
  * Website, one of two radios; each channel ticked, a box of its own (`channels[email]`); each destination
- * ticked (`destinations[]`, {@see AnnouncementDestination}); and each pinned destination ticked (`pinnedDestinations[]`,
- * valued as a destination's tick). A destination whose value cannot be read is left out, so nothing is sent that
- * the form did not draw. The confirm carries all of it, with the form's idempotency key, as hidden fields
- * ({@see self::hidden()}), so the press that posts sends exactly what the confirm named. The closure's forms
- * take the same fields, for the announcement a closure is declared with ({@see self::toClosureAnnouncement()})
- * and the one it is lifted with ({@see self::toReopening()}).
+ * ticked (`destinations[]`, {@see AnnouncementDestination}); and each pinned destination ticked
+ * (`pinnedDestinations[]`, valued as a destination's tick). A destination whose value cannot be read is left
+ * out, so nothing is sent that the form did not draw. The confirm carries all of it, with the form's
+ * idempotency key, as hidden fields, so the press that posts sends exactly what the confirm named. The
+ * closure's forms take the same fields, for the announcement a closure is declared with and the one it is
+ * lifted with.
  */
 final readonly class AnnouncementInput
 {

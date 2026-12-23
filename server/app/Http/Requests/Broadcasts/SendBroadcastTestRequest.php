@@ -13,7 +13,7 @@ use App\Support\PublicId;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of sending a broadcast's test to the caller (MSG-4, D201): the version tested.
+ * The input of sending a broadcast's test to the caller (MSG-4, NTF-1): the version tested.
  */
 #[AsksBeforeAnotherPerson('toPersonId', Permission::MessagesBroadcastSend)]
 #[Describes('The version tested: the long one goes to the caller by email; the short one by text where the caller may be texted, and otherwise as a chat message to the caller.', field: 'version')]

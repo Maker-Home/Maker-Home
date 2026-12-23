@@ -10,7 +10,7 @@ namespace Plugins\Twilio;
  * a state of `undelivered` or `failed`. Every other state, `sent` and `delivered` among them, reports
  * nothing, so states that arrive out of order, as Twilio says they may, change nothing.
  *
- * A failure is a bounce. It is for good where the number may no longer exist (30005) or is a landline
+ * A failure is a bounce. It is for good where the number may not exist (30005) or is a landline
  * (30006). A number that opted out at Twilio (21610) is a stop as well as a passing bounce. A fault of the
  * sender's rather than the number's (30001 a queue overflow, 30007 filtered, 30034 a sender not
  * registered with the carriers, 30036 a validity period run out) is a passing bounce that an admin must

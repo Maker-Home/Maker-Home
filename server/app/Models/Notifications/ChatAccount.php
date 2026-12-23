@@ -24,9 +24,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's account at a chat transport (SLK-2, D149): one of their contact points, at
- * most one at each transport, with how it was tied to them. Made, changed and removed only through
- * {@see ChatAccountService}.
+ * A person's account at a chat transport (SLK-2): one of their contact points, at most one at each
+ * transport, with how it was tied to them. Made, changed and removed only through {@see ChatAccountService}.
  *
  * @property int $id
  * @property string $public_id

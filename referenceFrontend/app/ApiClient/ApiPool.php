@@ -6098,7 +6098,7 @@ final class ApiPool
     }
 
     /**
-     * List the mailing lists.
+     * List the mailing lists, the first made first.
      *
      * `GET /api/v1/mailingLists`, public.
      *
@@ -6627,7 +6627,7 @@ final class ApiPool
     }
 
     /**
-     * List the directory syncs.
+     * List the directory syncs, every one or those of one set.
      *
      * `GET /api/v1/directorySyncs`, permission messages.directorySync.view.
      *

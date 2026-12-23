@@ -16,13 +16,14 @@ use App\Support\Refusal;
 
 /**
  * Send one version of a broadcast to the caller, and to nobody else, as its recipients will get it
- * (MSG-4, D201, R81): its page's "Send yourself a test". The long version goes by email; the
- * short one by text where the caller may be texted, and otherwise as a chat message to them. A repeat with
+ * (MSG-4, NTF-1). The long version goes by email; the short one by text where the caller may be texted,
+ * and otherwise as a chat message to them. A repeat with
  * the same idempotency key is answered as the first and sends nothing (API-4). The message is recorded on
  * the caller's own page, marked as a test of the broadcast, and counts toward no cap and no result. A test
  * that could not be sent is answered with the refusal the send gave, never as sent. It goes instead to the
- * person `toPersonId` names, to their own addresses, where the caller may see them and may send broadcasts; a
- * key that calls alone names the person, since it has no address (API-22). Nothing goes to an address typed into the call.
+ * person `toPersonId` names, to their own addresses, where the caller may see them and may send broadcasts;
+ * a key that calls alone names the person, since it has no address (API-22). Nothing goes to an address
+ * typed into the call.
  */
 final readonly class SendBroadcastTest
 {

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Validation\Rule;
 
 /**
- * What the broadcasts part's form requests share (MSG-4, D201): the shape of a broadcast's name, its
+ * What the broadcasts part's form requests share (MSG-4, NTF-1): the shape of a broadcast's name, its
  * two versions, its channels, its lists and its destinations, each read from the request as typed values.
  * A version sent as null is cleared; one left out is left as it is.
  */
@@ -74,7 +74,7 @@ trait BroadcastFields
     }
 
     /**
-     * The long version sent; null where it was sent as null or left out.
+     * The long version sent; null when sent as null or left out.
      */
     private function longVersionSent(): ?BroadcastLongVersion
     {
@@ -84,7 +84,7 @@ trait BroadcastFields
     }
 
     /**
-     * The short version sent; null where it was sent as null or left out.
+     * The short version sent; null when sent as null or left out.
      */
     private function shortBodySent(): ?string
     {

@@ -25,38 +25,21 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starts sequences and sends their steps as they come due (NTF-4, PAY-23, decision 31).
+ * Starts sequences and sends their steps as they come due (NTF-4, NTF-7, PAY-23).
  *
- * A part starts a sequence about one of its records with {@see start()}, in the transaction that changes
- * the record, and a sequence anchored to a day of its record with that day as well, as the moment it begins, so a change rolled back starts nothing; a start outside any transaction throws, since a
- * crash between the change's commit and the start would leave a record whose sequence never starts. A
- * sequence started for a record already is not started again. {@see sendDue()}, which the scheduled job
- * runs every ten minutes, sends each step that is due: the step's day after the start, or before the anchor,
- * has come ({@see SequenceStep::dueAt()}), and for
- * a step that may go by text, the decent hours too (NTF-7). Before it sends, it asks the reason check its notification names of each recipient the
- * sequence's receivers give now: the step goes to those it still holds for, and where it holds for none,
- * or the record is gone, the step is not sent and the sequence stops there; a message of the step left
- * waiting for a recipient its reason no longer holds for is marked failed, so it waits for nothing. A
- * step goes to each recipient on the channels the one decider of channels sends a step on together
- * ({@see ChannelChoice::sentTogether()}), each falling back as that decider rules, so a later step with
- * more channels reaches further (PAY-23) and a step is never silent for a person the system can reach:
- * what the person chose, a chat account they have, a consent to texts, and the decent hours of texts
- * all still count.
- *
- * A step due before the anchor whose moment had passed already when the sequence started is passed over:
- * marked sent with nothing sent and the next step written, as a reminder set for a moment gone is not fired.
- *
- * Each step is claimed before it is sent, so it is sent once, and its messages are sent for the step's
- * own origin, so a step sent again by a run that took it over tells nobody twice. A message a transport
- * cannot take now leaves the step for the next run. One run at a time: a run that finds another at work
- * ends at once.
- *
- * A run never ends a sequence it cannot read. A step whose sequence this process does not declare, or
- * whose number is past the steps its setting holds now, is left waiting, so it goes on once the code or
- * the steps are back; the run logs one warning with how many it left so. A sequence whose stored steps
- * fail their check, as one naming a notification a release dropped does, has its steps left waiting
- * too, and the run logs it once as an error. A step that throws is logged as an error with its context
- * and its claim let go, and the run goes on to the next.
+ * A sequence is started in the transaction that changes its record, so a change rolled back starts nothing,
+ * and a start outside any transaction throws; a record's sequence is started once. A step is sent only
+ * while its reason still holds for the recipient and the record is there: where it holds for none the
+ * sequence stops, and a message left waiting for a recipient its reason does not hold for now is marked
+ * failed. A step goes on the channels the one decider of channels sends a step on together
+ * ({@see ChannelChoice}), so a later step with more channels reaches further and a step is never silent for
+ * a person the system can reach. A step due before the anchor at a moment already past when the sequence
+ * started is marked sent with nothing sent. Each step is claimed before it is sent and its messages go for
+ * the step's own origin, so a step is sent once; a message a transport cannot take now leaves the step for
+ * the next run. One run at a time: a run that finds another at work ends at once. A run never ends a
+ * sequence it cannot read: a step of a sequence this process does not declare, past the steps its setting
+ * holds, or whose stored steps fail their check is left waiting and logged once, and a step that throws is
+ * logged, its claim let go, and the run goes on to the next.
  */
 final readonly class Sequences
 {
@@ -106,7 +89,7 @@ final readonly class Sequences
      * @param  PublicId  $subjectId  The public id of the record it is about.
      * @param  ?\DateTimeInterface  $anchorAt  For a sequence anchored to a day of its record, the moment that day
      *                                         begins; null for any other.
-     * @return bool Whether it was started now: false where it was started for the record already.
+     * @return bool Whether it was started now: false for a record it was started for already.
      *
      * @throws \LogicException When no sequence has the key, no transaction is open (a start is made in the
      *                         transaction that changes the record it is about), or an anchored sequence is
@@ -323,8 +306,8 @@ final readonly class Sequences
 
     /**
      * The recipients a step goes to now: those its sequence's receivers give for its record, of whom its
-     * notification's reason still holds. A message of the step left waiting for a recipient it no longer
-     * holds for is marked failed, so it waits for nothing.
+     * notification's reason still holds. A message of the step left waiting for a recipient it holds for
+     * no more is marked failed, so it waits for nothing.
      *
      * @param  NotificationSequence  $sequence  The sequence.
      * @param  SequenceStep  $step  The step.

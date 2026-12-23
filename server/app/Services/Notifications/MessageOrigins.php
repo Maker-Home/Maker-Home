@@ -15,7 +15,7 @@ use Illuminate\Container\Attributes\Singleton;
  * notifications whose messages it causes, by their keys, or for the messages of a broadcast. The notifications
  * part names no other part, and nothing about a writer is kept on a message.
  *
- * A part adds a closure that makes its reader, so nothing a reader depends on is built at boot: it is made
+ * A part adds a closure that makes its reader, so nothing a reader depends on is made at boot: it is made
  * the first time it is asked, and once. A notification has one reader, so two parts that would each read one
  * are refused at boot. One per process, so what the parts added is kept.
  */
@@ -25,7 +25,7 @@ final class MessageOrigins
     /** The name the reader of a broadcast's messages is kept under. */
     private const string BROADCASTS = 'broadcasts';
 
-    /** @var array<string, string> The reader of each notification, by its key: the name under which its maker is kept. */
+    /** @var array<string, string> The reader of each notification, by its key: the name its maker is kept under. */
     private array $byNotification = [];
 
     /** @var array<string, \Closure(): MessageOriginReader> What makes each reader, by its name. */

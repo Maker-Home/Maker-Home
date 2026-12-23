@@ -28,7 +28,8 @@ final readonly class BroadcastResults
      * The results of some broadcasts, read in a fixed number of statements however many there are.
      *
      * @param  list<Broadcast>  $broadcasts  The broadcasts.
-     * @return array<int, list<BroadcastChannelResults>> By the broadcasts' row keys, a row for each channel each goes by.
+     * @return array<int, list<BroadcastChannelResults>> By the broadcasts' row keys, a row for each channel
+     *                                                   each goes by.
      */
     public function of(array $broadcasts): array
     {
@@ -65,8 +66,8 @@ final readonly class BroadcastResults
      * destination, a test left out: waiting while none is recorded or it waits, sent once a transport took it,
      * failed where it will not be handed over. Read in one statement, and never kept (P6).
      *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @return array<string, DestinationState> By the transport's row key and the destination, as `key:destination`; a destination with no message is not named.
+     * @return array<string, DestinationState> By the transport's row key and the destination, as
+     *                                         `key:destination`; a destination with no message is not named.
      */
     public function destinationStates(Broadcast $broadcast): array
     {

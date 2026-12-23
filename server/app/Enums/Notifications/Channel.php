@@ -11,7 +11,7 @@ use App\Enums\Integrations\MessageChannel;
  * direct message at a chat transport, a post to a destination at a chat transport, or a text to a
  * person's phone. The portal and the reader's display are channels the design names that have no
  * transport here yet; each is one more case when it has. A text goes only to a number its owner
- * confirmed and consented to texts at, and only for the notices D94 names (MSG-9).
+ * confirmed and consented to texts at, and only for the notices MSG-9 names.
  */
 enum Channel: string
 {
@@ -24,7 +24,7 @@ enum Channel: string
     /** A post to a destination at a chat transport. */
     case ChatChannel = 'chatChannel';
 
-    /** A text message to a person's phone, for the few notices that may use one (MSG-9, D94). */
+    /** A text message to a person's phone, for the few notices that may use one (MSG-9). */
     case Text = 'text';
 
     /**

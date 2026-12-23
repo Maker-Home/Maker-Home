@@ -52,7 +52,7 @@ final class ChangeAnnouncementRequest extends ApiRequest
     }
 
     /**
-     * The check the rules cannot state and the announcement is not needed for: a start not yet passed.
+     * The check the rules cannot state and the announcement is not needed for: a start that has not passed.
      * Whether the start may change at all, and an end after the start, are the change's own, since they
      * read the announcement as it stands.
      *

@@ -15,8 +15,8 @@ use App\Support\Refusal;
 
 /**
  * Change a draft broadcast (MSG-4): its name, its versions, its channels, its lists and its
- * destinations, as its page saves them. Once a send is ordered the broadcast is not changed; a send that has
- * not started is canceled first, which makes the broadcast a draft again.
+ * destinations. Once a send is ordered the broadcast is not changed; a send that has not started is
+ * canceled first, which makes the broadcast a draft again.
  */
 final readonly class ChangeBroadcast
 {

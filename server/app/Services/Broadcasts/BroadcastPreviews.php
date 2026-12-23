@@ -11,9 +11,9 @@ use App\Models\Broadcasts\Broadcast;
 use App\Support\Broadcasts\BroadcastLongVersion;
 
 /**
- * A broadcast as its recipients will get it (MSG-4, MSG-5, D201): for each channel it goes by,
- * the message made as the send makes it, from the saved versions or from versions not yet saved, and how
- * many it would go to now. Nothing is sent and nothing is kept, and no link is made: in an email's place of
+ * A broadcast as its recipients will get it (MSG-4, MSG-5, NTF-1): for each channel it goes by, the
+ * message made as the send makes it, from the saved versions or from unsaved ones given in their place, and
+ * how many it would go to now. Nothing is sent and nothing is kept, and no link is made: in an email's place of
  * the link each recipient is given of their own, a sentence says so.
  */
 final readonly class BroadcastPreviews
@@ -30,9 +30,8 @@ final readonly class BroadcastPreviews
     /**
      * The preview.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @param  ?BroadcastLongVersion  $longVersion  A long version not yet saved; null for the saved one.
-     * @param  ?string  $shortBody  A short version not yet saved; null for the saved one.
+     * @param  ?BroadcastLongVersion  $longVersion  An unsaved long version to show; null for the saved one.
+     * @param  ?string  $shortBody  An unsaved short version to show; null for the saved one.
      */
     public function of(Broadcast $broadcast, ?BroadcastLongVersion $longVersion, ?string $shortBody): BroadcastPreview
     {

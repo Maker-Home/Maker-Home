@@ -11,9 +11,8 @@ use App\Services\Broadcasts\BroadcastResults;
 use App\Support\Refusal;
 
 /**
- * Remove a broadcast that was never sent (MSG-4, MSG-8): its page offers it before any test. A
- * broadcast with a message on record, a test among them, is kept, so the record of messages always names the
- * broadcast each of its messages was.
+ * Remove a broadcast that was never sent (MSG-4, MSG-8). A broadcast with a message on record, a test
+ * among them, is kept, so the record of messages always names the broadcast each of its messages was.
  */
 final readonly class RemoveBroadcast
 {
@@ -33,7 +32,8 @@ final readonly class RemoveBroadcast
      *
      * @param  Broadcast  $broadcastId  The broadcast the path names.
      * @return null|Refusal A refusal with code `broadcastOfAnnouncement` for a broadcast that sends an
-     *                      announcement, which is kept with it; `alreadySent` once a message of it is on record or its send started.
+     *                      announcement, which is kept with it; `alreadySent` once a message of it is on record
+     *                      or its send started.
      */
     public function __invoke(Broadcast $broadcastId): ?Refusal
     {

@@ -7,8 +7,8 @@
     The form posts the button's word to `devBar.choose` (App\Http\Controllers\DevBar\ChooseDevBar), which
     keeps it and comes back to the page it was sent from, so it works with script off. With script it acts
     in place, as the theme does beside it: on Preferences' own page public/assets/parts.js sends it and
-    draws again the row (#devBarChoice, the element around the form) and the bar at the foot of the page (#devBar, the
-    page shell's); in the modal it is a step (data-mh-step, public/assets/modal.js), so the modal draws
+    draws again the row (#devBarChoice, the element around the form) and the bar at the foot of the page
+    (#devBar, the page shell's); in the modal it is a step (data-mh-step, public/assets/modal.js), so the modal draws
     Preferences again and stays open, and when it closes the account menu's Preferences, its opener, has
     the bar drawn again on the page under it. Classes: .mh-preference and its parts (public/assets/app.css).
 --}}

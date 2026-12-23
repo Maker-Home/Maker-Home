@@ -23,7 +23,7 @@ use App\Support\Notifications\Recipient;
  *
  * A notice of a person's is never sent to whoever caused the hook in the person's place: a hook of this
  * receiver's that names nobody is a defect of its announcer, and is thrown. Nobody is told about a
- * person who no longer stands.
+ * person whose record is gone.
  */
 final readonly class PersonOfHook implements NotificationReceivers
 {

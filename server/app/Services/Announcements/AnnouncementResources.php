@@ -45,9 +45,8 @@ final readonly class AnnouncementResources
     ) {}
 
     /**
-     * Whether a caller reads every announcement, scheduled and ended among them, and what a broadcast reader is given of each.
-     *
-     * @param  Caller  $caller  Who is calling.
+     * Whether a caller reads every announcement, scheduled and ended among them, and what a broadcast reader
+     * is given of each.
      */
     public function readsAll(Caller $caller): bool
     {
@@ -85,7 +84,8 @@ final readonly class AnnouncementResources
      *
      * @param  list<Announcement>  $announcements  The announcements.
      * @param  Caller  $caller  Who is asking.
-     * @param  bool  $readsAll  Whether the caller reads every broadcast, and so is given who posted each and its pinned destinations.
+     * @param  bool  $readsAll  Whether the caller reads every broadcast, and so is given who posted each and
+     *                          its pinned destinations.
      * @return list<AnnouncementResource>
      */
     public function of(array $announcements, Caller $caller, bool $readsAll): array

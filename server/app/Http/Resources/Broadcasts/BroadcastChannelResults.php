@@ -21,7 +21,7 @@ final readonly class BroadcastChannelResults
      * @param  int  $delivered  How many the transport reported delivered.
      * @param  int  $bounced  How many the transport reported bounced.
      * @param  int  $complained  How many the recipient reported as unwanted.
-     * @param  int  $failed  How many were not handed over and will not be: refused, no longer to go, or stopped by a cancel.
+     * @param  int  $failed  How many were not handed over and will not be: refused, not to go after all, or stopped by a cancel.
      * @param  ?int  $unsubscribed  For email, how many addresses unsubscribed from a link the broadcast's emails carried; null for any other channel.
      */
     public function __construct(

@@ -24,11 +24,10 @@ use Illuminate\Http\Request;
 /**
  * `PATCH /admin/announcements/{announcementId}`: save an announcement from its page, which is its form, by the
  * head's Save (MSG-12, changeAnnouncement), with the version tag the form was drawn with, and
- * go back to its page, which the press redraws in place. A form sent as it was drawn (the hidden field
- * {@see self::DRAWN}, as {@see self::drawn()} writes it) calls nothing. Otherwise it sends the title, the
- * body, the website's choice and Ends, and Starts only where the form drew it to be changed and it was
- * changed; each moment sent back as the form showed it keeps that moment
- * ({@see OrganizationTime::fromFieldKeeping()}). An empty Ends, or a moment that cannot be read, goes back
+ * go back to its page, which the press redraws in place. A form sent as it was drawn, which a hidden field
+ * of the fields as drawn tells, calls nothing. Otherwise it sends the title, the body, the website's choice
+ * and Ends, and Starts only where the form drew it to be changed and it was changed; each moment sent back
+ * as the form showed it keeps that moment ({@see OrganizationTime::fromFieldKeeping()}). An empty Ends, or a moment that cannot be read, goes back
  * to the page beside its field and nothing is sent. The API asks for a recent reauthentication: the form is
  * sent to the page's own address, which GET opens as the page, so the dialog is drawn over the page, and its
  * one answer sends this form again as it was ({@see FormOutcome::refused()}). A refusal, one for an
@@ -158,7 +157,7 @@ final readonly class ChangeAnnouncement
      *
      * @param  Request  $request  The form.
      * @return \DateTimeImmutable|ShownRefusal|Omitted The new start; a refusal for one that cannot be read;
-     *                                                 left out where it was not drawn, is empty, or is
+     *                                                 left out when not drawn, empty, or
      *                                                 the moment it showed.
      */
     private function changedStart(Request $request): \DateTimeImmutable|ShownRefusal|Omitted

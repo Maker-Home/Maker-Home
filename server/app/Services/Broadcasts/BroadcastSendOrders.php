@@ -22,8 +22,8 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * Ordering a broadcast's send, now or at a set time, and moving it until it starts (MSG-4, MSG-5,
- * MSG-7, R185): the one judge of whether a broadcast can be sent.
+ * Ordering a broadcast's send, now or at a set time, and moving it until it starts (MSG-4, MSG-5, MSG-7,
+ * MIG-25): the one judge of whether a broadcast can be sent.
  *
  * A broadcast is sent only where it goes to at least one list and by at least one channel, each channel has the
  * version it carries and a post has a destination to go to, and the time has not passed; where none of its lists
@@ -80,9 +80,9 @@ final readonly class BroadcastSendOrders
      * may send it: a message to the people registered for a session (EVT-11). Every other check is made as
      * {@see order()} makes it, of the broadcast as it stands under its lock.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
      * @param  ActedBy  $orderedBy  Who orders it: a person, or an integration key.
-     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the caller may not send the broadcast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the caller may not send the broadcast, given
+     *                                                  locked; null where they may.
      * @return Broadcast|Refusal The broadcast; a refusal as {@see order()} answers, or what `$allowed` answered.
      */
     public function orderNow(Broadcast $broadcast, ActedBy $orderedBy, \Closure $allowed): Broadcast|Refusal
@@ -95,10 +95,10 @@ final readonly class BroadcastSendOrders
      * decides who may send it: an announcement's broadcast, sent at its start (MSG-12). Every other check is
      * made as {@see order()} makes it, of the broadcast as it stands under its lock.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
      * @param  CarbonImmutable  $sendAt  When it is to start.
      * @param  ActedBy  $orderedBy  Who orders it: a person, or an integration key.
-     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the caller may not send the broadcast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the caller may not send the broadcast, given
+     *                                                  locked; null where they may.
      * @return Broadcast|Refusal The broadcast; a refusal as {@see order()} answers, or what `$allowed` answered.
      */
     public function orderAt(Broadcast $broadcast, CarbonImmutable $sendAt, ActedBy $orderedBy, \Closure $allowed): Broadcast|Refusal
@@ -109,10 +109,10 @@ final readonly class BroadcastSendOrders
     /**
      * Order the send, or move it, once the caller is allowed it.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
      * @param  ?CarbonImmutable  $sendAt  When it is to start; null for now.
      * @param  ActedBy  $orderedBy  Who orders it.
-     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the caller may not send the broadcast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the caller may not send the broadcast, given
+     *                                                  locked; null where they may.
      * @return Broadcast|Refusal The broadcast, or a refusal as {@see order()} answers.
      */
     private function ordered(Broadcast $broadcast, ?CarbonImmutable $sendAt, ActedBy $orderedBy, \Closure $allowed): Broadcast|Refusal
@@ -185,8 +185,7 @@ final readonly class BroadcastSendOrders
     /**
      * Whether a transport in use carries a channel now, to every destination for a post.
      *
-     * @param  BroadcastChannel  $channel  The channel.
-     * @param  list<array{destination: TransportDestination, pluginRecordId: int}>  $destinations  The broadcast's destinations.
+     * @param  list<array{destination: TransportDestination, pluginRecordId: int}>  $destinations  Where it posts.
      */
     private function carried(BroadcastChannel $channel, array $destinations): bool
     {
@@ -202,11 +201,7 @@ final readonly class BroadcastSendOrders
         return true;
     }
 
-    /**
-     * How a channel is named in a sentence.
-     *
-     * @param  BroadcastChannel  $channel  The channel.
-     */
+    /** How a channel is named in a sentence. */
     private static function by(BroadcastChannel $channel): string
     {
         return match ($channel) {

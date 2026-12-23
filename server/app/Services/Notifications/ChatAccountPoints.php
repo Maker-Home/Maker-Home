@@ -16,10 +16,9 @@ use App\Support\People\UnlinkedChatAccountView;
 use App\Support\PublicId;
 
 /**
- * People's chat accounts as the people part reads them (SLK-2, MSG-6): each account a way
- * to reach the person by a direct message, not working while its account is on the do-not-send list,
- * and the accounts an admin untied from them by hand. The accounts themselves are this part's, kept by
- * the chat account service.
+ * People's chat accounts as ways to reach them (SLK-2, MSG-6): each account a way to reach the person
+ * by a direct message, not working while its account is on the do-not-send list, and the accounts an
+ * admin untied from them by hand. The accounts themselves are kept by {@see ChatAccountService}.
  */
 final readonly class ChatAccountPoints implements ChatAccounts
 {

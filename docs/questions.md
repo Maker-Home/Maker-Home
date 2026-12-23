@@ -72,7 +72,6 @@ A proposal carries no mark: it is asked when its requirement is next touched.
 - **35** (*Setting*) **Mailing lists.** Which lists exist today and who may send to each?
 - **110** (*Back end*) **Does the welcome to a new member go to both addresses,** where the member has a separate address for messages? It is told through the same receivers as a security notice (MSG-2, MEM-21), so it reaches the address they sign in with as well. *Recommend:* leave it: one extra copy of one message, and the member surely hears.
 - **R388** A phone number that the import brings together with a consent to texts counts as confirmed, as an address that the import brought does (SEC-14). One brought without a consent does not (MSG-11, SEC-14).
-- **R470** A consent to texts answers for a number only while its wording's version is the one in force. When the wording changes, the person is not texted until they agree again. Carrying consents over by an admin's choice is not offered (MSG-9, MSG-11).
 - **R491** The hook for an export is announced for every recorded export, with its path, ids and counts. The board's notice goes for the two acts a person makes with a reauthentication: the download of a report that holds personal data, and a schedule made that sends a report holding personal data. It does not go for each send of a schedule (SEC-59, NTF-5, REP-7).
 
 ## Portal

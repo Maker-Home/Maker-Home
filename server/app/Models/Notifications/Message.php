@@ -27,19 +27,15 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One message the system sent, or tried to (MSG-8, NTF-8, R42): who it was for, the
- * notification it was, the channel, the address or the destination, the transport that took it and its
- * own id for it, its state and when that last changed, when it was sent, and the plain parameters its
- * wording was filled with, and the subject and the text as they were handed to the transport. The kept
- * text is filled in a second time from masked values, each secret parameter written as its name, so no
- * kept subject or body carries a link's secret or a code (LOG-3, SEC-32); a message no transport was handed
- * keeps none. Made and changed only through {@see MessageRecords}.
+ * One message the system sent, or tried to (MSG-8, NTF-8): made and changed only through
+ * {@see MessageRecords}.
  *
- * A test an admin sent themselves is marked as one: it is shown as a test and counts toward no cap.
- *
- * Its public id is the idempotency key the transport is given, so a retry never sends it twice. Its
- * `dedupe_key` is a fingerprint of what caused it, the notification, the recipient and the channel, so
- * a hook delivered twice records, and sends, one message.
+ * The kept subject and body are filled in a second time from masked values, each secret parameter written
+ * as its name, so neither carries a link's secret or a code (LOG-3, SEC-32), and a message no transport was
+ * handed keeps none. Its public id is the idempotency key the transport is given, so a retry never sends it
+ * twice, and its `dedupe_key` is a fingerprint of what caused it, the notification, the recipient and the
+ * channel, so a hook delivered twice records, and sends, one message. A test an admin sent themselves is
+ * marked as one and counts toward no cap (NTF-1).
  *
  * @property int $id
  * @property string $public_id
@@ -55,12 +51,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $sent_at When a transport took it.
  * @property string $parameters The plain parameters, as a JSON object.
  * @property string $dedupe_key
- * @property bool $test Whether it was a test an admin sent themselves (NTF-1, R81).
+ * @property bool $test Whether it was a test an admin sent themselves (NTF-1).
  * @property ?int $broadcast_id The broadcast it is a message of (MSG-4); null for a notification.
- * @property ?string $origin What caused it, as the notification's origin; null for one recorded before it was kept, and for a broadcast's.
- * @property ?string $reply_token_fingerprint The fingerprint of the token a reply to it carries back, for one sent through a transport that receives replies; null otherwise.
- * @property ?string $subject The subject as it was handed to the transport, each secret parameter as its name; null for a short version, one never handed over, and one recorded before content was kept.
- * @property ?string $body The text as it was handed to the transport, each secret parameter as its name; null for one never handed over, and one recorded before content was kept.
+ * @property ?string $origin What caused it, as the notification's origin; null for a broadcast's, and where none
+ *                           is kept.
+ * @property ?string $reply_token_fingerprint The fingerprint of the token a reply to it carries back, for one
+ *                                            sent through a transport that receives replies; null otherwise.
+ * @property ?string $subject The subject as it was handed to the transport, each secret parameter as its name;
+ *                            null for a short version, one never handed over, and where no content is kept.
+ * @property ?string $body The text as it was handed to the transport, each secret parameter as its name; null
+ *                         for one never handed over, and where no content is kept.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

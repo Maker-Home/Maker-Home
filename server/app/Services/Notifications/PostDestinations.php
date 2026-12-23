@@ -16,9 +16,8 @@ use App\Support\Refusal;
 
 /**
  * The destinations a post may go to at one message transport (MSG-12, SLK-1): the one place
- * the transport is asked for them, now, through the guard that calls every plugin, in the transport's order.
- * The transports' own list of destinations and a post's check of its destinations both ask here, so neither
- * calls a plugin of its own.
+ * the transport is asked for them, now, through the guard that calls every plugin, in the transport's order,
+ * so no other code calls a plugin for them.
  */
 final readonly class PostDestinations
 {

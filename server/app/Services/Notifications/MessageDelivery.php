@@ -30,50 +30,26 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends one notification on one channel (MSG-1, MSG-8, NTF-6, NTF-7, SLK-11, R42): what
- * every channel class does.
+ * Sends one notification on one channel (MSG-1, MSG-8, NTF-6, NTF-7, SLK-11, SEC-32).
  *
- * The message is recorded first, waiting, with its plain parameters; its public id is the idempotency
- * key the transport is given. It is handed over once (R101): under a lock of its own, taken without
- * waiting, the message is read again and handed over only while it still waits, and what the transport
- * answered is written to the record before the lock is let go. The record is the one home of whether it
- * was handed over and of the outside system's id for it. A run that finds the lock held leaves the message
- * to the run that holds it, and is tried again. A message recorded already for the same cause, notification, recipient and channel
- * that a transport took is not sent again; one that failed is not tried again, and the next channel is.
- * A message alike in every way to one the same address had today is a repeat, and is not sent at all,
- * but for a link a person asked for on the sign-in pages, which answers their own press and carries a
- * new link each time (SEC-20), a link that works for days among them, and for a message a person wrote,
- * which is sent each time it is written (NTF-7); a destination is not an address a person reads, and is posted each cause once, as the parts that
- * post there send it (a task list's new items each have one).
- * Every message carries its values whole, to an address known to be the person's and to one not known
- * alike; a test send carries only made-up values, and keeps them. The wording is filled in for the transport, and filled in a
- * second time for the record from the same values with each secret one written as its name, so what the
- * record keeps of the message holds no secret, and the message as it went is never stored or logged. The record keeps what caused the message, its
- * origin, so the messages of one cause are read by it (MSG-8). A notice that may be answered, handed to a
- * transport that receives replies, carries a reply token, 128 random bits kept only as a fingerprint on the
- * record once the transport took it (EVT-46, SEC-32).
- *
- * A channel no transport on carries is never offered ({@see ChannelChoice}, NTF-6), so nothing is recorded
- * for it. When a transport refuses the recipient, or none carries the channel by the time it is handed over,
- * the message is marked failed and the notification is handed to the next channel allowed. When the transport cannot take it now, the
- * message is left waiting and {@see MessageNotYetSent} is thrown, so the job it is sent in is tried again
- * and hands it over again under the same key (SLK-11). On the last try of the job it is sent in
- * ({@see QueuedJobTries}), or once the task list's retries would have run out, it is marked failed and falls
- * back instead, so a message first recorded on that try, as a fallback is, never waits for a try that
- * does not come. A message whose sender hands the same cause over again on a schedule, as a task list's
- * posts are, is never given up by its age: it waits for that sender's next run. A test send, and a link
- * asked for on the sign-in pages, which is worth nothing by the time a retry comes, are marked failed at
- * once. A link that works for days (an undo, the confirming of an address for messages) is tried again
- * instead (R249), when the transport cannot take it now and when no transport carries its channel alike:
- * since its secret is in the message alone, the message is marked failed and the job that sends it is
- * tried again, and makes a new link. Such a link given up on its last try is logged as an error, so an
- * alert says that its owner was never told.
- *
- * A message left waiting never waits for nothing (MSG-8): when a notification is sent again for the same
- * cause, a message of it waiting on a channel it will no longer go on, as a text after a reply that said
- * stop or once the decent hours have passed, or one whose address is gone, is marked failed under its
- * lock, and the notification goes on the channels it may still use ({@see settleWaiting()}). The sender
- * of a sequence's steps asks the same for a recipient a step's reason no longer holds for.
+ * The message is recorded first, waiting, with its plain parameters, and its public id is the idempotency key the
+ * transport is given. It is handed over once: under a lock of its own, taken without waiting, it is read again and
+ * handed over only while it still waits, and the transport's answer is written before the lock is let go; a run that
+ * finds the lock held leaves the message to the run that holds it. The record is the one home of whether it was handed
+ * over, of the outside system's id for it and of its origin, by which the messages of one cause are read. A message
+ * recorded already for the same cause, notification, recipient and channel that a transport took, or that failed, is
+ * not sent again; a message alike in every way to one the same address had today is a repeat and not sent, but for a
+ * link asked for on the sign-in pages (SEC-20), a link that works for days and a message a person wrote; a destination
+ * is posted each cause once. The wording is filled in a second time for the record with each secret value written as
+ * its name, so the message as it went is never stored or logged, and a reply token is kept only as a fingerprint
+ * (EVT-46). A recipient a transport refuses, or a channel none carries by hand-over, marks the message failed and
+ * hands the notification to the next channel; a transport that cannot take it now leaves it waiting and throws {@see
+ * MessageNotYetSent}, so the job is tried again under the same key, and on the job's last try it is marked failed and
+ * falls back instead. A message its sender hands over again on a schedule is never given up by its age; a test send
+ * and a sign-in link are marked failed at once; a link that works for days is marked failed and its job tried again,
+ * which makes a new link, and one given up on its last try is logged as an error. A message left waiting on a channel
+ * it will not go on, or whose address is gone, is marked failed under its lock when the notification is sent again for
+ * the same cause.
  */
 final readonly class MessageDelivery
 {
@@ -244,7 +220,7 @@ final readonly class MessageDelivery
 
     /**
      * Mark failed each message of one cause and notification to one recipient that waits on a channel it
-     * will no longer go on, so it does not show as waiting for good (MSG-8). Each is marked under the lock
+     * will not go on, so it does not show as waiting for good (MSG-8). Each is marked under the lock
      * it is handed over under, and only while it still waits; one another run is handing over now is left
      * to that run.
      *
@@ -340,7 +316,8 @@ final readonly class MessageDelivery
      * @param  string  $what  What happened.
      * @param  array<string, string>  $context  The message's context.
      * @param  CatalogueNotification  $notification  The notification.
-     * @param  bool  $couldNotTake  Whether it failed because nothing could take it now, and not because a transport refused the recipient.
+     * @param  bool  $couldNotTake  Whether it failed because nothing could take it now, and not because a
+     *                              transport refused the recipient.
      */
     private function logFailed(string $what, array $context, CatalogueNotification $notification, bool $couldNotTake): void
     {

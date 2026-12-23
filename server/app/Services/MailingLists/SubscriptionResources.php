@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\MailingLists\MailingListChoice;
 
 /**
- * What an address's owner is shown of the mailing lists (MSG-5, R56): on the page a link to
+ * What an address's owner is shown of the mailing lists (MSG-5, SEC-32): on the page a link to
  * manage an address's subscriptions opens, and on a person's own page; and which address a link's token
  * stands for.
  */
@@ -54,7 +54,8 @@ final readonly class SubscriptionResources
      * The answer for an address.
      *
      * @param  MessageAddress  $address  The address.
-     * @param  ?list<MailingListChoice>  $choices  The lists as shown, where they were just worked out; null to work them out.
+     * @param  ?list<MailingListChoice>  $choices  The lists as shown, where they were just worked out; null to
+     *                                             work them out.
      */
     public function forAddress(MessageAddress $address, ?array $choices = null): MailingListAddressSubscriptions
     {

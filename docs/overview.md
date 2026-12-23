@@ -382,7 +382,7 @@ Built: 16 of 16.
 | A phone number is confirmed by a code sent to it by text and typed back, before any other text goes to it | Launch | Asked | MSG-9 | ✓ |
 
 ### Slack
-Slack is one of the message channels, beside email and text, not a separate type of integration (`design.md` section 14.4). It has a table of its own here only so its features are easy to find.
+Slack is one of the message channels, beside email and text, not a separate type of integration (MSG-1). It has a table of its own here only so its features are easy to find.
 
 Built: 8 of 9.
 

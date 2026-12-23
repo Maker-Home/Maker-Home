@@ -101326,7 +101326,7 @@
                     "messages"
                 ],
                 "summary": "List every message sent to a person",
-                "description": "The admin's page Messages, under Communications, draws it. Every message to anyone, the newest first, with whom it went to, where it came from (the system, an instructor, a student, an admin or a broadcast), who it is from, its subject, its channel, when it was sent and its delivery state, kept to the sources, channels, states, span of moments, person and words in the recipient's name asked, each filter a condition of the list's query. It never gives a message's address, and its text is given by the message's read. A post to a destination belongs to nobody, and is read on its broadcast or its task list.",
+                "description": "Every message to anyone, the newest first, with whom it went to, where it came from (the system, an instructor, a student, an admin or a broadcast), who it is from, its subject, its channel, when it was sent and its delivery state, kept to the sources, channels, states, span of moments, person and words in the recipient's name asked, each filter a condition of the list's query. It never gives a message's address, and its text is given by the message's read. A post to a destination belongs to nobody, and is read on its broadcast or its task list.",
                 "operationId": "listMessages",
                 "x-permission": "messages.message.view",
                 "x-rateLimitClass": "admin",
@@ -101530,7 +101530,7 @@
                     "messages"
                 ],
                 "summary": "Read one message to a person, as it was sent",
-                "description": "An admin opens it from a row of the list of messages, and a person opens their own. It gives what a row gives and its text, each secret it carried written as its name in brackets, or no text for a message whose content is not kept. A message of a registration's thread names its registration, whose messages are read whole by their own list. A post to a destination belongs to nobody, and is answered as an id that names nothing.",
+                "description": "A person reads their own; who else may is the permission function's. It gives what a row of the list gives and its text, each secret it carried written as its name in brackets, or no text for a message whose content is not kept. A message of a registration's thread names its registration, whose messages are read whole by their own list. A post to a destination belongs to nobody, and is answered as an id that names nothing.",
                 "operationId": "readMessage",
                 "x-permission": "messages.message.view",
                 "x-builtIn": {
@@ -102639,7 +102639,7 @@
                     "messages"
                 ],
                 "summary": "Read where a notification stands in the catalogue of notifications",
-                "description": "The notifications before and after it in the list's own order, by key, its place and the total, so that a notification's page can step through the list. The list shows every caller who may read it the whole catalogue, or the notifications its search and filters keep, so the read takes the list's search and filters and is read as the list is, under its permission. A key the catalogue does not declare is not found, as reading the notification is. Each neighbor is named by its key, as the notification's path names it, and by that key again as its name, the one field of the list's row that names it. The list is worked out afresh and nothing is kept.",
+                "description": "The notifications before and after it in the list's own order, by key, its place and the total, so that a client can step through the list. The list shows every caller who may read it the whole catalogue, or the notifications its search and filters keep, so the read takes the list's search and filters and is read as the list is, under its permission. A key the catalogue does not declare is not found, as reading the notification is. Each neighbor is named by its key, as the notification's path names it, and by that key again as its name, the one field of the list's row that names it. The list is worked out afresh and nothing is kept.",
                 "operationId": "readNotificationNeighbors",
                 "x-permission": "messages.notification.view",
                 "x-rateLimitClass": "admin",
@@ -102779,7 +102779,7 @@
                 "tags": [
                     "messages"
                 ],
-                "summary": "Preview one version of a notification as it would be sent, the long or the short, with the saved wording or with wording of that version not yet saved, filled in with its made-up values",
+                "summary": "Preview one version of a notification as it would be sent, the long or the short, with the saved wording or with unsaved wording of that version sent with the call, filled in with its made-up values",
                 "description": "Unsaved wording is judged as a save would judge it, so what is previewed can be saved. Nothing is sent and nothing is stored.",
                 "operationId": "previewNotification",
                 "x-permission": "messages.notification.edit",
@@ -103083,7 +103083,7 @@
                     "messages"
                 ],
                 "summary": "List the messages to a person",
-                "description": "An admin's page of a person draws them in its Messages card, and a member reads their own. Every one, the newest first, with where it came from, who it is from, its subject, its channel and its delivery state, kept to the sources, channels, states and span of moments asked. A person reads their own; who else may is the permission function's. Its first ten, with no filter, are also an include of the person's read, `messages`, whose cursor this list goes on from. A message's text is given by its read.",
+                "description": "Every one, the newest first, with where it came from, who it is from, its subject, its channel and its delivery state, kept to the sources, channels, states and span of moments asked. A person reads their own; who else may is the permission function's. Its first ten, with no filter, are also an include of the person's read, `messages`, whose cursor this list goes on from. A message's text is given by its read.",
                 "operationId": "listPersonMessages",
                 "x-permission": "messages.message.view",
                 "x-builtIn": {
@@ -103274,7 +103274,7 @@
                     "messages"
                 ],
                 "summary": "List what a person chose for each type of notification",
-                "description": "For every notification that tells people one by one, in key order, the group a person finds it under, the channels it may go on, whether it can be switched off, whether it goes everywhere whatever was chosen, and the person's choice, or the notification's own where they made none. A notice to a role is listed only while the person holds one of the roles it tells, or is a system admin, whom every such notice can reach. A person reads their own; who else may is the permission function's. The member's Notifications page reads it whole and draws it in its groups.",
+                "description": "For every notification that tells people one by one, in key order, the group a person finds it under, the channels it may go on, whether it can be switched off, whether it goes everywhere whatever was chosen, and the person's choice, or the notification's own where they made none. A notice to a role is listed only while the person holds one of the roles it tells, or is a system admin, whom every such notice can reach. A person reads their own; who else may is the permission function's.",
                 "operationId": "listPersonNotificationPreferences",
                 "x-permission": "messages.notificationPreference.view",
                 "x-builtIn": {
@@ -103398,7 +103398,7 @@
                     "messages"
                 ],
                 "summary": "Change what a person chose for several notifications at once",
-                "description": "For each, the channels they want it on, in the order they want them tried, or none, which switches it off, as a change of one choice takes them. A client calls it where one press sets a group of notifications, as the member's Notifications page does for a group's switch or one of its channels. Every change is made, or none is: each is held to the rules of a change of one choice, and to the version tag of the choice as the list of the person's choices gave it, before anything is written, under the one lock of the person's choices. Each request of the batch carries its own tag in its body, so the call takes no `If-Match` (AIP-234). A notification the list does not give the person, a notice to a role they are not told among them, is refused as one that is not there.",
+                "description": "For each, the channels they want it on, in the order they want them tried, or none, which switches it off, as a change of one choice takes them, for setting a group of notifications in one call. Every change is made, or none is: each is held to the rules of a change of one choice, and to the version tag of the choice as the list of the person's choices gave it, before anything is written, under the one lock of the person's choices. Each request of the batch carries its own tag in its body, so the call takes no `If-Match` (AIP-234). A notification the list does not give the person, a notice to a role they are not told among them, is refused as one that is not there.",
                 "operationId": "batchChangePersonNotificationPreferences",
                 "x-builtIn": {
                     "for": [
@@ -103771,7 +103771,7 @@
                     "messages"
                 ],
                 "summary": "Text a code to a person's phone number for messages, to confirm that it is theirs",
-                "description": "The number as it is on record, in its full form, and no other. The person asks for it themself, in the portal or on a screen handed over to them; it is answered before the text is sent, with when the code stops working, and the code is never in the answer. A new code ends the one before. A number that is confirmed already and is on no do-not-send list is answered as confirmed, and nothing is sent.\n\nAsking is limited for the person and for the number, each an hour and a day, and for the address the ask comes from, an hour, each a setting, beside the operation's own rate limit class, which counts the caller and the person named. A repeat with the same idempotency key is answered as the first and sends nothing more.",
+                "description": "The number as it is on record, in its full form, and no other. The person asks for it themself, in their own session or in one handed over to them; it is answered before the text is sent, with when the code stops working, and the code is never in the answer. A new code ends the one before. A number that is confirmed already and is on no do-not-send list is answered as confirmed, and nothing is sent.\n\nAsking is limited for the person and for the number, each an hour and a day, and for the address the ask comes from, an hour, each a setting, beside the operation's own rate limit class, which counts the caller and the person named. A repeat with the same idempotency key is answered as the first and sends nothing more.",
                 "operationId": "beginPhoneConfirmation",
                 "x-builtIn": {
                     "for": [
@@ -103942,7 +103942,7 @@
                     "messages"
                 ],
                 "summary": "Answer the code texted to a person's phone number",
-                "description": "A right answer marks the number confirmed as theirs, takes it off the do-not-send list and uses the code up, after which consent to texts may be given at it. The code is a secret: it is taken only from a first-party frontend, and is never logged, kept or answered.\n\nThe answer is counted against the code before it is checked, outside any transaction, so the count stands when the call is refused: the call keeps its own transactions. Five wrong answers end a code, and each wrong one is also written as a refused credential against the caller's address. Each refusal is counted once, as a failure of its class by the rate limit step, and a caller past the class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. Where no code stands and the number is confirmed already and on no list, it is answered as confirmed, unchecked, so a second press does nothing.",
+                "description": "A right answer marks the number confirmed as theirs, takes it off the do-not-send list and uses the code up, after which consent to texts may be given at it. The code is a secret: it is taken only from a first-party frontend, and is never logged, kept or answered.\n\nThe answer is counted against the code before it is checked, outside any transaction, so the count stands when the call is refused: the call keeps its own transactions. Five wrong answers end a code, and each wrong one is also written as a refused credential against the caller's address. Each refusal is counted once, as a failure of its class by the rate limit step, and a caller past the class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. Where no code stands and the number is confirmed already and on no list, it is answered as confirmed, unchecked, so a second call does nothing.",
                 "operationId": "answerPhoneConfirmation",
                 "x-builtIn": {
                     "for": [
@@ -104725,7 +104725,7 @@
                     "textConsents"
                 ],
                 "summary": "Record a person's consent to texts",
-                "description": "At their own number for messages, which was confirmed as theirs, with the version of the wording they were shown, which is kept with the consent. The person gives it themselves, in the portal: a screen an admin hands over to them gives none, since consent to texts is not one of its forms. A consent they held at another number, or for another wording, is withdrawn by it; the same consent given again changes nothing, so the call may be repeated.",
+                "description": "At their own number for messages, which was confirmed as theirs, with the version of the wording they were shown, which is kept with the consent. The person gives it themselves: a session an admin hands over to them gives none, since consent to texts is not one of its forms. A consent they held at another number, or for another wording, is withdrawn by it; the same consent given again changes nothing, so the call may be repeated.",
                 "operationId": "giveTextConsent",
                 "x-builtIn": {
                     "for": [
@@ -105107,7 +105107,7 @@
                     "mailingLists"
                 ],
                 "summary": "Read what an address is sent",
-                "description": "What the page a link to manage an address's subscriptions opens shows, with the token that link was exchanged for, which may name no person: the address is the token's subject, and the answer holds no field of any person. Whether it left every list, and each list that concerns it, with whether it is sent it now. Reading it changes nothing.",
+                "description": "Called with the token a link to manage an address's subscriptions was exchanged for, which may name no person: the address is the token's subject, and the answer holds no field of any person. Whether it left every list, and each list that concerns it, with whether it is sent it now. Reading it changes nothing.",
                 "operationId": "listAddressSubscriptions",
                 "x-builtIn": {
                     "for": [
@@ -105213,7 +105213,7 @@
                     "mailingLists"
                 ],
                 "summary": "Choose what an address is sent",
-                "description": "The press on the page a link to manage an address's subscriptions opens, with the token that link was exchanged for, which may name no person. The lists named are chosen and every other list shown is left, or the address leaves every list, a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would change nothing writes nothing. A list the import source is in charge of is not changed here. Where the link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.",
+                "description": "Called with the token a link to manage an address's subscriptions was exchanged for, which may name no person. The lists named are chosen and every other list shown is left, or the address leaves every list, a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would change nothing writes nothing. A list the import source is in charge of is not changed here. Where the link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.",
                 "operationId": "changeAddressSubscriptions",
                 "x-builtIn": {
                     "for": [
@@ -105408,7 +105408,7 @@
                     "mailingLists"
                 ],
                 "summary": "Confirm a sign-up to a mailing list",
-                "description": "The press on the page the link in the sign-up's email opens, with the token that link was exchanged for. The address is on the list from now on. Opening the link changed nothing; this does.\n\nIt acts on the one record the token was issued for, the request, which the permission function says the caller reaches, and on nothing else. The request stops standing in the transaction that confirms it, so the token stops with it and a later press is refused as a token that no longer works; two presses at once confirm once, the second answered with the subscription the first made. A request that ran out, or whose list no longer takes sign-ups, stops its token the same way.",
+                "description": "Called with the token the link in the sign-up's email was exchanged for. The address is on the list from now on. Opening the link changed nothing; this does.\n\nIt acts on the one record the token was issued for, the request, which the permission function says the caller reaches, and on nothing else. The request stops standing in the transaction that confirms it, so the token stops with it and a later call is refused as a token that does not work; two calls at once confirm once, the second answered with the subscription the first made. A request that ran out, or whose list does not take sign-ups now, stops its token the same way.",
                 "operationId": "confirmListSubscription",
                 "x-builtIn": {
                     "for": [
@@ -105647,8 +105647,8 @@
                 "tags": [
                     "mailingLists"
                 ],
-                "summary": "List the mailing lists",
-                "description": "The public's page to join a list, and the admin's list of every list. The first made first.\n\nAnyone may call it, and it lists for each caller the lists they may read. A caller who holds the permission to view the lists or to manage them is given every list, those not retired or the retired ones alone as asked, each whole, with its size now and who is in charge of it. Anyone else, a caller with no credential, a link's token and a key without either permission included, is given the lists that take a sign-up from the public (a subscribed list, open to the public, in use and in this system's charge), each with its name, what it is for and nothing about who is on it. A personal token lists what its person would.",
+                "summary": "List the mailing lists, the first made first",
+                "description": "Anyone may call it, and it lists for each caller the lists they may read. A caller who holds the permission to view the lists or to manage them is given every list, those not retired or the retired ones alone as asked, each whole, with its size now and who is in charge of it. Anyone else, a caller with no credential, a link's token and a key without either permission included, is given the lists that take a sign-up from the public (a subscribed list, open to the public, in use and in this system's charge), each with its name, what it is for and nothing about who is on it. A personal token lists what its person would.",
                 "operationId": "listMailingLists",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -106372,7 +106372,7 @@
                     "mailingLists"
                 ],
                 "summary": "Read where a mailing list stands in the list of mailing lists",
-                "description": "The lists before and after it under the list's own filter, the first made first, its place and the total, so that a mailing list's page can step through the list. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, from the one query both call, under the one sight: a caller who views or manages every list steps through every list, those not retired or the retired ones alone as asked; anyone else through the lists that take a sign-up from the public. A list outside the caller's sight is refused as reading it refuses it, before anything of the list is read: a caller with no credential is asked to sign in, and anyone else is refused the permission to view the lists in the permission function's words, counted as a refused permission is. An id that names no list is answered as reading it answers it: refused in the same words to a caller who does not read every list, and not found to one who does, counted either way as reading it counts it, so nobody tells a list outside their sight from an id of none. One the filter does not keep now holds its place.",
+                "description": "The lists before and after it under the list's own filter, the first made first, its place and the total, so that a client can step through the list. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, from the one query both call, under the one sight: a caller who views or manages every list steps through every list, those not retired or the retired ones alone as asked; anyone else through the lists that take a sign-up from the public. A list outside the caller's sight is refused as reading it refuses it, before anything of the list is read: a caller with no credential is asked to sign in, and anyone else is refused the permission to view the lists in the permission function's words, counted as a refused permission is. An id that names no list is answered as reading it answers it: refused in the same words to a caller who does not read every list, and not found to one who does, counted either way as reading it counts it, so nobody tells a list outside their sight from an id of none. One the filter does not keep now holds its place.",
                 "operationId": "readMailingListNeighbors",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -109727,7 +109727,7 @@
                     "broadcasts"
                 ],
                 "summary": "List the broadcasts, the newest first, of one status where one is asked",
-                "description": "The admins' table of broadcasts, each with its status and its results now. A row leaves out the broadcast's lists and its destinations, which its read gives.",
+                "description": "Each with its status and its results now. A row leaves out the broadcast's lists and its destinations, which its read gives.",
                 "operationId": "listBroadcasts",
                 "x-permission": "messages.broadcast.view",
                 "x-rateLimitClass": "admin",
@@ -109844,7 +109844,7 @@
                     "broadcasts"
                 ],
                 "summary": "Make a broadcast",
-                "description": "An admin's new message to mailing lists, made a draft, with as much of it as is written so far. Whether it can be sent is judged when its send is ordered. The idempotency key is required, so a broadcast sent twice is made once.\n\nAn integration key given the permission makes a broadcast as an admin does, and the broadcast records the key as who made it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "An admin's new message to mailing lists, made a draft, with as much of it as is written so far. Whether it can be sent is judged when its send is ordered. The idempotency key is required, so a broadcast sent twice is made once.\n\nAn integration key given the permission makes a broadcast as an admin does, and the broadcast records the key as who made it.",
                 "operationId": "createBroadcast",
                 "x-permission": "messages.broadcast.create",
                 "x-rateLimitClass": "admin",
@@ -110034,7 +110034,7 @@
                     "broadcasts"
                 ],
                 "summary": "Read one broadcast, whole",
-                "description": "Its page draws its words, its lists, its destinations, its send and what came of it.",
+                "description": "Its words, its lists, its destinations, its send and what came of it.",
                 "operationId": "readBroadcast",
                 "x-permission": "messages.broadcast.view",
                 "x-rateLimitClass": "admin",
@@ -110136,7 +110136,7 @@
                     "broadcasts"
                 ],
                 "summary": "Change a draft broadcast",
-                "description": "Its name, its versions, its channels, its lists and its destinations, as its page saves them. Once a send is ordered the broadcast is not changed; a send that has not started is canceled first, which makes the broadcast a draft again.",
+                "description": "Its name, its versions, its channels, its lists and its destinations. Once a send is ordered the broadcast is not changed; a send that has not started is canceled first, which makes the broadcast a draft again.",
                 "operationId": "changeBroadcast",
                 "x-permission": "messages.broadcast.edit",
                 "x-rateLimitClass": "admin",
@@ -110345,7 +110345,7 @@
                     "broadcasts"
                 ],
                 "summary": "Remove a broadcast that was never sent",
-                "description": "Its page offers it before any test. A broadcast with a message on record, a test among them, is kept, so the record of messages always names the broadcast each of its messages was.",
+                "description": "A broadcast with a message on record, a test among them, is kept, so the record of messages always names the broadcast each of its messages was.",
                 "operationId": "removeBroadcast",
                 "x-permission": "messages.broadcast.delete",
                 "x-rateLimitClass": "admin",
@@ -110523,7 +110523,7 @@
                     "broadcasts"
                 ],
                 "summary": "Cancel a broadcast's send",
-                "description": "Its page's \"Cancel send\". Before the send starts the broadcast is a draft again, and can be changed; once it started, nothing not handed over yet is sent, and the broadcast reads canceled. Sent again, it changes nothing more.",
+                "description": "Before the send starts the broadcast is a draft again, and can be changed; once it started, nothing not handed over yet is sent, and the broadcast reads canceled. Sent again, it changes nothing more.",
                 "operationId": "cancelBroadcastSend",
                 "x-permission": "messages.broadcast.cancelSend",
                 "x-rateLimitClass": "admin",
@@ -110708,7 +110708,7 @@
                     "broadcasts"
                 ],
                 "summary": "Read where a broadcast stands in the list of broadcasts",
-                "description": "The broadcasts before and after it under the list's own filter, the newest first, its place and the total, so that a broadcast's page can step through the list. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nThe list shows every caller who may view broadcasts every broadcast, since that permission is never held under a limit, so the read is read as the list is, under its permission, from the one query both call. One the filter does not keep now holds its place.",
+                "description": "The broadcasts before and after it under the list's own filter, the newest first, its place and the total, so that a client can step through the list. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nThe list shows every caller who may view broadcasts every broadcast, since that permission is never held under a limit, so the read is read as the list is, under its permission, from the one query both call. One the filter does not keep now holds its place.",
                 "operationId": "readBroadcastNeighbors",
                 "x-permission": "messages.broadcast.view",
                 "x-rateLimitClass": "admin",
@@ -110826,7 +110826,7 @@
                     "broadcasts"
                 ],
                 "summary": "Preview a broadcast as its recipients will get it",
-                "description": "Its page shows each channel's message, from the saved versions or from versions not yet saved, and how many it would go to now, before it is sent. Nothing is sent and nothing is stored.",
+                "description": "Each channel's message, from the saved versions or from unsaved versions sent with the call, and how many it would go to now, before it is sent. Nothing is sent and nothing is stored.",
                 "operationId": "previewBroadcast",
                 "x-permission": "messages.broadcast.edit",
                 "x-rateLimitClass": "admin",
@@ -110947,7 +110947,7 @@
                     "broadcasts"
                 ],
                 "summary": "Set a broadcast's send, now or at a set time, or move it until it starts",
-                "description": "Its page's \"Send now\" and Schedule. The send is carried out afterwards, at the pace the transports allow, and the answer is the broadcast, whose status and results follow it. Who it goes to is worked out once, when it starts. The caller must hold the permission to send for every list of the broadcast, so a holding limited to one list sends to that list alone and posts to no destination, and must have confirmed it is them a little while ago. Sent again, it sets the same send; once the send started it is refused.\n\nAn integration key given the permission orders a send as an admin does, and the broadcast records the key as who ordered it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "The send is carried out afterwards, at the pace the transports allow, and the answer is the broadcast, whose status and results follow it. Who it goes to is worked out once, when it starts. The caller must hold the permission to send for every list of the broadcast, so a holding limited to one list sends to that list alone and posts to no destination, and must have confirmed it is them a little while ago. Sent again, it sets the same send; once the send started it is refused.\n\nAn integration key given the permission orders a send as an admin does, and the broadcast records the key as who ordered it.",
                 "operationId": "sendBroadcast",
                 "x-permission": "messages.broadcast.send",
                 "x-rateLimitClass": "admin",
@@ -111166,7 +111166,7 @@
                     "broadcasts"
                 ],
                 "summary": "Send one version of a broadcast to the caller, and to nobody else, as its recipients will get it",
-                "description": "Its page's \"Send yourself a test\". The long version goes by email; the short one by text where the caller may be texted, and otherwise as a chat message to them. A repeat with the same idempotency key is answered as the first and sends nothing. The message is recorded on the caller's own page, marked as a test of the broadcast, and counts toward no cap and no result. A test that could not be sent is answered with the refusal the send gave, never as sent. It goes instead to the person `toPersonId` names, to their own addresses, where the caller may see them and may send broadcasts; a key that calls alone names the person, since it has no address. Nothing goes to an address typed into the call.",
+                "description": "The long version goes by email; the short one by text where the caller may be texted, and otherwise as a chat message to them. A repeat with the same idempotency key is answered as the first and sends nothing. The message is recorded on the caller's own page, marked as a test of the broadcast, and counts toward no cap and no result. A test that could not be sent is answered with the refusal the send gave, never as sent. It goes instead to the person `toPersonId` names, to their own addresses, where the caller may see them and may send broadcasts; a key that calls alone names the person, since it has no address. Nothing goes to an address typed into the call.",
                 "operationId": "sendBroadcastTest",
                 "x-permission": "messages.broadcast.edit",
                 "x-alsoAsks": [
@@ -111325,7 +111325,7 @@
                     "announcements"
                 ],
                 "summary": "List the announcements, the newest start first",
-                "description": "Each home's card, which asks for the current ones three at a time, and the admin's table. Anyone may call it, and it lists what the caller may read: to a visitor the current announcements shown to everyone on the website, to anyone signed in every current one, and to a caller who reads every broadcast every one, scheduled and ended among them, with who posted it, its broadcast and when it was retired. The current ones alone are anyone's to ask for; the scheduled or the ended ones alone are taken only from a caller who reads every broadcast, and from anyone else are refused as a missing permission is, and counted as one.",
+                "description": "Anyone may call it, and it lists what the caller may read: to a visitor the current announcements shown to everyone on the website, to anyone signed in every current one, and to a caller who reads every broadcast every one, scheduled and ended among them, with who posted it, its broadcast and when it was retired. The current ones alone are anyone's to ask for; the scheduled or the ended ones alone are taken only from a caller who reads every broadcast, and from anyone else are refused as a missing permission is, and counted as one.",
                 "operationId": "listAnnouncements",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -111443,7 +111443,7 @@
                     "announcements"
                 ],
                 "summary": "Post an announcement",
-                "description": "The admin's form, New announcement. It shows from its start, the moment of the post where none is given, to its end, on the homes of everyone signed in, and on the visitors' home where it is shown to everyone. Where email, text or a destination is ticked, it is sent there once, at its start, by one broadcast to the members in good standing and the places ticked, scheduled where the start is to come, which the broadcasts part sends at the pace the transports allow, with the unsubscribes, the do-not-send list and consent to texts it keeps for every broadcast; the answer's `broadcastId` reads where each went. The caller must hold the permission to send a broadcast with no limit to a mailing list, and must have confirmed it is them a little while ago, as a broadcast's send asks. The idempotency key is required: a repeat answers the first announcement and sends nothing again. A post refused makes nothing.\n\nAn integration key given the permission posts as an admin does, and the announcement and its broadcast record the key as who posted and sent it.",
+                "description": "It shows from its start, the moment of the post where none is given, to its end, on the homes of everyone signed in, and on the visitors' home where it is shown to everyone. Where email, text or a destination is ticked, it is sent there once, at its start, by one broadcast to the members in good standing and the places ticked, scheduled where the start is to come, which the broadcasts part sends at the pace the transports allow, with the unsubscribes, the do-not-send list and consent to texts it keeps for every broadcast; the answer's `broadcastId` reads where each went. The caller must hold the permission to send a broadcast with no limit to a mailing list, and must have confirmed it is them a little while ago, as a broadcast's send asks. The idempotency key is required: a repeat answers the first announcement and sends nothing again. A post refused makes nothing.\n\nAn integration key given the permission posts as an admin does, and the announcement and its broadcast record the key as who posted and sent it.",
                 "operationId": "postAnnouncement",
                 "x-permission": "messages.announcement.create",
                 "x-rateLimitClass": "admin",
@@ -111636,7 +111636,7 @@
                     "announcements"
                 ],
                 "summary": "Read an announcement",
-                "description": "The admin's page of one, and its own address from a home. Anyone may call it. A visitor reads a current announcement shown to everyone on the website; anyone signed in reads any current one; a caller who reads every broadcast reads every one, scheduled and ended among them, and is given who posted it, its broadcast and when it was retired. Any other caller is refused naming the permission to read every broadcast. An id that names no announcement is not found.",
+                "description": "Anyone may call it. A visitor reads a current announcement shown to everyone on the website; anyone signed in reads any current one; a caller who reads every broadcast reads every one, scheduled and ended among them, and is given who posted it, its broadcast and when it was retired. Any other caller is refused naming the permission to read every broadcast. An id that names no announcement is not found.",
                 "operationId": "readAnnouncement",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -111726,7 +111726,7 @@
                     "announcements"
                 ],
                 "summary": "Change an announcement",
-                "description": "Its page's Edit. Its title, body, website choice and end change on the homes, and, while it is scheduled and its broadcast has not started, its start. A change while its broadcast's send has not started is carried into the broadcast not yet sent: a new title, body or start rewrites the broadcast and orders its send again for the start, by the caller, who must still hold the permission to send to every list and have confirmed it is them a little while ago, as a broadcast's send asks. What was sent by email, by text or to a destination stays as it was sent, and nothing is sent again. Where it goes was fixed at posting. An announcement that has ended is changed no more. It takes the version tag the form was drawn from, and answers the announcement with its new tag.",
+                "description": "Its title, body, website choice and end change on the homes, and, while it is scheduled and its broadcast has not started, its start. A change while its broadcast's send has not started is carried into the broadcast still to be sent: a new title, body or start rewrites the broadcast and orders its send again for the start, by the caller, who must still hold the permission to send to every list and have confirmed it is them a little while ago, as a broadcast's send asks. What was sent by email, by text or to a destination stays as it was sent, and nothing is sent again. Where it goes was fixed at posting. An announcement that has ended is changed no more. It takes the version tag the form was drawn from, and answers the announcement with its new tag.",
                 "operationId": "changeAnnouncement",
                 "x-permission": "messages.announcement.edit",
                 "x-rateLimitClass": "admin",
@@ -111936,7 +111936,7 @@
                     "announcements"
                 ],
                 "summary": "Retire an announcement",
-                "description": "Its page's Retire. It ends at once, off the homes and the website, and stays on record with its broadcast, so what was sent is kept. A send of its broadcast that has not started, even where the start has come, is canceled, and the broadcast is a draft again. It takes the version tag the page was drawn from, and answers the announcement, ended, with its new tag. One ended already is answered as it is.",
+                "description": "It ends at once, off the homes and the website, and stays on record with its broadcast, so what was sent is kept. A send of its broadcast that has not started, even where the start has come, is canceled, and the broadcast is a draft again. It takes the version tag the page was drawn from, and answers the announcement, ended, with its new tag. One ended already is answered as it is.",
                 "operationId": "retireAnnouncement",
                 "x-permission": "messages.announcement.delete",
                 "x-rateLimitClass": "admin",
@@ -112099,7 +112099,7 @@
                     "announcements"
                 ],
                 "summary": "Read where an announcement stands in the list of announcements",
-                "description": "The announcements before and after it under the list's own filter, the newest start first, its place and the total, so that an announcement's page can step through the list. Each neighbor is named by its title, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, from the one query both call, under the one sight both ask: a caller who reads every broadcast steps through every announcement, of the status asked where one is; anyone else through the current ones, and a visitor through those shown to everyone on the website alone. The scheduled or the ended ones alone are refused to anyone else as the list refuses them, and counted as one. The announcement the path names is refused as reading it refuses it, one the caller may not read, before anything of the list is read. One the filter does not keep now holds its place.",
+                "description": "The announcements before and after it under the list's own filter, the newest start first, its place and the total, so that a client can step through the list. Each neighbor is named by its title, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, from the one query both call, under the one sight both ask: a caller who reads every broadcast steps through every announcement, of the status asked where one is; anyone else through the current ones, and a visitor through those shown to everyone on the website alone. Anyone else is refused the scheduled or the ended ones alone, as the list refuses them, and counted as one. The announcement the path names is refused as reading it refuses it, one the caller may not read, before anything of the list is read. One the filter does not keep now holds its place.",
                 "operationId": "readAnnouncementNeighbors",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -112213,7 +112213,7 @@
                     "directorySyncs"
                 ],
                 "summary": "List the channels the chat plugins can add and remove people in",
-                "description": "The form that makes a channel a directory sync reads it to offer the channels that exist. Each chat plugin in use that keeps channels' members, by name, and its channels in the chat service's own order, each with whether it is synced already. The chat service's general channel, archived channels and channels shared with another organization are not listed. A page may hold fewer channels than asked, and still have a next.",
+                "description": "Each chat plugin in use that keeps channels' members, by name, and its channels in the chat service's own order, each with whether it is synced already. The chat service's general channel, archived channels and channels shared with another organization are not listed. A page may hold fewer channels than asked, and still have a next.",
                 "operationId": "listChatChannels",
                 "x-permission": "messages.chatChannel.view",
                 "x-rateLimitClass": "admin",
@@ -112341,7 +112341,7 @@
                     "directorySyncs"
                 ],
                 "summary": "List the chat transports a directory sync can be made at",
-                "description": "For a holder of the permission to view directory syncs, so a screen names the chat service and offers a choice of them. Each chat plugin in use that declares it adds and removes people in its channels, the same test making a directory sync makes, in name order. Held whole and paged by the shared pager. It asks no outside system.",
+                "description": "For a holder of the permission to view directory syncs. Each chat plugin in use that declares it adds and removes people in its channels, the same test making a directory sync makes, in name order. Held whole and paged by the shared pager. It asks no outside system.",
                 "operationId": "listDirectorySyncTransports",
                 "x-permission": "messages.directorySync.view",
                 "x-rateLimitClass": "admin",
@@ -112450,8 +112450,8 @@
                 "tags": [
                     "directorySyncs"
                 ],
-                "summary": "List the directory syncs",
-                "description": "The Channels page reads it, and a program's page reads those of its set. By the channel's name, each with the set it follows and how its last run went.",
+                "summary": "List the directory syncs, every one or those of one set",
+                "description": "By the channel's name, each with the set it follows and how its last run went.",
                 "operationId": "listDirectorySyncs",
                 "x-permission": "messages.directorySync.view",
                 "x-rateLimitClass": "admin",
@@ -112579,7 +112579,7 @@
                     "directorySyncs"
                 ],
                 "summary": "Make a channel a directory sync",
-                "description": "An admin presses Add on the form that adds a directory sync. It names a channel the chat plugin lists, which the plugin's own app then joins, or a name for a channel the plugin makes, private or not, and the set of people the channel follows. Within ten minutes the people who qualify are added and the people in it who no longer qualify are removed and told, so it asks a recent reauthentication. A channel is synced once. A repeat under the same idempotency key answers the first.",
+                "description": "It names a channel the chat plugin lists, which the plugin's own app then joins, or a name for a channel the plugin makes, private or not, and the set of people the channel follows. Within ten minutes the people who qualify are added and the people in it who do not qualify are removed and told, so it asks a recent reauthentication. A channel is synced once. A repeat under the same idempotency key answers the first.",
                 "operationId": "createDirectorySync",
                 "x-permission": "messages.directorySync.create",
                 "x-rateLimitClass": "admin",
@@ -112748,7 +112748,7 @@
                     "directorySyncs"
                 ],
                 "summary": "Read a directory sync",
-                "description": "The channel at its chat plugin, the set of people it follows, whether leaving the set removes a person, and how its last run went. A page that shows one channel reads it when it opens.",
+                "description": "The channel at its chat plugin, the set of people it follows, whether leaving the set removes a person, and how its last run went.",
                 "operationId": "readDirectorySync",
                 "x-permission": "messages.directorySync.view",
                 "x-rateLimitClass": "admin",
@@ -112850,7 +112850,7 @@
                     "directorySyncs"
                 ],
                 "summary": "Change the set of people a directory sync follows",
-                "description": "An admin presses Save on the directory sync's page. The channel stays; another channel is another directory sync. The next run, within ten minutes, adds the new set's people and, where the set removes people, removes and tells those in the channel who are not in it, so it asks a recent reauthentication. It answers the directory sync as reading it does, whether it removes people worked out for the new set.",
+                "description": "The channel stays; another channel is another directory sync. The next run, within ten minutes, adds the new set's people and, where the set removes people, removes and tells those in the channel who are not in it, so it asks a recent reauthentication. It answers the directory sync as reading it does, whether it removes people worked out for the new set.",
                 "operationId": "changeDirectorySync",
                 "x-permission": "messages.directorySync.edit",
                 "x-rateLimitClass": "admin",
@@ -113038,7 +113038,7 @@
                     "directorySyncs"
                 ],
                 "summary": "Stop a directory sync",
-                "description": "An admin presses Stop syncing on the Directory sync page. The channel and the people in it stay at the chat service, and nobody is added or removed any more.",
+                "description": "The channel and the people in it stay at the chat service, and nobody is added or removed any more.",
                 "operationId": "removeDirectorySync",
                 "x-permission": "messages.directorySync.delete",
                 "x-rateLimitClass": "admin",
@@ -113194,7 +113194,7 @@
                     "directorySyncs"
                 ],
                 "summary": "Read where a directory sync stands in the list of directory syncs",
-                "description": "The directory syncs before and after it under the list's own filters, by the channel's name, its place and the total, so that a directory sync's page can step through the list. Each neighbor is named by its channel's name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nThe list shows every caller who may view directory syncs every one, since that permission is never held under a limit, so the read is read as the list is, under its permission, from the one query both call. One the filters do not keep now holds its place.",
+                "description": "The directory syncs before and after it under the list's own filters, by the channel's name, its place and the total, so that a client can step through the list. Each neighbor is named by its channel's name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nThe list shows every caller who may view directory syncs every one, since that permission is never held under a limit, so the read is read as the list is, under its permission, from the one query both call. One the filters do not keep now holds its place.",
                 "operationId": "readDirectorySyncNeighbors",
                 "x-permission": "messages.directorySync.view",
                 "x-rateLimitClass": "admin",
@@ -136228,12 +136228,12 @@
                     "startsAt": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "When it is first shown, and sent where it was ticked."
+                        "description": "When it is first shown, and sent wherever ticked."
                     },
                     "endsAt": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "When it is no longer shown, unless it was retired before."
+                        "description": "When it stops being shown, unless it was retired before."
                     },
                     "websiteVisibility": {
                         "$ref": "#/components/schemas/announcementWebsiteVisibility",
@@ -136291,7 +136291,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When it was retired, which ended it at once; null where it was not.",
+                        "description": "When it was retired, which ended it at once; null for one not retired.",
                         "x-shownWith": [
                             "messages.broadcast.view"
                         ]
@@ -139453,7 +139453,7 @@
                     },
                     "failed": {
                         "type": "integer",
-                        "description": "How many were not handed over and will not be: refused, no longer to go, or stopped by a cancel."
+                        "description": "How many were not handed over and will not be: refused, not to go after all, or stopped by a cancel."
                     },
                     "unsubscribed": {
                         "type": [
@@ -142941,7 +142941,7 @@
                     "chatChannel",
                     "text"
                 ],
-                "description": "What a message travels on, as a notification names it: email to a person, a direct message at a chat transport, a post to a destination at a chat transport, or a text to a person's phone. The portal and the reader's display are channels the design names that have no transport here yet; each is one more case when it has. A text goes only to a number its owner confirmed and consented to texts at, and only for the notices D94 names.\n\n- `email`: Email to a person.\n- `chatDirectMessage`: A direct message at a chat transport.\n- `chatChannel`: A post to a destination at a chat transport.\n- `text`: A text message to a person's phone, for the few notices that may use one (MSG-9, D94)."
+                "description": "What a message travels on, as a notification names it: email to a person, a direct message at a chat transport, a post to a destination at a chat transport, or a text to a person's phone. The portal and the reader's display are channels the design names that have no transport here yet; each is one more case when it has. A text goes only to a number its owner confirmed and consented to texts at, and only for the notices MSG-9 names.\n\n- `email`: Email to a person.\n- `chatDirectMessage`: A direct message at a chat transport.\n- `chatChannel`: A post to a destination at a chat transport.\n- `text`: A text message to a person's phone, for the few notices that may use one (MSG-9)."
             },
             "chatChannel": {
                 "type": "object",
@@ -143061,7 +143061,7 @@
                     },
                     "takesTies": {
                         "type": "boolean",
-                        "description": "Whether a tie made there now is taken: false for a transport that is off after it was on (R212)."
+                        "description": "Whether a tie made there now is taken: false for a transport that is off after it was on."
                     },
                     "findsAccounts": {
                         "type": "boolean",
@@ -147604,7 +147604,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The plan, role, certification or session it names; null for a set that names none, or one no longer on record."
+                        "description": "The plan, role, certification or session it names; null for a set that names none, or one not on record now."
                     }
                 }
             },
@@ -156430,7 +156430,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The plan, role, certification or session it names; null for a set that names none, or one no longer on record."
+                        "description": "The plan, role, certification or session it names; null for a set that names none, or one not on record now."
                     }
                 }
             },
@@ -157799,7 +157799,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The notification it was, where it was one.",
+                        "description": "The notification it is, for a notification's message.",
                         "x-visibility": "messages"
                     },
                     "channel": {
@@ -157837,7 +157837,7 @@
                     },
                     "test": {
                         "type": "boolean",
-                        "description": "Whether it was a test an admin sent themselves (NTF-1, R81).",
+                        "description": "Whether it was a test an admin sent themselves (NTF-1).",
                         "x-visibility": "messages"
                     },
                     "broadcast": {

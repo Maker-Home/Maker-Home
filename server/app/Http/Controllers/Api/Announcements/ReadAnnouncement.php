@@ -15,8 +15,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read an announcement (MSG-12): the admin's page of one, and its own address from a home.
- * Anyone may call it. A visitor reads a current announcement shown to everyone on the website; anyone signed
+ * Read an announcement (MSG-12). Anyone may call it. A visitor reads a current announcement shown to
+ * everyone on the website; anyone signed
  * in reads any current one; a caller who reads every broadcast reads every one, scheduled and ended among them,
  * and is given who posted it, its broadcast and when it was retired. Any other caller is refused naming the
  * permission to read every broadcast. An id that names no announcement is not found.

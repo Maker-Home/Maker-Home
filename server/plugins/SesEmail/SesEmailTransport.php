@@ -29,27 +29,21 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
 
 /**
- * Email through Amazon SES (MSG-1, MSG-6, D157): the first message transport, and the
- * receiver of the bounces and complaints SES publishes to one SNS topic.
+ * Email through Amazon SES (MSG-1, MSG-6, MSG-8): a message transport, and the receiver of the bounces and
+ * complaints SES publishes to one SNS topic.
  *
- * Sending goes through Laravel's mailer over its SES transport, built at each call from the plugin's
- * own settings ({@see AmazonClients}), to one person's address, from the address in the settings and
- * with the configuration set they name. It carries email to a person and nothing else, and finds no
- * accounts. It keeps no answer of its own: the core records what each send answered, and never hands one
- * message over twice (R101); SES takes no idempotency key. An address that is not one is
- * `channelUnsupported`, checked before the call, so the core tries the next channel. None of the errors SES
- * answers a send with is about the recipient alone: each, its rejections of a message among them, which
- * are the account's own (an identity not verified, an account still in SES's sandbox), and settings that
- * are not complete, are `unavailable`, so the message waits and the fault is seen; SES that cannot be
- * reached in time is a time-out fault.
- *
- * A notice is proven at the door ({@see NoticeProof}). A bounce or a complaint is proven and named by
- * the message it is about, with Amazon's own id for the notice, so the door knows the notice when Amazon
- * sends it again; processing hands each report to the core's {@see DeliveryReports}, which
- * takes a report twice with no further effect. A subscription confirmation is proven by asking Amazon
- * back, through SNS with the plugin's own key: confirming it with the token it carries succeeds only
- * for a token Amazon issued for the topic. Neither a message's body nor a notice's is ever logged, and
- * no refusal or fault carries a secret or anything SES said in words of its own.
+ * Sending goes through Laravel's mailer over its SES transport, built at each call from the plugin's own
+ * settings ({@see AmazonClients}), to one person's address and nothing else; it finds no accounts. SES
+ * takes no idempotency key, and the core never hands one message over twice (MSG-8). An address that is
+ * not one is `channelUnsupported`, checked before the call. None of the errors SES answers a send with is
+ * about the recipient alone, its rejections of a message among them being the account's own (an identity
+ * not verified, an account in SES's sandbox), so each, and settings not complete, is `unavailable`, and the
+ * message waits; SES not reached in time is a time-out fault. A notice is proven at the door
+ * ({@see NoticeProof}) and named by the message it is about with Amazon's own id, so the door knows a
+ * notice Amazon sends again; a report taken twice has no further effect. A subscription confirmation is
+ * proven by asking Amazon back through SNS with the plugin's own key, which succeeds only for a token
+ * Amazon issued for the topic. Neither a message's body nor a notice's is ever logged, and no refusal or
+ * fault carries a secret or anything SES said in words of its own.
  */
 final readonly class SesEmailTransport implements MessageTransportInterface, WebhookReceiver
 {

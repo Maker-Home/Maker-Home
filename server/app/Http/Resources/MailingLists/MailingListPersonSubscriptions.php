@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\MailingLists;
 
 /**
- * What a person is sent of the mailing lists, at the email address known to be theirs (docs/design.md
- * MSG-5, POR-9): whether they have such an address, whether it left every list, and each list that
+ * What a person is sent of the mailing lists, at the email address known to be theirs (MSG-5,
+ * POR-9): whether they have such an address, whether it left every list, and each list that
  * concerns them.
  */
 final readonly class MailingListPersonSubscriptions

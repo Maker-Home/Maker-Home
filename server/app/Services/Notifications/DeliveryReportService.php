@@ -23,14 +23,15 @@ use Psr\Log\LoggerInterface;
  * `message.complained` is announced about it. A complaint, and a bounce the transport says is for good,
  * put the address on the do-not-send list, which every later send obeys, so the next channel is tried;
  * a passing bounce marks the message and lists nothing. The address listed is the one on the message's
- * record, which it was sent to and the person has on file, whatever address the report names (R104); a
+ * record, which it was sent to and the person has on file, whatever address the report names; a
  * report of a message unknown here lists the address the report names. Taking the same report again
  * changes nothing and announces nothing.
  */
 final readonly class DeliveryReportService implements DeliveryReports
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The report's transaction. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The report's transaction. Its default connection is
+     *                                                    asked at each call.
      * @param  MessageRecords  $records  The messages.
      * @param  SuppressionListService  $doNotSend  The do-not-send list.
      * @param  HookAnnouncer  $hooks  Announces what happened to the message.

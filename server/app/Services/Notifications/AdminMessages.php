@@ -29,8 +29,8 @@ use Psr\Log\LoggerInterface;
  * or by chat direct message, as the one decider of channels answers it for what the system sends by itself
  * ({@see ChannelChoice::reaches()}), and refused otherwise. The notice is sent by a job pushed in the
  * transaction that wrote the message, so a message rolled back tells nobody; it goes on the channels the
- * person chose ({@see AdminMessageNotices}). No count of its own holds: the caller's rate limit class does
- * (SEC-7). The message is sent as the admin, by display name, "An admin" for an integration key, or as the
+ * person chose ({@see AdminMessageNotices}). No count of its own holds: the operation's rate limit class
+ * does (SEC-7). The message is sent as the admin, by display name, "An admin" for an integration key, or as the
  * organization's general sender, whose words are a setting ({@see AdminMessageSettings}); the words the person
  * is shown are kept on the row as they were then. Whether the person was reached is read from the messages of
  * the row's origin, never kept. The row answers who wrote each of the messages its notice sent, for the one
@@ -45,7 +45,8 @@ final readonly class AdminMessages implements MessageOriginReader
     private const array CHANNELS = [Channel::Email, Channel::ChatDirectMessage];
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction a message is written in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction a message is written in. Its default
+     *                                                    connection is asked at each call.
      * @param  ChannelChoice  $channels  Whether the person can be reached.
      * @param  Dispatcher  $jobs  Pushes the notice of a message.
      * @param  KeyColumns  $keyColumns  Writes who wrote a message.

@@ -38,13 +38,13 @@ final readonly class ListMailingListMembers
      *
      * @param  PagedListRequest  $request  The page.
      * @param  MailingList  $mailingListId  The list the path names.
-     * @return Page<MailingListMember>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<MailingListMember>|Refusal A refusal with code `invalidArgument` for a cursor this list did
+     *                                         not give.
      */
     public function __invoke(PagedListRequest $request, MailingList $mailingListId): Page|Refusal
     {
         $page = $request->page();
         $recipients = $this->recipients->of([$mailingListId]);
-        // The whole list, in order, then the page.
         $members = $recipients;
         usort($members, static fn (ListRecipient $one, ListRecipient $other): int => strcmp($one->address, $other->address));
         $sliced = $this->pager->slice($members, $page, static fn (ListRecipient $recipient): string => $recipient->address, boundTo: 'mailingListMembers');

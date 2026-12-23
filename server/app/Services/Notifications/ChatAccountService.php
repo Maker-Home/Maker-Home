@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * People's accounts at chat transports (SLK-2, D149, R78, R206, R212, R243, INT-15). A
+ * People's accounts at chat transports (SLK-2, INT-15). A
  * transport is one that declares it carries chat and has a record, which a plugin an admin has never
  * changed lacks. One that is off takes a tie only while it was never in use, which its record tells: no
  * manifest was ever accepted for it, so an account can be tied before the transport is first enabled.
@@ -38,7 +38,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * gets past. A match never replaces a tie made by hand or by an import, and an import's tie never
  * replaces one made by hand: the person's tie is answered as it stands. An account another person holds
  * is refused (`chatAccountTaken`), with two exceptions where the holder has it only by a match: an
- * import's tie takes it from them (R243), and so does a match asked for the person who signs in with the
+ * import's tie takes it from them, and so does a match asked for the person who signs in with the
  * address both were found by; the answer says when it did. Each change writes an audit entry on its own
  * person's record, in one transaction. An account an admin untied by hand is kept as such, and no match
  * or import ties it to that person again; a tie of it by hand clears that.
@@ -52,7 +52,8 @@ final readonly class ChatAccountService implements ChatAccounts
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  UnmergedPeople  $standing  Holds the person tied, who must still stand.
      * @param  NamedLock  $locks  Holds an account at a transport while it is tied.
      */
@@ -112,7 +113,7 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  LinkedBy  $linkedBy  How it was found.
      * @return ChatAccountLink|Refusal The person's tie there, and whether it was taken from another; for a
      *                                 match where the person's tie was made by hand or by an import, or an
-     *                                 import's where it was made by hand, that tie, unchanged. A refusal
+     *                                 import's when made by hand, that tie, unchanged. A refusal
      *                                 with code `notFound`, `chatAccountTaken` or `chatTransportOff`,
      *                                 as the contract says.
      *
@@ -126,7 +127,7 @@ final readonly class ChatAccountService implements ChatAccounts
 
     /**
      * Tie an account found by email as a match. Where the person signs in with the address it was found
-     * by, it takes the account from another person who holds it by a match (R78).
+     * by, it takes the account from another person who holds it by a match (SLK-2).
      *
      * @param  Person  $person  The person.
      * @param  InstalledPlugin  $plugin  The transport.
@@ -143,7 +144,7 @@ final readonly class ChatAccountService implements ChatAccounts
 
     /**
      * Whether a chat transport takes a new tie: one that is on, or one that is off and was
-     * never in use, which no manifest kept on its record tells (INT-15, R212). The one answer, for
+     * never in use, which no manifest kept on its record tells (INT-15). The one answer, for
      * the tie and for the list of chat transports alike. Whether the transport's code fits its contract
      * does not count: a tie calls nothing at the transport, and is in place once the code is put right.
      *
@@ -250,7 +251,7 @@ final readonly class ChatAccountService implements ChatAccounts
 
     /**
      * Untie the person's matches at every transport, as when an import changes the address they were
-     * found by, so the run asks by the new one; a tie by hand or by an import stays (R242).
+     * found by, so the run asks by the new one; a tie by hand or by an import stays (SLK-2).
      *
      * @param  Person  $person  The person.
      * @return int How many matches were untied.

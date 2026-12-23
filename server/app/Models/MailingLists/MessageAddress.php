@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An email address messages go to, as the mailing lists know it (MSG-5, MSG-11, R56): one
+ * An email address messages go to, as the mailing lists know it (MSG-5, MSG-11, SEC-32): one
  * row for an address, in lower case, whoever it belongs to and whether or not it is any person's. It is
  * what subscriptions and unsubscribes are kept by, so an unsubscribe stays with the address for ever, and
  * what a link to manage an address's subscriptions is issued for, so a link's token can stand for an

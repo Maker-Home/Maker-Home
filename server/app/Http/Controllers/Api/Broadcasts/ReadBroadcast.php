@@ -11,8 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read one broadcast, whole (MSG-4): its page draws its words, its lists, its destinations, its
- * send and what came of it.
+ * Read one broadcast, whole (MSG-4): its words, its lists, its destinations, its send and what came of it.
  */
 final readonly class ReadBroadcast
 {

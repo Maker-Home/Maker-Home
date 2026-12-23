@@ -13,10 +13,10 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Text a code to a person's phone number for messages, to confirm that it is theirs (docs/design.md
- * SEC-14, MSG-9): the number as it is on record, in its full form, and no other. The person asks for it
- * themself, in the portal or on a screen handed over to them; it is answered before the text is sent,
- * with when the code stops working, and the code is never in the answer. A new code ends the one before.
+ * Text a code to a person's phone number for messages, to confirm that it is theirs (SEC-14, MSG-9): the
+ * number as it is on record, in its full form, and no other. The person asks for it themself, in their
+ * own session or in one handed over to them; it is answered before the text is sent, with when the code
+ * stops working, and the code is never in the answer. A new code ends the one before.
  * A number that is confirmed already and is on no do-not-send list is answered as confirmed, and nothing
  * is sent.
  *

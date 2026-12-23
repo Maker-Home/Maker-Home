@@ -21,8 +21,9 @@ use App\Support\PublicId;
 /**
  * The message transports a notification can be handed to (MSG-1, INT-4, INT-11): asked of
  * the plugin registry, by what each declares it carries, never by its name. Email goes by the first
- * transport, in name order, that carries email, unless a setting chooses one; a direct message or a post goes by the transport the
- * account or the destination is at. A transport is handed only inside its guard, and only while it is on.
+ * transport, in name order, that carries email, unless a setting chooses one; a direct message or a post
+ * goes by the transport the account or the destination is at. A transport is handed only inside its
+ * guard, and only while it is on.
  * Where the setting names the transport that sends email (INT-13), email goes by that one alone, and by
  * none while it is off or carries no email; texts go the same way by the transport their own setting
  * names, or the first that carries text. A channel no transport on carries is not offered at all

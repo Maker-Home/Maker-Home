@@ -21,22 +21,14 @@ final readonly class BroadcastReferenceHolder implements PersonReferenceHolder
      */
     public function __construct(private BroadcastRecipients $recipients) {}
 
-    /**
-     * Nothing here refuses a merge.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Nothing here refuses a merge. */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }
 
-    /**
-     * Move the broadcasts' makers and orderers, and the recipients.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Move the broadcasts' makers and orderers, and the recipients. */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {

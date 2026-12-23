@@ -18,13 +18,13 @@ use App\Support\Refusal;
 /**
  * Read where an announcement stands in the list of announcements (ADM-1, MSG-12): the
  * announcements before and after it under the list's own filter, the newest start first, its place and the
- * total, so that an announcement's page can step through the list. Each neighbor is named by its title, as the
+ * total, so that a client can step through the list. Each neighbor is named by its title, as the
  * list's row names it. The list is worked out afresh and nothing is kept.
  *
  * It is read as the list is, from the one query both call, under the one sight both ask: a caller who reads
  * every broadcast steps through every announcement, of the status asked where one is; anyone else through the
- * current ones, and a visitor through those shown to everyone on the website alone. The scheduled or the ended
- * ones alone are refused to anyone else as the list refuses them, and counted as one. The announcement the
+ * current ones, and a visitor through those shown to everyone on the website alone. Anyone else is refused
+ * the scheduled or the ended ones alone, as the list refuses them, and counted as one. The announcement the
  * path names is refused as reading it refuses it, one the caller may not read, before anything of the list is
  * read. One the filter does not keep now holds its place.
  */

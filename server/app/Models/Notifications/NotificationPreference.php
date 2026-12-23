@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One person's choice for one notification of the catalogue (NTF-3): the channels they
  * want it on, in the order they want them tried, none where they switched it off, so whether they want it
- * follows from the channels ({@see isWanted()}) and is not stored. A notification they made no
+ * follows from the channels and is not stored. A notification they made no
  * choice for has its own defaults, so a row is written only when they choose. Made, changed and removed
  * only through {@see NotificationPreferenceRepository}.
  *

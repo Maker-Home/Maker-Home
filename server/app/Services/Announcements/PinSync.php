@@ -28,42 +28,42 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each current announcement in the pinned destinations it ticked (MSG-12, MSG-1), and
- * gives each destination back what it held before once the last of them has ended, unless a person changed it.
- * What the job each minute does, under a lock of its own, so two runs at once are one after the other and
- * the second, finding the lock held, does nothing. Nothing else queues a step: a post, a change and a retire
- * are picked up on the next run.
+ * Keeps each current announcement in the pinned destinations it ticked (MSG-12, MSG-1), and gives each
+ * destination back what it held before once the last of them has ended, unless a person changed it. What
+ * the job each minute does, under a lock of its own, so two runs at once are one after the other and the
+ * second, finding the lock held, does nothing. Nothing else queues a step: a post, a change and a retire are
+ * picked up on the next run.
  *
- * A run takes each destination that a tick of an announcement not ended names, or that an open holding holds,
- * and works out what it should hold ({@see PinText}), from the text it held before and its
- * current announcements, never storing that. It writes only where that differs from what it last wrote,
- * and only after a read of the destination answers what the plugin answered at the last write, so a person's
- * change is never overwritten: a read that answers anything else leaves the destination alone until every
+ * A run takes each destination that a tick of an announcement not ended names, or that an open holding
+ * holds, and works out what it should hold ({@see PinText}), from the text it held before and its current
+ * announcements, never storing that. It writes only where that differs from what it last wrote, and only
+ * after a read of the destination answers what the plugin answered at the last write, so a person's change
+ * is never overwritten: a read that answers anything else leaves the destination alone until every
  * announcement that ticked it has ended. A read is compared with what the plugin answered, never with what
- * it was handed, so a plugin that normalizes the text is never taken for a person; and a read that
- * answers the text worked out now, or the text handed at the last write while its answer was not kept, is
- * a write whose answer was lost, kept and not written again. A person
- * who changes the destination between the read and the write is overwritten: the window is one call long.
- *
- * Every call to a plugin is made outside any transaction, and what it answered is then kept by one write.
- * The plugins are read only once a destination needs one, so a minute with nothing to call reads none. A destination
- * whose plugin is not found, is off, does not fit, cannot be made, or does not declare that it
- * keeps pinned destinations is left for that run and tried again on the next. So is a destination a plugin cannot
- * reach now. Any other refusal fails the holding, and a failed holding is never written again.
+ * it was handed, so a plugin that normalizes the text is never taken for a person; and a read that answers
+ * the text worked out now, or the text handed at the last write while its answer was not kept, is a write
+ * whose answer was lost, kept and not written again. A person who changes the destination between the read
+ * and the write is overwritten: the window is one call long. Every call to a plugin is made outside any
+ * transaction, and what it answered is then kept by one write. The plugins are read only once a destination
+ * needs one, so a minute with nothing to call reads none. A destination whose plugin is not found, is off,
+ * does not fit, cannot be made, or does not declare that it keeps pinned destinations is left for that run
+ * and tried again on the next. So is a destination a plugin cannot reach now. Any other refusal fails the
+ * holding, and a failed holding is never written again.
  */
 final readonly class PinSync
 {
     /** The lock a run holds. */
     public const string LOCK = 'announcements.pinnedDestinations';
 
-    /** Why a holding failed whose destination its plugin no longer lists with the most it holds. */
+    /** Why a holding failed whose destination its plugin does not list with the most it holds. */
     public const string NOT_LISTED = 'The messaging plugin no longer lists this destination as one it keeps an announcement in.';
 
     /**
      * @param  NamedLock  $locks  The run's lock.
      * @param  PluginRegistry  $registry  The plugins, and each one made to be called.
      * @param  PostDestinations  $destinations  The destinations a plugin lists now, with the most each holds.
-     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  ClockInterface  $clock  The time now, read once a run.
      * @param  LoggerInterface  $log  A destination that could not be kept, which stops no other.
      */
@@ -146,10 +146,13 @@ final readonly class PinSync
      *
      * @param  int  $pluginId  The plugin's row key.
      * @param  string  $destination  The plugin's own id for the destination.
-     * @param  \Closure(): (array{0: GuardedMessageTransportPlugin, 1: InstalledPlugin}|false)  $keeper  The plugin made to be called, and as installed; false where it cannot keep the destination now.
+     * @param  \Closure(): (array{0: GuardedMessageTransportPlugin, 1: InstalledPlugin}|false)  $keeper  The
+     *                                                                                                   plugin made to be called, and as installed; false where it cannot keep the destination now.
      * @param  CarbonImmutable  $now  The run's moment.
-     * @param  array<int, list<MessageDestination>|Refusal>  $listings  What each plugin listed this run, by row key.
-     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the run did so far.
+     * @param  array<int, list<MessageDestination>|Refusal>  $listings  What each plugin listed this run, by
+     *                                                                  row key.
+     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the
+     *                                                                                                run did so far.
      */
     private function step(int $pluginId, string $destination, \Closure $keeper, CarbonImmutable $now, array &$listings, array &$counts): void
     {
@@ -223,8 +226,10 @@ final readonly class PinSync
      * @param  InstalledPlugin  $plugin  The plugin, as installed.
      * @param  list<AnnouncementPin>  $current  The ticks of the current announcements.
      * @param  CarbonImmutable  $now  The run's moment.
-     * @param  array<int, list<MessageDestination>|Refusal>  $listings  What each plugin listed this run, by row key.
-     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the run did so far.
+     * @param  array<int, list<MessageDestination>|Refusal>  $listings  What each plugin listed this run, by
+     *                                                                  row key.
+     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the
+     *                                                                                                run did so far.
      * @return ?PinnedDestination The holding opened; null where the plugin cannot be asked now.
      */
     private function open(int $pluginId, string $destination, GuardedMessageTransportPlugin $transport, InstalledPlugin $plugin, array $current, CarbonImmutable $now, array &$listings, array &$counts): ?PinnedDestination
@@ -269,8 +274,9 @@ final readonly class PinSync
     }
 
     /**
-     * Bring an open holding that is neither left nor failed to the text worked out now: nothing where it was
-     * last written; else the destination is read, and written only where it answers what the plugin last answered.
+     * Bring an open holding that is neither left nor failed to the text worked out now: nothing where that is
+     * the text last written; else the destination is read, and written only where it answers what the plugin
+     * last answered.
      * A read that answers the text worked out now, or the text handed at a write whose answer was lost, is
      * the system's own write: it is kept as written, and only a text that differs is written after it.
      *
@@ -278,7 +284,8 @@ final readonly class PinSync
      * @param  GuardedMessageTransportPlugin  $transport  The plugin.
      * @param  string  $text  What the destination should hold now.
      * @param  CarbonImmutable  $now  The run's moment.
-     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the run did so far.
+     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the
+     *                                                                                                run did so far.
      */
     private function keep(PinnedDestination $holding, GuardedMessageTransportPlugin $transport, string $text, CarbonImmutable $now, array &$counts): void
     {
@@ -319,7 +326,8 @@ final readonly class PinSync
      * @param  GuardedMessageTransportPlugin  $transport  The plugin.
      * @param  string  $text  The text.
      * @param  CarbonImmutable  $now  The run's moment.
-     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the run did so far.
+     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the
+     *                                                                                                run did so far.
      */
     private function write(PinnedDestination $holding, GuardedMessageTransportPlugin $transport, string $text, CarbonImmutable $now, array &$counts): void
     {
@@ -339,9 +347,9 @@ final readonly class PinSync
      * fails the holding with the refusal's words.
      *
      * @param  PinnedDestination  $holding  The holding.
-     * @param  Refusal  $refusal  The refusal.
      * @param  CarbonImmutable  $now  The run's moment.
-     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the run did so far.
+     * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the
+     *                                                                                                run did so far.
      */
     private function refused(PinnedDestination $holding, Refusal $refusal, CarbonImmutable $now, array &$counts): void
     {

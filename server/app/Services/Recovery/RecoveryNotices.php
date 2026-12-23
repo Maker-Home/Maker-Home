@@ -26,7 +26,7 @@ use App\Support\Recovery\RecoverySettings;
  *
  * A case's sequence widens as it goes: on the day it opens an email, then on day 3 and day 7 the same
  * problem again on every channel the member has, a text among them where they agreed to texts. Only the
- * payment problem and the final notice may go by text (D94), the final notice only while the setting
+ * payment problem and the final notice may go by text (MSG-9), the final notice only while the setting
  * {@see RecoverySettings::FINAL_NOTICE_BY_TEXT} is on. Every message about a case carries the case's own
  * link, made as the message is sent, that pays what the case owes in one tap (PAY-24). The final notice before grace
  * ends goes to every person on the plan, the payer with the link and the others without; the come-back

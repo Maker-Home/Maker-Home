@@ -23,8 +23,8 @@ use App\Support\Admin\Lists\NeighborsRead;
  * `messages.broadcast.view`, which `listAnnouncements` also asks of any status but the current one and no
  * operation asks as its own. It has no search, no orders and no report, since the API has none of them for
  * announcements. It asks the API for a page of the list with the query as the list's reader kept it, in the
- * server's order, the newest start first, and an announcement's page steps through it
- * (readAnnouncementNeighbors), which steps a caller through exactly the announcements the list gives them.
+ * server's order, the newest start first, and for an announcement's neighbors in it (readAnnouncementNeighbors),
+ * which are exactly the announcements the list gives the caller.
  */
 final readonly class AnnouncementList implements NeighborsRead
 {
@@ -48,7 +48,7 @@ final readonly class AnnouncementList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminAnnouncementsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

@@ -12,8 +12,8 @@ use App\Services\Broadcasts\BroadcastRepository;
 
 /**
  * Read where a broadcast stands in the list of broadcasts (ADM-1, MSG-4): the broadcasts before
- * and after it under the list's own filter, the newest first, its place and the total, so that a broadcast's
- * page can step through the list. Each neighbor is named by its name, as the list's row names it. The list is
+ * and after it under the list's own filter, the newest first, its place and the total, so that a client
+ * can step through the list. Each neighbor is named by its name, as the list's row names it. The list is
  * worked out afresh and nothing is kept.
  *
  * The list shows every caller who may view broadcasts every broadcast, since that permission is never held

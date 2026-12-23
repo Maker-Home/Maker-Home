@@ -25,24 +25,19 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * People's consent to texts (MSG-9, NTF-2): the one writer of `text_consents` and the
- * reader of whether a person may be texted now ({@see TextConsents}).
+ * People's consent to texts (MSG-9, MSG-11, NTF-2): the one writer of `text_consents` and the reader of
+ * whether a person may be texted now ({@see TextConsents}).
  *
- * A consent is given at the person's own number for messages, which must have been confirmed as theirs,
- * and with the version of the wording they were shown, which must be the current one; the wording is kept
- * on the consent as it was shown, and the number in the one form texts keep it in, E.164
- * ({@see PhoneNumbers::toE164()}), so a reply that says stop is compared with it in that form and a
- * transport is handed it. A number that cannot be read to that form is given no consent. A person holds at most one consent that is not withdrawn: giving one at
- * another number, or for another wording, withdraws the one they held first, and giving the same one
- * again changes nothing. A withdrawal, by the person or an admin or by a reply that said stop from the
- * number, ends it and changes nothing else, so the record stays as evidence. A person may be texted while
- * their consent stands at the number that is still their confirmed number for messages, and while the
- * wording they agreed to is the one in force: a number changed since is not texted, and neither is one
- * whose consent was given to words since changed, until the person agrees again (MSG-9, MSG-11). Neither
- * consent is given again by itself.
- *
- * Every write is made under a lock named for the person, in a transaction, so two at once for one person
- * end as one standing consent.
+ * A consent is given at the person's confirmed number for messages, with the current version of the
+ * wording they were shown; the wording is kept on the consent as shown, and the number in E.164
+ * ({@see PhoneNumbers::toE164()}), the form a reply that says stop is compared in and a transport is
+ * handed. A number that cannot be read to that form is given no consent. A person holds at most one
+ * consent that is not withdrawn: giving one at another number or for another wording withdraws the first,
+ * and giving the same one again changes nothing. A withdrawal, by the person, an admin or a reply that said
+ * stop, ends it and changes nothing else, so the record stays as evidence. A person may be texted while
+ * their consent stands at the number that is still their confirmed number for messages and the wording
+ * they agreed to is the one in force; neither is given again by itself. Every write is made under a lock
+ * named for the person, in a transaction, so two at once for one person end as one standing consent.
  */
 final readonly class TextConsentRepository implements TextConsents
 {
@@ -303,7 +298,7 @@ final readonly class TextConsentRepository implements TextConsents
     }
 
     /**
-     * The person's number for messages, in E.164, where it was confirmed as theirs and still works; null
+     * The person's number for messages, in E.164, once confirmed as theirs and while it still works; null
      * otherwise, and where it cannot be read to that form.
      *
      * @param  Person  $person  The person.
@@ -314,7 +309,7 @@ final readonly class TextConsentRepository implements TextConsents
     }
 
     /**
-     * A number for messages in E.164, where it was confirmed as the person's and still works.
+     * A number for messages in E.164, once confirmed as the person's and while it still works.
      *
      * @param  ?ContactPoint  $point  The number; null for none.
      */

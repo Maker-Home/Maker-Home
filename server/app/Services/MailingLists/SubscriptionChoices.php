@@ -17,18 +17,15 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The mailing lists as an address's owner sees them and chooses them (MSG-5, MIG-25): on the
- * page a link to manage an address's subscriptions opens, and on a person's own page for the address known
- * to be theirs.
+ * The mailing lists as an address's owner sees and chooses them (MSG-5, MIG-25).
  *
  * The lists shown are the lists in use that concern the address: each subscribed list that takes sign-ups
- * from the public, or that the address has chosen or left before, and each computed list whose set holds
- * a person the address is known to be the address of. For each, whether the address is sent it now, which
+ * from the public or that the address has chosen or left before, and each computed list whose set holds a
+ * person the address is known to be the address of. For each, whether the address is sent it now, which
  * {@see ListSubscriptions} decides, and whether its owner may change that here, which they may not for a
- * list the import source is still in charge of. Unsubscribing from every list may always be chosen.
- *
- * A choice is the owner's own act, written only where it changes what the address is sent, in one
- * transaction for every list a call chooses.
+ * list the import source is in charge of; unsubscribing from every list may always be chosen. A choice is
+ * the owner's own act, written only where it changes what the address is sent, in one transaction for
+ * every list a call chooses.
  */
 final readonly class SubscriptionChoices
 {
@@ -36,7 +33,8 @@ final readonly class SubscriptionChoices
      * @param  MailingListRepository  $lists  The lists in use.
      * @param  ListSubscriptions  $subscriptions  Who is sent what, and the acts that change it.
      * @param  MailingListRecipients  $recipients  The people an address is for, and the sets they are in.
-     * @param  ConnectionResolverInterface  $connections  The one transaction of a call's choices. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The one transaction of a call's choices. Its default
+     *                                                    connection is asked at each call.
      */
     public function __construct(
         private MailingListRepository $lists,
@@ -80,7 +78,8 @@ final readonly class SubscriptionChoices
      * @param  ListSubscriptionWay  $chose  How a list is chosen.
      * @param  ListUnsubscribeWay  $left  How a list is left.
      * @param  ?list<Person>  $people  The people the address is for; null to find them by the address.
-     * @param  ?int  $broadcastId  The row key of the broadcast whose email carried the link the choice is made from (MSG-4), which each list left names; null for none.
+     * @param  ?int  $broadcastId  The row key of the broadcast whose email carried the link the choice is made
+     *                             from (MSG-4), which each list left names; null for none.
      * @return list<MailingListChoice>|Refusal The lists as shown after; a refusal with code
      *                                         `unknownReference` naming `subscribed` for a list that is not
      *                                         shown to the address, and `inChargeElsewhere` for a change of a
@@ -146,10 +145,9 @@ final readonly class SubscriptionChoices
      * @param  ListSubscriptionWay  $chose  How a list is chosen.
      * @param  ListUnsubscribeWay  $left  How a list is left.
      * @param  list<Person>  $people  The people the address is for.
-     * @return MailingListChoice|Refusal The list as shown after; a refusal with code `notFound` for a list no
-     *                                   longer shown to the address when its lock is held (the operation asks
-     *                                   {@see shows()} of its caller first), and `inChargeElsewhere` for a
-     *                                   change of a list the import source is in charge of.
+     * @return MailingListChoice|Refusal The list as shown after; a refusal with code `notFound` for a list not
+     *                                   shown to the address once its lock is held, and `inChargeElsewhere`
+     *                                   for a change of a list the import source is in charge of.
      */
     public function chooseOne(MessageAddress $address, MailingList $list, bool $wanted, ListSubscriptionWay $chose, ListUnsubscribeWay $left, array $people): MailingListChoice|Refusal
     {

@@ -18,9 +18,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Change an announcement (MSG-12): its page's Edit. Its title, body, website choice and end
- * change on the homes, and, while it is scheduled and its broadcast has not started, its start. A change while
- * its broadcast's send has not started is carried into the broadcast not yet sent: a new title, body or start
+ * Change an announcement (MSG-12). Its title, body, website choice and end change on the homes, and,
+ * while it is scheduled and its broadcast has not started, its start. A change while its broadcast's send
+ * has not started is carried into the broadcast still to be sent: a new title, body or start
  * rewrites the broadcast and orders its send again for the start, by the caller, who must still hold the
  * permission to send to every list and have confirmed it is them a little while ago, as a broadcast's send
  * asks. What was sent by email, by text or to a destination stays as it was sent, and nothing is sent again.
@@ -53,7 +53,7 @@ final readonly class ChangeAnnouncement
      *                                      carries; and, for a broadcast ordered again, `settingsNeeded` naming each
      *                                      setting an email needs that is empty, `channelUnsupported` for a channel
      *                                      no transport in use carries now, and `permissionMissing` where the
-     *                                      caller may no longer send to every list.
+     *                                      caller may not send to every list now.
      */
     public function __invoke(ChangeAnnouncementRequest $request, Announcement $announcementId): AnnouncementResource|Refusal
     {

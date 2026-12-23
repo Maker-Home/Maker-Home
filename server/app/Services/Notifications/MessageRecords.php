@@ -20,7 +20,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The record of every message (MSG-8, NTF-8, R42): the one place a {@see Message} is made
+ * The record of every message (MSG-8, NTF-8): the one place a {@see Message} is made
  * or changed. Each write is one transaction, joined to the caller's when one is open, and needs somebody
  * known to be acting. What is written is the plain parameters and, once a transport was handed it, what the
  * message said as {@see KeptContent} makes it, which holds no secret.
@@ -28,7 +28,8 @@ use Psr\Clock\ClockInterface;
 final readonly class MessageRecords
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  ClockInterface  $clock  The time of each change.
      */
     public function __construct(
@@ -49,7 +50,8 @@ final readonly class MessageRecords
     /**
      * The messages recorded for some fingerprints, in one read.
      *
-     * @param  list<string>  $dedupeKeys  The fingerprints, each of what caused a message, the notification, the recipient and the channel.
+     * @param  list<string>  $dedupeKeys  The fingerprints, each of what caused a message, the notification, the
+     *                                    recipient and the channel.
      * @return array<string, Message> By fingerprint; one with no message recorded is not there.
      */
     public function findManyByDedupe(array $dedupeKeys): array
@@ -149,7 +151,7 @@ final readonly class MessageRecords
 
     /**
      * How many messages have gone, or are going, to an address today, whatever the notification: every
-     * one that did not fail, a test left out (SEC-14, R80).
+     * one that did not fail, a test left out (SEC-14).
      *
      * @param  string  $address  The address, ignoring case.
      */

@@ -18,10 +18,9 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One destination a notification to a destination is posted to, as an admin chose it (docs/design.md
- * SLK-5): the message transport that reaches it and the transport's own name for it. Only a notification
- * whose audience is a destination has any (SLK-9). Made and removed only through
- * {@see NotificationWordings}.
+ * One destination a notification to a destination is posted to, as an admin chose it (SLK-5): the message
+ * transport that reaches it and the transport's own name for it. Only a notification whose audience is a
+ * destination has any (SLK-9). Made and removed only through {@see NotificationWordings}.
  *
  * @property int $id
  * @property string $public_id

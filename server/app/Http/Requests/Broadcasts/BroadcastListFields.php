@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The field that says which broadcasts the list keeps (MSG-4, ADM-1): only those of one status,
- * if wanted, as the list and a broadcast's place in it both read it.
+ * if wanted.
  */
 trait BroadcastListFields
 {

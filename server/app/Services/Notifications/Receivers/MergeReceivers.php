@@ -18,8 +18,8 @@ use App\Support\Notifications\Recipient;
  * and, each by email and each once, the address the merge released and the one it kept, as the record
  * of the change the hook names holds them, and the address the person kept signs in with now, which a
  * merge of a record with a sign-in into one with none hands over without any change record. Whichever
- * record's sign-in was kept, both sign-in addresses are told, the released one first, since it no
- * longer signs in and may be the only one an intruder does not hold.
+ * record's sign-in was kept, both sign-in addresses are told, the released one first, since nothing
+ * signs in with it now and it may be the only one an intruder does not hold.
  */
 final readonly class MergeReceivers implements NotificationReceivers
 {

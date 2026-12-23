@@ -17,11 +17,12 @@ use App\Support\Refusal;
 
 /**
  * Send one version of a notification to the caller, and to nobody else, by the first of its channels that
- * carries that version and reaches the caller (NTF-1, D201), filled in with its made-up
+ * carries that version and reaches the caller (NTF-1), filled in with its made-up
  * values. A post to a destination is tested by the first channel to a person that carries the version,
- * a direct message for the short one, and never posted. A repeat with the same idempotency key is answered as the first and sends
- * nothing (API-4). The message is recorded on the caller's own page, marked as a test, and counts toward
- * no cap. A test that could not be sent is answered with the refusal the send gave, never as sent (R81).
+ * a direct message for the short one, and never posted. A repeat with the same idempotency key is answered
+ * as the first and sends nothing (API-4). The message is recorded on the caller's own page, marked as a
+ * test, and counts toward
+ * no cap. A test that could not be sent is answered with the refusal the send gave, never as sent.
  * It goes instead to the person `toPersonId` names, to their own addresses, where the caller may see them;
  * a key that calls alone names the person, since it has no address (API-22). Nothing goes to an address
  * typed into the call.
@@ -44,8 +45,9 @@ final readonly class SendNotificationTest
      * @param  NotificationEntry  $notificationKey  The notification the path named.
      * @return null|Refusal A refusal with code `invalidArgument` for a version none of the notification's
      *                      channels carries, or naming `toPersonId` where nobody is named and no person
-     *                      calls; `unknownReference` naming `toPersonId` for a person the caller may not see; `channelUnsupported` when the caller has no working address on
-     *                      a channel the test would go by, which a caller with no person never has, or no
+     *                      calls; `unknownReference` naming `toPersonId` for a person the caller may not see;
+     *                      `channelUnsupported` when the caller has no working address on a channel the test
+     *                      would go by, which a caller with no person never has, or no
      *                      transport carries it; `unavailable` when the transport refused
      *                      the test or could not be reached.
      */

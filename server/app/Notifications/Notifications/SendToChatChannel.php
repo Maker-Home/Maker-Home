@@ -9,9 +9,9 @@ use App\Services\Notifications\MessageDelivery;
 use App\Support\Notifications\Recipient;
 
 /**
- * The channel class of a post to a destination at a chat transport (NTF-2, MSG-1): Laravel's notification system hands it
- * a {@see CatalogueNotification}, and it hands the message to {@see MessageDelivery}, which records it,
- * gives it to the transport and falls back when it fails.
+ * The channel class of a post to a destination at a chat transport (NTF-2, MSG-1): Laravel's notification
+ * system hands it a {@see CatalogueNotification}, and it hands the message to {@see MessageDelivery}, which
+ * records it, gives it to the transport and falls back when it fails.
  */
 final readonly class SendToChatChannel
 {

@@ -19,33 +19,22 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SequenceStepChannels;
 
 /**
- * The one decider of which channels a notification may use for one recipient, in the order they are
- * tried (NTF-3, NTF-6, NTF-7, NTF-9, MSG-6, SEC-14, R79, R80).
+ * The one decider of which channels a notification may use for one recipient, in the order they are tried
+ * (NTF-3, NTF-6, NTF-7, NTF-9, MSG-6, MSG-9, SEC-14).
  *
- * The channels are the catalogue's, or, for a step of a sequence being sent, the step's own of them
- * ({@see SequenceStepChannels}). A channel no transport on carries is never offered (NTF-6,
- * {@see MessageTransports::carried()}). A channel is used only where the recipient has an address on it that
- * works for this notice ({@see works()}). A text works only for the notices D94 names
- * ({@see TextNotice}), only in the decent hours ({@see TextHours}), and only to a number the person
- * confirmed and consented to texts at, which is the only text address they have.
- *
- * A notice that goes everywhere takes every channel of its own, whatever the person chose, and in a step
- * of a sequence whatever the step names, but a text only in a step that names text (NTF-4, NTF-9, D94);
- * a notice to one address of the person's goes by email. A notice to an email address alone, that is no person's, goes
- * by email or not at all, as that address's day's cap and the do-not-send list allow, and falls back to
- * nothing. Any other follows the person's choice (NTF-3), read for each
- * step. It is sent on the channels they chose that the step names. A notice they may switch off goes on
- * those alone and never falls back; switched off, or past the day's cap, it goes on none. A notice they
- * may not switch off is never silent while the system can reach them (NTF-6): where the step names none
- * of the channels they chose that work, it goes on the first chosen one that works, but a text goes only
- * in a step that names text (D94); only where no channel they chose works does it fall back, to the
- * step's own channels and then to the notification's others not yet tried, and a text again only in a
- * step that names it. The same order is followed after a channel fails at hand-over: the next channel
- * tried is the next in that order ({@see allowed()}). So nobody is sent on a channel against their choice
- * while a channel they chose works.
- *
- * Outside a sequence the step is the notification itself, so a chosen channel is tried first and the
- * notification's own follow it.
+ * The channels are the catalogue's, or a sequence step's own ({@see SequenceStepChannels}); outside a
+ * sequence the step is the notification itself. A channel no transport on carries is never offered, and a
+ * channel is used only where the recipient has an address on it that works for this notice: a text only
+ * for the notices MSG-9 names, in the decent hours, to the one number the person confirmed and consented
+ * at. A notice that goes everywhere takes every channel of its own whatever the person chose, a text only
+ * in a step that names text; a notice to one address of the person's goes by email; a notice to an address
+ * that is no person's goes by email or not at all, as the address's day's cap and the do-not-send list
+ * allow. Any other follows the person's choice, read for each step: one they may switch off goes on the
+ * chosen channels the step names and never falls back; one they may not switch off is never silent while
+ * the system can reach them, going first on a chosen channel that works, then on the step's own channels,
+ * then on the notification's others still untried, a text again only in a step that names it. The next
+ * channel after a failure at hand-over is the next in that order, so nobody is sent on a channel against
+ * their choice while a channel they chose works.
  */
 final readonly class ChannelChoice
 {
@@ -118,15 +107,15 @@ final readonly class ChannelChoice
 
     /**
      * Whether the recipient has an address on the channel that works for this notice. A channel no
-     * transport on carries works for nobody, and is asked before the address is read (NTF-6). A text works only
-     * for a notice {@see TextNotice} names, and only in the decent hours unless the person asked for it,
-     * as they ask for the code that confirms their number. An address on the
-     * do-not-send list works only for a link the person asked for on the sign-in pages, and, when it was
-     * listed for a complaint, for a security notice that goes everywhere, which a notice about payments that
-     * goes everywhere is not; one listed for failing gets nothing else (MSG-6, R79). An email address not known to be the person's works until it has had the day's
-     * number of messages (SEC-14, R80). The cap is applied once, when a message is first recorded: a
-     * message already recorded for the same cause, notification, recipient and channel, waiting to be
-     * tried again, is not counted against itself.
+     * transport on carries works for nobody, and is asked before the address is read (NTF-6). A text works
+     * only for a notice {@see TextNotice} names, and only in the decent hours unless the person asked for
+     * it, as they ask for the code that confirms their number. An address on the do-not-send list works
+     * only for a link the person asked for on the sign-in pages, and, when it was listed for a complaint,
+     * for a security notice that goes everywhere, which a notice about payments that goes everywhere is
+     * not; one listed for failing gets nothing else (MSG-6). An email address not known to be the person's
+     * works until it has had the day's number of messages (SEC-14). The cap is applied once, when a message
+     * is first recorded: a message already recorded for the same cause, notification, recipient and
+     * channel, waiting to be tried again, is not counted against itself.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  Channel  $channel  The channel.
@@ -226,8 +215,8 @@ final readonly class ChannelChoice
         if ($person === null || $entry->everywhere || $recipient->email !== null) {
             $channels = match (true) {
                 $person === null => $step,
-                // Every channel of the notice, in a step of a sequence too, but a text only in a step that names it,
-                // and never outside a sequence, as an admin's reminder is sent (NTF-4, NTF-9, D94).
+                // Every channel of the notice, in a step of a sequence too, but a text only in a step that names
+                // it, and never outside a sequence, as an admin's reminder is sent (NTF-4, NTF-9, MSG-9).
                 $entry->everywhere => array_values(array_filter($entry->channels, static fn (Channel $channel): bool => $channel !== Channel::Text || ($named !== null && $inStep(Channel::Text)))),
                 default => array_values(array_filter([Channel::Email], $inStep)),
             };
@@ -248,7 +237,7 @@ final readonly class ChannelChoice
 
             return ['together' => $sent, 'order' => $sent];
         }
-        // A text goes only in a step that names it (D94).
+        // A text goes only in a step that names it (MSG-9).
         $textAllowed = static fn (Channel $channel): bool => $channel !== Channel::Text || $inStep(Channel::Text);
         $chosenElsewhere = array_values(array_filter($chosen, static fn (Channel $channel): bool => ! $inStep($channel) && $textAllowed($channel) && $works($channel)));
         $stepOwn = array_values(array_filter($step, $works));

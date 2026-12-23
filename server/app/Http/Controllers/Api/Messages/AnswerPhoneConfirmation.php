@@ -21,8 +21,9 @@ use App\Support\Refusal;
  * stands when the call is refused: the call keeps its own transactions. Five wrong answers end a code,
  * and each wrong one is also written as a refused credential against the caller's address. Each refusal
  * is counted once, as a failure of its class by the rate limit step, and a caller past the class's failure
- * number is answered `overLimit`, with `Retry-After`, before its code is looked at. Where no code stands and the number is confirmed already and on no list, it is answered as
- * confirmed, unchecked, so a second press does nothing.
+ * number is answered `overLimit`, with `Retry-After`, before its code is looked at. Where no code stands
+ * and the number is confirmed already and on no list, it is answered as confirmed, unchecked, so a second
+ * call does nothing.
  */
 final readonly class AnswerPhoneConfirmation
 {

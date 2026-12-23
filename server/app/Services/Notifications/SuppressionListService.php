@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Expression;
 
 /**
- * The do-not-send list (MSG-6, R79): one row an address, ignoring case, holding the first
+ * The do-not-send list (MSG-6): one row an address, ignoring case, holding the first
  * reason it was listed for. Only a delivery report puts an address on it, and only a used link of the
  * sign-in pages, or a code typed back that was texted to a number, takes it off; both write through the
  * audit path.

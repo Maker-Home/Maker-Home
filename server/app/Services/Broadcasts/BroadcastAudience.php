@@ -12,8 +12,8 @@ use App\Support\Broadcasts\BroadcastRecipient;
 use App\Support\MailingLists\ListRecipient;
 
 /**
- * Who a broadcast goes to now (MSG-4, MSG-5, MSG-9, D102, D206): the one decider of it, for the
- * start of a send and for a preview's counts alike, and never kept but for the one send it starts.
+ * Who a broadcast goes to now (MSG-4, MSG-5, MSG-9): the one decider of it, for the start of a send and
+ * for a preview's counts alike, and never kept but for the one send it starts.
  *
  * By email, each address the broadcast's lists give now, once, as {@see MailingListRecipients} answers: no
  * address unsubscribed from a list or from every list, and none on the do-not-send list. By text, each of
@@ -37,7 +37,6 @@ final readonly class BroadcastAudience
     /**
      * The recipients of the broadcast on each channel it goes by.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
      * @return list<BroadcastRecipient>
      */
     public function recipients(Broadcast $broadcast): array
@@ -53,7 +52,6 @@ final readonly class BroadcastAudience
     /**
      * How many the broadcast goes to now on each of some channels.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
      * @param  list<BroadcastChannel>  $channels  The channels.
      * @return array<string, int> By channel.
      */
@@ -70,8 +68,6 @@ final readonly class BroadcastAudience
     /**
      * The recipients on one channel.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @param  BroadcastChannel  $channel  The channel.
      * @return list<BroadcastRecipient>
      */
     private function on(Broadcast $broadcast, BroadcastChannel $channel): array

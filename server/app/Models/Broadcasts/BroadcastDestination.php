@@ -28,7 +28,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $broadcast_id
  * @property int $plugin_id The message transport.
  * @property string $destination
- * @property ?string $name The name the transport listed for the destination when it was written; null where it did not list it.
+ * @property ?string $name The name the transport listed for the destination when it was written; null where it
+ *                         did not list it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

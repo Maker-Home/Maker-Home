@@ -35,50 +35,32 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Chat through one Slack workspace (MSG-1, SLK-1, SLK-2, SLK-7, SLK-11): the second
- * message transport, and the receiver of the events Slack posts to the app.
+ * Chat through one Slack workspace (MSG-1, MSG-8, MSG-12, SLK-1, SLK-2, SLK-4, SLK-7, SLK-8, SLK-11,
+ * EVT-46): a message transport, and the receiver of the events Slack posts to the app.
  *
- * It carries chat to one person, as a direct message from the app to their account (the account's id is
- * the address, as the core links it), and to a destination, as a post to a channel the app sees: any
- * public channel, which the bot scope `chat:write.public` lets it post to without joining, and a private
- * channel it has been invited to. Slack's own refusal of a channel is answered as any refusal of a
- * recipient is. Both go by `chat.postMessage` through {@see SlackApi}. The core hands it plain
- * text (R82), so every character is to show as written. Slack reads a message's `text` as its markup
- * even when told not to (`mrkdwn` off still draws a `*` as bold), so what is shown is one block of rich
- * text holding the text as written, which Slack draws with no formatting and no mention. A word that is
- * a whole `https://` address is a link element showing the address itself, so it opens and every
- * character still shows as written (SLK-8); an address typed in Slack's own form, `<address|label>`, is
- * text like any other. The
- * `text` is kept as the words a notification shows, escaped as Slack documents so that nothing in it is
- * read as a mention of everyone, a channel or a link, and no preview is unfurled. It keeps no answer of its own: the core records what each post answered, and never hands one
- * message over twice (R101); Slack takes no idempotency key. An account or a channel Slack refuses is
- * `channelUnsupported`, so the
- * core tries the next channel; Slack over its limit, refusing the token or failing is `unavailable`, so
- * the message waits and is tried again (SLK-11); Slack out of reach is a time-out fault.
- *
- * It finds the account of a person by their email address ({@see findAccountByEmail()}), for the core to tie as
- * a match (D149), as it declares. It keeps the members of the workspace's channels ({@see SlackChannels}),
- * as it declares too (SLK-4, D288). The channels a post may go to are those the app sees, as Slack
- * names them ({@see listDestinations()}, MSG-12), and it keeps an announcement in each one's description,
- * which Slack holds to 250 characters ({@see getDescription()}, {@see setDescription()}); Slack
- * posts a line in the channel each time a description changes, which is accepted, since the core writes
- * only when the text changes. Calls are proven at the door ({@see EventProof}); the address check,
- * once proven, is answered with its challenge as plain text, which the door sends back (Slack saves the
- * address only when it is answered so), as it declares too. Word that the app was removed or its token revoked
- * is warned of.
- *
- * It receives replies (EVT-46), as it declares: a message a person sends in the app's direct messages,
- * `message.im`, is handed to the core's handler of replies ({@see MessageReplies}). A reply typed in the thread
- * under the app's message carries that message's `ts` as its `thread_ts`, so it names the message by
- * `{channel}:{thread_ts}`, the outside id {@see send()} answered for it; one typed outside a thread names
- * none. Its text is made plain as Slack's page on formatting documents it ({@see SlackText}). Slack threads replies itself, so the reply token a message carries is not used. A message a bot sent,
- * the app's own among them (it carries `bot_id`), an edit, a deletion and any other subtype is not a reply and
- * is ignored, so the thread keeps what was first said; a file shared is counted and not handed in. Where the
- * core does not place a reply and gives words to say, they are posted back where it was typed. Slack sends an
- * event again when it is not answered in three seconds; the door answers at once and stops a second arrival by
- * its `event_id` (to confirm: whether a retry keeps its `event_id`, and that the app's own posts arrive with
- * `bot_id`). Neither a message's text nor a call's body is ever logged, and no refusal or fault carries a
- * secret.
+ * A chat to one person is a direct message from the app to their account, whose id is the address; a post
+ * to a destination goes to any public channel, which the bot scope `chat:write.public` lets the app post
+ * to without joining, or a private channel it was invited to. Slack reads a message's `text` as its markup
+ * even with `mrkdwn` off, so the plain text the core hands over (MSG-1) is shown as one block of rich text,
+ * which Slack draws with no formatting and no mention, a word that is a whole `https://` address as a link
+ * element showing the address itself (SLK-8); the `text` is kept as the words a notification shows,
+ * escaped as Slack documents so nothing is read as a mention, a channel or a link, and no preview is
+ * unfurled. Slack takes no idempotency key, and the core never hands one message over twice (MSG-8). An
+ * account or channel Slack refuses is `channelUnsupported`; Slack over its limit, refusing the token or
+ * failing is `unavailable`, so the message waits (SLK-11); Slack out of reach is a time-out fault. It finds
+ * a person's account by email address for the core to tie as a match (SLK-2) and keeps the channels'
+ * members and descriptions ({@see SlackChannels}); Slack posts a line in a channel each time its
+ * description changes, accepted since the core writes only when the text changes. Calls are proven at the
+ * door ({@see EventProof}), and the address check is answered with its challenge as plain text. A reply is
+ * a `message.im` typed in the thread under the app's message, which names that message by
+ * `{channel}:{thread_ts}`, the outside id its send answered; one typed outside a thread names none, and a
+ * bot's message (`bot_id`), an edit, a deletion and any other subtype is not a reply, so the thread keeps
+ * what was first said. Its text is made plain as Slack documents its formatting ({@see SlackText}); Slack
+ * threads replies itself, so the reply token is not used, and words the core gives back for a reply it
+ * does not place are posted in the conversation it came from. Slack sends an event again when it is not
+ * answered in three seconds, so the door answers at once and stops a second arrival by its `event_id` (to
+ * confirm: whether a retry keeps its `event_id`, and that the app's own posts arrive with `bot_id`).
+ * Neither a message's text nor a call's body is ever logged, and no refusal or fault carries a secret.
  */
 final readonly class SlackTransport implements ChatChannelDescription, ChatChannelMembership, MessageDestinations, MessageTransportInterface, WebhookReceiver
 {
@@ -97,7 +79,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     /** What the id of a direct message's conversation looks like. */
     private const string DIRECT_CHANNEL = '/^D[A-Z0-9]{8,20}$/';
 
-    /** The events that say the app's token no longer works. */
+    /** The events that say the app's token has stopped working. */
     private const array TOKEN_GONE = ['app_uninstalled', 'tokens_revoked'];
 
     /**
@@ -121,7 +103,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
 
     /**
      * Ask Slack whom the token belongs to, which proves it and changes nothing, and say which workspace it
-     * is and what of the settings is not yet right.
+     * is and what of the settings is not right.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
@@ -200,7 +182,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     }
 
     /**
-     * Find the Slack account of a person by their email address (SLK-2, D149), for the core to tie as a
+     * Find the Slack account of a person by their email address (SLK-2), for the core to tie as a
      * match: `users.lookupByEmail`, as Slack documents it. A deactivated account and an app's own account
      * are no person's.
      *
@@ -426,7 +408,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
 
     /**
      * Handle a verified call: a message a person sent in the app's direct messages is handed to the core as a
-     * reply, and word that the app's token no longer works is warned of; every other event needs nothing done.
+     * reply, and word that the app's token has stopped working is warned of; every other event needs nothing done.
      *
      * @param  IncomingWebhook  $call  The call as stored.
      * @return WebhookResult|Refusal A refusal with code `unavailable` when the core cannot take a reply now, so

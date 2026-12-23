@@ -18,8 +18,8 @@ use App\Support\PeopleSets\PeopleSets;
 use Psr\Clock\ClockInterface;
 
 /**
- * Who a message to mailing lists goes to now (MSG-3, MSG-4, MSG-5, MSG-6; decision 48 of the
- * plan): the service a broadcast asks for its recipients, and what a list's size and members are.
+ * Who a message to mailing lists goes to now (MSG-3, MSG-4, MSG-5, MSG-6): the recipients of a message to
+ * some lists, and what a list's size and members are.
  *
  * Worked out when asked, never kept (P6). A subscribed list gives the addresses subscribed to it now; a
  * computed list gives, for each person in its set now, the email address known to be theirs: the one their
@@ -64,7 +64,7 @@ final readonly class MailingListRecipients
 
     /**
      * The people on record a message to some lists is for now, each once, in the order the lists give
-     * them, as a broadcast by text asks (MSG-4, D206): of a computed list, each person in its set whose address
+     * them, as a broadcast by text asks (MSG-4, MSG-9): of a computed list, each person in its set whose address
      * is not unsubscribed from it; of a subscribed list, each person on record whose known address is
      * subscribed to it. The do-not-send list holds email addresses, and is not asked.
      *
@@ -149,7 +149,8 @@ final readonly class MailingListRecipients
     {
         $addresses = [];
         $points = $this->people->getEmailsByPerson($people);
-        // Those whose messages go to an address not known to be theirs have every way to reach them read once for them all.
+        // Those whose messages go to an address not known to be theirs have every way to reach them read once
+        // for them all.
         $unknown = array_values(array_filter($people, static fn (Person $person): bool => ! (isset($points[$person->id]) && ($points[$person->id]->for_sign_in || $points[$person->id]->confirmed_at !== null))));
         $others = $this->destinations->knownEmailsOf($unknown);
         foreach ($people as $person) {
@@ -205,7 +206,7 @@ final readonly class MailingListRecipients
     }
 
     /**
-     * The addresses some lists are sent to now, each once, by address, the do-not-send list not yet asked.
+     * The addresses some lists are sent to now, each once, by address, before the do-not-send list is asked.
      *
      * @param  list<MailingList>  $lists  The lists.
      * @return array<string, ListRecipient>
@@ -223,7 +224,7 @@ final readonly class MailingListRecipients
     }
 
     /**
-     * The addresses one list is sent to now, the do-not-send list not yet asked.
+     * The addresses one list is sent to now, before the do-not-send list is asked.
      *
      * @param  MailingList  $list  The list.
      * @return list<ListRecipient>
@@ -242,7 +243,7 @@ final readonly class MailingListRecipients
     }
 
     /**
-     * The addresses each of some computed lists is sent to now, the do-not-send list not yet asked: each
+     * The addresses each of some computed lists is sent to now, before the do-not-send list is asked: each
      * set's people read by the set, then the addresses known to be theirs and the unsubscribes asked once
      * for every list. A retired list is sent to nobody.
      *

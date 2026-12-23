@@ -19,27 +19,19 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The members of the workspace's channels (SLK-1, SLK-4, D288), by the methods of Slack's
- * Web API that its reference documents: `conversations.list`, `.create`, `.join`, `.info`, `.members`,
- * `.invite` and `.kick`, with the bot scopes `channels:read`, `groups:read`, `channels:manage`,
- * `groups:write` and `channels:join`.
+ * The channels of the workspace, their members and their descriptions (SLK-1, SLK-4, MSG-12), by the
+ * methods of Slack's Web API that its reference documents.
  *
  * Slack lets nobody remove a person from the workspace's general channel, so it is not listed, nor an
- * archived channel or one shared with another organization. A private channel is listed only when the
- * app is a member of it, since only then does Slack show it to the app. An addition is asked with
- * `force`, so the accounts Slack takes are added though another is refused, and each refused account is
- * named. Each of Slack's errors is answered as Slack's reference describes it: about the channel or the
- * account, it is not allowed there; about the app, its token or Slack itself, it is `unavailable`, so the
- * core changes nothing and asks again. Nothing here is pinned to one workspace: the token names it.
- *
- * The channels a post may go to are those the app sees (MSG-12): every public channel of the workspace and
- * each private channel the app has been invited to, listed by `conversations.list` with the scopes the app
- * already holds. Each keeps an announcement in its description, which Slack
- * holds to {@see PURPOSE_MOST} characters: read by `conversations.info` and written by
- * `conversations.setPurpose`, with the scopes the app already holds. The text is plain both ways: `&`,
- * `<` and `>` are escaped as Slack escapes a message's text, and unescaped when read. Slack posts a line
- * in the channel each time its description changes, which is accepted: the core writes only when the
- * text changes.
+ * archived channel or one shared with another organization; a private channel is listed only when the app
+ * is a member, since only then does Slack show it to the app. An addition is asked with `force`, so the
+ * accounts Slack takes are added though another is refused, and each refused account is named. Each of
+ * Slack's errors is answered as its reference describes it: about the channel or the account, it is not
+ * allowed there; about the app, its token or Slack itself, it is `unavailable`, so the core changes nothing
+ * and asks again. Nothing is pinned to one workspace: the token names it. A channel's description holds an
+ * announcement, which Slack holds to {@see PURPOSE_MOST} characters, plain both ways: `&`, `<` and `>` are
+ * escaped as Slack escapes a message's text and unescaped when read. Slack posts a line in the channel
+ * each time its description changes, accepted since the core writes only when the text changes.
  */
 final readonly class SlackChannels
 {

@@ -6,7 +6,7 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The Access workflows are in `access.md`, the Store's in `store.md`, the Sign-in, website directory and pages workflows in `portal.md`, the Admins workflows in `admin.md` and the Certifications workflows in `certifications.md`. Every other workflow is in `../workflows.md` until its area moves.
+The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
@@ -114,15 +114,15 @@ The Access workflows are in `access.md`, the Store's in `store.md`, the Sign-in,
 | W-54 | Booking an area for a private session | Events |
 | W-55 | Declaring a closure | Board |
 | **Messages** |  |  |
-| W-56 | Sending a broadcast | Communications |
-| W-57 | Joining and leaving a mailing list | Anyone |
-| W-58 | An email bounces | System, admins |
-| W-59 | Choosing how to be notified | Member |
-| W-118 | Confirming a phone number by a texted code | Member |
-| W-60 | Slack accounts matched, and directory syncs | System, admins |
-| W-61 | Addressing a notification to a Slack channel | System admin |
-| W-141 | An admin messages a person | Admin |
-| W-142 | An admin reads what was sent | Admin |
+| [W-56](messages.md#w-56-sending-a-broadcast) | Sending a broadcast | Communications |
+| [W-57](messages.md#w-57-joining-and-leaving-a-mailing-list) | Joining and leaving a mailing list | Anyone |
+| [W-58](messages.md#w-58-an-email-bounces) | An email bounces | System, admins |
+| [W-59](messages.md#w-59-choosing-how-to-be-notified) | Choosing how to be notified | Member |
+| [W-118](messages.md#w-118-confirming-a-phone-number-by-a-texted-code) | Confirming a phone number by a texted code | Member |
+| [W-60](messages.md#w-60-slack-accounts-matched-and-directory-syncs) | Slack accounts matched, and directory syncs | System, admins |
+| [W-61](messages.md#w-61-addressing-a-notification-to-a-slack-channel) | Addressing a notification to a Slack channel | System admin |
+| [W-141](messages.md#w-141-an-admin-messages-a-person) | An admin messages a person | Admin |
+| [W-142](messages.md#w-142-an-admin-reads-what-was-sent) | An admin reads what was sent | Admin |
 | **Sign-in, website directory and pages** |  |  |
 | [W-107](portal.md#w-107-signing-in) | Signing in | Member, admin |
 | [W-108](portal.md#w-108-an-action-that-asks-for-a-reauthentication) | An action that asks for a reauthentication | Member, admin |

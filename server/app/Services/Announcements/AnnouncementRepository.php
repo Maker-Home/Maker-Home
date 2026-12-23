@@ -54,26 +54,26 @@ use Psr\Clock\ClockInterface;
  * and listed. Each write is audited, in one transaction, with the announcement's row locked for a change or
  * a retire.
  *
- * Posting sends it once, at its start. Where email, text or a destination is ticked, one broadcast carries it, made
- * and ordered for the start (now, where the start is not to come) by the broadcasts part's own code in the same
- * transaction as the announcement: its title as the broadcast's name and subject, its body as the long version,
- * and the title and body as the short version, to the computed list of the members in good standing, by the
- * channels ticked and to the destinations ticked. Who it reaches, the unsubscribes, the do-not-send list, consent
- * to texts and the pace are the broadcast's; nothing here holds a recipient, sends or calls a transport. A step
- * the broadcasts part refuses rolls the announcement back with the broadcast, so a refusal leaves nothing. A repeat
- * of the call is the idempotency key's, which answers the first result. Each pinned destination it is kept in
- * is ticked in the same transaction, with the name its transport listed for it; the ticks are fixed once
- * posted, and the job that keeps the destinations ({@see PinSync}) puts it up there at its start
- * and takes it down at its end, so a change and a retire only change what that job works out.
- *
- * Changing it changes its title, body, website choice and end on the homes; what was sent stays sent. While
- * it is scheduled and its broadcast's send has not started, its start may change too. While its broadcast's send
- * has not started, whatever the announcement's status, a new title, body or start is carried into the
- * broadcast, which is ordered again for the start, all under the announcement's lock and then the broadcast's, so a
- * send that starts beside it either starts first, and is left whole, or waits and finds the broadcast moved.
- * Retiring it ends it at once, and cancels a send of its broadcast that has not started; it stays on record with
- * its broadcast. An ended announcement is changed no more, and a send of its broadcast that comes due after it ended
- * does not start: the broadcast is set back to a draft.
+ * Posting sends it once, at its start. Where email, text or a destination is ticked, one broadcast carries
+ * it, made and ordered for the start (now, where the start is not to come) by the broadcasts part's own
+ * code in the same transaction as the announcement: its title as the broadcast's name and subject, its body
+ * as the long version, and the title and body as the short version, to the computed list of the members in
+ * good standing, by the channels ticked and to the destinations ticked. Who it reaches, the unsubscribes,
+ * the do-not-send list, consent to texts and the pace are the broadcast's; nothing here holds a recipient,
+ * sends or calls a transport. A step the broadcasts part refuses rolls the announcement back with the
+ * broadcast, so a refusal leaves nothing. A repeat of the call is the idempotency key's, which answers the
+ * first result. Each pinned destination it is kept in is ticked in the same transaction, with the name its
+ * transport listed for it; the ticks are fixed once posted, and the job that keeps the destinations
+ * ({@see PinSync}) puts it up there at its start and takes it down at its end, so a change and a retire
+ * only change what that job works out. Changing it changes its title, body, website choice and end on the
+ * homes; what was sent stays sent. While it is scheduled and its broadcast's send has not started, its start
+ * may change too. While its broadcast's send has not started, whatever the announcement's status, a new
+ * title, body or start is carried into the broadcast, which is ordered again for the start, all under the
+ * announcement's lock and then the broadcast's, so a send that starts beside it either starts first, and is
+ * left whole, or waits and finds the broadcast moved. Retiring it ends it at once, and cancels a send of its
+ * broadcast that has not started; it stays on record with its broadcast. An ended announcement is changed no
+ * more, and a send of its broadcast that comes due after it ended does not start: the broadcast is set back
+ * to a draft.
  */
 final readonly class AnnouncementRepository
 {
@@ -90,9 +90,11 @@ final readonly class AnnouncementRepository
     private const string LIST_NAME = 'Members in good standing';
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  CursorPager  $pager  Pages the announcements.
-     * @param  ClockInterface  $clock  The time now: a post's start where none is given, where each stands, and when one is retired.
+     * @param  ClockInterface  $clock  The time now: a post's start where none is given, where each stands, and
+     *                                 when one is retired.
      * @param  KeyColumns  $keyColumns  Writes who posted it.
      * @param  NamedLock  $locks  Holds the list of the members in good standing to one.
      * @param  MailingListRepository  $lists  Makes that list.
@@ -117,7 +119,8 @@ final readonly class AnnouncementRepository
      *
      * @param  AnnouncementWriting  $writing  The announcement and its ticks.
      * @param  ActedBy  $poster  Who posts it: a person, or an integration key.
-     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send the broadcast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send the broadcast, given
+     *                                                  locked; null where they may.
      * @return Announcement|Refusal A refusal with code `unknownReference` naming the field for a destination
      *                              its transport does not list, or at no transport on that posts to one,
      *                              and for a pinned destination not listed now with the most it holds;
@@ -174,7 +177,8 @@ final readonly class AnnouncementRepository
      *
      * @param  CheckedAnnouncement  $checked  The announcement, checked.
      * @param  ActedBy  $poster  Who posts it: a person, or an integration key.
-     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send the broadcast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send the broadcast, given
+     *                                                  locked; null where they may.
      * @return Announcement|Refusal A refusal with code `settingsNeeded`, `channelUnsupported`, `invalidArgument` or
      *                              `permissionMissing`, the broadcasts part's for a send it does not order, and
      *                              `unavailable` when the list of the members in good standing is not
@@ -221,7 +225,8 @@ final readonly class AnnouncementRepository
      * @param  Announcement  $announcement  The announcement.
      * @param  AnnouncementChange  $change  What changes.
      * @param  ActedBy  $changer  Who changes it: a person, or an integration key.
-     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the changer may not send the broadcast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the changer may not send the broadcast, given
+     *                                                  locked; null where they may.
      * @return Announcement|Refusal The announcement as it stands after; a refusal with code
      *                              `announcementEnded` once it has ended; `invalidArgument` for a start that may
      *                              not change, an end not after the start or in the past, or a short
@@ -263,7 +268,8 @@ final readonly class AnnouncementRepository
                     'starts_at' => $change->startsAt?->utc(),
                     'ends_at' => $change->endsAt?->utc(),
                 ], static fn (mixed $value): bool => $value !== null));
-                // Whatever the announcement's status, a broadcast whose send waits under its lock goes with the words as they now stand.
+                // Whatever the announcement's status, a broadcast whose send waits under its lock goes with the
+                // words as they now stand.
                 if ($broadcast !== null && $broadcast->status() === BroadcastStatus::Scheduled && $locked->isDirty(['title', 'body', 'starts_at'])) {
                     $this->carry($locked, $broadcast, $now, $changer, $allowed);
                 }
@@ -431,7 +437,9 @@ final readonly class AnnouncementRepository
      * Asked before anything is made, since a transport is asked over the network.
      *
      * @param  AnnouncementWriting  $writing  The announcement.
-     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id, asked once and kept for the next check.
+     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its
+     *                                                                     public id, asked once and kept for
+     *                                                                     the next check.
      */
     private function findUnlistedDestination(AnnouncementWriting $writing, array &$listings): ?Refusal
     {
@@ -454,10 +462,12 @@ final readonly class AnnouncementRepository
      * made, since a transport is asked over the network.
      *
      * @param  AnnouncementWriting  $writing  The announcement.
-     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id, asked once.
+     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its
+     *                                                                     public id, asked once.
      * @return list<array{plugin_id: int, destination: string, name: string}>|Refusal A refusal with code
-     *                                                                                `unknownReference` naming the
-     *                                                                                destination, and `unavailable` when a
+     *                                                                                `unknownReference` naming
+     *                                                                                the destination, and
+     *                                                                                `unavailable` when a
      *                                                                                transport cannot list now.
      */
     private function pinRows(AnnouncementWriting $writing, array &$listings): array|Refusal
@@ -490,7 +500,8 @@ final readonly class AnnouncementRepository
      * The destinations a transport lists now, asked once for a post.
      *
      * @param  PublicId  $pluginId  The transport.
-     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id.
+     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its
+     *                                                                     public id.
      * @return list<MessageDestination>|Refusal As {@see PostDestinations::list()}.
      */
     private function listing(PublicId $pluginId, array &$listings): array|Refusal
@@ -535,11 +546,12 @@ final readonly class AnnouncementRepository
      * Bring a broadcast whose send waits for the start into line with the announcement as it now stands: its
      * send canceled, its name, subject and versions written again, and its send ordered again for the start.
      *
-     * @param  Announcement  $announcement  The announcement, locked, with its change not yet saved.
+     * @param  Announcement  $announcement  The announcement, locked, with its change filled in and unsaved.
      * @param  Broadcast  $broadcast  Its broadcast, locked, its send ordered and not started.
      * @param  CarbonImmutable  $now  The time now.
      * @param  ActedBy  $changer  Who orders it again.
-     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the changer may not send it, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the changer may not send it, given locked; null
+     *                                                  where they may.
      *
      * @throws AnnouncementRefused When the short version is too long for a text or a post the broadcast carries,
      *                             or the broadcasts part refuses a step.
@@ -608,7 +620,8 @@ final readonly class AnnouncementRepository
      * The computed list of the members in good standing, in this system's charge and in use: found, or made
      * now, once, under a lock that two posts at once wait on.
      *
-     * @throws AnnouncementRefused When the lock is not taken in time, or the list cannot be made, which a set that names no record never gives.
+     * @throws AnnouncementRefused When the lock is not taken in time, or the list cannot be made, which a set
+     *                             that names no record never gives.
      */
     private function membersList(): MailingList
     {

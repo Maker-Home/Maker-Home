@@ -19,8 +19,7 @@ use App\Support\Refusal;
  * it may go on, whether it can be switched off, whether it goes everywhere whatever was chosen, and the
  * person's choice, or the notification's own where they made none. A notice to a role is listed only while
  * the person holds one of the roles it tells, or is a system admin, whom every such notice can reach. A
- * person reads their own; who else may is the permission function's. The member's Notifications page reads
- * it whole and draws it in its groups.
+ * person reads their own; who else may is the permission function's.
  */
 final readonly class ListPersonNotificationPreferences
 {
@@ -38,7 +37,8 @@ final readonly class ListPersonNotificationPreferences
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return NotificationPreferenceList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return NotificationPreferenceList|Refusal A refusal with code `invalidArgument` for a cursor this list
+     *                                            did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): NotificationPreferenceList|Refusal
     {

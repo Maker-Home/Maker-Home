@@ -19,14 +19,14 @@ final readonly class Announcement
      * @param  string  $title  Its title, one line.
      * @param  string  $body  Its body, plain text with the documents' marks, but no file or picture.
      * @param  AnnouncementStatus|string  $status  Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired.
-     * @param  \DateTimeImmutable  $startsAt  When it is first shown, and sent where it was ticked.
-     * @param  \DateTimeImmutable  $endsAt  When it is no longer shown, unless it was retired before.
+     * @param  \DateTimeImmutable  $startsAt  When it is first shown, and sent wherever ticked.
+     * @param  \DateTimeImmutable  $endsAt  When it stops being shown, unless it was retired before.
      * @param  AnnouncementWebsiteVisibility|string  $websiteVisibility  Who sees it on the website while it is current. Every home of a person signed in shows it while it is current.
      * @param  \DateTimeImmutable  $postedAt  When it was posted.
      * @param  PersonReference|null  $postedBy  Who posted it; null to a caller not signed in, or where an integration key posted it.
      * @param  Reference|null  $postedByIntegrationKey  The integration key that posted it, where a key did; null where a person did.
      * @param  string|null  $broadcastId  The broadcast that sent it by email, by text or to destinations, which tells where it went and how each place stands; null where it went to the homes alone.
-     * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, which ended it at once; null where it was not.
+     * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, which ended it at once; null for one not retired.
      * @param  list<AnnouncementPin>|null  $pinnedDestinations  The pinned destinations it is kept in from its start to its end, each with where it stands there.
      */
     public function __construct(

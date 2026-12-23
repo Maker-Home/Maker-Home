@@ -16,7 +16,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The input of changing a notification (NTF-1, SLK-5, D201): its long version, its short
+ * The input of changing a notification (NTF-1, SLK-5): its long version, its short
  * version, either or both, and its destinations, sent whole. Only what is sent is changed, and
  * something must be.
  */

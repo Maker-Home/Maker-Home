@@ -14,8 +14,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * What the channels part's form requests share (SLK-4): the shape of an id here, of a
- * channel's id at a chat service, of a channel's name, and of the set of people a directory sync follows,
- * which making one and changing one both take.
+ * channel's id at a chat service, of a channel's name, and of the set of people a directory sync follows.
  */
 final class DirectorySyncFields
 {

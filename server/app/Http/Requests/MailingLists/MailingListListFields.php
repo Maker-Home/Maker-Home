@@ -9,8 +9,7 @@ use App\Support\Contract\QueryBoolean;
 
 /**
  * The field that says which mailing lists the list keeps (MSG-3, ADM-1): only the lists that
- * take a sign-up from the public, or only those that do not, if wanted, as the list and a list's place in it
- * both read it.
+ * take a sign-up from the public, or only those that do not, if wanted.
  */
 trait MailingListListFields
 {

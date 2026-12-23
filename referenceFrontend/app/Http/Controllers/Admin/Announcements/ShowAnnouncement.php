@@ -28,13 +28,12 @@ use Illuminate\Http\Response;
  * carries ({@see AnnouncementList}), it steps through that list under its status (readAnnouncementNeighbors);
  * opened from another page of the admin screens, as a closure's or a broadcast's, Back alone leads there
  * ({@see OpenedFrom}); opened any other way, Back alone leads to Announcements.
- *
  * Its first section, Announcement, holds its own fields, open and filled in, which the head's Save sends
  * ({@see ChangeAnnouncement}): Title, Body, Starts while it is scheduled (drawn disabled once it has started),
  * Ends and Website, each moment in the organization's time with the moment it showed beside it. An ended
  * one, by its end or retired, draws them disabled with when it ended and has no Save and no More; a person
  * who may not change announcements sees them and Save disabled with the kit's words. Its second section,
- * Where it went, shows where it was sent: the broadcast that sent it (`readBroadcast`), read only for a
+ * Where it went, shows what it went by: the broadcast that sent it (`readBroadcast`), read only for a
  * person who may read it and left out for any other, with each channel's figures and each destination's
  * state as the server works them out, and each pinned destination with where it stands there, as they stood
  * when the page was loaded. More holds Delete, behind a confirm, for one not ended.

@@ -15,22 +15,14 @@ use App\Support\Refusal;
  */
 final readonly class AnnouncementReferenceHolder implements PersonReferenceHolder
 {
-    /**
-     * Nothing here refuses a merge.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Nothing here refuses a merge. */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }
 
-    /**
-     * Move who posted each announcement.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Move who posted each announcement. */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {

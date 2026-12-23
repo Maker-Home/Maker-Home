@@ -19,10 +19,10 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 
 /**
- * A broadcast's test, which an admin sends to themselves and to nobody else (MSG-4, D201, R81):
- * one version, by the first channel that carries it and reaches the admin, made exactly as its recipients
- * will get it. The long version goes by email; the short version by text where the admin may be texted,
- * and otherwise as a chat message to them. It is recorded as a test of the broadcast on the admin's own page,
+ * A broadcast's test, which an admin sends to themselves and to nobody else (MSG-4, NTF-1): one version,
+ * by the first channel that carries it and reaches the admin, made exactly as its recipients will get it.
+ * The long version goes by email; the short version by text where the admin may be texted, and otherwise
+ * as a chat message to them. It is recorded as a test of the broadcast on the admin's own page,
  * counts toward no cap and toward no result, and is tried once.
  */
 final readonly class BroadcastTests
@@ -47,12 +47,12 @@ final readonly class BroadcastTests
     /**
      * Send the test.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
      * @param  Person  $admin  The admin it goes to.
      * @param  WordingVersion  $version  The version tested.
-     * @return true|Refusal A refusal with code `invalidArgument` for a version not written yet; `channelUnsupported`
-     *                      when the admin has no working address on a channel that carries the version, or
-     *                      no transport carries it; `unavailable` when the transport could not take it now.
+     * @return true|Refusal A refusal with code `invalidArgument` for a version not written;
+     *                      `channelUnsupported` when the admin has no working address on a channel that
+     *                      carries the version, or no transport carries it; `unavailable` when the transport
+     *                      could not take it now.
      */
     public function send(Broadcast $broadcast, Person $admin, WordingVersion $version): true|Refusal
     {

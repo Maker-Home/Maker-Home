@@ -15,18 +15,16 @@ use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The two single-purpose links of the mailing lists (MSG-5, SEC-14, SEC-32, R56): the link
- * that confirms a sign-up, issued for the request, and the link that manages an address's subscriptions,
- * issued for the address. Each goes to the address alone and names no person, since the address may be
- * anyone's, so its token stands for the address and reaches its record and nothing else.
+ * The two single-purpose links of the mailing lists (MSG-5, MSG-8, SEC-14, SEC-32, LOG-3): the link that
+ * confirms a sign-up, issued for the request, and the link that manages an address's subscriptions, issued
+ * for the address.
  *
- * Each opens a page of the frontend, at a fixed path under the frontend's address, with the secret in its
- * query and never its path (LOG-3). Opening it changes nothing: what it does is a press on that page. The
- * link that manages an address's subscriptions is also what a mail application's one-click unsubscribe
- * names, by the same secret, sent to the API's own one-click operation.
- *
- * A link is made only in the worker that sends the message it is in, and its secret goes into that
- * message and nowhere else (R42).
+ * Each goes to the address alone and names no person, since the address may be anyone's, so its token
+ * stands for the address and reaches its record and nothing else. Each opens a page of the frontend at a
+ * fixed path with the secret in its query and never its path; opening it changes nothing, and what it does
+ * is a press on that page. The link that manages subscriptions is also what a mail application's one-click
+ * unsubscribe names, by the same secret. A link is made only in the worker that sends the message it is
+ * in, and its secret goes into that message and nowhere else.
  */
 final readonly class SubscriptionLinks
 {
@@ -55,7 +53,7 @@ final readonly class SubscriptionLinks
      * no page can be opened.
      *
      * @param  ListSubscriptionRequest  $request  The request.
-     * @return ?string Null also where the request no longer stands.
+     * @return ?string Null also where the request does not stand.
      */
     public function confirmLink(ListSubscriptionRequest $request): ?string
     {
