@@ -8,8 +8,8 @@ use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * A wrong answer to a reauthentication is told in the words of the way it came, since the person chose the way
- * (SEC-59, R274).
+ * A wrong answer to a reauthentication is told in the words of the way it came, since the person chose the way (SEC-59,
+ * SEC-2).
  */
 final class WrongAnswerWordsTest extends FrontendReauthenticationTestCase
 {

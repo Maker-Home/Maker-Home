@@ -13,15 +13,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\KeyCensus;
 
 /**
- * Every operation of the census that does not yet serve a key alone (PRM-14, API-22; see
- * {@see KeyCensus}) answers a key alone that holds its permission `noCredential`, in the words a person reads,
- * and never a failure, before its path's records or its input are read, and writes nothing. The operations are
- * read from the census's table, so a row taken out is a call no longer made here. While the table holds
- * none, the step is given by hand, first, to one operation a key holds the permission of, so the step itself
- * is still proved.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * Every operation of the census that does not serve a key alone (KeyCensus) answers a key alone that holds its
+ * permission `noCredential`, before its path's records or its input are read (PRM-14, API-22).
  */
 #[Group('rules')]
 final class NoKeyYetTest extends IntegrationKeysTestCase

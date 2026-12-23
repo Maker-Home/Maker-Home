@@ -74,13 +74,8 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * A change of plan gives back only out of the latest line that holds today (PAY-42, PAY-16,
- * PAY-69, R645): where that line is void, stands at nothing, or there is none, the change credits nothing and
- * names nothing, and still goes through. A void of a line a later line gave back part of takes no more than
- * the line charges less that part, so an amount waived is never given back. A credit that takes all the line
- * stands at returns its tax to the cent. After a move down, a refund the payment company reports, a dispute
- * lost and a refund recorded by hand give the line only the rest, and keep what is left as not applied. The
- * payer's own read of a payment does not say what may be refunded.
+ * A change of plan gives back only out of the latest line that holds today, credits nothing where that line is void or
+ * there is none, and never gives back an amount waived (PAY-42, PAY-16, PAY-69, PAY-10).
  */
 final class PlanChangeLatestLineTest extends BillingTestCase
 {

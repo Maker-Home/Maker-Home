@@ -41,14 +41,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Items made general (D307, POR-20, PAY-18, PAY-33, SVC-1, SVC-5): an item is a donation or
- * not, and is paid once or recurring. Making and changing an item refuse what only a donation may have, and
- * a price paid once on an item with numbered units, and take one on any other; a
- * price paid once raises one line charged to the saved method and holds nothing; a donation of a chosen
- * amount, given once or monthly, is charged whole on the day and then on that day each month, has ended at
- * once when stopped, and has expired with its line voided when unpaid past its grace; a lapsed membership
- * stops neither a tote nor a donation; a recurring item answers its own amount; an admin
- * assigns neither a donation nor a price paid once; and the list keeps to donations or to the other items.
+ * Items made general: an item is a donation or not, and is paid once or recurring, with what each may have and how each
+ * is charged, stopped and listed (PAY-18, POR-20, PAY-33, SVC-1, SVC-5).
  */
 final class ItemsGeneralizedTest extends RecurringItemsTestCase
 {

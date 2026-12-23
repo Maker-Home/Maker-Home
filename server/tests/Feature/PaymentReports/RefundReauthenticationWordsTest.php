@@ -15,9 +15,8 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\ReauthenticationWords;
 
 /**
- * The words the reauthentication's page gives an order to give money back (SEC-59, SEC-10,
- * R129): the amount and the person, read from the order as stored, for an admin who may refund it and see
- * the payer's name and money, and the order's id alone for anyone else, as for an id that names nothing.
+ * The words the reauthentication's page gives an order to give money back: the amount and the person for an admin who
+ * may refund it and see the payer, and the order's id alone for anyone else (SEC-59, SEC-10).
  */
 final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
 {

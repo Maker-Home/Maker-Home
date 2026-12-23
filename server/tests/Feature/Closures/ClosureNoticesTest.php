@@ -9,7 +9,7 @@ use App\Models\Sessions\Session;
 use App\Services\Closures\ClosureNotices;
 use Tests\Support\FakeActorContext;
 
-/** A closure tells the instructors of each session the board asked, once (EVT-27, D107). */
+/** A closure tells the instructors of each session the board asked, once (EVT-27). */
 final class ClosureNoticesTest extends ClosuresTestCase
 {
     public function test_a_closure_whose_period_passed_is_lifted_and_no_event_is_restored(): void

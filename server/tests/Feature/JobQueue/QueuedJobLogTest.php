@@ -16,8 +16,8 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * Every queued job leaves log lines (LOG-1, LOG-2): its start at debug, and its end at
- * info with how it ended, each carrying the job in the Context. The test pushes onto a queue of its own.
+ * Every queued job leaves log lines: its start at debug and its end at info with how it ended, each carrying the job in
+ * the Context (LOG-1, LOG-2).
  */
 final class QueuedJobLogTest extends TestCase
 {

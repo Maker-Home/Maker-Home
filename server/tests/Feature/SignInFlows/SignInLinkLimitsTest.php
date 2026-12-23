@@ -14,9 +14,9 @@ use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The counts by target of a link, apart from its source (SEC-7, SEC-14, SEC-63, R240):
- * for an operation, whose source the API layer counted, the minute's number for the address typed and
- * for a signed-in browser's own session are counted here, under the keys the pages count them by.
+ * The counts by target of a link, apart from its source (SEC-7, SEC-14, SEC-63, SEC-20): for an operation, whose source
+ * the API layer counted, the minute's number for the address typed and for a signed-in browser's own session are
+ * counted here, under the keys the pages count them by.
  */
 final class SignInLinkLimitsTest extends SignInFlowsTestCase
 {

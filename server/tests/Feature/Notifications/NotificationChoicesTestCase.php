@@ -32,13 +32,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the tests of what people choose about notifications (NTF-3, NTF-4, MSG-9):
- * the notifications part's base, with the clock at noon of today in the organization's time zone, inside
- * the decent hours of texts; a person's phone confirmed as theirs; a consent given as the person gives
- * it; and a notification declared under the key of the one D94 notice phase 2 sends by text.
+ * The base of the tests of what people choose about notifications: the notifications part's base, with the clock at
+ * noon of today in the organization's time zone, inside the decent hours of texts, a person's phone confirmed as
+ * theirs, a consent given as the person gives it, and a notification declared under the key of the one notice sent by
+ * text (NTF-3, NTF-4, MSG-9).
  *
- * No part confirms a phone number yet, so a phone is confirmed here by its record's own audited save,
- * as the part that confirms numbers will.
+ * A phone is confirmed here by its record's own audited save, not by the texted code.
  */
 abstract class NotificationChoicesTestCase extends NotificationsTestCase
 {
@@ -110,14 +109,14 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
     }
 
     /**
-     * Declare a notice D94 lets go by text, as the part that sends it would: by email, a direct chat
+     * Declare a notice MSG-9 lets go by text, as the part that sends it would: by email, a direct chat
      * message or a text, never switched off. It takes the key of the notice of a waitlist place, which the
      * registrations part declares: for this test the entry declared here stands in the catalogue in its
      * place, so what is sent is this one.
      *
      * @param  list<Channel>  $channels  Its channels, in their order.
      * @param  ?class-string<NotificationReason>  $reason  Its reason check.
-     * @param  string  $key  Its key; a D94 notice's unless a test names another.
+     * @param  string  $key  Its key; an MSG-9 notice's unless a test names another.
      */
     protected function declareTextNotice(array $channels = [Channel::Email, Channel::ChatDirectMessage, Channel::Text], ?string $reason = null, string $key = TextNotice::WaitlistPlace->value): NotificationEntry
     {

@@ -12,11 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * A person's values of the fields the organization defines, set by their operation and read as fields of
- * the person's own record (MEM-13, PRM-15, SEC-10, D187, R585): each caller reads only the
- * values of the classes they see of the person and sets only those, all of a call or none; another
- * person's id is refused; a retired field gives and takes nothing; a person under 18 on a household's
- * account reads none of another's; and a row of the list of people carries none of them.
+ * A person's values of the fields the organization defines, set by their operation and read as fields of the person's
+ * own record, each caller reading and setting only the classes they see of the person (MEM-13, PRM-15, SEC-10, MEM-2,
+ * API-25).
  */
 final class PersonProfileFieldsTest extends PersonProfileTestCase
 {

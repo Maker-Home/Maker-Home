@@ -9,8 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where a link lands: on the server's pages, or at a path of a frontend's own joined to its origin (SEC-20,
- * SEC-32, R271).
+ * Where a link lands: on the server's pages, or at a path of a frontend's own joined to its origin (SEC-20, SEC-32).
  */
 final class SignInPagesUrlsTest extends TestCase
 {

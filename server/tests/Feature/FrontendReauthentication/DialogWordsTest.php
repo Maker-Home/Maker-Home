@@ -7,8 +7,8 @@ namespace Tests\Feature\FrontendReauthentication;
 use App\Services\SecondFactor\SecondFactorService;
 
 /**
- * What the dialog of a reauthentication says is about to be done, in the plain action a person takes, naming a
- * factor by the name they gave it (SEC-59, D200).
+ * What the dialog of a reauthentication says is about to be done, in the plain action a person takes, naming a factor
+ * by the name they gave it (SEC-59).
  */
 final class DialogWordsTest extends FrontendReauthenticationTestCase
 {

@@ -13,7 +13,7 @@ use App\Services\AccessCards\AccessCardResolver;
 use App\Support\Database\RuntimeEnvironment;
 use Database\Fixtures\AccessBenchFixture;
 
-/** The sample cards of the bench (ACC-6, D209). */
+/** The sample cards of the bench (ACC-6). */
 final class AccessCardSamplesTest extends AccessCardsTestCase
 {
     public function test_each_bench_person_holds_the_card_of_their_number_once_however_often_the_samples_are_made(): void

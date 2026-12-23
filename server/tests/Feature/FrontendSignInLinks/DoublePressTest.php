@@ -11,7 +11,7 @@ use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
-/** A double press of a link is one press, answered as the first (SEC-20, R96). */
+/** A double press of a link is one press, answered as the first (SEC-20). */
 final class DoublePressTest extends FrontendSignInLinksTestCase
 {
     public function test_a_sign_in_link_pressed_again_with_either_handle_is_answered_as_the_first(): void

@@ -27,10 +27,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Where the money of a purchase that could not be given is (PAY-24, P6): a purchase answers
- * `refund`, null unless it is unfulfilled, else where all its charges took is, whoever refunded or released
- * it, and how much, worked out when it is read. The clock is stopped, and the company
- * is the fake, scripted through the plugin's contract.
+ * Where the money of a purchase that could not be given is: a purchase answers `refund`, null unless it is unfulfilled,
+ * else where all its charges took is, worked out when it is read (PAY-24, P6).
  */
 final class PurchaseRefundReadTest extends PurchasesTestCase
 {

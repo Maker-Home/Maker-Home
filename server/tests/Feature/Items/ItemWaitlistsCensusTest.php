@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The waitlists' record passes the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills and no foreign key that acts; and one entry not ended
- * is held for one person at one item by the database.
+ * The waitlists' record passes the audit census, and one entry not ended is held for one person at one item by the
+ * database (AUD-9, AUD-1).
  */
 final class ItemWaitlistsCensusTest extends TestCase
 {

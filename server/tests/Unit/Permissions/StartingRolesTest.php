@@ -12,8 +12,8 @@ use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The starting roles: what only the treasurer's role and the system admin may do, the system admin's every
- * permission, and no role holding a mine key (PRM-3, D175, D295, R59).
+ * The starting roles: what only the treasurer's role and the system admin may do, the system admin's every permission,
+ * and no role holding a mine key (PRM-3, PRM-5).
  */
 final class StartingRolesTest extends TestCase
 {

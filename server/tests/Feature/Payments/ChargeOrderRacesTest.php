@@ -10,12 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\ConcurrentChargeOrder;
 
 /**
- * Two presses that charge one invoice, sent together (PAY-16, API-4): each runs in a
- * process of its own, released together from a gate, so they truly meet; the payer's lock lets one order
- * the charge, and the other finds that charge paying the same lines and answers it, so one charge is
- * made.
+ * Two presses that charge one invoice sent together make one charge, since the payer's lock lets one order it and the
+ * other finds that charge paying the same lines (PAY-16, API-4).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class ChargeOrderRacesTest extends PaymentsTestCase

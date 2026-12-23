@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The read of a document takes `include=versions`, the first page of its versions as listDocumentVersions gives it
- * (API-25, R577, CNT-4, AGR-1).
+ * (API-25, CNT-4, AGR-1).
  */
 final class ReadDocumentIncludesTest extends DocumentsTestCase
 {

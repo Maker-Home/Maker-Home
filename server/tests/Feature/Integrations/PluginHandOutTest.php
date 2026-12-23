@@ -32,15 +32,11 @@ use Tests\Support\Integrations\Greedy\GreedyTransport;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * What the registry hands out, and to whom (INT-11, INT-15, SEC-25, INT-6): a plugin
- * that faults is rolled back to the call before its fault is kept, a database error it caused included;
- * a plugin that is off is handed to nothing and has no address for incoming calls; a plugin that takes more than
- * its manifest names, or than any plugin may be given, is never made; a plugin whose manifest an update
- * changed is handed out as before, with no act of an admin, and the change is in the audit trail once, by
- * the system; and two first changes of one plugin at once answer a refusal, not a failure.
+ * What the registry hands out, and to whom: a plugin that faults rolled back to the call before its fault is kept, one
+ * that is off handed to nothing, one that takes too much never made, and one whose manifest an update changed handed
+ * out as before with the change audited once (INT-11, INT-15, SEC-25, INT-6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PluginHandOutTest extends IntegrationsTestCase
 {

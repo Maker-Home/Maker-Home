@@ -12,12 +12,10 @@ use Tests\Support\RateLimits\FailureSamples\ConcurrentFailureCaller;
 use Tests\Support\RateLimits\LimiterStore;
 
 /**
- * Calls of one source sent side by side, each in a process of its own, released together from a gate
- * (SEC-7): of calls that will all fail, no more reach their operation than the class's
- * failure number, however many are in flight, and the rest are answered over the limit; and successes
- * side by side leave nothing counted against the source.
+ * Of calls of one source sent side by side that will all fail, no more reach their operation than the class's failure
+ * number, and successes side by side leave nothing counted (SEC-7).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class FailuresSideBySideTest extends RateLimitsTestCase

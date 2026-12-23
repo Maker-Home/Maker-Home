@@ -9,7 +9,7 @@ use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\IntegrationKeys\IntegrationKey;
 use Tests\Support\Audit\AuditedModelCensus;
 
-/** The hardware's records pass the audit census (AUD-9, R51). */
+/** The hardware's records pass the audit census (AUD-9, AUD-1). */
 final class HardwareCensusTest extends HardwareTestCase
 {
     public function test_the_hardware_model_declares_every_column_and_reference(): void

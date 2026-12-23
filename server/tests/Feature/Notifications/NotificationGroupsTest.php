@@ -21,12 +21,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The groups of a person's notifications and the change of a group at once (NTF-3, POR-9):
- * every notification to people is in a group its part declares, which the list of a person's choices
- * gives, a notice to a role as any other, and a post to a destination is in none; a notice to a role is
- * listed only for a person it tells now; and one batch changes several
- * choices, every one or none, each held to its tag and to the rule that a notice which cannot be switched
- * off keeps a channel, by the person alone.
+ * The groups of a person's notifications and the change of a group at once: every notification to people is in a group
+ * its part declares, and one batch changes several choices, every one or none, each held to its tag (NTF-3, POR-9).
  */
 final class NotificationGroupsTest extends NotificationChoicesTestCase
 {

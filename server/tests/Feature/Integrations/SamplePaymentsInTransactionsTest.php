@@ -22,12 +22,12 @@ use Tests\TestRun;
 use Tests\Unit\Integrations\SamplePaymentsTest;
 
 /**
- * The sample payment plugin passes its suite as it runs at the stage (INT-5, INT-6):
- * over the memory the registry gives a plugin, which keeps a value only once the transaction it was
- * asked in has ended ({@see OwnPluginCache}, {@see AfterTransactions}), with each call made inside a
- * transaction of the run's database, as a request's or a job's is. A plugin that read back what it had
- * just kept would find nothing there, and fail. No application is booted: the memory is given the one
- * connection its transactions are waited on.
+ * The sample payment plugin passes its suite as it runs at the stage, over the memory the registry gives a plugin, with
+ * each call made inside a transaction of the run's database (INT-5, INT-6).
+ *
+ * The memory keeps a value only once the transaction it was asked in has ended (OwnPluginCache, AfterTransactions), so
+ * a plugin that read back what it had just kept would find nothing there; no application is booted, and the memory is
+ * given the one connection its transactions are waited on.
  */
 final class SamplePaymentsInTransactionsTest extends SamplePaymentsTest
 {

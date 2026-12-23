@@ -17,8 +17,8 @@ use Tests\Feature\Imports\ImportsTestCase;
 use Tests\Support\JobQueue\WriteThingJob;
 
 /**
- * What `mh update` is told runs while it migrates (OPS-5): each job a worker holds, by its
- * type in words, its queue and how long, and each import run in progress, by its source and how long.
+ * What `mh update` is told runs while it migrates: each job a worker holds, by its type in words, its queue and how
+ * long, and each import run in progress (OPS-5).
  */
 final class UpdateRunningCommandTest extends ImportsTestCase
 {

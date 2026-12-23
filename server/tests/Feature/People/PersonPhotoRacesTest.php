@@ -23,18 +23,13 @@ use Tests\Support\People\ConcurrentPersonWrite;
 use Tests\Support\Registrations\ConcurrentRegistration;
 
 /**
- * A guarded write of a person's photo sent beside a write that first makes a row referring to the person and
- * then takes the person's row (API-26, MEM-14): a member's own registration for a paid class,
- * which writes the registration and then reads the member's credit under their ledger lock and their row.
- * Each runs in a process of its own. The photo's check takes the person's row first in its transaction, and
- * the photo's writer asks for no stronger lock of it afterwards, so the registration's share of the row,
- * taken as its registration was written, never stands in the photo's way, and the database ends neither.
+ * A guarded write of a person's photo sent beside a write that first makes a row referring to the person and then takes
+ * the person's row: the photo's check takes the row first and its writer asks for no stronger lock afterwards, so the
+ * database ends neither (API-26, MEM-14).
  *
- * The photo runs its check and waits at a gate the test holds; the registration is let go and given a second
- * to write its row and reach the person's; then the gate opens. A writer that asked for the row more strongly
- * after the check would leave the two waiting on each other there.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * The photo runs its check and waits at a gate the test holds; the registration is let go and given a second to write
+ * its row and reach the person's; then the gate opens. Out of the default run: `mh test phpunit integration --group
+ * races`.
  */
 #[Group('races')]
 final class PersonPhotoRacesTest extends RegistrationsTestCase

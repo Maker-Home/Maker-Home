@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The address on a person's record in the old system is the one they sign in with here, given confirmed as their
- * first sign-in address (D286, MIG-4, MEM-21, MIG-25).
+ * The address on a person's record in the old system is the one they sign in with here, given confirmed as their first
+ * sign-in address (MIG-4, MEM-21, MIG-25).
  */
 final class ImportSignInAddressTest extends ImportsTestCase
 {

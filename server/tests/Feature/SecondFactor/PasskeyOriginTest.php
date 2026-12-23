@@ -15,12 +15,11 @@ use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * A passkey belongs to the address it was made at (SEC-2, R274): a first-party frontend's,
- * which the first-party step keeps on the request, or the server's own. A check offers, challenges and
- * accepts only the passkeys of the request's address; whether a person has a second factor counts them
- * all, so a person whose passkeys belong elsewhere is offered a recovery code and never let through on one
- * factor. The address is read from the request at each call, never from shared configuration, so one
- * process serves a frontend's request and then a page's, each for its own address.
+ * A passkey belongs to the address it was made at (SEC-2): a first-party frontend's, which the first-party step keeps
+ * on the request, or the server's own. A check offers, challenges and accepts only the passkeys of the request's
+ * address; whether a person has a second factor counts them all, so a person whose passkeys belong elsewhere is offered
+ * a recovery code and never let through on one factor. The address is read from the request at each call, never from
+ * shared configuration, so one process serves a frontend's request and then a page's, each for its own address.
  */
 final class PasskeyOriginTest extends SecondFactorTestCase
 {

@@ -32,7 +32,7 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * The checkouts tag's operations through the whole API layer (PAY-1, PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, PAY-46,
- * D130, SEC-10, SEC-12, SEC-62, API-4).
+ * SEC-10, SEC-12, SEC-62, API-4).
  */
 final class CheckoutOperationsTest extends CheckoutsTestCase
 {

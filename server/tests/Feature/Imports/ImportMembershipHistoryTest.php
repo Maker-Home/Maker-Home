@@ -21,11 +21,11 @@ use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A membership's history is brought as what the import itself saw, from the day of the run that first brings it,
- * and what the source says of each record is kept and acted on by nothing (MIG-2, MIG-23, R208).
+ * A membership's history is brought as what the import itself saw, from the day of the run that first brings it, and
+ * what the source says of each record is kept and acted on by nothing (MIG-2, MIG-23).
  *
- * The records are shaped as the account gives a contact's membership: a last paid day and the first day ever
- * joined, which is years before it.
+ * The records are shaped as the account gives a contact's membership: a last paid day and the first day ever joined,
+ * which is years before it.
  */
 final class ImportMembershipHistoryTest extends ImportsTestCase
 {

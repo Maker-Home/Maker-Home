@@ -35,11 +35,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * What a review of an item bought with a card entered found (PAY-18, POR-20): a donation's
- * price taken off keeps each donor at what they gave, and a purchase opened at it is refused at payment; an
- * item taken off offer is charged nothing; a receipt states what was paid and none goes for nothing; a buyer
- * with a saved method keeps it; a yearly donation's receipt says how it is stopped in its own words; a
- * payment reported twice makes one of each; and an expired purchase makes nothing.
+ * The edges of an item bought with a card entered: a donation's price taken off, an item taken off offer, a receipt's
+ * words, a buyer's saved method, a payment reported twice and an expired purchase (PAY-18, POR-20).
  */
 final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 {

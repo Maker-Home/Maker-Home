@@ -12,9 +12,8 @@ use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
- * Whose suspension a household's membership reads (R207, MEM-6, MEM-10): the person it is
- * answered as, the household's payer now, and never its first holder once they are not that person; by
- * id and in the list filtered by standing alike.
+ * Whose suspension a household's membership reads: the household's payer now, and never its first holder once they are
+ * not that person (R207, MEM-6, MEM-10).
  */
 final class HouseholdSuspensionStandingTest extends MembershipsTestCase
 {

@@ -19,12 +19,8 @@ use App\Support\WebsiteDirectory\ListingChoices;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A merge of two people meets their directory choices (MEM-14, DIR-1): where the person
- * kept has a listing of their own, theirs stays, and the values that move from the merged person are not
- * shown, since the person kept never chose them; where only the merged person had a listing, it moves
- * with the values it showed, still shown. A write for a person read before their merge, as a call that
- * waited behind the merge holds them, finds them merged and is answered not found, leaving nothing on the
- * record merged away.
+ * A merge of two people meets their directory choices: the kept person's listing stays and the merged person's values
+ * are not shown, or the merged person's listing moves with the values it showed (MEM-14, DIR-1).
  */
 final class PersonProfileMergeTest extends PersonProfileTestCase
 {

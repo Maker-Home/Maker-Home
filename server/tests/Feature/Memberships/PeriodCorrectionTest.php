@@ -26,9 +26,8 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 
 /**
- * A paid span that ends earlier than recorded is corrected by a record of its own, never changed
- * (MEM-6, MIG-3, MIG-25): the span keeps its row, standing reads it by its latest
- * correction, and the correction passes the same biller guard as every write of a membership's dates.
+ * A paid span that ends earlier than recorded is corrected by a record of its own, never changed, and standing reads it
+ * by its latest correction (MEM-6, MIG-3, MIG-25).
  */
 final class PeriodCorrectionTest extends MembershipsTestCase
 {

@@ -41,11 +41,8 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\ScriptedSequenceReceivers;
 
 /**
- * Sequences of notifications (NTF-4, PAY-23, decisions 31 and 34): a step is sent on its
- * day, on its own channels, widening as the sequence goes; each step is sent once; a step whose reason no
- * longer holds is not sent and no later step is; a start rolled back starts nothing; a step a transport
- * could not take waits for the next run and tells nobody twice; the steps are a setting an admin changes,
- * held to the same check as the defaults.
+ * Sequences of notifications: a step is sent once on its day and its own channels, widening as the sequence goes, not
+ * sent where its reason stopped holding, and the steps are a setting an admin changes (NTF-4, PAY-23).
  */
 final class SequencesTest extends NotificationChoicesTestCase
 {
@@ -254,7 +251,7 @@ final class SequencesTest extends NotificationChoicesTestCase
     }
 
     /**
-     * The cases of what a person chose and what a step names, each worked by hand under NTF-3 and D94:
+     * The cases of what a person chose and what a step names, each worked by hand under NTF-3 and MSG-9:
      * what the person chose, the step's channels, the channel whose transport refuses at hand-over, and
      * the channels the step reached them on.
      *
@@ -532,7 +529,7 @@ final class SequencesTest extends NotificationChoicesTestCase
     }
 
     /**
-     * Declare a sequence of steps of the payment problem, the D94 notice, about a new record.
+     * Declare a sequence of steps of the payment problem, the MSG-9 notice, about a new record.
      *
      * @param  list<SequenceStep>  $steps  The sequence's default steps.
      * @return array{0: NotificationSequence, 1: PublicId} The sequence, and the record it will be about.

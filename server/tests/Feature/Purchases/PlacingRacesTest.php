@@ -12,10 +12,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Purchases\ConcurrentLockHolder;
 
 /**
- * A placing that meets another session (PAY-2; decision 11 of the plan): a placing that the
- * database ends as a deadlock's victim is not final, and is placed on its next try, with one payment.
+ * A placing that the database ends as a deadlock's victim is not final, and is placed on its next try, with one payment
+ * (PAY-2).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PlacingRacesTest extends PurchasesTestCase

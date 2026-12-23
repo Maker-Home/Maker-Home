@@ -19,7 +19,7 @@ use Tests\Support\MemoryLogger;
 
 /**
  * The daily purge of the hooks part: a delivery that is not waiting goes after the setting's days, a hook once no
- * delivery names it (INT-7, INT-8, D154).
+ * delivery names it (INT-7, INT-8, AUD-1).
  */
 final class PurgeHookLogTest extends HooksTestCase
 {

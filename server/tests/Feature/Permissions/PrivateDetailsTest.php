@@ -39,13 +39,9 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * A private photo, a legal name and a date of birth: the limits the code keeps below the permission step
- * (MEM-13, MEM-18, PRM-10, PRM-7, MIG-25). No permission reaches past them: each refusal is
- * held for a caller given All permissions and for one given every permission a role can hold, and on a
- * key's maker's record for a key given every permission. Three tests hold what the code allows, so that no
- * change makes it stricter. And the private photo, of the class `private`: the person sees their own, a
- * caller sees anyone's only by the permission to view people, and a roster gives the private photo to an
- * instructor of the class and to such a caller, and to any other reader the photo the person gave.
+ * A private photo, a legal name and a date of birth: the limits the code keeps below the permission step, held for a
+ * caller given All permissions and for a key given every permission, and what the code allows, so that no change makes
+ * it stricter (MEM-13, MEM-18, PRM-10, PRM-7, MIG-25).
  */
 final class PrivateDetailsTest extends RegistrationsTestCase
 {

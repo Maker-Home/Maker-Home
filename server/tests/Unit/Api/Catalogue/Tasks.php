@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * What each queue starts with and tells (R59, R106, R108, SEC-10), written by hand: the
- * role it is given to when the system starts, by the role's name as the starting roles give it, and the
- * visibility classes of a person's fields its items tell of the person each is about, which a caller must
- * see for that person to be given the item. A queue whose items are about no person tells none. A queue
- * added to the catalogue adds its row here.
+ * What each queue starts with and tells (QUE-2, PRM-3, SEC-10), written by hand: the role it is given to when the
+ * system starts, by the role's name as the starting roles give it, and the visibility classes of a person's fields its
+ * items tell of the person each is about, which a caller must see for that person to be given the item. A queue whose
+ * items are about no person tells none. A queue added to the catalogue adds its row here.
  */
 final class Tasks
 {

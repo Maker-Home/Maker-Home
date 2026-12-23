@@ -17,10 +17,8 @@ use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
- * A void of a line while a refund of it is under way (PAY-5, PAY-10): it is refused, so the
- * money never goes back twice, once to the card and once as credit; after the refund settles, a void of the
- * whole line gives back as credit only what the refund did not; and of two refunds confirmed for the same
- * money, the second is refused.
+ * A void of a line while a refund of it is under way is refused, so the money never goes back twice, and after the
+ * refund settles a void gives back as credit only what the refund did not (PAY-5, PAY-10).
  */
 final class VoidDuringRefundTest extends PaymentReportsTestCase
 {

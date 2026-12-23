@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The job that works the webhook queue: the calls about one record in the order they arrived, a failed one holding
- * the later ones, and a call proven by asking back (OPS-13, INT-9, PAY-54, D164).
+ * The job that works the webhook queue: the calls about one record in the order they arrived, a failed one holding the
+ * later ones, and a call proven by asking back (OPS-13, INT-9, PAY-54).
  */
 final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 {

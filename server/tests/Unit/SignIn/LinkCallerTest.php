@@ -24,8 +24,8 @@ use Tests\Support\Stubs\FakeSinglePurposeLinkRepository;
 use Tests\TestCase;
 
 /**
- * A single-purpose link's token as the API layer holds it: a caller that may name no person, counted as one
- * source, named by its session in the trail (API-19, R56).
+ * A single-purpose link's token as the API layer holds it: a caller that may name no person, counted as one source,
+ * named by its session in the trail (API-19).
  */
 final class LinkCallerTest extends TestCase
 {

@@ -25,16 +25,10 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of roles take their record's tag (API-26, PRM-4, PRM-8), the clock stopped: a role's
- * change and its retirement take the role's, and a change of a role given to a person, which has no read of its
- * own, takes the person's. Each is refused without it and from a tag another's change moved past, with nothing
- * written and no audit entry, and taken from the current one; a change of a role answers it with its new tag. A
- * weak tag and `*` are refused as invalidArgument, and a personal token and an integration key are held to it as a
- * person is. Only a system admin writes a role, and a system admin reads every one, so no caller writes a role
- * they may not read. When a given role was last used is stamped as it is used, and leaves the person's tag.
+ * The writes of roles take their record's tag, a role's change and retirement the role's and a change of a role given
+ * to a person the person's, and a holding's stamp of use leaves the person's tag (API-26, PRM-4, PRM-8).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class RoleTagsTest extends KeyActsTestCase

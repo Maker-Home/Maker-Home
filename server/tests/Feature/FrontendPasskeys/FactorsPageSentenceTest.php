@@ -10,8 +10,8 @@ use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The server's own factors page says, while a first-party frontend signs people in, that a passkey made there
- * works only there (SEC-2, R274, API-13).
+ * The server's own factors page says, while a first-party frontend signs people in, that a passkey made there works
+ * only there (SEC-2, API-13).
  */
 final class FactorsPageSentenceTest extends SecondFactorPagesTestCase
 {

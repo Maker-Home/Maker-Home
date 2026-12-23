@@ -12,21 +12,13 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Each operation asks the permission it declares, and that one alone (PRM-1, API-10): read from
- * the contract, every operation that declares a permission is called on the sample set as a role that holds only
- * that permission, which passes the permission step, and as a role that holds every other permission of its area,
- * which is refused `permissionMissing` naming it; where the operation is built in for a relationship, every caller
- * passes its permission step, and that role is answered as a person who holds nothing. A custom method is refused
- * to a role that holds only its record's edit, since its permission is its verb, or, for a small verb that asks
- * a permission that already exists, that permission (a small verb that asks the edit is held by it). Each second
- * ask its world reaches (a line of `bodies.json` named `operation#what`) is held the same way: the operation's
- * permission with the one asked passes it, and with every other of that one's area is given the refusal its code
- * gives for it.
+ * Each operation asks the permission it declares, and that one alone: called as a role that holds only that permission,
+ * which passes, and as one that holds every other permission of its area, which is refused `permissionMissing` naming
+ * it (PRM-1, API-10).
  *
- * It calls every operation of the API a few times on the whole sample set, so it is in the group slow.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The walk calls every operation of the API a few times on the whole sample set, so it is in the group slow. It holds a
+ * rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules` runs for a change
+ * that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]
@@ -185,7 +177,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
     }
 
     /**
-     * The people an operation is built in for, by name, or null where it is built in for nobody.
+     * The people an operation has as built-in holders, by name, or null for an operation with no built-in holder.
      *
      * @param  string  $operationId  The operation.
      * @return ?list<string>

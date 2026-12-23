@@ -10,7 +10,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** The operation requestOwnSignInAddressChange (MEM-21, SEC-16, SEC-59, R95, R241). */
+/** The operation requestOwnSignInAddressChange (MEM-21, SEC-16, SEC-59). */
 final class RequestOwnSignInAddressChangeTest extends FrontendSecurityTestCase
 {
     public function test_a_proven_ask_sends_a_link_to_the_new_address_and_changes_nothing_yet(): void

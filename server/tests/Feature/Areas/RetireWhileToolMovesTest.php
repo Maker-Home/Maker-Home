@@ -17,13 +17,14 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Areas\ConcurrentAreaRetire;
 
 /**
- * A move out of an area while the area is retired, each in a process of its own, waits for the retiring and ends
- * where the move put it, and a session saved into it meanwhile ends in the area that takes it (ACC-29, HW-5).
+ * A move out of an area while the area is retired, each in a process of its own, waits for the retiring and ends where
+ * the move put it, and a session saved into it meanwhile ends in the area that takes it (ACC-29, HW-5).
  *
- * The retiring waits at a gate once it has listed what moves, and the test lets it go once the move is either done
- * or waiting on a lock. The save of a session takes the session's row and then the area's, the other way round
- * from the retiring, so the test holds the area's row until both wait on it, the database ends one of the two for
- * the deadlock, and its transaction step runs it again.
+ * The retiring waits at a gate once it has listed what moves, and the test lets it go once the move is either done or
+ * waiting on a lock. The save of a session takes the session's row and then the area's, the other way round from the
+ * retiring, so the test holds the area's row until both wait on it, the database ends one of the two for the deadlock,
+ * and its transaction step runs it again. Races, so out of the default run: `mh test phpunit integration --group
+ * races`.
  */
 #[Group('races')]
 final class RetireWhileToolMovesTest extends AreasTestCase

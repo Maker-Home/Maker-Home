@@ -47,19 +47,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
- * The sales read in from a payment company outside this system in the money reports
- * (PAY-61, PAY-63, PAY-64, PAY-18, PAY-69, PAY-15, REP-1, D310), each figure worked out by hand: a sale
- * counts once, beside the ledger's rows, on the day it was taken, its price, its tax and its donation
- * apart, and what was given back of it on the day it went back; one paid on the company's own invoice
- * counts under accounts of its own beside the register's, and the totals over both hold; income by type, the tax report, the accounting file, refunds and the
- * board summary each count it under its own accounts, and their totals still agree; what is owed and
- * income by item are unchanged by it; and a reader without the permission that reads those sales is given
- * no row of them and no total over one, nor any total of a run cut before them. A sale the ledger comes to
- * hold after it was read in counts once, as the ledger's. While the tables of the sales are not there yet,
- * the reports count the ledger alone.
- *
- * Each test moves the clock to a day far from today, in a month of its own, so the days its period covers
- * hold only what it wrote: the run's database keeps what every other test left.
+ * The sales read in from a payment company outside this system in the money reports, each figure worked out by hand: a
+ * sale counts once beside the ledger's rows, under accounts of its own, and only to a reader with the permission that
+ * reads those sales (PAY-61, PAY-63, PAY-64, PAY-18, PAY-69, PAY-15, REP-1).
  */
 final class ExternalSalesInMoneyReportsTest extends PaymentReportsTestCase
 {
@@ -353,7 +343,7 @@ final class ExternalSalesInMoneyReportsTest extends PaymentReportsTestCase
      * @param  ?int  $givenBackTax  The tax given back.
      * @param  ?int  $givenBackDonation  What of the donation was given back.
      * @param  ?string  $id  The company's id for it; a new one when not given.
-     * @param  ExternalSaleChannel  $channel  Where it was taken: at the register unless given.
+     * @param  ExternalSaleChannel  $channel  The channel it was taken on: the register unless given.
      * @return string The company's id for it.
      */
     private function sell(InstalledPlugin $plugin, int $amount, ?int $tax = null, ?int $donation = null, ?string $address = null, ?\DateTimeImmutable $at = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?string $id = null, ExternalSaleChannel $channel = ExternalSaleChannel::Register): string

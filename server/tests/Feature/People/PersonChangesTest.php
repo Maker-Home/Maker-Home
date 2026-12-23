@@ -26,13 +26,9 @@ use Tests\Support\People\ChargedPeople;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
- * The operations that make and change a person's record (MEM-1, MEM-13, MEM-14, AGE-1,
- * PRM-15, MIG-25): createPerson warns of likely duplicates; changePerson is the person's own, a
- * guardian's for a young person and an admin's for anyone, the two names among what it changes;
- * setPersonLegalName and changePersonDateOfBirth are under a role only, and nobody changes their own
- * date of birth; and listPossibleDuplicates lists whom a person looks like. While the import source is
- * in charge of the person, what it brings is read-only: the legal name, the date of birth, the email
- * address and the phone number.
+ * The operations that make and change a person's record: createPerson, changePerson, setPersonLegalName,
+ * changePersonDateOfBirth and listPossibleDuplicates, with what the import source brings read-only while it is in
+ * charge (MEM-1, MEM-13, MEM-14, AGE-1, PRM-15, MIG-25).
  */
 final class PersonChangesTest extends PeopleOperationsTestCase
 {

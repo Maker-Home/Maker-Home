@@ -43,16 +43,8 @@ use Tests\ApiTestCase;
 use Tests\Feature\Ledger\LedgerTestCase;
 
 /**
- * The money reports as the engine runs them (REP-1, REP-2, REP-4, PAY-15, PAY-69, D310),
- * each figure worked out by hand: income by type counts a payment on the day it was received and moves
- * credit when it is spent or given back by a void; a line paid in parts gives each tax its share to the
- * minor unit; the tax report keeps each class and rate as the line was priced, and takes a part refund's
- * tax from what the refund gave back; the accounting file's rows add up to income by type for the same
- * period; and what is owed by age is read at a past day's end from the rows on file by then.
- *
- * Each test moves the clock to a day far from today, in a month of its own, so the days its period
- * covers hold only what it wrote: the run's database keeps what every other test left. A test that
- * writes on other days reads them through its own payer's rows of the accounting file.
+ * The money reports as the engine runs them, each figure worked out by hand: income by type, the tax report, the
+ * accounting file and what is owed by age (REP-1, REP-2, REP-4, PAY-15, PAY-69).
  */
 final class MoneyReportsTest extends LedgerTestCase
 {

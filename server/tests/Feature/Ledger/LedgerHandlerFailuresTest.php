@@ -16,10 +16,8 @@ use App\Support\ActedBy;
 use App\Support\Ledger\PaidLineHandlerFailed;
 
 /**
- * A handler of a line paid in full that throws, on each path but a payment and an amount waived, which the
- * writer's own test drives (PAY-16; decision 11 of the plan): a void of part and a line
- * priced at nothing move no money, so they store nothing and throw; an invoice's lines that give back are
- * kept whole as credit; and credit is left unspent.
+ * A handler of a line paid in full that throws, on each path but a payment and an amount waived: nothing is stored, an
+ * invoice's lines that give back are kept whole as credit, and credit is left unspent (PAY-16).
  */
 final class LedgerHandlerFailuresTest extends LedgerTestCase
 {

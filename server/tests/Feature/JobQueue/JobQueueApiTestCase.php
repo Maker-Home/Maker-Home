@@ -14,8 +14,8 @@ use Tests\Support\JobQueue\BoundlessJob;
 use Tests\Support\JobQueue\WriteThingJob;
 
 /**
- * The base of the tests of the job queue's operations: items made the way they are in production, by
- * pushing a job onto a queue of the test's own and letting a worker take it.
+ * The base of the tests of the job queue's operations: items made the way they are in production, by pushing a job onto
+ * a queue of the test's own and letting a worker take it.
  */
 abstract class JobQueueApiTestCase extends JobsTestCase
 {

@@ -24,16 +24,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The program limit reaching people (PRM-5, EVT-1, MEM-18, MEM-22, CERT-11), through a guide
- * built on the samples' shape: a member who holds no role, on the list of instructors of a program whose
- * roster scope is `notCompleted` and that grants an orientation requiring an ID check, whose instructor
- * certification carries, within the program, certifications at edit and recording and reading ID checks.
- * The guide records a check, lists checks and grants the orientation for a member who has not completed it
- * and is in no class, and for a registrant of their class; and for nobody else. Nothing of members by level
- * comes with it, nor anything the certification does not carry, and revoking it ends every step at the next
- * call. A role held limited to the program by a person who is no instructor of it reaches nobody by the four
- * permissions about a person; held by the guide, it reaches their students. The photo step is not
- * exercised: the private photo's permission is not limited to a program. The clock stands still.
+ * The program limit reaching people, through a guide built on the samples' shape: a member on a program's list of
+ * instructors whose certification carries permissions within the program reaches their students by them, and nobody
+ * else (PRM-5, EVT-1, MEM-18, MEM-22, CERT-11).
  */
 final class ProgramLimitStudentsTest extends StudentsTestCase
 {

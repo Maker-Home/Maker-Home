@@ -44,11 +44,8 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * An invoice an import brought (MIG-14, MIG-22, MIG-23): while its source is on it is
- * billed there, so it takes no payment recorded by hand here and has no credit spent on it, as the
- * ledger's one answer to that says; once the source is off it can be paid or waived here,
- * and a line of it paid in full that way runs no handler, since a line an import brought names no record
- * of this system's.
+ * An invoice an import brought: billed at its source while the source is on, paid or waived here once it is off, and a
+ * line of it paid in full runs no handler (MIG-14, MIG-22, MIG-23).
  */
 final class LedgerImportedInvoiceTest extends LedgerTestCase
 {

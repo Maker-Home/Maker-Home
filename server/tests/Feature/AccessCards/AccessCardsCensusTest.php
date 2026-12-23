@@ -11,7 +11,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The access cards part's table obeys the audit path, and the database itself refuses a second card of one number
- * (AUD-1, AUD-9, R51, D154).
+ * (AUD-1, AUD-9).
  */
 final class AccessCardsCensusTest extends AccessCardsTestCase
 {

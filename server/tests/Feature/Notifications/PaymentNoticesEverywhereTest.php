@@ -35,15 +35,9 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\ScriptedSequenceReceivers;
 
 /**
- * The four notices about a person's own payments that go on every channel (NTF-9, NTF-3,
- * NTF-4, PAY-20, PAY-23, MSG-6): a payment that failed, each notice of its recovery to the payer; a saved
- * card about to expire; a saved card that has expired; and a dispute. Each goes on every channel the person
- * has whatever they chose, and on the one they have where they have one; an address listed for a complaint
- * is not sent them, though it is still sent a security notice, and their other channels still are; one
- * sent outside a sequence, as an admin's reminder is, sends no text; a receipt still goes by the person's
- * choice alone; and a step of a case's sequence that names email alone goes on every channel too, checking
- * first that its reason still holds. The reason of each is answered by the test, so what is decided here is the
- * channels alone.
+ * The four notices about a person's own payments go on every channel the person has whatever they chose: a payment that
+ * failed, a saved card about to expire, one that has expired, and a dispute (NTF-9, NTF-3, NTF-4, PAY-20, PAY-23,
+ * MSG-6).
  */
 final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
 {

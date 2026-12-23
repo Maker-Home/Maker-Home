@@ -50,17 +50,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Renewing a holding that is no longer included (SVC-4, SVC-11, PAY-16, PAY-19, PAY-33),
- * the clock stopped: a unit included with a plan whose row was taken off is renewed in grace, and again
- * once expired, charged from today to the day before its next billing day, prorated, and once paid it is
- * a paid holding the billing schedule bills on its next due day and not before, on a billing day, for a
- * holding expired for months, at a monthly price and counted from a day of its own alike; the person who pays for
- * its holder renews it once, a holder who does not pay orders no charge on the payer's method, and anyone
- * else, an admin and a key among them since no role gives the take permission, renews nothing; with room again on a row it is covered without charge; each refusal holds once; a renewal whose
- * charge fails voids its line and leaves the holding as it was, with no case; one asked on the last day of
- * grace is paid when its charge is sent after midnight; a donation is never renewed; its unit is not found empty while it is under
- * way, and one found empty is not renewed; and the answer says whether
- * it may be renewed and what renewing it would charge the caller.
+ * Renewing a holding that is included no more: charged prorated to its next billing day by the person who pays, covered
+ * without charge with room again, and never for a donation or a unit found empty (SVC-4, SVC-11, PAY-16, PAY-19,
+ * PAY-33).
  */
 final class RenewRecurringItemTest extends IncludedUnitsTestCase
 {

@@ -12,7 +12,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\OnlyFrontends;
 
-/** The operation requestSignInLink (SEC-16, SEC-20, R271). */
+/** The operation requestSignInLink (SEC-16, SEC-20). */
 final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_sign_in_link_is_asked_answered_as_declared_and_lands_on_the_frontend(): void

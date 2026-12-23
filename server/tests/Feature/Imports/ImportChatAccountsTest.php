@@ -30,8 +30,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 
 /**
- * The id of a person's chat account that a source keeps is tied to the person by the import, at the chat transport
- * the setting names or the one in use, and belongs to one person (SLK-2, MIG-2, D193).
+ * The id of a person's chat account that a source keeps is tied to the person by the import, at the chat transport the
+ * setting names or the one in use, and belongs to one person (SLK-2, MIG-2).
  */
 final class ImportChatAccountsTest extends ImportsTestCase
 {

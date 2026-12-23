@@ -28,16 +28,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * A renewal and a take charge only the total their caller was shown (EVT-40, PAY-16,
- * SVC-4, SVC-11), the clock stopped: each sends `expectedTotal`, the total `yours.renewal` or the take's
- * preview gave, and where what the call would charge now is not that amount, to the minor unit and in its
- * currency, it is refused `priceChanged` with the new total, and nothing is written, held or charged. A
- * renewal read before midnight and pressed after it; a renewal read free whose room another take used; a
- * take whose included room an admin took off after its preview; an amount off by one, or in another
- * currency, or missing; a free renewal sent 0, in any currency; a donation of a chosen amount, and that
- * amount changed without a new preview; a personal token held the same way; a renewal offered by the read
- * exactly where the caller's press would charge, and a free one offered to a holder who does not pay; and a
- * repeat with one idempotency key.
+ * A renewal and a take charge only the total their caller was shown, `expectedTotal`, and are refused `priceChanged`
+ * with the new total where the charge would differ (EVT-40, PAY-16, SVC-4, SVC-11).
  */
 final class ShownTotalTest extends IncludedUnitsTestCase
 {

@@ -24,12 +24,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Notifications\SecretReceivers;
 
 /**
- * What the record of a message keeps (MSG-8, R42, LOG-3, SEC-32): the notification, the
- * channel, the state and the plain parameters, and never a secret parameter such as a link's secret:
- * not in the record, not in the audit trail and not in the log, while the message the transport carries
- * has it, on the path that succeeds, when a transport refuses and the next channel carries it, and when
- * every transport throws until the hook's job has spent its tries. Text a person wrote is escaped in the message's HTML form, and handed to a chat transport
- * as written, for the transport to escape.
+ * What the record of a message keeps: the notification, the channel, the state and the plain parameters, and never a
+ * secret parameter, in the record, the audit trail or the log, on every path a send takes (MSG-8, LOG-3, SEC-32).
  */
 final class MessageRecordTest extends NotificationsTestCase
 {

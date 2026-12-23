@@ -19,10 +19,8 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 
 /**
- * An integration key suspends and reinstates a person (MEM-10, API-22, AUD-1): a key given
- * the permission to suspend people does both, and the suspension names the key as who suspended and who
- * lifted it, and no person, with the key as the audit entries' actor. The key is given only to a reader
- * who may see integration keys. The check holds a suspension to one suspender.
+ * An integration key suspends and reinstates a person, and the suspension names the key as who suspended and who lifted
+ * it, and no person (MEM-10, API-22, AUD-1).
  */
 final class KeySuspensionTest extends KeyActsTestCase
 {

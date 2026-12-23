@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendSecurity;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Services\SignInPages\Passwords;
 
-/** Nobody changes another person's password or sign-in address through the frontend (SEC-10, PRM-15, R129). */
+/** Nobody changes another person's password or sign-in address through the frontend (SEC-10, PRM-15). */
 final class AnotherPersonTest extends FrontendSecurityTestCase
 {
     public function test_a_change_of_another_persons_password_or_address_is_refused_whatever_the_relationship(): void

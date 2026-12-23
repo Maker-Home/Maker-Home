@@ -18,14 +18,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The treasurer records a person payment made outside the system (INS-6, P6, P7,
- * API-4): the lines it covers are paid, in the list of every line and in the instructor's own, its amount is
- * their total, and it is read in the list of payments, in the instructor's own and alone. Each refusal
- * changes nothing; a repeat with the same key answers the first payment and records one; a line below
- * nothing is netted against the others, and a payment of nothing or less is refused; what each instructor
- * is owed is grouped by instructor and currency, and says whether it can be paid. Recording asks a recent
- * reauthentication, and a caller without the permission to see instructor pay reads none of it. Money is
- * recorded, so the clock is stopped and each protection has its test.
+ * The treasurer records a person payment made outside the system, which pays the lines it covers (INS-6, P6, P7,
+ * API-4).
  */
 final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
 {

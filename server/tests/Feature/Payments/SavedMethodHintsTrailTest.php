@@ -8,9 +8,8 @@ use App\Enums\Catalogue\VisibilityClass;
 use Tests\Support\Audit\PersonFieldTrail;
 
 /**
- * A saved method's brand, last four digits and expiry are sensitive fields of the person who saved it
- * (AUD-7, AUD-9, PAY-3): each value is kept apart from the entry, read in the trail by
- * whoever may see the person's money, and removed with the record's kept-apart values.
+ * A saved method's brand, last four digits and expiry are sensitive fields of the person who saved it, kept apart from
+ * the entry and read in the trail by whoever may see the person's money (AUD-7, AUD-9, PAY-3).
  */
 final class SavedMethodHintsTrailTest extends PaymentsTestCase
 {

@@ -13,9 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The base of the programs part's integration and operation tests, on the memberships part's base: a
- * person acting, every setting at its default as values a test can change, with the organization's
- * currency set, real callers and the real permission function over real roles; and the programs fixture.
+ * The base of the programs part's integration and operation tests, on the memberships part's base: a person acting,
+ * every setting at its default as values a test can change, the organization's currency set, real callers and the real
+ * permission function, and the programs fixture.
  */
 abstract class ProgramsTestCase extends MembershipsTestCase
 {

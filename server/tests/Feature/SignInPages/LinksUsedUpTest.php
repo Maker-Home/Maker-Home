@@ -13,10 +13,10 @@ use Illuminate\Support\Str;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * Links used up by what ends a person's sessions (MEM-21, SEC-20, SEC-21, SEC-29, R94): a
- * person's own address link confirms nothing once the session it was asked in has ended or the password
- * was changed; a new password, a new sign-in address and signing everyone out each make every link sent
- * before stop working; a link asked for afterwards works as any other.
+ * Links used up by what ends a person's sessions (MEM-21, SEC-20, SEC-21, SEC-29): a person's own address link confirms
+ * nothing once the session it was asked in has ended or the password was changed; a new password, a new sign-in address
+ * and signing everyone out each make every link sent before stop working; a link asked for afterwards works as any
+ * other.
  */
 final class LinksUsedUpTest extends SignInPagesTestCase
 {

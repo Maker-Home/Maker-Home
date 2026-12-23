@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The documents part's records pass the audit census, a version is kept as it was written, and a document that
- * holds a file is never deleted around its files (AUD-9, R51, CNT-4, MEM-14).
+ * The documents part's records pass the audit census, a version is kept as it was written, and a document that holds a
+ * file is never deleted around its files (AUD-9, AUD-1, CNT-4, MEM-14).
  */
 final class DocumentsCensusTest extends DocumentsTestCase
 {

@@ -21,10 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
 /**
- * Admins are told when a holding of an extra item expires (SVC-6, NTF-5, R211): the hook
- * `item.expired` tells every holder of the membership's starting role, found by its key, once for the
- * hook, naming the holder and the holding with its unit; and that role is never retired, so no change of
- * roles silences it.
+ * Admins are told when a holding of an extra item expires: the hook `item.expired` tells every holder of the
+ * membership's starting role once, naming the holder and the holding with its unit (SVC-6, NTF-5).
  */
 final class ExpiredItemNoticeTest extends NotificationsTestCase
 {

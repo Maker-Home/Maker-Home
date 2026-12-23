@@ -23,12 +23,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The memberships' metrics (REP-1, MEM-6, P6): the people in good standing now and those
- * in their grace period, an admin's extension of it included, counted in one pass as the list of people kept to each standing keeps them,
- * within the statements the source states and up to its ceiling.
+ * The memberships' metrics: the people in good standing now and those in their grace period, counted in one pass as the
+ * list of people kept to each standing keeps them, within the statements the source states (REP-1, MEM-6, P6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class MembershipMetricsTest extends MetricsTestCase
 {

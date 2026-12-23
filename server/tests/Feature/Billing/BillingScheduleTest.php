@@ -50,8 +50,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The billing schedule through the whole of its run, with the clock moved and never waited for (PAY-6, PAY-7,
- * PAY-8, PAY-13, PAY-33, PAY-41, MEM-11, MIG-14, MIG-27).
+ * The billing schedule through the whole of its run, with the clock moved and never waited for (PAY-6, PAY-7, PAY-8,
+ * PAY-13, PAY-33, PAY-41, MEM-11, MIG-14, MIG-27).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class BillingScheduleTest extends BillingTestCase
 {

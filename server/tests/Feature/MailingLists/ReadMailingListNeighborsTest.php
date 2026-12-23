@@ -15,13 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readMailingListNeighbors (ADM-1, MSG-3): a mailing list's place in the list of mailing lists,
- * the first made first, as listing the lists gives it to the caller. The lists on either side are those beside
- * it on the list's own pages, under the list's filter, with its place and the list's total, each named by its
- * name, and one the filter does not keep holds its place outside the list. A caller who views every list
- * steps through every list; anyone else, a role held under a limit to some lists among them, steps through the
- * lists that take a sign-up alone, and a list outside that sight is refused as reading it refuses it, and
- * counted the same. An id that names no list is answered as reading it answers it, and counted the same.
+ * readMailingListNeighbors: a mailing list's place in the list of mailing lists, the first made first, as listing the
+ * lists gives it to the caller (ADM-1, MSG-3).
  */
 final class ReadMailingListNeighborsTest extends MailingListsTestCase
 {

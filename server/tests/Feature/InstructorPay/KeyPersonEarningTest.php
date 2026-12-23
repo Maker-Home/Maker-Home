@@ -19,16 +19,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key approves a line of what an instructor earned and sets an instructor's figure for a class
- * (INS-5, API-22, PRM-14, AUD-1): a key given the permission to manage instructor pay does
- * each, and the approval, the correction and the approvals a set gives each name the key and no person, with
- * the key as their audit entries' actor. A repeat of an approval approves once, and a repeat of a set answers
- * the first and makes one correction. The key is given only to a reader who may see integration keys. A key
- * without the permission is refused and nothing is written. The treasurer approves and sets their own lines
- * as anyone's, so a key approves and sets a line that pays its maker as any other. A line a key approved is
- * paid and voided as one a person approved. A figure a key set stands when a fact changes after it, as one a
- * person set does, and a line the system works out names nobody. Money is at stake, so the clock is stopped
- * and each protection has its test.
+ * An integration key approves a line of what an instructor earned and sets an instructor's figure for a class, each
+ * naming the key and no person (INS-5, API-22, PRM-14, AUD-1).
  */
 final class KeyPersonEarningTest extends PersonPaymentsTestCase
 {

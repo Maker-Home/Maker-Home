@@ -15,12 +15,8 @@ use App\Support\Payments\HandOverOrdered;
 use Psr\Clock\ClockInterface;
 
 /**
- * Saved methods handed over between payment companies (PAY-9, PAY-46, PAY-48): a pair
- * becomes the saved method only where the receiving company holds the same card, so a mapping shifted
- * by a row charges nobody's renewal to another's card; a new token given twice in a call, or already kept
- * at the receiving plugin, is answered as unmatched; a pair given again with another token takes the
- * place of the one waiting, and the same pair given again records nothing more; and a hand-over given up
- * because its person removed the method meanwhile removes the card at the receiving company too.
+ * Saved methods handed over between payment companies: a pair becomes the saved method only where the receiving company
+ * holds the same card, and a hand-over given up removes the card at the receiving company too (PAY-9, PAY-46, PAY-48).
  */
 final class HandOverTest extends PaymentsTestCase
 {

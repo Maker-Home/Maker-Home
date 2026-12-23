@@ -18,12 +18,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
- * A program's list of the fields its instructors may set (EVT-1, MEM-13, PRM-7): set whole
- * by a manager of programs who holds, for every person, each field's own set; every answer of a program gives
- * it; each field added asks that permission, and nobody gives what they do not hold; a field named twice,
- * one of the organization's not in use and one retired are refused; removing asks nothing more; retiring
- * one of the organization's fields takes it off every list, audited; the migration forgets the kept
- * answers of making a program; and while it is pending a program is made and changed as before.
+ * A program's list of the fields its instructors may set: set whole by a manager of programs who holds each field's own
+ * set for every person, given by every answer of a program, and emptied of a field the organization retires (EVT-1,
+ * MEM-13, PRM-7).
  */
 final class ProgramFieldListTest extends ProgramFieldsTestCase
 {

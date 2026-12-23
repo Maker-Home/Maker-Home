@@ -12,12 +12,10 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\ReadIn\ConcurrentProviderTransactions;
 
 /**
- * One page of a plugin's transactions, written at the same moment by two processes (PAY-14,
- * P7): released together from a gate, with no run lock between them, they write each transaction once,
- * since the unique key on the plugin and the company's id is the last guard and a row the other wrote
- * first is taken as already written.
+ * One page of a plugin's transactions written together by two processes writes each transaction once, since the unique
+ * key on the plugin and the company's id is the last guard (PAY-14, P7).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class ProviderTransactionRacesTest extends PaymentReportsTestCase

@@ -23,9 +23,9 @@ use Tests\TestRun;
 /**
  * The `mh db` commands' own answers, through artisan against the run's own database.
  *
- * A command commits what it writes, since it runs outside any transaction of the test's, so a test whose command
- * writes rows runs in a database of its own that it makes and drops, and the run's database is left as the test
- * found it.
+ * A command commits what it writes, since it runs outside any transaction of the test's, so a test whose command writes
+ * rows runs in a database of its own that it makes and drops, and the run's database is left as the test found it. The
+ * tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class DatabaseCommandsTest extends TestCase
 {

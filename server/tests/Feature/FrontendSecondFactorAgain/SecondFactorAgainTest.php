@@ -11,8 +11,8 @@ use App\Support\SecondFactorPages\SecondPress;
 use Tests\Support\Sessions\SessionTaught;
 
 /**
- * The second factor given again on a first-party frontend brings a role holder's paused powers back on the session
- * the token names (SEC-21, SEC-2, R127, R128, R270).
+ * The second factor given again on a first-party frontend brings a role holder's paused powers back on the session the
+ * token names (SEC-21, SEC-2, API-13, API-4, SSO-13).
  */
 final class SecondFactorAgainTest extends AgainTestCase
 {

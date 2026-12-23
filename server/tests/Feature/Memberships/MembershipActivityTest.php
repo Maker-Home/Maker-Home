@@ -42,14 +42,9 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The membership lines of a person's activity (ADM-2, MEM-2, MEM-6, MEM-7, MEM-10, MEM-14,
- * P6), the clock stopped: a membership started, its plan changed, canceled, ended and lapsed, and the person
- * suspended and reinstated, each at its moment with its record and facts; a lapse worked out from the facts
- * standing reads, by a span's correction, never while a later span covers the day and never before its
- * moment; a household's membership started for a person on the day their place began; newest first, and
- * two pages that neither repeat nor skip a line worked out; a caller without the permission given no line
- * and the type not offered; a merged person's lines under the person kept; the page read in the same
- * number of statements however much the person has.
+ * The membership lines of a person's activity: started, changed, canceled, ended, lapsed, suspended and reinstated,
+ * each at its moment, newest first, in the same number of statements however much the person has (ADM-2, MEM-2, MEM-6,
+ * MEM-7, MEM-10, MEM-14, P6).
  */
 final class MembershipActivityTest extends MembershipsTestCase
 {

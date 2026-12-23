@@ -26,8 +26,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
 /**
- * The notice of a change to what a certification carries tells every system admin on every channel, and nobody
- * else (PRM-7, CERT-1, NTF-5).
+ * The notice of a change to what a certification carries tells every system admin on every channel, and nobody else
+ * (PRM-7, CERT-1, NTF-5).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class CertificationPermissionsNoticeTest extends NotificationsTestCase
 {

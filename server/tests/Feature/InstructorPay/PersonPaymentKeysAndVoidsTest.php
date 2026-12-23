@@ -21,14 +21,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who records and voids a person payment, and what holds it (INS-6, API-22, P7,
- * MEM-14, QUE-3): a key given the permission records and voids one, named as the key, which is shown only to
- * a reader who may see integration keys, and a key without it is refused. A payment is voided once, with a
- * reason, kept, and its lines are owed again and paid anew; the database holds a line of earnings to one
- * payment that stands, and a line of a later payment to the line of the same line of earnings it follows. The
- * queue holds an approved line until it is paid. A merge moves the payments' people. A payment, its lines and
- * its void are never changed or removed. While the migration is pending, nothing is paid and nothing is
- * recorded. Money is recorded, so the clock is stopped and each protection has its test.
+ * Who records and voids a person payment, and what holds it: a key, a void with its reason, the database's constraints,
+ * the queue, a merge and the pending migration (INS-6, API-22, P7, MEM-14, QUE-3).
  */
 final class PersonPaymentKeysAndVoidsTest extends PersonPaymentsTestCase
 {

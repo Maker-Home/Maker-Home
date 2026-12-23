@@ -16,12 +16,10 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\ReadIn\ConcurrentExternalSale;
 
 /**
- * Sales a plugin reported, written at the same moment, each in a process of its own
- * (PAY-61, P7, MEM-14): two writes of one sale, released together from a gate, write it once and what was
- * given back of it once, since each takes the sale's named lock before it looks; and a sale written while
- * a merge of its person is under way waits for the merge and names the person it kept.
+ * Sales a plugin reported, written together: two writes of one sale write it once under the sale's named lock, and a
+ * sale written during a merge of its person waits and names the person kept (PAY-61, P7, MEM-14).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class ExternalSaleRacesTest extends PaymentReportsTestCase

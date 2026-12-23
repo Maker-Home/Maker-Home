@@ -10,12 +10,11 @@ use App\Contracts\Capabilities\PluginStatus;
 use App\Enums\Integrations\PluginOwnAbility;
 
 /**
- * The case every capability's conformance suite holds a plugin to for what it says of itself
- * (INT-4, R575): a plugin that implements {@see PluginStatus}, as one that declares
- * {@see PluginOwnAbility::ReportsStatus} does, says a few short lines, each a label and a value, and a few
- * problems with its settings, each a title and a detail, either of them none, and says the same each time
- * it is asked, since it answers from its settings and its own store and asks its outside system nothing.
- * That it names no secret is the guard's to hold, which shows nothing of an answer that does.
+ * The case every capability's conformance suite holds a plugin to for what it says of itself (INT-4, INT-6): a plugin
+ * that implements {@see PluginStatus}, as one that declares {@see PluginOwnAbility::ReportsStatus} does, says a few
+ * short lines, each a label and a value, and a few problems with its settings, each a title and a detail, either of
+ * them none, and says the same each time it is asked, since it answers from its settings and its own store and asks its
+ * outside system nothing. That it names no secret is the guard's to hold, which shows nothing of an answer that does.
  */
 trait DetailCases
 {

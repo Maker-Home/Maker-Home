@@ -28,10 +28,11 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The import brings the first and the second access card each person's record names, through the access cards
- * part, taking nothing from anyone, and a card's number is a secret (MIG-2, ACC-6, ACC-18).
+ * The import brings the first and the second access card each person's record names, through the access cards part,
+ * taking nothing from anyone, and a card's number is a secret (MIG-2, ACC-6, ACC-18).
  *
- * Every number here is made up: it holds letters, which no card of the organization carries.
+ * Every number here is made up: it holds letters, which no card of the organization carries. The tests marked slow are
+ * out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ImportAccessCardsTest extends ImportsTestCase
 {

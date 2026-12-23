@@ -9,8 +9,8 @@ use App\Models\Broadcasts\Broadcast;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The announcements part's record passes the audit census, the read of the newest three costs the same however
- * many are on record, and the part is no second broadcast system and no notification type (AUD-9, R51, MSG-12).
+ * The announcements part's record passes the audit census, the read of the newest three costs the same however many are
+ * on record, and the part is no second broadcast system and no notification type (AUD-9, AUD-1, MSG-12).
  */
 final class AnnouncementsCensusTest extends AnnouncementsTestCase
 {

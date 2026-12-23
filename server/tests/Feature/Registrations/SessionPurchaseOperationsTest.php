@@ -18,10 +18,10 @@ use App\Services\Sessions\SessionRepository;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * startSessionPurchase against what it declares (EVT-4, R419, R524, SEC-16): what each caller
- * may send and what the session asks, a draft that is not found, a child the caller may not register, a
- * member's other card at the member's price that leaves their saved card as it was, what the session's read now
- * says it asks, and a session that stops taking registrations before its purchase is paid.
+ * startSessionPurchase against what it declares (EVT-4, EVT-3, SEC-16): what each caller may send and what the session
+ * asks, a draft that is not found, a child the caller may not register, a member's other card at the member's price
+ * that leaves their saved card as it was, what the session's read now says it asks, and a session that stops taking
+ * registrations before its purchase is paid.
  */
 final class SessionPurchaseOperationsTest extends SessionPurchasesTestCase
 {

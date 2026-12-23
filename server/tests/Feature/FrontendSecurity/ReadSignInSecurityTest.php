@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
-/** The operation readSignInSecurity (SEC-20, MEM-21, R99, R241). */
+/** The operation readSignInSecurity (SEC-20, MEM-21). */
 final class ReadSignInSecurityTest extends FrontendSecurityTestCase
 {
     public function test_a_person_reads_their_address_their_password_and_the_lengths_a_new_one_is_held_to(): void

@@ -34,9 +34,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * The daily job announces what the dates have made true, each change once however often it runs and
- * however long it did not, at midnight in the organization's time zone, and decides nothing
- * (MEM-6, `docs/reference/pluginsAndHooks.md`, MIG-23, MIG-25, R66, R67).
+ * The daily job announces what the dates have made true, each change once however often it runs and however long it did
+ * not, at midnight in the organization's time zone, and decides nothing (MEM-6, MIG-23, MIG-25, MIG-14).
  */
 final class AnnounceStatusChangesTest extends MembershipsTestCase
 {

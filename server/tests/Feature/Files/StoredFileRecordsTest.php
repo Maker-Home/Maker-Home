@@ -16,8 +16,8 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The stored file as a record: the audit census, its key withheld from the trail, and its key encrypted again
- * under a replaced master key (AUD-9, R51, MEM-14, SEC-64).
+ * The stored file as a record: the audit census, its key withheld from the trail, and its key encrypted again under a
+ * replaced master key (AUD-9, AUD-1, MEM-14, SEC-64).
  */
 final class StoredFileRecordsTest extends FilesTestCase
 {

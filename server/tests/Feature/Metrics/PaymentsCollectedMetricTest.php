@@ -27,17 +27,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
- * The metric of the money collected this month (REP-1, REP-4, QUE-1, PAY-41, D310, P6),
- * the clock stopped at each moment a test needs, in a time zone behind UTC that changes its clocks: a
- * payment counts on the day it was received, a refund on the day an admin recorded, else the day the
- * payment company gave, else the day it was recorded, whole, of lines, of credit and of what nothing could
- * take, and a payout of credit on the day it was confirmed, each in its month and not the one beside; the
- * ledger's refunds and its months give each refund the same day in each of the three cases. Money
- * of another currency is left out, the value before is the month before's, the value is the net income by
- * type gives for the same days, and a reading runs no more statements than the source states.
- *
- * The run's database keeps what other tests left, so each figure is read before and after what a test
- * writes, and only the difference is held to.
+ * The metric of the money collected this month: a payment counts on the day it was received and a refund on the day it
+ * went back, each in its month, in a time zone behind UTC that changes its clocks (REP-1, REP-4, QUE-1, PAY-41, P6).
  */
 final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
 {

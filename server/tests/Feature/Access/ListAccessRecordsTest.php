@@ -29,8 +29,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * Reading the access record: every check made with start, newest first, with what it names and never what was
- * scanned, kept to the caller's reach (ACC-13, SEC-8, PRM-5, R608, MIG-24).
+ * Reading the access record: every check made with start, newest first, with what it names and never what was scanned,
+ * kept to the caller's reach (ACC-13, SEC-8, PRM-5, ACC-29, MIG-24).
  */
 final class ListAccessRecordsTest extends AreasTestCase
 {

@@ -14,13 +14,12 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The read of an event takes `include` (API-25, R577, R579, EVT-9, POR-12): who is registered for it,
- * the first page of its roster with each person's check-in, which listSessionRegistrations goes on from, and the
- * first pages of its time entries, its walk-in codes and its signature requests, each as its own list answers it;
- * each given under its list's permission, to a caller who holds it by a role and to an instructor of the class
- * through the relationship, and left out of everything for a member and a visitor; a call without `include`
- * carries none of the three fields, the session the same and its tag unchanged with them; and an answer with them
- * is not stored.
+ * The read of an event takes `include` (API-25, EVT-9, POR-12): who is registered for it, the first page of its roster
+ * with each person's check-in, which listSessionRegistrations goes on from, and the first pages of its time entries,
+ * its walk-in codes and its signature requests, each as its own list answers it; each given under its list's
+ * permission, to a caller who holds it by a role and to an instructor of the class through the relationship, and left
+ * out of everything for a member and a visitor; a call without `include` carries none of the three fields, the session
+ * the same and its tag unchanged with them; and an answer with them is not stored.
  */
 final class ReadSessionIncludesTest extends AttendanceTestCase
 {

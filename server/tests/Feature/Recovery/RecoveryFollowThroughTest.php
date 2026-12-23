@@ -40,12 +40,12 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What admins do to follow a case of a failed payment through, through the whole API layer
- * (PAY-26, PAY-35, R172, SEC-10, SEC-62): the list of cases across people, its filters, its rows without
- * what a case's read alone gives and its cost; notes and logged contacts; a hold, with a day or without,
- * set again, released and passing its day; a reminder with a new link; what a case's read gains and its
- * two includes; and what a payer of their own case is not given.
- * A key alone given the permission holds and releases a case, the hold names the key, which is given only to a reader who may see keys, and a key is refused while its column is pending.
+ * What admins do to follow a case of a failed payment through, through the whole API layer (PAY-26, PAY-35, SEC-10,
+ * SEC-62): the list of cases across people, its filters, its rows without what a case's read alone gives and its cost;
+ * notes and logged contacts; a hold, with a day or without, set again, released and passing its day; a reminder with a
+ * new link; what a case's read gains and its two includes; and what a payer of their own case is not given. A key alone
+ * given the permission holds and releases a case, the hold names the key, which is given only to a reader who may see
+ * keys, and a key is refused while its column is pending.
  */
 final class RecoveryFollowThroughTest extends RecoveryTestCase
 {

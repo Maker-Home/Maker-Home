@@ -24,10 +24,8 @@ use Tests\Feature\Notifications\NotificationsTestCase;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * A new member invited to chat at joining (SLK-3, SLK-2, P8): when a membership starts,
- * the person's chat account is looked up by their email address; where a chat transport is in use and
- * they still have none there, the membership role is asked by a notice to invite them by hand, once for
- * one joining; with no chat transport in use nothing is asked and nothing is sent.
+ * A new member invited to chat at joining: where a chat transport is in use and they have no account there, the
+ * membership role is asked by a notice to invite them by hand, once (SLK-3, SLK-2, P8).
  */
 final class InvitedToChatAtJoiningTest extends NotificationsTestCase
 {

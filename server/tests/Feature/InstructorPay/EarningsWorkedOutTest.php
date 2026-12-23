@@ -32,13 +32,8 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\InstructorPay\FailingSessionEnding;
 
 /**
- * What each instructor earned, worked out when a session's attendance is submitted (INS-3,
- * INS-4, P7): one `pay` line for each instructor the class kept, worked from what it kept, for each type
- * of arrangement with its edges; whole units, the units left over going to the lowest row keys, so the
- * lines of a class total what it earned; no line for none and for nothing set; the facts kept on each line;
- * nothing kept by a submission that fails after the lines are made;
- * fees before tax for a taxed seat, refunded in part; and a head
- * for each person checked in, not for one who waits on the agreement, and once for two registrations.
+ * What each instructor earned, worked out when a session's attendance is submitted: one `pay` line for each instructor
+ * the class kept, under each type of arrangement (INS-3, INS-4, P7).
  */
 final class EarningsWorkedOutTest extends EarningsTestCase
 {

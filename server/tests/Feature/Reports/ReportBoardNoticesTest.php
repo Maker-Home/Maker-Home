@@ -16,11 +16,11 @@ use App\Support\Permissions\StartingRoles;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
 /**
- * What the board is told of the reports part (D127, NTF-5, NTF-7, SEC-59): a person's
- * download of personal data, and a schedule made that sends a report holding personal data to the
- * holders of a role, each told to every holder of the board's role but the person who did it, naming that
- * person and the report. Every other export, each send of a schedule among them, and a schedule that sends
- * nothing personal, tell the board nothing: it was told when the schedule was made, and a notice for each would bury the rest.
+ * What the board is told of the reports part (SEC-59, NTF-5, NTF-7): a person's download of personal data, and a
+ * schedule made that sends a report holding personal data to the holders of a role, each told to every holder of the
+ * board's role but the person who did it, naming that person and the report. Every other export, each send of a
+ * schedule among them, and a schedule that sends nothing personal, tell the board nothing: it was told when the
+ * schedule was made, and a notice for each would bury the rest.
  */
 final class ReportBoardNoticesTest extends NotificationsTestCase
 {

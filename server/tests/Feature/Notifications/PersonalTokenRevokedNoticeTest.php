@@ -10,13 +10,10 @@ use App\Models\People\Person;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The notice of a personal token revoked (API-18, NTF-9): the notifications part's own
- * listener, given the hook, tells the token's person when someone else revoked it, on the notice's usual
- * channels, saying whether an admin or an API key did, and tells nobody when the person revoked it
- * themselves.
+ * The notice of a personal token revoked tells the token's person when someone else revoked it, saying whether an admin
+ * or an API key did, and nobody when they revoked it themselves (API-18, NTF-9).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PersonalTokenRevokedNoticeTest extends NotificationsTestCase
 {

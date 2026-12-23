@@ -12,13 +12,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The operations on the roles given to people and what a person may do (PRM-4, PRM-6,
- * PRM-7, PRM-8, PRM-11, SEC-10, D141): listRoleGrants, the roles on a person's record, grantRole, changeRoleGrant,
- * endRoleGrant and listPersonPermissions, each through the whole API layer and the real permission
- * function, with another person's id refused as one that does not exist is.
+ * The operations on the roles given to people and what a person may do: listRoleGrants, grantRole, changeRoleGrant,
+ * endRoleGrant and listPersonPermissions, through the whole API layer and the real permission function (PRM-4, PRM-6,
+ * PRM-7, PRM-8, PRM-11, SEC-10).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RoleGrantsOperationsTest extends PermissionsTestCase
 {

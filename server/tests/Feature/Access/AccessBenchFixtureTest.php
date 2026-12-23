@@ -38,8 +38,8 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * The samples a reader on a bench needs, as `mh db load-samples` makes them, once however often they are loaded
- * (ACC-4, ACC-8, D209).
+ * The samples a reader on a bench needs, as `mh db load-samples` makes them, once however often they are loaded (ACC-4,
+ * ACC-8).
  */
 final class AccessBenchFixtureTest extends MembershipsTestCase
 {

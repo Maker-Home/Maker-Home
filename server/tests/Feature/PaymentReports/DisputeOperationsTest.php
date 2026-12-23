@@ -14,13 +14,7 @@ use App\Models\PaymentReports\DisputeNote;
 use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
-/**
- * listDisputes, readDispute and addDisputeNote through the whole API layer (PAY-11, SEC-10,
- * R129, API-4): an admin lists the disputes, every one or only those open, and reads one with every report
- * and its notes; a note is written once for one key and names its admin; a list is refused to a caller who
- * may not see every payer, and a payer the caller may not be given is answered as an unknown id; a member,
- * an undeclared field and a missing key are refused; and no answer may be stored.
- */
+/** listDisputes, readDispute and addDisputeNote through the whole API layer (PAY-11, SEC-10, API-4). */
 final class DisputeOperationsTest extends PaymentReportsTestCase
 {
     public function test_an_admin_lists_and_reads_disputes_and_notes_one_once_for_one_key(): void

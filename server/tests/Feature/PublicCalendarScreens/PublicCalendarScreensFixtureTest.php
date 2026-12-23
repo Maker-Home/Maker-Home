@@ -9,14 +9,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\PublicCalendarScreensFixture;
 use Tests\Feature\Sessions\SessionsTestCase;
 
-/**
- * The fixture the calendar's browser specs build with (docs/codingStandards.md, Tests): from tomorrow by the
- * clock, a visitor's calendar holds the open nights and the public meetups as things to just come to, the
- * classes for everyone with both prices, a long class, the canceled night marked, and the fair
- * at a place elsewhere that a person just comes to, the sessions for members, and no private booking; the chip for what a person
- * can just come to lists what nobody registers for; a member who signs in sees the classes for members too, at the
- * member's price; and its category with nothing lists nothing.
- */
+/** The fixture the calendar's browser specs build with (docs/codingStandards.md, Tests). */
 final class PublicCalendarScreensFixtureTest extends SessionsTestCase
 {
     public function test_a_visitors_calendar_holds_every_published_session_those_for_members_among_them_and_nothing_private(): void

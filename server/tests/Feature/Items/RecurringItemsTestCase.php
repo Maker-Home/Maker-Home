@@ -33,9 +33,9 @@ use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\Items\ShownTotals;
 
 /**
- * The base of the holdings part's integration and operation tests: the payments part's base, with its
- * real ledger, charger and worker, the fake payment plugin and the price quote that prices at face value,
- * and the real holdings answering which units are held; with the items and holdings fixtures.
+ * The base of the holdings part's integration and operation tests: the payments part's base, with its real ledger,
+ * charger and worker, the fake payment plugin and the price quote that prices at face value, the real holdings
+ * answering which units are held, and the items and holdings fixtures.
  */
 abstract class RecurringItemsTestCase extends PaymentsTestCase
 {

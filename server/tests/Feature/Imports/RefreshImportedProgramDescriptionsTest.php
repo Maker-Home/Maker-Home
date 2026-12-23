@@ -20,8 +20,10 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one-off refresh-imported-program-descriptions gives a program the import made the description its newest
- * session at the source holds now (MIG-6, MIG-25, EVT-1).
+ * The one-off refresh-imported-program-descriptions gives a program the import made the description its newest session
+ * at the source holds now (MIG-6, MIG-25, EVT-1).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RefreshImportedProgramDescriptionsTest extends ImportsTestCase
 {

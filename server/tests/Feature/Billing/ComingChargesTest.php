@@ -31,8 +31,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * What is told ahead of a renewal, each notice once for that renewal however often the job runs, and the billing
- * part's two jobs on their schedules (PAY-20, MSG-2, NTF-4).
+ * What is told ahead of a renewal, each notice once for that renewal however often the job runs, and the billing part's
+ * two jobs on their schedules (PAY-20, MSG-2, NTF-4).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ComingChargesTest extends BillingTestCase
 {

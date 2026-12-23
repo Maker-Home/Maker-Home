@@ -11,13 +11,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readItemNeighbors (ADM-1, SVC-1, SVC-13): an item's place in the list of the Store, the oldest
- * first, as listing the items gives it. The items on either side are those beside it on the list's own pages,
- * each named by its name, with its place and the list's total: every item to a caller who may manage items, a
- * personal token and an integration key as a person, and to anyone else the items offered that the Store shows
- * alone; an item the list does not keep holds its place, and so does one the filter keeps out. An item not offered
- * is refused to a caller who may not manage items exactly as reading it is refused; an unknown id is not found,
- * and the page's fields are refused.
+ * readItemNeighbors: an item's place in the list of the Store, the oldest first, as listing the items gives it to each
+ * caller (ADM-1, SVC-1, SVC-13).
  */
 final class ReadItemNeighborsTest extends ItemsTestCase
 {

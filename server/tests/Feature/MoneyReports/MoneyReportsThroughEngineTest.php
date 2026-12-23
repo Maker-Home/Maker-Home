@@ -13,9 +13,8 @@ use Database\Fixtures\LedgerFixture;
 use Tests\Feature\Reports\ReportsTestCase;
 
 /**
- * A money report as the engine runs and exports it (REP-1, REP-3, PAY-15): the accounting
- * file is refused to a caller without its permission, and a caller who has it but is not given a payer
- * is given none of that payer's rows, no totals over them, and exports none of them.
+ * A money report as the engine runs and exports it: the accounting file refused without its permission, and a payer the
+ * caller is not given in no row, total or export (REP-1, REP-3, PAY-15).
  */
 final class MoneyReportsThroughEngineTest extends ReportsTestCase
 {

@@ -36,9 +36,8 @@ use Database\Fixtures\CheckoutFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What follows a checkout: its completion at the plugin, a lost answer settled, a method saved, each outcome noted
- * to the guard, and a pay link's token paying its own case's invoice (PAY-1, PAY-2, PAY-9, PAY-16, PAY-24, D130,
- * SEC-12).
+ * What follows a checkout: its completion at the plugin, a lost answer settled, a method saved, each outcome noted to
+ * the guard, and a pay link's token paying its own case's invoice (PAY-1, PAY-2, PAY-9, PAY-16, PAY-24, SEC-12).
  */
 final class CheckoutFlowsTest extends CheckoutsTestCase
 {

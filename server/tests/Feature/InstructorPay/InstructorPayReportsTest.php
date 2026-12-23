@@ -28,19 +28,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The treasurer's reports on instructor pay (INS-8, REP-1, REP-2, REP-7), with the clock
- * stopped: what is owed now, each instructor's activity over a period, what each class took in and paid,
- * what each instructor was paid in a year and what to look at, each worked out by hand from a known set of
- * classes, lines, approvals and payments; each for a past day or period as it stood then; each refused
- * to a caller without the permission that reads instructor pay, an instructor given only their own rows
- * and none of the reports whose rows are about classes; each run through the engine; and each run in a
- * number of statements that does not grow with the classes.
+ * The treasurer's reports on instructor pay, each worked out by hand from a known set of classes, lines, approvals and
+ * payments, for a past day as it stood then, and run in a number of statements that does not grow with the classes (INS-8, REP-1,
+ * REP-2, REP-7).
  *
- * The run's database keeps what every other test left, so each test reads the rows of its own
- * instructors, or of its own classes by their program's name, which is its own. Each session's attendance is
- * submitted some days ahead, and the test then moves the clock past it before it reads a report.
- *
- * The tests that take more than two seconds each are in the group `slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class InstructorPayReportsTest extends PersonPaymentsTestCase
 {

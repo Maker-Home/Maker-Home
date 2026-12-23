@@ -12,8 +12,8 @@ use Database\Fixtures\SessionFixture;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The public calendar feed, an iCalendar file anyone reads of the published sessions from 30 days back to 366
- * ahead (EVT-14, EVT-2, EVT-26, D216).
+ * The public calendar feed, an iCalendar file anyone reads of the published sessions from 30 days back to 366 ahead
+ * (EVT-14, EVT-2, EVT-26).
  */
 final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 {

@@ -28,8 +28,8 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's step 4 for a session pass and for a member registered for a class, a class that names its
- * areas for its parts included (ACC-2, EVT-25, EVT-34, EVT-35, EVT-36, D122, D285, D303).
+ * The decider's step 4 for a session pass and for a member registered for a class, a class that names its areas for its
+ * parts included (ACC-2, EVT-25, EVT-34, EVT-35, EVT-36, ACC-29, EVT-33).
  */
 final class SessionPassDecisionTest extends TestCase
 {

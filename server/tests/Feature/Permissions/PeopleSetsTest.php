@@ -20,12 +20,11 @@ use Database\Fixtures\MembershipFixture;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one registry of sets of people and the four sets of this phase (MSG-3, CNT-1,
- * SLK-4, P6): members in good standing, members in good standing or grace, members on a plan and the
- * holders of a role, each asked whether a person is in it at a moment, now or past, and for its people now.
+ * The one registry of sets of people and its four sets, members in good standing, in good standing or grace, on a plan
+ * and the holders of a role, each asked whether a person is in it at a moment and for its people now (MSG-3, CNT-1,
+ * SLK-4, P6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PeopleSetsTest extends PermissionsTestCase
 {

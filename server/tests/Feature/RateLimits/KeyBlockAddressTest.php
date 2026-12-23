@@ -17,12 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
-/**
- * An integration key blocks an address (SEC-63, API-22, AUD-1): a key given the permission to
- * block addresses blocks one, and the block names the key and no person, with the key as its audit entry's
- * actor. The key is given only to a reader who may see integration keys. The check holds a block to exactly
- * one who made it.
- */
+/** An integration key blocks an address, and the block names the key and no person (SEC-63, API-22, AUD-1). */
 final class KeyBlockAddressTest extends KeyActsTestCase
 {
     /**

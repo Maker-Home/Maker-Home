@@ -14,13 +14,10 @@ use Tests\Support\Pricing\ConcurrentDiscountCodeMaking;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * Two requests on one discount code sent together (PAY-17; the plan's decision 11; the
- * DiscountRedemptions and DiscountCodes headers): each runs in a process of its own, released together
- * from a gate, so they truly meet. Of two orders that claim a code's last use, the lock on the code's row
- * lets one claim and refuses the other when it is ordered; of two requests that make one code, as a
- * double press sends, the named lock on the code lets one make it and answers the other that it is taken.
+ * Two requests on one discount code sent together: the lock on the code's row lets one claim its last use, and the
+ * named lock on a code lets one make it and answers the other that it is taken (PAY-17).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class DiscountClaimRacesTest extends PricingTestCase

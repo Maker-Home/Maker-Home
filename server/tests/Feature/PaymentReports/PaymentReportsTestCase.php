@@ -34,10 +34,9 @@ use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the payment reports part's tests, on the payments part's: a payment a fake plugin took
- * through a charge that succeeded, an admin who may refund it, an order made and confirmed through the
- * part's own service, and a report taken as the incoming call's worker hands it over, inside a
- * transaction of its own.
+ * The base of the payment reports part's tests, on the payments part's: a payment a fake plugin took through a charge
+ * that succeeded, an admin who may refund it, an order made and confirmed through the part's own service, and a report
+ * taken as the incoming call's worker hands it over, inside a transaction of its own.
  */
 abstract class PaymentReportsTestCase extends PaymentsTestCase
 {
@@ -138,7 +137,7 @@ abstract class PaymentReportsTestCase extends PaymentsTestCase
     }
 
     /**
-     * An order made and confirmed through the part's service, not yet carried out.
+     * An order made and confirmed through the part's service, still to be carried out.
      *
      * @param  Payment  $payment  The payment.
      * @param  int  $amount  What goes back, in minor units.

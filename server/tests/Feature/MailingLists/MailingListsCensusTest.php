@@ -13,9 +13,8 @@ use App\Support\Audit\AuditPathViolation;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The mailing lists part's records pass the audit census (AUD-9, R51); an address, a
- * subscription and an unsubscribe are kept as written, never changed and never removed, so an unsubscribe
- * stays with its address for ever (MSG-11; decision 47 of the plan).
+ * The mailing lists part's records pass the audit census, and an address, a subscription and an unsubscribe are kept as
+ * written, never changed and never removed (AUD-9, AUD-1, MSG-11).
  */
 final class MailingListsCensusTest extends MailingListsTestCase
 {

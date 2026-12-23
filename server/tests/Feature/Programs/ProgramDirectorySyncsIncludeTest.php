@@ -7,10 +7,8 @@ namespace Tests\Feature\Programs;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The chat channels synced with a program's completers come with the program's read (API-25, R577,
- * SLK-4): the include `directorySyncs` is the first page of the list of directory syncs kept to the set
- * completedProgram and the program, as that list answers it, under the list's permission, and is left out of
- * everything for a caller without it.
+ * The chat channels synced with a program's completers come with the program's read as the include `directorySyncs`,
+ * the first page of the list of directory syncs kept to the program, under the list's permission (API-25, SLK-4).
  */
 final class ProgramDirectorySyncsIncludeTest extends ProgramsTestCase
 {

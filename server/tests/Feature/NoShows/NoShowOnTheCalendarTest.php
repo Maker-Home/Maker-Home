@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Enums\Catalogue\Permission;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
@@ -13,14 +12,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * A missed session as its registrant reads it on the calendar (EVT-21, EVT-22): the event's
- * `yours` answers the caller's own no-show as the registration's own read does, with until when it may be
- * appealed and the appeal on file; it answers none for an event attended, one not registered for and
- * another person's no-show; and a page of the calendar reads as many statements for one no-show as for
- * several, outside the permission asked of each no-show as its answer is written.
+ * A missed session as its registrant reads it on the calendar: the event's `yours` answers the caller's own no-show as
+ * the registration's read does, and a page reads as many statements for one no-show as for several (EVT-21, EVT-22).
  *
- * Its longer test takes seconds, so it is in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * The test marked slow is out of the default run: `mh test phpunit integration --group slow`.
  */
 final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
 {

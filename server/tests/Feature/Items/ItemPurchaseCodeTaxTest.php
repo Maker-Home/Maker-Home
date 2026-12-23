@@ -13,10 +13,8 @@ use App\Services\Pricing\PricingQuotes;
 use Database\Fixtures\PricingFixture;
 
 /**
- * A discount code keeps an item's tax (PAY-67, POR-20): a purchase of an item sold once is
- * priced with its tax, and setting a code and clearing it prices the line again in the class it was first
- * priced in, through the real tax table, for an item in a taxed class of its own and for one that names
- * none, whose line is in the class of an item's term.
+ * A discount code keeps an item's tax: setting a code and clearing it prices the line again in the class it was first
+ * priced in, through the real tax table (PAY-67, POR-20).
  */
 final class ItemPurchaseCodeTaxTest extends ItemPurchasesTestCase
 {

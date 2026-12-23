@@ -34,15 +34,11 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Payments\ConcurrentPaymentsWork;
 
 /**
- * The refund made at once of what a charge could not apply, sent together with what else may touch its
- * money (PAY-24, PAY-10, PAY-16): each piece runs in a process of its own, released together
- * from a gate, so they truly meet. The worker's run and a hand settlement of one charge give one payment and
- * one order; a refund at once failing while the treasurer releases the credit, or orders a refund of it,
- * lets one of them win and nothing go back twice; a void of a line of the charge, by another payer of the
- * household, meets the recording of its payment and both finish; and the recording of a charge takes the
- * rows of its payers in the order of their keys, as a merge does, so the two never deadlock.
+ * The refund made at once of what a charge could not apply, sent together with what else may touch its money: one
+ * payment and one order, nothing given back twice, and the recording of a charge taking its payers' rows in key order
+ * as a merge does (PAY-24, PAY-10, PAY-16).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class AutomaticRefundsRacesTest extends PaymentReportsTestCase

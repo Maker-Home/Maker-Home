@@ -31,13 +31,12 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The two links of a nonmember's confirmation (EVT-4, D214, SEC-16, SEC-32): the press of
- * the button that proves the address answers what came of it. Where nobody is on file it gives a first
- * sign-in address (`created`); where one record is (`linked`), the registrations are that record's and
- * nothing typed is written into it; where the buyer's address is no longer the purchase's, nothing is
- * marked (`notLinked`). The press takes no tag, and a second press answers the first and does nothing. The
- * link that manages a registration names nobody before the press, and reads and cancels its registration
- * after a link and after an admin's merge.
+ * The two links of a nonmember's confirmation (EVT-4, SEC-16, SEC-32): the press of the button that proves the address
+ * answers what came of it. Where nobody is on file it gives a first sign-in address (`created`); where one record is
+ * (`linked`), the registrations are that record's and nothing typed is written into it; where the buyer's address is no
+ * longer the purchase's, nothing is marked (`notLinked`). The press takes no tag, and a second press answers the first
+ * and does nothing. The link that manages a registration names nobody before the press, and reads and cancels its
+ * registration after a link and after an admin's merge.
  */
 final class RegistrationAddressTest extends SessionPurchasesTestCase
 {

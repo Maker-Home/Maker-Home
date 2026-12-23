@@ -16,14 +16,10 @@ use Psr\Clock\ClockInterface;
 use Tests\Support\LegacySubscriptions\ConcurrentSubscriptionReports;
 
 /**
- * Reports of one subscription a payment company runs itself, sent together (INT-16,
- * PAY-55, PAY-56): each runs in a process of its own, released together from a gate, so they truly meet.
- * The same report taken twice at once is kept once and records one payment; two payments of one
- * subscription reported at once link it once and are each recorded, one after the other, each paying a
- * term of its own. The end of a subscription reported beside a payment of it is taken one after the other:
- * the payment is recorded once, and the subscription ends once.
+ * Reports of one subscription a payment company runs itself, sent together: the same report kept once, two payments
+ * each recorded one after the other, and an end beside a payment taken one after the other (INT-16, PAY-55, PAY-56).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase

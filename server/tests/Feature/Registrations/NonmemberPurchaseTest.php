@@ -30,13 +30,13 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\TableText;
 
 /**
- * A nonmember registers and pays for a class (EVT-4, EVT-6, AGE-6, R419): the purchase
- * holds the seat until its time and then lets it go with nothing run; a payment that fails makes nobody;
- * the payment makes the person, the registration and one invoice; a parent registers a child and signs the
- * agreement for both; a free event is completed with no checkout; and the confirmation carries nothing typed.
+ * A nonmember registers and pays for a class (EVT-4, EVT-6, AGE-6): the purchase holds the seat until its time and then
+ * lets it go with nothing run; a payment that fails makes nobody; the payment makes the person, the registration and
+ * one invoice; a parent registers a child and signs the agreement for both; a free event is completed with no checkout;
+ * and the confirmation carries nothing typed.
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs: `mh test
+ * phpunit integration --group slow`.
  */
 final class NonmemberPurchaseTest extends SessionPurchasesTestCase
 {

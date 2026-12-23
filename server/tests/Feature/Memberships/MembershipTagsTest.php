@@ -14,16 +14,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Billing\BillingTestCase;
 
 /**
- * The writes of memberships and plans take their record's tag (API-26, MEM-6, MEM-7, MEM-9,
- * MEM-11, PAY-26), the clock stopped: a cancellation, its taking back, an end, an extension of grace and its
- * clearing take the membership's, a change of a plan takes the plan's, and a change of a membership's plan
- * takes the membership's. Each is refused without it and from a tag another's change moved past, with nothing
- * written and no audit entry, and taken from the current one, answering the record with its new tag. A weak
- * tag and `*` are refused as invalidArgument. Fields worked out from other records, the holder's name and the days
- * paid, leave the tag.
+ * The writes of memberships and plans take their record's tag, and fields worked out from other records leave it
+ * (API-26, MEM-6, MEM-7, MEM-9, MEM-11, PAY-26).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class MembershipTagsTest extends BillingTestCase

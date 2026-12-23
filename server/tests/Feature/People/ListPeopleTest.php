@@ -32,9 +32,9 @@ use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
- * listPeople (ADM-1, API-5, SEC-10): the roll, searched, filtered and sorted only on the
- * fields it declares and only on fields the caller may see for everyone, each person carrying the
- * fields the caller may see for them, paged by cursor.
+ * listPeople: the roll, searched, filtered and sorted only on the fields it declares and only on fields the caller may
+ * see for everyone, each person carrying the fields the caller may see for them, paged by cursor (ADM-1, API-5,
+ * SEC-10).
  */
 final class ListPeopleTest extends PeopleOperationsTestCase
 {

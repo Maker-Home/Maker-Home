@@ -19,12 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What a person meets of their no-shows (EVT-21, POR-8): a registration that is a no-show
- * answers its step and why it was excused to its person, a guardian and a caller who reads blocks, and to
- * anyone else who reads it only that it is a no-show;
- * the list of a person's registrations keeps their no-shows or those attended; the person answers until
- * when a block holds, and their warning when read alone; and the person, or their guardian, acknowledges
- * the warning once, which nobody else reaches and which a later step does not take.
+ * What a person meets of their no-shows: a registration's step and excuse, their list kept to no-shows, until when a
+ * block holds, and the warning they acknowledge once (EVT-21, POR-8).
  */
 final class NoShowAnswersTest extends NoShowsTestCase
 {

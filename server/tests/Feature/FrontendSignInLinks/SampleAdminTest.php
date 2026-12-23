@@ -13,10 +13,7 @@ use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesNotices;
 use Database\Fixtures\SampleAdminFixture;
 
-/**
- * The sample admin of a developer's machine, through a frontend's links, exactly as on the server's pages (OPS-37,
- * D192).
- */
+/** The sample admin of a developer's machine, through a frontend's links, exactly as on the server's pages (OPS-37). */
 final class SampleAdminTest extends FrontendSignInLinksTestCase
 {
     public function test_on_a_developers_machine_a_link_is_asked_for_the_sample_address_in_full_and_never_for_the_short_name(): void

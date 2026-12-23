@@ -11,12 +11,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who may read a person's history of no-shows, and what it answers (EVT-21, SEC-10): the
- * critical test set. An admin who reads blocks is given every no-show of the person, the newest class
- * first, one that no longer counts among them, each with its step, its excuse and the block it called for,
- * a page at a time and in a fixed number of statements. A caller without the permission is refused, the
- * person themselves too, and a person whose name the caller may not see is refused as one that does not
- * exist.
+ * Who may read a person's history of no-shows, and what it answers: every no-show of the person to an admin who reads
+ * blocks, newest class first, in a fixed number of statements, and a refusal to everyone else (EVT-21, SEC-10).
  */
 final class PersonNoShowsTest extends RegistrationBlocksTestCase
 {

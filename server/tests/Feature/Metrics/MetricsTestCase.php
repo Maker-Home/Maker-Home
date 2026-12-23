@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Reports\ReportsTestCase;
 
 /**
- * The base of the metrics' tests, on the reports part's base: real callers, the real permission function
- * and the real memberships. A test adds a source of its own under keys of its own.
+ * The base of the metrics' tests, on the reports part's base: real callers, the real permission function and the real
+ * memberships, with a source of the test's own under keys of its own.
  */
 abstract class MetricsTestCase extends ReportsTestCase
 {

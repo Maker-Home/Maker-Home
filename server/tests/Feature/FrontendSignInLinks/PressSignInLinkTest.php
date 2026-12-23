@@ -11,7 +11,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
 use Tests\ApiTestCase;
 
-/** The operation pressSignInLink (SEC-20, SEC-32, R96). */
+/** The operation pressSignInLink (SEC-20, SEC-32). */
 final class PressSignInLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_press_signs_the_browser_in_with_a_new_handle_and_uses_the_link_up(): void

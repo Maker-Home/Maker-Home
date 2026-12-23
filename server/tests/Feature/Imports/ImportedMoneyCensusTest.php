@@ -12,8 +12,8 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * What the import keeps of a payment beyond the ledger, and of each document it read in full, passes the audit
- * census, and a card is held to its last four digits by a check of its own (AUD-9, R51, PAY-1).
+ * What the import keeps of a payment beyond the ledger, and of each document it read in full, passes the audit census,
+ * and a card is held to its last four digits by a check of its own (AUD-9, AUD-1, PAY-1).
  */
 final class ImportedMoneyCensusTest extends TestCase
 {

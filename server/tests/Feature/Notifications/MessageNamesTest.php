@@ -17,8 +17,8 @@ use Database\Fixtures\MailingListFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The audit trail names a message by its notification, or its broadcast, and its channel, under the person it
- * was for, never by its address (AUD-7, AUD-9).
+ * The audit trail names a message by its notification, or its broadcast, and its channel, under the person it was for,
+ * never by its address (AUD-7, AUD-9).
  */
 final class MessageNamesTest extends NotificationsTestCase
 {

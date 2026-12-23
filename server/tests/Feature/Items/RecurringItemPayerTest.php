@@ -14,11 +14,8 @@ use App\Services\Items\RecurringItemReader;
 use App\Support\Ledger\DueItem;
 
 /**
- * The person a recurring item is billed to reads it and ends it (SVC-8, PRM-15, SEC-10):
- * a household's payer takes a tote for one of its adults, the adult is then taken out of the household,
- * and the payer, still billed for it, reads it, finds it in their own list and ends it, so it is raised no
- * more; anyone else is answered as for a recurring item that does not exist. The payer reaches nothing
- * else of the adult by it: not their record, not their own list, not a recurring item they pay for.
+ * The person a recurring item is billed to reads it and ends it, after the holder has left their household, and reaches
+ * nothing else of the holder by it (SVC-8, PRM-15, SEC-10).
  */
 final class RecurringItemPayerTest extends RecurringItemsTestCase
 {

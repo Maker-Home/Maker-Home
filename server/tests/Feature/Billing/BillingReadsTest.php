@@ -42,8 +42,10 @@ use Tests\Support\Lists\OrganizationDays;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * Billing's reads, the renewals expected and the account, and the notice of a missing method (PAY-20, PAY-32,
- * PAY-33, PAY-49, MIG-27, R129, R173, R669).
+ * Billing's reads, the renewals expected and the account, and the notice of a missing method (PAY-20, PAY-32, PAY-33,
+ * PAY-49, MIG-27, SEC-10, QUE-3).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class BillingReadsTest extends BillingTestCase
 {

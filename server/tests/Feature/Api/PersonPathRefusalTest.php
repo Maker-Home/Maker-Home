@@ -42,8 +42,8 @@ use Tests\Support\Api\HidingAuthorizer;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * An operation about the person its path names refuses a caller who may not see what its answer needs of that
- * person exactly as it answers that caller an id that names nobody (R129, SEC-10, SEC-28).
+ * An operation about the person its path names refuses a caller who may not see what its answer needs of that person
+ * exactly as it answers that caller an id that names nobody (SEC-10, SEC-28).
  */
 final class PersonPathRefusalTest extends IntegrationKeysTestCase
 {

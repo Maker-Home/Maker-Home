@@ -29,11 +29,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * An item bought with a card entered (POR-20, PAY-18, PAY-24, SEC-14): a visitor's purchase of
- * an item anyone may take, paid once and monthly, to its end; an item not open to anyone answered as not
- * found; what a caller may send and the limit on the address typed; the receipt of a donation; and an earlier
- * purchase named that does not exist, written as a refused credential and counted once, as a failure of the
- * class. What a recurring donor is sent to sign in is {@see RecurringDonorSignInTest}'s.
+ * An item bought with a card entered: a visitor's purchase paid once and monthly to its end, an item not open to
+ * anyone, the limit on the address typed, the receipt of a donation, and an earlier purchase named that does not exist
+ * (POR-20, PAY-18, PAY-24, SEC-14).
  */
 final class ItemPurchaseTest extends ItemPurchasesTestCase
 {

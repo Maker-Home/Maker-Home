@@ -29,8 +29,8 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The certifications part's records: the audit census, a merge, a person's activity and the holder's notices
- * (AUD-1, AUD-9, R51, MEM-14, ADM-2, NTF-1, CERT-6).
+ * The certifications part's records: the audit census, a merge, a person's activity and the holder's notices (AUD-1,
+ * AUD-9, MEM-14, ADM-2, NTF-1, CERT-6).
  */
 final class CertificationRecordsTest extends CertificationsTestCase
 {

@@ -22,13 +22,8 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * The price rule of a discount for the holders of an affiliation (PAY-17, MEM-23): a discount that
- * applies by itself comes off each line whose person holds its affiliation on the day, named with its words; a
- * typed code and such a discount never add up, the one that takes more off applies and a tie goes to the
- * typed code; a typed code limited to holders is refused in the one wording where no line's person holds
- * it, and applies only to the lines of those who do; an affiliation ended, or expired, gives nothing; a line that
- * may not be discounted takes nothing. The discount code's operations take the affiliation type and whether it
- * applies by itself, and refuse one that applies by itself without a type or with a number of uses.
+ * The price rule of a discount for the holders of an affiliation: it comes off each line whose person holds the
+ * affiliation on the day, never adds up with a typed code, and gives nothing for an affiliation ended (PAY-17, MEM-23).
  */
 final class AffiliationDiscountRuleTest extends PricingTestCase
 {

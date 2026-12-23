@@ -26,18 +26,8 @@ use App\Support\Refusal;
 use Tests\ApiTestCase;
 
 /**
- * Only the treasurer raises an invoice by hand, since every line of one carries a typed amount, and an
- * admin charges another person's saved method only for the matters their roles manage
- * (PAY-19, PRM-3). Three admins who each hold one starting role only, the Membership role's, the Events
- * role's and the treasurer's, are each tried at charging a membership's invoice, a class's, one of both and
- * a general fee's, each raised by the system at its own price, and at raising a general fee, a materials
- * fee and an invoice of a general fee and a materials fee. Each role charges its own
- * matter and is refused the other's with the permission named; a general fee belongs to no matter, so it
- * is the treasurer's. Only the treasurer raises, and the Membership and Events roles are refused every raise
- * with the permission named, before the payer is looked up. Nothing refused is charged or raised. A holder
- * of all three roles and a system admin pass every case. The payer's own payment is asked nothing, a line
- * already paid is not asked, and the other paths that take money from a saved method on an admin's word
- * keep to their own matter by what they declare.
+ * Only the treasurer raises an invoice by hand, and an admin charges another person's saved method only for the matters
+ * their roles manage, tried for each starting role against each type of line (PAY-19, PRM-3).
  */
 final class ChargeMattersTest extends PaymentsTestCase
 {

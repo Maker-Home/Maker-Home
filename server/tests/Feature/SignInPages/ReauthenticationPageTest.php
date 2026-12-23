@@ -24,12 +24,11 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The page where a reauthentication is given (SEC-59, API-13, R37): it says in the server's
- * own words what is about to be done; the person of the session that asked proves with their password
- * or a new emailed link; the browser goes back to the address the client gave, with its state; and the
- * reauthentication counts for the operation and the record it was asked for and for no other. Only the browser
- * signed in to the session that asked gives it, so each test signs its browser in at the pages and has a
- * client get a token for that browser's session.
+ * The page where a reauthentication is given (SEC-59, API-13): it says in the server's own words what is about to be
+ * done; the person of the session that asked proves with their password or a new emailed link; the browser goes back to
+ * the address the client gave, with its state; and the reauthentication counts for the operation and the record it was
+ * asked for and for no other. Only the browser signed in to the session that asked gives it, so each test signs its
+ * browser in at the pages and has a client get a token for that browser's session.
  */
 final class ReauthenticationPageTest extends SignInPagesTestCase
 {

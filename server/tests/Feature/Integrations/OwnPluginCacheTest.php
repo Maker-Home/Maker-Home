@@ -13,12 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * A plugin's memory as production keeps it (INT-6, R102, SEC-45): in Laravel's cache
- * store in the database, with the real writer outside transactions. Each plugin reads only its own
- * keys; a value put inside a transaction that then rolls back, as the door's refusal does, is read by the
- * next call; a value runs out when its time is up; a claim stands at once for every call, inside an
- * open transaction and through its rollback, until it runs out; and a time out of range is the plugin's
- * nonsense.
+ * A plugin's memory as production keeps it, in Laravel's cache store in the database with the real writer outside
+ * transactions: each plugin reads only its own keys, a value put inside a transaction that rolls back is read by the
+ * next call, and a claim stands at once for every call (INT-6, SEC-26, SEC-45).
  */
 final class OwnPluginCacheTest extends TestCase
 {

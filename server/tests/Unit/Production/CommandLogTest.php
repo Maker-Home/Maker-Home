@@ -8,8 +8,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
 /**
- * A process's log goes to standard error, and a command's standard output is its answer and nothing else
- * (LOG-7, R209, OPS-35).
+ * A process's log goes to standard error, and a command's standard output is its answer and nothing else (LOG-7,
+ * OPS-35).
  */
 final class CommandLogTest extends TestCase
 {

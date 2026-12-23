@@ -17,139 +17,118 @@ use PhpParser\PrettyPrinter\Standard;
  * The parse check of the coding standards (docs/codingStandards.md, Enforcement and review).
  * `tests/Unit/StandardsTest.php` runs it over the repository and `mh lint standards` runs that test.
  *
- * Every PHP file in the repository is parsed: each file ending `.php`, and each file with no suffix that
- * opens as PHP (`mh`, each app's `artisan`), in both Laravel apps and anywhere
- * else, but for what {@see SKIPPED} names, installed packages and any folder whose name begins with a
- * dot.
+ * Every PHP file in the repository is parsed: each file ending `.php`, and each file with no suffix that opens as PHP
+ * (`mh`, each app's `artisan`), in both Laravel apps and anywhere else, but for what {@see SKIPPED} names, installed
+ * packages and any folder whose name begins with a dot.
  *
  * The rules, by code:
  *
- * - `strictTypes`: every PHP file declares `strict_types=1` as its first statement. A Blade view
- *   (`*.blade.php`) is outside this rule, as it is outside the formatter's: it is a template that
- *   Laravel compiles, not a file of PHP. It is still parsed for the other rules.
- * - `phpdoc`, `paramType`, `returnType`: every function and method has a doc comment, a type on each
- *   parameter, and a return type (`__construct` and `__destruct` excepted). A test method and PHPUnit's
- *   lifecycle methods need no doc comment. A closure or an arrow function needs no doc comment either,
- *   but each of its parameters and its return are typed.
- * - `mixedType`: a parameter declared `mixed` has an `@param` line that gives its real type: one that,
- *   with a leading `?`, `null` and `mixed` taken out, still names something. Words alone are not a type.
- * - `constantType`: every class constant declares its type (an enum's cases are not constants).
- * - `override`: a method a trait supplies carries `#[\Override]` when, in a class that uses the trait, it
- *   replaces a method of that class's parent or implements one of its PHP interfaces. The code checker asks
- *   for the attribute on every other method that replaces one, but it never looks inside a trait.
- * - `propertyType`: every property is typed. Where Laravel offers an attribute in place of a property a
- *   class would override ({@see StandardsVisitor::ATTRIBUTES}), the finding names the attribute to
- *   use. An untyped property is allowed only where a parent declares it untyped and there is no
- *   attribute, and its doc comment gives the type.
- * - `facade`, `helper`: Laravel's facades and helper functions only in wiring: `bootstrap/`, `config/`,
- *   `routes/`, migrations, service providers, Blade views, the tests and the entry points, in either app.
- * - `environment`: `env()` only in `config/`; `getenv()`, `putenv()`, `$_ENV` and `$_SERVER` only in
- *   `config/`, the test bootstrap and the entry points. Code takes what it needs by constructor.
- * - `modelQuery`: a model's static query methods only under `app/Services/`.
- * - `encryptedCast`: no `encrypted` cast, no `Crypt`, no `encrypt()` or `decrypt()` helper anywhere:
- *   stored data is encrypted with the keyring, which writes the key's version.
- * - `policy`: no policy class and no `Gate::define`, `Gate::policy` or `Gate::resource`: one permission
- *   function answers every question.
- * - `organizationWord`: none of the words held as hashes in {@see WORD_HASHES}: the organization's own
- *   words, its name and address. A word is added by adding the SHA-256 of its lower-case spelling. Words are split at every character that is not a letter or a digit, and at
- *   each capital, so a camelCase or PascalCase spelling is found too; and each two neighbouring words are
- *   also tried joined, so a listed word written with a capital or a mark inside it (`ProbeWord`,
- *   `probe_word`) is found as well; each is tried with a plural ending (`-s`, `-es`) taken off too.
- *   The hashes are plain SHA-256, so the list does not spell the words out but a reader who guesses a
- *   word can confirm it: it keeps them out of sight, not secret. One file is left out of this rule alone,
- *   {@see ORGANIZATION_WORDS_HOME}, the one place the sample set's words are kept.
- * - `productName`: no product's name in a file under either app's `app/`, `routes/`, `resources/views/`
- *   or `public/assets/`, or the server's `database/fixtures/` (P3, INT-4): the names held as hashes in {@see PRODUCT_HASHES},
- *   found as the organization's words are. The core names a capability and never a product, so a
- *   product's name is in its plugin's folder, its settings, the tests and the documents. The list
- *   holds the payment companies' names and those of the chat, email and import products. A name that
- *   is also an ordinary word, which the code uses as a word in its prose, is held in
- *   {@see PRODUCT_WORD_HASHES} and found only where code could branch on it: a string literal that is
- *   exactly it, a name of PHP's (a class, a namespace's segment, a function, a variable, a property) that
- *   is exactly it, and in a script or a view a quoted text that is exactly it. So the register's
- *   company's name is found as a value and not as the shape it also names. The email product's company
- *   is left out, since a library the code uses carries its name.
- * - `catalogueEntry`: only an enum whose namespace is `App\Enums\Catalogue` implements
- *   `App\Contracts\CatalogueEntryInPath`, and no PHP interface extends it: the step that asks about a path's
- *   records passes over whatever carries it, which is right for an entry of a fixed catalogue alone.
- * - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`.
- * - `oldWord`: no line holds an old word ({@see OldWordAllowlist::WORDS}), in any case, where
- *   {@see OldWordAllowlist} does not allow it: the installable folder that connects an outside system is a
- *   plugin, and what needs a person is a task on a task list; each word stands only as the framework's,
- *   the libraries' and the job queue's own. The migrations, lock files, the documents and the sweep's own
- *   record are not read for them, and a comment line is not read for queue.
- * - `typeWord`: no line holds the old word for a type ({@see TypeWordAllowlist::WORD}), in any case,
- *   where {@see TypeWordAllowlist} does not allow it: the word is type. The migrations, lock files, the
- *   documents, the reader and what was written under the old word on purpose are not read for it.
- * - `commentHistory`: no comment says what was: no line of a comment holds one of the words of
- *   {@see CommentHistoryAllowlist::WORDS}, in any case, where {@see CommentHistoryAllowlist} does not allow
- *   it. It reads the comments alone of every PHP file, Blade template and Go file, and not a string, a
- *   test's name or a sentence a person reads. The folders whose comments are still to be read, the migrations,
- *   lock files, the copied libraries, a license, the Arduino sketch and the documents are not read.
- * - `citationForm`: a citation is the bare id (docs/codingStandards.md, Comments, documentation and voice):
- *   no line of a text file holds a path to a design document or a workflows document under `docs/`
- *   ({@see CITATION_BY_PATH}), with or without backticks around it and whatever follows it. Neither is a file
- *   of the repository: a requirement, a principle or a workflow is cited by its id (`ACC-8`, `P6`, `W-33`),
- *   and `docs/README.md` says which file holds each. The rule's own test ({@see CITATION_FORM_SAMPLES}) is not
- *   read, since its samples hold the form.
- * - `waiverWord`: no line holds the word {@see WaiverWordAllowlist::WORD}, in any case, where
- *   {@see WaiverWordAllowlist} does not allow it: nothing is named for one agreement. The contract, the server's
- *   code, routes, configuration, fixtures and tests, the frontend's code, routes, views and tests, and the browser
- *   tests are read; a comment line, the migrations, the sample set's own fixtures and the documents are not.
- * - `reauthenticationWord`: no line holds the old word for a reauthentication
- *   ({@see ReauthenticationWordAllowlist::WORD}), in any case, where {@see ReauthenticationWordAllowlist}
- *   does not allow it: a person proving again who they are is a reauthentication. The migrations, lock
- *   files, the documents, the reader, the plugins and what names the old word on purpose are not read for it.
- * - `databaseDriver`: nothing under the server's `app/` or `plugins/` but the audit path's own services
- *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
- *   `getRawReadPdo()`, `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no
- *   `pg_*()` function, since a statement sent that way never meets the write guard. The tests are exempt.
- * - `rosterTypeKey`: nothing under the server's `app/`, `plugins/` or `database/fixtures/` compares a roster
- *   type's key with a literal (D38, D41): no `===`, `!==`, `==` or `!=` between an expression
- *   that names a roster type and a quoted string or a constant of the roster types, no `match` or `switch`
- *   on one, no `in_array()` or `array_search()` of one, and no query's `where` on its column. No rule of
- *   the server branches on a key, so no type is special. `new RosterType(...)`, which declares a type with
- *   its key, is written in a service provider alone. The tests are exempt.
- * - `scopeTest`: nothing under the server's `app/`, `plugins/` or `database/fixtures/` but the scope step
- *   and `TokenChoice` asks `CheckScope::admits()` (API-18, API-24): a service that offers or
- *   gives what an operation would ask asks `TokenChoice::admits()`, which reads a narrowed personal token's
- *   choice too, so no scope test leaves the choice out. The tests are exempt.
- * - `keptConnection`: no class under the server's `app/` keeps a database connection in a property, a
- *   promoted parameter of its constructor included: no property typed `ConnectionInterface`, `Connection`
- *   or a connection class that extends it. It keeps a `ConnectionResolverInterface` and asks it for the
- *   connection at each call, since one instance can outlive the connection it was given when the process
- *   moves to another database. A connection given as a method's argument is not kept and is allowed.
- * - `cursorPaginate`: no PHP file but the two pagers, `CursorPager` and `SectionPager` ({@see PAGERS}), calls
- *   `cursorPaginate()` (API-5): every filter a list offers and every cut of a list to its caller
- *   is in the query the pager is given, so nothing reads a page of rows and keeps some of them.
- * - `cursor`: no PHP file under the server's `app/` or `plugins/` but those of the shared pagers in
- *   `app/Support/Api` ({@see SHARED_PAGERS}) names `Illuminate\Pagination\Cursor` or, where it names
- *   `CursorPager`, calls a method named `seal()` or `open()` on anything but itself (API-5):
- *   every list pages by a shared pager, which alone builds, opens and reads a cursor. The tests are exempt.
- * - `listCursors`: where a file under the server's `app/` or `plugins/` but the shared pagers builds an
- *   object from a page's `nextCursor`, the argument after it is the same page's `previousCursor`, and a
- *   `previousCursor` is passed only there (API-5): a list answer's two cursors are read from
- *   one page, so no list answers another's cursor back, or none. The tests, a plugin's own included, are exempt.
- * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
- *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
- *   names, and no standard method's word first.
- * - `contractMethodName`: a public method of a PHP interface under `server/app/Contracts/` never begins with a
- *   preposition or a bare participle ({@see ContractMethodNames}).
- * - `moneyArithmetic`: arithmetic on money is `Money`'s (docs/codingStandards.md, Database and data). It
- *   reads the code of both apps and the plugins, the tests apart, but for the ground and the formatters
- *   ({@see MoneyArithmeticAllowlist::GROUND}), and finds three things. By what it touches, anywhere: a `*`,
- *   `/` or `%`, or a call of `intdiv`, `round`, `floor`, `ceil`, `fdiv` or `number_format`, with an
- *   operand that reads a property named `amount`. By what it makes, anywhere: `new Money(` whose first
- *   argument holds an arithmetic operator, and a `+` or `-` beside `->amount->amount`. By where it is, in
- *   the money parts ({@see MoneyArithmeticAllowlist::PARTS}): any division, remainder or rounding call. A
- *   division in a money part that is not of money is passed by its function's name, each with its reason
- *   ({@see MoneyArithmeticAllowlist::NOT_MONEY}). A sum of integer columns is no finding.
- * - `stoppedClock`: a test never returns to the machine's own time. The base of the tests that boot the
- *   server, `Tests\TestCase`, overrides `travelBack()` to return to the moment the test began, the clock
- *   stopped there, and takes that moment before its own set-up, so a base case that stops the clock
- *   before `parent::setUp()` is returned to its moment. A test that calls `travelBack()`, where its class
- *   or a base case of it leaves the clock stopped at the end of its `setUp()` after `parent::setUp()`,
- *   finds `travelBack()` overridden in that class or below it, to return to that class's moment.
+ * - `strictTypes`: every PHP file declares `strict_types=1` as its first statement. A Blade view (`*.blade.php`) is
+ * outside this rule, as it is outside the formatter's: it is a template that Laravel compiles, not a file of PHP. It is
+ * still parsed for the other rules. - `phpdoc`, `paramType`, `returnType`: every function and method has a doc comment,
+ * a type on each parameter, and a return type (`__construct` and `__destruct` excepted). A test method and PHPUnit's
+ * lifecycle methods need no doc comment. A closure or an arrow function needs no doc comment either, but each of its
+ * parameters and its return are typed. - `mixedType`: a parameter declared `mixed` has an `@param` line that gives its
+ * real type: one that, with a leading `?`, `null` and `mixed` taken out, still names something. Words alone are not a
+ * type. - `constantType`: every class constant declares its type (an enum's cases are not constants). - `override`: a
+ * method a trait supplies carries `#[\Override]` when, in a class that uses the trait, it replaces a method of that
+ * class's parent or implements one of its PHP interfaces. The code checker asks for the attribute on every other method
+ * that replaces one, but it never looks inside a trait. - `propertyType`: every property is typed. Where Laravel offers
+ * an attribute in place of a property a class would override ({@see StandardsVisitor::ATTRIBUTES}), the finding names
+ * the attribute to use. An untyped property is allowed only where a parent declares it untyped and there is no
+ * attribute, and its doc comment gives the type. - `facade`, `helper`: Laravel's facades and helper functions only in
+ * wiring: `bootstrap/`, `config/`, `routes/`, migrations, service providers, Blade views, the tests and the entry
+ * points, in either app. - `environment`: `env()` only in `config/`; `getenv()`, `putenv()`, `$_ENV` and `$_SERVER`
+ * only in `config/`, the test bootstrap and the entry points. Code takes what it needs by constructor. - `modelQuery`:
+ * a model's static query methods only under `app/Services/`. - `encryptedCast`: no `encrypted` cast, no `Crypt`, no
+ * `encrypt()` or `decrypt()` helper anywhere: stored data is encrypted with the keyring, which writes the key's
+ * version. - `policy`: no policy class and no `Gate::define`, `Gate::policy` or `Gate::resource`: one permission
+ * function answers every question. - `organizationWord`: none of the words held as hashes in {@see WORD_HASHES}: the
+ * organization's own words, its name and address. A word is added by adding the SHA-256 of its lower-case spelling.
+ * Words are split at every character that is not a letter or a digit, and at each capital, so a camelCase or PascalCase
+ * spelling is found too; and each two neighbouring words are also tried joined, so a listed word written with a capital
+ * or a mark inside it (`ProbeWord`, `probe_word`) is found as well; each is tried with a plural ending (`-s`, `-es`)
+ * taken off too. The hashes are plain SHA-256, so the list does not spell the words out but a reader who guesses a word
+ * can confirm it: it keeps them out of sight, not secret. One file is left out of this rule alone, {@see
+ * ORGANIZATION_WORDS_HOME}, the one place the sample set's words are kept. - `productName`: no product's name in a file
+ * under either app's `app/`, `routes/`, `resources/views/` or `public/assets/`, or the server's `database/fixtures/`
+ * (P3, INT-4): the names held as hashes in {@see PRODUCT_HASHES}, found as the organization's words are. The core names
+ * a capability and never a product, so a product's name is in its plugin's folder, its settings, the tests and the
+ * documents. The list holds the payment companies' names and those of the chat, email and import products. A name that
+ * is also an ordinary word, which the code uses as a word in its prose, is held in {@see PRODUCT_WORD_HASHES} and found
+ * only where code could branch on it: a string literal that is exactly it, a name of PHP's (a class, a namespace's
+ * segment, a function, a variable, a property) that is exactly it, and in a script or a view a quoted text that is
+ * exactly it. So the register's company's name is found as a value and not as the shape it also names. The email
+ * product's company is left out, since a library the code uses carries its name. - `catalogueEntry`: only an enum whose
+ * namespace is `App\Enums\Catalogue` implements `App\Contracts\CatalogueEntryInPath`, and no PHP interface extends it:
+ * the step that asks about a path's records passes over whatever carries it, which is right for an entry of a fixed
+ * catalogue alone. - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`. - `oldWord`:
+ * no line holds an old word ({@see OldWordAllowlist::WORDS}), in any case, where {@see OldWordAllowlist} does not allow
+ * it: the installable folder that connects an outside system is a plugin, and what needs a person is a task on a task
+ * list; each word stands only as the framework's, the libraries' and the job queue's own. The migrations, lock files,
+ * the documents and the sweep's own record are not read for them, and a comment line is not read for queue. -
+ * `typeWord`: no line holds the old word for a type ({@see TypeWordAllowlist::WORD}), in any case, where {@see
+ * TypeWordAllowlist} does not allow it: the word is type. The migrations, lock files, the documents, the reader and
+ * what was written under the old word on purpose are not read for it. - `commentHistory`: no comment says what was: no
+ * line of a comment holds one of the words of {@see CommentHistoryAllowlist::WORDS}, in any case, where {@see
+ * CommentHistoryAllowlist} does not allow it. It reads the comments alone of every PHP file, Blade template and Go
+ * file, and not a string, a test's name or a sentence a person reads. The folders whose comments are still to be read,
+ * the migrations, lock files, the copied libraries, a license, the Arduino sketch and the documents are not read. -
+ * `citationForm`: a citation is the bare id (docs/codingStandards.md, Comments, documentation and voice): no line of a
+ * text file holds a path to a design document or a workflows document under `docs/` ({@see CITATION_BY_PATH}), with or
+ * without backticks around it and whatever follows it. Neither is a file of the repository: a requirement, a principle
+ * or a workflow is cited by its id (`ACC-8`, `P6`, `W-33`), and `docs/README.md` says which file holds each. The rule's
+ * own test ({@see CITATION_FORM_SAMPLES}) is not read, since its samples hold the form. - `waiverWord`: no line holds
+ * the word {@see WaiverWordAllowlist::WORD}, in any case, where {@see WaiverWordAllowlist} does not allow it: nothing
+ * is named for one agreement. The contract, the server's code, routes, configuration, fixtures and tests, the
+ * frontend's code, routes, views and tests, and the browser tests are read; a comment line, the migrations, the sample
+ * set's own fixtures and the documents are not. - `reauthenticationWord`: no line holds the old word for a
+ * reauthentication ({@see ReauthenticationWordAllowlist::WORD}), in any case, where {@see
+ * ReauthenticationWordAllowlist} does not allow it: a person proving again who they are is a reauthentication. The
+ * migrations, lock files, the documents, the reader, the plugins and what names the old word on purpose are not read
+ * for it. - `databaseDriver`: nothing under the server's `app/` or `plugins/` but the audit path's own services
+ * (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`, `getRawReadPdo()`,
+ * `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no `pg_*()` function, since a
+ * statement sent that way never meets the write guard. The tests are exempt. - `rosterTypeKey`: nothing under the
+ * server's `app/`, `plugins/` or `database/fixtures/` compares a roster type's key with a literal: no `===`, `!==`,
+ * `==` or `!=` between an expression that names a roster type and a quoted string or a constant of the roster types, no
+ * `match` or `switch` on one, no `in_array()` or `array_search()` of one, and no query's `where` on its column. No rule
+ * of the server branches on a key, so no type is special. `new RosterType(...)`, which declares a type with its key, is
+ * written in a service provider alone. The tests are exempt. - `scopeTest`: nothing under the server's `app/`,
+ * `plugins/` or `database/fixtures/` but the scope step and `TokenChoice` asks `CheckScope::admits()` (API-18, API-24):
+ * a service that offers or gives what an operation would ask asks `TokenChoice::admits()`, which reads a narrowed
+ * personal token's choice too, so no scope test leaves the choice out. The tests are exempt. - `keptConnection`: no
+ * class under the server's `app/` keeps a database connection in a property, a promoted parameter of its constructor
+ * included: no property typed `ConnectionInterface`, `Connection` or a connection class that extends it. It keeps a
+ * `ConnectionResolverInterface` and asks it for the connection at each call, since one instance can outlive the
+ * connection it was given when the process moves to another database. A connection given as a method's argument is not
+ * kept and is allowed. - `cursorPaginate`: no PHP file but the two pagers, `CursorPager` and `SectionPager` ({@see
+ * PAGERS}), calls `cursorPaginate()` (API-5): every filter a list offers and every cut of a list to its caller is in
+ * the query the pager is given, so nothing reads a page of rows and keeps some of them. - `cursor`: no PHP file under
+ * the server's `app/` or `plugins/` but those of the shared pagers in `app/Support/Api` ({@see SHARED_PAGERS}) names
+ * `Illuminate\Pagination\Cursor` or, where it names `CursorPager`, calls a method named `seal()` or `open()` on
+ * anything but itself (API-5): every list pages by a shared pager, which alone builds, opens and reads a cursor. The
+ * tests are exempt. - `listCursors`: where a file under the server's `app/` or `plugins/` but the shared pagers builds
+ * an object from a page's `nextCursor`, the argument after it is the same page's `previousCursor`, and a
+ * `previousCursor` is passed only there (API-5): a list answer's two cursors are read from one page, so no list answers
+ * another's cursor back, or none. The tests, a plugin's own included, are exempt. - `verbName`: every case of the
+ * catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's name ({@see VerbNames}): lowerCamelCase,
+ * none of the prepositions as a word of its own but in the three it names, and no standard method's word first. -
+ * `contractMethodName`: a public method of a PHP interface under `server/app/Contracts/` never begins with a
+ * preposition or a bare participle ({@see ContractMethodNames}). - `moneyArithmetic`: arithmetic on money is `Money`'s
+ * (docs/codingStandards.md, Database and data). It reads the code of both apps and the plugins, the tests apart, but
+ * for the ground and the formatters ({@see MoneyArithmeticAllowlist::GROUND}), and finds three things. By what it
+ * touches, anywhere: a `*`, `/` or `%`, or a call of `intdiv`, `round`, `floor`, `ceil`, `fdiv` or `number_format`,
+ * with an operand that reads a property named `amount`. By what it makes, anywhere: `new Money(` whose first argument
+ * holds an arithmetic operator, and a `+` or `-` beside `->amount->amount`. By where it is, in the money parts ({@see
+ * MoneyArithmeticAllowlist::PARTS}): any division, remainder or rounding call. A division in a money part that is not
+ * of money is passed by its function's name, each with its reason ({@see MoneyArithmeticAllowlist::NOT_MONEY}). A sum
+ * of integer columns is no finding. - `stoppedClock`: a test never returns to the machine's own time. The base of the
+ * tests that boot the server, `Tests\TestCase`, overrides `travelBack()` to return to the moment the test began, the
+ * clock stopped there, and takes that moment before its own set-up, so a base case that stops the clock before
+ * `parent::setUp()` is returned to its moment. A test that calls `travelBack()`, where its class or a base case of it
+ * leaves the clock stopped at the end of its `setUp()` after `parent::setUp()`, finds `travelBack()` overridden in that
+ * class or below it, to return to that class's moment.
  *
  * @phpstan-import-type Facts from StandardsCache
  */

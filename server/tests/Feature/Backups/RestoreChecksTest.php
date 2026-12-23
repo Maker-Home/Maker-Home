@@ -30,7 +30,11 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorDetails;
 
-/** What the restore test checks in the restored database and at the destination (OPS-30, OPS-35, AUD-6). */
+/**
+ * What the restore test checks in the restored database and at the destination (OPS-30, OPS-35, AUD-6).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
+ */
 final class RestoreChecksTest extends BackupsTestCase
 {
     #[\Override]

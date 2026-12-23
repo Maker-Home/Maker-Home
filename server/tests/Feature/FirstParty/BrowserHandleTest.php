@@ -24,8 +24,8 @@ use Tests\Support\FirstParty\LockProbingSessions;
 use Tests\Support\MemoryLogger;
 
 /**
- * The browser's handle names a browser's session across calls through a frontend's key, and nothing else does
- * (API-16, SEC-21, R96, R128).
+ * The browser's handle names a browser's session across calls through a frontend's key, and nothing else does (API-16,
+ * SEC-21, SEC-20, API-4).
  */
 final class BrowserHandleTest extends FirstPartyTestCase
 {

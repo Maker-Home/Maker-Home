@@ -20,11 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
-/**
- * The ledger's records pass the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts; and an allocation is paid
- * from exactly one source.
- */
+/** The ledger's records pass the audit census, and an allocation is paid from exactly one source (AUD-9, AUD-1). */
 final class LedgerCensusTest extends TestCase
 {
     /** The part's records. */

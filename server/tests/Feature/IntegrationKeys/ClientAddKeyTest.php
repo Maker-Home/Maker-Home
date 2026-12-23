@@ -22,17 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * `mh client add-key` (API-17, API-13, OPS-31): a frontend's key for a client on file,
- * made from the server for a system admin. It holds the mark of a first-party frontend and names the
- * client unless `--no-sign-in` is given, when it is a frontend's key with no mark; either is named as the
- * client is, printed once, and written on the audit path as the command line's for that person. Every
- * other live frontend's key is named; the keys that name the client and the keys of its name that name no
- * client are offered apart, revoked in the same step when a person at a terminal says so, and left
- * working otherwise, saying so; another client's key is never touched, and a key that signs people in is
- * never offered while a key with no mark is made. A person who holds global admin with no limit may make
- * the key whatever their role's other permissions, since global admin gives every permission, the mark
- * among them; a holding limited to one record never gives the mark. A person who may not make the
- * key, one suspended, a client not on file or removed, and no `--for` make nothing.
+ * `mh client add-key`: a frontend's key for a client on file, made from the server for a system admin, with the mark of
+ * a first-party frontend unless `--no-sign-in` is given (API-17, API-13, OPS-31).
  */
 final class ClientAddKeyTest extends IntegrationKeysTestCase
 {

@@ -20,11 +20,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The operations on memberships (MEM-6, MEM-11, PRM-15, SEC-10, ADM-1): assignMembership
- * with its reauthentication, readMembership and listPersonMemberships for a member's own and what a
- * relationship gives, through the real permission function, and listMemberships with its filters, each
- * answered as it declares with standing derived as it is read, never stored along the way, and with
- * another person's records answered as not found.
+ * The operations on memberships: assignMembership, readMembership and listPersonMemberships through the real permission
+ * function, and listMemberships with its filters, standing derived as it is read (MEM-6, MEM-11, PRM-15, SEC-10,
+ * ADM-1).
  */
 final class MembershipOperationsTest extends MembershipsTestCase
 {

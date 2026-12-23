@@ -46,27 +46,11 @@ use Tests\Support\Memberships\ConcurrentPlanChangeRefund;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The refund of a move down made now, sent together with what could take the same money
- * (PAY-41, PAY-10, PAY-16, R645): each runs in a process of its own, released together from a gate, so they
- * truly meet. Two admins moving the same membership down at once make one change and one refund order, and
- * two moving it up at once make one change and order one charge of the payer's saved method (PAY-16). A
- * change and an ordinary refund of the term's payment at once never order back more than the payment took.
- * The worker recording the refund and a billing run spending credit at once leave the credit held to the
- * refund, so the refund takes it whole and nothing of it is spent. A change and a void of the term's line, a
- * part refund of the term's payment or a refund of a household's former payer's payment of it, and a void and
- * a refund of what the change left of the line, each sent together, give the line back no more than it
- * charged (PAY-42, R645): every one takes the lock of every payer of the line first. A refund recorded as
- * made outside that names the term's line, sent with an ordered refund of the same line or with the
- * confirmation of one, leaves exactly one of them standing, and the line is never refunded for more than
- * was left of it (PAY-10). A billing run of the payer's account, sent with a move down made now, an ordinary
- * refund of the term's payment, a void of the term's line, the worker recording a charge's payment or a move
- * up made now, takes turns with it and both finish; so does the worker recording a failed charge of a move up,
- * whose follow-up voids its invoice, sent with the worker recording another charge's payment for the same
- * payer or with another change of the plan: each takes the payer's payment-methods lock, then the ledger
- * locks, then the rows ({@see Ledger}). The worker recording that failed charge, meeting a write that holds
- * the payer's ledger lock, waits for it holding no lock of the payer's row.
+ * The refund of a move down made now, sent together with what could take the same money: one change and one refund, a
+ * line given back no more than it charged, and each writer taking the payer's payment-methods lock, then the ledger
+ * locks, then the rows (PAY-41, PAY-10, PAY-16, PAY-42).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PlanChangeRefundRacesTest extends BillingTestCase
@@ -132,7 +116,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
             ['orderRefund', [$term['payment']->public_id, $admin, '2500']],
         ]);
 
-        // The change refused finds the refund held, too large, or no longer the refund it was shown.
+        // The change refused finds the refund held, too large, or not the refund it was shown.
         $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::InvalidArgument->value], true);
         $this->assertNotSame($changed, $ordinary === 'ordered', "Exactly one of them orders money back: {$change}, {$ordinary}.");
         $held = (int) $this->stored(RefundOrder::class)->where('payment_id', $term['payment']->id)->whereIn('state', RefundHolds::underWay())->sum('amount');
@@ -411,7 +395,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
     }
 
     /**
-     * A term paid through the plugin and a move up made now whose charge is ordered and not yet worked, its
+     * A term paid through the plugin and a move up made now whose charge is ordered and still to be worked, its
      * job taken off the queue for a process of its own.
      *
      * @return array{term: array{payer: Person, membership: Membership, today: string}, failing: Charge, methods: PaymentMethods}
@@ -459,7 +443,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
      */
     private function assertOneGivesBack(array $term, string $change, string $ordinary): void
     {
-        // The change refused finds the refund held, too large, or no longer the refund it was shown.
+        // The change refused finds the refund held, too large, or not the refund it was shown.
         $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::InvalidArgument->value], true);
         $this->assertNotSame($changed, $ordinary === 'ordered', "Exactly one of them gives money back: {$change}, {$ordinary}.");
         $figures = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id];

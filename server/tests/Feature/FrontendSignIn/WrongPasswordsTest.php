@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 /**
  * Wrong passwords through a first-party frontend are counted by the address typed and the browser's stated source
- * exactly as the sign-in page counts them (SEC-7, SEC-20, SEC-63, R97).
+ * exactly as the sign-in page counts them (SEC-7, SEC-20, SEC-63).
  */
 final class WrongPasswordsTest extends FrontendSignInTestCase
 {

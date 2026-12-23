@@ -29,7 +29,7 @@ use Tests\Support\Includes\SampleIncludedObject;
 use Tests\Support\Includes\SampleRecordInclude;
 use Tests\Support\MemoryLogger;
 
-/** The reader of includes, each outcome of its steps over sample includes (API-25, R578, R579). */
+/** The reader of includes, each outcome of its steps over sample includes (API-25). */
 final class IncludeReaderTest extends PeopleOperationsTestCase
 {
     private RecordPermissionsByKey $held;

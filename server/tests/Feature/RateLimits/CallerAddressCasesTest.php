@@ -24,10 +24,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The caller-address function against every case of `api/callerAddressCases.json`
- * (SEC-54), the two SEC-54 names among them: the front's header on a connection that is not the
- * connector's, and an address stated by a key that lacks the permission. No front is involved: a case
- * is a request as it reaches the server.
+ * The caller-address function against every case of `api/callerAddressCases.json`, a case being a request as it reaches
+ * the server (SEC-54).
  */
 final class CallerAddressCasesTest extends TestCase
 {

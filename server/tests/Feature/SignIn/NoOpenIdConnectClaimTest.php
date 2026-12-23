@@ -17,12 +17,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Nothing the server answers claims OpenID Connect before that layer exists (SSO-1,
- * SSO-10, API-14, D100). Neither discovery document is served, the authorization address refuses the
- * `openid` scope, and the token address gives no identity token. What the layer would need kept open
- * holds: a person's id is a subject a relying party may keep, 22 ASCII characters, and a merge changes
- * neither record's id. Each address that answers not found is looked at beside one the server does
- * serve under the same prefix, so a test that reached nothing would fail.
+ * Nothing the server answers claims OpenID Connect before that layer exists (SSO-1, SSO-10, API-14). Neither discovery
+ * document is served, the authorization address refuses the `openid` scope, and the token address gives no identity
+ * token. What the layer would need kept open holds: a person's id is a subject a relying party may keep, 22 ASCII
+ * characters, and a merge changes neither record's id. Each address that answers not found is looked at beside one the
+ * server does serve under the same prefix, so a test that reached nothing would fail.
  */
 final class NoOpenIdConnectClaimTest extends SignInTestCase
 {

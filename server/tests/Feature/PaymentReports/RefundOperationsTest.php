@@ -29,13 +29,9 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * orderRefund, confirmRefundOrder and readRefundOrder through the whole API layer (PAY-10,
- * PAY-50, PAY-69, SEC-10, SEC-59, API-4): an order moves nothing; its confirmation, with a reauthentication for
- * that order alone, sends it to the payment company that took the payment, once for one key, and the money
- * goes back once, with its tax; a refund larger than what is left, held refunds counted, is refused; part of
- * a payment needs the plugin's ability; a payment no plugin took here is refused; an order nobody confirms
- * lapses by the setting; a member, a key, a hidden payer, an undeclared field and a missing key are
- * refused; and no answer may be stored.
+ * orderRefund, confirmRefundOrder and readRefundOrder through the whole API layer: an order moves nothing, its
+ * confirmation under a reauthentication sends it to the payment company once, and each refusal (PAY-10, PAY-50, PAY-69,
+ * SEC-10, SEC-59, API-4).
  */
 final class RefundOperationsTest extends PaymentReportsTestCase
 {

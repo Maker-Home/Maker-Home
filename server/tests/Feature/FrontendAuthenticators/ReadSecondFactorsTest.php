@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
-/** readSecondFactors (SEC-2, SEC-21, R274). */
+/** readSecondFactors (SEC-2, SEC-21). */
 final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
 {
     public function test_a_person_reads_their_apps_and_passkeys_and_which_work_at_the_frontends_address(): void

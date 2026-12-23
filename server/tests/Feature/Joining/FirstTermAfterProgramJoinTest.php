@@ -37,11 +37,8 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\ProgramFixture;
 
 /**
- * Joining a plan whose first term starts after a program (MEM-4, MEM-5, MEM-24, PAY-29): a
- * visitor who pays stands pending, a member for classes and events alone, with a first term that has no last day
- * on its line, paid through no day and with no billing day, and no start announced yet; the membership's read
- * names the program and the day the term starts at the latest; a member who comes back having completed the program starts the term that day, exactly
- * as any join does. A visitor reads the plan with its program.
+ * Joining a plan whose first term starts after a program: a visitor who pays stands pending, a member for classes and
+ * events alone, and a member who completed the program starts the term that day (MEM-4, MEM-5, MEM-24, PAY-29).
  */
 final class FirstTermAfterProgramJoinTest extends JoiningTestCase
 {

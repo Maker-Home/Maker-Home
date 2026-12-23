@@ -16,10 +16,9 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * A mail application's one-click unsubscribe (MSG-5, SEC-32, LOG-3; decision 47 of the
- * plan): the request unsubscribes the address from every list with no press and no exchange; its secret,
- * in the query, is in no log, no audit entry and no kept answer; a secret that does not work is refused in
- * one answer, written as a refused credential and counted once, as a failure of its class; and it takes the form a mail application sends and nothing else.
+ * A mail application's one-click unsubscribe: the request unsubscribes the address from every list with no press, its
+ * secret is in no log, audit entry or kept answer, and a secret that does not work is refused as a credential (MSG-5,
+ * SEC-32, LOG-3).
  */
 final class OneClickUnsubscribeTest extends MailingListsTestCase
 {

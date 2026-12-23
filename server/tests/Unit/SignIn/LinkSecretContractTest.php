@@ -12,8 +12,8 @@ use App\Support\Api\OperationDeclarations;
 use Tests\TestCase;
 
 /**
- * A single-purpose link's secret and a mail application's one-click unsubscribe secret are secret inputs in
- * the committed contract (LOG-3, R269, SEC-32).
+ * A single-purpose link's secret and a mail application's one-click unsubscribe secret are secret inputs in the
+ * committed contract (LOG-3, API-1, SEC-32).
  */
 final class LinkSecretContractTest extends TestCase
 {

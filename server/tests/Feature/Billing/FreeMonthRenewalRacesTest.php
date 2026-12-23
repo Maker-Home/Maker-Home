@@ -19,8 +19,10 @@ use Tests\Support\Billing\ConcurrentBillingRun;
 use Tests\Support\Memberships\ConcurrentFreeMonths;
 
 /**
- * A free month given or taken back at the moment a renewal is raised, each in a process of its own, is never used
- * twice and never lost (PAY-73, PAY-33).
+ * A free month given or taken back at the moment a renewal is raised, each in a process of its own, is never used twice
+ * and never lost (PAY-73, PAY-33).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class FreeMonthRenewalRacesTest extends BillingTestCase

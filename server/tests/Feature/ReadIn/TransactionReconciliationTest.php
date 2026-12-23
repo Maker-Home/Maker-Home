@@ -53,18 +53,9 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The reconciliation of a payment company that lists its own charges and refunds one by one, with the
- * ledger, payment by payment (PAY-14, PAY-10, P3, P4, P6): each listed charge is set beside
- * the payment here of its id (a charge taken here, an imported payment with the company's id, a payment of
- * a subscription the company runs), each listed refund beside the refund order of its id, and each payment
- * and refund at the plugin beside the list. What is on one side and not the other, and what differs in its
- * amount, is named. A payment the import brought with no company id is matched to a listed charge by its
- * amount and day only where exactly one of each could pair, and otherwise each is named with how many it
- * could be; no card digit is used, and how many it could be is told only to a reader who may see every
- * payment. A refund the import brought is matched to a listed refund the same way. A plugin that is on with a no in every column of the payment settings is compared, a list not read to the end of the period is named
- * once for each read behind and names no payment of a day it is not read to, a past period compares every
- * transaction listed in it, whenever it was read, beside the ledger recorded by its end, the period's days are
- * the organization's, a run's statements do not grow with its rows, and nothing is written.
+ * The reconciliation of a payment company that lists its own charges and refunds one by one, with the ledger, payment
+ * by payment: each side set beside the other by id, or by amount and day where exactly one of each could pair, with
+ * each difference named and nothing written (PAY-14, PAY-10, P3, P4, P6).
  */
 final class TransactionReconciliationTest extends PaymentReportsTestCase
 {

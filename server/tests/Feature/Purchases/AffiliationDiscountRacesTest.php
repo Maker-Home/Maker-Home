@@ -20,13 +20,10 @@ use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Purchases\ConcurrentPurchaseClaim;
 
 /**
- * A discount for the holders of an affiliation meeting a code's last use
- * (PAY-17, MEM-23): two purchases keep a code with one use left, and for one buyer the discount that
- * applies by itself takes more; their charges ordered together, each in a process of its own released
- * from a gate, the holder's claims nothing, since the code did not apply, so the other takes the last use
- * and neither is refused. An affiliation ended before the charge is ordered is AffiliationDiscountPurchaseTest's.
+ * A discount for the holders of an affiliation meeting a code's last use: the holder's charge claims nothing, since the
+ * code did not apply, so the other buyer takes the last use and neither is refused (PAY-17, MEM-23).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class AffiliationDiscountRacesTest extends PurchasesTestCase

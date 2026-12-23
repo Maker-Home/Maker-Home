@@ -22,7 +22,7 @@ use Tests\Unit\Contract\Samples\SketchReviewAlways;
 
 /**
  * A field shown with a permission is written for a caller who holds it and left out for one who does not
- * (docs/codingStandards.md, Declaring an operation; R581).
+ * (docs/codingStandards.md, Declaring an operation; API-25).
  */
 final class ShownWithTest extends TestCase
 {

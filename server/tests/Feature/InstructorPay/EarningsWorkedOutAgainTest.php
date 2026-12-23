@@ -26,14 +26,8 @@ use App\Support\Registrations\RegistrationAsk;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What each instructor earned, worked out again when a fact it was worked from changes after the
- * submission (INS-4, P7): a refund, a seat paid, a corrected class time, a check-in changed
- * or removed by an admin, each giving one `correction` line that names the `pay` line and says what
- * changed, and a second run none; the arrangement set the one time after the submission giving the `pay`
- * lines then; the session moved and a paid seat voided each pushing the job; the lines of
- * a class always totaling what it earned and never below nothing; and a figure the treasurer set standing,
- * a later change bringing it before the treasurer again as one waiting line of nothing that says what
- * changed, beside an instructor of the class not set, who is worked out again.
+ * What each instructor earned, worked out again when a fact it was worked from changes after the submission, each
+ * change giving one `correction` line that names the `pay` line (INS-4, P7).
  */
 final class EarningsWorkedOutAgainTest extends EarningsTestCase
 {

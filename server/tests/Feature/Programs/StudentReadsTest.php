@@ -23,12 +23,8 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What an instructor reads of a student by the relationship `student` alone (EVT-1,
- * PRM-15, MEM-13, SEC-10): the person's id, display name, whether they gave a photo and the record of
- * their private photo, and nothing else of the member roll; the legal name only to a caller who may
- * record their ID check; both photos. A person who is no student is refused. The relationship holds only
- * while the second factor is live, for a personal token of the instructor too, and never for a key the
- * instructor made. The clock stands still in each test.
+ * What an instructor reads of a student by the relationship `student` alone: the id, display name, both photos and
+ * nothing else of the member roll, only while the second factor is live (EVT-1, PRM-15, MEM-13, SEC-10).
  */
 final class StudentReadsTest extends StudentsTestCase
 {

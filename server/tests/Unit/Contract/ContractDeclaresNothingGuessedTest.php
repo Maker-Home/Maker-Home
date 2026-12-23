@@ -34,8 +34,8 @@ use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * The generator infers nothing: what the code does not declare stops it, naming the operation and the thing
- * (API-1, D171).
+ * The generator infers nothing: what the code does not declare stops it, naming the operation and the thing (API-1,
+ * API-2).
  */
 final class ContractDeclaresNothingGuessedTest extends TestCase
 {

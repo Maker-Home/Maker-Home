@@ -22,19 +22,11 @@ use Tests\Support\Registrations\ConcurrentRegistrationCall;
 use Tests\Support\TestClock;
 
 /**
- * The same press of a registration's write sent twice at once from one tag, each with an idempotency key of its
- * own (API-26, EVT-7, EVT-21): each runs in a process of its own through the whole HTTP kernel,
- * released together from a gate, so they truly meet. The check of the tag holds the registration's row to the
- * commit, so one is taken and the other, checked once the first has written, finds the registration moved past
- * its tag and is refused with nothing written: one cancel gives the money back once and frees one seat, and one
- * excuse is written once with one audit entry. A press sent afterwards from the same tag is refused the same way.
- * An excuse of a no-show and a decline of its appeal sent at once take the registration's row, the person's and the
- * appeal's in one order, so both end, one after the other, each answered as it would be alone after the other.
- * A decline of a waiting block and an excuse of the no-show it waits for, sent at once and met at the block's row,
- * take the person's row and then the person's blocks, so both end, one after the other, each answered as it would
- * be alone after the other, and neither is run again.
+ * The same press of a registration's write sent twice from one tag is taken once, and two writes that meet at the
+ * registration's or the block's row take their rows in one order, so both end one after the other (API-26, EVT-7,
+ * EVT-21).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RegistrationTagRacesTest extends NoShowAppealsTestCase

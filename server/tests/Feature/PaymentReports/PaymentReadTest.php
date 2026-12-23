@@ -17,11 +17,9 @@ use App\Support\PaymentReports\PaymentReportsSettings;
 use Tests\ApiTestCase;
 
 /**
- * What readPayment and the payments' lists answer of a payment a plugin took (PAY-10,
- * PAY-11, PAY-16): the charge that took it, the newest dispute of that charge to a caller who may read
- * disputes and to no other, such as the payer, each order to refund it that is not settled yet by the read
- * alone, the oldest first, and the type of each line it paid. A row of a list holds no field given by the read alone, and a
- * write to the payment answers it as its read does.
+ * What readPayment and the payments' lists answer of a payment a plugin took: the charge, the newest dispute to a
+ * caller who may read disputes, each order to refund it still unsettled, and the type of each line (PAY-10, PAY-11,
+ * PAY-16).
  */
 final class PaymentReadTest extends PaymentReportsTestCase
 {

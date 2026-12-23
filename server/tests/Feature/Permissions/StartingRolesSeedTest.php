@@ -21,10 +21,9 @@ use Illuminate\Database\Events\NoPendingMigrations;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The starting roles (PRM-3, D175, R59): made once every migration of an install has run,
- * from the migrations or from a base file, as ordinary roles through the part's service, audited as the
- * system's doing, and never made twice. A system installed before the Instructor and Shop steward roles
- * were left out has them retired where nobody holds them.
+ * The starting roles are made once every migration of an install has run, as ordinary roles through the part's service,
+ * audited as the system's doing and never made twice, with the Instructor and Shop steward roles retired where nobody
+ * holds them (PRM-3, PRM-5).
  */
 final class StartingRolesSeedTest extends PermissionsTestCase
 {

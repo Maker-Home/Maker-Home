@@ -8,9 +8,8 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Support\Payments\PaymentsSettings;
 
 /**
- * A refund goes back through the payment company that took the payment, which the payment settings' matrix
- * is never asked about (PAY-4, PAY-50): with every column at No it is ordered, confirmed and
- * given back. Money moves, so the rule has its test.
+ * A refund goes back through the payment company that took the payment, which the payment settings' matrix is never
+ * asked about (PAY-4, PAY-50).
  */
 final class RefundWithNoColumnTest extends PaymentReportsTestCase
 {

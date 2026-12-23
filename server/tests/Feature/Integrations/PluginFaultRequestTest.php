@@ -11,9 +11,8 @@ use Illuminate\Log\Context\Repository;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A plugin's fault names the request it happened in (INT-11, ADM-4), in a process that
- * outlives one request: a worker takes job after job, each with a Context of its own, while the
- * registry that holds the faults is kept for the whole process.
+ * A plugin's fault names the request it happened in, in a worker that takes job after job with a Context of its own
+ * while the registry that holds the faults is kept for the whole process (INT-11, ADM-4).
  */
 final class PluginFaultRequestTest extends IntegrationsTestCase
 {

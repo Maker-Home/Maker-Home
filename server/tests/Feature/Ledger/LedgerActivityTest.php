@@ -32,12 +32,9 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Ledger\WithholdingAuthorizer;
 
 /**
- * The ledger's lines of a person's activity (ADM-2, R525, PAY-5, PAY-10, MEM-14, P6), read
- * through `listPersonActivity` with the clock stopped: an invoice raised that is the person's now, by the
- * rule of the person's list of invoices; a payment they made and each refund of one, with their facts and
- * never a note or a reason; each type behind its own permission and the payer's money; newest first, two
- * pages that neither repeat nor skip; a merged person's lines under the person kept; and the page read in
- * the same number of statements whatever its limit.
+ * The ledger's lines of a person's activity, read through listPersonActivity: invoices, payments and refunds, each type
+ * behind its own permission, newest first, in the same number of statements whatever the page's limit (ADM-2, PAY-5,
+ * PAY-10, MEM-14, P6).
  */
 final class LedgerActivityTest extends LedgerTestCase
 {

@@ -9,9 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers of making a person (MEM-13, API-25): a
- * person's answer gained whether they have given a photo, so the kept answers of createPerson are removed,
- * and every other operation's are kept.
+ * The migration that forgets the kept answers of createPerson, whose answer gained whether the person has given a
+ * photo, and keeps every other operation's (MEM-13, API-25).
  */
 final class HasPhotoKeptAnswersMigrationTest extends TestCase
 {

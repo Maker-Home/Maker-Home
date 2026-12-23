@@ -18,13 +18,12 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An area is held by every session that is not canceled that books it, for its part or the whole session
- * (EVT-25, EVT-26, R396, R397, D305; decision 8 of the plan): a save that
- * overlaps another session's span in the same area is refused with `areaClash`, naming the other session and its time, and saves nothing; a session in an area
- * and one in an area inside it, or above it, do not clash; sessions that only touch pass; a canceled session
- * frees the area, a draft and a private session hold it, a session online or elsewhere holds none, a session
- * moved within its own old time is not in its own way, and a retired area is offered to no new session and
- * stays on the sessions that name it.
+ * An area is held by every session that is not canceled that books it, for its part or the whole session (EVT-25,
+ * EVT-26): a save that overlaps another session's span in the same area is refused with `areaClash`, naming the other
+ * session and its time, and saves nothing; a session in an area and one in an area inside it, or above it, do not
+ * clash; sessions that only touch pass; a canceled session frees the area, a draft and a private session hold it, a
+ * session online or elsewhere holds none, a session moved within its own old time is not in its own way, and a retired
+ * area is offered to no new session and stays on the sessions that name it.
  */
 final class AreaClashTest extends SessionsTestCase
 {

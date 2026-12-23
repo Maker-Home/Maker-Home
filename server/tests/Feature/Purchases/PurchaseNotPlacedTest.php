@@ -32,12 +32,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A purchase that cannot be given is never placed, and its payment goes back at once (PAY-24,
- * PAY-16): a charge settled as not taken and later settled by hand as taken, whose purchase was canceled or
- * ran out meanwhile, ends unfulfilled, its time to pay run out; one still open while its charge is out is
- * placed. A handler of a purchase's paid line that throws is a placing that failed: tried again, and after
- * the last try the purchase ends unfulfilled with nothing of it made, so it is never both given and
- * refunded. The clock is stopped, and the company is the fake, scripted through the plugin's contract.
+ * A purchase that cannot be given is never placed, and its payment goes back at once: a charge settled as taken after
+ * the purchase was canceled ends it unfulfilled, and a handler that throws is a placing that failed (PAY-24, PAY-16).
  */
 final class PurchaseNotPlacedTest extends PurchasesTestCase
 {

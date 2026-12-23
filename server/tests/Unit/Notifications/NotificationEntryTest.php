@@ -23,9 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
-/**
- * The catalogue's entries, each refused where it contradicts itself (NTF-1, NTF-3, NTF-9, R42, D201).
- */
+/** The catalogue's entries, each refused where it contradicts itself (NTF-1, NTF-3, NTF-9, MSG-8). */
 final class NotificationEntryTest extends TestCase
 {
     /**

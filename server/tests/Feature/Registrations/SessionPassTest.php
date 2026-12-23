@@ -32,14 +32,13 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\TableText;
 
 /**
- * The session pass issued (EVT-33, EVT-35, SEC-36, R42, R57, R278, D303): each confirmation
- * of a seat priced as a nonmember's carries "Your pass for the day:" and the link of the page that shows
- * it, several seats labeled; a member's seat carries none; the pass is made in the worker and only its
- * fingerprint is kept, in no record, log, job or audit entry; a send tried again issues one more and stops
- * none; and a new pass, sent to the address the confirmation went to, stops the old one. A session's roster
- * answers when each registration's pass that works was issued, as its read does, read for a page of fifty in
- * the statements of five. Its tests that take seconds are in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * The session pass issued (EVT-33, EVT-35, SEC-36, MSG-8, POR-12, SEC-7): each confirmation of a seat priced as a
+ * nonmember's carries "Your pass for the day:" and the link of the page that shows it, several seats labeled; a
+ * member's seat carries none; the pass is made in the worker and only its fingerprint is kept, in no record, log, job
+ * or audit entry; a send tried again issues one more and stops none; and a new pass, sent to the address the
+ * confirmation went to, stops the old one. A session's roster answers when each registration's pass that works was
+ * issued, as its read does, read for a page of fifty in the statements of five. Its tests that take seconds are in the
+ * group slow, which the default run leaves out and a landing runs: `mh test phpunit integration --group slow`.
  */
 final class SessionPassTest extends SessionPurchasesTestCase
 {

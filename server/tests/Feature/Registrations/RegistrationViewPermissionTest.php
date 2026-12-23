@@ -18,12 +18,11 @@ use PragmaRX\Google2FA\Google2FA;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who reads a person's registrations (ADM-2, POR-8, PRM-15, D142): a role at the view
- * level of sessions reads every person's, as a list, one by one, and as the registration lines of their
- * activity; an admin without it reads none of them, each answered as a person or a registration that
- * is not there; the person, their guardian and an adult on their family account read them as before; an
- * integration key that holds the permission reads them; and an admin's personal token reads as its
- * person. The clock stands still at the test's noon.
+ * Who reads a person's registrations (ADM-2, POR-8, PRM-15): a role at the view level of sessions reads every person's,
+ * as a list, one by one, and as the registration lines of their activity; an admin without it reads none of them, each
+ * answered as a person or a registration that is not there; the person, their guardian and an adult on their family
+ * account read them as before; an integration key that holds the permission reads them; and an admin's personal token
+ * reads as its person. The clock stands still at the test's noon.
  */
 final class RegistrationViewPermissionTest extends AttendanceTestCase
 {

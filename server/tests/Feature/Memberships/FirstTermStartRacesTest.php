@@ -25,12 +25,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentFirstTermStart;
 
 /**
- * The listener of a program's completion and the daily job starting one first term at the same moment
- * (MEM-24, API-28): each runs in a process of its own, released together from a gate, so they
- * truly meet; the membership's lock lets one start it and the other find it started, so one correction and one
- * billing day stand.
+ * Of the listener of a program's completion and the daily job starting one first term together, the membership's lock
+ * lets one start it and the other find it started (MEM-24, API-28).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class FirstTermStartRacesTest extends MembershipsTestCase

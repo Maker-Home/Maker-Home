@@ -8,9 +8,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Notifications\WordingRenderer;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Filling wording in, text a person wrote never markup (NTF-1, SEC-19, D201, R82).
- */
+/** Filling wording in, text a person wrote never markup (NTF-1, SEC-19, MSG-1). */
 final class WordingRendererTest extends TestCase
 {
     public function test_the_long_version_fills_each_parameter_and_escapes_the_html_form_whole(): void

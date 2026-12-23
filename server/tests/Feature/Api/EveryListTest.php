@@ -68,9 +68,11 @@ use Tests\Support\Search\FakeSearchEngineState;
  * Every filter a list offers, and every cut of a list to its caller, is applied before its page is cut, and a list
  * reads each fact of its rows once for the page, walked over every paged list of the contract (API-5, P6).
  *
- * The test loads the whole sample set a development site loads, with the development plugins listed, since the
- * small set a test run's load gives leaves most lists with too few records to cross a page; a list left with fewer
- * than three records proves nothing of its pages and is named by the last test, which is skipped with their names.
+ * The test loads the whole sample set a development site loads, with the development plugins listed, since the small
+ * set a test run's load gives leaves most lists with too few records to cross a page; a list left with fewer than three
+ * records proves nothing of its pages and is named by the last test, which is skipped with their names. It holds a rule
+ * over the whole contract or the whole code, so it is in the group rules, which `mh test rules` runs for a change that
+ * adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]

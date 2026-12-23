@@ -25,8 +25,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A term given back is not billed again by itself: it holds the membership's renewal until an admin resumes it
- * (PAY-6, PAY-10, R567).
+ * A term given back is not billed again by itself: it holds the membership's renewal until an admin resumes it (PAY-6,
+ * PAY-10).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ReversedTermHoldTest extends BillingTestCase
 {

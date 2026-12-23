@@ -12,12 +12,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Notifications\ConcurrentWordingSave;
 
 /**
- * Two admins saving the same version of one notification at the same moment, where no wording of it is
- * kept yet (NTF-1, D201): each save runs in a process of its own, released together from
- * a gate, so their writes truly meet. Both are taken, the second over the first, and neither is answered
- * with a database error.
+ * Two admins saving the same version of one notification together, where no wording of it is kept, are both taken, the
+ * second over the first, and neither is answered with a database error (NTF-1).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoFirstWordingSavesAtOnceTest extends NotificationsTestCase

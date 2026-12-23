@@ -9,12 +9,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Notifications\ConcurrentPhoneAnswer;
 
 /**
- * Two right answers to the code texted to one number at the same moment (SEC-14): each runs
- * in a process of its own, released together from a gate, so their writes truly meet. The number is
- * confirmed once, the code used once, and both are answered that it is confirmed, never with a database
- * error.
+ * Two right answers to the code texted to one number sent together confirm the number once and use the code once, and
+ * both are answered that it is confirmed (SEC-14).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoPhoneAnswersAtOnceTest extends PhoneConfirmationTestCase

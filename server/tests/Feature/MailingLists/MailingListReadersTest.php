@@ -21,18 +21,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who reads which mailing lists, and which of their fields (MSG-3, API-25, SEC-14): the one list,
- * asked of every caller against every type of list. A caller who views or manages the lists, by a role live now,
- * a personal token of theirs or a key's grant, is given every list, retired ones and those the import source is
- * in charge of included, each whole; a token its owner narrowed is, only where its choice gives the messages area. Anyone else, a caller with no credential, a member, an admin whose role's
- * powers are not live, a link's token and a key without either permission, is given the lists that take a
- * sign-up and of each only its name, what it is for and that it takes one. The filter keeps what it says, the
- * order holds across a cursor, the list costs the same however many lists it holds, each list's size with it,
- * which a caller who reads every list alone is given, and the sign-up is asked under the one list, with the old
- * paths found nowhere.
+ * Who reads which mailing lists, and which of their fields: the one list, asked of every caller against every type of
+ * list (MSG-3, API-25, SEC-14).
  *
- * Its test of every caller against every list takes seconds, so it is in the group slow, which the default run
- * leaves out and a landing runs: `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class MailingListReadersTest extends MailingListsTestCase
 {

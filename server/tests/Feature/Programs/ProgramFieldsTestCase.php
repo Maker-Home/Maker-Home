@@ -27,10 +27,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The base of the tests of a program's fields (EVT-1, MEM-13, PRM-5): a program that lists
- * some fields of a person its instructors may set, a guide on its list of instructors who teaches a class
- * of it and whose instructor certification carries members.programField.set within the program, and a
- * student registered for that class. The clock stands still, and every person is the test's own.
+ * The base of the tests of a program's fields: a program that lists some fields of a person its instructors may set, a
+ * guide on its list whose instructor certification carries members.programField.set within the program, and a student
+ * registered for their class (EVT-1, MEM-13, PRM-5).
  */
 abstract class ProgramFieldsTestCase extends StudentsTestCase
 {

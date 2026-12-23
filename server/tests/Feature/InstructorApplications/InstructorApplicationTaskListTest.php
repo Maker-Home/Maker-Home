@@ -22,12 +22,7 @@ use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use Tests\ApiTestCase;
 
-/**
- * The events role's task list of instructor applications (EVT-41, QUE-2, QUE-3, SEC-10): each
- * open application is an item about its person, since it was made, oldest first, naming the program; it
- * leaves when it is accepted, declined or withdrawn, with nothing stored to say it is there. A holder who
- * may not see the person's name is not given the item.
- */
+/** The events role's task list of instructor applications (EVT-41, QUE-2, QUE-3, SEC-10). */
 final class InstructorApplicationTaskListTest extends InstructorApplicationsTestCase
 {
     public function test_an_open_application_is_an_item_naming_the_program_until_it_is_accepted_declined_or_withdrawn(): void

@@ -8,11 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Items\ItemWaitlistEntry;
 
 /**
- * The operations of the waitlists of extra items (SVC-10): joinItemWaitlist answers
- * the entry it made, or the one that stands, and refuses as joining does; a person's entries and a
- * item's are listed, the item's for admins with the offers each let run out; an entry is read and
- * left; and each answers another person's entry or person as one that does not exist, refuses a field it
- * does not declare and marks its answer not to be stored.
+ * The operations of the waitlists of extra items: joining, a person's entries and an item's listed, an entry read and
+ * left, and another person's answered as one that does not exist (SVC-10).
  */
 final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
 {

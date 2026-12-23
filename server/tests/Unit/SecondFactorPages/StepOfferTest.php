@@ -18,9 +18,7 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
-/**
- * What a step after the first factor offers, and where it leaves a browser (SEC-2, R270).
- */
+/** What a step after the first factor offers, and where it leaves a browser (SEC-2, SSO-13). */
 final class StepOfferTest extends TestCase
 {
     private Store $browser;

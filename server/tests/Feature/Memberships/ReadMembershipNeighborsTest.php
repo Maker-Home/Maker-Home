@@ -11,11 +11,8 @@ use App\Services\Memberships\MembershipService;
 use App\Support\Memberships\MembershipFilter;
 
 /**
- * readMembershipNeighbors (ADM-1, R526, SEC-10, R129): a membership's place in the list
- * of memberships under the list's own filters and order. The memberships on either side are those beside
- * it on the list's own pages, with equal days in the ordered column; a list kept to one standing answers
- * its neighbors, a place and a total, as any list does; a membership whose holder the caller may not be given is passed over; and
- * the call is refused as the list is.
+ * readMembershipNeighbors: a membership's place in the list of memberships under the list's own filters and order, with
+ * a holder the caller may not be given passed over (ADM-1, SEC-10).
  */
 final class ReadMembershipNeighborsTest extends MembershipsTestCase
 {

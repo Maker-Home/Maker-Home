@@ -15,9 +15,8 @@ use App\Services\People\PersonPhotos;
 use App\Support\WebsiteDirectory\ListingChoices;
 
 /**
- * The directory part's records pass the audit census (AUD-9, R51), and a merge leaves no
- * row naming the person merged (MEM-14): a value, the photo and the listing the kept person lacks move to
- * them, and those the kept person has stay, the merged person's removed, a photo's file first.
+ * The directory part's records pass the audit census, and a merge leaves no row naming the person merged (AUD-9, AUD-1,
+ * MEM-14).
  */
 final class PersonProfileCensusTest extends PersonProfileTestCase
 {

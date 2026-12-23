@@ -21,12 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The ladder of no-shows, one test for each behavior (EVT-21): what counts; the step and
- * the window; submitting tells the person once, a guardian too, and announces the hook, once however
- * often the person is settled; one block waits
- * at the second counted no-show and none more at the third; a waiting block withdrawn when an admin
- * checks the person in afterwards or the no-show is excused; a declined no-show asks no block again and
- * the next asks one; and the record of a block passes the census.
+ * The ladder of no-shows: what counts, the step and the window, one block waiting at the second counted no-show, a
+ * waiting block withdrawn by a check-in or an excuse, and the record of a block passing the census (EVT-21).
  */
 final class NoShowLadderTest extends NoShowsTestCase
 {

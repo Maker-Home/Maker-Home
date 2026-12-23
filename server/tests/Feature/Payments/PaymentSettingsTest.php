@@ -26,13 +26,9 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The payment settings (PAY-4, PAY-10, PAY-49, PAY-50, ADM-18, INT-15): the matrix takes
- * exactly its three lists, a yes only for a payment plugin that is on and fits, and one in a customer column
- * only for a plugin that takes payments at checkout; the setting that names the plugin refunding each import
- * source's payments takes only an installed source and a plugin that is on and can refund a charge made
- * elsewhere; a writer of either takes the plugins' state lock first; Disable is refused while either gives a
- * plugin work and allowed once it does not; a value that has stopped holding is listed as waiting; and the
- * page's one read answers every row, reason and tag. Payments are at stake, so each rule has its test.
+ * The payment settings: the matrix takes a yes only for a plugin that is on and fits, the refunding plugin of each
+ * import source takes only one that can refund a charge made elsewhere, Disable is refused while either gives a plugin
+ * work, and the page's one read answers every row (PAY-4, PAY-10, PAY-49, PAY-50, ADM-18, INT-15).
  */
 final class PaymentSettingsTest extends PaymentsTestCase
 {

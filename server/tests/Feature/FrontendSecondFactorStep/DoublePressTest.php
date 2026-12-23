@@ -9,8 +9,8 @@ use App\Support\SignIn\IssuedSignInCode;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A double press is one press: the same right answer sent twice under the handle it was first sent with is the
- * first answer (R96, R128).
+ * A double press is one press: the same right answer sent twice under the handle it was first sent with is the first
+ * answer (SEC-20, API-4).
  */
 final class DoublePressTest extends FrontendSecondFactorStepTestCase
 {

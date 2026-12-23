@@ -10,10 +10,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's own subscriptions (MSG-5, POR-9, SEC-10): read and chosen by the person, signed
- * in or by their personal token, for the address known to be theirs, with no email to confirm; anyone
- * else's is answered as an id that names nobody; a list the import source is in charge of is not changed;
- * and a person with no address known to be theirs can choose nothing.
+ * A person's own subscriptions: read and chosen by the person for the address known to be theirs, with no email to
+ * confirm, and anyone else's answered as an id that names nobody (MSG-5, POR-9, SEC-10).
  */
 final class PersonSubscriptionsTest extends MailingListsTestCase
 {

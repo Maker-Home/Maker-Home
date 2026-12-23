@@ -24,9 +24,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The single-purpose links' records pass the audit census (AUD-9, R51), a session may name
- * an address and no person but never neither, and a merge moves the person a link was sent to, through
- * the audit path (MEM-14).
+ * The single-purpose links' records pass the audit census (AUD-9, AUD-1), a session may name an address and no person
+ * but never neither, and a merge moves the person a link was sent to, through the audit path (MEM-14).
  */
 final class SinglePurposeLinksCensusTest extends SignInTestCase
 {

@@ -18,10 +18,7 @@ use App\Support\Imports\ImportTally;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 
-/**
- * A group of people paid for together at the source is a household here, kept as the source keeps it (MIG-2, D194,
- * R87).
- */
+/** A group of people paid for together at the source is a household here, kept as the source keeps it (MIG-2). */
 final class ImportBundlesTest extends ImportsTestCase
 {
     private HouseholdRepository $households;

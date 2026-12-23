@@ -14,9 +14,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key removes an entry from an item's waitlist (SVC-10, API-22, AUD-1): a key
- * given the permission removes any entry as an admin does, and the entry names the key and no person as who
- * ended it, with the key as its audit entry's actor. A repeat answers the entry as it stands.
+ * An integration key removes an entry from an item's waitlist as an admin does, and the entry names the key and no
+ * person as who ended it (SVC-10, API-22, AUD-1).
  */
 final class KeyLeaveItemWaitlistTest extends ItemWaitlistsTestCase
 {

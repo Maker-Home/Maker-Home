@@ -9,9 +9,8 @@ use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation unblockAddress (SEC-7, SEC-29, SEC-10): a block is lifted in one step,
- * audited, and requests from its range are answered again; a block the caller cannot reach is answered
- * exactly as one that does not exist.
+ * The operation unblockAddress: a block is lifted in one step, audited, and one the caller cannot reach is answered
+ * exactly as one that does not exist (SEC-7, SEC-29, SEC-10).
  */
 final class UnblockAddressTest extends RateLimitsTestCase
 {

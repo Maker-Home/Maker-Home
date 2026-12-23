@@ -52,15 +52,9 @@ use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\MemoryLogger;
 
 /**
- * A payment plugin as the registry hands it out (INT-11, INT-15, PAY-16, `docs/requirements/payments.md`):
- * only inside its guarded wrapper, which keeps the late answer of every call that acts and drops the
- * late answer of one that does not; answers a fault after the plugin was asked as an outcome not known,
- * apart from every refusal made before asking; hands a plugin that is off to nothing, and one switched
- * on again charges what it keeps; refuses before the plugin is asked what its
- * manifest does not declare, a redirect with no way back and an entry that holds a card number; holds
- * every answer to what was asked, and a plugin's own words to plain text. The application boots with
- * both report takers bound in place of their refusing defaults, no plugin is handed either, and a report a plugin's
- * call brings in through the door twice is taken once, with the plugin's name.
+ * A payment plugin as the registry hands it out: only inside its guarded wrapper, which keeps the late answer of a call
+ * that acts, answers a fault after the plugin was asked as an outcome not known, hands a plugin that is off to nothing,
+ * and refuses before asking what the manifest does not declare (INT-11, INT-15, PAY-16).
  */
 final class PaymentPluginHandOutTest extends IntegrationsTestCase
 {
@@ -87,7 +81,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePayments());
         $at = new \DateTimeImmutable('@1800000000');
 
-        // The payment reports part and the legacy subscriptions part each bind a taker in place of the refusing default (P2-29).
+        // The payment reports part and the legacy subscriptions part each bind a taker in place of the refusing default.
         $this->assertInstanceOf(PaymentReportTaker::class, $payments);
         $this->assertInstanceOf(LegacySubscriptionReportTaker::class, $subscriptions);
         DB::transaction(static fn (): true => $payments->record($plugin, new PaymentReport(PaymentReportType::MethodRemoved, 'tok-removed', $at)));

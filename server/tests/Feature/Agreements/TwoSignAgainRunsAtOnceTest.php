@@ -13,8 +13,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Agreements\ConcurrentSignAgainRun;
 
 /**
- * Two runs of the announcement of signing an agreement again at the same moment, each in a process of its own,
- * announce a person once and neither fails (AGR-3).
+ * Two runs of the announcement of signing an agreement again at the same moment, each in a process of its own, announce
+ * a person once and neither fails (AGR-3).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoSignAgainRunsAtOnceTest extends AgreementsTestCase

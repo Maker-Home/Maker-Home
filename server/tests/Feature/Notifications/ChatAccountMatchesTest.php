@@ -38,12 +38,9 @@ use Tests\Support\Integrations\MovingClock;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * A person's chat account found by their email address (SLK-2, D149, R78, R103): asked of
- * each transport that declares it finds accounts, when a person gains or changes a sign-in address and
- * by a daily run for people with none, and tied as a match. Only an address known to be the person's is
- * asked about; a tie made by hand or by an import is kept, and a match is replaced by what a new address
- * finds; an account another person holds is not tied; the daily run asks a bounded number of people,
- * the newest first, and the next run goes on from where it stopped.
+ * A person's chat account found by their email address: asked of each transport that finds accounts when a person gains
+ * an address and by a daily run, tied as a match, never over a tie made by hand or an account another person holds
+ * (SLK-2, INT-9).
  */
 final class ChatAccountMatchesTest extends NotificationsTestCase
 {

@@ -15,14 +15,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentAssignment;
 
 /**
- * Assignments sent at once (API-4, MEM-11, R64, R228). One assignMembership sent twice
- * with one idempotency key and one body: each runs in a process of its own, released together from a gate, so the two truly meet on
- * the real advisory lock of the key and the real commit. One membership is assigned and announced once;
- * both are answered the same 201, or the second, still waiting on the first, is answered
- * `idempotencyKeyInFlight`. Two to be paid for one person under two keys, and two in one household, give
- * one membership and one invoice, and the other is refused `alreadyMember`.
+ * Assignments sent at once: one assignMembership sent twice under one idempotency key assigns one membership, and two
+ * for one person or one household give one membership and one invoice (API-4, MEM-11).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class AssignedTogetherTest extends MembershipsTestCase

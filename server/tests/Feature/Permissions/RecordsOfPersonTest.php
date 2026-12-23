@@ -11,9 +11,8 @@ use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 
 /**
- * The records of the other parts that belong to one person, as the real permission function reaches
- * them (PRM-15, SEC-10): a membership through its holder and a sign-in session through
- * the person it signs in.
+ * The records of the other parts that belong to one person, as the real permission function reaches them: a membership
+ * through its holder and a sign-in session through the person it signs in (PRM-15, SEC-10).
  */
 final class RecordsOfPersonTest extends PermissionsTestCase
 {

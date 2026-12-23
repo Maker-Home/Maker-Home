@@ -13,7 +13,7 @@ use App\Support\JobQueue\LongQueue;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
-/** How runs are kept and how long one may take (MIG-3, R86, R88). */
+/** How runs are kept and how long one may take (MIG-3, AUD-1). */
 final class ImportRunKeepingTest extends ImportsTestCase
 {
     public function test_old_runs_are_purged_with_their_lists_but_each_sources_latest_finished_run(): void

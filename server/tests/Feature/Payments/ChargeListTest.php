@@ -15,14 +15,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * listCharges through the whole API layer (PAY-16, SEC-10, R129, R637): an admin lists the
- * charges the newest first, each as its read gives it, kept to some states and to those stuck or not; a
- * charge is stuck only once it is sent or pending past the setting's age since it was first sent, and not
- * at that age to the second; the list is refused to a member and to a caller who may not see every payer's
- * name, and an undeclared field or a state that is none is refused; and no answer may be stored.
+ * listCharges through the whole API layer: the charges newest first, kept to some states and to those stuck or not,
+ * refused to a caller who may not see every payer's name (PAY-16, SEC-10).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ChargeListTest extends PaymentsTestCase
 {

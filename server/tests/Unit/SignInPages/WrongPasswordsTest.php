@@ -24,10 +24,7 @@ use Tests\Support\SignInPages\SetRecoveryStamps;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
-/**
- * Wrong passwords for one address, counted for the address and the source together (SEC-20, SEC-63, R97, R202,
- * R240).
- */
+/** Wrong passwords for one address, counted for the address and the source together (SEC-20, SEC-63). */
 final class WrongPasswordsTest extends TestCase
 {
     private const string ADDRESS = 'someone@example.org';

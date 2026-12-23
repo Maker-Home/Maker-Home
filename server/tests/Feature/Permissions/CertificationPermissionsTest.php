@@ -34,12 +34,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\Permissions\GrantedToRoles;
 
 /**
- * A permission held through a certification (PRM-1, PRM-3, PRM-5, CERT-2, CERT-6, CERT-9):
- * what a holding gives everywhere and within its area or its program, through the same answer a role's
- * does; that it gives while it counts, current or due for renewal, and stops at the next call once it is
- * expired, lapsed or revoked, or the certification is deleted, and gives again on renewal; that a limit
- * whose record is gone gives nothing; who holds a permission; the stamp of use; and that a certification
- * never counts as the role held.
+ * A permission held through a certification: what a holding gives everywhere and within its area or its program, while
+ * it counts and not once it stops, through the same answer a role's does (PRM-1, PRM-3, PRM-5, CERT-2, CERT-6, CERT-9).
  */
 final class CertificationPermissionsTest extends CertificationSourcesTestCase
 {

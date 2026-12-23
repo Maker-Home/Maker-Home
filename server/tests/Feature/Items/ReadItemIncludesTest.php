@@ -10,10 +10,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The read of an extra item takes `include` (API-25, R577, R579, SVC-10, SVC-12): its numbered
- * units and the entries on its waitlist, each the first page of its own list under the item, which goes on from its
- * cursor; each given to a caller who holds its list's permission and left out of everything for anyone else; a
- * call without `include` carries none of the three fields; and an answer with them is not stored.
+ * The read of an extra item takes `include`: its numbered units and the entries on its waitlist, each the first page of
+ * its own list, given to a caller who holds its list's permission (API-25, SVC-10, SVC-12).
  */
 final class ReadItemIncludesTest extends ItemWaitlistsTestCase
 {

@@ -9,10 +9,10 @@ use App\Enums\Integrations\Capability;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Which capabilities only read: the import source alone (D289).
+ * Which capabilities only read: the import source alone (OPS-6).
  *
- * A plugin may say its dev mode only reads on the strength of this, so a call added to that contract must be
- * looked at again before the claim stands.
+ * A plugin may say its dev mode only reads on the strength of this, so a call added to that contract must be looked at
+ * again before the claim stands.
  */
 final class CapabilityOnlyReadsTest extends TestCase
 {

@@ -39,15 +39,8 @@ use App\Support\Ledger\NewPayment;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Credit a buyer may spend comes off a purchase (PAY-32, PAY-41), the clock stopped. A buyer on
- * record is shown it as `creditApplied`, and `amountDue` is what the checkout is for; the first checkout keeps
- * what comes off as the purchase's hold, once, under the buyer's lock, so a billing run between the checkout
- * and the payment spends none of it, a payout takes only what is not held, and the card pays the rest. A
- * purchase run out, canceled or ended unfulfilled frees its hold. Credit that covers the whole is completed
- * with no checkout and no charge, and its receipt says it was paid with credit. A visitor's purchase takes none. Credit taken back before the payment arrives ends the purchase
- * unfulfilled, its payment refunded at once. A refund of the card's part and a void of the credit's part give
- * each back where it came from. While the column is pending, nothing is held and nothing comes off. Payments,
- * so each protection has its test.
+ * Credit a buyer may spend comes off a purchase: shown as `creditApplied`, held by the first checkout under the buyer's
+ * lock, freed when the purchase ends unpaid, and given back where it came from with the card's part (PAY-32, PAY-41).
  */
 final class PurchaseCreditTest extends PurchasesTestCase
 {

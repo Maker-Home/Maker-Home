@@ -18,8 +18,8 @@ use Database\Fixtures\PersonFixture;
 use Tests\Support\FirstParty\FirstPartySampleOperations;
 
 /**
- * A first-party frontend's key that has outlived its maker still passes the first-party step, so nobody is locked
- * out of signing in when an admin leaves (API-22, API-17, R276).
+ * A first-party frontend's key that has outlived its maker still passes the first-party step, so nobody is locked out
+ * of signing in when an admin leaves (API-22, API-17, PRM-12).
  */
 final class OutlivedMarkedKeyTest extends FirstPartyTestCase
 {

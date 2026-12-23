@@ -17,9 +17,7 @@ use Tests\TestCase;
 
 /**
  * The fixture the browser specs of the plugins, hooks, notifications and imports screens build with
- * (docs/codingStandards.md, Tests): its admin signs in with the password given and an authenticator app, holds the global admin
- * permission with no end, and its subscription is stored at an address of its own, sent one hook and no
- * personal data.
+ * (docs/codingStandards.md, Tests).
  */
 final class IntegrationScreensFixtureTest extends TestCase
 {

@@ -20,8 +20,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The fake message transport passes its contract's conformance suite with every ability, keeps the text it is
- * handed as given and keeps no answer of its own (INT-5, R82, R101).
+ * The fake message transport passes its contract's conformance suite with every ability, keeps the text it is handed as
+ * given and keeps no answer of its own (INT-5, MSG-1, MSG-8).
  */
 final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConformance
 {

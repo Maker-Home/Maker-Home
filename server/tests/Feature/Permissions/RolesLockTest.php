@@ -22,13 +22,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The roles' lock (PRM-7; the RoleService header): every change of a role or a holding
- * waits for it, and reads what it decides on again once it holds it, so a change that waited behind
- * another acts on what that one left. Another connection holding the lock stands for another process;
- * a crossing change run just before the lock is taken stands for one that committed while this waited.
+ * The roles' lock: every change of a role or a holding waits for it, and reads what it decides on again once it holds
+ * it, so a change that waited behind another acts on what that one left (PRM-7).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RolesLockTest extends PermissionsTestCase
 {

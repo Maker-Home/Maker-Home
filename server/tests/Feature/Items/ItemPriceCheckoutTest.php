@@ -15,15 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a price of an item says of the checkout of a purchase at it (PAY-4, PAY-18): the
- * Store's list and an item's read give, on each price offered and for the caller, the use the checkout
- * asks and whether the purchase saves the card entered, and a purchase then started at that price answers
- * the same. A price paid once saves nothing; a recurring price saves the card entered, unless the person
- * signed in has a saved method, which they keep; a visitor and a key alone are answered as a buyer nobody
- * signed in. A price not offered, a price of an item no purchase at a checkout is opened for (one for
- * members, or with numbered units), and every other answer that carries an item, say nothing of it. A
- * purchase paid once reads no saved method. Whether
- * the person has a saved method is read as often for a long list as for a short one. Money moves, so each case has its test.
+ * What a price of an item says of the checkout of a purchase at it: the use the checkout asks and whether the purchase
+ * saves the card entered, the same on the list, the read and the purchase (PAY-4, PAY-18).
  */
 final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
 {

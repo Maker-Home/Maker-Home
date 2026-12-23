@@ -16,11 +16,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The units board and what is left in a unit (SVC-14, SVC-15): each unit of an item stands in
- * one of six states, worked out when asked; a unit to be cleared carries its clear-by day; the item says how
- * many stand in each, to a caller who may list its units; a unit's holder is named only to a caller who may
- * read the holding, by a role or as the holder, the payer or an adult of the holder's household; an item takes
- * its days to clear; and a unit confirmed empty keeps the line its confirmer wrote.
+ * The units board and what is left in a unit: each unit of an item stands in one of six states, worked out when asked,
+ * with its holder named only to a caller who may read the holding (SVC-14, SVC-15).
  */
 final class UnitsBoardTest extends RecurringItemsTestCase
 {

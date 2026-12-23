@@ -16,9 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
- * The base of the tests of how the instructors of a class are paid (INS-3): a class of a
- * program with its instructors, setting the program's and the class's arrangement, clearing the class's,
- * and reading both through the API.
+ * The base of the tests of how the instructors of a class are paid: a class of a program with its instructors, setting
+ * the program's and the class's arrangement, clearing the class's, and reading both through the API (INS-3).
  */
 abstract class InstructorPayTestCase extends AttendanceTestCase
 {

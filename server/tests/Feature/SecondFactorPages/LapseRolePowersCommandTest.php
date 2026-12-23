@@ -13,10 +13,10 @@ use App\Support\Database\RuntimeEnvironment;
 use Database\Fixtures\SecondFactorPagesFixture;
 
 /**
- * `mh dev lapse-role-powers` (SEC-21, R127): on a developer's machine and in a test run it
- * lapses a signed-in person's role powers at once, through the sign-in sessions' service, so their next
- * call that only a role allows answers `secondFactorNeeded` and the second factor given again brings the
- * powers back; in production it is refused and changes nothing.
+ * `mh dev lapse-role-powers` (SEC-21, API-13): on a developer's machine and in a test run it lapses a signed-in
+ * person's role powers at once, through the sign-in sessions' service, so their next call that only a role allows
+ * answers `secondFactorNeeded` and the second factor given again brings the powers back; in production it is refused
+ * and changes nothing.
  */
 final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
 {

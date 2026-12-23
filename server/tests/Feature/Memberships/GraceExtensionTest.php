@@ -38,15 +38,9 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\MemoryLogger;
 
 /**
- * An admin extends the grace of one membership, with a reason, and clears it (PAY-26, MEM-6,
- * API-22): the membership stands in grace through the later of the plan's grace and the extension's day and
- * lapses the day after; one made while lapsed brings it back into grace and leaves the days before it as
- * they were; one earlier than the plan's grace changes nothing; a later one replaces an earlier; a clearing
- * puts the plan's grace back. Extending collects nothing. The lapse is announced once. The extension and
- * its reason are given to whoever sees the member's admin facts, never to the member and never in the log.
- * A key given the permission extends one and is recorded; a person and a key are refused a membership
- * that covers the person answerable. Standing decides who is let in and billed, so the clock is stopped
- * and each protection has its test.
+ * An admin extends the grace of one membership, with a reason, and clears it: the membership stands in grace through
+ * the later of the plan's grace and the extension's day, and the extension is given to whoever sees the member's admin
+ * facts and never to the member (PAY-26, MEM-6, API-22).
  */
 final class GraceExtensionTest extends MembershipsTestCase
 {

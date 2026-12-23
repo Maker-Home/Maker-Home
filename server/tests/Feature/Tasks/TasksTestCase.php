@@ -53,14 +53,14 @@ use Tests\Support\Notifications\TransportOutbox;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * The base of the task lists part's tests: every step real, end to end. People sign in through the sign-in
- * part's fixture and carry a token; the permission function is the real one over real roles, so which
- * task lists a person reaches is exactly what the task list's roles say (D155). Reauthentications are given and hooks
- * are recorded. Message transports are placed as plugin folders of the test's own, found and guarded
- * by the real registry, keeping what they carry in one outbox.
+ * The base of the task lists part's tests: every step real, end to end. People sign in through the sign-in part's
+ * fixture and carry a token; the permission function is the real one over real roles, so which task lists a person
+ * reaches is exactly what the task list's roles say (QUE-3). Reauthentications are given and hooks are recorded.
+ * Message transports are placed as plugin folders of the test's own, found and guarded by the real registry, keeping
+ * what they carry in one outbox.
  *
- * The task lists' records are shared by every test of the run, so each test sets the roles of a task list it
- * reads before it reads it, and looks for its own items among those other tests left.
+ * The task lists' records are shared by every test of the run, so each test sets the roles of a task list it reads
+ * before it reads it, and looks for its own items among those other tests left.
  */
 abstract class TasksTestCase extends ApiTestCase
 {
@@ -229,7 +229,7 @@ abstract class TasksTestCase extends ApiTestCase
 
     /**
      * A person who works the task lists about people: every permission of the members area, which shows a person's name, profile
-     * and age (R106).
+     * and age (QUE-2).
      *
      * @return array{person: Person, role: Role, headers: array<string, string>, session: SignInSession}
      */

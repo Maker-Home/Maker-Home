@@ -13,9 +13,7 @@ use Tests\Support\Includes\SampleIncludedObject;
 use Tests\Support\Includes\SampleRecordInclude;
 use Tests\TestCase;
 
-/**
- * The registry of includes (API-25, R578).
- */
+/** The registry of includes (API-25). */
 final class RecordIncludesTest extends TestCase
 {
     public function test_the_includes_come_in_the_order_of_the_enum_whatever_order_they_were_added_in(): void

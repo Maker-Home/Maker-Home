@@ -35,8 +35,8 @@ use Tests\Support\Backups\SlowBackupDestination;
 use Tests\Support\FakeActorContext;
 
 /**
- * The backups' place in the system: the nightly backup, the weekly restore test and the hourly watch on the
- * schedule (OPS-3, OPS-30, OPS-34, OPS-35, OPS-36, R83).
+ * The backups' place in the system: the nightly backup, the weekly restore test and the hourly watch on the schedule
+ * (OPS-3, OPS-30, OPS-34, OPS-35, OPS-36).
  */
 final class BackupScheduleTest extends BackupsTestCase
 {

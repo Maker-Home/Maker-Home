@@ -12,6 +12,8 @@ use Tests\Support\People\ConcurrentLegalNameWrite;
 /**
  * A change of a legal name sent while an ID check of the person is being recorded waits on the person's row and is
  * refused once the check commits (MEM-13, MEM-18).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class LegalNameRacesTest extends IdentityChecksTestCase

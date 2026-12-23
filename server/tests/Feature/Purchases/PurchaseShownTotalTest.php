@@ -30,14 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Stubs\FakeDonationOffers;
 
 /**
- * A purchase's checkout is begun only for the total its caller was shown, and a discount code that no longer
- * holds is left out wherever the purchase is priced (PAY-2, PAY-16, PAY-17, PAY-18), the clock
- * stopped. A start sends `expectedTotal`, the total the purchase's read gave, and where the checkout would be
- * for another amount it is refused `priceChanged` with that total, and nothing is written or claimed. A code
- * that ended, or whose last use another order took, after it was applied reads as not applied, the price
- * without it; the checkout at that price goes through and drops the code, and a donation set or cleared
- * takes it off, so nobody is sent round the same refusal. A purchase a whole-price code made free is then
- * one to pay. A read of a purchase with a code costs at most one quote more.
+ * A purchase's checkout is begun only for the total its caller was shown, `expectedTotal`, refused `priceChanged`
+ * otherwise, and a discount code that stopped holding is left out wherever the purchase is priced (PAY-2, PAY-16,
+ * PAY-17, PAY-18).
  */
 final class PurchaseShownTotalTest extends PurchasesTestCase
 {

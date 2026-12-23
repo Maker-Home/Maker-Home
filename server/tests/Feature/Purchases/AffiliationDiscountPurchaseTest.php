@@ -24,12 +24,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A purchase by a holder of an affiliation (PAY-17, MEM-23): the discount that applies by itself
- * prices the buyer's lines when the purchase opens; a typed code that takes less leaves that price and is
- * not claimed when the checkout begins, and one that takes more applies and is; a held claim is released
- * once the discount that applies by itself takes more; and an affiliation ended before the charge prices the kept
- * lines again, so the checkout is refused with the new total, `priceChanged`, and nothing is charged at the
- * old one. A buyer who is not on record holds nothing.
+ * A purchase by a holder of an affiliation: the discount that applies by itself prices the buyer's lines when the
+ * purchase opens, a typed code applies only where it takes more, and an affiliation ended before the charge prices the
+ * lines again and refuses the checkout `priceChanged` (PAY-17, MEM-23).
  */
 final class AffiliationDiscountPurchaseTest extends PurchasesTestCase
 {

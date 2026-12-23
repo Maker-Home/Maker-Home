@@ -14,9 +14,8 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Events\QueryExecuted;
 
 /**
- * The rows the check of a guarded write of a person takes (API-26, MEM-14): the person written
- * about and the caller's own person, in row-key order, as the people part's writers take them, whichever of the
- * two has the lower key.
+ * The rows the check of a guarded write of a person takes: the person written about and the caller's own person, in
+ * row-key order, as the people part's writers take them (API-26, MEM-14).
  */
 final class PersonCheckLocksTest extends PeopleOperationsTestCase
 {

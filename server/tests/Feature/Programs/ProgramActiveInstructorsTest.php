@@ -30,14 +30,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who is active for a program (CERT-11, SEC-2, SEC-10): a row for a person on its list. An
- * instructor marks themselves active or not active while their second factor is live, an admin who manages
- * sessions marks anyone on the list, and nobody else marks another person: another instructor of the program, a
- * member on no list, a person taken off it, an admin who may not see the person's name, a personal token and
- * a key without the permission are each refused. A person is active at once however they are certified, a
- * renewal changes nothing, and one taken off is active no more. The list gives each instructor's active. The
- * migration makes a row for each holding not revoked, and while it is pending everyone on a list is active
- * and nothing is written.
+ * Who is active for a program: an instructor marks themselves while their second factor is live, an admin who manages
+ * sessions marks anyone on the list, and nobody else marks another person (CERT-11, SEC-2, SEC-10).
  */
 final class ProgramActiveInstructorsTest extends ProgramsTestCase
 {

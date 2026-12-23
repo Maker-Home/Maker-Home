@@ -29,7 +29,7 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
  * The guard around a receiver: what of an unproven call is the caller's refused credential and no fault of the
- * plugin's, and what of a proven one stays the plugin's fault (INT-11, SEC-26, PAY-1, R313, R317).
+ * plugin's, and what of a proven one stays the plugin's fault (INT-11, SEC-26, PAY-1).
  */
 final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
 {

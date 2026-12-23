@@ -14,13 +14,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\People\ConcurrentPersonProfileWrite;
 
 /**
- * A write of the directory part sent with a merge of its person (MEM-14, DIR-1, MEM-13):
- * each runs in a process of its own, released together from a gate, so they truly meet. A listing's
- * choice, a value and a photo each either land before the merge and are moved to the person kept, or
- * find their person merged and are answered as not found, so nothing is left on a record that is
- * nobody, and no photo's file is left that no lookup finds again.
+ * A write of the directory part sent with a merge of its person lands before the merge and is moved to the person kept,
+ * or finds its person merged and is answered as not found (MEM-14, DIR-1, MEM-13).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PersonProfileRacesTest extends PersonProfileTestCase

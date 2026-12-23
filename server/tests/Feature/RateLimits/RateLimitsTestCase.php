@@ -27,9 +27,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the rate limits part's operation tests: callers named by bearer token, the part's own
- * permission fake, and addresses of each test's own, handed out once a run, so that one test's blocks
- * and counts never reach another's.
+ * The base of the rate limits part's operation tests: callers named by bearer token, the part's own permission fake,
+ * and addresses of each test's own, handed out once a run, so that one test's blocks and counts never reach another's.
  */
 abstract class RateLimitsTestCase extends ApiTestCase
 {

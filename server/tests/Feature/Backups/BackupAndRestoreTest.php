@@ -21,8 +21,10 @@ use Plugins\FolderBackup\FolderBackupDestination;
 use Tests\ApiTestCase;
 
 /**
- * A backup made, sent to the folder destination, taken back, decrypted and restored into a scratch database holds
- * its rows and a chain that verifies (OPS-3, OPS-30, OPS-34, OPS-35, AUD-6).
+ * A backup made, sent to the folder destination, taken back, decrypted and restored into a scratch database holds its
+ * rows and a chain that verifies (OPS-3, OPS-30, OPS-34, OPS-35, AUD-6).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class BackupAndRestoreTest extends BackupsTestCase
 {

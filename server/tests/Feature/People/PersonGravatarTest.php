@@ -27,12 +27,9 @@ use Tests\Support\People\FakeGravatarLookup;
 use Tests\Support\TableText;
 
 /**
- * A person's Gravatar as their picture (MEM-13, SEC-65): looked up by a scheduled run, by the
- * hash of their address alone, for whoever may be asked, of any age; kept, or the answer that there is none,
- * and not asked again inside seven days; given by every read of the photo where the person gave none; ended
- * at once by the person's switch or the setting, and removed by the next run; removed by a merge; and
- * told by the read of who is calling as the person's own read tells it. The lookup over the call out asks the documented address, and a development site looks up over it as any
- * site does, while every application a test makes looks up through the tests' fake.
+ * A person's Gravatar as their picture: looked up by a scheduled run by the hash of their address alone, kept or the
+ * answer that there is none, given where the person gave no photo, and ended by the person's switch, the setting or a
+ * merge (MEM-13, SEC-65).
  */
 final class PersonGravatarTest extends PersonProfileTestCase
 {

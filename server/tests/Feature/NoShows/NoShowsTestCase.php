@@ -20,10 +20,11 @@ use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the no-shows' tests (EVT-21): classes of ten seats for members, a person
- * registered and confirmed who does not come, the session's attendance submitted through the API by an admin
- * who takes attendance and manages events, at its start, and the jobs worked as the
- * worker works them. Check-in opens 60 minutes before a class, so the clock is set to each session's start.
+ * The base of the no-shows' tests: classes of ten seats for members, a person registered and confirmed who does not
+ * come, the session's attendance submitted through the API at its start, and the jobs worked as the worker works them
+ * (EVT-21).
+ *
+ * Check-in opens 60 minutes before a class, so the clock is set to each session's start.
  */
 abstract class NoShowsTestCase extends AttendanceTestCase
 {

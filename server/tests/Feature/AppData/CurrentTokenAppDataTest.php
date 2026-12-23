@@ -6,7 +6,7 @@ namespace Tests\Feature\AppData;
 
 /**
  * The read of who is calling takes `include=appData`, giving what the app the caller came through keeps about them
- * (API-25, API-27, R577).
+ * (API-25, API-27).
  */
 final class CurrentTokenAppDataTest extends AppDataTestCase
 {

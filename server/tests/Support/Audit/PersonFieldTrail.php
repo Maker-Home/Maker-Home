@@ -18,11 +18,10 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The checks of a sensitive field of a person in the audit trail (AUD-7, AUD-8, AUD-9,
- * R159), for a test of the part that writes the record: the value of each field the record was made with
- * is kept apart from its entry and is not in it, it is read by a caller who may see the field's
- * visibility class on that person and by nobody else, and removing the record's kept-apart values
- * removes it, the entry staying.
+ * The checks of a sensitive field of a person in the audit trail (AUD-7, AUD-8, AUD-9), for a test of the part that
+ * writes the record: the value of each field the record was made with is kept apart from its entry and is not in it, it
+ * is read by a caller who may see the field's visibility class on that person and by nobody else, and removing the
+ * record's kept-apart values removes it, the entry staying.
  *
  * @phpstan-require-extends TestCase
  */

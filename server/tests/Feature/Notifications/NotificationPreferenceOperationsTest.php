@@ -11,11 +11,9 @@ use App\Services\Recovery\RecoveryNotices;
 use Tests\ApiTestCase;
 
 /**
- * What a person chose for each notification, through its operations (NTF-3, NTF-9, MSG-9,
- * SEC-10, SEC-62): the list of every notification that tells people one by one with the person's choice
- * or its own, and a change of one choice, which the sender then follows; a notice that cannot be switched
- * off keeps a channel; text needs consent; another person's choices are answered as a person who does
- * not exist.
+ * What a person chose for each notification, through its operations: the list with the person's choice or its own, a
+ * change of one choice the sender then follows, a notice that cannot be switched off keeping a channel, and text
+ * needing consent (NTF-3, NTF-9, MSG-9, SEC-10, SEC-62).
  */
 final class NotificationPreferenceOperationsTest extends NotificationChoicesTestCase
 {

@@ -15,12 +15,11 @@ use Tests\Support\SecondFactor\ConcurrentSecondFactor;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Second-factor answers and changes sent together (SEC-2, SEC-59, R97, R98, R100, R128):
- * each runs in a process of its own on the database's cache and sessions, released together from a gate,
- * so they truly meet. Answers past the free ones at once check one and refuse the rest, the count up by
- * one; one code sent twice proves once; two removals of a person's last two factors leave no recovery
- * code; two changes sent with one reauthentication make one change; and a right code pressed twice signs the browser
- * in once and sends both presses on alike.
+ * Second-factor answers and changes sent together (SEC-2, SEC-59, SEC-20, SEC-61, API-4): each runs in a process of its
+ * own on the database's cache and sessions, released together from a gate, so they truly meet. Answers past the free
+ * ones at once check one and refuse the rest, the count up by one; one code sent twice proves once; two removals of a
+ * person's last two factors leave no recovery code; two changes sent with one reauthentication make one change; and a
+ * right code pressed twice signs the browser in once and sends both presses on alike.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */

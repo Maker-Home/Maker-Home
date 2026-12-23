@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 
 /**
  * Who holds a certification comes with its read as the include `holdings`, the first page of the list of holdings
- * (API-25, R577, CERT-6).
+ * (API-25, CERT-6).
  */
 final class CertificationHoldingsIncludeTest extends CertificationsTestCase
 {

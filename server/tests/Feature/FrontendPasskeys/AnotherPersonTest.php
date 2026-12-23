@@ -10,7 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
-/** Nobody sets up or removes another person's passkeys through the frontend (SEC-10, PRM-15, R129). */
+/** Nobody sets up or removes another person's passkeys through the frontend (SEC-10, PRM-15). */
 final class AnotherPersonTest extends FrontendPasskeysTestCase
 {
     public function test_each_operation_on_another_persons_passkeys_is_refused_whatever_the_relationship(): void

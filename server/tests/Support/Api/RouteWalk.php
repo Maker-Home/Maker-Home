@@ -33,18 +33,18 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route as RouteFacade;
 
 /**
- * Walks the API's route files as the application loads them and says what is wrong with each operation: a
- * declaration missing, twice or outside its catalogue, a controller not named for its operation, a path
- * parameter that nothing resolves, an operation declared twice, the rules of the declarations where they
- * apply, and the four censuses it holds (SEC-10, API-5, API-26, R129, R255).
+ * Walks the API's route files as the application loads them and says what is wrong with each operation: a declaration
+ * missing, twice or outside its catalogue, a controller not named for its operation, a path parameter that nothing
+ * resolves, an operation declared twice, the rules of the declarations where they apply, and the four censuses it holds
+ * (SEC-10, API-5, API-26, API-10).
  *
- * The censuses hold what a declaration alone cannot: an operation whose controller is given a person for a
- * parameter of its path names that person, so a caller who may not read them is answered as for an id that
- * names nobody, and passes only where the operation says so, where its permission reaches no other's record,
- * or by a row with its reason, so a declaration of false is never passed because a row was written to match
- * it; every write declares the record whose version tag it takes, or none with its reason; every filter of a
- * list says which field of a row it reads or the permission that shows it, or is named with its reason; and
- * every operation declares its permission as the permission walk holds it.
+ * The censuses hold what a declaration alone cannot: an operation whose controller is given a person for a parameter of
+ * its path names that person, so a caller who may not read them is answered as for an id that names nobody, and passes
+ * only where the operation says so, where its permission reaches no other's record, or by a row with its reason, so a
+ * declaration of false is never passed because a row was written to match it; every write declares the record whose
+ * version tag it takes, or none with its reason; every filter of a list says which field of a row it reads or the
+ * permission that shows it, or is named with its reason; and every operation declares its permission as the permission
+ * walk holds it.
  */
 final readonly class RouteWalk
 {
@@ -654,7 +654,7 @@ final readonly class RouteWalk
     }
 
     /**
-     * What is wrong with the includes of the reads among some routes (R577, R578): only a GET of one
+     * What is wrong with the includes of the reads among some routes (API-25): only a GET of one
      * record, by its id or as `current`, or of the one part a record has (its path that record's and one segment more, answering no list),
      * takes `include`; a list include is continued by a list under its read's path, or for the read of a part
      * under the path of the record that has it, or by a list of every record of its type that declares each filter the

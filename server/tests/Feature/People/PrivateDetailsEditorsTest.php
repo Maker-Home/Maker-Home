@@ -24,12 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * Who edits a person's private details by default (PRM-3, MEM-13, MEM-22, AGE-1): the starting
- * role Employee views them and completes the private details of onboarding, the date of birth asked where
- * no age is on record before an agreement is signed, the ID check, the private photo and the agreement,
- * and is refused an edit of a person's contact details, their legal name, their sign-in address and their guardians; the starting role
- * Membership edits them. A guardian who holds the edit of a date of birth by a role, and is not shown the
- * child's private details, is refused it and the date is kept.
+ * Who edits a person's private details by default: the starting role Employee views them and completes the private
+ * details of onboarding, and the starting role Membership edits them (PRM-3, MEM-13, MEM-22, AGE-1).
  */
 final class PrivateDetailsEditorsTest extends PersonProfileTestCase
 {

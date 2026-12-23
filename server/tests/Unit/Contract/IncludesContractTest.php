@@ -63,9 +63,7 @@ use Tests\Support\Includes\SampleIncludedObject;
 use Tests\Support\Includes\SampleRecordInclude;
 use Tests\TestCase;
 
-/**
- * The contract writes a read's includes from the includes its parts added (API-25, R577, R578).
- */
+/** The contract writes a read's includes from the includes its parts added (API-25). */
 final class IncludesContractTest extends TestCase
 {
     public function test_the_read_of_a_person_carries_each_include_and_the_person_the_three_fields_none_required(): void

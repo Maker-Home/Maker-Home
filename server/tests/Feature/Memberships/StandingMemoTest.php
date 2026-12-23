@@ -16,9 +16,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where a person stands is answered the same with the request's memo on as with it off (P6): what the memo keeps of
- * a person on a day is kept by both, so a second person, or a second day of the same person, is never answered
- * what the first was. The real service is asked, as a read of the API asks it.
+ * Where a person stands is answered the same with the request's memo on as with it off, so a second person or a second
+ * day is never answered what the first was (P6).
  */
 final class StandingMemoTest extends MembershipsTestCase
 {

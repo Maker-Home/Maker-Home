@@ -55,17 +55,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * An admin's move down made now refunds the difference to the payment method that paid the present term
- * (D306, PAY-41, PAY-10, PAY-16, R180, R645): the change orders and confirms one refund of the
- * term's payment that names the credit the change left, and the credit is held while the refund is under
- * way, so a renewal does not spend it, a payout does not take it and the balance does not count it. Once the
- * money has gone back the ledger records one refund against that credit, and nothing against the term's line,
- * so nothing is given back twice. A refund that fails leaves the plan changed and the difference as credit.
- * What cannot go back to a method stays as credit, and the preview says how much goes where, to the minor
- * unit. The refund asks its own permission and a recent reauthentication, on the admin's own membership as
- * well, and neither where nothing is refunded. No order of any refund gives back more than its payment
- * still holds, nor more of the term's line than it still stands at once the change gave back its unused days.
- * A key alone moves a plan down now with one refund the key orders and confirms, and is refused without the permission to refund.
+ * An admin's move down made now refunds the difference to the payment method that paid the present term, the credit
+ * held while the refund is under way, and what cannot go back stays as credit (MEM-7, PAY-41, PAY-10, PAY-16, SEC-59).
  */
 final class PlanChangeRefundTest extends BillingTestCase
 {
@@ -424,7 +415,7 @@ final class PlanChangeRefundTest extends BillingTestCase
     private function switchedOff(array $term): array
     {
         // Switching off is refused while a card is saved with the plugin, so the row is set as an admin would
-        // leave it once every card was moved: a payment it took can no longer be refunded through it.
+        // leave it once every card was moved: a payment it took can be refunded through it no more.
         $record = $this->stored(PluginRecord::class)->whereKey($this->plugin->recordId)->sole();
         $record->state = PluginState::Off;
         $this->actors->actingAs(FakeActorContext::job('test:switchOff'), fn (): bool => DB::transaction(static fn (): bool => $record->save()));

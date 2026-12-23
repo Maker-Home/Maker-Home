@@ -26,11 +26,8 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The address of a person's picture, in their own answer and in every mention of them
- * (MEM-13, API-25, SEC-10): `photoUrl` is given to exactly those whom readPersonPhoto gives the picture, is
- * that read's address where it would give one and null where it would not, so a page asks for a photo only
- * where there is one. Who may see a photo is a permission, so each caller is tried both ways and the two
- * answers are compared. A list of people costs what a read does however many it holds.
+ * The address of a person's picture, in their own answer and in every mention of them: `photoUrl` is given to exactly
+ * those whom readPersonPhoto gives the picture, and is null where there is none (MEM-13, API-25, SEC-10).
  */
 final class PersonPhotoUrlTest extends PersonProfileTestCase
 {

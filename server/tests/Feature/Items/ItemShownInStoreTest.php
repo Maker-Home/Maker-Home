@@ -7,9 +7,8 @@ namespace Tests\Feature\Items;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Whether the Store shows an item (SVC-13): an item is shown unless it is made or changed
- * not to be; one not shown is left out of the Store's list to anyone who may not manage items, is still
- * read by its own id, and is listed whole to an admin who manages items.
+ * Whether the Store shows an item: one not shown is left out of the Store's list to anyone who may not manage items,
+ * still read by its own id, and listed whole to an admin (SVC-13).
  */
 final class ItemShownInStoreTest extends ItemsTestCase
 {

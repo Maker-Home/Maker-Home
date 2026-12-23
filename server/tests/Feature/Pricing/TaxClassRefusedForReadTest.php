@@ -14,11 +14,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\WalkInsTestCase;
 
 /**
- * A keeper of the tax table setting a line of a program apart (SEC-10, PAY-67): the caller is
- * judged first, so a retired program that the program's read does not give them is refused for the
- * permission that read asks, before the record is locked, and nothing is written; an id that names no
- * program is answered not found to that same keeper, who holds the operation's permission for every record;
- * and one who holds the read's permission is answered the record.
+ * A keeper of the tax table setting a line of a program apart is judged first, so a retired program the read does not
+ * give them is refused for the read's permission before the record is locked, and an id that names no program is
+ * answered not found (SEC-10, PAY-67).
  */
 final class TaxClassRefusedForReadTest extends WalkInsTestCase
 {

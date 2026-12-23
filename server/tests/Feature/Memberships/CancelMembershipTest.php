@@ -28,15 +28,10 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * cancelMembership and reactivateMembership (MEM-9, PAY-28, SEC-59, D269): the payer cancels at
- * once and is asked no reauthentication, an admin acting for them a recent one; the membership runs to the
- * later of its last paid day and today, which the read gives as `endsOn`, and then ends. No money moves and
- * nothing more is charged, so the schedule raises no renewal and a renewal's charge not yet sent is dropped. The
- * cancellation is announced, and every adult on the plan is told, each time once. Until the last day has passed
- * it is taken back, and the membership renews again once.
+ * cancelMembership and reactivateMembership: the membership runs to the later of its last paid day and today, no money
+ * moves and nothing more is charged, and it is taken back until the last day has passed (MEM-9, PAY-28, SEC-59).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class CancelMembershipTest extends BillingTestCase
 {

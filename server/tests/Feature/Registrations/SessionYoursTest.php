@@ -22,14 +22,13 @@ use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * What the calendar answers about registering (EVT-3, EVT-7, EVT-12; proposals N3 and N5 of
- * the plan): every caller is given a session's terms; a signed-in caller is told whether they are registered,
- * whether they may register, and what is missing, in the very code and words registerForSession then refuses
- * with, so a screen never promises what registering refuses; apart from all three, the agreement they have
- * still to sign, which holds nothing back (R574); whether they may cancel the registration they hold, until
- * the session starts and so after the full refund has ended, as canceling keeps to; a visitor is told none of it; the list
- * keeps to the caller's own where asked; and createSession and changeSession take the terms and the moment
- * registration closes, which registering keeps to.
+ * What the calendar answers about registering (EVT-3, EVT-7, EVT-12; proposals N3 and N5 of the plan): every caller is
+ * given a session's terms; a signed-in caller is told whether they are registered, whether they may register, and what
+ * is missing, in the very code and words registerForSession then refuses with, so a screen never promises what
+ * registering refuses; apart from all three, the agreement they have still to sign, which holds nothing back (EVT-3);
+ * whether they may cancel the registration they hold, until the session starts and so after the full refund has ended,
+ * as canceling keeps to; a visitor is told none of it; the list keeps to the caller's own where asked; and
+ * createSession and changeSession take the terms and the moment registration closes, which registering keeps to.
  */
 final class SessionYoursTest extends RegistrationsTestCase
 {

@@ -50,11 +50,12 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The base of the payments part's integration and operation tests, on the ledger's base: real people,
- * callers and permission function, real ledger rows, and payment plugins placed in folders of the
- * test's own, handed out by the real registry inside their guard. The fake payment company is shared by
- * every fake plugin the test is handed, so a test reads what the company took. The worker's jobs go on
- * a queue of the test's own, and a test works them as the worker would, as a job.
+ * The base of the payments part's integration and operation tests, on the ledger's base: real people, callers and
+ * permission function, real ledger rows, and payment plugins placed in folders of the test's own, handed out by the
+ * real registry inside their guard.
+ *
+ * The fake payment company is shared by every fake plugin the test is handed, so a test reads what the company took;
+ * the worker's jobs go on a queue of the test's own, and a test works them as the worker would, as a job.
  */
 abstract class PaymentsTestCase extends LedgerTestCase
 {

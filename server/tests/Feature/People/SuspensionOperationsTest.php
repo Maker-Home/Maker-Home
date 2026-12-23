@@ -19,10 +19,8 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 
 /**
- * suspendPerson and reinstatePerson (MEM-10, SEC-21, API-15, API-18): a suspension takes
- * effect at once, with a reason, and through the hook it announces the sign-in part ends every sign-in
- * session of the person; reinstating lifts it, and standing follows the facts again. Both are a holder
- * of the permission's, with a reauthentication each time.
+ * suspendPerson and reinstatePerson: a suspension takes effect at once with a reason and ends every sign-in session
+ * through its hook, and reinstating lifts it (MEM-10, SEC-21, API-15, API-18).
  */
 final class SuspensionOperationsTest extends PeopleOperationsTestCase
 {

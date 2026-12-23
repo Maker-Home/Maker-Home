@@ -35,10 +35,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
-/**
- * A household's one membership as the import follows the source's groups (D194, R87, R207, R208, MIG-3, MIG-25,
- * MEM-17).
- */
+/** A household's one membership as the import follows the source's groups (MIG-2, R207, MIG-3, MIG-25, MEM-17). */
 final class ImportHouseholdMembershipsTest extends ImportsTestCase
 {
     /** The line of a membership ended because its holder moved to another plan at the source, which names no day of it. */

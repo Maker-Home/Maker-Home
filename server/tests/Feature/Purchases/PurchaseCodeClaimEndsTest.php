@@ -20,12 +20,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The use of a discount code a purchase's checkout claims when it is begun (PAY-17, PAY-2),
- * the clock stopped: it is held only as long as that checkout can still be paid, and is free again for
- * another buyer, once, at each way the checkout or its purchase ends unpaid: the checkout running out at
- * the payment company, its charge declined, the code replaced or taken off, the purchase canceled, and the
- * purchase expiring. A second checkout of the same purchase holds the one use, a declined one tried again
- * claims it afresh or is refused where it went to another buyer, and a purchase paid keeps it.
+ * The use of a discount code a purchase's checkout claims when it is begun is held only as long as that checkout can
+ * still be paid, and is free again for another buyer, once, at each way the checkout or its purchase ends unpaid
+ * (PAY-17, PAY-2).
  */
 final class PurchaseCodeClaimEndsTest extends PurchasesTestCase
 {

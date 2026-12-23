@@ -10,9 +10,8 @@ use App\Support\Api\RefusingAuthorizer;
 use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
- * The permission function the server binds gives way to a fake a test binds, as the other parts' tests
- * bind theirs: the API layer asks whatever is bound, so those tests behave as they did before the real
- * function arrived.
+ * The permission function the server binds gives way to a fake a test binds, since the API layer asks whatever is
+ * bound.
  */
 final class FakeAuthorizersTest extends PermissionsTestCase
 {

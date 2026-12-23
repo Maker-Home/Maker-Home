@@ -12,7 +12,7 @@ use App\Support\PublicId;
 
 /**
  * The operation refuseIncomingWebhook: a failed call an admin gives up is marked refused and holds nothing back
- * (OPS-13, INT-15, R213).
+ * (OPS-13, INT-15).
  */
 final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
 {

@@ -37,12 +37,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * Each account's billing day: begun once at the first paid term here, kept through a change of payer, carried with
- * a membership moved between accounts, read from the mirror for a source-billed account, and kept through a merge
- * (PAY-33, PAY-29, PAY-44, R186, R245).
+ * Each account's billing day: begun once at the first paid term here, kept through a change of payer, carried with a
+ * membership moved between accounts, read from the mirror for a source-billed account, and kept through a merge
+ * (PAY-33, PAY-29, PAY-44).
  *
- * A rule that needs a short month or a 31st is in the years written below, since the days are otherwise counted
- * from today.
+ * A rule that needs a short month or a 31st is in the years written below, since the days are otherwise counted from
+ * today.
  */
 final class BillingDaysTest extends MembershipsTestCase
 {

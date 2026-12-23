@@ -19,8 +19,8 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * No statement reaches a record table around the audit path, whichever way it is sent, and the trail's
- * own tables are only ever added to (AUD-1, AUD-6, D154).
+ * No statement reaches a record table around the audit path, whichever way it is sent, and the trail's own tables are
+ * only ever added to (AUD-1, AUD-6).
  */
 final class WriteGuardTest extends TestCase
 {

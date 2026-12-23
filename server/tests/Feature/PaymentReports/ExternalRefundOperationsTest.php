@@ -20,12 +20,8 @@ use App\Services\Ledger\LedgerReader;
 use App\Support\Memberships\Money;
 
 /**
- * recordExternalRefund (PAY-10, PAY-11, PAY-12): an admin records by hand money that went back
- * outside the system and that no report brought, once for one key, naming the dispute it answers where there
- * is one. What the payment left as credit is given back first, then what it paid of its lines, so a payment
- * recorded by mistake is undone with no credit left to spend. Where it names lines, it comes off those lines
- * alone, each a line of the payment and no more than is left of it, as an ordered refund checks them.
- * Payments, so each check has its test.
+ * recordExternalRefund: money that went back outside the system, recorded once for one key, taken from the payment's
+ * credit first and then from what it paid of its lines, or from the lines it names alone (PAY-10, PAY-11, PAY-12).
  */
 final class ExternalRefundOperationsTest extends PaymentReportsTestCase
 {

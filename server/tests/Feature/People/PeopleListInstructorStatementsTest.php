@@ -10,12 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Programs\StudentsTestCase;
 
 /**
- * What an instructor's list of people costs (ADM-1, PRM-15): the same statements for six
- * students as for two, since whether the caller reaches each row's person is worked out for the page at
- * once, from the relationships and program limits read for it, and no row's person is looked up again.
+ * What an instructor's list of people costs: the same statements for six students as for two, since whether the caller
+ * reaches each row's person is worked out for the page at once (ADM-1, PRM-15).
  *
- * Its test takes seconds, so it is in the group slow, which the default run leaves out and a landing
- * runs: `mh test phpunit integration --group slow`.
+ * The test is out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class PeopleListInstructorStatementsTest extends StudentsTestCase

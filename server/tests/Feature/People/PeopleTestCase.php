@@ -22,8 +22,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The base of the people part's integration tests: a person acting, hooks recorded, every setting at
- * its default as values a test can change, and the people fixture.
+ * The base of the people part's integration tests: a person acting, hooks recorded, every setting at its default as
+ * values a test can change, and the people fixture.
  */
 abstract class PeopleTestCase extends TestCase
 {

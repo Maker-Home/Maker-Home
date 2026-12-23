@@ -26,19 +26,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
 /**
- * A person who holds the global admin permission passes every permission check (D295,
- * PRM-7, PRM-8, PRM-12, PRM-14, SEC-21, SEC-59): every permission a role can give, at every record,
- * through a role that carries that permission and no other, and the reads of who may do what say
- * so. The limits that are not permissions still hold: the second factor a role's powers need, a token's
- * scope, a reauthentication, that nobody gives themselves a role, and that a key is never given a
- * permission for one's own records. A permission no role gives, reached only through a relationship to the
- * record, is not given by this one either.
+ * A person who holds the global admin permission passes every permission check a role can give, at every record, while
+ * the limits that are not permissions still hold (PRM-3, PRM-7, PRM-8, PRM-12, PRM-14, SEC-21, SEC-59).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('rules')]
 final class GlobalAdminHasAllTest extends PermissionsTestCase

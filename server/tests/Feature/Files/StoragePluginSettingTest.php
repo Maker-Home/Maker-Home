@@ -10,8 +10,8 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The setting that names the storage plugin new files are kept at takes nothing but empty or the id of a storage
- * plugin that is on and fits (INT-13, INT-15, R213, R220).
+ * The setting that names the storage plugin new files are kept at takes nothing but empty or the id of a storage plugin
+ * that is on and fits (INT-13, INT-15, INT-12).
  */
 final class StoragePluginSettingTest extends FilesTestCase
 {

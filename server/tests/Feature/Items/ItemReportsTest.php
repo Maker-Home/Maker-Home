@@ -22,15 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The storage reports (SVC-7, REP-1 to REP-3, REP-7): the holdings by state, those expired
- * or ended with their unit still occupied, those expiring soon and the units of each item, each for
- * today and for a past day, with each number as its definition says, and a row about a holder given only
- * to a caller who may see that holder's account. The units of an item count the entries standing on its
- * waitlist, and a run kept before that count was shown reads it, and its total, as empty.
- *
- * Each test builds one item with three units ten days ago: a holding of the first unit, recorded then,
- * had expired by then and its unit was confirmed empty today; the second unit is taken today by a holding
- * paid ten days on; the third by one whose last paid day was yesterday, in its grace.
+ * The storage reports: the holdings by state, those expired or ended with their unit still occupied, those expiring
+ * soon and the units of each item, each for today and for a past day (SVC-7, REP-1 to REP-3, REP-7).
  */
 final class ItemReportsTest extends ItemWaitlistsTestCase
 {

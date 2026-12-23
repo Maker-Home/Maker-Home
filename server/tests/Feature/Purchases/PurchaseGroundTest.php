@@ -30,10 +30,9 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\TableText;
 
 /**
- * The ground every purchase stands on (PAY-2, SEC-13, AUD-1): the last resort when what was
- * paid for cannot be given, the bounds on open purchases, which a stranger typing an owner's email cannot
- * use to stop the owner, an IPv6 caller counted by its network, replacing a purchase, the purge of what was
- * typed, what is never kept of what was typed, and the census of its record tables.
+ * The ground every purchase stands on: the last resort when what was paid for cannot be given, the bounds on open
+ * purchases, replacing a purchase, the purge of what was typed, and the census of its record tables (PAY-2, SEC-13,
+ * AUD-1).
  */
 final class PurchaseGroundTest extends PurchasesTestCase
 {

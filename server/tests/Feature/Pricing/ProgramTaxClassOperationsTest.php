@@ -25,16 +25,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\WalkInsTestCase;
 
 /**
- * Setting a program's lines apart in a tax class for every session of it (PAY-66, PAY-67,
- * PAY-72, EVT-1): setProgramTaxClass, the tax table's own operation for them, under the treasurer's
- * permission with a standing reauthentication and on advice where the class is taxed, which the row and its
- * audit entry keep, taking the tag of the program from a caller who reads it. A session's lines are its
- * program's, a class's and an event's alike. Every place a session's seat or materials fee is priced taxes
- * it by its program's class: the price quote, the read of a walk-in code, a purchase held at the checkout, a
- * charge of the saved method and an admin's registration left as an invoice; a line priced before a change
- * keeps its class and its taxes, and gives back at them. The clock stands still, at
- * noon of the test's day. Every tax is worked by hand in whole minor units in a comment beside its
- * assertion.
+ * Setting a program's lines apart in a tax class for every session of it: setProgramTaxClass under the treasurer's
+ * permission, and every place a session's seat or materials fee is priced taxing it by its program's class, a line
+ * priced before a change keeping its own (PAY-66, PAY-67, PAY-72, EVT-1).
  */
 final class ProgramTaxClassOperationsTest extends WalkInsTestCase
 {

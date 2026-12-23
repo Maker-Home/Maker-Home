@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Where one row stands in a real query: the rows on either side under the query's own order, its place and the
- * total (ADM-1, R526, SEC-48).
+ * Where one row stands in a real query: the rows on either side under the query's own order, its place and the total
+ * (ADM-1, SEC-48).
  */
 final class CursorPagerNeighborsTest extends TestCase
 {

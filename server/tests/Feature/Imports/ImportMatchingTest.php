@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * How the import matches a source's person with no link to someone on record: a confirmed email address, else the
- * name with the day of birth as the duplicate finder compares them (MIG-3, D189, R90, INT-15).
+ * How the import matches a source's person with no link to someone on record: a confirmed email address, else the name
+ * with the day of birth as the duplicate finder compares them (MIG-3, INT-15).
  */
 final class ImportMatchingTest extends ImportsTestCase
 {

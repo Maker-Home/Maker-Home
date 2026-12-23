@@ -19,16 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The database change that keeps the payer's legal name on an invoice and a payment
- * (database/migrations/2026_11_19_502101_keep_the_payers_legal_name_on_invoices_and_payments.php,
- * MEM-13, PAY-5, P7, OPS-11). The database of before is made by dropping the two columns.
- * While the migration is pending, an invoice and a payment are still written. The migration changes no
- * row written before and writes no entry for one; such a row keeps no name and is read with the legal name
- * of the person it was written for as it is now. The ledger's guard still refuses a change to the column,
- * and a second run changes nothing.
- *
- * The old shape is made with plain statements, inside the window the migrator opens, and inside a
- * transaction the test rolls back.
+ * The migration that keeps the payer's legal name on an invoice and a payment: while it is pending an invoice and a
+ * payment are still written, it changes no row written before, and such a row is read with the person's legal name as
+ * it is now (MEM-13, PAY-5, P7, OPS-11).
  */
 final class PayerLegalNameMigrationTest extends LedgerTestCase
 {

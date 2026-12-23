@@ -10,11 +10,8 @@ use App\Models\People\ProfileFieldValue;
 use App\Models\WebsiteDirectory\WebsiteDirectoryListing;
 
 /**
- * The person operations of the directory tag called by each relationship a household or a guardianship
- * gives (PRM-15, SEC-10, DIR-1, MEM-13): nobody but the person reads or changes their
- * listing, a guardian sets a child's values, and the payer, another adult and a person under 18 on the
- * account set none of another's; each refused call is answered as for an id that names nobody, and
- * changes nothing.
+ * The person operations of the directory tag called by each relationship a household or a guardianship gives: nobody
+ * but the person reads or changes their listing, and a guardian sets a child's values (PRM-15, SEC-10, DIR-1, MEM-13).
  */
 final class PersonProfileRelationshipsTest extends PersonProfileTestCase
 {

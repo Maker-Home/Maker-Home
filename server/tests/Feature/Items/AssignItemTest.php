@@ -15,12 +15,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Assigning an extra item (SVC-2, D197): assignItem asks a recent reauthentication; charged,
- * it asks the permission to charge every record and records the charge under the admin; without charge it
- * asks the permission to waive an amount and a reason, and raises no invoice; an item only admins give is
- * given; a person the admin may not be given is `unknownReference` as one not on file; and a repeat with the
- * same key assigns nothing more. A key alone given the permissions assigns and charges as an admin does, the
- * holding and its charge naming the key and no person.
+ * Assigning an extra item: assignItem under a recent reauthentication, charged under the admin or given without charge
+ * for a reason, and a key assigning as an admin does (SVC-2, PAY-19).
  */
 final class AssignItemTest extends RecurringItemsTestCase
 {

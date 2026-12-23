@@ -14,11 +14,10 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * A process of its own that sends one call to the door of the webhook queue while the test holds another
- * call about the same record, for the tests of calls that arrive together (R205): it boots
- * the application afresh against the run's database, reads the test's plugin folders, says `ready` on
- * a line of its own, sends the call through the HTTP kernel as its outside system would, and prints the
- * status it was answered with.
+ * A process of its own that sends one call to the door of the webhook queue while the test holds another call about the
+ * same record, for the tests of calls that arrive together (INT-9): it boots the application afresh against the run's
+ * database, reads the test's plugin folders, says `ready` on a line of its own, sends the call through the HTTP kernel
+ * as its outside system would, and prints the status it was answered with.
  */
 final class ConcurrentDoor
 {

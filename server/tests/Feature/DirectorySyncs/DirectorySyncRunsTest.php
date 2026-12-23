@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
-/** A directory sync kept to its set of people by its runs (SLK-4, D96, SLK-9, SLK-11, INT-15). */
+/** A directory sync kept to its set of people by its runs (SLK-4, SLK-9, SLK-11, INT-15). */
 final class DirectorySyncRunsTest extends DirectorySyncsTestCase
 {
     public function test_a_qualifying_person_not_in_the_channel_is_added_in_one_call_and_once(): void

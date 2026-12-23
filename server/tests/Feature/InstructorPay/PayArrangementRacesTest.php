@@ -11,12 +11,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\InstructorPay\ConcurrentPaySet;
 
 /**
- * Sets of how the instructors of a class are paid sent together (INS-3): each in a process
- * of its own, released together from a gate. Of two sets at once of a class submitted with none set, the
- * class's lock lets one write what the class keeps and the other is refused as submitted, so its shares
- * are kept once.
+ * Of two sets of a class's arrangement sent together after its submission with none set, the class's lock lets one
+ * write what the class keeps and the other is refused as submitted (INS-3).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PayArrangementRacesTest extends InstructorPayTestCase

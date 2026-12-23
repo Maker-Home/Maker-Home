@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * Each hardware type's facts, as the catalogue must give them (D38, HW-3, HW-9): its own
- * permissions, the types of place it may be located at, the layouts it draws, null for a type that states
- * none, and the preset of its device's key: the permissions, pace and allowed networks a page sends to
- * make it, whether it takes releases (HW-15), the types of credential a piece of it may read (ACC-24), and
- * whether it may call over plain HTTP (SEC-68), how a piece of it is given its key (HW-4), and the names of
- * the settings a piece of it takes, in their order (HW-17), and whether it holds a latch (HW-16). A type added to the catalogue adds its row here.
+ * Each hardware type's facts, as the catalogue must give them (HW-2, HW-3, HW-9): its own permissions, the types of
+ * place it may be located at, the layouts it draws, null for a type that states none, and the preset of its device's
+ * key: the permissions, pace and allowed networks a page sends to make it, whether it takes releases (HW-15), the types
+ * of credential a piece of it may read (ACC-24), and whether it may call over plain HTTP (SEC-68), how a piece of it is
+ * given its key (HW-4), and the names of the settings a piece of it takes, in their order (HW-17), and whether it holds
+ * a latch (HW-16). A type added to the catalogue adds its row here.
  */
 final class HardwareTypes
 {

@@ -10,12 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\NoShows\ConcurrentBlockApproval;
 
 /**
- * Two admins approving one block from registering at the same moment, each in a process of its own,
- * released together from a gate (EVT-21): the one that holds the person first approves it,
- * and the other, which waits on that row, finds it decided and is refused, so the block is approved once,
- * with one hook and one notice.
+ * Two admins approving one block from registering together approve it once, with one hook and one notice, and the other
+ * is refused (EVT-21).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoApprovalsAtOnceTest extends RegistrationBlocksTestCase

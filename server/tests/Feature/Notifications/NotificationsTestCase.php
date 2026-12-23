@@ -71,11 +71,10 @@ use Tests\Support\Notifications\TransportOutbox;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the notifications part's integration and operation tests: a person acting, hooks
- * recorded, every setting at its default as values a test can change, callers named by bearer token,
- * the part's own permission fake, reauthentications given, a log kept in memory, and message transports
- * placed as plugin folders of the test's own, found and guarded by the real registry and keeping what
- * they carry in one outbox. Only the test's own folders are read, so no other test's transport is used.
+ * The base of the notifications part's integration and operation tests: a person acting, hooks recorded, every setting
+ * at its default as values a test can change, callers named by bearer token, the part's own permission fake,
+ * reauthentications given, a log kept in memory, and message transports placed as plugin folders of the test's own,
+ * found by the real registry and keeping what they carry in one outbox.
  */
 abstract class NotificationsTestCase extends ApiTestCase
 {
@@ -192,7 +191,7 @@ abstract class NotificationsTestCase extends ApiTestCase
 
     /**
      * A person whose address for messages is known to be theirs, since they sign in with it too, so a
-     * message to it carries what they typed (R80).
+     * message to it carries what they typed (SEC-14).
      *
      * @param  ?string  $name  Their name; a made-up one when null.
      */

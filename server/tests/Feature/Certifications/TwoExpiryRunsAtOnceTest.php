@@ -11,8 +11,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Certifications\ConcurrentExpiryRun;
 
 /**
- * Two runs of the announcement of certifications' expiry at the same moment, each in a process of its own,
- * announce a holding once and neither fails (CERT-8).
+ * Two runs of the announcement of certifications' expiry at the same moment, each in a process of its own, announce a
+ * holding once and neither fails (CERT-8).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoExpiryRunsAtOnceTest extends CertificationsTestCase

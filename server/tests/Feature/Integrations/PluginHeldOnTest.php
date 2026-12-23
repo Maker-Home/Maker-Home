@@ -9,10 +9,8 @@ use App\Services\Integrations\PluginRecords;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one call a write makes before it records something that depends on a plugin
- * (INT-15): it answers whether the plugin's record says on, read again from the table rather than from what
- * the caller read before, and it is asked only inside the write's transaction. How it meets Disable is
- * tested by the races of each write that calls it.
+ * The one call a write makes before it records something that depends on a plugin: whether the plugin's record says on,
+ * read again from the table, only inside the write's transaction (INT-15).
  */
 final class PluginHeldOnTest extends IntegrationsTestCase
 {

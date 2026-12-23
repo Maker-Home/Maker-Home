@@ -29,8 +29,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Declaring a closure cancels each session marked to cancel as an admin's cancel does, keeps the closure audited
- * and announced, and is one act (EVT-27, EVT-8, D107).
+ * Declaring a closure cancels each session marked to cancel as an admin's cancel does, keeps the closure audited and
+ * announced, and is one act (EVT-27, EVT-8).
  */
 final class ClosureDeclarationsTest extends ClosuresTestCase
 {

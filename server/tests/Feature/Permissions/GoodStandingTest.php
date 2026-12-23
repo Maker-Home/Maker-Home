@@ -9,9 +9,8 @@ use App\Support\Referrals\ReferralSettings;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * Good standing gives its permissions on the member's own record alone (PRM-1, PRM-15,
- * REF-1): a member in good standing reaches their own referral code and their own referrals, and another
- * person's, a member in good standing too, is refused exactly as an id that names nobody is.
+ * Good standing gives its permissions on the member's own record alone, and another person's is refused exactly as an
+ * id that names nobody is (PRM-1, PRM-15, REF-1).
  */
 final class GoodStandingTest extends MembershipsTestCase
 {

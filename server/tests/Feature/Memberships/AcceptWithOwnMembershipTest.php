@@ -62,16 +62,9 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * A person who pays for a membership of their own takes a place on another payer's plan (MEM-2,
- * PAY-38, PAY-41, PAY-5, PAY-16, PAY-69): the invitation's read says first which membership ends and what of
- * its present term is left and is refunded; the accept ends it yesterday, starts the place today, voids what is
- * left off the term's line as credit and refunds as much of that as the payment that paid the term can take, in
- * the person's own name, the rest kept as their credit, which their own next invoice spends and the other
- * payer's never does. The figures the read gives are what is written, to the minor unit, tax included, and only
- * what the line still stands at is given back. The accept is refused, with nothing written, while a charge of the
- * membership or a refund of its term is going through, and where the refund sent is not the one accepting gives
- * now. A membership an admin gave is refused. Until the change that records the end has run, a person who pays
- * for their own is refused as before.
+ * A person who pays for a membership of their own takes a place on another payer's plan: the accept ends it yesterday,
+ * starts the place today, voids what is left of the term as credit and refunds as much of that as the term's payment
+ * can take, to the minor unit (MEM-2, PAY-38, PAY-41, PAY-5, PAY-16, PAY-69).
  */
 final class AcceptWithOwnMembershipTest extends BillingTestCase
 {

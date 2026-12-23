@@ -8,12 +8,7 @@ use Database\Fixtures\PricingLevelScreensFixture;
 use Psr\Clock\ClockInterface;
 use Tests\Feature\Sessions\SessionsTestCase;
 
-/**
- * The fixture the browser spec of pricing levels builds with (docs/codingStandards.md, Tests): its member
- * reads, with their own personal token, a class of one level at the member's price, after now, of the
- * program made, and the Store without the item it does not show; its admin, who manages items, is given
- * that item by the list, and reads the program.
- */
+/** The fixture the browser spec of pricing levels builds with (docs/codingStandards.md, Tests). */
 final class PricingLevelScreensFixtureTest extends SessionsTestCase
 {
     /** A password long enough for any account. */

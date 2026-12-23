@@ -14,8 +14,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\ConcurrentHandLink;
 
 /**
- * Two links by hand of one undone record to two people at the same moment, each in a process of its own: one links
- * it and the other is answered that the record is linked since (MIG-3, R229, R253).
+ * Two links by hand of one undone record to two people at the same moment, each in a process of its own: one links it
+ * and the other is answered that the record is linked since (MIG-3).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoHandLinksAtOnceTest extends ImportsTestCase

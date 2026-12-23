@@ -11,14 +11,7 @@ use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PersonEarnings;
 use Illuminate\Support\Facades\DB;
 
-/**
- * A figure the treasurer sets for an instructor and a class, and how it stands (INS-5): a
- * figure equal to the total still kept as set, as an approved line of nothing; a set approving every line
- * of the instructor's for the class that waits, so the approved lines total the figure; a line of nothing only for a fact that moves the figure the
- * system works out, under each type of arrangement, and none for one that does not; a fact that came
- * before the set taken into the figure the difference is taken from, so no line says it came after; and
- * a class set to none, which has no line to set a figure on.
- */
+/** A figure the treasurer sets for an instructor and a class, and how it stands as facts change (INS-5). */
 final class EarningsSetFigureTest extends EarningsTestCase
 {
     public function test_a_figure_set_equal_to_the_total_is_kept_as_set_and_a_refund_after_it_moves_nothing(): void

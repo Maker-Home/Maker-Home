@@ -35,12 +35,9 @@ use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 
 /**
- * orderRefund and confirmRefundOrder of a payment that the import brought (PAY-10, D217,
- * API-4): one that carries the payment company's own id for its charge is given back through the plugin
- * the setting names for its import source, with the same two calls, the same never-twice rules and the
- * same refusals as one taken here, whole or in part; one with no such id, of a source the setting does
- * not name, or through a plugin that does not refund a charge made elsewhere, is refused in plain words;
- * and a payer the caller may not be given is answered as an unknown id.
+ * orderRefund and confirmRefundOrder of a payment that the import brought: given back through the plugin the setting
+ * names for its source where it carries the company's id for its charge, and refused in plain words otherwise (PAY-10,
+ * MIG-2, API-4).
  */
 final class ImportedPaymentRefundTest extends PaymentReportsTestCase
 {

@@ -10,10 +10,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The parts of a person's page that come with the person's read (API-25, R577, ADM-2, VIO-7, EVT-21,
- * CERT-15): the admins' note, one object; the first page of their violations; what entering requires of them; and
- * the first page of their registration blocks. Each is given under its own list's or read's permission, as that
- * list or read answers it, and is left out of everything for a caller without it.
+ * The parts of a person's page that come with the person's read: the admins' note, their violations, what entering
+ * requires of them and their registration blocks, each under its own permission (API-25, ADM-2, VIO-7, EVT-21,
+ * CERT-15).
  */
 final class PersonPageIncludesTest extends PeopleOperationsTestCase
 {

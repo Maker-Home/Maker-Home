@@ -13,10 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The operations on the tax table (PAY-65 to PAY-67, PAY-72): readTaxTable under the
- * permission to view it, and changeTaxClass, setLineTypeTaxClass and addTaxRate under the treasurer's
- * permission to manage it, each with a reauthentication, each answered as it declares, refusing a field it does
- * not declare and a key it does not know.
+ * The operations on the tax table: readTaxTable under the permission to view it, and changeTaxClass,
+ * setLineTypeTaxClass and addTaxRate under the treasurer's permission to manage it, each with a reauthentication
+ * (PAY-65 to PAY-67, PAY-72).
  */
 final class TaxTableOperationsTest extends PricingTestCase
 {

@@ -22,19 +22,19 @@ use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the search engine's interface (ADM-13, D261): the test of each
- * engine's code extends it, and so does the fake's. Fitting a collection twice changes nothing the second time, and fitting it
- * to changed fields makes it again, empty; a document written twice is one document, the later; a document
- * whose value is not of its field's type is refused and named, and the others are written; removing an id
- * not held is no failure; a collection counts the documents it holds now; what is held is listed whole, in the byte order of its ids, a page at a time, each
- * with the digest written with it; a word typed finds a document that holds it or a word it begins; no
- * words loosen a condition, whatever marks an engine reads as a filter they hold, words that only exclude
- * are no ask for everything, a backslash in a text condition loosens none, and every type of condition
- * holds as it says; an ask answers ids of its own collection alone; and an ask that fails fails
- * alone. It names the words that matched, and says whether it answers without throwing.
+ * The conformance suite of the search engine's interface (ADM-13): the test of each engine's code extends it, and so
+ * does the fake's. Fitting a collection twice changes nothing the second time, and fitting it to changed fields makes
+ * it again, empty; a document written twice is one document, the later; a document whose value is not of its field's
+ * type is refused and named, and the others are written; removing an id not held is no failure; a collection counts the
+ * documents it holds now; what is held is listed whole, in the byte order of its ids, a page at a time, each with the
+ * digest written with it; a word typed finds a document that holds it or a word it begins; no words loosen a condition,
+ * whatever marks an engine reads as a filter they hold, words that only exclude are no ask for everything, a backslash
+ * in a text condition loosens none, and every type of condition holds as it says; an ask answers ids of its own
+ * collection alone; and an ask that fails fails alone. It names the words that matched, and says whether it answers
+ * without throwing.
  *
- * Every collection is a fresh one, so an engine that keeps what earlier tests wrote still passes, and no
- * case relies on a typing mistake being forgiven or on the order of documents that match alike.
+ * Every collection is a fresh one, so an engine that keeps what earlier tests wrote still passes, and no case relies on
+ * a typing mistake being forgiven or on the order of documents that match alike.
  */
 abstract class SearchEngineConformance extends TestCase
 {

@@ -11,11 +11,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A holding of an extra item from its take to its unit found empty (SVC-4, SVC-8,
- * SVC-12): its member ends it and it runs to the end of what is paid; it is in grace and then expires,
- * derived from the clock, which the tests move; its unit stays held after it ends until an admin confirms
- * it empty, which is refused while it runs; readItemUnit names the holder only to a caller who may see
- * them; and the reads, the list and the ending answer another person's holding as not found.
+ * A holding of an extra item from its take to its unit found empty: ended by its member, in grace, expired, its unit
+ * held until an admin confirms it empty (SVC-4, SVC-8, SVC-12).
  */
 final class RecurringItemLifecycleTest extends RecurringItemsTestCase
 {

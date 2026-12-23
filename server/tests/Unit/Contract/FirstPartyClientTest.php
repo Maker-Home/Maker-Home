@@ -30,8 +30,8 @@ use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\SignInSketchRequest;
 
 /**
- * What the contract and the generated client carry for signing in on a first-party frontend (API-1, API-13,
- * LOG-3, R269, D200).
+ * What the contract and the generated client carry for signing in on a first-party frontend (API-1, API-13, LOG-3,
+ * SEC-59).
  */
 final class FirstPartyClientTest extends TestCase
 {

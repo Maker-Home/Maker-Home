@@ -22,14 +22,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * settleChargeByHand through the whole API layer (PAY-16, PRM-14, SEC-10, SEC-17, SEC-59,
- * SEC-62, API-4): an admin who has looked at the payment company's records settles a charge stuck past
- * the setting's age, taken, as the worker would have recorded it, once for one key, or not taken, which
- * frees its lines; a settling rolled back leaves no payment, job or hook; a charge not yet stuck is refused; a member, a key and an unknown charge are refused;
- * an undeclared field and a taken charge without its reference are refused; and no answer may be stored.
+ * settleChargeByHand through the whole API layer: an admin settles a charge stuck past the setting's age as taken or
+ * not taken, once for one key, and each refusal (PAY-16, PRM-14, SEC-10, SEC-17, SEC-59, SEC-62, API-4).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SettleChargeByHandTest extends PaymentsTestCase
 {

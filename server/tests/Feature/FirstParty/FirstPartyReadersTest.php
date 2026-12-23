@@ -19,8 +19,8 @@ use Tests\ApiTestCase;
 use Tests\Support\FirstParty\FrontendSignIn\ReadersSample;
 
 /**
- * The parts that read what the first-party step keeps on a request find it under the names and in the form the
- * step writes it (API-17, R274).
+ * The parts that read what the first-party step keeps on a request find it under the names and in the form the step
+ * writes it (API-17, SEC-2).
  */
 final class FirstPartyReadersTest extends FirstPartyTestCase
 {

@@ -24,12 +24,8 @@ use Illuminate\Support\Str;
 use Tests\Support\FakeActorContext;
 
 /**
- * A worker reads the settings afresh as each job begins (OPS-16, INT-13, INT-15, R213): an
- * admin names another transport for email and then switches the old one off, as the refusal of the
- * switch-off tells them to, and a worker that read the old name before either change still sends the next
- * link by the new one, with no restart; and a check of what depends on a transport reads the setting as
- * stored, not as the process first read it. The settings are the stored ones here, read through the one
- * reader, as a worker reads them.
+ * A worker reads the settings afresh as each job begins, so a transport named for email after the worker started sends
+ * the next link with no restart (OPS-16, INT-13, INT-15).
  */
 final class SettingsReadForEachJobTest extends NotificationsTestCase
 {

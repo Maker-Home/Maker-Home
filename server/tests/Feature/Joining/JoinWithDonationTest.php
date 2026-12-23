@@ -18,10 +18,8 @@ use Database\Fixtures\ItemFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A donation added to a membership's purchase (PAY-18, POR-20, MEM-1): the buyer joins and
- * gives in one payment; the invoice carries the term and the gift, each its own line; the member is made;
- * and, since the payment paid more than a donation, its payer is sent the payment's receipt beside the
- * donation's own.
+ * A donation added to a membership's purchase: one payment, an invoice of the term and the gift as lines of their own,
+ * and the payment's receipt beside the donation's own (PAY-18, POR-20, MEM-1).
  */
 final class JoinWithDonationTest extends JoiningTestCase
 {

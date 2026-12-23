@@ -12,13 +12,8 @@ use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
- * readCreditPayoutOrderNeighbors (ADM-1, PAY-41, R129, SEC-10, SEC-28): an order to pay credit
- * out, placed in the list of its payer's orders, the newest first. The orders on either side are those beside
- * it on the list's own pages, each named by its amount; every type of caller the list answers steps through
- * it, confirmed orders and waiting ones alike, and never meets another person's; every caller the list
- * refuses is refused in the same words and counted the same; an order of another person, and one whose payer
- * the caller may not be given, is refused as reading it refuses it and as an id that names nothing; and the
- * call takes no field.
+ * readCreditPayoutOrderNeighbors: an order to pay credit out, placed in the list of its payer's orders, the newest
+ * first, never meeting another person's (ADM-1, PAY-41, SEC-10, SEC-28).
  */
 final class ReadCreditPayoutOrderNeighborsTest extends PayerListNeighborsTestCase
 {

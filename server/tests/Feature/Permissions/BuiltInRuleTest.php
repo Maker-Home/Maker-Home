@@ -11,41 +11,17 @@ use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderLinks;
-use Tests\Support\Permissions\Holders\HolderWorld;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 
 /**
- * An operation built in for someone is permitted to whoever it names, with no permission of a role, and refused to
- * a caller who stands in none of it (PRM-1, PRM-15, API-10). Read from the contract alone, every
- * operation that declares `x-builtIn` (but one only a first-party frontend may call) is asked:
+ * An operation built in for someone is permitted to whoever it names, with no permission of a role, and refused to a
+ * caller who stands in none of it, read from the contract's `x-builtIn` for every holder, relationship and scope it
+ * declares (PRM-1, PRM-15, API-10).
  *
- * - for each holder of `for`, by a caller who stands in it to the path's records and holds no role and no
- *   certification that carries a permission: a person in the relationship to every record of the path it can
- *   reach ({@see HolderWorld::filterOf()}); the member in good standing for `goodStanding` and `audience`; the
- *   holder of a role every task list is given for `taskListRole`; and a token of a link issued for a record on the path,
- *   of each type whose scope the operation declares, for `scopeSubject`. That caller is permitted;
- * - on the same records, by a fresh person who holds nothing and stands in nothing to them, who is refused. An
- *   operation for the caller's own records (`x-ownRecords`) answers anyone about their own, and is not asked this;
- * - for an operation built in for fewer of its mine key's people ({@see PermissionCatalogue::FEWER_FOR}), by a
- *   caller who stands in each of the key's relationships it leaves out, who is refused;
- * - for `forEach`, the relationships that count only together, by a caller who stands in each to its own record of
- *   the path, who is permitted, and by the same caller standing in each one alone, the other record being one they
- *   stand in nothing to, who is refused.
- *
- * Each call carries no body and no tag, so the steps that judge the caller (the scope, the permission, the path's
- * records) decide it and nothing a body would ask besides: permitted is anything but 401, 403 or `404:notFound`,
- * and a refusal naming a key the operation's own code asks a second time (`x-alsoAsks`) is past those steps. Where
- * the operation asks a key a role is given, a record the system admin is not let past either (a file not kept, a
- * record the operation does not serve) is no record to ask the rule on.
- *
- * The rule is read from the declarations, with no list of operations kept here but the generator's one, so an operation added is held to
- * it. A holder the world cannot put in its relationship to a record of an operation's path is not failed: the
- * last test is skipped, naming it.
- *
- * It loads the whole sample set and asks every such operation a few times, so it is in the group slow.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The walk loads the whole sample set and asks every such operation a few times, so it is in the group slow; a holder
+ * the world cannot put in its relationship to a record of an operation's path is not failed, and the last test is
+ * skipped naming it. It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh
+ * test rules` runs for a change that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]
@@ -174,9 +150,7 @@ final class BuiltInRuleTest extends HolderWorldTestCase
         return [...$unasked, ...$this->uncalled];
     }
 
-    /**
-     * @param  list<string>  $unasked  Each holder not asked, with why.
-     */
+    /** @param  list<string>  $unasked  Each holder not asked, with why. */
     #[Depends('test_each_built_in_holder_is_permitted_and_a_caller_in_none_is_refused')]
     public function test_every_built_in_holder_had_a_caller_to_be_asked(array $unasked): void
     {

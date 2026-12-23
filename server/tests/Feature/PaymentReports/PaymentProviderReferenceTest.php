@@ -44,13 +44,9 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * setPaymentProviderReference through the whole API layer (PAY-10, PAY-50, D217, SEC-10):
- * an admin gives the payment company's own id for the charge of a payment the import brought; the plugin
- * the setting names for its source, on with a no in every column of the payment settings, reads that
- * charge before anything is written, and the id is kept only where the charge matches; an admin's read
- * then gives it and the payer's does not; each refusal keeps nothing; and with the id, the payment is
- * given back through that plugin, in part and then the rest, while no checkout, saving or admin's charge
- * reaches it.
+ * setPaymentProviderReference through the whole API layer: the payment company's own id for the charge of a payment the
+ * import brought, kept only where the plugin finds the charge matches, and the payment then given back through that
+ * plugin (PAY-10, PAY-50, MIG-2, SEC-10).
  */
 final class PaymentProviderReferenceTest extends PaymentReportsTestCase
 {

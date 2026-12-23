@@ -18,10 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
-/**
- * The agreement lines of a person's activity, through the real permission function (ADM-2, R525, AGR-3, AGR-8,
- * MEM-14).
- */
+/** The agreement lines of a person's activity, through the real permission function (ADM-2, AGR-3, AGR-8, MEM-14). */
 final class AgreementActivityTest extends AgreementsTestCase
 {
     use ReadsUnderMirrors;

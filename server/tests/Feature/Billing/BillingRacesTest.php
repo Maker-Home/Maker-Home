@@ -10,8 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Billing\ConcurrentBillingRun;
 
 /**
- * Two runs of one account for one day at once, each in a process of its own, raise one invoice and order one
- * charge (PAY-16, PAY-33).
+ * Two runs of one account for one day at once, each in a process of its own, raise one invoice and order one charge
+ * (PAY-16, PAY-33).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class BillingRacesTest extends BillingTestCase

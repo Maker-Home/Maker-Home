@@ -30,16 +30,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\ConcurrentPaymentsWork;
 
 /**
- * A change of a household's payer while a charge of its invoice is being sent (MEM-2,
- * PAY-16): the worker reads who pays the invoice under a shared lock of the household's row, which the
- * change holds for update, so the two never overlap. A send that meets a change waits for it, reads the
- * new payer and drops the charge as `payerChanged`, charging nothing; sent together, either the charge
- * goes first and is taken, recorded for the former payer whose money paid the invoice, or the change goes
- * first and the charge is dropped with nothing taken and the invoice owed by the new payer. A change that
- * meets a write holding the payers' ledger locks waits for it before it takes any row, the ledger's one
- * order, which such a write keeps too, so the two never deadlock. Each piece runs in a process of its own.
+ * A change of a household's payer while a charge of its invoice is being sent: the worker reads who pays under a shared
+ * lock of the household's row, which the change holds for update, so the charge is taken for the former payer or
+ * dropped as `payerChanged` (MEM-2, PAY-16).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class InvoicePayerChangeRacesTest extends PaymentsTestCase
@@ -139,7 +134,7 @@ final class InvoicePayerChangeRacesTest extends PaymentsTestCase
 
     /**
      * A household whose membership's next term is invoiced to its payer, and a charge of it ordered on the
-     * payer's saved method and not yet sent: its job is taken off the test's queue, for a process of its
+     * payer's saved method and still to be sent: its job is taken off the test's queue, for a process of its
      * own to work.
      *
      * @return array{household: Household, former: Person, new: Person, invoice: Invoice, charge: Charge, token: string}

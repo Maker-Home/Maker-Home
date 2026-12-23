@@ -13,10 +13,8 @@ use App\Support\Payments\PaymentsSettings;
 use App\Support\Purchases\StartedPurchase;
 
 /**
- * A purchase's charge that sticks before its buyer is on record (PAY-16, PAY-2, SEC-10): it
- * names no payer, so only an admin who may read any charge reads it, with its purchase named, and settles
- * it by hand; a member is answered as for a charge that does not exist. Settled as taken, it places the
- * purchase; settled as not taken, it fails, and the purchase runs out at its time and holds nothing.
+ * A purchase's charge that sticks before its buyer is on record names no payer, so only an admin who may read any
+ * charge reads it and settles it by hand, which places the purchase or lets it run out (PAY-16, PAY-2, SEC-10).
  */
 final class StuckPurchaseChargeTest extends PurchasesTestCase
 {

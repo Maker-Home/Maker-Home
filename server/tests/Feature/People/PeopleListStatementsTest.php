@@ -24,14 +24,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a page of the list of people costs (ADM-1, API-5): the same statements for fifty
- * people as for five, since each fact a row says beyond the name (the ways to reach the person, their
- * guardians and children, their sign-in, second factor, household, suspension and whether an import
- * source is in charge of them) is read once for the page; and a person's row says the same in a page of
- * fifty as in a page of five.
+ * What a page of the list of people costs: the same statements for fifty people as for five, each fact a row says
+ * beyond the name read once for the page, and a row saying the same in either (ADM-1, API-5).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing
- * runs: `mh test phpunit integration --group slow`.
+ * The tests are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class PeopleListStatementsTest extends PeopleOperationsTestCase

@@ -26,13 +26,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TableText;
 
 /**
- * What a message keeps of what it said (MSG-8, LOG-3, SEC-32): the subject and the text as they
- * were handed to the transport, filled in a second time with each secret parameter written as its name, so the
- * link's own secret is in the message that went and in no kept row; a message of a broadcast keeps its text
- * with the words that stand for the recipient's own link in place of the link to manage their subscriptions,
- * whose secret no kept row holds, and reads as from whoever ordered its send; a message a transport refused
- * keeps what it said, and one no transport was handed keeps nothing. A secret handed under a name the
- * notification does not call secret is refused before anything is sent or kept.
+ * What a message keeps of what it said: the subject and the text with each secret parameter written as its name, so a
+ * link's secret is in the message that went and in no kept row (MSG-8, LOG-3, SEC-32).
  */
 final class MessageContentTest extends BroadcastsTestCase
 {

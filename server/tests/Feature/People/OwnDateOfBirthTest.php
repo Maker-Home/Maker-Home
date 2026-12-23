@@ -32,14 +32,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * A person gives their own date of birth once, on their profile, where none is on record
- * (PRM-10, PRM-15, MEM-2, AGE-1): through the one setter of a person's date of birth, built in for the person
- * alone. Nobody gives it for them, a guardian, a payer, another adult of the household, an instructor, a holder
- * of every permission but the one that corrects it and a key on its maker's record included. Once on record it
- * is not changed or removed by the person, a date against the age group a plan added them in or against a saved
- * age is refused, and the value is in no answer to anyone else, no audit entry, no hook and no log line. What
- * follows from it follows by itself. The whole set, since it writes one of the private fields no permission
- * loosens; two sends at once are in {@see PersonCheckRacesTest}.
+ * A person gives their own date of birth once, on their profile, where none is on record, through the one setter built
+ * in for the person alone, and nobody gives it for them (PRM-10, PRM-15, MEM-2, AGE-1).
  */
 final class OwnDateOfBirthTest extends RegistrationsTestCase
 {

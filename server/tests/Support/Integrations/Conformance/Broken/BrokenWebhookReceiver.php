@@ -12,19 +12,18 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * A receiver whose sender signs nothing, broken on purpose in one way, so a test can show the webhook
- * receiver's conformance suite failing it (SEC-26, PAY-54, R204, R205).
+ * A receiver whose sender signs nothing, broken on purpose in one way, so a test can show the webhook receiver's
+ * conformance suite failing it (SEC-26, PAY-54, OPS-13, INT-9).
  *
- * With no flaw it keeps every rule: the door answers ask back for every call and asks nobody; asking back asks
- * the sender once, at its one host, which confirms a call it sent byte for byte, named by its id; a call whose
- * `x-broken-signature` header is the HMAC-SHA-256 of its body under its secret is to be asked back as one
- * whose signature verified; processing has its effect once for each idempotency key it is handed; and while
- * its sender fails, asking back proves and refuses nothing, throwing for a sender out of reach and answering
- * `unavailable` for one that answers 503. The body is JSON naming its record (`record`), its own id (`id`) and
- * when its event was made (`at`, in seconds since the epoch), which asking back has no rule about. Made to
- * prove at the door, it stands for a receiver whose sender signs every call with that signature and signs no
- * time into it: a call whose signature verifies is proven there, whenever it arrives, and named by its id; any
- * other is refused; nothing is asked back.
+ * With no flaw it keeps every rule: the door answers ask back for every call and asks nobody; asking back asks the
+ * sender once, at its one host, which confirms a call it sent byte for byte, named by its id; a call whose
+ * `x-broken-signature` header is the HMAC-SHA-256 of its body under its secret is to be asked back as one whose
+ * signature verified; processing has its effect once for each idempotency key it is handed; and while its sender fails,
+ * asking back proves and refuses nothing, throwing for a sender out of reach and answering `unavailable` for one that
+ * answers 503. The body is JSON naming its record (`record`), its own id (`id`) and when its event was made (`at`, in
+ * seconds since the epoch), which asking back has no rule about. Made to prove at the door, it stands for a receiver
+ * whose sender signs every call with that signature and signs no time into it: a call whose signature verifies is
+ * proven there, whenever it arrives, and named by its id; any other is refused; nothing is asked back.
  */
 final class BrokenWebhookReceiver implements WebhookReceiver
 {

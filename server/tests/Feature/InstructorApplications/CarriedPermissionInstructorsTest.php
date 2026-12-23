@@ -18,13 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Certifications\CarriedPermissions;
 
 /**
- * Adding a program's instructor, and accepting an instructor application, are grants of the program's
- * instructor certification, so where it carries permissions they are held to the guard on granting it
- * (PRM-7, CERT-11, EVT-41): an instructor of the program adds no instructor unless they hold
- * the same permissions by a role, held at the program or everywhere, and a role at another program is
- * refused. Nobody accepts their own application for such a program, and the application stays open. A
- * decider who holds them only through the certification, or by a role within an area, is refused, and a
- * system admin accepts.
+ * Adding a program's instructor and accepting an instructor application are grants of the program's instructor
+ * certification, held to the guard on granting one that carries permissions (PRM-7, CERT-11, EVT-41).
  */
 final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestCase
 {

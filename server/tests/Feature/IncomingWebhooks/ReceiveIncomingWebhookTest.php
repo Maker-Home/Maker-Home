@@ -32,8 +32,8 @@ use Tests\Support\StaticSettings;
 use Tests\Support\TableText;
 
 /**
- * The operation receiveIncomingWebhook: a proven call stored and queued, an unproven one refused and counted, and
- * a second arrival taken without being worked again (INT-9, SEC-26, OPS-13, D164, LOG-3).
+ * The operation receiveIncomingWebhook: a proven call stored and queued, an unproven one refused and counted, and a
+ * second arrival taken without being worked again (INT-9, SEC-26, OPS-13, LOG-3).
  */
 final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 {

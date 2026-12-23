@@ -28,11 +28,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The operations on the catalogue of notifications (NTF-1, SLK-5, SLK-9, D201): listing
- * and reading it with its long and its short version, changing either or both and the destinations with
- * a recent reauthentication, previewing a version, and an admin's test send of a version, each answered as it
- * declares and never stored along the way.
- * A key alone sends a test to the person it names, and a person may name another.
+ * The operations on the catalogue of notifications: listing and reading it with its long and its short version,
+ * changing either and the destinations, previewing a version, and an admin's test send (NTF-1, SLK-5, SLK-9).
  */
 final class NotificationOperationsTest extends NotificationsTestCase
 {

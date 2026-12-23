@@ -14,9 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What a transport's bounce or complaint does (MSG-6, NTF-6): the message is marked and
- * the hook announced; a hard bounce or a complaint puts the address on the do-not-send list, so the next
- * send tries the next channel; a passing bounce lists nothing; a report taken twice does nothing more.
+ * What a transport's bounce or complaint does: the message marked, the hook announced, a hard bounce or a complaint
+ * putting the address on the do-not-send list, and a report taken twice doing nothing more (MSG-6, NTF-6).
  */
 final class DeliveryReportsTest extends NotificationsTestCase
 {

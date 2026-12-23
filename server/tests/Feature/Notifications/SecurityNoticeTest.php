@@ -15,10 +15,9 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The notices that read what the people part recorded (MSG-2, MEM-14, MEM-21, NTF-9): a
- * changed sign-in address tells the old address as well as the new one and every channel the person
- * has; a merge tells the person kept and the sign-in address it released, and moves the merged person's
- * messages and chat accounts to the person kept.
+ * The notices that read what the people part recorded: a changed sign-in address tells the old address and the new one,
+ * and a merge tells the person kept and the address it released and moves the merged person's messages and chat
+ * accounts (MSG-2, MEM-14, MEM-21, NTF-9).
  */
 final class SecurityNoticeTest extends NotificationsTestCase
 {

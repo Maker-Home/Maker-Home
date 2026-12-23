@@ -18,10 +18,8 @@ use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
 /**
- * The words the reauthentication's page gives a payout order (SEC-59, SEC-10, R129, PRM-11): a
- * describer is handed the person the reauthentication is for, and the ledger's gives the amount, the payer and the
- * method only to a person who may confirm that order and may see the payer's name and money; to anyone
- * else the order is named by its id, exactly as an id that names no order is.
+ * The words the reauthentication's page gives a payout order: the amount, the payer and the method only to a person who
+ * may confirm that order and see the payer, and its id alone to anyone else (SEC-59, SEC-10, PRM-11).
  */
 final class PayoutReauthenticationWordsTest extends LedgerTestCase
 {

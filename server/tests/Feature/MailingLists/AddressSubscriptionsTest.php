@@ -14,14 +14,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Managing an address's subscriptions from the link sent to it (MSG-5, SEC-32, R56): the
- * link's token names no person and reaches its address's record and nothing else; opening the page
- * changes nothing until a press; a press chooses lists, leaves the others shown, or leaves every list, a
- * computed list's included; a list the import source is in charge of is not changed here; and the
- * answers hold no field of any person.
+ * Managing an address's subscriptions from the link sent to it: the link's token reaches its address's record and
+ * nothing else, a press chooses lists, and the answers hold no field of any person (MSG-5, SEC-32, API-19).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class AddressSubscriptionsTest extends MailingListsTestCase
 {

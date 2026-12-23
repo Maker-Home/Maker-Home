@@ -21,11 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Sessions\SessionsTestCase;
 
 /**
- * The metric of the seats filled this week (REP-1, REP-4, QUE-1, EVT-6, P6): of the
- * published sessions that limit their seats and first meet from Monday to Sunday, the seats taken, each held
- * to its limit, out of their limits. A week a few weeks on is read at a moment in it, so what a test makes
- * is all in the future; the run's database keeps what other tests left, so each figure is read before and
- * after what a test makes, and only the difference is held to.
+ * The metric of the seats filled this week: of the published sessions that limit their seats and first meet from Monday
+ * to Sunday, the seats taken out of their limits (REP-1, REP-4, QUE-1, EVT-6, P6).
  */
 final class SeatsFilledMetricTest extends SessionsTestCase
 {

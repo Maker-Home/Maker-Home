@@ -18,9 +18,9 @@ use Tests\Support\Permissions\FixedKeyPermissions;
 use Tests\Support\Permissions\FixedScopeSubjectResolver;
 
 /**
- * A single-purpose link's token that names no person, sent beside an integration key
- * (R56, API-19, API-24, PRM-11): the token reaches its subject alone, and nothing the key was given, at the
- * operation, at the record and at the classes it sees, so a key never widens a link.
+ * A single-purpose link's token that names no person, sent beside an integration key (API-19, API-24, PRM-11): the
+ * token reaches its subject alone, and nothing the key was given, at the operation, at the record and at the classes it
+ * sees, so a key never widens a link.
  */
 final class LinkTokenBesideKeyTest extends PermissionsTestCase
 {

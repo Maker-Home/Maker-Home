@@ -15,9 +15,9 @@ use Tests\Feature\Registrations\WalkInsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the tests of a block from registering at each way to register (EVT-21,
- * EVT-12, EVT-4, EVT-40): blocks recorded as an admin's decision will write them, each for a no-show of a
- * free session of its own, and the email to an address refused worked as the worker works it.
+ * The base of the tests of a block from registering at each way to register: blocks recorded as an admin's decision
+ * writes them, each for a no-show of a free session of its own, and the email to an address refused worked as the
+ * worker works it (EVT-21, EVT-12, EVT-4, EVT-40).
  */
 abstract class BlockedRegisteringTestCase extends WalkInsTestCase
 {

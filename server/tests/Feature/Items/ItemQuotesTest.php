@@ -18,9 +18,8 @@ use App\Support\Memberships\Money;
 use App\Support\Pricing\QuoteAsk;
 
 /**
- * A term of an extra item as a thing anyone may ask the price of (SVC-1, SVC-3, PAY-17,
- * PAY-67): priced at the term's price for one term from the day asked, its line in the item's own tax
- * class where it has one, and nothing answered for what a member cannot take by themselves.
+ * A term of an extra item as a thing anyone may ask the price of: one term from the day asked, in the item's own tax
+ * class, and nothing for what a member cannot take by themselves (SVC-1, SVC-3, PAY-17, PAY-67).
  */
 final class ItemQuotesTest extends ItemsTestCase
 {

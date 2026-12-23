@@ -11,12 +11,10 @@ use Tests\Support\Pricing\ConcurrentTaxTableChange;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * Two requests on one part of the tax table sent together (PAY-66; the TaxTable header):
- * each runs in a process of its own, released together from a gate, so they truly meet. Of two requests
- * that first make one class, or that first put one type of line in two classes, the named lock lets one
- * write first and the other after it, and neither is answered with an error.
+ * Of two requests that first make one tax class, or first put one type of line in two classes, sent together, the named
+ * lock lets one write first and the other after it, and neither is answered with an error (PAY-66).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TaxTableRacesTest extends PricingTestCase

@@ -37,19 +37,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * The daily counts of each key's calls, read and kept (SEC-28, PRM-12, D154): a key whose
- * calls on a day just ended pass the factor times its own recent days counts a security event of its own
- * type, once for that key and day however often the job runs, and a system admin is given it in the
- * security events task list as an item about the key, with the key named in the log; a day the job did not
- * run is judged by the next run; the norm is the key's days that had a call, so a key that runs once a
- * fortnight is held to its own runs; a key with too few days of history, and a day within the factor,
- * raise nothing; an address the key has not called from within the keep days is new again, and named in
- * the log, and an address whose event could not be counted is not seen, so its next call alerts; the
- * key's answer gives its newest twenty unusual uses, cut where they are read; and the rows older than the
- * setting keeps them are purged, but never a key's newest day before the days the alert still judges, its
- * first day, or a row the alert still reads, a second purge removing nothing more, so a key back after a
- * long quiet is judged against its last run with the two jobs in the order the schedule runs them.
- * Both jobs are scheduled daily by the part's service provider.
+ * The daily counts of each key's calls, read and kept: a day far above the key's own norm counts a security event once
+ * and reaches the system admins' task list, and the rows older than the setting keeps them are purged (SEC-28, PRM-12,
+ * AUD-1).
  */
 final class KeyVolumeAlertTest extends IntegrationKeysTestCase
 {

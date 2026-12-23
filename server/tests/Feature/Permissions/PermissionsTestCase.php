@@ -55,14 +55,13 @@ use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the permissions part's tests: the real permission function over real people and roles,
- * callers named by bearer token, reauthentications given unless a test takes them back, hooks recorded,
- * every setting at its default, and the people fixture.
+ * The base of the permissions part's tests: the real permission function over real people and roles, callers named by
+ * bearer token, reauthentications given unless a test takes them back, hooks recorded, every setting at its default,
+ * and the people fixture.
  *
- * Setup that writes records runs as a person acting, outside any request, through {@see asSomeone()}.
- * Roles made here carry names of their own, and the run's database is shared by every test, so a test
- * counts only what it made. The one rule that reads the whole system, that somebody keeps the global
- * admin permission, is tested inside {@see withOnlyAdmin()}, which rolls back.
+ * Setup that writes records runs as a person acting, outside any request, through {@see asSomeone()}; roles made here
+ * carry names of their own, so a test counts only what it made; the one rule that reads the whole system, that somebody
+ * keeps the global admin permission, is tested inside {@see withOnlyAdmin()}, which rolls back.
  */
 abstract class PermissionsTestCase extends ApiTestCase
 {
@@ -261,7 +260,7 @@ abstract class PermissionsTestCase extends ApiTestCase
     }
 
     /**
-     * Make the roles' lock wait no longer than a test can afford, and run a crossing change once, just
+     * Make the roles' lock wait no more than a test can afford, and run a crossing change once, just
      * before the next change takes it; the part's services are made again to take it.
      *
      * @param  ?Closure(): void  $crossing  The change that crosses; none to only wait less.

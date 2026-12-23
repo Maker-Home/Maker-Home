@@ -10,10 +10,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * Two runs of the job that keeps the pinned destinations at once: the second finds the lock held and does nothing,
- * and the next run once it is let go does the work once (MSG-12).
+ * Two runs of the job that keeps the pinned destinations at once: the second finds the lock held and does nothing, and
+ * the next run once it is let go does the work once (MSG-12).
  *
- * The first run is played by another connection that holds the lock, as a run's process does.
+ * The first run is played by another connection that holds the lock, as a run's process does. A race, so out of the
+ * default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PinsRacesTest extends AnnouncementsTestCase

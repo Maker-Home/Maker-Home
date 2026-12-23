@@ -11,10 +11,7 @@ use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Relationship;
 use App\Models\People\Person;
 
-/**
- * The relationships of PRM-15, each answered from the records at the moment asked
- * (PRM-15, SEC-10, AGE-7, D142).
- */
+/** The relationships of PRM-15, each answered from the records at the moment asked (PRM-15, SEC-10, AGE-7, AGE-8). */
 final class PersonRelationshipReaderTest extends PeopleTestCase
 {
     private PersonRelationships $relationships;

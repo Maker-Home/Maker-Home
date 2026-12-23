@@ -11,14 +11,10 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of a mailing list and of an address's subscriptions take their tag (API-26, MSG-3,
- * MSG-5), the clock stopped: changing a list, and choosing an address's lists on the page a link opens, are each
- * refused without the tag and from a tag another change moved past, with nothing written, and taken from the
- * current one, answering the record with its new tag. How many addresses a list goes to is worked out at each
- * read, so a new subscriber leaves the list's tag.
+ * The writes of a mailing list and of an address's subscriptions take their tag, and how many addresses a list goes to,
+ * worked out at each read, leaves it (API-26, MSG-3, MSG-5).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class MailingListTagsTest extends MailingListsTestCase

@@ -31,8 +31,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Permissions\People\ReadPersonSampleCard;
 
 /**
- * A route that declares its permission by a form that names no key goes through the step for records as one that
- * names its key (API-10, R129, SEC-28).
+ * A route that declares its permission by a form that names no key goes through the step for records as one that names
+ * its key (API-10, SEC-10, SEC-28).
  */
 final class PermissionFormRecordStepTest extends ApiTestCase
 {

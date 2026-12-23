@@ -35,12 +35,9 @@ use App\Support\PublicIdGenerator;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A role that needs certifications (PRM-7, CERT-6, CERT-8, CERT-9): a holding of it counts
- * only while each certification it needs counts for its holder, current or due for renewal, and stops at
- * the next call once one is expired, lapsed or revoked, and counts again on renewal; every reader of who
- * holds a role follows, with nothing stored; a role that carries the global admin permission keeps working
- * and the board and the other system admins are told at once and once a day; the holder is told why
- * they are refused and that their role stops.
+ * A role that needs certifications: a holding of it counts only while each certification it needs counts for its
+ * holder, every reader follows with nothing stored, and the holder and the system admins are told (PRM-7, CERT-6,
+ * CERT-8, CERT-9).
  */
 final class RoleNeedsTest extends RoleNeedsTestCase
 {

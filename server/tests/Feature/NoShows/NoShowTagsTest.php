@@ -8,15 +8,10 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of a block from registering, of a no-show's appeal, and of a no-show's excuse and acknowledgment
- * take their record's tag (API-26, EVT-21, EVT-22), the clock stopped: a block's, an appeal's,
- * and the registration's for its excuse and its acknowledgment. Each is refused from a tag another's change
- * moved past, with nothing written and no audit entry, and taken from the current one, answering the record
- * with its new tag. A no-show's step on its person's ladder, worked out from their other no-shows, leaves the
- * registration's tag.
+ * The writes of a block from registering, of a no-show's appeal, and of a no-show's excuse and acknowledgment take
+ * their record's tag, and a no-show's step on the ladder leaves it (API-26, EVT-21, EVT-22).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class NoShowTagsTest extends NoShowAppealsTestCase

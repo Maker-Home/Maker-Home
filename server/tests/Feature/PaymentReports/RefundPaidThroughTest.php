@@ -28,11 +28,8 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * Whether a refund of dues moves the member's paid-through day back (PAY-10, MEM-6, D223,
- * R164, R567): the order takes the admin's answer, no where it is left out, shows it when it is read, and
- * takes a yes only for the whole of a term's dues. With a yes, once the money went back, the term no longer
- * counts toward the paid-through day, and standing follows; with a no, or while the refund waits, is under
- * way, pends or failed, nothing moves.
+ * Whether a refund of dues moves the member's paid-through day back: the order takes the admin's answer, a yes only for
+ * the whole of a term's dues, and with a yes the term stops counting once the money went back (PAY-10, MEM-6).
  */
 final class RefundPaidThroughTest extends PaymentReportsTestCase
 {

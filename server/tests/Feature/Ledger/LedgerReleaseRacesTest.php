@@ -18,14 +18,13 @@ use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\Ledger\ConcurrentLedgerWrite;
 
 /**
- * A release of credit that meets an order of a charge of the same line (PAY-41, PAY-16;
- * the one order of locks in the Ledger's class comment): the release takes the payer's payment-methods
- * lock before their ledger lock, as every order of a charge does, so it waits for an order not yet
- * committed and then finds that charge on its way and leaves the line to it. The release runs in a process
- * of its own, let go from a gate while the test's transaction holds the order, and the test commits the
- * order only once the release is waiting on a lock or has finished, so the two truly meet.
+ * A release of credit that meets an order of a charge of the same line takes the payer's payment-methods lock before
+ * their ledger lock, as every order of a charge does, so it waits for the order and leaves the line to it (PAY-41,
+ * PAY-16).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * The release runs in a process of its own, let go from a gate while the test's transaction holds the order, and the
+ * test commits the order only once the release is waiting on a lock or has finished, so the two truly meet. Out of the
+ * default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class LedgerReleaseRacesTest extends PaymentsTestCase

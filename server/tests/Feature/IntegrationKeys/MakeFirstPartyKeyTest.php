@@ -22,15 +22,8 @@ use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 
 /**
- * makeIntegrationKey for a first-party frontend (API-17, API-13, PRM-12): the mark,
- * `system.signIn.pass`, is given to a frontend's key beside stating the caller's address and nothing
- * else, by a maker who holds it, as the starting system admin role does; such a key names the registered
- * client it serves in `clientId`, which no other key may name; a client not on file, or removed, is an
- * unknown reference; and the key's answer, read and listed, says that it is a first-party frontend's and
- * which client it serves; making one is announced as a key that signs people in. A holding limited to
- * one record never gives the mark. Replacing a marked key is checked as making it: refused to an admin
- * who does not hold the mark, whose old text still works, and given to a system admin, the key keeping
- * its id, its client and its mark. Whatever is refused writes nothing.
+ * makeIntegrationKey for a first-party frontend: the mark `system.signIn.pass`, given by a maker who holds it to a key
+ * that names the client it serves, and a replacement checked as making it (API-17, API-13, PRM-12).
  */
 final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 {

@@ -14,8 +14,8 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * The reference frontend's client is generated from the contract, and the committed files are what the
- * generator writes (API-1, R45).
+ * The reference frontend's client is generated from the contract, and the committed files are what the generator writes
+ * (API-1).
  */
 #[Group('rules')]
 final class ClientGeneratorTest extends TestCase

@@ -15,15 +15,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readRecurringItemNeighbors (ADM-1, SVC-7, R129, SEC-10, SEC-28): a holding's place in the list
- * of holdings, the oldest first, as listing them gives it, the people who hold one item among them. The holdings
- * on either side are those beside it on the list's own pages, each named by its holder's name, with its place
- * and the list's total; a holding the filters do not keep holds its place. It is given only to a caller who sees
- * the account and the name of every holder, a personal token and an integration key as a person; every caller
- * the list refuses is refused here, counted the same, and a caller the list answers with rows left out, who
- * does not see every holder's name, is refused too, naming the permission that would show it. A holding whose
- * holder the caller may not be given is refused as reading it refuses it. An unknown item is refused as the
- * list refuses it, an unknown id is not found, and the page's fields are refused.
+ * readRecurringItemNeighbors: a holding's place in the list of holdings, the oldest first, given only to a caller who
+ * sees the account and the name of every holder (ADM-1, SVC-7, SEC-10, SEC-28).
  */
 final class ReadRecurringItemNeighborsTest extends RecurringItemsTestCase
 {

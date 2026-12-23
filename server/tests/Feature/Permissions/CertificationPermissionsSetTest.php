@@ -38,13 +38,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * Setting what a certification carries (PRM-3, PRM-5, PRM-7, CERT-1, SEC-59, AUD-1): only a
- * holder of the global admin permission, a person or an integration key, sets it, whole, behind a recent
- * reauthentication, and the holders hold it at their next call. A certification never carries the global
- * admin permission, reaches its program only as a program's instructor certification and its area only
- * where it is managed from one, and nobody raises one they hold. Its preview counts the holders and what
- * they would gain and lose, and writes nothing. Of a certification that carries permissions, how long it
- * lasts and how it is earned are a system admin's alone: an area's steward still changes its name.
+ * Setting what a certification carries: only a holder of the global admin permission sets it, whole, behind a recent
+ * reauthentication, never the global admin permission itself, and nobody raises one they hold (PRM-3, PRM-5, PRM-7,
+ * CERT-1, SEC-59, AUD-1).
  */
 final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
 {

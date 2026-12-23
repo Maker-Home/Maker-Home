@@ -22,14 +22,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who reads, approves and changes what instructors earned (INS-4, INS-5, PRM-2, SEC-10,
- * SEC-59, QUE-3): a person reads their own alone, another instructor of the class none of it, a role that
- * sees money everyone's, a key with that permission the list and nothing else, a personal token one's own;
- * the treasurer approves once and changes an amount with a reason, approved as it is made, their own lines as
- * anyone's, after a recent reauthentication; a treasurer's personal token reads their own lines alone; the
- * task list's item comes with a line and stays, approved, after its approval until the line is paid, and is given
- * only to a role that sees money; a line is never changed or removed; and a page of lines costs as many
- * statements however long.
+ * Who reads, approves and changes what instructors earned, and the task list's item for a waiting line (INS-4, INS-5,
+ * PRM-2, SEC-10, SEC-59, QUE-3).
  */
 final class PersonEarningOperationsTest extends EarningsTestCase
 {

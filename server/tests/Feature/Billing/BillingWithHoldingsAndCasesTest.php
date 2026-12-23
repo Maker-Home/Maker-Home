@@ -44,11 +44,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * The billing schedule with the parts it bills for and the part that follows what it fails to collect, all real
- * (PAY-6, PAY-7, PAY-22, PAY-33, SVC-3, SVC-5).
+ * The billing schedule with the parts it bills for and the part that follows what it fails to collect, all real (PAY-6,
+ * PAY-7, PAY-22, PAY-33, SVC-3, SVC-5).
  *
- * The billing base binds the fake of the cases and sets the holdings' handler and follow-ups aside; this one puts
- * the real cases, the holdings' handler of a paid line, the follow-up of a take and the follow-up of a retry back.
+ * The billing base binds the fake of the cases and sets the holdings' handler and follow-ups aside; this one puts the
+ * real cases, the holdings' handler of a paid line, the follow-up of a take and the follow-up of a retry back. The
+ * tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class BillingWithHoldingsAndCasesTest extends BillingTestCase
 {

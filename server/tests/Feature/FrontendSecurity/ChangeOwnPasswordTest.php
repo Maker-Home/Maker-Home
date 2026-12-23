@@ -11,8 +11,8 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\Reauthenticating;
 
 /**
- * The operation changeOwnPassword, with a reauthentication each time that a person who has a password gives only
- * with the password in use (SEC-20, SEC-21, SEC-59, R94, R99).
+ * The operation changeOwnPassword, with a reauthentication each time that a person who has a password gives only with
+ * the password in use (SEC-20, SEC-21, SEC-59).
  */
 final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
 {

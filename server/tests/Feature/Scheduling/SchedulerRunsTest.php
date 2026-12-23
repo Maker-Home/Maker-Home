@@ -24,16 +24,15 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The scheduler's row for every run (OPS-12, D163): written from Laravel's own events as
- * a tick runs each job, failed with the error a job threw, skipped when its run before still holds it,
- * ended by the process that finishes a background run, written in the tick by each built-in job's own
- * process, ended as failed by the watch once a dead process left it running past its limit, and purged
- * after a week.
+ * The scheduler's row for every run (OPS-12): written from Laravel's own events as a tick runs each job, failed with
+ * the error a job threw, skipped when its run before still holds it, ended by the process that finishes a background
+ * run, written in the tick by each built-in job's own process, ended as failed by the watch once a dead process left it
+ * running past its limit, and purged after a week.
  *
  * Each test ticks at a moment of its own, a day a year ahead, so the rows it reads are its own.
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs: `mh test
+ * phpunit integration --group slow`.
  */
 final class SchedulerRunsTest extends TestCase
 {

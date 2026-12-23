@@ -21,8 +21,8 @@ use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * Out of service, read on the place and on everything inside it, and what the access record keeps of where the
- * hardware was (ACC-12, ACC-13, R598, HW-5, D285, SEC-59).
+ * Out of service, read on the place and on everything inside it, and what the access record keeps of where the hardware
+ * was (ACC-12, ACC-13, HW-5, ACC-29, SEC-59).
  */
 final class OutOfServiceTest extends AreasTestCase
 {

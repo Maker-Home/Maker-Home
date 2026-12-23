@@ -79,7 +79,7 @@ abstract class CertificationsTestCase extends AreasTestCase
      * A person signed in whose role, holding the permissions given (by default every permission of
      * certifications), is limited to one record, and who holds a second role, seeing people, with no limit: a
      * limited holding gives no permission over people, so it is the second that shows them the names of the
-     * people they grant to (PRM-5, R129).
+     * people they grant to (PRM-5, SEC-10).
      *
      * @param  HoldingLimitType  $type  The type of record.
      * @param  string  $recordId  The record's id.

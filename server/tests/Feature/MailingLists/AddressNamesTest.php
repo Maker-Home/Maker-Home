@@ -8,8 +8,8 @@ use App\Services\Audit\AuditRecordNames;
 use App\Services\MailingLists\ListSubscriptions;
 
 /**
- * The audit trail names an address the mailing lists know by the person whose email address it is, never by
- * the address (AUD-7), and an address nobody holds by its id alone.
+ * The audit trail names an address the mailing lists know by the person whose email address it is, never by the
+ * address, and an address nobody holds by its id alone (AUD-7).
  */
 final class AddressNamesTest extends MailingListsTestCase
 {

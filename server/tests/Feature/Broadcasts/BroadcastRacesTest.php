@@ -18,8 +18,10 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Acts on one broadcast's send at the same moment, each in a process of its own: the pace starts the send once, a
- * cancel beside the start leaves nothing half sent, and a change that lands just after a send read the broadcast
- * is judged with the send (MSG-4, MSG-8).
+ * cancel beside the start leaves nothing half sent, and a change that lands just after a send read the broadcast is
+ * judged with the send (MSG-4, MSG-8).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class BroadcastRacesTest extends BroadcastsTestCase

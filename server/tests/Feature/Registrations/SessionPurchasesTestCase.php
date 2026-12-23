@@ -33,11 +33,10 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * The base of the tests of seats bought as a purchase (EVT-4, EVT-6, R524): the
- * registrations' base, whose notifier keeps what it is handed, with the checkout's follow-up of a charge
- * put back so a purchase's charge places it, and the frontend's address the links open. Each test's
- * day is one of its own ({@see GuardWindows}), so what other tests of the run declined never closes
- * public checkout to it.
+ * The base of the tests of seats bought as a purchase (EVT-4, EVT-6, EVT-3): the registrations' base, whose notifier
+ * keeps what it is handed, with the checkout's follow-up of a charge put back so a purchase's charge places it, and the
+ * frontend's address the links open. Each test's day is one of its own ({@see GuardWindows}), so what other tests of
+ * the run declined never closes public checkout to it.
  */
 abstract class SessionPurchasesTestCase extends RegistrationsTestCase
 {

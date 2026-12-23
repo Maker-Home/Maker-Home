@@ -21,15 +21,7 @@ use App\Support\Api\Caller;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 
-/**
- * Who may set how the instructors of a class are paid, and who reads it (INS-3, PRM-2,
- * PRM-3, PRM-12): setting stands apart from the levels and is given to the starting events and treasurer
- * roles, and to the system admin through every permission; reading is the view level of money. An
- * instructor of the class, a member and a key set nothing, and the field is left out for a reader without
- * the permission. Whoever may set it reads it too, so no answer to a set gives a caller what a read
- * withholds. A key reads it with the view permission and sets nothing, and a personal token neither sets it
- * nor reads it. A page of programs or of classes reads it in a fixed number of statements.
- */
+/** Who may set how the instructors of a class are paid, and who reads it (INS-3, PRM-2, PRM-3, PRM-12). */
 final class PayArrangementPermissionsTest extends InstructorPayTestCase
 {
     public function test_each_starting_role_sets_and_reads_as_its_permissions_say(): void

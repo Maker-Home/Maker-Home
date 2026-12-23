@@ -16,9 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Scheduling\NotSchedulableJob;
 use Tests\Support\Scheduling\RecordingSchedulableJob;
 
-/**
- * The register of schedulable jobs (OPS-12, D134).
- */
+/** The register of schedulable jobs (OPS-12). */
 final class SchedulableJobsTest extends TestCase
 {
     public function test_a_class_that_does_not_declare_itself_schedulable_is_never_registered(): void

@@ -18,11 +18,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A report of the payment company that contradicts a settled charge (PAY-16, INT-16): it
- * is recorded on the charge and logged at error on every run of the settling job until an admin settles
- * the charge by hand, which clears it. One recorded as succeeded and then reported failed, settled as not
- * taken, gives the whole payment back on the ledger; one dropped and then reported succeeded, settled as
- * taken, records its payment.
+ * A report of the payment company that contradicts a settled charge is recorded on the charge and logged at error on
+ * every run of the settling job until an admin settles the charge by hand (PAY-16, INT-16).
  */
 final class ContradictedReportTest extends PaymentReportsTestCase
 {

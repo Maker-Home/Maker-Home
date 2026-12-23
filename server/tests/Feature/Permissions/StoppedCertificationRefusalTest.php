@@ -11,12 +11,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A refusal for a missing permission names the certification that would give it, were its holding
- * counting (CERT-6, CERT-9, PRM-8, API-3): its words say that it has run out, or that it
- * was revoked, the one that stopped last where several would; the code and the permission named stay; a
- * person who never held one is given the standard words; it
- * is read only on that refusal, in the same statements however many holdings stopped, and never on a yes.
- * The clock is stopped at the start of each test.
+ * A refusal for a missing permission names the certification that would give it, were its holding counting, saying that
+ * it has run out or was revoked, in the same statements however many holdings stopped (CERT-6, CERT-9, PRM-8, API-3).
  */
 final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
 {

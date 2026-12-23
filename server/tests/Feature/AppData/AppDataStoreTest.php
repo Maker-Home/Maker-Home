@@ -12,8 +12,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The table of what apps keep passes the audit census, and an app's removal and a merge of people treat it
- * (API-27, MEM-14, AUD-9, R51).
+ * The table of what apps keep passes the audit census, and an app's removal and a merge of people treat it (API-27,
+ * MEM-14, AUD-9, AUD-1).
  */
 final class AppDataStoreTest extends AppDataTestCase
 {

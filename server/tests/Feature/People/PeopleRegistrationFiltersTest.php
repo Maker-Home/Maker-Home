@@ -14,13 +14,9 @@ use Tests\Feature\Programs\StudentsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The list of people kept to whether each has a coming registration (ADM-1,
- * API-5): one not canceled, for a session not canceled that has not ended. It asks
- * sessions.registration.viewAll for every person, on the list and on a person's place in it, and a caller
- * without it is refused naming it, the refusal counted as a security event; a personal token is answered
- * as its person, a key as its permissions, and an instructor reaching only their students is refused it.
- * The Onboarding page's two calls for an instructor, with `notCompletedProgramId`, answer their students who
- * have not completed the program. The clock stands still in each test.
+ * The list of people kept to whether each has a coming registration asks sessions.registration.viewAll for every
+ * person, and the Onboarding page's two calls for an instructor answer their students who have not completed the
+ * program (ADM-1, API-5).
  */
 final class PeopleRegistrationFiltersTest extends StudentsTestCase
 {

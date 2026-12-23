@@ -15,16 +15,7 @@ use App\Models\Programs\Program;
 use Illuminate\Routing\Router;
 use Tests\Support\InstructorApplications\WithholdingAuthorizer;
 
-/**
- * Who may call each operation of instructor applications (EVT-41, API-10, P12, PRM-14,
- * SEC-10): applying and withdrawing are a person's own acts on their own, reading is one's own or every
- * one for a role that sees sessions, and accepting and declining are decided by a person who holds
- * `events.instructorApplication.decide`, accepting also asking `events.program.manage` and a recent
- * reauthentication, and what the grant itself asks: granting the program's certification, and defining
- * one where the program names none. A person who decides may accept their own. Each is called by the person, another member, an admin with the permission and
- * without, an admin whose powers are not live, an admin who may not see the person's name, a personal
- * token and a key. Nobody refused makes, ends or announces anything.
- */
+/** Who may call each operation of instructor applications (EVT-41, API-10, P12, PRM-14, SEC-10). */
 final class InstructorApplicationDecidersTest extends InstructorApplicationsTestCase
 {
     public function test_applying_is_one_s_own_act_alone(): void
@@ -154,8 +145,8 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
 
     public function test_a_person_who_decides_accepts_their_own_application_as_they_may_add_themselves_to_the_instructors(): void
     {
-        // Decided: a person who may decide can add themselves to a program's instructors directly, so taking
-        // their own application is no wider and nothing refuses it.
+        // A person who may decide can add themselves to a program's instructors directly, so taking their own
+        // application is no wider and nothing refuses it.
         $program = $this->neededProgram();
         [$admin, $as] = $this->sessionsAdmin();
         $this->fixture->inGoodStanding(holder: $admin);

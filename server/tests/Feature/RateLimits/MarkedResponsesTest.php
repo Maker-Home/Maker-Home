@@ -22,12 +22,9 @@ use Tests\Support\RateLimits\FailureSamples\KeyBesideRefusedToken;
 use Tests\Support\StaticSettings;
 
 /**
- * Ordinary answers counted as failures, with the clock stopped (SEC-7, API-10): an
- * operation that declares its rate limit counts marked answers has each answer its code marks counted
- * as a failure of its source, and past the class's number every call from that source is answered
- * `overLimit` with the seconds to the minute's end, before its operation runs. An unmarked answer of it
- * counts nothing. A mark on an operation that does not declare it is a fault, answered `unexpected`,
- * that counts nothing; and a route that is not an operation reads no mark.
+ * Ordinary answers counted as failures: an operation that declares its rate limit counts marked answers has each marked
+ * answer counted as a failure of its source, and a mark on an operation that does not declare it is a fault (SEC-7,
+ * API-10).
  */
 final class MarkedResponsesTest extends RateLimitsTestCase
 {

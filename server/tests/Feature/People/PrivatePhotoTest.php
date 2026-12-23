@@ -19,15 +19,9 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's private photo through the operations (MEM-13, MEM-18, SEC-10, SEC-17):
- * kept by an admin who holds the permission apart, with a live second factor, of a person whose name they
- * may see, as the photo a person gives is kept, one at a time; never kept by anyone of their own record,
- * whatever they hold, never removed by the person, never kept by a key or with a personal token, and
- * removed by no operation at all; read back by the person, by an admin who looks people up and by a key
- * that may, each key's pull an export, and refused,
- * as an id that names nobody, to another member, a household's payer and its other adult and a guardian,
- * and refused to a visitor; and carried by a merge as the photo a person gives is. That an instructor is
- * not given it by the person is the roster's test.
+ * A person's private photo through the operations: kept by an admin who holds the permission apart, never of their own
+ * record, never by a key or a personal token, removed by no operation, and read back by the person, an admin who looks
+ * people up and a key that may (MEM-13, MEM-18, SEC-10, SEC-17).
  */
 final class PrivatePhotoTest extends PersonProfileTestCase
 {

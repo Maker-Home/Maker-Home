@@ -17,14 +17,10 @@ use Tests\Support\Permissions\ConcurrentStamp;
 use Tests\Support\TestClock;
 
 /**
- * Two calls of one holder at once, each stamping the holding that allowed it (PRM-8): a call
- * holds no lock on a holding while its transaction is open, its stamp written once it commits; a stamp under
- * an hour old is left without a lock, so a call never waits on another call's hold of the holding; and a
- * stamp of several holdings takes their rows in order of row key, so two calls that stamp two holdings in
- * opposite orders never wait on each other reversed, for roles given and certifications held alike. The test drives the second call's connection as a
- * connection of its own, and the stamp of several holdings in a process of its own.
+ * Two calls of one holder at once, each stamping the holding that allowed it: a call holds no lock on a holding while
+ * its transaction is open, and a stamp of several holdings takes their rows in order of row key (PRM-8).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class GrantUseLocksTest extends CertificationSourcesTestCase

@@ -21,8 +21,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The security events (SEC-28): a refusal is counted on its window's one row, a new
- * window starts a new row, and the purge removes rows by age, a setting.
+ * The security events: a refusal is counted on its window's one row, a new window starts a new row, and the purge
+ * removes rows by age (SEC-28).
  */
 final class SecurityEventsTest extends TestCase
 {

@@ -23,10 +23,9 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * What a person chooses about their notifications, on the real permission function
- * (NTF-3, PRM-15, SEC-10): a member signed in through the sign-in part's fixture reaches their own choices
- * and their own consent by the relationship `own`, a notification in their path included, and another
- * member's are answered as a person who does not exist.
+ * What a person chooses about their notifications, on the real permission function: a member reaches their own choices
+ * and consent by the relationship `own`, and another member's are answered as a person who does not exist (NTF-3,
+ * PRM-15, SEC-10).
  */
 final class NotificationChoicesRealPermissionsTest extends ApiTestCase
 {

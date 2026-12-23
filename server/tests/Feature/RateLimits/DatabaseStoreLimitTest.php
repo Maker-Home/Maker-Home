@@ -17,13 +17,9 @@ use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Tests\Support\Api\SampleOperations;
 
 /**
- * The limits counted in the store the server runs on (SEC-7): the test runs count in the
- * array store, and the server in the database store on the guarded connection, where the limiter's
- * writes pass through the write guard and the statement classifier. Here the limiter is given the
- * database store, and an over-limit call is refused end to end with its counter in the `cache` table.
- * Each count is counted and checked in one statement, under the keys Laravel's limiter reads: a call at
- * the number is refused and not counted, a count past its window starts again, and a call refused by a
- * later count takes back the counts made for it.
+ * The limits counted in the database store the server runs on, on the guarded connection: each count is counted and
+ * checked in one statement under the keys Laravel's limiter reads, and an over-limit call is refused end to end
+ * (SEC-7).
  */
 final class DatabaseStoreLimitTest extends RateLimitsTestCase
 {

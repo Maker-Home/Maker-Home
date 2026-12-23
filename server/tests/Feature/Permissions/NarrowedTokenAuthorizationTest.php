@@ -13,33 +13,13 @@ use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 
 /**
- * A personal token its person narrowed reaches exactly the operations whose declared scopes it holds, and every
- * other operation refuses it `scopeExcludes`, whatever its person may do (API-18, API-24): each
- * token here is the system admin's, who may do everything. Every operation that declares a scope (`x-scopes`; a
- * public operation lists none and consults none) is asked by a token narrowed to each area's entry of the choice,
- * with the admin work and without it, and by one narrowed to the admin work alone. What it should answer is read
- * from the declarations alone:
+ * A personal token its person narrowed reaches exactly the operations whose declared scopes it holds, and every other
+ * operation refuses it `scopeExcludes`, whatever its person may do, read from the contract's `x-scopes` for every
+ * operation (API-18, API-24).
  *
- * - a token that holds a scope the route declares itself (`CheckScope::using()`) is let past the step for scopes;
- *   but the admin work, which is a person's roles in the areas the token is also given (the catalogue's
- *   `rolePowers`), reaches by itself only an operation that asks no permission of an area (no `x-permission`), and
- *   elsewhere counts only beside an entry of the operation's area;
- * - otherwise, where a token's choice decides the operation (it asks a permission, takes the scope everything,
- *   and neither is first-party nor changes a credential), a token that holds an entry the contract adds for it by
- *   its permission's area and method is let past, with the admin work where the operation asks it: unless it is
- *   built in for someone a role does not make (`x-builtIn`: anyone but `taskListRole`, `agreementManager`,
- *   `certificationSteward` and `student`);
- * - every other token is refused `scopeExcludes`.
- *
- * An operation only a first-party frontend may call refuses every other caller before its scope, and is not
- * asked. The call carries no body and no tag: the step for scopes stands before the path's records and the
- * input, so it judges such a call as any other, and an operation let past it is answered anything but
- * `scopeExcludes`.
- *
- * It loads the whole sample set and asks every operation some thirty times, so it is in the group slow.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The walk loads the whole sample set and asks every operation some thirty times, so it is in the group slow. It holds
+ * a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules` runs for a
+ * change that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]
@@ -116,7 +96,7 @@ final class NarrowedTokenAuthorizationTest extends HolderWorldTestCase
 
     /**
      * Whether an operation a token's choice decides asks for the admin work beside its area, read from the
-     * contract: it is built in for nobody a role does not make.
+     * contract: its built-in holders are all ones a role makes.
      *
      * @param  array<string, mixed>  $operation  The operation's entry.
      */

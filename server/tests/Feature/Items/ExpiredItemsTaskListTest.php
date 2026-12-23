@@ -22,12 +22,8 @@ use Tests\ApiTestCase;
 use Tests\Feature\Tasks\TasksTestCase;
 
 /**
- * The task list of expired items (QUE-3, SVC-6, SVC-8, SVC-15): a holding with a unit past its
- * clear-by day, expired or ended as its member asked, is an item about its holder, with its unit, where it is
- * and that day, while its unit has not been confirmed empty; none is an item before that day; it leaves when
- * the unit is confirmed empty or the holding is paid for again; a holding in grace, one with no unit and one
- * whose unit was confirmed empty are never items; the task list starts with the membership role; and an item is
- * given only to a caller who may see its holder's name and account (R106).
+ * The task list of expired items: a holding with a unit past its clear-by day is an item about its holder until the
+ * unit is confirmed empty or the holding is paid for again (QUE-3, SVC-6, SVC-8, SVC-15, QUE-2).
  */
 final class ExpiredItemsTaskListTest extends TasksTestCase
 {

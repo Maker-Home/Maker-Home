@@ -11,8 +11,8 @@ use App\Contracts\People\SuspensionRepository;
 use App\Models\People\Person;
 
 /**
- * The people fixture builds each of its shapes through the part's services (docs/codingStandards.md,
- * Tests), with an audit entry for every record it makes.
+ * The people fixture builds each of its shapes through the part's services, with an audit entry for every record it
+ * makes (docs/codingStandards.md, Tests).
  */
 final class PersonFixtureTest extends PeopleTestCase
 {

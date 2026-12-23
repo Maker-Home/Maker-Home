@@ -24,12 +24,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a certification that carries permissions asks and allows beside the permission function itself
- * (SEC-2, API-18, API-24, PRM-12, MEM-14, MEM-21): its permissions are an admin's powers,
- * so they ask the second factor and lead its holder to set one up; a personal token carries them, and a
- * narrowed one only with the admin work; a key keeps what it was given once its maker's certification
- * stops counting, and is listed as having outlived its maker meanwhile; and a person whose only source is a certification has their sign-in address changed, and is
- * merged, by a system admin. A certification that carries nothing asks nothing.
+ * What a certification that carries permissions asks and allows beside the permission function itself: the second
+ * factor, a personal token's admin work, a key's standing once its maker's certification stops counting, and a system
+ * admin's hand on the holder's sign-in address and merge (SEC-2, API-18, API-24, PRM-12, MEM-14, MEM-21).
  */
 final class CertificationPowersTest extends CertificationSourcesTestCase
 {

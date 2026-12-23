@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
-/** The operations of directory syncs (SLK-4, D288, SEC-59, API-4, SEC-10, SEC-17). */
+/** The operations of directory syncs (SLK-4, SLK-12, SEC-59, API-4, SEC-10, SEC-17). */
 final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 {
     public function test_an_existing_channel_is_made_a_directory_sync_once_under_one_key_and_the_app_joins_it(): void

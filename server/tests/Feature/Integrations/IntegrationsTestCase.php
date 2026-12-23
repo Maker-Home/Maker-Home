@@ -37,10 +37,11 @@ use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * The base of the integrations and incoming webhooks tests: callers named by bearer token, the parts' own
- * permission fake, reauthentications given, plugin folders of each test's own beside the tiny plugin of the
- * test support folder, and the script every scripted plugin reads. Plugins are named for each test,
- * since the run's tables keep what every earlier test made.
+ * The base of the integrations and incoming webhooks tests: callers named by bearer token, the parts' own permission
+ * fake, reauthentications given, plugin folders of each test's own beside the tiny plugin of the test support folder,
+ * and the script every scripted plugin reads.
+ *
+ * Plugins are named for each test, since the run's tables keep what every earlier test made.
  */
 abstract class IntegrationsTestCase extends ApiTestCase
 {

@@ -9,8 +9,10 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of an outgoing webhook subscription take its tag, and when a delivery on it was last taken leaves it,
- * with the clock stopped (API-26, INT-8).
+ * The writes of an outgoing webhook subscription take its tag, and when a delivery on it was last taken leaves it, with
+ * the clock stopped (API-26, INT-8).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class WebhookSubscriptionTagsTest extends HooksTestCase

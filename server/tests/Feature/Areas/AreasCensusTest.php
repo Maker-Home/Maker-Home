@@ -7,7 +7,7 @@ namespace Tests\Feature\Areas;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
-/** The tools and areas part's records pass the audit path's census (AUD-1, R51). */
+/** The tools and areas part's records pass the audit path's census (AUD-1). */
 final class AreasCensusTest extends AreasTestCase
 {
     public function test_the_tables_have_no_default_and_no_foreign_key_that_acts_and_shops_are_gone(): void

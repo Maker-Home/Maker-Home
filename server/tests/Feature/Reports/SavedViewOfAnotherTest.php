@@ -21,15 +21,14 @@ use Tests\Support\Reports\SampleReport;
 use Tests\Support\Reports\SortedSampleReport;
 
 /**
- * Who sees a saved view and who changes it (REP-3, R129, SEC-10, SEC-28), through the
- * whole API layer. Only its maker changes, shares, unshares, renames or removes it. A view its maker
- * shares is listed, to be read, to everyone who could open its report's list, by every permission the
- * list asks, who is refused the permission to change it; a view not shared, and a shared view to one who
- * may not open its list, is answered exactly as an id that names nobody. Nothing of a view changes for
- * anyone but its maker, and each refusal counts one against the caller; a maker who may no longer run
- * its report changes nothing of it either, and may still remove it. A shared view with a filter or an
- * order the reader may not use is not listed to them, and running it so is refused as the list refuses
- * it; a parameter or an order its report no longer declares is given to nobody.
+ * Who sees a saved view and who changes it (REP-3, SEC-10, SEC-28), through the whole API layer. Only its maker
+ * changes, shares, unshares, renames or removes it. A view its maker shares is listed, to be read, to everyone who
+ * could open its report's list, by every permission the list asks, who is refused the permission to change it; a view
+ * not shared, and a shared view to one who may not open its list, is answered exactly as an id that names nobody.
+ * Nothing of a view changes for anyone but its maker, and each refusal counts one against the caller; a maker who may
+ * no longer run its report changes nothing of it either, and may still remove it. A shared view with a filter or an
+ * order the reader may not use is not listed to them, and running it so is refused as the list refuses it; a parameter
+ * or an order its report no longer declares is given to nobody.
  */
 final class SavedViewOfAnotherTest extends ReportsTestCase
 {

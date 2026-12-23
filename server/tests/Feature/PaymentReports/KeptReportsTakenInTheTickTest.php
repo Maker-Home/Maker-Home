@@ -14,9 +14,8 @@ use App\Support\Memberships\Money;
 use Tests\Support\Scheduling\RunsTheTick;
 
 /**
- * A kept payment report taken again in the built-in schedule's own tick, with nobody acting
- * (OPS-12, AUD-1, INT-16): a dispute of a charge that succeeded, kept while it matched nothing, is recorded
- * by the job that takes kept reports again, and the job leaves nobody acting behind it.
+ * A kept payment report taken again in the built-in schedule's own tick is recorded by the job that takes kept reports
+ * again, which leaves nobody acting behind it (OPS-12, AUD-1, INT-16).
  */
 final class KeptReportsTakenInTheTickTest extends PaymentReportsTestCase
 {

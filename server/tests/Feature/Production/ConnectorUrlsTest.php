@@ -8,13 +8,8 @@ use Illuminate\Support\Str;
 use Tests\Feature\SignInPages\SignInPagesTestCase;
 
 /**
- * Through the tunnel the browser holds https addresses, though the connector reaches PHP over a socket
- * with no TLS (SEC-18, SEC-53, SEC-54): a request on the connector's listener that the
- * front states came over HTTPS is answered with https addresses, the authorization address's hand-off to
- * the sign-in page and a sign-in page's own redirect alike, and one the front states came over plain HTTP
- * is sent to the https address with nothing served or taken, so a password is never typed on a page loaded
- * over plain HTTP nor sent in clear more than once. A request on any other listener says itself whether it
- * is secure.
+ * Through the tunnel the browser holds https addresses, though the connector reaches PHP over a socket with no TLS
+ * (SEC-18, SEC-53, SEC-54).
  */
 final class ConnectorUrlsTest extends SignInPagesTestCase
 {

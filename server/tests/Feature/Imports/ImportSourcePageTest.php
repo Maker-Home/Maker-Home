@@ -30,7 +30,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * What an import source's page holds, read by readPlugin and listPlugins, to each caller as far as they may view
- * imports and plugins (MIG-3, MIG-6, R575, SEC-6).
+ * imports and plugins (MIG-3, MIG-6, INT-6, SEC-6).
  */
 final class ImportSourcePageTest extends ImportsTestCase
 {

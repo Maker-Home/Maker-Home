@@ -11,10 +11,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
- * Two runs of one directory sync at once: the second finds the claim held and changes nothing, and the next run
- * once it is let go does the work once (SLK-4, R305).
+ * Two runs of one directory sync at once: the second finds the claim held and changes nothing, and the next run once it
+ * is let go does the work once (SLK-4, QUE-4).
  *
- * The first run is played by another connection that holds the claim, as a run's process does.
+ * The first run is played by another connection that holds the claim, as a run's process does. A race, so out of the
+ * default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoRunsOfOneDirectorySyncAtOnceTest extends DirectorySyncsTestCase

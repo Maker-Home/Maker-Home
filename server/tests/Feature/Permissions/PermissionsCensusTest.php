@@ -13,9 +13,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The permissions part's records pass the audit census (AUD-9, R51): every column
- * declared, every reference declared, no column the database fills, no foreign key that acts, and
- * nothing derived stored: no permission a role gives and no last use (PRM-8).
+ * The permissions part's records pass the audit census, and nothing derived is stored, no permission a role gives and
+ * no last use (AUD-9, AUD-1, PRM-8).
  */
 final class PermissionsCensusTest extends TestCase
 {

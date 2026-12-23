@@ -56,13 +56,8 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * A charged line is given back once (PAY-42, PAY-16, PAY-69, R645, P6, P7): the credit line of a
- * change of plan names the line it gives back part of, and what that line still stands at takes it off, so a
- * void, a refund recorded, a refund ordered or confirmed and a later line each give back no more than is left.
- * After a move down made now, refunded to the card or left as credit, and after a move up, a void of the whole
- * term's line and a refund of the whole payment are refused, and the rest is what may go back. A second change
- * in a term is worked from the first change's charge line, a failed change gives back nothing, a charge line
- * voided gives back its own money, and a taxed term part refunded, then changed, returns each tax to the cent.
+ * A charged line is given back once: the credit line of a change of plan names the line it gives back part of, so a
+ * void, a refund and a later line each give back no more than is left (PAY-42, PAY-16, PAY-69, PAY-10, P6, P7).
  */
 final class PlanChangeGivesBackOnceTest extends BillingTestCase
 {

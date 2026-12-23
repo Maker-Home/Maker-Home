@@ -22,12 +22,8 @@ use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RecurringItemFixture;
 
 /**
- * An item that is no donation, sold once (POR-20, SVC-1, SVC-3): taken with the saved
- * method, it raises one invoice of one line of the type `fee` whose record is the item, at its price, in
- * the item's own tax class and taxed as the price quote prices it, for no days, and holds nothing; the
- * same key charges once; a second buy later is an invoice of its own; and it is refused to a member not
- * in good standing, as the item's "who can buy it" says. An item that names no class has its line taxed in
- * the class of an item's term, by the real tax table (PAY-67).
+ * An item that is no donation, sold once: one invoice of one line of the type `fee` whose record is the item, taxed in
+ * the item's own class or the class of an item's term, holding nothing (POR-20, SVC-1, SVC-3, PAY-67).
  */
 final class ItemSoldOnceTest extends RecurringItemsTestCase
 {

@@ -26,15 +26,14 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * A process of its own that does one piece of work on an ended term at the same moment as another, for the
- * test of a payment and the job that voids ended terms sent together (PAY-29, R645): it boots
- * the application afresh against the run's database at the test's moment, says `ready` on a line of its
- * own, waits at the gate, a session lock the test holds, then works and prints its answer on one line.
+ * A process of its own that does one piece of work on an ended term at the same moment as another, for the test of a
+ * payment and the job that voids ended terms sent together (PAY-29, PAY-10): it boots the application afresh against
+ * the run's database at the test's moment, says `ready` on a line of its own, waits at the gate, a session lock the
+ * test holds, then works and prints its answer on one line.
  *
- * The work, each with what it is given and what it prints:
- * - `voidEnded` (nothing): runs the job's work once, as the hourly job does, and prints how many lines it voided.
- * - `pay` (invoice, amount): records a payment of the invoice's line through a plugin, and prints `paid`
- *   or the refusal's code.
+ * The work, each with what it is given and what it prints: - `voidEnded` (nothing): runs the job's work once, as the
+ * hourly job does, and prints how many lines it voided. - `pay` (invoice, amount): records a payment of the invoice's
+ * line through a plugin, and prints `paid` or the refusal's code.
  */
 final class ConcurrentEndedTermVoid
 {

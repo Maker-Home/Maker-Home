@@ -33,12 +33,9 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\FakeActorContext;
 
 /**
- * Confirming a phone number by a code texted to it (SEC-14, MSG-9, MSG-6, NTF-7, D94): the
- * code goes to the number on record, at any hour, and nowhere else; a right answer confirms the number,
- * lifts it off the do-not-send list and uses the code up; five wrong answers end a code; each limit on
- * asking holds, and lets go as the clock moves; a number changed since has no code; the guard that keeps
- * every other notice off the text channel still stands; and a number written with no country code is read
- * with the organization's, or is no number for texts while that is not set.
+ * Confirming a phone number by a code texted to it: the code goes to the number on record at any hour, a right answer
+ * confirms it and lifts it off the do-not-send list, five wrong answers end a code, and each limit on asking holds
+ * (SEC-14, MSG-9, MSG-6, NTF-7).
  */
 final class PhoneConfirmationTest extends PhoneConfirmationTestCase
 {

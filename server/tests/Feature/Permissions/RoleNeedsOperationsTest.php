@@ -30,13 +30,9 @@ use Tests\Support\Certifications\CarriedPermissions;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Setting what a role needs, and what the answers say of it (PRM-7, PRM-8, CERT-8):
- * createRole and changeRole take the certifications whole, only from a holder of the global admin
- * permission with a reauthentication, in the role's trail, and refuse one deleted or never made; the
- * preview names who would stop; the list of holdings keeps to those a need stops and says what each
- * lacks and when one due stops; a holding names the roles of its holder that need it, to a caller who
- * may see roles; a certification a role needs is not deleted, only a system admin changes how long it
- * lasts or whether it is granted by hand, and nobody grants or renews it for themselves.
+ * Setting what a role needs, and what the answers say of it: createRole and changeRole take the certifications whole
+ * from a holder of the global admin permission, the preview names who would stop, and the list of holdings says what
+ * each lacks (PRM-7, PRM-8, CERT-8).
  */
 final class RoleNeedsOperationsTest extends RoleNeedsTestCase
 {

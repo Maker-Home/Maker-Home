@@ -34,9 +34,9 @@ use Tests\Support\Permissions\SharedOwnRecord;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
 /**
- * The one permission function (PRM-1, PRM-4, PRM-11, PRM-14, PRM-15, SEC-10, SEC-21,
- * AGE-7): what roles give, what each relationship of this phase reaches, what age takes away, what a
- * narrower credential takes away, and that Laravel's gate asks it and nothing else.
+ * The one permission function: what roles give, what each relationship reaches, what age takes away, what a narrower
+ * credential takes away, and that Laravel's gate asks it and nothing else (PRM-1, PRM-4, PRM-11, PRM-14, PRM-15,
+ * SEC-10, SEC-21, AGE-7).
  */
 final class PermissionFunctionTest extends PermissionsTestCase
 {

@@ -29,10 +29,8 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Permissions\FixedScopeSubjectResolver;
 
 /**
- * A person on record joins as themselves (MEM-4, PAY-29): signed in, or on a screen handed
- * over to them, with no input; one whose membership is pending, good or in grace does not join again,
- * and one whose membership lapsed or ended does. And the plans, one list and one read for every
- * audience (R581).
+ * A person on record joins as themselves, signed in or on a screen handed over to them, unless their membership is
+ * pending, good or in grace, and the plans are one list and one read for every audience (MEM-4, PAY-29, API-25).
  */
 final class JoinAsYourselfTest extends JoiningTestCase
 {

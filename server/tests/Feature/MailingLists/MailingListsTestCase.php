@@ -37,11 +37,12 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The base of the mailing lists part's integration and operation tests, on the memberships part's base: a
- * person acting, every setting at its default as values a test can change, real callers and the real
- * permission function over real roles, standing and sets of people, and real single-purpose links,
- * exchanged through their operation. A first-party frontend is registered, so a link can be made, and each test
- * places an email transport of its own, which keeps what it carries in one outbox.
+ * The base of the mailing lists part's integration and operation tests, on the memberships part's base: a person
+ * acting, every setting at its default as values a test can change, real callers and the real permission function, and
+ * real single-purpose links exchanged through their operation.
+ *
+ * A first-party frontend is registered, so a link can be made, and each test places an email transport of its own,
+ * which keeps what it carries in one outbox.
  */
 abstract class MailingListsTestCase extends MembershipsTestCase
 {

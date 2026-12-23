@@ -20,10 +20,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Whether a person is under 18, as a person's answer gives it (AGR-8, MEM-22): by the
- * date of birth, else the age saved on them, else the age band a plan added them as, and null where none
- * of the three is on record. It is shown to whoever sees the person's date of birth and to nobody else,
- * and a list of people reads it for its whole page at once.
+ * Whether a person is under 18, as a person's answer gives it: by the date of birth, else the age saved on them, else
+ * the age band a plan added them as, shown to whoever sees the person's date of birth (AGR-8, MEM-22).
  */
 final class PersonUnder18Test extends PeopleOperationsTestCase
 {

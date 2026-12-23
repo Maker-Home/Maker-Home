@@ -16,14 +16,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The admins' operations on mailing lists (MSG-3, MIG-25, SEC-10): a list is made once under
- * one key, with its set checked; read with its size now and who is in charge of it; a list in the import
- * source's charge is read-only here until it is taken into this system's charge, once and for good, and
- * never handed back; a retired list is changed no more; its members show a person only to a caller who
- * may be given that person; and the sets a computed list may be are listed.
+ * The admins' operations on mailing lists: a list made once under one key, read with its size and who is in charge of
+ * it, taken into this system's charge once and for good, retired, and its members shown only to a caller who may be
+ * given each person (MSG-3, MIG-25, SEC-10).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class MailingListOperationsTest extends MailingListsTestCase
 {

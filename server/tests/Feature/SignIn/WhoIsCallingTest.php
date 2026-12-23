@@ -18,10 +18,10 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 
 /**
- * readCurrentToken as the one read of who is calling (R580, API-25, PRM-11): the person's
- * name, sign-in address and the permission keys they hold apart from any record, beside what the token
- * already said; whether the person is a member, in good standing or in grace; for a personal token the
- * person and no key; a key alone and a link's token refused as before; nobody named but the caller; and a cost that does not grow with the person's roles.
+ * readCurrentToken as the one read of who is calling (API-25, PRM-11): the person's name, sign-in address and the
+ * permission keys they hold apart from any record, beside what the token already said; whether the person is a member,
+ * in good standing or in grace; for a personal token the person and no key; a key alone and a link's token refused as
+ * before; nobody named but the caller; and a cost that does not grow with the person's roles.
  */
 final class WhoIsCallingTest extends IntegrationKeysTestCase
 {

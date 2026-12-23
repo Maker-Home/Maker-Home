@@ -25,13 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The preview of an assignment, `previewItemAssignment`, and the amount the assignment is sent
- * (SVC-2, PAY-16, PAY-32), the clock stopped: the preview answers the days, the price, the
- * payer's credit that comes off and what the saved method would be charged, or zeros for one given without
- * charge, and writes nothing; it asks what the assignment asks and refuses what it refuses; `assignItem`
- * sends `expectedTotal`, required, is charged exactly that amount, and is refused `priceChanged` with the
- * new total and nothing written where what it would charge is not that amount, a price changed between the
- * preview and the press among them; a key previews and assigns. Payments, so each case has its test.
+ * The preview of an assignment, previewItemAssignment, and `expectedTotal`, which assignItem sends and is charged
+ * exactly or is refused `priceChanged` (SVC-2, PAY-16, PAY-32).
  */
 final class ItemAssignmentPreviewTest extends IncludedUnitsTestCase
 {

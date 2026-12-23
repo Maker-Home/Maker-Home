@@ -20,8 +20,10 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of a certification and of a holding take the record's tag, and what is worked out at each read leaves
- * it, with the clock stopped (API-26, CERT-1, CERT-3, PRM-12).
+ * The writes of a certification and of a holding take the record's tag, and what is worked out at each read leaves it,
+ * with the clock stopped (API-26, CERT-1, CERT-3, PRM-12).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class CertificationTagsTest extends KeyActsTestCase

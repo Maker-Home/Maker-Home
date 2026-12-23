@@ -20,7 +20,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\ScriptedPlugin;
 
-/** The operation replayIncomingWebhook (OPS-13, INT-9). */
+/**
+ * The operation replayIncomingWebhook (OPS-13, INT-9).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
+ */
 final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
 {
     public function test_a_processed_call_replayed_waits_again_and_processing_it_again_has_no_further_effect(): void

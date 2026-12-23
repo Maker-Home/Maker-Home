@@ -20,6 +20,8 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * The one-off ask-reviews-of-imported-programs has a program the import made ask for reviews, through the ordinary
  * change of a program (EVT-47, MIG-6).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class AskReviewsOfImportedProgramsTest extends ImportsTestCase
 {

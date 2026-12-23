@@ -8,9 +8,8 @@ use App\Enums\Catalogue\Permission;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation testPlugin (ADM-4, INT-11): the plugin's own test with its settings as
- * saved, in any state; one that throws has not passed and its fault is recorded; a repeat with the same
- * idempotency key is answered with the first answer and runs nothing again.
+ * The operation testPlugin: the plugin's own test with its settings as saved, a throw recorded as a fault, and a repeat
+ * answered with the first answer (ADM-4, INT-11).
  */
 final class TestPluginTest extends IntegrationsTestCase
 {

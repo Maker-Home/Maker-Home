@@ -48,17 +48,15 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * What a registration for a session lets its holder into (EVT-34, D122, R392, R412): an
- * admin who runs sessions sets it whole on a session as `access` of the session's change, alone or beside its
- * other facts, naming only areas and tools they may see, and so does an integration key given the session's
- * permission; it is answered on the managed session, audited on a line of its own, and refuses a field it does
- * not declare, a bound passed, a session it does not know and a canceled session, a refusal of either the
- * access or the facts changing neither. A class takes its program's when it is made and keeps it when the
- * program changes, a session started from another and a repeat take that event's, and a session of a session starts
- * with no place, a quarter of an hour either side and an outside door that waits, unless it is made with
- * an access of its own. A door kept unlocked by
- * itself (EVT-39) is one of the areas, named once, no longer than the setting at the save, and travels
- * with the rest; a class an import brings published keeps none.
+ * What a registration for a session lets its holder into (EVT-34, EVT-1, EVT-15): an admin who runs sessions sets it
+ * whole on a session as `access` of the session's change, alone or beside its other facts, naming only areas and tools
+ * they may see, and so does an integration key given the session's permission; it is answered on the managed session,
+ * audited on a line of its own, and refuses a field it does not declare, a bound passed, a session it does not know and
+ * a canceled session, a refusal of either the access or the facts changing neither. A class takes its program's when it
+ * is made and keeps it when the program changes, a session started from another and a repeat take that event's, and a
+ * session of a session starts with no place, a quarter of an hour either side and an outside door that waits, unless it
+ * is made with an access of its own. A door kept unlocked by itself (EVT-39) is one of the areas, named once, no longer
+ * than the setting at the save, and travels with the rest; a class an import brings published keeps none.
  */
 final class SessionAccessTest extends SessionsTestCase
 {

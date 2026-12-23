@@ -29,8 +29,8 @@ use App\Support\System\SystemSettings;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * A membership's past terms rebuilt by the import from the source's paid membership invoices, and a legacy
- * subscriber's from the payment company's record (R494, MIG-2, MEM-17).
+ * A membership's past terms rebuilt by the import from the source's paid membership invoices, and a legacy subscriber's
+ * from the payment company's record (MIG-2, MEM-17).
  *
  * The records are shaped as the account gives them: a last paid day and no first day of the present term.
  */

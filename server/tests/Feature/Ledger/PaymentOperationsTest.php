@@ -26,11 +26,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
- * The operations on payments, balances and payouts of credit (PAY-5, PAY-10, PAY-12,
- * PAY-13, PAY-41, SEC-59, PRM-15): recordExternalPayment once for one key, with what is paid beyond what is
- * owed kept as credit; readPayment and listPersonPayments with the receipt's facts for the payer and
- * nobody else; listPayments; the balance on the person's record; and a payout of credit ordered, then confirmed with a
- * reauthentication that names its amount and its person and counts for that order alone.
+ * The operations on payments, balances and payouts of credit: recordExternalPayment, readPayment and
+ * listPersonPayments, listPayments, the balance on the person's record, and a payout ordered then confirmed with a
+ * reauthentication that names it (PAY-5, PAY-10, PAY-12, PAY-13, PAY-41, SEC-59, PRM-15).
  */
 final class PaymentOperationsTest extends LedgerTestCase
 {

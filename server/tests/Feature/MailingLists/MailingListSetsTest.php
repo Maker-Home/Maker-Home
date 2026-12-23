@@ -19,9 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What the screens of mailing lists need of the sets of people (MSG-3, API-25): each set's
- * type of record, a list's set with the record it names by its name, and each member with their person,
- * a page of lists and a page of members each read in a fixed number of statements.
+ * What the screens of mailing lists need of the sets of people: each set's type of record, a list's set with the record
+ * it names, and each member with their person, read in a fixed number of statements (MSG-3, API-25).
  */
 final class MailingListSetsTest extends MailingListsTestCase
 {

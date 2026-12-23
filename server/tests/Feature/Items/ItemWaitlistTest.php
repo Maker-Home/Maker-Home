@@ -31,12 +31,9 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The waitlist of an extra item (SVC-10): a unit that frees is offered to the first entry
- * whose person is in good standing, for that entry alone, and is free to nobody else meanwhile; an offer
- * taken ends the entry as accepted once its charge has paid it, while a charge declined or dropped leaves
- * the entry and its offer standing; one that runs out is counted, told and passed on, and its entry keeps
- * its place and is refused `offerRanOut`; leaving with an offer passes it on at once; a merge keeps the
- * earlier entry; and every path that takes or frees a unit locks the item first.
+ * The waitlist of an extra item: a unit that frees is offered to the first entry whose person is in good standing, an
+ * offer taken ends the entry once its charge has paid it, one that runs out is passed on, and every path that takes or
+ * frees a unit locks the item first (SVC-10).
  */
 final class ItemWaitlistTest extends ItemWaitlistsTestCase
 {

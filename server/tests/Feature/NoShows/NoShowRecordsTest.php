@@ -22,11 +22,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the no-shows' records answer and how they live beside the rest (EVT-21, MEM-14): a
- * block holds from its start and not at its end, the one ending last answered where several hold; each
- * setting's check; a merge carries the blocks and the no-show's people, withdrawing the waiting block of
- * the person merged where the person kept has one; and while the migration is pending, attendance is
- * submitted, nobody has a no-show, nothing holds and a merge moves nothing of them.
+ * What the no-shows' records answer and how they live beside the rest: when a block holds, each setting's check, a
+ * merge, and the pending migration (EVT-21, MEM-14).
  */
 final class NoShowRecordsTest extends NoShowsTestCase
 {

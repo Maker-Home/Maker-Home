@@ -16,10 +16,11 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The completion of a checkout that saves a method and Disable of its plugin, sent at one moment: whichever comes
- * first holds the other, which is then refused (INT-15, PAY-9).
+ * The completion of a checkout that saves a method and Disable of its plugin, sent at one moment: whichever comes first
+ * holds the other, which is then refused (INT-15, PAY-9).
  *
- * Each plugin is the test's own, taken out of the payment settings, so the checkout alone depends on it.
+ * Each plugin is the test's own, taken out of the payment settings, so the checkout alone depends on it. A race, so out
+ * of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class MethodCheckoutPluginRacesTest extends CheckoutsTestCase

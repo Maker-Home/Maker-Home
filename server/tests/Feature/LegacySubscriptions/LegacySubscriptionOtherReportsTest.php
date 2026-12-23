@@ -48,17 +48,9 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * What the core does with a subscription's reports other than a payment received, through the door and
- * the worker (PAY-56, PAY-58, PAY-59, INT-16, MIG-37, D223): a refund or a reversal recorded
- * against its payment, the credit first, once for each refund, with the paid-through day kept, or recorded
- * when a payment that came after it arrives, and a held payment marked given back; a payment that failed
- * or was skipped opening one case of the subscription's own cause and sequence, which charges nothing and
- * is recovered by the payment that follows; a payment that did not come doing the same from the daily
- * run, once; an end marking the subscription ended and lifting its hold, billing a payer with a saved
- * method from the next term, sending nothing at the end, and telling a payer with no method that can be
- * charged ahead of the renewal that follows (PAY-20); a failure or an end older than a
- * payment changing nothing; and, while the import source bills the membership, a shadow row for each
- * and nothing in the ledger.
+ * What the core does with a subscription's reports other than a payment received, through the door and the worker: a
+ * refund or a reversal, a payment that failed, was skipped or did not come, an end, and a shadow row while the import
+ * source bills the membership (PAY-56, PAY-58, PAY-59, PAY-20, INT-16, MIG-37, PAY-10).
  */
 final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCase
 {

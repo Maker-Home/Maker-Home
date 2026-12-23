@@ -9,10 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The billing day's rule through short months (PAY-33, D78).
+ * The billing day's rule through short months (PAY-33).
  *
- * Every day here is in one leap year or the common year after it, written as literals, so every case can be
- * checked against a calendar and none rests on which day the run falls on.
+ * Every day here is in one leap year or the common year after it, written as literals, so every case can be checked
+ * against a calendar and none rests on which day the run falls on.
  */
 final class BillingDayTest extends TestCase
 {

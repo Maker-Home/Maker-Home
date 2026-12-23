@@ -10,12 +10,7 @@ use Database\Fixtures\JoiningScreensFixture;
 use Database\Fixtures\MembershipFixture;
 use Tests\ApiTestCase;
 
-/**
- * The fixture the browser specs of joining online build with (docs/codingStandards.md, Tests): its plan
- * is one the public can buy, and a visitor who joins it is asked the one agreement it made, which holds
- * memberships today; its person signs in with no membership; and the standing it reads is that of whoever
- * signs in with the address, or none.
- */
+/** The fixture the browser specs of joining online build with (docs/codingStandards.md, Tests). */
 final class JoiningScreensFixtureTest extends JoiningTestCase
 {
     /** A password long enough for any account. */

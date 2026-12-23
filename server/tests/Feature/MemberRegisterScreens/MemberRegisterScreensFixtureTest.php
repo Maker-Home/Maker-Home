@@ -16,16 +16,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\Sessions\SessionsTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
-/**
- * The fixture the browser specs of a member registering build with (docs/codingStandards.md, Tests):
- * with the clock moved, each event is after that moment, and readSession answers each to its member as the
- * panel needs it: the free class may be registered for at no cost; the priced class at the member's price
- * may be registered for, and names to sign the agreement the fixture made, which its area lists; the class
- * of one seat is full; its member is in good standing; where the development payment plugin is not on the
- * machine, as in this run, the member has no saved card and the fixture says so; a second call makes
- * a set of its own; and the class whose program carries an agreement asks it and not the place's agreement, carries the
- * agreement and the handout in that order, and names the agreement to sign to a member registered for it.
- */
+/** The fixture the browser specs of a member registering build with (docs/codingStandards.md, Tests). */
 final class MemberRegisterScreensFixtureTest extends SessionsTestCase
 {
     /** A password long enough for any account. */

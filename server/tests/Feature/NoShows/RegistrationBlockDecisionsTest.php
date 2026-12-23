@@ -19,14 +19,9 @@ use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 
 /**
- * Deciding a block from registering, and excusing a no-show (EVT-21): an approval runs for
- * the days its no-show's step gives to the start of a day, tells the person once and announces its hook,
- * and keeps the registrations held; a second approval, a decline after one, and an approval after its
- * no-show was excused are refused; a decline tells nobody and lets the next no-show wait; only a block
- * that holds is ended, once; an excuse withdraws the waiting block, clearing it brings one back, and
- * neither ends one approved; an approval refused because its no-show stopped counting leaves the block
- * withdrawn and off the task list; a no-show older than the window gets no block; the task list holds a waiting block; and the daily job tells of a block that ran
- * out once.
+ * Deciding a block from registering, and excusing a no-show: an approval runs for the days its step gives and tells the
+ * person once, a decline lets the next no-show wait, an excuse withdraws the waiting block, and the daily job tells of
+ * a block that ran out once (EVT-21).
  */
 final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
 {

@@ -16,10 +16,8 @@ use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * `mh plugins waiting` (INT-12, OPS-6): after an update it names each plugin in use that
- * the registry hands to nothing, because the update left it built for another version of its interface,
- * naming what does not fit, or because this is a developer's machine, and it fails while any does. A
- * plugin whose manifest the update changed and that still fits waits for nothing.
+ * `mh plugins waiting`: after an update it names each plugin in use that the registry hands to nothing, and why, and
+ * fails while any does (INT-12, OPS-6).
  */
 final class PluginsWaitingCommandTest extends IntegrationsTestCase
 {

@@ -17,12 +17,11 @@ use Illuminate\Foundation\Application;
 use Tests\Support\FakeActorContext;
 
 /**
- * A process of its own in which the payer adds a child to a plan at the same moment as another, as two presses
- * at once do, for the tests of things sent together (MEM-2, D271): several run together against
- * the run's database, each booting the application afresh, so their writes truly meet. Started as `php -r` with
- * the run's environment; once booted it says `ready` on a line of its own and waits at the gate, a session lock
- * the test holds, then adds and prints `added`, or the refusal's code. An exception is left to end the process
- * with its message, which the test reads as a failure.
+ * A process of its own in which the payer adds a child to a plan at the same moment as another, as two presses at once
+ * do, for the tests of things sent together (MEM-2): several run together against the run's database, each booting the
+ * application afresh, so their writes truly meet. Started as `php -r` with the run's environment; once booted it says
+ * `ready` on a line of its own and waits at the gate, a session lock the test holds, then adds and prints `added`, or
+ * the refusal's code. An exception is left to end the process with its message, which the test reads as a failure.
  */
 final class ConcurrentPlanPersonAdd
 {

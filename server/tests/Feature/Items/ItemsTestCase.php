@@ -16,9 +16,9 @@ use Tests\Feature\Pricing\PricingTestCase;
 use Tests\Support\Items\FakeUnitOccupancy;
 
 /**
- * The base of the items part's integration and operation tests: the pricing part's base, whose
- * callers, roles, tax classes and settings it uses, with units held only where a test says so, in place
- * of the holdings part, and the items fixture.
+ * The base of the items part's integration and operation tests: the pricing part's base, whose callers, roles, tax
+ * classes and settings it uses, with units held only where a test says so, in place of the holdings part, and the items
+ * fixture.
  */
 abstract class ItemsTestCase extends PricingTestCase
 {

@@ -8,9 +8,7 @@ use App\Services\Contract\ContractFiles;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
-/**
- * The committed contract names no shop: what was a shop is an area (D284).
- */
+/** The committed contract names no shop: what was a shop is an area (ACC-29). */
 #[Group('rules')]
 final class ContractNamesNoShopTest extends TestCase
 {

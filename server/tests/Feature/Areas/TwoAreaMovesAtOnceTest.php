@@ -9,8 +9,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Areas\ConcurrentAreaMove;
 
 /**
- * Two moves of areas at the same moment, each in a process of its own, make no loop: the lock on the tree lets one
- * go first (D285).
+ * Two moves of areas at the same moment, each in a process of its own, make no loop: the lock on the tree lets one go
+ * first (ACC-29).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoAreaMovesAtOnceTest extends AreasTestCase

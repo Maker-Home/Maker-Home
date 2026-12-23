@@ -13,11 +13,8 @@ use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A program's type (EVT-1): a program is a class or an event for good; an event takes none of
- * what a class alone has, a pay arrangement, whether reviews are asked and its list of instructors among it,
- * each refused with notAClass, and answers none of it; a class always asks the
- * agreements; a session is made under its program, its name, text and
- * seats read from the program and none stored on it; and the list of programs keeps to the type asked.
+ * A program's type: a program is a class or an event for good, an event takes none of what a class alone has, and a
+ * session is made under its program with its name, text and seats read from it (EVT-1).
  */
 final class ProgramTypeTest extends ProgramsTestCase
 {

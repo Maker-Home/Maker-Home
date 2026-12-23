@@ -19,7 +19,7 @@ use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Str;
 use Tests\ApiTestCase;
 
-/** The operation openSignInLink (API-13, SEC-14, SEC-20, SEC-32, MEM-21, R96, R191, R242). */
+/** The operation openSignInLink (API-13, SEC-14, SEC-20, SEC-32, MEM-21). */
 final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_sign_in_link_is_opened_and_says_whose_it_is_with_nothing_used(): void

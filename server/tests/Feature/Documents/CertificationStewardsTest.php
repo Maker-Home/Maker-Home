@@ -21,6 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Who writes a document a certification carries: whoever manages every one of those certifications, as well as the
  * admins who manage documents, each type of caller called on each write (CNT-7, PRM-5, PRM-11).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class CertificationStewardsTest extends AttachedDocumentsTestCase

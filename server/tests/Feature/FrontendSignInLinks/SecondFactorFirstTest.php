@@ -11,8 +11,8 @@ use App\Services\SignInPages\SignInLinks;
 use Tests\ApiTestCase;
 
 /**
- * The second factor before anything is given: a link pressed by a person who has a second factor leaves the
- * browser part way through a sign-in (SEC-2, R141).
+ * The second factor before anything is given: a link pressed by a person who has a second factor leaves the browser
+ * part way through a sign-in (SEC-2, SEC-20).
  */
 final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
 {

@@ -32,8 +32,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Agreements as documents that must be signed: the operations of agreements themselves are gone, and the
- * documents' own operations carry signing, versions, audiences and retiring (CNT-7, AGR-1, AGR-3, MEM-6, D183).
+ * Agreements as documents that must be signed: the operations of agreements themselves are gone, and the documents' own
+ * operations carry signing, versions, audiences and retiring (CNT-7, AGR-1, AGR-3, MEM-6).
  */
 final class AgreementOperationsTest extends AgreementsTestCase
 {

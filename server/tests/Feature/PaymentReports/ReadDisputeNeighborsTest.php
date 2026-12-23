@@ -14,13 +14,8 @@ use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
 /**
- * readDisputeNeighbors (ADM-1, PAY-11, R129, SEC-10, SEC-28): a dispute's place in the list of
- * disputes under the list's own filter, the newest first. The disputes on either side are those beside it on
- * the list's own pages, each named by what the list's row shows of it, its payer's name and the amount its
- * newest report named; every type of caller the list answers steps through it, across a page; a dispute the
- * filter keeps out holds its place; every caller the list refuses is refused in the same words and counted the
- * same, the path's dispute refused as reading it refuses it; and the call takes the list's filter and nothing
- * else.
+ * readDisputeNeighbors: a dispute's place in the list of disputes under the list's own filter, the newest first (ADM-1,
+ * PAY-11, SEC-10, SEC-28).
  */
 final class ReadDisputeNeighborsTest extends PayerListNeighborsTestCase
 {

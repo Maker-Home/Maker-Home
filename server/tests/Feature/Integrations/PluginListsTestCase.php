@@ -28,10 +28,11 @@ use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * The base of the tests of a place in the list of plugins and in the list of import runs: the real permission
- * function and real callers, as the sign-in tests have them, and plugin folders of each test's own, read alone,
- * with every plugin record that is on whose folder this test does not read switched off first, so a walk of the
- * list passes this test's plugins and few others. A test still never takes its plugins for the only ones.
+ * The base of the tests of a place in the list of plugins and in the list of import runs: the real permission function
+ * and real callers, as the sign-in tests have them, and plugin folders of each test's own, read alone.
+ *
+ * Every plugin record that is on whose folder this test does not read is switched off first, so a walk of the list
+ * passes this test's plugins and few others; a test still never takes its plugins for the only ones.
  */
 abstract class PluginListsTestCase extends SignInTestCase
 {

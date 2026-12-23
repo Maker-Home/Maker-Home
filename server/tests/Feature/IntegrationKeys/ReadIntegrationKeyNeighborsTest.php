@@ -13,13 +13,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readIntegrationKeyNeighbors (ADM-1, INT-14): a key's place in the list of integration keys,
- * the newest first, as listing the keys gives it under the same filters. The keys on either side are those
- * beside it on the list's own pages, with its place and the list's total, each named by its name and by
- * nothing of its value; a key the filter leaves out keeps its place between the keys it keeps and is not in
- * the list; every caller the list answers steps through it, a personal token and an integration key as a
- * person holding the permission does; every caller the list refuses is refused here in the same words and
- * counted the same; and the call is refused for an id that names no key and for a field of a page.
+ * readIntegrationKeyNeighbors: a key's place in the list of integration keys, the newest first, under the list's own
+ * filters, callers and refusals (ADM-1, INT-14).
  */
 final class ReadIntegrationKeyNeighborsTest extends IntegrationKeysTestCase
 {

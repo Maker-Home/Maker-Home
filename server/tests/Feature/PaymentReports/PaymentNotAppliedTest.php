@@ -44,15 +44,8 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A charge pays what it can, and the payer is told once what it could not (PAY-24, PAY-10,
- * PAY-16, QUE-2, QUE-3): each line is paid up to its part of the charge and what is left awaits a decision,
- * with the sentence the payer is told as its reason; a payment of which nothing was applied sends no
- * receipt; the payer is sent one `payment.unapplied`, whose outcome is worked out when it is sent; a charge
- * recorded twice is one payment, one credit and one message; a payment recorded by hand and an import are as
- * before; and the treasurer's task list leaves out a payment while refunds under way hold all that awaits.
- *
- * The clock is stopped, and moved by the test. The payment company is the fake one, through the plugin's
- * contract.
+ * A charge pays what it can, and the payer is told once what it could not, by `payment.unapplied`, with what is left
+ * awaiting a decision (PAY-24, PAY-10, PAY-16, QUE-2, QUE-3).
  */
 final class PaymentNotAppliedTest extends PaymentReportsTestCase
 {
@@ -376,7 +369,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
     }
 
     /**
-     * A refund of a payment's credit that nobody ordered, ordered and confirmed, not yet carried out.
+     * A refund of a payment's credit that nobody ordered, ordered and confirmed, still to be carried out.
      *
      * @param  Payment  $payment  The payment.
      * @param  int  $amount  What goes back, in minor units.

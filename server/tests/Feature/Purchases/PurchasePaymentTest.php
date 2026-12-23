@@ -17,8 +17,8 @@ use App\Services\Purchases\PurchaseDetailsStore;
 use App\Services\Purchases\Purchases;
 
 /**
- * Paying a purchase before any invoice exists (PAY-2): its checkout, its charge with no
- * payer, and its placing in the charge's own transaction.
+ * Paying a purchase before any invoice exists: its checkout, its charge with no payer, and its placing in the charge's
+ * own transaction (PAY-2).
  */
 final class PurchasePaymentTest extends PurchasesTestCase
 {

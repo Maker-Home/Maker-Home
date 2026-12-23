@@ -26,11 +26,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The base of the pricing part's integration and operation tests: the memberships part's base, whose
- * callers, roles, plans and settings it uses, with the organization charging in dollars and the pricing
- * fixture. What the part holds that read the settings is made afresh for each test. The orders that claim
- * codes here are made up, and no part answers for their types, so each counts as live until a test
- * registers an answer of its own.
+ * The base of the pricing part's integration and operation tests: the memberships part's base, whose callers, roles,
+ * plans and settings it uses, with the organization charging in dollars and the pricing fixture.
+ *
+ * What the part holds that read the settings is made afresh for each test; the orders that claim codes here are made
+ * up, and no part answers for their types, so each counts as live until a test registers an answer of its own.
  */
 abstract class PricingTestCase extends MembershipsTestCase
 {

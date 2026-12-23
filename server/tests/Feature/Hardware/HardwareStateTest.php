@@ -10,8 +10,8 @@ use App\Services\IntegrationKeys\KeyHealth;
 use Carbon\CarbonImmutable;
 
 /**
- * Where a piece of hardware stands, and when it was last seen, each of the five states under a held clock (D38,
- * HW-3, R589).
+ * Where a piece of hardware stands, and when it was last seen, each of the five states under a held clock (HW-2, HW-3,
+ * HW-7).
  */
 final class HardwareStateTest extends HardwareTestCase
 {

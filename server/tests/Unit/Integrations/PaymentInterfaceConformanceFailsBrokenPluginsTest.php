@@ -12,8 +12,8 @@ use Tests\Support\Integrations\Conformance\Broken\BrokenPaymentSuite;
 use Tests\Support\Integrations\Conformance\Broken\UnnamingPaymentSuite;
 
 /**
- * The payment interface's conformance suite fails a plugin broken in each way on purpose, by the words of the
- * rule it breaks, and passes the faithful one (INT-5, INT-9, PAY-1, PAY-54, R205).
+ * The payment interface's conformance suite fails a plugin broken in each way on purpose, by the words of the rule it
+ * breaks, and passes the faithful one (INT-5, INT-9, PAY-1, PAY-54).
  */
 final class PaymentInterfaceConformanceFailsBrokenPluginsTest extends TestCase
 {

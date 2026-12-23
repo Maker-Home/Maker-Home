@@ -7,9 +7,8 @@ namespace Tests\Feature\People;
 use App\Models\People\AffiliationType;
 
 /**
- * The operations of the affiliation types for a lower price (MEM-23, OPS-9): an admin who names
- * types makes one, renames it and retires it; two types never share a name in any case; a retired type is
- * retired once, and listed apart by the filter. A caller without the permission makes none.
+ * The operations of the affiliation types for a lower price: an admin who names types makes one, renames it and retires
+ * it, and two types never share a name in any case (MEM-23, OPS-9).
  */
 final class AffiliationTypeOperationsTest extends AffiliationsTestCase
 {

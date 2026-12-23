@@ -11,9 +11,8 @@ use App\Support\Refusal;
 use Tests\ApiTestCase;
 
 /**
- * The units of extra items (SVC-1, SVC-2, SVC-12): a unit's number is its own within its
- * item among the units not retired, without regard to case; a unit is free while it is neither retired
- * nor held, and whether it is held is the contract's answer alone.
+ * The units of extra items: a unit's number is its own within its item among the units not retired, without regard to
+ * case, and a unit is free while it is neither retired nor held (SVC-1, SVC-2, SVC-12).
  */
 final class ItemUnitsTest extends ItemsTestCase
 {

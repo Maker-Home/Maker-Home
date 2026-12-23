@@ -24,18 +24,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Who a key's maker is, and what that gives the key (PRM-12, API-22, R71, R72): a key
- * keeps what it was given whatever becomes of its maker, a role ended or past its end or a suspension, and
- * is listed as having outlived its maker while the maker does not hold it all, a frontend's key as well;
- * a key that can no longer be used has outlived nobody, and the list's filter reads only the keys the
- * other filters leave, each maker once; a key past its end is not replaced; the maker is named as a
- * person summary only to a caller who may see their name;
- * a replacement is held to the rules of making the
- * key, makes the replacer its maker and is announced; the revoked hook names the maker; and revoking,
- * replacing and changing decide from the key read again under their lock, not from a copy read before.
+ * Who a key's maker is, and what that gives the key: it keeps what it was given, is listed as having outlived its maker
+ * while the maker does not hold it all, and a replacement makes the replacer its maker (PRM-12, API-22, SEC-28).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class KeyMakersTest extends IntegrationKeysTestCase
 {

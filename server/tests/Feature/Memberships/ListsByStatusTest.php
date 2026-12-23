@@ -34,19 +34,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The lists kept to one standing (MEM-6, API-5, SEC-48): `listPeople` and `listMemberships`
- * asked for each standing give exactly the people and the memberships the one function that decides
- * standing keeps, in the list's order, on a roll larger than a page and larger than the thousand rows the
- * lists once read at most, and every page but the last is full. The roll holds a member in grace only by an
- * admin's extension, past the longest grace of every plan, and members whose spans a correction ended
- * earlier, in good standing and in grace. A list by standing costs a fixed number of statements for every
- * {@see StatusCandidates::BATCH} candidates.
+ * The lists kept to one standing: listPeople and listMemberships asked for each standing give exactly what the one
+ * function that decides standing keeps, on a roll larger than a page, every page but the last full, in a fixed number
+ * of statements for every {@see StatusCandidates::BATCH} candidates (MEM-6, API-5, SEC-48).
  *
- * A roll of over a thousand is made by copying memberships the fixtures made, with their spans, a row at a
- * time in SQL, since a thousand made through the services would take minutes; the copies are deleted when
- * the test ends, so the other tests of the run read the roll they would have read. Its tests take seconds
- * and are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow --filter ListsByStatusTest`.
+ * A roll of over a thousand is made by copying memberships the fixtures made, with their spans, a row at a time in SQL,
+ * since a thousand made through the services would take minutes; the copies are deleted when the test ends. Out of the
+ * default run: `mh test phpunit integration --group slow --filter ListsByStatusTest`.
  */
 final class ListsByStatusTest extends MembershipsTestCase
 {

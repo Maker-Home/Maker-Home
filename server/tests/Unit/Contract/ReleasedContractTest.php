@@ -14,8 +14,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The code breaks no client built on the released contract, `api/openapi.released.json`, and no protection is
- * made weaker until a release accepts it (API-2, D171).
+ * The code breaks no client built on the released contract, `api/openapi.released.json`, and no protection is made
+ * weaker until a release accepts it (API-2).
  */
 #[Group('rules')]
 final class ReleasedContractTest extends TestCase

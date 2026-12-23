@@ -24,7 +24,7 @@ use Tests\Support\Activity\FakeActivitySource;
 use Tests\Support\Activity\SampleActivityWhat;
 use Tests\Support\MemoryLogger;
 
-/** Listing a person's activity, with sources of the test's own (ADM-2, R525, P6, SEC-10, SEC-59). */
+/** Listing a person's activity, with sources of the test's own (ADM-2, P6, SEC-10, SEC-59). */
 final class ListPersonActivityTest extends MembershipsTestCase
 {
     /** What an admin who reads the list holds, and the permissions of the message, payment and scan sources. */

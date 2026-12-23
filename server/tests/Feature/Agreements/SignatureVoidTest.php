@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
- * A merge voids a signature typed while registering by the record whose sign-in is not kept, since it was typed
- * before anyone proved the address (AGR-2, MEM-14, D214).
+ * A merge voids a signature typed while registering by the record whose sign-in is not kept, since it was typed before
+ * anyone proved the address (AGR-2, MEM-14, EVT-4).
  */
 final class SignatureVoidTest extends AgreementsTestCase
 {

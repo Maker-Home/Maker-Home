@@ -20,9 +20,9 @@ use Tests\Support\Permissions\GrantsEachKey;
 use Tests\Support\Permissions\GrantsOneKey;
 
 /**
- * The permission function for the integrations and incoming webhooks tests: the test says which
- * permissions a person holds, and which plugins and stored calls they reach. Anything not said is
- * refused, and no field of a person is shown.
+ * The permission function for the integrations and incoming webhooks tests: the test says which permissions a person
+ * holds, and which plugins and stored calls they reach, and anything not said is refused with no field of a person
+ * shown.
  */
 final class IntegrationsPermissions implements Authorizer, GrantsOneKey
 {

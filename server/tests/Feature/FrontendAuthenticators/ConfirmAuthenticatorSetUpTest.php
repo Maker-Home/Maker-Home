@@ -11,7 +11,7 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SignIn\ReauthenticationSwitch;
 
-/** beginAuthenticatorSetUp and confirmAuthenticatorSetUp (SEC-2, SEC-59, R97, D170). */
+/** beginAuthenticatorSetUp and confirmAuthenticatorSetUp (SEC-2, SEC-59, SEC-20, OPS-18). */
 final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
 {
     public function test_a_set_up_begun_and_confirmed_stores_the_app_proves_it_and_answers_the_codes_once(): void

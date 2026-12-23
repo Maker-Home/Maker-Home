@@ -20,14 +20,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\ConcurrentPaymentsWork;
 
 /**
- * The charger's work sent together (PAY-16, MEM-14, R335): each piece runs in a process of
- * its own, released together from a gate, so they truly meet. Two workers of one charge in sending that
- * its company never had hold its lock in turn, so it is sent once and taken once; the payment of a charge
- * whose line was voided, recorded twice at once, is one payment, one credit and one message; and an order
- * that meets a merge of its payer either lands first and is moved to the person kept, or finds its payer
- * merged and orders nothing, so no charge ever names the person merged away.
+ * The charger's work sent together: a charge in sending is sent once, a payment recorded twice at once is one payment,
+ * and an order that meets a merge of its payer is moved to the person kept or orders nothing (PAY-16, MEM-14, PAY-5).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class ChargeWorkerRacesTest extends PaymentsTestCase

@@ -13,13 +13,9 @@ use App\Services\People\PersonPhotos;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's photo through the operations (MEM-13, SEC-17, SEC-62, REP-7): kept with
- * its type read from its bytes and its width and height from its own header, encrypted, one at a time,
- * the one before removed with it; read back as an attachment nothing may store, by whoever sees the
- * person's profile and nobody else; removed with its file before its record; refused for a file of
- * another type, too large, too wide or with no header to read; and refused for another person, with
- * nothing kept for them. A key's pull of a photo is one export, and a role's read of another person's
- * photo one sensitive read.
+ * A person's photo through the operations: kept encrypted with its type and size read from its bytes, one at a time,
+ * read back as an attachment nothing may store by whoever sees the profile, removed with its file, and refused for a
+ * file of another type or size (MEM-13, SEC-17, SEC-62, REP-7).
  */
 final class PersonPhotoTest extends PersonProfileTestCase
 {

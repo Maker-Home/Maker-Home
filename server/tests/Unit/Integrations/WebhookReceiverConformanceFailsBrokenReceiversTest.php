@@ -11,8 +11,8 @@ use Tests\Support\Integrations\Conformance\Broken\BrokenReceiverFlaw;
 use Tests\Support\Integrations\Conformance\Broken\BrokenReceiverSuite;
 
 /**
- * The webhook receiver's conformance suite tells a faithful receiver from one broken on purpose, each failing
- * for the rule it breaks by the words of that rule's assertion (INT-5, SEC-26, PAY-54, R204, R205, R354).
+ * The webhook receiver's conformance suite tells a faithful receiver from one broken on purpose, each failing for the
+ * rule it breaks by the words of that rule's assertion (INT-5, SEC-26, PAY-54, OPS-13, INT-9).
  */
 final class WebhookReceiverConformanceFailsBrokenReceiversTest extends TestCase
 {

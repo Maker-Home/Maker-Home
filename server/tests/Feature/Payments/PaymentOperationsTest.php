@@ -19,12 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The payments tag's operations through the whole API layer (PAY-3, PAY-9, PAY-16, PAY-19,
- * PAY-48, D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): the payer charges their own invoice with no reauthentication,
- * and a repeat charges nothing more; a call with no idempotency key is refused and charges nothing; an
- * admin who charges it for the payer gives a recent reauthentication and is named on the charge; a key is refused;
- * another person's invoice, charge and methods are not found; an undeclared field is refused; and no
- * answer may be stored.
+ * The payments tag's operations through the whole API layer: the payer charges their own invoice once under a key, an
+ * admin gives a reauthentication and is named on the charge, and another person's records are not found (PAY-3, PAY-9,
+ * PAY-16, PAY-19, PAY-48, PRM-15, SEC-10, SEC-59, SEC-62, PRM-14, API-4).
  */
 final class PaymentOperationsTest extends PaymentsTestCase
 {

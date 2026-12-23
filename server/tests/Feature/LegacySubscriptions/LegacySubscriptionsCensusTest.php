@@ -11,9 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The legacy subscriptions part's records pass the audit census (AUD-9, R51): every column
- * and every reference declared, no column the database fills, no foreign key that acts; a report is kept
- * as written and kept once; and a held payment is assigned or given back, never both.
+ * The legacy subscriptions part's records pass the audit census, a report is kept once as written, and a held payment
+ * is assigned or given back, never both (AUD-9, AUD-1).
  */
 final class LegacySubscriptionsCensusTest extends TestCase
 {

@@ -20,11 +20,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * What a payment plugin's records ask of Disable (INT-15, PAY-49): it is refused, in the
- * design's words, while the plugin keeps a saved method, or has a charge, a removal of a saved method, a
- * hand-over or a refund not yet settled, each counted above nothing, and allowed once they are settled.
- * Each plugin is taken out of the payment settings first, as an admin would, so its records alone are
- * asked. Money moves, so each rule has its test.
+ * What a payment plugin's records ask of Disable: refused while the plugin keeps a saved method or has a charge, a
+ * removal, a hand-over or a refund still unsettled, and allowed once they are settled (INT-15, PAY-49).
  */
 final class PaymentPluginDisableTest extends PaymentReportsTestCase
 {

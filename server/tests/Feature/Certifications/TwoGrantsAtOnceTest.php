@@ -11,8 +11,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Certifications\ConcurrentGrant;
 
 /**
- * One certification granted to one person twice at the same moment, each in a process of its own, leaves one
- * holding with one grant (CERT-4, CERT-6, R228).
+ * One certification granted to one person twice at the same moment, each in a process of its own, leaves one holding
+ * with one grant (CERT-4, CERT-6).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoGrantsAtOnceTest extends CertificationsTestCase

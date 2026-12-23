@@ -24,14 +24,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key records a payment made outside the system, records a refund made outside it, and
- * raises an invoice by hand (PAY-5, PAY-10, PAY-12, API-22, AUD-1): a key given the
- * permission does each once for one press, and the payment, the refund and the invoice each name the key
- * and no person, with the key as their audit entries' actor; the key is given in the answer only to a
- * reader who may see integration keys. A key without the permission is refused and nothing is written. A
- * person's acts name the person, and so do those by a personal token and by the frontend's key beside a
- * person's token. Until the migrations that keep the key have run, a key is refused and a person's act is
- * taken. Money moves, so each protection has its test.
+ * An integration key records a payment made outside the system, records a refund made outside it, and raises an invoice
+ * by hand, each naming the key and no person (PAY-5, PAY-10, PAY-12, API-22, AUD-1).
  */
 final class KeyMoneyByHandTest extends LedgerTestCase
 {

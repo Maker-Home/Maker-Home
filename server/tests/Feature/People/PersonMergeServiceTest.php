@@ -44,9 +44,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\People\FailingReferenceHolder;
 
 /**
- * A merge moves every reference to the merged person to the one kept, in one transaction, with an
- * audit entry for each, keeps exactly one sign-in, and leaves the merged record standing no longer
- * (MEM-14).
+ * A merge moves every reference to the merged person to the one kept, in one transaction, with an audit entry for each,
+ * keeps exactly one sign-in, and leaves the merged record standing no more (MEM-14).
  */
 final class PersonMergeServiceTest extends PeopleTestCase
 {

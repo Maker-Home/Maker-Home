@@ -11,9 +11,8 @@ use App\Support\Memberships\Money;
 use App\Support\Sessions\ProgramDetails;
 
 /**
- * The programs as another part reads them (EVT-1): by id and by row key, with each default
- * as the program holds it, null where it gives none, and a retired program still answered, since a class
- * made from it names it, though it is left out of the names in use. The fixture makes the two shapes of class run today.
+ * The programs as another part reads them: by id and by row key, with each default as the program holds it, and a
+ * retired program still answered and left out of the names in use (EVT-1).
  */
 final class ProgramRepositoryTest extends ProgramsTestCase
 {

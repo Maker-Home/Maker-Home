@@ -10,12 +10,8 @@ use App\Models\People\Person;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * readChargeNeighbors (ADM-1, PAY-16, R129, SEC-10, SEC-28): a charge's place in the list of
- * charges under the list's own filters, the newest first. The charges on either side are those beside it on
- * the list's own pages, each named by what the list's row shows of it, its payer's name and its amount; every
- * type of caller the list answers steps through it; a charge the filters keep out holds its place; every
- * caller the list refuses is refused in the same words and counted the same, the path's charge refused as
- * reading it refuses it; and the call takes the list's filters and nothing else.
+ * readChargeNeighbors: a charge's place in the list of charges under the list's own filters, the newest first (ADM-1,
+ * PAY-16, SEC-10, SEC-28).
  */
 final class ReadChargeNeighborsTest extends PayerListNeighborsTestCase
 {
@@ -111,7 +107,7 @@ final class ReadChargeNeighborsTest extends PayerListNeighborsTestCase
     }
 
     /**
-     * A charge of a payer's invoice of one line to a saved method of the fake plugin, not yet carried out.
+     * A charge of a payer's invoice of one line to a saved method of the fake plugin, still to be carried out.
      *
      * @param  Person  $payer  The payer.
      * @param  InstalledPlugin  $plugin  The fake plugin.

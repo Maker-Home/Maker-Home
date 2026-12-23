@@ -13,12 +13,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readItemUnitNeighbors (ADM-1, SVC-12): a unit's place in the list of its item's units, the
- * oldest first, those not retired unless the retired ones alone are asked, as listing them gives it. The units on either side are those beside it
- * on the list's own pages, each named by its number, with its place and the list's total; every caller the list
- * answers steps through it, a personal token and an integration key as a person; every caller the list refuses
- * is refused here in the same words and counted the same; a unit of another item is answered as an id that
- * names nothing; and the read takes the list's filters.
+ * readItemUnitNeighbors: a unit's place in the list of its item's units, the oldest first, under the list's own
+ * filters, callers and refusals (ADM-1, SVC-12).
  */
 final class ReadItemUnitNeighborsTest extends ItemsTestCase
 {

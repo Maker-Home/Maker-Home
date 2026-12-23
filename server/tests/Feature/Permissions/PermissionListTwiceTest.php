@@ -9,7 +9,6 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
-use App\Http\Requests\PermissionListFields;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -18,9 +17,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * A list of permissions given whole names each permission once (PRM-1, API-22): a role's and an
- * integration key's list that names one twice is refused as invalidArgument, naming the field, and nothing is made. A
- * certification's carried permissions are read by the same rule ({@see PermissionListFields}).
+ * A list of permissions given whole names each permission once, or is refused as invalidArgument naming the field
+ * (PRM-1, API-22).
  */
 final class PermissionListTwiceTest extends ApiTestCase
 {

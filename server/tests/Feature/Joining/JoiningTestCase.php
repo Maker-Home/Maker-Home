@@ -33,10 +33,11 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * The base of the joining part's tests, on the checkouts part's: real checkouts, charges, the ledger and
- * the charge's worker over the fake payment plugin, with the real prices and the real handler of a
- * membership's paid term, so a join paid ends as a member in good standing. Each test's agreement is the
- * only one that holds memberships, from the day after it was made, which is the test's today.
+ * The base of the joining part's tests, on the checkouts part's: real checkouts, charges, the ledger and the charge's
+ * worker over the fake payment plugin, with the real prices and the real handler of a membership's paid term.
+ *
+ * Each test's agreement is the only one that holds memberships, from the day after it was made, which is the test's
+ * today.
  */
 abstract class JoiningTestCase extends CheckoutsTestCase
 {

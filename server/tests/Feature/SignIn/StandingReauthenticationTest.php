@@ -19,10 +19,10 @@ use App\Support\Permissions\RoleDefinition;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * A standing reauthentication through the API layer (SEC-59, R423, R424): one reauthentication given in a
- * browser's sign-in session covers, for an hour, each action the design's tables put under a standing
- * reauthentication, whatever part it belongs to, and none after. That it never covers an action that changes how
- * the person signs in is held by EachTimeReauthenticationTest beside the security operations.
+ * A standing reauthentication through the API layer (SEC-59, R424): one reauthentication given in a browser's sign-in
+ * session covers, for an hour, each action the design's tables put under a standing reauthentication, whatever part it
+ * belongs to, and none after. That it never covers an action that changes how the person signs in is held by
+ * EachTimeReauthenticationTest beside the security operations.
  */
 final class StandingReauthenticationTest extends SignInTestCase
 {

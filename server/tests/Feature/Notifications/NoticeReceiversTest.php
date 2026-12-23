@@ -51,16 +51,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Who each notice tells (MSG-2, NTF-1, NTF-5, NTF-9, MEM-14, SEC-14, SLK-9, D127): a
- * person's security notice reaches their sign-in address as well as the address their messages go to,
- * which a session can change unconfirmed, and a changed message address is told there; a notice about a
- * key reaches its maker, never whoever caused the hook; a merge tells both sign-in addresses whichever is
- * kept; the board's role is told of a new system admin, a key that signs people in, a plugin's
- * settings changed and personal data sent to a new outside address; and a post
- * reaches the destinations an admin set, while a notice to people never reaches one.
+ * Who each notice tells: a security notice both of a person's addresses, a notice about a key its maker, a merge both
+ * sign-in addresses, the board's role the system's changes, and a post its destinations (MSG-2, NTF-1, NTF-5, NTF-9,
+ * MEM-14, SEC-14, SLK-9, SEC-59).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class NoticeReceiversTest extends NotificationsTestCase
 {

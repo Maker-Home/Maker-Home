@@ -29,14 +29,8 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 
 /**
- * An integration key given the global admin permission works the roles (PRM-3, PRM-4,
- * PRM-7, API-22, AUD-1): it makes, changes and retires a role, and gives, changes and ends a holding, each
- * with the key as the audit entry's actor. A holding it gives names the key as who gave it and no person,
- * so it never reads as the command line's, and the key is named only to a caller who may see integration
- * keys. A key acts within its maker's authority: it never gives, changes or ends its maker's holding, nor
- * raises a role its maker holds. Under the roles' lock it is asked again whether it still holds the global
- * admin permission. A person's call, by a personal token or beside the frontend's key, names the person.
- * Until the migration that keeps the key has run, a key's grant is refused and a person's is taken.
+ * An integration key given the global admin permission works the roles, each act with the key as the audit entry's
+ * actor, and never gives, changes or ends its maker's holding (PRM-3, PRM-4, PRM-7, API-22, AUD-1).
  */
 final class KeyRolesTest extends KeyActsTestCase
 {

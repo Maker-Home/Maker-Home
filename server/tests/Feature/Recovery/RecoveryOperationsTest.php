@@ -11,11 +11,10 @@ use App\Services\Recovery\RecoveryNotices;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * The recovery tag's operations through the whole API layer (PAY-22, PAY-24, SEC-10,
- * SEC-32, SEC-62, R129, R178, R338): the payer reads their own case and another person's is not found;
- * the token of a case's link reads that case and that case's invoice and nothing else of the payer; a
- * person's cases are listed for them and not found for another; an undeclared field is refused; and no
- * answer may be stored.
+ * The recovery tag's operations through the whole API layer (PAY-22, PAY-24, SEC-10, SEC-32, SEC-62, PAY-49): the payer
+ * reads their own case and another person's is not found; the token of a case's link reads that case and that case's
+ * invoice and nothing else of the payer; a person's cases are listed for them and not found for another; an undeclared
+ * field is refused; and no answer may be stored.
  */
 final class RecoveryOperationsTest extends RecoveryTestCase
 {

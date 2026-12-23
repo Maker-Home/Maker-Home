@@ -11,10 +11,8 @@ use App\Support\Notifications\NotificationSettings;
 use App\Support\Settings\SettingChecks;
 
 /**
- * Which message transport sends email (INT-13): the one the setting names, and with no
- * choice made the first in name order that carries email; a direct message still goes by the transport
- * its account is at, whatever the setting says. The setting takes only an installed transport that
- * carries email.
+ * Which message transport sends email: the one the setting names, else the first in name order that carries email, and
+ * a direct message by the transport its account is at (INT-13).
  */
 final class EmailTransportChoiceTest extends NotificationsTestCase
 {

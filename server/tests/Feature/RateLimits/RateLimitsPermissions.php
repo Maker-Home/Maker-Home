@@ -17,10 +17,9 @@ use Tests\Support\Permissions\GrantsEachKey;
 use Tests\Support\Permissions\GrantsOneKey;
 
 /**
- * The permission function for the rate limits part's tests: the test says which permissions a person or
- * a key holds, and which blocks a person reaches. Anything not said is refused, and no field of a person
- * is shown. A permission for a person only (PRM-14) is refused to a caller with no person, whatever the
- * test gave the key, as the permission function refuses it.
+ * The permission function for the rate limits part's tests: the test says which permissions a person or a key holds and
+ * which blocks a person reaches, anything not said is refused, and a permission for a person only is refused to a
+ * caller with no person (PRM-14).
  */
 final class RateLimitsPermissions implements Authorizer, GrantsOneKey
 {

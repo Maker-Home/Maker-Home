@@ -30,8 +30,8 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\StaticSettings;
 
 /**
- * The warning before a certification expires: the daily job announces each moment of a period once however often
- * it runs (CERT-8, D150, MIG-23, P6).
+ * The warning before a certification expires: the daily job announces each moment of a period once however often it
+ * runs (CERT-8, MIG-23, P6).
  */
 final class CertificationExpiryTest extends CertificationsTestCase
 {

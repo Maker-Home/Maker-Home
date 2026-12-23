@@ -38,8 +38,8 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's step 4 for a membership in good standing or grace, the plan's areas and hours (ACC-2, ACC-3,
- * ACC-16, MEM-3, EVT-34, EVT-36, D303).
+ * The decider's step 4 for a membership in good standing or grace, the plan's areas and hours (ACC-2, ACC-3, ACC-16,
+ * MEM-3, EVT-34, EVT-36, EVT-33).
  *
  * The clock stands still: every moment is made from one fixed moment.
  */

@@ -29,8 +29,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who may read a document: the one list, the one read and the one read of a file, each asked of every caller
- * against every audience (CNT-1, CNT-2, CNT-3, API-18, API-25).
+ * Who may read a document: the one list, the one read and the one read of a file, each asked of every caller against
+ * every audience (CNT-1, CNT-2, CNT-3, API-18, API-25).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class DocumentReadersTest extends DocumentsTestCase
 {

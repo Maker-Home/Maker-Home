@@ -26,12 +26,9 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where a person's messages go when they have one email address, and when they add a second
- * (MEM-21, NTF-9, SEC-14): the old address of a change hears of it, and of its undo,
- * whatever it was sent that day; a typed second address of a person who signs in is sent its confirming
- * link and nothing else until that link is pressed, while their messages go to the sign-in address; once
- * pressed it takes their messages, and a security notice goes to both; a person with no sign-in address
- * is still written at an address nobody confirmed, under the day's cap.
+ * Where a person's messages go when they have one email address, and when they add a second: the old address hears of a
+ * change, a typed second address is sent its confirming link alone until pressed, and then takes their messages
+ * (MEM-21, NTF-9, SEC-14).
  */
 final class OneEmailNoticesTest extends NotificationsTestCase
 {

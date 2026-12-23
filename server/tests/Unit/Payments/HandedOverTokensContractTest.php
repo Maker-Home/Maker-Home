@@ -7,9 +7,7 @@ namespace Tests\Unit\Payments;
 use App\Services\Contract\ContractFiles;
 use Tests\TestCase;
 
-/**
- * The tokens a hand-over of saved methods takes are secrets in the committed contract (LOG-3, R269, PAY-48).
- */
+/** The tokens a hand-over of saved methods takes are secrets in the committed contract (LOG-3, API-1, PAY-48). */
 final class HandedOverTokensContractTest extends TestCase
 {
     public function test_both_tokens_of_a_handed_over_pair_are_marked_secret_on_an_operation_any_client_may_call(): void

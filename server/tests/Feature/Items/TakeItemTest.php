@@ -41,15 +41,8 @@ use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Taking an extra item (SVC-2, SVC-3, SVC-12; decision 11 of the plan): takeItem
- * holds a free unit for the member at once and orders the charge of the days up to the next billing day to
- * the saved method of the person who pays; a repeat with the same key takes nothing more; the charge
- * recorded paid records the span; a charge that fails undoes the take, frees the unit and voids the line,
- * with no case opened; a take refused part way leaves no holding, invoice, charge, job or hook; a take
- * priced at nothing orders no charge; an admin of a household another person pays for charges the payer's
- * method only where their roles manage the matter of the line the take makes, a fee's for a price paid
- * once, as paying the same line asks (PAY-19); a take at a price paid once whose charge fails voids its
- * line with no case opened; and the operation answers what it declares.
+ * Taking an extra item: takeItem holds a free unit at once and orders the charge of the days to the next billing day to
+ * the payer's saved method, a charge that fails undoing the take (SVC-2, SVC-3, SVC-12, PAY-19).
  */
 final class TakeItemTest extends RecurringItemsTestCase
 {

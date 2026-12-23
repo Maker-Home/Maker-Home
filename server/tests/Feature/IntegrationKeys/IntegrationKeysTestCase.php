@@ -42,13 +42,12 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * The base of the integration keys part's tests: every step real, end to end. People sign in through the
- * sign-in part's fixture and carry a token; a key is presented in `MH-Integration-Key` and checked by the
- * part's own verifier; the permission function is the real one over real roles and what each key was
- * given. Reauthentications are given unless a test takes them back, and hooks are recorded.
+ * The base of the integration keys part's tests: every step real, end to end, with people signed in through the sign-in
+ * part's fixture, a key presented in `MH-Integration-Key` and checked by the part's own verifier, and the real
+ * permission function over real roles.
  *
- * Each test calls from an address of its own, so that one test's refused credentials are never counted
- * against another's.
+ * Reauthentications are given unless a test takes them back, hooks are recorded, and each test calls from an address of
+ * its own, so that one test's refused credentials are never counted against another's.
  */
 abstract class IntegrationKeysTestCase extends ApiTestCase
 {

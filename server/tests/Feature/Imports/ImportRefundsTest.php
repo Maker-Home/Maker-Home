@@ -16,10 +16,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\InstalledPlugin;
 
-/**
- * The source's refunds brought as refunds of the payments they gave back of, each share once (R498, MIG-3,
- * PAY-14).
- */
+/** The source's refunds brought as refunds of the payments they gave back of, each share once (MIG-3, PAY-14). */
 final class ImportRefundsTest extends ImportsTestCase
 {
     public function test_a_refund_is_brought_once_marked_dated_the_sources_day_telling_nobody_and_moving_no_day(): void

@@ -12,9 +12,9 @@ use Illuminate\Routing\Router;
 use Tests\TestCase;
 
 /**
- * The two libraries of the second factor are building blocks and nothing more (D170,
- * OPS-18): neither Fortify nor the passkeys library adds a route, a service provider or a command, so no
- * page or address of theirs can be reached and the sign-in pages are the only place a factor is given.
+ * The two libraries of the second factor are building blocks and nothing more (OPS-18): neither Fortify nor the
+ * passkeys library adds a route, a service provider or a command, so no page or address of theirs can be reached and
+ * the sign-in pages are the only place a factor is given.
  */
 final class SecondFactorLibrariesTest extends TestCase
 {

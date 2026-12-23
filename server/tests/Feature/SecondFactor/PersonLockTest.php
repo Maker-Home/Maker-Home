@@ -38,13 +38,12 @@ use Tests\Support\SecondFactor\ShortWaitLock;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Changes to one person's second factors are made one at a time (SEC-61, R100): each
- * set-up, removal, new set of recovery codes and reset takes the person's lock and reads what it decides
- * on under it. So with the lock held elsewhere each waits and then gives up, changing nothing; a removal
- * of a factor already removed writes no second entry and announces nothing; a reset of a person whose
- * factors are already gone answers `noSecondFactor`; and a refused answer's place given back after the
- * count was cleared never leaves an answer to be checked for free. The finish of a sign-in reads again
- * under the lock whether the person still has a second factor.
+ * Changes to one person's second factors are made one at a time (SEC-61): each set-up, removal, new set of recovery
+ * codes and reset takes the person's lock and reads what it decides on under it. So with the lock held elsewhere each
+ * waits and then gives up, changing nothing; a removal of a factor already removed writes no second entry and announces
+ * nothing; a reset of a person whose factors are already gone answers `noSecondFactor`; and a refused answer's place
+ * given back after the count was cleared never leaves an answer to be checked for free. The finish of a sign-in reads
+ * again under the lock whether the person still has a second factor.
  */
 final class PersonLockTest extends SecondFactorTestCase
 {

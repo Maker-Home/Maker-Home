@@ -49,12 +49,9 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The ledger's writer and reader (PAY-5, PAY-12, PAY-16, PAY-41, PAY-42, PAY-69, P6, P7,
- * MEM-14, MIG-22): rows are only added, every figure is the sum of the rows, the handler of a line paid
- * in full runs once and inside the transaction of the write that leaves it paid in full, whatever the
- * order of the rows, a void gives back as credit what paid the line, the same call made twice moves money
- * once, a rolled-back change leaves nothing behind, an import's rows say nothing to anyone, and a merge
- * moves who a row belongs to and nothing else.
+ * The ledger's writer and reader: rows are only added, every figure is the sum of the rows, the handler of a line paid
+ * in full runs once inside the write's transaction, a void gives back as credit, and a merge moves who a row belongs to
+ * and nothing else (PAY-5, PAY-12, PAY-16, PAY-41, PAY-42, PAY-69, P6, P7, MEM-14, MIG-22).
  */
 final class LedgerWriterTest extends LedgerTestCase
 {

@@ -19,19 +19,17 @@ use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
- * A message transport for the notifications part's tests (INT-5): placed as a plugin
- * folder of the test's own, so it is found, guarded and handed out by the real registry, and keeping
- * what it carried in the test's {@see TransportOutbox}. It keeps no answer of its own, as the contract
- * says a transport keeps none (R101): every message it is handed is carried and kept, a repeated
- * idempotency key included, so a test that counts what was carried sees a message handed over twice. It
- * refuses the addresses the test names, as an outside system refuses a recipient; it cannot take a
- * message now to an address the test says is unavailable, for as many tries as the test says, and throws
- * for an address the test names, so the plugin guard sees a fault. A message to an address the test says
- * opted out at the outside system is refused; the transport that carries text
- * ({@see RecordingTextTransport}) also takes it as a stop, from inside the send. Where its manifest
- * declares that it finds accounts, it finds those the test names by their email address. It lists the
- * destinations a post may go to that the test names for it, answers what the test gives in their destination, and
- * throws when the test says so.
+ * A message transport for the notifications part's tests (INT-5): placed as a plugin folder of the test's own, so it is
+ * found, guarded and handed out by the real registry, and keeping what it carried in the test's {@see TransportOutbox}.
+ * It keeps no answer of its own, as the contract says a transport keeps none (MSG-8): every message it is handed is
+ * carried and kept, a repeated idempotency key included, so a test that counts what was carried sees a message handed
+ * over twice. It refuses the addresses the test names, as an outside system refuses a recipient; it cannot take a
+ * message now to an address the test says is unavailable, for as many tries as the test says, and throws for an address
+ * the test names, so the plugin guard sees a fault. A message to an address the test says opted out at the outside
+ * system is refused; the transport that carries text ({@see RecordingTextTransport}) also takes it as a stop, from
+ * inside the send. Where its manifest declares that it finds accounts, it finds those the test names by their email
+ * address. It lists the destinations a post may go to that the test names for it, answers what the test gives in their
+ * destination, and throws when the test says so.
  */
 readonly class RecordingTransport implements MessageDestinations, MessageTransportInterface
 {

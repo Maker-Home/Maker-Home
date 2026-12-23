@@ -20,14 +20,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key orders a refund and confirms it (PAY-10, SEC-59, API-22, AUD-1): a key
- * given the permission to refund orders one, once for one press, and confirms it, once, and exactly one
- * refund goes back through the payment company. The order names the key as who ordered and confirmed it and
- * no person, with the key as its audit entries' actor, and the key is given only to a reader who may see
- * integration keys. A key without the permission is refused with nothing ordered or given back. A person's
- * order names the person, and so does one by a personal token and one by the frontend's key beside a
- * person's token. Until the migration that keeps the key has run, a key is refused and a person's order is
- * taken. Money moves, so each protection has its test.
+ * An integration key orders a refund and confirms it, exactly one refund goes back, and the order names the key and no
+ * person (PAY-10, SEC-59, API-22, AUD-1).
  */
 final class KeyRefundOrderTest extends PaymentReportsTestCase
 {

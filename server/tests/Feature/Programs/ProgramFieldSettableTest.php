@@ -16,15 +16,8 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Which of a program's fields a caller may set for a person, as the person's read answers it for the program
- * it names (EVT-1, MEM-13, PRM-5): the one decider's answer, which the set through the
- * program keeps to. A guide on the program's list is answered exactly the listed fields for their student;
- * a person who is not their student, an instructor of another program and a retired program are answered
- * none; an admin who sets each field for every person is answered each field whose own set they hold and
- * whose class they see, and the set takes exactly those, names the program in the audit trail and stamps
- * the holding that gave each field; a personal token is its person and a key is answered as its
- * permissions allow, with its maker's record its own. A read that names no program is answered null and reads nothing of
- * programs, and one that names a program costs the same however long its list.
+ * Which of a program's fields a caller may set for a person, as the person's read answers it for the program it names:
+ * the one decider's answer, which the set through the program keeps to (EVT-1, MEM-13, PRM-5).
  */
 final class ProgramFieldSettableTest extends ProgramFieldsTestCase
 {

@@ -28,8 +28,10 @@ use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * The webhook queue's job when things go wrong: a sender that cannot be asked, a plugin that cannot be handed out
- * or throws, and a job that fails for good (OPS-13, PAY-54, PAY-55, SEC-26, INT-2, INT-11).
+ * The webhook queue's job when things go wrong: a sender that cannot be asked, a plugin that cannot be handed out or
+ * throws, and a job that fails for good (OPS-13, PAY-54, PAY-55, SEC-26, INT-2, INT-11).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
 {

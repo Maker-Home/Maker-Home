@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Reauthentication;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Beginning a passkey's set-up through a first-party frontend makes the options for the frontend's own address
- * (SEC-2, SEC-59, R274, API-13).
+ * Beginning a passkey's set-up through a first-party frontend makes the options for the frontend's own address (SEC-2,
+ * SEC-59, API-13).
  */
 final class BeginPasskeySetUpTest extends FrontendPasskeysTestCase
 {

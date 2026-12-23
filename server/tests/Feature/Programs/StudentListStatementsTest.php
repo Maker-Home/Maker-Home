@@ -10,12 +10,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What an instructor's list of people costs (EVT-1, API-5): the same number of statements
- * for one student as for thirty, since who is a student, what each row says and the classes of their fields
- * are each read once for the page.
+ * What an instructor's list of people costs: the same number of statements for one student as for thirty, since who is
+ * a student and what each row says are read once for the page (EVT-1, API-5).
  *
- * Its test takes seconds, so it is in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The test is out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class StudentListStatementsTest extends StudentsTestCase

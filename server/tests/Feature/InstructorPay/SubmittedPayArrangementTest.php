@@ -34,14 +34,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\InstructorPay\FailingSessionEnding;
 
 /**
- * What a class keeps of how its instructors are paid when its attendance is submitted
- * (INS-3, INS-4, P7): the terms and the shares in force at that moment, answered from then on whatever its
- * program's arrangement or its instructors later say, and by whether it is timed too; none set kept as none
- * set with the equal parts of who taught it, until the one set such a class is given, which may state their
- * percents and is then kept, each kept share's change audited with who made it; nothing kept by a submission that is
- * refused; nothing kept for a session of an event, since pay is a class's; what is kept never changed, and moved by a merge; a
- * class submitted before anything was kept answered as before; and nothing kept while the migration is
- * pending. The points left over of equal parts follow the people's row keys, whatever their names.
+ * What a class keeps of how its instructors are paid when its attendance is submitted: the terms and the shares in
+ * force at that moment, answered from then on whatever its program or its instructors later say (INS-3, INS-4, P7).
  */
 final class SubmittedPayArrangementTest extends InstructorPayTestCase
 {

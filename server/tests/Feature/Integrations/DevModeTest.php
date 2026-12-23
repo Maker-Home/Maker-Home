@@ -22,11 +22,9 @@ use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
 
 /**
- * A plugin's dev mode (OPS-6, D278, D289, R675). On a development site the setting a
- * manifest names for its dev mode reads as on for every call, whatever is stored, and is not saved off; on
- * a production site and in a test run it is an ordinary setting an admin switches. A
- * manifest may say instead that its dev mode only reads, which only a plugin whose type of work cannot
- * write may say: a development site then uses it as it is, as production does.
+ * A plugin's dev mode: on a development site the setting a manifest names for it reads as on for every call, on a
+ * production site and in a test run it is an ordinary setting, and a manifest may say instead that its dev mode only
+ * reads (OPS-6).
  */
 final class DevModeTest extends IntegrationsTestCase
 {

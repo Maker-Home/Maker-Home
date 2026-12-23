@@ -13,11 +13,9 @@ use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who reaches the payments operations through a relationship of PRM-15 (PRM-15, D187,
- * D197, R306, SEC-10): a household's payer and another adult of it read each other's saved method's
- * hints and charges, and neither charges nor removes the other's; a person under 18 on the account and a
- * guardian reach none of it. Every refusal is not found, as for a record that does not exist, and leaves
- * no charge, no job and no kept answer.
+ * Who reaches the payments operations through a relationship: a household's payer and another adult read each other's
+ * method's hints and charges and change neither, and a person under 18 and a guardian reach none of it (PRM-15, MEM-2,
+ * PRM-14, SEC-10).
  */
 final class PaymentRelationshipsTest extends PaymentsTestCase
 {
@@ -113,7 +111,7 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
     }
 
     /**
-     * A person's saved method, an invoice of theirs and a charge of it, ordered and not yet carried out.
+     * A person's saved method, an invoice of theirs and a charge of it, ordered and still to be carried out.
      *
      * @param  Person  $person  Whose.
      * @param  InstalledPlugin  $plugin  The fake plugin.

@@ -7,7 +7,6 @@ namespace Tests\Feature\Items;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\IncludedUnitType;
-use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Items\Item;
 use App\Models\Items\ItemIncludedUnit;
@@ -24,14 +23,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Units of an item included with a role or a certification (SVC-11, PRM-4, PRM-5, CERT-6),
- * with the clock stopped: a role held everywhere or for one area includes them, and one ended or retired
- * gives no room; a certification current or due for renewal includes them, and one revoked, expired or
- * lapsed gives no room; a term runs no later than the day before the role's holding ends, or the
- * certification's last valid day; on the due day after either stops, the holding is not covered nor
- * billed and its holder is told once; a plan's, a role's and a certification's rows add up, and a role's
- * number is each holder's own. The rows are set through createItem and changeItem, answered with their
- * records, refused where they cannot stand, and named by a holding's includedWith.
+ * Units of an item included with a role or a certification: a role or a certification that stands includes them, one
+ * ended gives no room, and the rows are set through createItem and changeItem (SVC-11, PRM-4, PRM-5, CERT-6).
  */
 final class IncludedRolesAndCertificationsTest extends IncludedSourcesTestCase
 {

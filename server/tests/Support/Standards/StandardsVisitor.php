@@ -585,7 +585,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * A roster type's key compared with a literal (D38, D41): `===`, `!==`, `==` or `!=`
+     * A roster type's key compared with a literal: `===`, `!==`, `==` or `!=`
      * with a quoted key or a constant of the roster types, a `match` or a `switch` on one, `in_array()` of
      * one, or a query's `where` on its column. A roster type is declared with its key, by
      * `new RosterType(...)`, only in a service provider.

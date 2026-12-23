@@ -10,6 +10,8 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * Deleting a directory sync takes its tag, and what its runs work out leaves it, with the clock stopped (API-26,
  * SLK-6).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class DirectorySyncTagsTest extends DirectorySyncsTestCase

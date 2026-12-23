@@ -26,11 +26,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The notice ahead of a birthday that moves a person into another age band (AGE-7, AGE-1,
- * AGE-2): the setting's days ahead, the person and each guardian are told once for each change of band
- * however often the job runs; a birthday that starts no band, one further off, and one today are not
- * told; at 18 the notice adds that each agreement is signed again; a birthday moved away since it was claimed tells nobody; and
- * the job is schedulable, daily.
+ * The notice ahead of a birthday that moves a person into another age band is told once to the person and each
+ * guardian, the setting's days ahead, however often the daily job runs (AGE-7, AGE-1, AGE-2).
  */
 final class AgeBandNoticesTest extends PeopleTestCase
 {

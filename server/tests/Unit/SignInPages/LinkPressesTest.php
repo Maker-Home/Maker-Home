@@ -10,9 +10,7 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The fingerprints a browser's presses are known by (SEC-20, R96).
- */
+/** The fingerprints a browser's presses are known by (SEC-20). */
 final class LinkPressesTest extends TestCase
 {
     public function test_a_press_with_a_stated_handle_is_known_by_it_and_by_the_new_session(): void

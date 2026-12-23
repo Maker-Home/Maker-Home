@@ -10,8 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Nobody reads or changes another person's authenticator apps or recovery codes through the frontend (SEC-10,
- * PRM-15, R129).
+ * Nobody reads or changes another person's authenticator apps or recovery codes through the frontend (SEC-10, PRM-15).
  */
 final class AnotherPersonTest extends FrontendAuthenticatorsTestCase
 {

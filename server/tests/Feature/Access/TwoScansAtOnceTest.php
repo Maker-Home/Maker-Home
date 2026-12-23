@@ -13,9 +13,10 @@ use Tests\Support\Access\ConcurrentCredentialScan;
 
 /**
  * One badge's code scanned twice at the same moment by the scan alone, each in a process of its own, is used once
- * (ACC-5, R228).
+ * (ACC-5).
  *
- * The second claim waits on the first and finds it taken once that commits.
+ * The second claim waits on the first and finds it taken once that commits. A race, so out of the default run: `mh test
+ * phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoScansAtOnceTest extends BadgesTestCase

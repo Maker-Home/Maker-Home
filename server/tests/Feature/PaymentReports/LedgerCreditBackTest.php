@@ -25,13 +25,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The ledger gives back as credit what one source paid of a line (EVT-7, PAY-10, PAY-5):
- * a void of exactly the amount and a credit of it to who paid, naming the line and the source; what is
- * owed stays where it was. It gives no more than the source has left on the line: what was given back of
- * it before, by a credit or a refund, and what a refund of that payment on its way holds are taken off,
- * while a refund of another payment of the line on its way holds nothing back. Credit spent goes back to
- * whose credit it was. A line of another invoice and an amount of nothing are faults. Payments, so each
- * edge and refusal has its test.
+ * The ledger gives back as credit what one source paid of a line, no more than the source has left on it, to whose
+ * credit it was (EVT-7, PAY-10, PAY-5).
  */
 final class LedgerCreditBackTest extends PaymentReportsTestCase
 {

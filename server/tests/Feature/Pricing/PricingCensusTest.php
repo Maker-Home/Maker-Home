@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The pricing part's records pass the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts; and the database holds a
- * rate, a code and its amount to their bounds.
+ * The pricing part's records pass the audit census, and the database holds a rate, a code and its amount to their
+ * bounds (AUD-9, AUD-1).
  */
 final class PricingCensusTest extends TestCase
 {

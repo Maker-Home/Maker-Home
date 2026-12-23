@@ -32,14 +32,13 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The second factor given again (SEC-21, SEC-2, R127): a client sends a signed-in person
- * whose role's powers have lapsed to `/signIn/secondFactor/again` with its id, a return address it
- * registered and its state. The step proves the browser's sign-in session and sends the browser back
- * with the state, and the powers are live again; a wrong answer is counted; a browser not signed in at
- * the pages goes back with `error=signInNeeded` and nothing proven; a client or address not registered
- * gets no step; a role holder with no second factor sets one up and is then sent back; and on a
- * development machine everyone, the sample admin and a person with an authenticator alike, gives the
- * password in its place there, and nowhere else.
+ * The second factor given again (SEC-21, SEC-2, API-13): a client sends a signed-in person whose role's powers have
+ * lapsed to `/signIn/secondFactor/again` with its id, a return address it registered and its state. The step proves the
+ * browser's sign-in session and sends the browser back with the state, and the powers are live again; a wrong answer is
+ * counted; a browser not signed in at the pages goes back with `error=signInNeeded` and nothing proven; a client or
+ * address not registered gets no step; a role holder with no second factor sets one up and is then sent back; and on a
+ * development machine everyone, the sample admin and a person with an authenticator alike, gives the password in its
+ * place there, and nowhere else.
  */
 final class AgainStepTest extends SecondFactorPagesTestCase
 {

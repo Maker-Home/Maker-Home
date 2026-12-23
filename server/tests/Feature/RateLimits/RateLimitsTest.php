@@ -23,10 +23,8 @@ use Tests\Support\Api\SampleOperations;
 use Tests\Support\StaticSettings;
 
 /**
- * The limits, through the whole API layer and with no front at all (SEC-7, SEC-55,
- * SEC-63): each class counts its source, a person, a personal token, a key or an address, with an IPv6
- * address counted by its /64; the numbers are settings; over the limit the answer is `overLimit` with
- * the seconds to wait, and the hit is listed for admins.
+ * The limits, through the whole API layer and with no front at all: each class counts its source, the numbers are
+ * settings, and over the limit the answer is `overLimit` with the seconds to wait (SEC-7, SEC-55, SEC-63).
  */
 final class RateLimitsTest extends RateLimitsTestCase
 {

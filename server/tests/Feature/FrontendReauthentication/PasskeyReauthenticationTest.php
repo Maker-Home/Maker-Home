@@ -8,8 +8,8 @@ use App\Enums\SignIn\SignInFactor;
 use App\Support\SecondFactorPages\SecondPress;
 
 /**
- * A reauthentication given with a passkey in a first-party frontend's dialog: a challenge for the frontend's
- * address, answered once in the browser that began it (SEC-59, R274, API-13).
+ * A reauthentication given with a passkey in a first-party frontend's dialog: a challenge for the frontend's address,
+ * answered once in the browser that began it (SEC-59, SEC-2, API-13).
  *
  * The passkey is a software authenticator that signs each challenge anew, so nothing recorded is replayed.
  */

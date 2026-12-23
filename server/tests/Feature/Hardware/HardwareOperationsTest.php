@@ -12,7 +12,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use Tests\ApiTestCase;
 
-/** The operations of the hardware (D38, HW-3, HW-4, SEC-10, SEC-59, PRM-14). */
+/** The operations of the hardware (HW-2, HW-3, HW-4, SEC-10, SEC-59, PRM-14). */
 final class HardwareOperationsTest extends HardwareTestCase
 {
     public function test_an_admin_adds_a_reader_and_is_answered_the_piece_not_set_up(): void

@@ -17,9 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The blocks are read once for a request (SEC-7, SEC-29): every step that asks whether an
- * address is blocked answers from one read, a block made or lifted in the request is seen at once, and a
- * block that ends by itself stops holding at its end.
+ * The blocks are read once for a request, a block made or lifted in the request is seen at once, and a block that ends
+ * by itself stops holding at its end (SEC-7, SEC-29).
  */
 final class BlockedAddressesReadOnceTest extends RateLimitsTestCase
 {

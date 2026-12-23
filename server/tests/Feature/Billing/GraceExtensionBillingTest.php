@@ -34,6 +34,8 @@ use Tests\Support\FakeActorContext;
 /**
  * The billing schedule and a case of a failed renewal while an admin's extension of grace holds (PAY-26, PAY-16,
  * PAY-21, PAY-22, MEM-6).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class GraceExtensionBillingTest extends BillingTestCase
 {

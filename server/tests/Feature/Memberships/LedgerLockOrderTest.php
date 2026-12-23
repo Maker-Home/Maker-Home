@@ -42,15 +42,9 @@ use Tests\Support\Ledger\LedgerLockOrderWatch;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The ledger's one order of locks (PAY-16, R645; {@see Ledger}): every writer that takes a
- * payer's ledger lock and a row of a person, a membership or a household takes every ledger lock first.
- * Each writer is run once under a watch of the statements it sends, which fails where a transaction asks a
- * ledger lock it does not hold yet after it has locked such a row ({@see LedgerLockOrderWatch}): a billing
- * run, a move down made now, a refund order and its confirmation, a void, a payment recorded by hand, the
- * worker recording a charge's payment, the worker recording a failed charge of a move up and of a renewal,
- * whose follow-ups void an invoice and open a case, an accept that ends the person's own membership, a
- * change of a household's payer, an assignment of a membership to be paid, and a merge of two payers. The
- * test base holds every other test to the same order too, so each test of a writer checks it as well.
+ * The ledger's one order of locks: every writer that takes a payer's ledger lock and a row of a person, a membership or
+ * a household takes every ledger lock first, each run once under a watch of its statements (PAY-16, PAY-10,
+ * LedgerLockOrderWatch).
  */
 final class LedgerLockOrderTest extends BillingTestCase
 {
@@ -168,7 +162,7 @@ final class LedgerLockOrderTest extends BillingTestCase
         $up = $this->planOf(PlanTerm::Monthly, 4000);
         $change = $changes->change($term['membership'], $up, null, $term['today'], null, ShownPlanChange::of($changes, $term['membership'], $up, null), ActedBy::person($this->people->person()), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
-        // The company no longer holds the method, so it fails the charge.
+        // The company holds the method no more, so it fails the charge.
         $this->provider->methods = [];
 
         $this->assertInOrder(fn (): int => $this->work());

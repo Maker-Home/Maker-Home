@@ -18,11 +18,9 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The operations on invoices (PAY-5, PAY-13, PAY-19, PRM-15, SEC-10, D187): raiseInvoice
- * by hand through the price quote with its reauthentication, once for one key; createInvoiceAdjustment, answered with the adjustment; readInvoice and
- * listPersonInvoices for the payer and the adults on their account and nobody else; and listInvoices with
- * its filters, every figure worked out as it is read and never stored along the way.
- * A key alone adjusts a line in the name of the key.
+ * The operations on invoices: raiseInvoice by hand, createInvoiceAdjustment, readInvoice and listPersonInvoices for the
+ * payer and the adults on their account, and listInvoices with its filters, every figure worked out as it is read
+ * (PAY-5, PAY-13, PAY-19, PRM-15, SEC-10, MEM-2).
  */
 final class InvoiceOperationsTest extends LedgerTestCase
 {

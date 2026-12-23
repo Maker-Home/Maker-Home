@@ -15,8 +15,8 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The hourly purge of the cache's expired entries (D154, R128): an entry whose time is past
- * goes, though nothing read its key again, and one still in its time stays.
+ * The hourly purge of the cache's expired entries (AUD-1, API-4): an entry whose time is past goes, though nothing read
+ * its key again, and one still in its time stays.
  */
 final class PurgeExpiredCacheTest extends TestCase
 {

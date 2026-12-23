@@ -33,13 +33,9 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * The sales taken at a payment company outside this system, read from the payment plugins
- * (PAY-61, PAY-62, SEC-45, P7, P8): the daily job writes each sale a plugin in use reports once, and what
- * more was given back of it when it is read again by the time it changed, however often it runs; it moves
- * each plugin's mark when a period is read whole and leaves it at a refusal; a plugin's fault or slow
- * answer stops its reading alone; it reads nothing while another run is at work; and it asks nothing of a
- * plugin that does not report such sales, or is not in use. A sale read again on another channel keeps its
- * first, with a warning.
+ * The sales taken at a payment company outside this system, read from the payment plugins by the daily job: each
+ * written once, each plugin's mark moved when a period is read whole, and a plugin's fault stopping its reading alone
+ * (PAY-61, PAY-62, SEC-45, P7, P8).
  */
 final class ExternalSaleReadingTest extends IntegrationsTestCase
 {

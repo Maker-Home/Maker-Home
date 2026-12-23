@@ -35,13 +35,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * An invoice and a payment keep their payer's legal name as it was when each was written
- * (MEM-13, PAY-5, P7), with the clock stopped. A later change of the legal name, by a correction or by an
- * ID check that locks it, changes neither, and an invoice or payment written afterwards keeps the new
- * name. Every writer of the ledger that returns an invoice or a payment is found by walking the ledger's
- * public methods, and each stores the name: a writer added without a case here fails. A merge moves the
- * row to the person kept and leaves the name. A payment by a household's new payer keeps its own payer's
- * name, while the invoice keeps the name of the payer it was raised for. A caller who is not shown the name is still not shown it.
+ * An invoice and a payment keep their payer's legal name as it was when each was written, through every writer of the
+ * ledger that returns one, found by walking its public methods (MEM-13, PAY-5, P7).
  */
 final class PayerLegalNameKeptTest extends LedgerTestCase
 {

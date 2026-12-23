@@ -18,7 +18,6 @@ use App\Services\NoShows\NoShowReferenceHolder;
 use App\Services\NoShows\NoShowsTaskList;
 use App\Support\NoShows\NoShowSettings;
 use App\Support\People\PersonMerge;
-use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
@@ -28,16 +27,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * Appeals of no-shows, one test for each behavior (EVT-22): the person appeals once, while the
- * no-show counts and appeals of it are open, and each refusal says why in its own words; the appeal is
- * announced without its words, waits in the task list, and lifts nothing; its status follows the excuse, the
- * block's early end, a decline and a check-in made afterwards; the granted and declined notices go to the
- * person and a guardian once; the registration and the person's history carry the appeal; the record passes
- * the census and the database holds its rules; and while its migration is pending nobody appeals and nothing
- * of one is read.
+ * Appeals of no-shows: the person appeals once while the no-show counts, the appeal waits in the task list and lifts
+ * nothing, its status follows what happens next, the notices go once, and the record passes the census (EVT-22).
  *
- * Its longer tests take seconds, so they are in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class NoShowAppealsTest extends NoShowAppealsTestCase
 {

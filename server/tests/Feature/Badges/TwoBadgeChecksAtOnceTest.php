@@ -10,10 +10,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentAccessCheck;
 
 /**
- * One badge's code checked twice at the same moment, each in a process of its own, lets one in and refuses the
- * other as used (ACC-5, ACC-13, R228).
+ * One badge's code checked twice at the same moment, each in a process of its own, lets one in and refuses the other as
+ * used (ACC-5, ACC-13).
  *
- * The second claim of the code waits on the first and finds it taken once that commits.
+ * The second claim of the code waits on the first and finds it taken once that commits. A race, so out of the default
+ * run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoBadgeChecksAtOnceTest extends BadgesTestCase

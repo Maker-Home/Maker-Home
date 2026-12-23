@@ -11,9 +11,7 @@ use App\Services\Activity\ActivitySources;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Activity\FakeActivitySource;
 
-/**
- * The registry of the types of activity (ADM-2, R525).
- */
+/** The registry of the types of activity (ADM-2). */
 final class ActivitySourcesTest extends TestCase
 {
     public function test_the_types_come_in_the_order_of_the_enum_whatever_order_they_were_added_in(): void

@@ -8,8 +8,8 @@ use App\Services\Contract\ContractFiles;
 use Tests\TestCase;
 
 /**
- * The access check as the committed contract and the generated client carry it (ACC-8, ACC-14, LOG-3, R269):
- * the scanned credential a secret, any key may call it, and the six fields of the answer always there.
+ * The access check as the committed contract and the generated client carry it (ACC-8, ACC-14, LOG-3, API-1): the
+ * scanned credential a secret, any key may call it, and the six fields of the answer always there.
  */
 final class AccessCheckContractTest extends TestCase
 {

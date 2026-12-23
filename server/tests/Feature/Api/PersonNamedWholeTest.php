@@ -13,7 +13,7 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
  * A person read whole is given only with the view of people or a relationship, and a record that mentions a person
- * names them by a reference (R129, SEC-10, REP-7).
+ * names them by a reference (SEC-10, REP-7).
  */
 final class PersonNamedWholeTest extends IntegrationKeysTestCase
 {

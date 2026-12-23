@@ -35,8 +35,8 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A term that ended unpaid is voided once by the hourly job, by a void of its own, once the membership's own
- * standing is ended (PAY-29, MEM-9, D269).
+ * A term that ended unpaid is voided once by the hourly job, by a void of its own, once the membership's own standing
+ * is ended (PAY-29, MEM-9).
  */
 final class EndedTermVoidsTest extends CheckoutsTestCase
 {

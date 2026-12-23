@@ -10,9 +10,7 @@ use App\Contracts\Capabilities\WebhookVerification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * What a receiver may ask the door to answer a proven call with (INT-9, SEC-26, R103).
- */
+/** What a receiver may ask the door to answer a proven call with (INT-9, SEC-26). */
 final class WebhookResponseTest extends TestCase
 {
     public function test_a_text_up_to_the_limit_is_taken_as_plain_text_on_a_proven_call(): void

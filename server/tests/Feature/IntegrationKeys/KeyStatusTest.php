@@ -17,15 +17,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Where a key stands, as its answer says (PRM-8, PRM-12, API-22, R71): whether it is
- * accepted now, what it holds now and whether it has outlived its maker, each worked out by the server when
- * asked; and the list filtered by the last, which gives the report of who may do what its list of keys. A working key keeps what it was given whatever becomes of its
- * maker: losing a role or one permission, being suspended, or no longer being on file. Each of those marks
- * it as having outlived its maker, in its answer, the list and the report, and nothing else does; a key
- * revoked or past its end holds nothing and is refused.
+ * Where a key stands, as its answer says: whether it is accepted now, what it holds now and whether it has outlived its
+ * maker, each worked out when asked, and the list filtered by the last (PRM-8, PRM-12, API-22).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class KeyStatusTest extends IntegrationKeysTestCase
 {

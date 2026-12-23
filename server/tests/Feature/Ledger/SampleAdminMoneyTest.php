@@ -11,10 +11,8 @@ use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The sample admin, a system admin, creates and changes a plan and raises an invoice
- * (D295, MEM-3, PAY-16): the operations that need money at manage and the permission to raise an
- * invoice answer them as they answer the treasurer. The sample admin is made as the sample data makes
- * it, with an address of the test's own, so the run's one sample address is left to the tests of it.
+ * The sample admin, a system admin, creates and changes a plan and raises an invoice, answered as the treasurer is
+ * (PRM-3, MEM-3, PAY-16).
  */
 final class SampleAdminMoneyTest extends LedgerTestCase
 {

@@ -12,11 +12,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentFreeMonths;
 
 /**
- * Free months given and taken back at the same moment, each in a process of its own, released together from a
- * gate (PAY-73): two givings to one membership both land, under the membership's lock, and the
- * same taking back pressed twice takes the grant back once, under the payer's billing lock and the grant's.
+ * Free months given and taken back together: two givings to one membership both land under its lock, and the same
+ * taking back pressed twice takes the grant back once (PAY-73).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class FreeMonthsRacesTest extends MembershipsTestCase

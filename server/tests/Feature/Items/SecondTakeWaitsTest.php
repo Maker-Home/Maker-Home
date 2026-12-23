@@ -25,16 +25,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A second take of the same item for the same person waits for the first one's charge (SVC-2,
- * PAY-16): while the charge a take or an assignment ordered is not settled, a second takeItem or assignItem
- * of the same item for the same person, sent with another idempotency key, is refused as `paymentUnderWay`
- * with words to the caller, and raises no invoice, orders no charge and holds no unit. A first charge holds a
- * second take up in each state that is not settled, ordered, sent or pending, and once it succeeds, fails or
- * is settled by hand, the second is taken as any take is. For a price paid once the words to a payer buying
- * for a second member of the household name their own first payment, and an admin giving an item to a member
- * another pays for is told of the payer's by name where they may see the payer, and of none where they may
- * not, or where the payer changed after they were checked against them. Another item, another person, and a
- * take that orders no charge are never held up.
+ * A second take of the same item for the same person waits for the first one's charge, refused `paymentUnderWay` while
+ * it is not settled, with words that name the first payment where the caller may see its payer (SVC-2, PAY-16).
  */
 final class SecondTakeWaitsTest extends RecurringItemsTestCase
 {

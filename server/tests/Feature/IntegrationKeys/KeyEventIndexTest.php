@@ -15,10 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The index on the key each security event is about (SEC-28, OPS-11): its deferred step,
- * which a test run's database is migrated without, is run here twice, as `mh db redefer` may run it, and
- * leaves one valid index on the key and the id; and a key's newest events can be read through it, so a key
- * counted from many addresses is read by its newest rows and not by all of them.
+ * The index on the key each security event is about: its deferred step runs twice and leaves one valid index, and a
+ * key's newest events are read through it (SEC-28, OPS-11).
  */
 final class KeyEventIndexTest extends TestCase
 {

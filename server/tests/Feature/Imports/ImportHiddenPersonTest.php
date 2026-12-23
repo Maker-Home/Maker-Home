@@ -16,7 +16,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * The operations of the imports tag about the person their path names answer a caller who may not see their name
- * exactly as for an id that names nobody (R129, SEC-10).
+ * exactly as for an id that names nobody (SEC-10).
  */
 final class ImportHiddenPersonTest extends ImportsTestCase
 {

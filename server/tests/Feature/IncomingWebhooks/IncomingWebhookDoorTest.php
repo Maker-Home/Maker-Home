@@ -34,6 +34,8 @@ use Tests\Support\StaticSettings;
 /**
  * The door of the webhook queue against a caller who proves nothing: what it keeps, how large a call it takes, its
  * locks, and the daily purge (SEC-26, OPS-13, INT-9, API-3).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 {

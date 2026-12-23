@@ -23,9 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The areas a session can be held in, as the events part lists them (EVT-25, R410, PRM-3):
- * whoever manages sessions lists every area not retired, in service or not, by name then id, each with its id
- * and its name alone, and holds a session in one, while every read of access stays refused to them.
+ * The areas a session can be held in, as the events part lists them (EVT-25, PRM-2, PRM-3): whoever manages sessions
+ * lists every area not retired, in service or not, by name then id, each with its id and its name alone, and holds a
+ * session in one, while every read of access stays refused to them.
  */
 final class SessionAreasTest extends SessionsTestCase
 {

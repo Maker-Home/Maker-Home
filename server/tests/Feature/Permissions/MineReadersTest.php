@@ -27,11 +27,8 @@ use Tests\Feature\Registrations\RegistrationsTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * The readers away from a route that ask a resource's every-record key and its mine twin together, one of each
- * class: a guard of the route, a field shown with a permission, an include, a report and a task list. Each was asked
- * for a key that a role and a relationship both gave, and each must still answer the person a relationship gives
- * it, as it answered them before the key became two (PRM-15). A reader that asked the every-record
- * key alone would answer roles alone, and each test here would fail.
+ * The readers away from a route that ask a resource's every-record key and its mine twin together, a guard, a field, an
+ * include, a report and a task list, each answer the person a relationship gives it (PRM-15).
  */
 final class MineReadersTest extends RegistrationsTestCase
 {

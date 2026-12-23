@@ -16,8 +16,10 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The billing tag's operations through the whole API layer (PAY-6, PAY-32, PAY-33, MIG-27, D197, SEC-10, SEC-59,
+ * The billing tag's operations through the whole API layer (PAY-6, PAY-32, PAY-33, MIG-27, PAY-19, SEC-10, SEC-59,
  * SEC-62, PRM-14, API-4).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class BillingOperationsTest extends BillingTestCase
 {

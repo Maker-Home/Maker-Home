@@ -14,9 +14,9 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The recovery part's records pass the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts; a case names the charge
- * that failed exactly when it had one, a case has one hold not yet released, and is closed once.
+ * The recovery part's records pass the audit census (AUD-9, AUD-1): every column and every reference declared, no
+ * column the database fills, no foreign key that acts; a case names the charge that failed exactly when it had one, a
+ * case has one hold not yet released, and is closed once.
  */
 final class RecoveryCensusTest extends TestCase
 {

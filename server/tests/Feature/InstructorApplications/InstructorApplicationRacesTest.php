@@ -10,11 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\InstructorApplications\ConcurrentApplication;
 
 /**
- * Instructor applications sent together (EVT-41): each in a process of its own, released
- * together from a gate. Of two applications of one member for one program, one is made and the other is
- * refused as applied already.
+ * Of two applications of one member for one program sent together, one is made and the other is refused as applied
+ * already (EVT-41).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class InstructorApplicationRacesTest extends InstructorApplicationsTestCase

@@ -21,7 +21,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
-/** The writes of tools and areas take the place's tag, with the clock stopped (API-26, ACC-29, ACC-12, CERT-2). */
+/**
+ * The writes of tools and areas take the place's tag, with the clock stopped (API-26, ACC-29, ACC-12, CERT-2).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
+ */
 #[Group('slow')]
 final class PlaceTagsTest extends KeyActsTestCase
 {

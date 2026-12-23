@@ -17,13 +17,13 @@ use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 
 /**
- * The browser's session at the sign-in pages (SEC-18, SEC-19, SEC-20, SEC-59, SEC-63,
- * MSG-2, R91, R93): it lives as long as its setting and never less than a sign-in session's greatest
- * age, so a browser whose sign-in session a client keeps alive gives a reauthentication months later, and a
- * browser that signed in once is still known to its person's address after its sign-in session ended;
- * a browser not signed in to the session that asked a reauthentication is sent back to sign in again, and gives
- * nothing, as is any browser signed in as somebody else; giving a reauthentication gives the browser a new session
- * id; and a browser that signs in with an address for the first time announces a new device.
+ * The browser's session at the sign-in pages (SEC-18, SEC-19, SEC-20, SEC-59, SEC-63, MSG-2, SEC-21): it lives as long
+ * as its setting and never less than a sign-in session's greatest age, so a browser whose sign-in session a client
+ * keeps alive gives a reauthentication months later, and a browser that signed in once is still known to its person's
+ * address after its sign-in session ended; a browser not signed in to the session that asked a reauthentication is sent
+ * back to sign in again, and gives nothing, as is any browser signed in as somebody else; giving a reauthentication
+ * gives the browser a new session id; and a browser that signs in with an address for the first time announces a new
+ * device.
  */
 final class PagesSessionTest extends SignInPagesTestCase
 {

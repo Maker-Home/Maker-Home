@@ -24,16 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * An item's included units through the API (SVC-11, MEM-3): createItem and changeItem take
- * them whole, a row whose plan is sent again keeping its id, through the audit trail; a row taken off
- * that a holding's term names is kept as no longer offered, gives no room, and its plan sent again makes a
- * new row; they are refused on
- * an item with no numbered units, with a plan twice, a row of the type role that names a plan, units
- * under one and a plan that does not exist; an item is answered with them only to a caller who may manage
- * items; the list of recurring items keeps to whether each is included. While the migration that adds them
- * is pending, a take is charged and a holding billed as before, and setting them is refused as
- * unavailable; while the one that adds a role and a certification to a row is, a plan's row works as
- * before and a role's is refused as unavailable.
+ * An item's included units through the API: createItem and changeItem take them whole, a row taken off that a holding
+ * names is kept and gives no room, and each refusal and the pending migrations (SVC-11, MEM-3).
  */
 final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
 {

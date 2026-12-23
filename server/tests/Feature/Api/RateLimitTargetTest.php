@@ -46,8 +46,8 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\StaticSettings;
 
 /**
- * A limit an operation declares to be counted by what the call is aimed at, through the whole API layer, counted
- * only once the caller is known to be allowed (SEC-7, SEC-10, SEC-14, SEC-63, API-10, R47, R181).
+ * A limit an operation declares to be counted by what the call is aimed at, through the whole API layer, counted only
+ * once the caller is known to be allowed (SEC-7, SEC-10, SEC-14, SEC-63, API-10).
  */
 final class RateLimitTargetTest extends ApiTestCase
 {

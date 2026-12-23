@@ -9,14 +9,8 @@ use App\Support\WebsiteDirectory\ListingChoices;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The writes of the directory take their record's tag (API-26, MEM-13, DIR-1), the clock
- * stopped: a person's photo, private photo and values of the organization's fields take the person's tag, as
- * the person holds them, and a person's listing takes the listing's. A field the organization defines has no
- * read of one, and takes the tag of its row of the list of fields. Each, made from a tag another's change moved
- * past, is refused `changedSinceRead` and changes nothing; made from the current one it is taken, and answers
- * its record with the tag its read now gives. Whether the directory shows the person is worked out at each
- * read: their membership ending leaves the listing's tag. A photo kept in place of another moves the person's tag,
- * as the person carries when the photo on file was kept.
+ * The writes of the directory take their record's tag: a person's photo, private photo and values the person's, a
+ * listing the listing's, and a field the tag of its row of the list of fields (API-26, MEM-13, DIR-1).
  */
 final class PersonProfileTagsTest extends PersonProfileTestCase
 {

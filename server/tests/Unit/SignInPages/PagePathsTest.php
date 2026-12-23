@@ -9,8 +9,8 @@ use Illuminate\Routing\Route;
 use Tests\TestCase;
 
 /**
- * No path of a sign-in page carries a secret: a path parameter is a record's id, and a link's secret travels
- * in the query string (SEC-32, R191, LOG-3).
+ * No path of a sign-in page carries a secret: a path parameter is a record's id, and a link's secret travels in the
+ * query string (SEC-32, LOG-3).
  */
 final class PagePathsTest extends TestCase
 {

@@ -17,8 +17,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A term is invoiced on the day it falls due, whatever the plan's grace, and one not invoiced before its
- * membership lapsed is written to the run as left out (PAY-6, PAY-7).
+ * A term is invoiced on the day it falls due, whatever the plan's grace, and one not invoiced before its membership
+ * lapsed is written to the run as left out (PAY-6, PAY-7).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class NoGraceRenewalTest extends BillingTestCase
 {

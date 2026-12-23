@@ -13,7 +13,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
-/** Who reads the demand for a program, and who may filter on it (EVT-20, PRM-15, SEC-2). */
+/**
+ * Who reads the demand for a program, and who may filter on it (EVT-20, PRM-15, SEC-2).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
+ */
 final class DemandReadersTest extends DemandTestCase
 {
     public function test_an_admin_reads_every_program_s_demand_and_a_teacher_only_their_own_s(): void

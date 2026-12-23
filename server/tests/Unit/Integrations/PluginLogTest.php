@@ -9,9 +9,7 @@ use App\Support\System\AlertHandler;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\MemoryLogger;
 
-/**
- * The log a plugin is given names the plugin on each line and reaches the core's log (SEC-25, SLK-9, R217).
- */
+/** The log a plugin is given names the plugin on each line and reaches the core's log (SEC-25, SLK-9, LOG-5). */
 final class PluginLogTest extends TestCase
 {
     public function test_the_log_handed_to_a_plugin_names_it_on_every_line(): void

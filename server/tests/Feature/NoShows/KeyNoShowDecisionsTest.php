@@ -13,11 +13,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key decides blocks from registering and no-shows (EVT-21, EVT-22, API-22,
- * AUD-1): a key given the permission approves, declines and ends a block, excuses a no-show and declines an
- * appeal, and each record names the key and no person, with the key as its audit entry's actor. A repeat of
- * the same press decides once, and an end, which is not repeated, is refused the second time. A key's early
- * end is read as ended early. The key is given only to a reader who may see integration keys.
+ * An integration key decides blocks from registering and no-shows, and each record names the key and no person (EVT-21,
+ * EVT-22, API-22, AUD-1).
  */
 final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
 {

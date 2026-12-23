@@ -12,8 +12,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A private feed's secret is a secret, kept nowhere but as its fingerprint, and the feeds' table obeys the audit
- * path (API-23, LOG-1, LOG-3, AUD-1, AUD-9, R51).
+ * A private feed's secret is a secret, kept nowhere but as its fingerprint, and the feeds' table obeys the audit path
+ * (API-23, LOG-1, LOG-3, AUD-1, AUD-9).
  */
 final class CalendarFeedSecretsTest extends CalendarFeedsTestCase
 {

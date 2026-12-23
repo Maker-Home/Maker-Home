@@ -42,20 +42,9 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * A visitor's recurring purchase is stopped signed in (SVC-2, PAY-18, MEM-4, SEC-14): a
- * visitor who buys at a recurring price, a donation or any other item, is given the email they typed as
- * their first sign-in address and is sent the set-up link once, when the first payment is confirmed, and
- * never again for a later payment; a person who signs in already and a gift given once are sent none. A
- * visitor's recurring price with an address on file is refused, to sign in first, as joining refuses it,
- * written and counted once as a failure, at the start and again at its checkout; of two such purchases of
- * one new address paid at once, the second is refused while the first's charge is under way and is
- * charged nothing; a price paid once is answered as any other. Where another record took the address while
- * the charge was out, no link is sent. Each receipt of a recurring item, a donation's own and the payment's
- * receipt of any other, first and renewal alike, and the notice of a recurring item taken, says how it is
- * stopped, true for the person: by signing in at the Store's address, with, while they have not set up
- * their sign-in, that a separate email lets them do so or, once that link has run out, how to have a new
- * one sent; and by asking the organization where they have no sign-in. None carries a link. The type of
- * link and the scope that once stopped a donation are no longer known.
+ * A visitor's recurring purchase is stopped signed in: the email typed becomes their first sign-in address with the
+ * set-up link sent once, an address on file is refused to sign in first, and every receipt says how the item is stopped
+ * without a link (SVC-2, PAY-18, MEM-4, SEC-14).
  */
 final class RecurringDonorSignInTest extends ItemPurchasesTestCase
 {

@@ -9,12 +9,9 @@ use App\Models\People\Affiliation;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations of a person's affiliations for a lower price (MEM-23, SEC-10, PRM-10, AUD-1): an
- * admin who records affiliations records one by its type and the day it expires, as the one who recorded it now,
- * and the trail says so; nobody records their
- * own, whatever they hold; a retired type and a day before today are refused. An admin ends one with a
- * reason, once. A person lists their own without who recorded or ended each, or why, and an admin who
- * reads affiliations lists anyone's with them; another person's are answered as an id that names nobody.
+ * The operations of a person's affiliations for a lower price: an admin records one by its type and the day it expires,
+ * nobody records their own, an admin ends one with a reason, and a person lists their own without who recorded each
+ * (MEM-23, SEC-10, PRM-10, AUD-1).
  */
 final class AffiliationOperationsTest extends AffiliationsTestCase
 {

@@ -34,12 +34,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What a void gives back and what a refund then may take (PAY-5, PAY-10, PAY-13, PAY-69,
- * R332), in whole minor units worked by hand: a void of part or of the whole line after a payment, after a
- * refund and over two payments, each credit's amount and source, the line's paid figure, the refund then
- * refused, and how often the handler ran; what the invoice and the payment then answer of what was paid; a
- * refund's tax over several payments; where an invoice of only lines that give back stands; and a payer's
- * list worked out over that payer's lines alone.
+ * What a void gives back and what a refund then may take, in whole minor units worked by hand, over one payment, two
+ * payments and a refund (PAY-5, PAY-10, PAY-13, PAY-69).
  */
 final class LedgerGivingBackTest extends LedgerTestCase
 {

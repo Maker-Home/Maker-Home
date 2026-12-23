@@ -38,11 +38,8 @@ use Tests\Support\Permissions\PeopleMemoTry;
 use Tests\Support\Permissions\SharedOwnRecord;
 
 /**
- * The permission function reads the caller's person once for the caller's life, and each person a record is
- * about once for each person (SEC-48, PRM-11, PRM-15): asking of many records of one person
- * costs what asking of one does. What it keeps are records, kept by the caller, so a new caller, as a try
- * run again is given, reads them afresh, and a write that changes a person, a household, a membership or a
- * role in the caller's life is answered as it now stands.
+ * The permission function reads the caller's person once for the caller's life, and each person a record is about once
+ * for each person, and a write in the caller's life is answered as it now stands (SEC-48, PRM-11, PRM-15).
  */
 final class PeopleReadOnceTest extends PermissionsTestCase
 {
@@ -205,7 +202,7 @@ final class PeopleReadOnceTest extends PermissionsTestCase
      *
      * @param  Household  $household  The household.
      * @param  Person  $person  Who leaves.
-     * @return list<string> The refusal's code, where it was refused.
+     * @return list<string> The refusal's code, for a call that was refused.
      */
     private function leave(Household $household, Person $person): array
     {

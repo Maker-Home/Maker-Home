@@ -12,9 +12,7 @@ use App\Support\Billing\Term;
 use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Which way a change of plan goes (MEM-7, D306).
- */
+/** Which way a change of plan goes (MEM-7). */
 final class PlanChangeDirectionTest extends TestCase
 {
     /** The sample year, which holds no leap day, nor does the year after it. */

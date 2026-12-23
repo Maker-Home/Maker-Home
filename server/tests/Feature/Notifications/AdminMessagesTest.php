@@ -40,13 +40,9 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * An admin messages a person from the Messages section of their page (ADM-2, MSG-8, W-141):
- * the message is kept with who wrote it, as a person or a key, whom it was sent as and the sender the person
- * was shown, and the person is told by the notification `person.messageFromAdmin` on the channels they chose,
- * naming that sender and carrying no address; its deliveries are the messages of its origin, read in the one
- * list of messages, each naming who it is from. A person no channel reaches is refused and nothing is kept. A
- * repeat under one key writes once; the same words twice in a day are two messages, each delivered. The
- * Membership and Board member starting roles hold the one permission and Communications not.
+ * An admin messages a person from the Messages section of their page: the message is kept with who wrote it and whom it
+ * was sent as, the person is told by `person.messageFromAdmin` on the channels they chose, and a person no channel
+ * reaches is refused (ADM-2, MSG-8, W-141).
  */
 final class AdminMessagesTest extends KeyActsTestCase
 {

@@ -18,11 +18,9 @@ use Illuminate\Support\Once;
 use Tests\Feature\Hardware\HardwareTestCase;
 
 /**
- * Who sets a check-in tablet up with its preset (HW-3, HW-11, HW-12, PRM-12):
- * `makeIntegrationKey` gives a key only what its maker holds by a role with no limit, so a system admin sets
- * one up, and so does a steward in their own area whose role holds the preset's four permissions, and the key
- * holds making a signature request for every record and checking in for none; a maker whose roles do not
- * hold making a signature request is refused, and nothing is made.
+ * Who sets a check-in tablet up with its preset: makeIntegrationKey gives a key only what its maker holds by a role
+ * with no limit, so a system admin and a steward whose role holds the preset's four permissions set one up (HW-3,
+ * HW-11, HW-12, PRM-12).
  */
 final class TabletSetUpByPermissionTest extends HardwareTestCase
 {

@@ -19,8 +19,8 @@ use Tests\Support\Hardware\ConcurrentHardwareAct;
  * A reader's key revoked, or the reader moved, by another process that commits while a check from that reader is
  * deciding: neither opens a session at the tool the check began at (ACC-9, P5).
  *
- * The other process is run to its end from inside the check, just after the badge's code is resolved, so it lands
- * at that point each time.
+ * The other process is run to its end from inside the check, just after the badge's code is resolved, so it lands at
+ * that point each time. A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class ToolSessionChangedMeanwhileTest extends ToolSessionsTestCase

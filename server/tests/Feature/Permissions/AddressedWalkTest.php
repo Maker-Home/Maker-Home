@@ -22,30 +22,14 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * A record a call addresses is judged before anything is done with it (PRM-15, SEC-10, API-1),
- * walked over every operation through the real stack, as the caller who holds what the operation declares and
- * nothing that reads the addressed record.
+ * A record a call addresses is judged before anything is done with it, walked over every operation through the real
+ * stack: a path's person out of the caller's reach and an id of none are refused alike, and a body's id of none is
+ * answered `unknownReference` naming the field (PRM-15, SEC-10, API-1).
  *
- * The path: every operation whose path names a person (`{personId}`), that declares its person and a permission a
- * role is given, and that is not one of the operations kept from the person check ({@see RouteWalk::notNamingPerson()}),
- * is asked on the world's person by a fresh person whose one role holds the operation's permission, the keys its own
- * code asks a second time and the key that shows each class it declares, but not the permission to view people. It
- * is refused, 403, and refused alike, status, code and body but for the request's id, for an id of none.
- *
- * The body: every operation the world calls with a body that names a record by an id under a name the one table
- * lists ({@see InputIdNames}), at any depth, and that its request does not leave to its own code, is asked by an
- * admin with that id replaced by an id of none, and is answered 422 `unknownReference`, naming the field by its full
- * path ({@see ResolveInputIds}). A person a body names, a person the operation checks by its own rule included, is
- * answered alike whether out of the caller's reach or none. Every such id is then asked as a real record and as an
- * id of none by every type of caller the world has, for every value of the request's `action` or `type`, and, by
- * the callers signed in with a role, with each header a call needs left out: wherever the real record is refused
- * before it is used, by a step or by the operation's own code, the id of none is answered alike.
- *
- * An operation a walk cannot ask fails it, unless the one table of operations the world cannot call names it with
- * why ({@see self::NOT_CALLED}).
- *
- * It loads the whole sample set and asks every such operation a few times, so it is in the group slow. It holds a rule
- * over the whole contract, so it is in the group rules, which `mh test rules` runs before every change is landed.
+ * The walk loads the whole sample set and asks every such operation a few times, so it is in the group slow; an
+ * operation it cannot ask fails it unless the one table of operations the world cannot call names it with why ({@see
+ * self::NOT_CALLED}). It holds a rule over the whole contract, so it is in the group rules, which `mh test rules` runs
+ * for a change that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]

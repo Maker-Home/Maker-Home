@@ -8,7 +8,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
 
-/** The operation undoSignInAddressFromLink (MEM-21, SEC-32, API-13, R95, R96). */
+/** The operation undoSignInAddressFromLink (MEM-21, SEC-32, API-13, SEC-20). */
 final class UndoSignInAddressFromLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_press_puts_the_old_address_back_and_a_second_press_is_answered_as_the_first(): void

@@ -12,8 +12,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A change from the released contract that would break a client built on it is found, and a change that only
- * adds is not (API-2, D171).
+ * A change from the released contract that would break a client built on it is found, and a change that only adds is
+ * not (API-2).
  */
 final class BreakingChangesTest extends TestCase
 {

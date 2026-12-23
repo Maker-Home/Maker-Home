@@ -18,11 +18,12 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Which certifications are required to enter, and the list of people kept to whether they hold them all (MEM-22,
- * MEM-5, CERT-2, CERT-6).
+ * Which certifications are required to enter, and the list of people kept to whether they hold them all (MEM-22, MEM-5,
+ * CERT-2, CERT-6).
  *
- * Each test reads the lists in a transaction it rolls back, with every mark taken off the areas but its own first,
- * so what other tests of the run marked as required is not required there.
+ * Each test reads the lists in a transaction it rolls back, with every mark taken off the areas but its own first, so
+ * what other tests of the run marked as required is not required there. The tests marked slow are out of the default
+ * run: `mh test phpunit integration --group slow`.
  */
 final class RequiredToEnterTest extends CertificationsTestCase
 {

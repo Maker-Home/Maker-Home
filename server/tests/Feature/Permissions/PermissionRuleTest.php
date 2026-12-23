@@ -18,16 +18,9 @@ use Tests\Support\Standards\PathRule;
 use Tests\TestCase;
 
 /**
- * The rule every permission and every path keeps (API-10, PRM-1): a path the rule refuses fails
- * for its reason beside the API's own routes; every key is a resource and an action but three; every action is a
- * standard one or a verb of the catalogue; every custom method asks its path's verb, but the small verbs that ask a
- * permission that already exists; and a mine key is held by its relationships alone, never by a role, a
- * certification or a device's preset. The grid every screen draws (ADM-3) is the generated catalogue's: each row a
- * group of its area's in the API's order, every permission a role can be given in one cell or on one tick of its
- * own row, and each starting role holds its count of permissions, every one of them in a cell or on a tick (PRM-3).
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The rule every permission and every path keeps: every key a resource and an action, every custom method asking its
+ * path's verb, a mine key held by its relationships alone, and the grid every screen draws the generated catalogue's
+ * with each starting role's count (API-10, PRM-1, ADM-3, PRM-3).
  */
 #[Group('rules')]
 final class PermissionRuleTest extends TestCase
@@ -300,7 +293,7 @@ final class PermissionRuleTest extends TestCase
 
                 continue;
             }
-            // One of the few operations listed as built in for fewer of them names some, and not all.
+            // One of the few operations whose built-in holders are fewer of them names some, and not all.
             $this->assertSame([], array_values(array_filter($named, static fn (string|array $holder): bool => ! in_array($holder, $catalogue, true))), $operation['operationId'].' names only people of '.$twin.'.');
             $this->assertLessThan(count($catalogue), count($named), $operation['operationId'].' names fewer people than '.$twin.'.');
         }

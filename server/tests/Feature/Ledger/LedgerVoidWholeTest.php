@@ -23,11 +23,8 @@ use App\Support\Refusal;
 use Tests\Feature\Payments\PaymentsTestCase;
 
 /**
- * An invoice voided whole (PAY-5, PAY-40, P7): one that only its own lines have paid, a
- * line that gives back among them, ends with every line void and the invoice void, one row of its own for
- * each line, and no credit, no debt and nothing given back; a second void writes nothing; what credit spent
- * paid of a line comes back as credit to spend (PAY-32); and an invoice that a payment or a charge not yet
- * settled pays is refused as `paymentUnderWay`, with nothing written.
+ * An invoice voided whole: every line void and the invoice void with one row for each line, credit spent on it coming
+ * back as credit, and one a unsettled payment pays refused as `paymentUnderWay` (PAY-5, PAY-40, PAY-32, P7).
  */
 final class LedgerVoidWholeTest extends PaymentsTestCase
 {

@@ -23,8 +23,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The sample admin of a developer's machine gives the second factor again on a first-party frontend exactly as on
- * the server's step page (OPS-37, D192, R127, SEC-21).
+ * The sample admin of a developer's machine gives the second factor again on a first-party frontend exactly as on the
+ * server's step page (OPS-37, API-13, SEC-21).
  *
  * The sample admin is one person for the whole run, so each test ends the sessions it started.
  */

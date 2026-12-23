@@ -8,10 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The programs part's records pass the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts; and the database holds a
- * length and seats above nothing, and one line at most for a band of a program. A program's prices are its
- * pricing levels', which the events part keeps.
+ * The programs part's records pass the audit census, and the database holds a length and seats above nothing and one
+ * line at most for a band of a program (AUD-9, AUD-1).
  */
 final class ProgramsCensusTest extends TestCase
 {

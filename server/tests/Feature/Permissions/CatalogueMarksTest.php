@@ -10,11 +10,9 @@ use App\Enums\SignIn\SignInFactor;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * Two marks of the catalogue's rows that a screen reads (PRM-10, PRM-15, AGE-8): which
- * relationships of a built-in permission hold only while the person is under 18, which the page of age bands
- * lists, and which permissions good standing gives, the every-record ones and the built-in ones, which the
- * Advanced view names "A member in good standing". Each is read as a client reads it, from `listPermissions`
- * page after page, and from the contract's catalogue, and the two agree.
+ * Two marks of the catalogue's rows that a screen reads, which relationships hold only while the person is under 18 and
+ * which permissions good standing gives, read from listPermissions and from the contract's catalogue alike (PRM-10,
+ * PRM-15, AGE-8).
  */
 final class CatalogueMarksTest extends RegistrationsTestCase
 {

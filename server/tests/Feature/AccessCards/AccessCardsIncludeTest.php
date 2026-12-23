@@ -9,7 +9,7 @@ use App\Services\AccessCards\AccessCardsInclude;
 use App\Support\Api\PageRequest;
 use Illuminate\Support\Facades\DB;
 
-/** A person's cards as the include `accessCards` of their read (API-25, R577, ACC-6). */
+/** A person's cards as the include `accessCards` of their read (API-25, ACC-6). */
 final class AccessCardsIncludeTest extends AccessCardsTestCase
 {
     public function test_the_include_is_the_lists_first_page_and_the_person_reads_their_own(): void

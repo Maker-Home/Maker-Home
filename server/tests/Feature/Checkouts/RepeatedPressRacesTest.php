@@ -13,8 +13,10 @@ use Tests\Support\Checkouts\ConcurrentCompletion;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * Two presses that complete at one moment, each in a process of its own, order one charge, whether they complete
- * one checkout or two checkouts of one invoice (PAY-2, PAY-24, API-4).
+ * Two presses that complete at one moment, each in a process of its own, order one charge, whether they complete one
+ * checkout or two checkouts of one invoice (PAY-2, PAY-24, API-4).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RepeatedPressRacesTest extends CheckoutsTestCase

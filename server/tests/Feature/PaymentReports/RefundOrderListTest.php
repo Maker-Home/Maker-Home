@@ -14,13 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * listRefundOrders through the whole API layer (PAY-10, PAY-16, SEC-10, R129, R637): an
- * admin lists the orders to give money back the newest first, each as its read gives it, kept to some
- * states, a lapsed order told from one still awaiting its confirmation as its read tells it, and to those
- * stuck or not; a refund is stuck only once it is sent or pending past the setting's age since it was
- * first sent, and not at that age to the second; the list is refused to a member and to a caller who may
- * not see every payer's name, and an undeclared field or a state that is none is refused; and no answer
- * may be stored.
+ * listRefundOrders through the whole API layer: the orders newest first, kept to some states and to those stuck or not,
+ * refused to a caller who may not see every payer's name (PAY-10, PAY-16, SEC-10).
  */
 final class RefundOrderListTest extends PaymentReportsTestCase
 {

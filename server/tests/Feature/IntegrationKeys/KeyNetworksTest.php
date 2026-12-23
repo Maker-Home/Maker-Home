@@ -22,18 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * Where an integration key may be used from (API-22, SEC-60, SEC-54): a key with ranges of
- * its own is taken inside them and refused outside, for IPv4 and IPv6, a single address and a range, an
- * IPv4 address written as IPv6 matched as itself, each
- * refusal counted against the key and the address; a key with none set is not held; a key that names the
- * building's network follows the setting as it changes, is refused while it is empty, and is refused
- * through the connector's listener, where its own ranges hold the address the front states; an address a
- * caller states is believed only from a frontend's key, which is held to its own connection. Setting and
- * clearing answer the key with its new tag, ask the permission and a recent reauthentication, refuse what
- * is malformed by its index, a revoked key and another person's id, and are open to a key; replacing keeps
- * the networks. The building's list is not emptied while a working key names it.
- *
- * Each test puts back the building's network, and the front's header where it set it.
+ * Where an integration key may be used from: its own ranges, the building's network as the setting changes, and a
+ * stated address believed only from a frontend's key (API-22, SEC-60, SEC-54).
  */
 final class KeyNetworksTest extends IntegrationKeysTestCase
 {

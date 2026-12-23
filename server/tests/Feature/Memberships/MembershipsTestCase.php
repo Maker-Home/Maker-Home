@@ -51,15 +51,13 @@ use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the memberships part's integration and operation tests: a person acting, hooks recorded,
- * every setting at its default as values a test can change, reauthentications the test gives, and the
- * people, memberships and callers fixtures.
+ * The base of the memberships part's integration and operation tests: a person acting, hooks recorded, every setting at
+ * its default as values a test can change, reauthentications the test gives, the people, memberships and callers
+ * fixtures, and every step of an operation the real one, the permission function over real roles and the real
+ * relationships among them (PRM-15).
  *
- * Every step of an operation is the real one: a caller signs in through the sign-in part's fixture and
- * carries a real token, and the permission function is the real one over real roles and the real
- * relationships of PRM-15. A caller given permissions holds a role of the test's own that gives them,
- * in a session where a second factor was just proven. Each test calls from an address of its own, so
- * no test's calls are counted against another's.
+ * A caller given permissions holds a role of the test's own that gives them, in a session where a second factor was
+ * just proven, and each test calls from an address of its own, so no test's calls are counted against another's.
  */
 abstract class MembershipsTestCase extends ApiTestCase
 {

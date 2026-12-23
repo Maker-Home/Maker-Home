@@ -14,13 +14,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PersonProfileTestCase;
 
 /**
- * The website directory's two reads of one person decide by themselves whom they give, since a member who
- * searches may see nobody's name by a role (DIR-1 to DIR-4, R129, SEC-10, SEC-28): a
- * person who never chose to be listed, one who chose not to be, and one listed whose standing has gone
- * are each answered exactly as an id that names nobody, and so is a listed member under 18 or with no
- * date of birth on record (D231), and the photo of a listed person who did not choose to show it;
- * nothing of them is in the answer, and each call counts one refusal against the caller, as an unknown
- * id does.
+ * The website directory's two reads of one person decide by themselves whom they give, since a member who searches may
+ * see nobody's name by a role (DIR-1 to DIR-4, SEC-10, SEC-28): a person who never chose to be listed, one who chose
+ * not to be, and one listed whose standing has gone are each answered exactly as an id that names nobody, and so is a
+ * listed member under 18 or with no date of birth on record (DIR-1), and the photo of a listed person who did not
+ * choose to show it; nothing of them is in the answer, and each call counts one refusal against the caller, as an
+ * unknown id does.
  */
 final class WebsiteDirectoryNotShownTest extends PersonProfileTestCase
 {

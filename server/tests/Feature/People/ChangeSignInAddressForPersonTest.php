@@ -25,10 +25,8 @@ use Tests\ApiTestCase;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
- * changeSignInAddressForPerson (MEM-20, MEM-21, SEC-16, D119): an admin with the
- * permission records that they checked a photo ID, of what type, and the new address is asked to confirm;
- * once it is confirmed the change is recorded with the address it replaced. Without the type of ID seen
- * it is refused, and for a person who holds a role it is a system admin's.
+ * changeSignInAddressForPerson: an admin records that they checked a photo ID and of what type, the new address is
+ * asked to confirm, and the change is recorded with the address it replaced (MEM-20, MEM-21, SEC-16).
  */
 final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
 {
@@ -190,7 +188,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
 
     /**
      * An admin who holds the permission to change a sign-in address for another, and the permission to
-     * see a person, so that they may see the name of the person they change it for (R129).
+     * see a person, so that they may see the name of the person they change it for (SEC-10).
      */
     private function addressAdmin(): Person
     {

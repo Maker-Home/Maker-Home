@@ -18,11 +18,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
- * An integration key changes another person's sign-in address (MEM-21, API-22, AUD-1): a
- * key given the permission records the ID check as an admin does, and the check names the key as who saw
- * the ID and no person, with the key as its audit entry's actor; a repeat with the same idempotency key
- * records one check. A key acts within its maker's authority, so it never changes its maker's own
- * address.
+ * An integration key changes another person's sign-in address, and the ID check names the key as who saw the ID and no
+ * person (MEM-21, API-22, AUD-1).
  */
 final class KeySignInAddressChangeTest extends KeyActsTestCase
 {

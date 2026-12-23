@@ -32,15 +32,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Income by item (SVC-7, REP-1, REP-4, D310), each figure worked out by hand: the price of
- * a line for a holding, or for an item paid once, counts for its item on the day the money moved, a refund
- * on the day it went back, taxes and credit are left out, each currency is a row and a total of its own,
- * the net adds up to what income by type counts of the same lines, it is refused without the permission
- * that lists the payments, and it reads the items in the same number of statements for one line and for
- * fifty.
- *
- * Each test moves the clock to a day far from today, in a month of its own, so the days its period covers
- * hold only what it wrote: the run's database keeps what every other test left.
+ * Income by item, each figure worked out by hand: a line's price counts for its item on the day the money moved, a
+ * refund on the day it went back, taxes and credit left out, each currency its own row (SVC-7, REP-1, REP-4).
  */
 final class IncomeByItemReportTest extends RecurringItemsTestCase
 {

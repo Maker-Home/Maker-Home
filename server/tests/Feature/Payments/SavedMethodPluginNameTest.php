@@ -19,11 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * Who holds a saved method (PAY-3, PAY-32): its answer names the plugin of the payment
- * company that keeps it, `plugin`, its id and name, as the list of plugins names it, for a plugin that
- * is on, one that is off and one whose folder is gone, which answers the name its record keeps. It is given
- * to whoever is given the method, the person and an admin who may view methods, and to nobody else, and a
- * page of methods reads three plugins it names in the statements of one.
+ * Who holds a saved method: its answer names the plugin of the payment company that keeps it, on, off or with its
+ * folder gone, to whoever is given the method, in the statements of one plugin for three (PAY-3, PAY-32).
  */
 final class SavedMethodPluginNameTest extends PaymentsTestCase
 {

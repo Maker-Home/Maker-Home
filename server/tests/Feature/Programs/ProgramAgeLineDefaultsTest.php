@@ -9,10 +9,8 @@ use App\Support\People\PeopleSettings;
 use App\Support\Sessions\AgeLineSettings;
 
 /**
- * Each band's default line on a new program (AGE-3): a program made with no lines takes each
- * band's default, a band given a line keeps it and a band left out takes its default, a default whose age
- * starts no band is not copied, a default changed later changes no program already made, and with no
- * defaults every band starts alone.
+ * Each band's default line on a new program: a program made with no lines takes each band's default, a band given a
+ * line keeps it, and a default changed later changes no program already made (AGE-3).
  */
 final class ProgramAgeLineDefaultsTest extends ProgramsTestCase
 {

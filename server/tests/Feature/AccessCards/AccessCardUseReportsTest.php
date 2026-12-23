@@ -37,11 +37,12 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The two reports of how much the access card is still used, each derived from the access record at each run
- * (ACC-22, ACC-13, REP-4, MEM-6).
+ * The two reports of how much the access card is still used, each derived from the access record at each run (ACC-22,
+ * ACC-13, REP-4, MEM-6).
  *
- * The clock is stopped at a moment of this test's own, far from where other tests write entries, so a period's
- * totals count this test's entries alone; people are looked for by their own ids.
+ * The clock is stopped at a moment of this test's own, far from where other tests write entries, so a period's totals
+ * count this test's entries alone; people are looked for by their own ids. The tests marked slow are out of the default
+ * run: `mh test phpunit integration --group slow`.
  */
 final class AccessCardUseReportsTest extends AreasTestCase
 {

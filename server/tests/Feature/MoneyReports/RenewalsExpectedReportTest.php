@@ -14,7 +14,6 @@ use App\Jobs\Reports\RunHeavyReport;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
-use App\Models\Reports\Export;
 use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Memberships\PlanService;
 use App\Services\People\SignInAddressService;
@@ -35,18 +34,11 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The report of renewals expected in the coming weeks (REP-4, REP-1, REP-7, PAY-33), with
- * the clock stopped: its rows are the list of renewals expected for the same days, payer for payer; it
- * looks from 1 to 13 weeks ahead, 4 where none is asked, and refuses any other; a held renewal is listed
- * with its reasons and left out of the total; an item in another currency than the organization's is listed
- * and left out of the total; a renewal by invoice is marked; the list totals are added
- * up by currency; it is refused without the list's permission, and a payer a reader may not be given is in
- * no row and no total; its export names payers and asks the permission to export personal data; and it is
- * heavy, run by the worker, and reads the renewals once for a run's rows and totals. Each row is found by
- * its payer, since the run's database keeps what other tests left.
+ * The report of renewals expected in the coming weeks: the list of renewals expected for the same days, payer for
+ * payer, 1 to 13 weeks ahead, a held renewal and another currency left out of the total, run by the worker (REP-4,
+ * REP-1, REP-7, PAY-33).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RenewalsExpectedReportTest extends BillingTestCase
 {

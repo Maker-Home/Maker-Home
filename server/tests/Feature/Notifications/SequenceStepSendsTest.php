@@ -12,11 +12,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The claims of a sequence's steps, and the reads of the choices part while its migration is pending
- * (NTF-4, D154; Database changes, code survives a pending migration): a step is claimed by
- * one run at a time, taken over once its claim lapses, let go for the next run, and never claimed once
- * sent or stopped; and while a table of the part is not there yet, no step waits, nobody may be texted
- * and nobody has chosen anything, so the job and the sender go on as before the part was there.
+ * The claims of a sequence's steps, and the reads of the choices part while its migration is pending: a step is claimed
+ * by one run at a time and never once sent or stopped, and while a table is missing no step waits and nobody has chosen
+ * anything (NTF-4, AUD-1).
  */
 final class SequenceStepSendsTest extends NotificationChoicesTestCase
 {

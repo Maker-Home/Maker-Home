@@ -35,10 +35,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
- * The base of the tests of whom a program's instructors see (EVT-1, PRM-5, PRM-15): classes
- * of programs that grant a certification, with their roster scope, instructors signed in with their second
- * factor live or not, and the people of each case. Every person is the test's own, so a test reads only
- * what it made.
+ * The base of the tests of whom a program's instructors see: classes of programs that grant a certification, with their
+ * roster scope, instructors signed in with their second factor live or not, and the people of each case (EVT-1, PRM-5,
+ * PRM-15).
  */
 abstract class StudentsTestCase extends AttendanceTestCase
 {

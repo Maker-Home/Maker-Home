@@ -14,11 +14,7 @@ use App\Models\Notifications\UnlinkedChatAccount;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
-/**
- * The notifications part's records pass the audit census (AUD-9, R51): every column and
- * every reference declared, no column the database fills, no foreign key that acts; and none of its
- * tables is a working table.
- */
+/** The notifications part's records pass the audit census, and none of its tables is a working table (AUD-9, AUD-1). */
 final class NotificationsCensusTest extends TestCase
 {
     /** The part's record tables. */

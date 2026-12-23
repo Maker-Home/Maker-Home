@@ -17,11 +17,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who a student is (EVT-1, PRM-15), the one rule the programs part answers: a person
- * registered for a session of the program that the instructor teaches now, and, where the program's roster
- * scope is `notCompleted`, for an instructor on its list, every member in good standing who has not
- * completed it. Never one who completed it, one in grace or lapsed, or a nonmember; a program that grants
- * nothing reads as `registered`. The clock stands still in each test.
+ * Who a student is, the one rule the programs part answers: a person registered for a session of the program the
+ * instructor teaches now, and, where the roster scope is `notCompleted`, every member in good standing who has not
+ * completed it (EVT-1, PRM-15).
  */
 final class ProgramStudentsTest extends StudentsTestCase
 {

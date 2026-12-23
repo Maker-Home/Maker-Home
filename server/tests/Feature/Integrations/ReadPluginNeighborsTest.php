@@ -12,14 +12,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readPluginNeighbors (ADM-1, INT-2, INT-15, R575, SEC-6): a plugin's place in the list of
- * installed plugins as the caller is given it, in name order under the list's own filters. The plugins on either
- * side are those beside it in that list, each named as the list names it and by nothing of its settings; a plugin
- * that is on whose files are missing is listed but is never a neighbor and is not counted, and its own place is
- * not found, as reading it is not; a caller shown only import sources steps through those alone and is refused
- * any other plugin as reading it refuses them; every caller the list answers steps through it, a personal token
- * and an integration key as a person holding the permissions does; every caller the list refuses is refused here
- * in the same words and counted the same.
+ * readPluginNeighbors: a plugin's place in the list of installed plugins as the caller is given it, in name order under
+ * the list's own filters, callers and refusals (ADM-1, INT-2, INT-15, INT-6, SEC-6).
  */
 final class ReadPluginNeighborsTest extends PluginListsTestCase
 {

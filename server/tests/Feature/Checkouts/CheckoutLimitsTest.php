@@ -11,8 +11,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What holds a checkout begun: the time the payment company gave it, the cards one source may try, and an invoice
- * whose payer changed (PAY-2, SEC-12, D218).
+ * What holds a checkout begun: the time the payment company gave it, the cards one source may try, and an invoice whose
+ * payer changed (PAY-2, SEC-12, MEM-2).
  */
 final class CheckoutLimitsTest extends CheckoutsTestCase
 {

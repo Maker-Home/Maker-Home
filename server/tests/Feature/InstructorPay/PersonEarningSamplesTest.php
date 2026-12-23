@@ -11,9 +11,8 @@ use Database\Fixtures\Samples\SampleContext;
 use Database\Fixtures\Samples\SampleSize;
 
 /**
- * The sample set's chapter of what instructors earned (INS-5): beside a line of another
- * class that waits, it approves the first line of the set's own submitted class and nothing else, and a
- * second load approves nothing.
+ * The sample set's chapter of what instructors earned: one line of the set's own submitted class approved, and a second
+ * load approving nothing (INS-5).
  */
 final class PersonEarningSamplesTest extends EarningsTestCase
 {

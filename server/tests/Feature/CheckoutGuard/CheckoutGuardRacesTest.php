@@ -15,8 +15,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\CheckoutGuard\ConcurrentCheckoutGuardWork;
 
 /**
- * The checkout guard under requests at once, each in a process of its own: declines past the pause's number make
- * one pause and one alert, and two admins pausing at once are both answered the one pause (SEC-12, SEC-29, R228).
+ * The checkout guard under requests at once, each in a process of its own: declines past the pause's number make one
+ * pause and one alert, and two admins pausing at once are both answered the one pause (SEC-12, SEC-29).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class CheckoutGuardRacesTest extends CheckoutGuardTestCase

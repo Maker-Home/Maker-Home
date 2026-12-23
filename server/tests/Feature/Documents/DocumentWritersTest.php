@@ -24,8 +24,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who writes a document: whoever manages agreements for one that must be signed, and whoever manages documents for
- * any other, each type of caller called on each write (CNT-7, AGR-1, PRM-2, PRM-11, PRM-15).
+ * Who writes a document: whoever manages agreements for one that must be signed, and whoever manages documents for any
+ * other, each type of caller called on each write (CNT-7, AGR-1, PRM-2, PRM-11, PRM-15).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class DocumentWritersTest extends SignedDocumentsTestCase

@@ -16,14 +16,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Ledger\ConcurrentLedgerWrite;
 
 /**
- * Writes of the ledger sent together (PAY-5, PAY-16, PAY-41, MEM-14; the Ledger header):
- * each runs in a process of its own, released together from a gate, so they truly meet. The payer's lock
- * lets one write of a payer's rows at a time, so two raises under one origin key raise one invoice, two
- * payments never pay the same part of a line, and two confirmations of one payout spend the credit once;
- * and a write that meets a merge either lands before it and is moved, or finds its payer merged and
- * writes nothing.
+ * Writes of the ledger sent together: the payer's lock lets one write of a payer's rows at a time, and a write that
+ * meets a merge lands before it and is moved, or finds its payer merged and writes nothing (PAY-5, PAY-16, PAY-41,
+ * MEM-14).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class LedgerRacesTest extends LedgerTestCase

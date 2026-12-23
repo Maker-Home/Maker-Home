@@ -10,8 +10,8 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Services\RateLimits\SecurityEvents;
 
 /**
- * The operation listRateLimitHits (SEC-7, SEC-28): each source or target over a limit
- * now, one class's only when asked, a page at a time.
+ * The operation listRateLimitHits: each source or target over a limit now, one class's only when asked, a page at a
+ * time (SEC-7, SEC-28).
  */
 final class ListRateLimitHitsTest extends RateLimitsTestCase
 {

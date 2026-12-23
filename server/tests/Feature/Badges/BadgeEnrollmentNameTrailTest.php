@@ -11,8 +11,8 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
 
 /**
- * What a phone enrolled for a badge is listed by is a sensitive field of its owner, kept apart from the audit
- * entry (AUD-7, AUD-9, R159, ACC-5).
+ * What a phone enrolled for a badge is listed by is a sensitive field of its owner, kept apart from the audit entry
+ * (AUD-7, AUD-9, ACC-5).
  */
 final class BadgeEnrollmentNameTrailTest extends BadgesTestCase
 {

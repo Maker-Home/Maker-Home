@@ -7,8 +7,9 @@ namespace Tests\Feature\Broadcasts;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of a broadcast take its tag, and how many its channels would reach now leaves it (API-26, MSG-4,
- * MSG-7).
+ * The writes of a broadcast take its tag, and how many its channels would reach now leaves it (API-26, MSG-4, MSG-7).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class BroadcastTagsTest extends BroadcastsTestCase

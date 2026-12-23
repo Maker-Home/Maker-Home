@@ -23,13 +23,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * The legacy subscriptions tag's operations through the whole API layer (PAY-53, PAY-55,
- * PAY-56, PAY-58, PAY-59, R184, R308, SEC-10, SEC-59, SEC-62): the member reads their own subscription with
- * where their move to a saved method stands, its three steps each a day once done, and another person's is
- * not found; the account lists every subscription of its memberships, an ended one included; the admin
- * lists them by filter, reads their history, makes one, links one to another membership and records an end
- * no report gave, each with a recent reauthentication; a held payment is read and assigned once, which
- * records it and links its subscription; undeclared fields are refused and no answer may be stored.
+ * The legacy subscriptions tag's operations through the whole API layer, as the member, the account and the admin call
+ * them (PAY-53, PAY-55, PAY-56, PAY-58, PAY-59, SEC-10, SEC-59, SEC-62).
  */
 final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
 {

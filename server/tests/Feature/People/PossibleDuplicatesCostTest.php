@@ -18,9 +18,8 @@ use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Finding the people a person looks like has a fixed cost (MEM-14, R604): a page of the
- * list runs as many statements for a person with three contact points as for one with thirty, since the
- * addresses and the phone keys are each asked in one statement and the names in one batch.
+ * Finding the people a person looks like has a fixed cost: as many statements for a person with three contact points as
+ * for one with thirty (MEM-14).
  */
 final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
 {

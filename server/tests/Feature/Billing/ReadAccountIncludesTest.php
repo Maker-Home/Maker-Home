@@ -17,8 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PeopleOperationsTestCase;
 
 /**
- * The read of a payer's account takes `include`: the payer's saved methods, invoices and payments, each the first
- * page of its list (API-25, R577, R579, PAY-32).
+ * The read of a payer's account takes `include`: the payer's saved methods, invoices and payments, each the first page
+ * of its list (API-25, PAY-32).
  */
 final class ReadAccountIncludesTest extends PeopleOperationsTestCase
 {

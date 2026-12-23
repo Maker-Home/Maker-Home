@@ -20,12 +20,8 @@ use Tests\Feature\SignIn\SignInTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * readRoleNeighbors (ADM-1, PRM-3): a role's place in the list of roles, the oldest first, as
- * listing the roles gives it. The roles on either side are those beside it on the list's own pages, with its
- * place and the list's total, each named by its name; every caller the list answers steps through it, a
- * personal token and an integration key as a person holding the permission does; every caller the list
- * refuses is refused here in the same words and counted the same; and the call is refused for a deleted role
- * and an id that names no role, as reading the role is, and for a field, since the list takes no filter.
+ * readRoleNeighbors: a role's place in the list of roles, the oldest first, as listing the roles gives it to each
+ * caller (ADM-1, PRM-3).
  */
 final class ReadRoleNeighborsTest extends SignInTestCase
 {

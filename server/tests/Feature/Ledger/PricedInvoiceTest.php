@@ -22,11 +22,9 @@ use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 
 /**
- * The ledger and the pricing part joined: the application binds the pricing part's quote to the contract the
- * ledger reads its prices through, so an invoice raised by hand carries the tax table's tax, and one raised
- * from a quote that took a discount code carries the discount as a price change and the tax worked out on
- * the price after it. Each line keeps the tax class it was priced in, so moving a type later never re-files
- * a past sale.
+ * The ledger and the pricing part joined: an invoice raised by hand carries the tax table's tax, one raised from a
+ * quote with a discount code carries the discount as a price change, and each line keeps the tax class it was priced
+ * in.
  */
 final class PricedInvoiceTest extends LedgerTestCase
 {

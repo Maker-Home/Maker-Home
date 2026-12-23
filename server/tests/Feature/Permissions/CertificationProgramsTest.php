@@ -19,12 +19,9 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a certification's read says of the programs (CERT-2, CERT-5, CERT-11, EVT-17, SEC-10):
- * the programs not retired that require it, every one to a caller who reads or manages every program and to
- * anyone else those of an audience they can come to; and the programs not retired whose instructors hold
- * it, to a caller who reads or manages every program alone, null for anyone else and for a write, and left
- * out of a row. The read costs the same statements however many programs require it. The clock is stopped at the start of
- * each test.
+ * What a certification's read says of the programs: those that require it to every caller by their audience, and those
+ * whose instructors hold it to a caller who reads every program alone, in the same statements however many (CERT-2,
+ * CERT-5, CERT-11, EVT-17, SEC-10).
  */
 final class CertificationProgramsTest extends RoleNeedsTestCase
 {

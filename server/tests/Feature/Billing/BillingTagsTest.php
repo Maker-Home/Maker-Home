@@ -25,8 +25,10 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The writes of billing take their membership's tag, and what a payer's account shows holds still as the clock
- * moves (API-26, MIG-27, PAY-13).
+ * The writes of billing take their membership's tag, and what a payer's account shows holds still as the clock moves
+ * (API-26, MIG-27, PAY-13).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class BillingTagsTest extends BillingTestCase

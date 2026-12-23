@@ -29,17 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
 /**
- * A first-party frontend's key watched more closely than another key (API-17, SEC-28):
- * its first call alerts at once, once for each key, that a key that signs people in went into use and
- * from where; a call of one from a connection address it has not called from before alerts at once as
- * well, where another key's only raises its event; each alert is about the key and the address, so two
- * keys or two addresses are two alerts; the address is the connection's, whatever address the key states,
- * at the API and at the token address alike; and every address of a private network is one. One whose
- * maker is suspended goes on working and is reported once for each spell, one security event naming the
- * key and its maker and one alert, however often it calls: mended and outlived again, or taken over by
- * another admin who then leaves, it is reported again. One whose maker still holds the role is not
- * reported; and removing its client revokes it, on the keys' own audit path, in the same step, leaving
- * the keys of other clients working.
+ * A first-party frontend's key is watched more closely than another key: its first call and each new address alert at
+ * once, and one whose maker is suspended is reported once for each spell (API-17, SEC-28).
  */
 final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
 {

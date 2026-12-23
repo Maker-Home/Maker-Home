@@ -12,14 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The eight operations whose scope moves with their resource (API-18, PRM-1): a token narrowed
- * to an area reaches an operation by the area of the permission it asks, so plans and items, whose
- * permissions are of members, are reached by a token narrowed to Members and no longer by one narrowed to
- * Money, and a document's signing, whose permissions are of messages, by a token narrowed to Messages and no
- * longer by one narrowed to Members. Each token carries the admin work, and its person holds every permission
- * the eight ask, so the scope alone tells them apart: the token refused is answered `scopeExcludes`, and the
- * one let through goes on to the record, which here does not exist. That no other operation leaves or enters a
- * narrowed token's reach is {@see NarrowedTokenAuthorizationTest}'s, over every operation and every entry of the choice.
+ * The eight operations whose scope moves with their resource: a token narrowed to an area reaches an operation by the
+ * area of the permission it asks, so plans and items are reached from Members and a document's signing from Messages
+ * (API-18, PRM-1).
  */
 final class NarrowedTokenMovesTest extends MembershipsTestCase
 {

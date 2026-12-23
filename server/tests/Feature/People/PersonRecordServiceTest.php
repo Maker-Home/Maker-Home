@@ -19,8 +19,8 @@ use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
- * People's records are made, found and changed through one service, each change audited and announced
- * (MEM-1, MEM-13, AUD-1).
+ * People's records are made, found and changed through one service, each change audited and announced (MEM-1, MEM-13,
+ * AUD-1).
  */
 final class PersonRecordServiceTest extends PeopleTestCase
 {

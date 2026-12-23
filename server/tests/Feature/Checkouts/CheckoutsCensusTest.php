@@ -11,8 +11,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The checkouts part's records pass the audit census, a checkout charges something or saves a method, and a
- * redirect's addresses and its state are given together (AUD-9, R51).
+ * The checkouts part's records pass the audit census, a checkout charges something or saves a method, and a redirect's
+ * addresses and its state are given together (AUD-9, AUD-1).
  */
 final class CheckoutsCensusTest extends TestCase
 {

@@ -17,33 +17,14 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Not permitted is 403 whether or not the record exists, and not found is answered only to a caller who is
- * permitted (SEC-10, PRM-1). Every operation of the contract whose path names a record (a
- * parameter a path record resolver reads) is asked, on the records the world chooses, by a caller whose one
- * role holds nothing, and then with each such id in turn replaced by a well-formed id of no record:
+ * Not permitted is 403 whether or not the record exists, and not found is answered only to a caller who is permitted:
+ * every operation whose path names a record is asked by a caller holding nothing, for the record and for an id of none,
+ * and the preview form is permitted exactly where the operation it names is (SEC-10, PRM-1).
  *
- * - where the caller is refused for the record (401, 403, or 404 as for an id of none), the answer for none is
- *   the same, status, code and body but for the request's id, so the two cannot be told apart;
- * - where the caller is answered for the record (a relationship or good standing reaches it), the answer for
- *   none is a refusal at the records, 403 or 404, or the very answer the record was given (a search result is
- *   judged in the operation's own code after its input, so both are refused for the input alike).
- *
- * Two refusals (SEC-10) go only to a caller who may know the record is there, and are held to
- * be 403 for none without being compared: `audienceExcludes`, and the shared record's own words. A secret looked
- * up by its value is asked by a public operation, which is no asker here.
- *
- * Every operation declared by the preview form ({@see CheckPermission::preview()}) is permitted exactly where the
- * operation it names is: asked on the world's records by a caller holding nothing, one holding only the
- * previewed operation's permission, one holding every other permission of its area, and the system admin, the
- * two are each permitted or refused alike, a refusal by the same status and code.
- *
- * The rule is read from the declarations alone, with no list of operations kept here, so an operation added is
- * held to it. An operation the world holds no record for is not failed: the last test is skipped, naming it.
- *
- * It loads the whole sample set and asks every such operation a few times, so it is in the group slow.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The walk loads the whole sample set and asks every such operation a few times, so it is in the group slow; an
+ * operation the world holds no record for is not failed, and the last test is skipped naming it. It holds a rule over
+ * the whole contract or the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]
@@ -113,9 +94,7 @@ final class RefusalRuleTest extends HolderWorldTestCase
         return [...$unasked, ...$this->uncalled];
     }
 
-    /**
-     * @param  list<string>  $unasked  Each operation not asked, with what it lacked.
-     */
+    /** @param  list<string>  $unasked  Each operation not asked, with what it lacked. */
     #[Depends('test_a_caller_not_permitted_is_refused_alike_for_a_record_and_for_none_and_a_preview_as_its_operation')]
     public function test_every_operation_that_names_a_record_had_one_to_be_asked_about(array $unasked): void
     {

@@ -47,14 +47,9 @@ use Tests\Support\Hooks\TlsListener;
 use Tests\Support\Notifications\ChosenPreferences;
 
 /**
- * The email and chat plugins as the core is handed them (MSG-6, MSG-8, SEC-65, R101,
- * R104): found in `server/plugins`, made and guarded by the real registry, with their real stores and
- * settings, sending through the real send path with no transaction open. The chat plugin calls a
- * listener of the test's own through the real HTTP client; the email plugin reaches Amazon recorded at
- * its kit's HTTP handler and Laravel's real mailer, and proves a notice by fetching its certificate
- * through the real checked call out from a listener of the test's own, keeping it in the plugin's
- * memory in the real cache store. What a message was handed over as is kept on the message's record and
- * nowhere else, and one message is handed over once.
+ * The email and chat plugins as the core is handed them: found in `server/plugins`, made and guarded by the real
+ * registry, sending through the real send path with no transaction open, to a listener of the test's own on the
+ * loopback (MSG-6, MSG-8, SEC-65).
  */
 final class PluginsThroughRegistryTest extends NotificationsTestCase
 {

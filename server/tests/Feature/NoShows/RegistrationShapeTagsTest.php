@@ -14,15 +14,10 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A registration is given to clients in several shapes, and each of its writes takes the tag of any shape its
- * caller is given (API-26, EVT-3, EVT-10, EVT-21): its read, its item of its person's
- * registrations, its item of its session's roster, its row of its person's no-shows, and its session's `yours`,
- * which carries the read. From each shape a write is refused without a tag and from a tag another's change
- * moved past, with nothing written, and taken from the shape's tag now, with no read of the registration
- * between. A tag is taken only where its own shape is unchanged for the caller, and a summary's never is.
+ * A registration is given to clients in several shapes, and each of its writes takes the tag of any shape its caller is
+ * given, where that shape is unchanged for the caller (API-26, EVT-3, EVT-10, EVT-21).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
@@ -77,7 +72,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
         $row = $this->rosterTag($session, $registration, $as);
         $path = '/api/v1/registrations/'.$registration->public_id.'/completion';
 
-        // Marked completed before the attendance is submitted: the roster shows it, the read does not yet.
+        // Marked completed before the attendance is submitted: the roster shows it and the read does not.
         $this->callOperation('PUT', $path, ['status' => 'completed'], [...$as, 'If-Match' => $row])->assertStatus(200);
         $this->assertSame($read, $this->readTag($registration, $as), 'The read is as it was.');
         $this->assertNotSame($row, $this->rosterTag($session, $registration, $as), 'The roster moved.');

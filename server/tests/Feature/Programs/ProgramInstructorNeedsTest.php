@@ -21,14 +21,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * A program that needs more instructors, and the caller as an instructor of a program
- * (EVT-41, CERT-11, API-5, SEC-10): a program not retired needs more while the people active for it number
- * the setting or fewer, and every reader is given it; a page of programs reads it, and the caller as an
- * instructor of each, in the same statements however many they teach. The list keeps the programs that need more, or
- * those that do not, and the programs a person is on the list of instructors of: the caller's own person
- * from anyone, another person only from a caller who sees the instructors of every program, and from anyone
- * else that is refused as a missing permission is and counted so, before anything is read. While the
- * migration that adds who is active is pending, everyone on a list counts as active.
+ * A program that needs more instructors, and the caller as an instructor of a program: a program needs more while the
+ * people active for it number the setting or fewer, read for a page in the same statements however many, and the list
+ * keeps to those that need more or to a person's programs (EVT-41, CERT-11, API-5, SEC-10).
  */
 final class ProgramInstructorNeedsTest extends ProgramsTestCase
 {

@@ -9,10 +9,8 @@ use App\Enums\Items\ItemPriceTerm;
 use App\Models\Items\RecurringItem;
 
 /**
- * What a recurring item is to its caller (SVC-8, SEC-10): its read says whether ending it
- * would take them, and ending it takes exactly those it says so of. The holder, signed in or by a personal
- * token, and the person who pays for it may; an admin who reads it and is neither may not; a key that reads it may not. A row of a list
- * carries none of it.
+ * What a recurring item is to its caller: its read says whether ending it would take them, and ending it takes exactly
+ * those it says so of (SVC-8, SEC-10).
  */
 final class RecurringItemYoursTest extends RecurringItemsTestCase
 {

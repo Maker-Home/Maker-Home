@@ -18,13 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Paying an older invoice with the saved method spends the payer's credit first (PAY-32,
- * PAY-16), the clock stopped: the charge is for what the credit leaves, whether the payer pays it, or an
- * integration key pays it for them; a repeat charges nothing more and spends nothing more; an invoice the
- * credit pays in full is paid with no charge, its lines' handlers run at once; a charge already under way
- * is answered as it is and spends nothing; the amount shown is held; a refusal of the charge leaves the
- * credit unspent; and the invoice's read says what comes off and what is charged. Payments, so each case has
- * its test.
+ * Paying an older invoice with the saved method spends the payer's credit first, the charge is for what the credit
+ * leaves, and a refusal leaves the credit unspent (PAY-32, PAY-16).
  */
 final class InvoiceCreditTest extends PaymentsTestCase
 {

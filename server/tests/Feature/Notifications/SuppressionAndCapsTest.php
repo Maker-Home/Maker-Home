@@ -19,14 +19,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What the do-not-send list stops and how an address leaves it, and the limits on what one address is
- * sent (MSG-6, NTF-7, NTF-9, SEC-14, R79, R80): an address listed for a complaint still
- * gets the notices that go everywhere and one listed for failing gets none; a link a person asks for on
- * the sign-in pages goes to a listed address, and using it takes the address off the list; an address
- * nobody confirmed is sent a set number of messages a day whatever the notice; and a message alike to one the same address had today is not sent again.
+ * What the do-not-send list stops and how an address leaves it, and the limits on what one address is sent: a complaint
+ * stops all but the notices that go everywhere, a link asked for on the sign-in pages takes the address off, and an
+ * unconfirmed address has a day's cap (MSG-6, NTF-7, NTF-9, SEC-14).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SuppressionAndCapsTest extends NotificationsTestCase
 {

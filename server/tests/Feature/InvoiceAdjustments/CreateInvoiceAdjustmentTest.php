@@ -16,10 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Ledger\LedgerTestCase;
 
 /**
- * createInvoiceAdjustment (PAY-5, PAY-16, PRM-1, SEC-28): a void or an amount waived of a line, made
- * as a record of its own at the invoice's adjustments and answered as that record. It names the payer of the
- * invoice, so a caller who may make adjustments but may not see the payer's money or name is answered as for an
- * invoice that does not exist, and nothing is written.
+ * createInvoiceAdjustment: a void or an amount waived of a line, made as a record of its own at the invoice's
+ * adjustments, and the payer named when the caller is checked (PAY-5, PAY-16, PRM-1, SEC-28).
  */
 final class CreateInvoiceAdjustmentTest extends LedgerTestCase
 {

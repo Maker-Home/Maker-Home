@@ -22,14 +22,9 @@ use Tests\Feature\Sessions\InstructorSessionActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who may change a program's description and picture (EVT-1, EVT-11, POR-12, PRM-12, SEC-2):
- * the full set, as permissions are. A person on the program's list of instructors changes both with a live
- * second factor, and is refused as for scheduling while it is not; a person taken off the list, a person
- * still on it whose instructor certification expired, a person named on a session of it who is not on its list, an instructor of another program, a registrant and a member
- * are each refused naming a permission, exactly as for a program that does not exist, and change nothing; whoever manages programs
- * changes any program; a personal token of a listed instructor does what its person may, and a key given the
- * permission does it for any program. The text takes the description alone, is audited with its maker, and
- * is announced to exactly the sessiones of the program still shown.
+ * Who may change a program's description and picture: a person on the program's list of instructors with a live second
+ * factor, whoever manages programs, and a key given the permission, with everyone else refused exactly as for a program
+ * that does not exist (EVT-1, EVT-11, POR-12, PRM-12, SEC-2).
  */
 final class ProgramTextAuthorizationTest extends InstructorSessionActsTestCase
 {

@@ -24,8 +24,8 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * A price rule or a tax rule is asked only through the one caller, under a transaction of its own, and one
- * that throws or fails has denied the price (INT-10, D103, LOG-3).
+ * A price rule or a tax rule is asked only through the one caller, under a transaction of its own, and one that throws
+ * or fails has denied the price (INT-10, PAY-68, LOG-3).
  */
 final class RuleCallsTest extends TestCase
 {

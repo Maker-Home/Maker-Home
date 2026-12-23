@@ -16,8 +16,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A person's certifications as the include `certificationHoldings` of their read, read in a fixed number of
- * statements (API-25, R577, CERT-6, MEM-22).
+ * A person's certifications as the include `certificationHoldings` of their read, read in a fixed number of statements
+ * (API-25, CERT-6, MEM-22).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCase
 {

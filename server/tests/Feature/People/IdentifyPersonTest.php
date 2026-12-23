@@ -38,18 +38,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * Finding a person by a scan of their badge at the onboarding desk (MEM-22, ACC-5, ACC-28,
- * SEC-7, SEC-10), with a real badge code, signed as a phone signs one: a holder of Membership, of
- * Employee and of the System admin is answered the person as a row of the list of people shows them, never
- * with the fields their own read alone gives, and the answer is not stored; a suspended person is answered
- * and said to be suspended; a merged person's badge is nobody's; a key that may list people is answered
- * and, past the check-in class's failure number, held while another caller goes on; a member without
- * the permission and a personal token are refused; the same code shown again is used already; an expired
- * code, a revoked phone and a text that is no code are refused with their reasons, and a session pass and an
- * access card's number as codes that belong to nobody; past the failure number every scan is refused
- * before the code is looked at, a code of another type counted toward it; nothing but the code's one use is written,
- * and the notice of a new phone is still owed to a reader; and nothing of what was scanned is in any
- * table, log line or answer.
+ * Finding a person by a scan of their badge at the onboarding desk, with a real badge code: the person answered as a
+ * row of the list of people to a caller with the permission, each refusal with its reason, the failure number, and
+ * nothing of the scan kept anywhere (MEM-22, ACC-5, ACC-28, SEC-7, SEC-10).
  */
 final class IdentifyPersonTest extends AttendanceTestCase
 {

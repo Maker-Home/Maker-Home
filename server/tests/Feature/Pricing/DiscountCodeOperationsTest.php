@@ -24,13 +24,9 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on discount codes (PAY-17, R187): listDiscountCodes and readDiscountCode
- * under the permission to view them, createDiscountCode and changeDiscountCode under the permission to
- * manage them, and releaseDiscountCodeClaim under the permission to manage them with a recent reauthentication, each
- * answered as it declares, refusing a field it does not declare and an id it does not know, a person the
- * caller may not view among them. What a code
- * takes off is never changed; it can be ended at once and is never begun again; its uses are counted from
- * its claims that count, and read with them.
+ * The operations on discount codes: listDiscountCodes and readDiscountCode under the permission to view them,
+ * createDiscountCode, changeDiscountCode and releaseDiscountCodeClaim under the permission to manage them, with what a
+ * code takes off never changed and its uses counted from its claims (PAY-17, MEM-11).
  */
 final class DiscountCodeOperationsTest extends PricingTestCase
 {

@@ -10,10 +10,8 @@ use App\Models\People\Person;
 use App\Support\People\UpdateDetailsRequest;
 
 /**
- * The payer's legal name on an invoice and a payment (MEM-13, SEC-10, PAY-5): the payer
- * reads it on their own, and so does a key that may read people, on the reads and the lists alike. A key
- * that sees the money alone reads it by its own permission, and is given no legal name. An adult of the household who reads
- * the payer's money does not see the payer's profile, and is not given it.
+ * The payer's legal name on an invoice and a payment is read by the payer and by a caller who may read people, and not
+ * by one who sees the money alone (MEM-13, SEC-10, PAY-5).
  */
 final class PayerLegalNameTest extends LedgerTestCase
 {

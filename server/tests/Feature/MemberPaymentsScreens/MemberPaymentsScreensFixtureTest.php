@@ -19,11 +19,12 @@ use Psr\Log\LoggerInterface;
 use Tests\Feature\Recovery\RecoveryTestCase;
 
 /**
- * What the browser specs of the Payments page, the checkout and the pay link stand on: a member who owes
- * one overdue invoice, and a pay link whose secret, exchanged through the API, reads the case of that
- * invoice and nothing else. Where a spec asks two ways to pay, the second development payment plugin is offered
- * to customers after the first, and otherwise it is offered nowhere. The run puts the first in use with a yes
- * in every column before any spec. Those tests read the development plugins' folder as the browser stage does.
+ * The fixture the browser specs of the Payments page, the checkout and the pay link build with
+ * (docs/codingStandards.md, Tests).
+ *
+ * Where a spec asks two ways to pay, the second development payment plugin is offered to customers after the first, and
+ * otherwise it is offered nowhere; the run puts the first in use with a yes in every column before any spec, and these
+ * tests read the development plugins' folder as the browser stage does.
  */
 final class MemberPaymentsScreensFixtureTest extends RecoveryTestCase
 {

@@ -31,11 +31,10 @@ use Tests\Feature\SecondFactorPages\FlowsTestCase;
 
 /**
  * Giving a reauthentication, the one flow of the server's reauthentication pages and of a first-party frontend's
- * operations (SEC-59, API-13, D199). The pages' own tests hold the pages' path unchanged;
- * these hold what the pages never reach: a reauthentication asked with no address to come back to, given only on a
- * call through a first-party frontend, by password, by a second factor and by an emailed link, with the
- * password in use beside the factor for a change that asks it, and the development sign-in recorded
- * again for the sample admin's reauthentication by password there.
+ * operations (SEC-59, API-13). The pages' own tests hold the pages' path unchanged; these hold what the pages never
+ * reach: a reauthentication asked with no address to come back to, given only on a call through a first-party frontend,
+ * by password, by a second factor and by an emailed link, with the password in use beside the factor for a change that
+ * asks it, and the development sign-in recorded again for the sample admin's reauthentication by password there.
  */
 final class ReauthenticatingTest extends FlowsTestCase
 {

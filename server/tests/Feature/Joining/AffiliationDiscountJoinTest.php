@@ -7,10 +7,8 @@ namespace Tests\Feature\Joining;
 use Database\Fixtures\PricingFixture;
 
 /**
- * Joining as a holder of an affiliation (PAY-17, MEM-23): the first term is priced for the person
- * who pays it, so a holder signed in joins at the holder's price, with the discount's words on the line;
- * a typed code that takes more off applies in its place, never both, and one that takes less leaves the
- * holder's price.
+ * Joining as a holder of an affiliation: the first term is priced for the person who pays it, and a typed code that
+ * takes more off applies in its place, never both (PAY-17, MEM-23).
  */
 final class AffiliationDiscountJoinTest extends JoiningTestCase
 {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 /**
- * The tree of areas nests four levels deep at most and never in a loop, and an address left empty is taken from
- * the nearest area above (D285, ACC-29).
+ * The tree of areas nests four levels deep at most and never in a loop, and an address left empty is taken from the
+ * nearest area above (ACC-29).
  */
 final class AreaTreeTest extends AreasTestCase
 {

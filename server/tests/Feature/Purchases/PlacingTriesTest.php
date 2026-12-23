@@ -26,12 +26,8 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\TableText;
 
 /**
- * Placing a purchase is tried again (PAY-2, AGR-2; decision 11 of the plan): a fault that
- * passes is not final, so a paid purchase whose type throws once is placed on its next try, and one that
- * always throws is unfulfilled after the third, each failure logged with where it was thrown and never with
- * a database's words; a signature the purchase requires that is not recorded fails placing; a purchase with
- * nothing to pay that cannot be placed keeps nothing; and a payment that a paid line's handler could not
- * apply sends no welcome and tells the buyer.
+ * Placing a purchase is tried again: a fault that passes is placed on its next try, one that always throws leaves the
+ * purchase unfulfilled after the third, and a signature not recorded fails placing (PAY-2, AGR-2).
  */
 final class PlacingTriesTest extends PurchasesTestCase
 {

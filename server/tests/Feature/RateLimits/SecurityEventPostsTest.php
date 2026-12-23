@@ -35,10 +35,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * Security events reach a person as posts (SEC-28, QUE-4): with the security events task list
- * set to post each item, one count past its number is posted once however often the job runs; a key's
- * second new address is posted again; and one source over its limit window after window is posted once,
- * not once a window.
+ * Security events reach a person as posts: one count past its number is posted once however often the job runs, and one
+ * source over its limit window after window is posted once (SEC-28, QUE-4).
  */
 final class SecurityEventPostsTest extends TasksTestCase
 {

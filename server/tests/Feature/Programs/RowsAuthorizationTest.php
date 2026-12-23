@@ -22,13 +22,9 @@ use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 
 /**
- * The rows of a list a caller reaches (PRM-5, PRM-15, API-5), the list form of a record
- * type's read rule, through the list of certification holdings: a role limited to a program reaches a
- * holding of a certification the program grants or refreshes only where its holder is the program's student,
- * both together, and only while the holder is on the program's list of instructors; the rows are cut in the
- * query, so the page holds no row of another; the single read of a holding and the list of one person's
- * holdings agree with the list. A caller
- * who holds the permission for every record reaches every row. The clock stands still.
+ * The rows of a list a caller reaches, through the list of certification holdings: a role limited to a program reaches
+ * a holding only where its holder is the program's student, cut in the query, and the single read and the list agree
+ * (PRM-5, PRM-15, API-5).
  */
 final class RowsAuthorizationTest extends StudentsTestCase
 {

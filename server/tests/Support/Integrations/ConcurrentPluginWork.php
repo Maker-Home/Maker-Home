@@ -24,15 +24,14 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 
 /**
- * A process of its own that does one piece of work about a plugin, for the tests of two such pieces released
- * together (INT-15, R213, R228): a signed call to the plugin's door through the HTTP kernel, as its sender
- * would send it, printing the status it was answered with; a state given to the plugin as an admin would,
- * printing `changed` or the refusal's code; or a text setting stored as an admin would, printing `stored` or
- * the refusal's code.
+ * A process of its own that does one piece of work about a plugin, for the tests of two such pieces released together
+ * (INT-15): a signed call to the plugin's door through the HTTP kernel, as its sender would send it, printing the
+ * status it was answered with; a state given to the plugin as an admin would, printing `changed` or the refusal's code;
+ * or a text setting stored as an admin would, printing `stored` or the refusal's code.
  *
- * It boots the application afresh against the run's database, reads the test's plugin folders, says `ready` on
- * a line of its own, waits at the gate, a session lock the test holds, and then does its work. A database
- * error is printed as `databaseError`, never thrown, so the test reads it as an outcome.
+ * It boots the application afresh against the run's database, reads the test's plugin folders, says `ready` on a line
+ * of its own, waits at the gate, a session lock the test holds, and then does its work. A database error is printed as
+ * `databaseError`, never thrown, so the test reads it as an outcome.
  */
 final class ConcurrentPluginWork
 {

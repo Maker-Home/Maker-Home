@@ -17,13 +17,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * readPerson (SEC-10, PRM-15, ADM-2): one operation for every caller, whose answer carries
- * only the fields of the visibility classes the caller may see for that person. A person reaches their
- * own record, a payer and another adult of the household the account, a guardian their child's profile
- * until the child's eighteenth birthday, a child their guardians' names and contact details on their own
- * record, and a holder of a role who can look a person up every class of everyone's fields but the date of birth, which keeps
- * its own permission (D219, SEC-6); any other record is
- * refused, exactly as one that does not exist is.
+ * readPerson: one operation for every caller, whose answer carries only the fields of the visibility classes the caller
+ * may see for that person, and any other record refused as one that does not exist (SEC-10, PRM-15, ADM-2, PRM-10,
+ * SEC-6).
  */
 final class ReadPersonTest extends PeopleOperationsTestCase
 {

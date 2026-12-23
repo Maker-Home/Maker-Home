@@ -22,13 +22,9 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * Nothing of a card and no token goes where it must not (PAY-1, PAY-3, LOG-3, AUD-9): a
- * method is saved, charged, charged again by a company that answers with a card's number in its words,
- * and removed, and then every place a value can land is read: no token is in a log line, an audit entry,
- * a kept-apart value, a job's payload or a hook; no number shaped like a card is in any of those or in
- * the part's own rows; and the token's own column holds it encrypted, never as it was given. The tokens of
- * a hand-over, sent as an operation's input, reach none of those places, nor a security event, a kept
- * answer or an answer, whether the call is taken or refused (LOG-3, R269).
+ * Nothing of a card and no token goes where it must not: no token in a log line, an audit entry, a kept-apart value, a
+ * job's payload or a hook, no number shaped like a card anywhere, and the token's own column encrypted (PAY-1, PAY-3,
+ * LOG-3, AUD-9, API-1).
  */
 final class NoCardDataTest extends PaymentsTestCase
 {

@@ -20,12 +20,9 @@ use Tests\Support\Permissions\GrantsEachKey;
 use Tests\Support\Permissions\GrantsOneKey;
 
 /**
- * The permission function for the notifications part's tests: the test says which permissions a person
- * holds and which people they reach beyond themselves, and a key that calls alone is held to the same
- * by its own id. A notification of the catalogue, a group of them and a plugin are
- * anyone's who passed the operation's permission; a person is their own and the test's named ones, and so
- * is a notification as that person has it. A
- * person sees every field of themselves and of the people they reach, and nothing of anyone else.
+ * The permission function for the notifications part's tests: the test says which permissions a person holds and which
+ * people they reach beyond themselves, a key that calls alone is held to the same by its own id, and a person sees
+ * every field of themselves and of the people they reach, and nothing of anyone else.
  */
 final class NotificationsPermissions implements Authorizer, GrantsOneKey
 {

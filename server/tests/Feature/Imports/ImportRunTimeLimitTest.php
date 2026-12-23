@@ -17,8 +17,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * A run and its time limit: a run that comes near its limit stops between pages and records itself failed, and one
- * its worker did not finish does not hold up the next (MIG-3, R86).
+ * A run and its time limit: a run that comes near its limit stops between pages and records itself failed, and one its
+ * worker did not finish does not hold up the next (MIG-3).
  */
 final class ImportRunTimeLimitTest extends ImportsTestCase
 {

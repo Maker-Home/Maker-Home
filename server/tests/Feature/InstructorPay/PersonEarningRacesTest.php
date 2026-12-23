@@ -12,15 +12,10 @@ use Tests\Support\InstructorPay\ConcurrentApproval;
 use Tests\Support\InstructorPay\ConcurrentEarningChange;
 
 /**
- * Approvals of what an instructor earned sent together (INS-5): each in a process of its
- * own, released together from a gate. Of two approvals at once of one line, the line's lock lets one
- * write the approval and the other find it there, so it is approved once. Of two figures set at once, and
- * of two jobs at once after a refund, the session's lock lets one write its line and the other find the
- * total already right. Of a figure set and a job at once after a refund, the refund is in the figure
- * whichever runs first, and no line of nothing waits. Of an approval of a waiting line of nothing and a
- * figure set at once, both take the session's lock first, so neither fails and the line is approved once.
+ * Approvals, figures and jobs of what an instructor earned sent together: each lock lets one write and the other find
+ * the result there, so a line is approved once and no line of nothing waits (INS-5).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PersonEarningRacesTest extends EarningsTestCase

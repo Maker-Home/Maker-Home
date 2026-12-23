@@ -20,7 +20,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * Memberships from a source: a household's records are one membership from the payer's record, and a last paid day
- * moved earlier corrects the span (MIG-2, MIG-3, R87).
+ * moved earlier corrects the span (MIG-2, MIG-3).
  */
 final class ImportMembershipsTest extends ImportsTestCase
 {

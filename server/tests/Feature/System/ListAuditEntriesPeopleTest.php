@@ -38,10 +38,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
- * The operation listAuditEntries over real people and the real permission function
- * (AUD-7, PRM-15, R73): everything about a person, their contact points changed by someone else
- * and their membership's periods and corrections included, under their id and the ids merged into theirs; a kept-apart value read by whoever may see it
- * on that person, as their own, as a guardian, as a payer, by a role or by a key.
+ * The operation listAuditEntries over real people and the real permission function (AUD-7, PRM-15, MEM-14): everything
+ * about a person, their contact points changed by someone else and their membership's periods and corrections included,
+ * under their id and the ids merged into theirs; a kept-apart value read by whoever may see it on that person, as their
+ * own, as a guardian, as a payer, by a role or by a key.
  */
 final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 {

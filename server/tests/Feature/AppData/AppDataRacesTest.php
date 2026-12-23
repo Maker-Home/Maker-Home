@@ -14,6 +14,8 @@ use Tests\Support\AppData\ConcurrentAppDataChange;
 /**
  * Two changes of what an app keeps about a person sent at once, each in a process of its own, both land in one row
  * (API-27, API-26).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class AppDataRacesTest extends AppDataTestCase

@@ -16,14 +16,8 @@ use App\Support\Notifications\RecordNames;
 use App\Support\Programs\ProgramSettings;
 
 /**
- * The operations of instructor applications (EVT-41, CERT-11, SEC-10): a member applies to
- * teach a program that needs more instructors, with a few words on what they know; each refusal of the one
- * decision of who may apply is answered, and a program's `yours` says the same. The person lists their own
- * and an admin every one; the person withdraws theirs, and an admin declines one with a reason or accepts
- * it, which certifies the person to teach the program, makes its certification where it names none, and
- * makes them active for it. An application stays open whatever the program needs meanwhile, and stays open
- * when the program's certification requires an ID check the person lacks (CERT-15). Another person's id
- * is refused as one that names nobody.
+ * The operations of instructor applications: applying, listing, withdrawing, declining and accepting, which certifies
+ * the person to teach the program (EVT-41, CERT-11, CERT-15, SEC-10).
  */
 final class InstructorApplicationOperationsTest extends InstructorApplicationsTestCase
 {

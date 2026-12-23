@@ -28,9 +28,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the tests of units included with a plan (SVC-11): the holdings' base with the
- * clock stopped, an item that includes units with a plan, members and a family on that plan, a take, the
- * hourly job run as the scheduler runs it, and the notices it queued.
+ * The base of the tests of units included with a plan: the holdings' base with the clock stopped, an item that includes
+ * units with a plan, members and a family on that plan, a take, the hourly job run as the scheduler runs it, and the
+ * notices it queued (SVC-11).
  */
 abstract class IncludedUnitsTestCase extends RecurringItemsTestCase
 {

@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
-/** How the import engine reads its source and how a run ends when something fails (MIG-2, MIG-3, R86, LOG-3). */
+/** How the import engine reads its source and how a run ends when something fails (MIG-2, MIG-3, LOG-3). */
 final class ImportEngineReadingTest extends ImportsTestCase
 {
     private MemoryLogger $log;

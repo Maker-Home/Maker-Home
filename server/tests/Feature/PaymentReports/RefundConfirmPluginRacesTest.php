@@ -18,15 +18,11 @@ use Tests\Support\Integrations\ConcurrentPluginHold;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * A refund's confirmation and Disable of the plugin that took the payment, sent at one moment
- * (INT-15, PAY-50): the confirmation reads the plugin's row under a shared lock first, and
- * Disable locks it for update before its checks. A Disable that comes first holds the confirmation until it
- * commits, and the confirmation is then refused; a confirmation that comes first holds Disable, which then
- * counts the refund and is refused. Two writes that hold the plugin at once do not wait on each other. The
- * Disable runs in a process of its own. Each plugin is the test's own, taken out of the payment settings
- * and with its saved methods ended, so the refund alone depends on it.
+ * A refund's confirmation and Disable of the plugin that took the payment, sent together: the confirmation reads the
+ * plugin's row under a shared lock and Disable locks it for update, so whichever comes first holds the other, which is
+ * then refused (INT-15, PAY-50).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RefundConfirmPluginRacesTest extends PaymentReportsTestCase

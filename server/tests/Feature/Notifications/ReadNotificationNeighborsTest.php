@@ -14,13 +14,8 @@ use Tests\Feature\SignIn\SignInTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * readNotificationNeighbors (ADM-1, NTF-1): a notification's place in the catalogue of
- * notifications, in key order, as listing the notifications gives it. The notifications on either side are those
- * beside it on the list's own pages, with its place and the list's total, each named by its key; every caller the
- * list answers steps through it, a personal token and an integration key as a person holding the permission does;
- * every caller the list refuses is refused here in the same words and counted the same; and the call is refused
- * for a key the catalogue does not declare, as reading the notification is, and for a field, since the list
- * takes no filter.
+ * readNotificationNeighbors: a notification's place in the catalogue of notifications, in key order, as listing the
+ * notifications gives it to each caller (ADM-1, NTF-1).
  */
 final class ReadNotificationNeighborsTest extends SignInTestCase
 {

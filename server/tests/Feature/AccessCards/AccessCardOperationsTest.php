@@ -19,7 +19,7 @@ use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AccessCards\ScriptedChildrenPendingSignIn;
 
-/** The operations of the access cards (ACC-6, ACC-18, D195, D273, NTF-9, AUD-3, SEC-10, SEC-59, PRM-3, PRM-14). */
+/** The operations of the access cards (ACC-6, ACC-18, MEM-2, NTF-9, AUD-3, SEC-10, SEC-59, PRM-3, PRM-14). */
 final class AccessCardOperationsTest extends AccessCardsTestCase
 {
     public function test_an_admin_assigns_a_card_and_the_person_is_told_and_the_trail_says_who(): void

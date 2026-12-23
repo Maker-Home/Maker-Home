@@ -17,16 +17,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The areas a plan grants, a plan's hours and an area's hours (MEM-3, ACC-16, API-26), the clock
- * stopped. A plan's areas and hours are fields of the plan, which making it and changing it take: nothing set is
- * every area and every hour; each is set whole and read back, `[]` clears it, and each left out is unchanged; each
- * refusal names its field and changes nothing, the plan's other fields sent beside it included; the areas or the
- * hours sent alone are taken by a plan whose stored facts would be refused if sent again; a change moves the
- * record's tag and a stale tag is refused; the public read of a plan joined online gives what it grants; an area's
- * read gives the hours of each area above it, the nearest first; an area granted and retired later stays named;
- * each is in the audit trail as lines of its own and announces nothing; who may set them is who may change a
- * plan, and a key holding the permission sets each; and the list of plans costs the same statements for two plans
- * as for eight.
+ * The areas a plan grants, a plan's hours and an area's hours are fields of the plan, set whole and read back, audited,
+ * with an area's read giving the hours of each area above it (MEM-3, ACC-16, API-26).
  */
 final class PlanAccessLimitsTest extends MembershipsTestCase
 {

@@ -31,18 +31,17 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * A working message transport in memory (INT-5, R101): it carries email, text and chat to a person or a
- * destination, keeps every message it is handed, a repeated idempotency key included, since a transport keeps
- * no answer of its own, finds the accounts the test names by their email address, manages the members and
- * descriptions of the chat channels a test gives it, and hands a reply it is given on to the core's handler of
- * replies, as a receiver does from the webhooks it handles.
+ * A working message transport in memory (INT-5, MSG-8): it carries email, text and chat to a person or a destination,
+ * keeps every message it is handed, a repeated idempotency key included, since a transport keeps no answer of its own,
+ * finds the accounts the test names by their email address, manages the members and descriptions of the chat channels a
+ * test gives it, and hands a reply it is given on to the core's handler of replies, as a receiver does from the
+ * webhooks it handles.
  *
- * An address the test refuses is refused as the outside system would refuse it; an address the test gives two
- * accounts finds none; the accounts and chat channel names a test names as not allowed are refused; every call
- * about chat channels is unavailable while a test says it is down; a post may go to each chat channel it
- * keeps, up to the most a transport lists; a chat channel's description holds a fixed most of characters, so a
- * chat channel with none, or a text past the most, is refused; and the reply token of each message it carried
- * is kept with the message.
+ * An address the test refuses is refused as the outside system would refuse it; an address the test gives two accounts
+ * finds none; the accounts and chat channel names a test names as not allowed are refused; every call about chat
+ * channels is unavailable while a test says it is down; a post may go to each chat channel it keeps, up to the most a
+ * transport lists; a chat channel's description holds a fixed most of characters, so a chat channel with none, or a
+ * text past the most, is refused; and the reply token of each message it carried is kept with the message.
  */
 final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatChannelMembership, MessageDestinations, MessageTransportInterface, PluginStatus
 {

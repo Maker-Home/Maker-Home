@@ -23,8 +23,8 @@ use App\Support\Settings\SettingChecks;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * Settling what a run could not place: a record linked to a person by hand through the whole API layer, and what
- * is listed by the person here it is about (MIG-3, MEM-14, R90, W-71).
+ * Settling what a run could not place: a record linked to a person by hand through the whole API layer, and what is
+ * listed by the person here it is about (MIG-3, MEM-14, W-71).
  */
 final class ImportSettlingTest extends ImportsTestCase
 {

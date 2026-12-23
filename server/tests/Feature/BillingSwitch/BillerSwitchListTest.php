@@ -21,7 +21,7 @@ use Tests\Support\BillingSwitch\EveryClassAuthorizer;
 use Tests\Support\FakeActorContext;
 
 /**
- * The list of the move off the import source, with the clock stopped (MIG-16, MIG-17, R129).
+ * The list of the move off the import source, with the clock stopped (MIG-16, MIG-17, SEC-10).
  *
  * Each test looks only at its own rows, since the run's tables keep what every earlier test made.
  */

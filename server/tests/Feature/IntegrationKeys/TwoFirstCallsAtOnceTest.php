@@ -14,12 +14,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IntegrationKeys\ConcurrentKeyCaller;
 
 /**
- * Two calls of one key at the same moment, each in a process of its own, released together from a gate
- * (SEC-28): a new address and its event share one transaction, so two calls from one new
- * address count one event and two calls, and of a key's two first calls from two addresses the second
- * address raises its event, as each new address does.
+ * Two calls of one key sent together from a new address count one event and two calls, and from two addresses each
+ * address raises its event (SEC-28).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoFirstCallsAtOnceTest extends IntegrationKeysTestCase

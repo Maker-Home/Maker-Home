@@ -18,8 +18,10 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * A column that refers to another row enters the trail as the referred record's public id, under its API-side
- * name, and never as a row key (SEC-10, AUD-9).
+ * A column that refers to another row enters the trail as the referred record's public id, under its API-side name, and
+ * never as a row key (SEC-10, AUD-9).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class AuditReferenceTest extends TestCase
 {

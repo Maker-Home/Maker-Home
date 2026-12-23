@@ -13,14 +13,12 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Ledger\LedgerLockOrderWatch;
 
 /**
- * The watch of the ledger's one order of locks ({@see LedgerLockOrderWatch}) follows savepoints as the
- * database does. First what the database does, on this database, with the locks taken as the ledger takes
- * them: a payer's ledger lock and row taken in a savepoint that is rolled back are free to a second
- * connection at once, and taken in one that is released they are not. Then the watch: what a rollback to a
- * savepoint lets go it forgets, and only that; what a released savepoint took it keeps and still orders
- * against later locks; savepoints nest by depth; and a rollback of the whole transaction forgets all.
- * The watch counts a transaction as the system's when it is opened beneath the system's code, so each
- * transaction here is opened beneath the system's actor context, as the system's work is done.
+ * The watch of the ledger's one order of locks (LedgerLockOrderWatch) follows savepoints as the database does: it
+ * forgets what a rollback to a savepoint lets go, keeps what a released savepoint took, nests by depth, and forgets all
+ * on a rollback of the whole transaction.
+ *
+ * The watch counts a transaction as the system's when it is opened beneath the system's code, so each transaction here
+ * is opened beneath the system's actor context, as the system's work is done.
  */
 final class LedgerLockOrderWatchTest extends LedgerTestCase
 {

@@ -24,8 +24,10 @@ use Tests\Support\HardwareReleases\ReleaseFixture;
 use Tests\Support\StaticSettings;
 
 /**
- * Two acts on a release, or on the order for one, at the same moment, each in a process of its own, leave one
- * release and one order (HW-15, API-28).
+ * Two acts on a release, or on the order for one, at the same moment, each in a process of its own, leave one release
+ * and one order (HW-15, API-28).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoReleaseActsAtOnceTest extends HardwareTestCase

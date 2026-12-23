@@ -22,17 +22,11 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Memberships\ConcurrentOwnMembershipAccept;
 
 /**
- * A person who pays for a membership of their own accepting a place on another payer's plan, sent together with
- * what could take the same money (MEM-2, PAY-16, PAY-41): each runs in a process of its own,
- * released together from a gate, so they truly meet. Two presses of Accept at once end the membership once
- * and give one refund, and the other is answered as the first was. An accept and the renewal of the membership on
- * its billing day take turns on the person's rows and ledger lock: either the accept ends it first and
- * nothing renews, or the renewal charges first and the accept is refused while that payment goes through. An
- * accept and an admin's move up now of the same membership take turns the same way: either the accept ends it
- * first and the change is refused, or the change orders its charge first and the accept is refused while that
- * payment goes through.
+ * A person who pays for a membership of their own accepting a place on another payer's plan, sent together with what
+ * could take the same money: two presses end it once and refund once, and an accept beside a renewal or a move up takes
+ * turns on the person's rows and ledger lock (MEM-2, PAY-16, PAY-41).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class AcceptWithOwnMembershipRacesTest extends BillingTestCase

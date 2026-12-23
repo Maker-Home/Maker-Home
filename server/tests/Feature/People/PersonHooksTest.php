@@ -16,10 +16,8 @@ use App\Support\People\PostalAddress;
 use App\Support\People\UpdateDetailsRequest;
 
 /**
- * The four hooks about a person (`docs/reference/pluginsAndHooks.md`, INT-7, INT-8, R89): `person.created`,
- * `person.updated`, `person.merged` and `signInAddress.changed` each carry ids and the names of the
- * fields that changed, and no value of the person, so what reaches a subscription marked as carrying
- * personal data is what reaches any other.
+ * The four hooks about a person, `person.created`, `person.updated`, `person.merged` and `signInAddress.changed`, each
+ * carry ids and the names of the fields that changed, and no value of the person (INT-7, INT-8).
  */
 final class PersonHooksTest extends PeopleTestCase
 {

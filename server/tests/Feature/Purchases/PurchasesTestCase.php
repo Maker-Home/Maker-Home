@@ -28,9 +28,9 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\Purchases\TestPurchaseType;
 
 /**
- * The base of the purchases part's tests, on the checkouts part's: real checkouts, charges, the ledger and
- * the charge's worker, the fake payment plugin over the fake company, and a test type of purchase added
- * for seats at a session, whose answers each test sets.
+ * The base of the purchases part's tests, on the checkouts part's: real checkouts, charges, the ledger and the charge's
+ * worker, the fake payment plugin over the fake company, and a test type of purchase added for seats at a session,
+ * whose answers each test sets.
  */
 abstract class PurchasesTestCase extends CheckoutsTestCase
 {

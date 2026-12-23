@@ -11,8 +11,7 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Support\RateLimits\RateLimitSettings;
 
 /**
- * The frontendReauthentication tag's operations as a first-party frontend's dialog calls them (SEC-59, SEC-2,
- * API-13, D200).
+ * The frontendReauthentication tag's operations as a first-party frontend's dialog calls them (SEC-59, SEC-2, API-13).
  */
 final class ReauthenticationOperationsTest extends FrontendReauthenticationTestCase
 {

@@ -43,8 +43,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * The import engine against an import source of the test's own: records made, changed and left as the links and
- * the matching rules say (MIG-2, MIG-3, MIG-6, MIG-14, MIG-22, MIG-25).
+ * The import engine against an import source of the test's own: records made, changed and left as the links and the
+ * matching rules say (MIG-2, MIG-3, MIG-6, MIG-14, MIG-22, MIG-25).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ImportEngineTest extends ImportsTestCase
 {

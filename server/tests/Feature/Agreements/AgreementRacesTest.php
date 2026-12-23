@@ -14,9 +14,11 @@ use Tests\Support\Agreements\ConcurrentAgreementCall;
 use Tests\Support\Agreements\ConcurrentAgreementWrite;
 
 /**
- * Writes about agreements sent together, each in a process of its own: a signature beside a merge, a new version
- * or a clear of signing lands or is refused cleanly, and a version published twice at once is done once (AGR-1,
- * AGR-2, MEM-14, API-26).
+ * Writes about agreements sent together, each in a process of its own: a signature beside a merge, a new version or a
+ * clear of signing lands or is refused cleanly, and a version published twice at once is done once (AGR-1, AGR-2,
+ * MEM-14, API-26).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class AgreementRacesTest extends AgreementsTestCase

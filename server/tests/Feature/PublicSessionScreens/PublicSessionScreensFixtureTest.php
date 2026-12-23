@@ -13,12 +13,7 @@ use Psr\Clock\ClockInterface;
 use Tests\ApiTestCase;
 use Tests\Feature\Sessions\SessionsTestCase;
 
-/**
- * The fixture the browser specs of one session's own page build with (docs/codingStandards.md, Tests):
- * with the clock moved, each of its sessions is after that moment, and readSession answers each as the page
- * needs it, to a visitor and to its member; its member is in good standing and its nonmember holds no
- * membership; and a second call makes a set of its own beside the first, with nothing refused.
- */
+/** The fixture the browser specs of one session's own page build with (docs/codingStandards.md, Tests). */
 final class PublicSessionScreensFixtureTest extends SessionsTestCase
 {
     /** A password long enough for any account. */

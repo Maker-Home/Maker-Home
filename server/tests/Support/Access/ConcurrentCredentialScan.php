@@ -13,11 +13,11 @@ use Illuminate\Foundation\Application;
 use Psr\Clock\ClockInterface;
 
 /**
- * A process of its own that scans one credential at the same moment as another, for the test of two scans
- * at once (ACC-5, R228): it boots the application afresh against the run's database, in
- * which the code it scans was made, says `ready` on a line of its own and waits at the gate, a session
- * lock the test holds, then scans the code in a transaction of its own, as a caller of the scan must, and
- * prints what it found as JSON: the type, the reason and the notice, each by its value or null.
+ * A process of its own that scans one credential at the same moment as another, for the test of two scans at once
+ * (ACC-5): it boots the application afresh against the run's database, in which the code it scans was made, says
+ * `ready` on a line of its own and waits at the gate, a session lock the test holds, then scans the code in a
+ * transaction of its own, as a caller of the scan must, and prints what it found as JSON: the type, the reason and the
+ * notice, each by its value or null.
  */
 final class ConcurrentCredentialScan
 {

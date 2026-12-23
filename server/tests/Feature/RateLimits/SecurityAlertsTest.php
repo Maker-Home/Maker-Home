@@ -25,12 +25,9 @@ use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 
 /**
- * The security events reach a person (SEC-28, QUE-3, QUE-4): an operation or a record the
- * permission function refuses is counted against the caller; a count that reached its type's number is an item of the
- * security events task list, given to the system admins, until it is older than the hours a setting gives;
- * the windows of one type and subject are one item with the sum of their counts; a key calling from a new
- * address is an item about that key for each address; what is left on an item is kept by its fingerprint,
- * so a replacement of the master key, which gives the item a new id, keeps it.
+ * The security events reach a person: a count that reached its type's number is an item of the security events task
+ * list, given to the system admins, the windows of one type and subject one item, kept by its fingerprint through a
+ * replacement of the master key (SEC-28, QUE-3, QUE-4).
  */
 final class SecurityAlertsTest extends RateLimitsTestCase
 {

@@ -11,8 +11,8 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignInPages\SignInPagesNotices;
 
 /**
- * A reauthentication's emailed link through a first-party frontend lands on the frontend that asked, is counted by
- * the browser's sign-in session, and proves nobody who has a second factor (SEC-59, SEC-20, SEC-63, R91, R96).
+ * A reauthentication's emailed link through a first-party frontend lands on the frontend that asked, is counted by the
+ * browser's sign-in session, and proves nobody who has a second factor (SEC-59, SEC-20, SEC-63).
  */
 final class LinkLimitsTest extends FrontendReauthenticationTestCase
 {

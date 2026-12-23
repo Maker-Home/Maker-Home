@@ -11,10 +11,8 @@ use App\Models\People\Person;
 use Tests\ApiTestCase;
 
 /**
- * addGuardian, removeGuardian and readHousehold (AGE-8, MEM-2, PRM-15, D142, D187): a
- * guardian is an adult tied to a child under 18, by a members worker; a household is read by every person
- * on its account, a person under 18 among them, and by a holder of the permission for
- * every account, and is refused to anyone else as one that does not exist is.
+ * addGuardian, removeGuardian and readHousehold: a guardian is an adult tied to a child under 18, and a household is
+ * read by every person on its account and by a holder of the permission (AGE-8, MEM-2, PRM-15).
  */
 final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
 {

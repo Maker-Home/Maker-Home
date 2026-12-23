@@ -19,11 +19,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The sample admins' own password changed through the frontend: the sample password proves on a developer's
- * machine and nowhere else (OPS-37, SEC-59, R99).
+ * The sample admins' own password changed through the frontend: the sample password proves on a developer's machine and
+ * nowhere else (OPS-37, SEC-59, SEC-20).
  *
- * Each sample admin is one person for the whole run, so a test that changes their password sets the sample
- * password back before it ends.
+ * Each sample admin is one person for the whole run, so a test that changes their password sets the sample password
+ * back before it ends.
  */
 final class SampleAdminSecurityTest extends FrontendSecurityTestCase
 {

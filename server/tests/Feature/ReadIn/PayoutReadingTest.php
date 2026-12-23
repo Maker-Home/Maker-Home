@@ -30,12 +30,9 @@ use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
- * Payouts read from the payment plugins (PAY-14, PAY-51, SEC-45, P7, P8): the daily job
- * writes each payout a plugin in use reports once, with the charges it carried, however often it runs,
- * reads a period a page at a time, moves the plugin's mark when a period is read whole and leaves it at a
- * refused page, stops at one plugin's fault or slow answer and reads the others, reads nothing while
- * another run is at work, asks nothing of a plugin that does not report payouts, and writes nothing to the
- * ledger.
+ * Payouts read from the payment plugins by the daily job: each written once with the charges it carried, a period read
+ * a page at a time, the mark moved when a period is read whole, and nothing written to the ledger (PAY-14, PAY-51,
+ * SEC-45, P7, P8).
  */
 final class PayoutReadingTest extends IntegrationsTestCase
 {

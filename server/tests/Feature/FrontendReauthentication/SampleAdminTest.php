@@ -24,7 +24,7 @@ use Tests\Support\SignInPages\SampleAdmins;
 
 /**
  * The sample admin's reauthentication through a first-party frontend's dialog: the sample password gives it on a
- * developer's machine and is refused as too short in production (OPS-37, D192, R127).
+ * developer's machine and is refused as too short in production (OPS-37, API-13).
  *
  * The sample admin is one person for the whole run, so each test ends the sessions it opened.
  */

@@ -19,11 +19,8 @@ use App\Support\Notifications\WordingRenderer;
 use App\Support\PublicIdGenerator;
 
 /**
- * The warnings that a certification expires say what stops with it (CERT-8, PRM-3): the
- * notice that it expires soon says what the holder will also lose, and the notice that it has expired what
- * they have also lost, the permissions it carries one to a line in the catalogue's order, each by its summary; a certification that
- * carries nothing adds nothing; and a wording an admin has edited without the parameter still works. The
- * clock is stopped at the start of each test.
+ * The warnings that a certification expires say what stops with it: the permissions it carries one to a line, nothing
+ * for one that carries nothing, and a wording edited without the parameter still works (CERT-8, PRM-3).
  */
 final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
 {

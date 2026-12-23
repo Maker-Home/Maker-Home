@@ -13,10 +13,10 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The workers and schedulers a test of `mh oneoff reencrypt-secrets` says are running, each saying its
- * master key as a real one does (SEC-64, R214). A test run's own processes say nothing,
- * and a row stays until it ages out, so a test that runs the one-off first clears what other tests said
- * and then says which processes run: the table holds nothing but what these tests write.
+ * The workers and schedulers a test of `mh oneoff reencrypt-secrets` says are running, each saying its master key as a
+ * real one does (SEC-64). A test run's own processes say nothing, and a row stays until it ages out, so a test that
+ * runs the one-off first clears what other tests said and then says which processes run: the table holds nothing but
+ * what these tests write.
  */
 final readonly class RunningProcesses
 {

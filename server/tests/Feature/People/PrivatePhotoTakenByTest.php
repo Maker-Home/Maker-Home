@@ -23,13 +23,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who took a person's private photo, and when, on their record (MEM-13, MEM-22,
- * SEC-10): each set writes the caller as its taker, a replacement in place of the one before; the record's
- * `privatePhoto` says when and by whom, null where there is none, and is given to the person and to an
- * admin who sees what admins record of them, and left out for anyone else; `takenBy` is null where the
- * caller may not see the taker's name. A page of people reads it in a fixed number of statements, a
- * merge moves the taker and leaves when a photo was taken, and while the columns are pending a photo is
- * kept as before, names no taker and was taken when its record last changed.
+ * Who took a person's private photo, and when, on their record: `privatePhoto` says when and by whom to the person and
+ * to an admin who sees what admins record of them, with `takenBy` null where the caller may not see the taker's name
+ * (MEM-13, MEM-22, SEC-10).
  */
 final class PrivatePhotoTakenByTest extends PersonProfileTestCase
 {

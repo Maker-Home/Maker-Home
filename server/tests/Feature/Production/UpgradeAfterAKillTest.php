@@ -18,10 +18,9 @@ use Tests\Support\FakeDatabaseHostDisk;
 use Tests\TestCase;
 
 /**
- * What `mh update`'s resume meets in `mh db upgrade` (OPS-5, OPS-11): which deferred steps
- * to schedule is read from the stored rows, so a migration applied by a process that died before it
- * scheduled its steps has them scheduled by the next upgrade, though that one finds nothing pending, and
- * a migration whose steps already wait on a scheduled job is not given a second.
+ * What `mh update`'s resume meets in `mh db upgrade`: a migration applied by a process that died before it scheduled
+ * its steps has them scheduled by the next upgrade, and one whose steps already wait is not given a second (OPS-5,
+ * OPS-11).
  */
 final class UpgradeAfterAKillTest extends TestCase
 {

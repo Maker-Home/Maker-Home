@@ -8,11 +8,10 @@ use App\Http\Middleware\SignInPages\PageHeaders;
 use Database\Fixtures\FrontendFixture;
 
 /**
- * Where a form of the sign-in pages may post (SEC-18, R275): to the server itself and to
- * the origin of each registered client's return address, since a browser holds a form's post to the
- * policy through the redirects that follow it, and a sign-in ends by sending the browser back to its
- * client on another origin. Without the client's origin there, a browser blocks the return after the
- * password form.
+ * Where a form of the sign-in pages may post (SEC-18, API-8): to the server itself and to the origin of each registered
+ * client's return address, since a browser holds a form's post to the policy through the redirects that follow it, and
+ * a sign-in ends by sending the browser back to its client on another origin. Without the client's origin there, a
+ * browser blocks the return after the password form.
  */
 final class FormActionTest extends SignInPagesTestCase
 {

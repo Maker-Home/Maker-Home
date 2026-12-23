@@ -12,31 +12,15 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
-use Tests\Unit\Api\PathPersonClassesDeclaredTest;
 
 /**
- * An operation about a person asks no class of that person it does not declare, wherever its code asks it
- * (SEC-10, R129): the step that resolves the path judges an id of none by the keys the operation
- * declares and the key that shows each class it declares (`x-namesPerson`), so a class asked anywhere else, by the
- * controller or through a service, is asked of a person who exists and not of an id of none, and a caller who does
- * not hold it tells the two apart. {@see PathPersonClassesDeclaredTest} reads the controllers' text; this test asks
- * the server, and so holds a class asked through a service as well.
+ * An operation about a person asks no class of that person it does not declare, wherever its code asks it: a caller who
+ * holds exactly what the operation declares is refused alike for the world's record and for an id of none (SEC-10).
  *
- * Every operation of the contract that declares the classes of its person and a permission a role is given, and
- * whose path names a record, is asked on the world's records by a fresh person whose one role holds exactly what
- * the operation declares: its permission, the keys its own code asks a second time (`x-alsoAsks`) that a role can
- * be given, and the key that shows each class it declares. Where that caller is refused for the world's record
- * (401, 403 or `404:notFound`), it is refused alike, status, code and body but for the request's id, for an id of
- * none in place of each record the path names: a refusal that differs is the code asking what the operation does
- * not declare.
- *
- * An operation that names its person by its body, and one the world holds no record for, is not failed: the last
- * test is skipped, naming it.
- *
- * It loads the whole sample set and asks every such operation a few times, so it is in the group slow.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The walk loads the whole sample set and asks every such operation a few times, so it is in the group slow; an
+ * operation that names its person by its body, and one the world holds no record for, is not failed, and the last test
+ * is skipped naming it. It holds a rule over the whole contract or the whole code, so it is in the group rules, which
+ * `mh test rules` runs for a change that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]
@@ -111,9 +95,7 @@ final class PathPersonClassesAskedTest extends HolderWorldTestCase
         return [...$unasked, ...$this->uncalled];
     }
 
-    /**
-     * @param  list<string>  $unasked  Each operation not asked, with why.
-     */
+    /** @param  list<string>  $unasked  Each operation not asked, with why. */
     #[Depends('test_a_caller_holding_what_an_operation_declares_is_refused_a_person_only_as_an_id_of_none')]
     public function test_every_operation_about_a_person_had_a_record_to_be_asked_about(array $unasked): void
     {

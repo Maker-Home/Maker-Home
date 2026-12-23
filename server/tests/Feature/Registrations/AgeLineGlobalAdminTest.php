@@ -12,8 +12,8 @@ use App\Support\Registrations\RegistrationAsk;
 use Carbon\CarbonImmutable;
 
 /**
- * An age line is a limit no role lifts (PRM-10, D295): a system admin, who holds every
- * permission, is still refused a session their age keeps them from, and registers nobody else past it.
+ * An age line is a limit no role lifts (PRM-10, PRM-3): a system admin, who holds every permission, is still refused a
+ * session their age keeps them from, and registers nobody else past it.
  */
 final class AgeLineGlobalAdminTest extends RegistrationsTestCase
 {

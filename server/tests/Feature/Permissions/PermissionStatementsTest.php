@@ -14,10 +14,8 @@ use App\Support\Api\Caller;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the permission function costs a caller who holds no certification that carries a permission
- * (PRM-11, P5): a holder of a certification that carries nothing runs the statements a plain
- * member does, since it is no holding, and a personal token narrowed to one area without the admin work runs
- * none, since its scope refuses it before anything is read.
+ * What the permission function costs a caller who holds no certification that carries a permission: a plain member's
+ * statements for a certification that carries nothing, and none for a token whose scope refuses it first (PRM-11, P5).
  */
 final class PermissionStatementsTest extends CertificationSourcesTestCase
 {

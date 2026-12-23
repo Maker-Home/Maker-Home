@@ -42,8 +42,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * The renewals expected cost the same number of statements for a few payers as for many, each payer of a set with
- * a case of its own (PAY-33, REP-4).
+ * The renewals expected cost the same number of statements for a few payers as for many, each payer of a set with a
+ * case of its own (PAY-33, REP-4).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class RenewalsExpectedStatementsTest extends BillingTestCase

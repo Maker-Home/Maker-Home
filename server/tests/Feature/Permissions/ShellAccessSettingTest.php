@@ -27,12 +27,8 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The setting of who may have a shell on the server (PRM-8, R244): a structured setting
- * that starts empty, takes only an object keyed by person id with each value true, is changed in place
- * one person at a time so that a change never puts back what another made meanwhile, and is stored
- * through the settings' one path like any other, and is answered as an object with nobody on it as with
- * anyone. Each id on it names a person who stands, and an id typed wrong or a merged record's is refused.
- * A list stored before is turned into the object by its migration.
+ * The setting of who may have a shell on the server: a structured setting keyed by person id, changed in place one
+ * person at a time, each id naming a person who stands (PRM-8, OPS-31).
  */
 final class ShellAccessSettingTest extends TestCase
 {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 /**
- * An area's steward, whose role is limited to one area, reaches the area and everything inside it and nothing
- * beside (D126, D284, D285, ACC-29, PRM-5).
+ * An area's steward, whose role is limited to one area, reaches the area and everything inside it and nothing beside
+ * (ACC-29, PRM-5).
  */
 final class AreaStewardTest extends AreasTestCase
 {

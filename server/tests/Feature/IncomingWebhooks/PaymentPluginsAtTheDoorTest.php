@@ -17,8 +17,8 @@ use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 
 /**
- * The payment plugins' calls nobody has proven, through the real door: what a stranger sends is counted against
- * its address and is never its plugin's fault (SEC-26, OPS-13, INT-9, INT-11, R317, R351).
+ * The payment plugins' calls nobody has proven, through the real door: what a stranger sends is counted against its
+ * address and is never its plugin's fault (SEC-26, OPS-13, INT-9, INT-11, PAY-1).
  */
 final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
 {

@@ -27,16 +27,9 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who holds `events.signatureRequest.create` (HW-11, HW-12, PRM-12, PRM-15), the clock stopped,
- * each tablet set up through `makeIntegrationKey` with its type's preset: a tablet's key that is pointed at no
- * class holds it for every record and holds checking in nowhere; a pointed tablet's key holds it for every
- * record, and checking in at its class alone, never at another class, once released or once the class's
- * window has closed; an instructor of a class does not hold it over the class, while a role given it holds it
- * and one given every other permission of events does not; a key with no hardware given it holds it for every
- * record; a reader's key and a wall display's key do not hold it; and a tablet's key given more than its
- * preset holds the rest for every record, pointed or not, so one given global admin holds every permission
- * but an instructor's for every record, and an instructor's it was given by name at its class alone. Keys
- * asked at once are answered each as its own call is, a revoked key and a reader's key holding nothing of it.
+ * Who holds `events.signatureRequest.create`: a tablet's key for every record, checking in at its class alone while
+ * pointed, a reader's and a wall display's key not at all, and a tablet's key given more than its preset the rest for
+ * every record (HW-11, HW-12, PRM-12, PRM-15).
  */
 final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
 {

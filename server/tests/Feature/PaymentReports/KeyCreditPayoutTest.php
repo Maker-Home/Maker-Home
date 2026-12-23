@@ -31,15 +31,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
- * An integration key orders a payout of a person's credit, confirms it, and releases a payment's credit
- * awaiting a decision (PAY-41, SEC-59, API-22, AUD-1): a key given the permission to pay
- * credit out does each once for one press, and each moves the credit exactly once, as a person's act does.
- * The order, the confirmation and the release each name the key and no person, with the key as their audit
- * entries' actor, and the order's key and its confirmation's are given only to a reader who may see
- * integration keys. A key without the permission is refused with no credit moved. A person's acts name the
- * person, and so do those by a personal token and by the frontend's key beside a person's token. Until the
- * migrations that keep the key have run, a key is refused and a person's act is taken. Money moves, so each
- * protection has its test.
+ * An integration key orders a payout of a person's credit, confirms it, and releases a payment's credit awaiting a
+ * decision, each once for one press and naming the key and no person (PAY-41, SEC-59, API-22, AUD-1).
  */
 final class KeyCreditPayoutTest extends PaymentReportsTestCase
 {

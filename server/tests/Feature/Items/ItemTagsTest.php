@@ -20,16 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of items, their units and their holdings take the record's tag (API-26, SVC-1,
- * SVC-4, SVC-12), the clock stopped: changing an item, changing a unit and retiring it, ending a holding,
- * finding its unit empty and renewing it are each refused from a tag another's change moved past, with nothing
- * written and no audit entry, and taken from the current one, answering the record with its new tag where it
- * answers one. What is worked out at each read from other records leaves the tag: an item's counts of units,
- * free units and people waiting, where a unit stands, and a holding's days paid, its state and where its unit
- * stands, as a term is covered.
+ * The writes of items, their units and their holdings take the record's tag, and what is worked out at each read from
+ * other records leaves the tag (API-26, SVC-1, SVC-4, SVC-12).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class ItemTagsTest extends IncludedUnitsTestCase

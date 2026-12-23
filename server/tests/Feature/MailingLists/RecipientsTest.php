@@ -20,14 +20,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Who a message to mailing lists goes to (MSG-3, MSG-4, MSG-5, MSG-6; decisions 46 to 48 of
- * the plan): a computed list is right the moment standing changes; an address unsubscribed is in no list,
- * whatever lists it is on, until its owner's own later choice; several lists give each address once;
- * nothing goes to an address on the do-not-send list, to a person with no address known to be theirs, or
- * from a retired list.
+ * Who a message to mailing lists goes to: a computed list right the moment standing changes, an unsubscribed address in
+ * no list, each address once, and nothing to the do-not-send list or from a retired list (MSG-3, MSG-4, MSG-5, MSG-6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RecipientsTest extends MailingListsTestCase
 {

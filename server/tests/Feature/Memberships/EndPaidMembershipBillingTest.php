@@ -22,13 +22,10 @@ use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 
 /**
- * A paid membership an admin ends, as the billing schedule meets it (MEM-9, MEM-11,
- * PAY-10, R197): ending moves no money and writes nothing on the ledger, nothing renews after the end,
- * and a hold on renewal for a term refunded whole ends with the membership, so it is not left waiting
- * for an admin to resume it.
+ * A paid membership an admin ends, as the billing schedule meets it: no money moves, nothing renews after the end, and
+ * a hold on renewal ends with the membership (MEM-9, MEM-11, PAY-10).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class EndPaidMembershipBillingTest extends BillingTestCase
 {

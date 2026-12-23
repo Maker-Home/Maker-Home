@@ -16,7 +16,6 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
-use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Memberships\FreeMonthNotices;
 use App\Services\Memberships\FreeMonthService;
@@ -40,13 +39,9 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\MemoryLogger;
 
 /**
- * giveFreeMonths, listFreeMonthGrants and revokeFreeMonthGrant (PAY-73, PRM-15, API-22,
- * API-26): an admin who may assign memberships gives one free months with a reason written for the member,
- * after a recent reauthentication and under an idempotency key; the payer is told once; the membership's read
- * counts the months left, worked out from the grants and the term lines that used one, oldest grant first; a
- * grant with no month used is taken back whole from its version tag, and one with a month used is refused.
- * Nobody gives free months to a membership they hold, are covered by or pay for. Giving and taking back charge, raise and credit nothing. The system's door
- * gives once for a record. Payments and permissions, so each protection has its test.
+ * giveFreeMonths, listFreeMonthGrants and revokeFreeMonthGrant: an admin gives one free months with a reason, the
+ * months left are worked out from the grants and the term lines that used one, and a grant with no month used is taken
+ * back whole (PAY-73, PRM-15, API-22, API-26).
  */
 final class FreeMonthsTest extends LedgerTestCase
 {

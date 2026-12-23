@@ -30,9 +30,9 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Stubs\FakeCheckoutGuard;
 
 /**
- * The purchases' own operations (PAY-2, AGR-2, SEC-12): each against what it declares, the
- * secret as the credential, the agreements, completing with nothing to pay, canceling, and what a checkout
- * of a purchase saves and asks the guard.
+ * The purchases' own operations: each against what it declares, the secret as the credential, the agreements,
+ * completing with nothing to pay, canceling, and what a checkout of a purchase saves and asks the guard (PAY-2, AGR-2,
+ * SEC-12).
  */
 final class PurchaseOperationsTest extends PurchasesTestCase
 {

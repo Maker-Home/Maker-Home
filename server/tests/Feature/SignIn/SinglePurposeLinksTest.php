@@ -46,18 +46,16 @@ use Tests\Support\SignIn\LinkSampleOperations;
 use Tests\Support\TableText;
 
 /**
- * Single-purpose links (SEC-32, API-19, API-24, R56): a link is issued for one record
- * and exchanged, through `exchangeSinglePurposeLink`, for a token of its type's scope that reaches that
- * record and nothing else of anyone's, the receiver's own records included; a link works, at the exchange
- * and at every call of its token, only while its record stands and still goes to whom it was sent; once
- * means one act, not one opening; any secret that does not work is one answer, written as a refused
- * credential and counted once, as a failure of its class;
- * a link for an address with no person stands for that address; its token is ended by `endLinkSession`
- * or by the earliest of its ends; and its secret is kept nowhere.
+ * Single-purpose links (SEC-32, API-19, API-24): a link is issued for one record and exchanged, through
+ * `exchangeSinglePurposeLink`, for a token of its type's scope that reaches that record and nothing else of anyone's,
+ * the receiver's own records included; a link works, at the exchange and at every call of its token, only while its
+ * record stands and still goes to whom it was sent; once means one act, not one opening; any secret that does not work
+ * is one answer, written as a refused credential and counted once, as a failure of its class; a link for an address
+ * with no person stands for that address; its token is ended by `endLinkSession` or by the earliest of its ends; and
+ * its secret is kept nowhere.
  *
- * The records links are for belong to later parts, so a person stands in for each here: a case's link
- * goes to the person, or to the person the test names as its receiver, and an address's to an address
- * that is no person's.
+ * The records links are for belong to later parts, so a person stands in for each here: a case's link goes to the
+ * person, or to the person the test names as its receiver, and an address's to an address that is no person's.
  */
 final class SinglePurposeLinksTest extends SignInTestCase
 {

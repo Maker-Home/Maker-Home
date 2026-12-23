@@ -31,9 +31,8 @@ use Tests\Support\Search\SearchEngineConformance;
 use Tests\Support\StaticSettings;
 
 /**
- * The code that speaks to Typesense, without a live engine: each call held to the engine's documented form,
- * and each recorded answer, written by hand from that documentation, read as the interface says (ADM-13, D212,
- * D261).
+ * The code that speaks to Typesense, without a live engine: each call held to the engine's documented form, and each
+ * recorded answer, written by hand from that documentation, read as the interface says (ADM-13).
  */
 final class TypesenseSearchEngineTest extends TestCase
 {

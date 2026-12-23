@@ -9,7 +9,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\AccessCards\ConcurrentAccessCardWrite;
 
-/** Writes about access cards sent together, each in a process of its own, land once (ACC-6, ACC-18). */
+/**
+ * Writes about access cards sent together, each in a process of its own, land once (ACC-6, ACC-18).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
+ */
 #[Group('races')]
 final class AccessCardRacesTest extends AccessCardsTestCase
 {

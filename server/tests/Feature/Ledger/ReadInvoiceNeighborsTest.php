@@ -9,11 +9,8 @@ use App\Support\Ledger\LedgerReferences;
 use Illuminate\Support\Facades\DB;
 
 /**
- * readInvoiceNeighbors (ADM-1, R526, PAY-5, SEC-10, R129): an invoice's place in a list of
- * invoices under the list's own filters, the newest first. The invoices on either side are those beside
- * it on the list's own pages; an invoice the filter no longer keeps keeps its place; a payer not on file
- * keeps nothing; an invoice whose payer the caller may not name is answered not found; and the call is
- * refused as the list is.
+ * readInvoiceNeighbors: an invoice's place in a list of invoices under the list's own filters, the newest first,
+ * refused as the list is (ADM-1, PAY-5, SEC-10).
  */
 final class ReadInvoiceNeighborsTest extends LedgerTestCase
 {

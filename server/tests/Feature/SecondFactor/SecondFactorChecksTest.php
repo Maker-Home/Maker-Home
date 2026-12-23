@@ -19,11 +19,10 @@ use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The checks of a second factor that the sign-in pages call (SEC-2, SEC-7, SEC-21, D117,
- * D170): an app's code is accepted once, a recovery code works once, a passkey registered with a
- * software authenticator answers a challenge once and only the challenge this server began for that
- * person as a check, and each success records the factor on the session. How answers are counted is
- * {@see SecondFactorGuessesTest}'s.
+ * The checks of a second factor that the sign-in pages call (SEC-2, SEC-7, SEC-21, OPS-18): an app's code is accepted
+ * once, a recovery code works once, a passkey registered with a software authenticator answers a challenge once and
+ * only the challenge this server began for that person as a check, and each success records the factor on the session.
+ * How answers are counted is {@see SecondFactorGuessesTest}'s.
  */
 final class SecondFactorChecksTest extends SecondFactorTestCase
 {

@@ -13,15 +13,11 @@ use Tests\Support\Memberships\ConcurrentInvitationAnswer;
 use Tests\Support\Memberships\ConcurrentPlanPersonAdd;
 
 /**
- * Invitations accepted together (MEM-2, D271): each accept runs in a process of its own, released
- * together from a gate, so they truly meet on the membership's row and the invitation's. One invitation accepted
- * twice at once is accepted once, and the other press is answered as the first was; two invitations accepted at once
- * for the last place on a plan give it to one, and the other is refused as the plan being full; two invitations
- * of one new address to two plans accepted at once make one person, and the other is refused as being on a plan
- * already; two adds at once for the last place give it to one; and a child added with an address while that
- * address accepts an invitation to the plan take the same locks in the same order, so neither fails.
+ * Invitations accepted together: one accepted twice is accepted once, two for the last place give it to one, two of one
+ * new address make one person, and a child added while that address accepts take the same locks in the same order
+ * (MEM-2).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PlanPeopleRacesTest extends PlanPeopleTestCase

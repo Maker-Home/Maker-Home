@@ -7,9 +7,7 @@ namespace Tests\Feature\DirectorySyncs;
 use App\Enums\WorkingTable;
 use Tests\Support\Audit\AuditedModelCensus;
 
-/**
- * The channels part's record passes the audit census, and what its runs keep is working state (AUD-9, R51, D154).
- */
+/** The channels part's record passes the audit census, and what its runs keep is working state (AUD-9, AUD-1). */
 final class DirectorySyncsCensusTest extends DirectorySyncsTestCase
 {
     public function test_what_its_runs_keep_is_on_the_list_of_working_tables(): void

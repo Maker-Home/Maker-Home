@@ -12,8 +12,10 @@ use Tests\Feature\Permissions\CertificationSourcesTestCase;
 use Tests\Support\Certifications\GrantWhileSetting;
 
 /**
- * A grant by hand sent while what the certification carries is being set waits until the set commits and is judged
- * by what it carries then (PRM-7, CERT-4).
+ * A grant by hand sent while what the certification carries is being set waits until the set commits and is judged by
+ * what it carries then (PRM-7, CERT-4).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class GrantWhileSettingTest extends CertificationSourcesTestCase

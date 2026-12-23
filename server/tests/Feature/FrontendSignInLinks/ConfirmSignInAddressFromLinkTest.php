@@ -11,7 +11,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** The operation confirmSignInAddressFromLink (MEM-21, SEC-32, API-13, R96). */
+/** The operation confirmSignInAddressFromLink (MEM-21, SEC-32, API-13, SEC-20). */
 final class ConfirmSignInAddressFromLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_press_makes_the_change_signs_nobody_in_and_a_second_press_is_answered_as_the_first(): void

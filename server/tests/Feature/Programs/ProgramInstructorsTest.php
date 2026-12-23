@@ -18,14 +18,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A program's list of instructors (CERT-11, CERT-4, CERT-9): the people who hold the
- * certification it names for its teachers, current or due for renewal. Adding one grants it by hand and
- * makes the certification first, once; taking one off revokes it with a reason. Each asks of the caller
- * what managing the program, granting or revoking that certification, and defining one, ask. The
- * certification is not deleted while the program names it, retired or not, and no program, this one among
- * them, grants, refreshes or requires it. A retired program takes nobody new and still lets one go. The
- * list and the program's read keep to the people and the certifications the caller may see. Where the
- * certification of its teachers requires an ID check, adding a person asks it, as every grant does (CERT-15).
+ * A program's list of instructors: the people who hold the certification it names for its teachers, added by granting
+ * it and taken off by revoking it, with the certification never deleted while the program names it (CERT-11, CERT-4,
+ * CERT-9, CERT-15).
  */
 final class ProgramInstructorsTest extends ProgramsTestCase
 {

@@ -14,13 +14,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ConcurrentPluginWork;
 
 /**
- * Naming a transport for email and switching that transport off, released together by two admins
- * (INT-13, INT-15, R213): each runs in a process of its own, released from one gate. The
- * save of the setting takes the lock every change of a plugin's state holds before its check, and the
- * switch-off reads the setting as stored under it, so one of the two is refused and the setting never
- * names a transport that is off. Neither is answered with a database error.
+ * Naming a transport for email and switching that transport off, released together: one of the two is refused under the
+ * lock every change of a plugin's state holds, so the setting never names a transport that is off (INT-13, INT-15).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class NamedAndSwitchedOffTogetherTest extends NotificationsTestCase

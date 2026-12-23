@@ -20,11 +20,10 @@ use Tests\Feature\People\PeopleOperationsTestCase;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * sendEmailConfirmationLink (SEC-14, R80): a person whose address for messages is not yet
- * known to be theirs asks again for the link that confirms it, and a new one is sent from the worker; an
- * address that is confirmed, or that they sign in with, is sent none, and the answer is the same; another
- * person's record is refused as an id of nobody is; and the person's answer says whether the address is
- * confirmed. A new password leaves the link working.
+ * sendEmailConfirmationLink (SEC-14): a person whose address for messages is not yet known to be theirs asks again for
+ * the link that confirms it, and a new one is sent from the worker; an address that is confirmed, or that they sign in
+ * with, is sent none, and the answer is the same; another person's record is refused as an id of nobody is; and the
+ * person's answer says whether the address is confirmed. A new password leaves the link working.
  */
 final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
 {

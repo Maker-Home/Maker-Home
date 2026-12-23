@@ -8,10 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SignIn\SignInSettings;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The sign-in part's settings, each a number of seconds with a default and a floor (SEC-21, API-18, SEC-59,
- * R27, R52).
- */
+/** The sign-in part's settings, each a number of seconds with a default and a floor (SEC-21, API-18, SEC-59, R27). */
 final class SignInSettingsTest extends TestCase
 {
     public function test_every_setting_is_a_whole_number_whose_default_its_check_passes(): void

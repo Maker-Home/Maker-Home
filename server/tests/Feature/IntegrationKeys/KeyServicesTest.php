@@ -16,9 +16,8 @@ use App\Support\IntegrationKeys\KeyText;
 use App\Support\Refusal;
 
 /**
- * The part's services asked directly (PRM-12, PRM-14, API-17, API-22): the rules of
- * making a key answer each refusal in their order, and the verifier answers a live key and nothing
- * for every other text, an unknown short id among them.
+ * The part's services asked directly: the rules of making a key answer each refusal in their order, and the verifier
+ * answers a live key and nothing for every other text (PRM-12, PRM-14, API-17, API-22).
  */
 final class KeyServicesTest extends IntegrationKeysTestCase
 {

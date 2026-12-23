@@ -15,13 +15,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * The operation readPlugin (INT-2, INT-4, INT-6, INT-12, R575, SEC-6, SEC-10, SEC-25):
- * one plugin's page, whose settings section says whether it fits and why not and gives its settings and
- * whether each is set, never a secret; the lines it says of itself and the problems with its settings it
- * reports, the problems first, to a caller who may view plugins, and never one that names a secret; a
- * message transport that is on and posts to destinations has the section of them; a plugin the caller cannot reach is refused as one that does not exist
- * is, and one of which the caller may be shown no section is refused naming the permission to see its
- * settings.
+ * The operation readPlugin: one plugin's page, with whether it fits, its settings and whether each is set, the lines it
+ * says of itself and the problems it reports, and never a secret (INT-2, INT-4, INT-6, INT-12, SEC-6, SEC-10, SEC-25).
  */
 final class ReadPluginTest extends IntegrationsTestCase
 {

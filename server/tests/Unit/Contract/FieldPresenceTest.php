@@ -21,9 +21,7 @@ use Tests\Unit\Contract\Samples\SketchCredit;
 use Tests\Unit\Contract\Samples\SketchOwner;
 use Tests\Unit\Contract\Samples\SketchShelf;
 
-/**
- * The contract and the answer writer keep one rule of which field is always there (API-1, R129).
- */
+/** The contract and the answer writer keep one rule of which field is always there (API-1, SEC-10). */
 final class FieldPresenceTest extends TestCase
 {
     public function test_a_field_read_alone_is_marked_and_never_required_since_a_row_leaves_it_out(): void

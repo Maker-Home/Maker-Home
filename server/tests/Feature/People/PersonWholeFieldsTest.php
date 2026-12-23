@@ -29,12 +29,8 @@ use Tests\Feature\Ledger\LedgerTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The fields of a person's record that its own read gives whole (R581, R585, PRM-15,
- * SEC-10, D187, D246): their values of the organization's fields, whether they may be texted, their
- * household, their memberships not ended, the roles they hold now and their balance. Each caller sees only
- * the classes their relationship or their permission shows, exactly as the reads these fields replace
- * showed them; the balance is worked out only for a caller who sees the person's money; and a row of the
- * list of people carries none of the fields read alone, at no cost to the page.
+ * The fields of a person's record that its own read gives whole, each caller seeing only the classes their relationship
+ * or their permission shows, and a row of the list carrying none of them (API-25, PRM-15, SEC-10, MEM-2).
  */
 final class PersonWholeFieldsTest extends LedgerTestCase
 {

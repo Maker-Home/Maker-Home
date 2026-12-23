@@ -28,14 +28,13 @@ use Tests\Support\Settings\RunningProcesses;
 use Tests\TestCase;
 
 /**
- * Which master key each running worker and scheduler says it encrypts under (SEC-64,
- * R214): a worker on each turn of its loop, naming its queue connection, and the scheduler at each tick
- * write one row for their machine and type, at most once a minute. A row is counted for as long as its
- * own connection could still hand a claimed job on, a report's interval beyond, whether its process
- * stopped or not, and goes at the next report once it has aged out. The bound service counts every
- * connection past its `retry_after`, so a worker in an hour's import run is still counted. A test run's
- * own processes say nothing, so a tick one test runs is not a process running for the next; each test
- * here starts from no process heard from.
+ * Which master key each running worker and scheduler says it encrypts under (SEC-64): a worker on each turn of its
+ * loop, naming its queue connection, and the scheduler at each tick write one row for their machine and type, at most
+ * once a minute. A row is counted for as long as its own connection could still hand a claimed job on, a report's
+ * interval beyond, whether its process stopped or not, and goes at the next report once it has aged out. The bound
+ * service counts every connection past its `retry_after`, so a worker in an hour's import run is still counted. A test
+ * run's own processes say nothing, so a tick one test runs is not a process running for the next; each test here starts
+ * from no process heard from.
  */
 final class ProcessMasterKeysTest extends TestCase
 {

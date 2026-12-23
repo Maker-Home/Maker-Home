@@ -15,9 +15,8 @@ use App\Support\RateLimits\RateLimitSettings;
 use Tests\ApiTestCase;
 
 /**
- * The operation readSecurityEvent (SEC-28, QUE-2, SEC-10): an item of the security events
- * queue says what was refused, against what, how often and from when to when, read from its fold, and
- * still says it once the source has paused and its limit's wait is over.
+ * The operation readSecurityEvent: an item of the security events queue says what was refused, against what, how often
+ * and from when to when, and still says it once the source's wait is over (SEC-28, QUE-2, SEC-10).
  */
 final class ReadSecurityEventTest extends RateLimitsTestCase
 {

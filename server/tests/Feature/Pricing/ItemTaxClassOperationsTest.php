@@ -14,11 +14,9 @@ use Tests\Feature\Items\ItemsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Setting an extra item's lines apart in a tax class (PAY-66, PAY-67, PAY-72):
- * setItemTaxClass, the tax table's own operation for it, under the treasurer's permission with a
- * reauthentication each time and on advice where the class is taxed, which the item's row and its audit entry
- * keep. The operations that make or change an item take no tax class. Every tax is worked by hand in
- * whole minor units in a comment beside its assertion.
+ * Setting an extra item's lines apart in a tax class: setItemTaxClass, under the treasurer's permission with a
+ * reauthentication and on advice where the class is taxed, while the operations that make or change an item take no tax
+ * class (PAY-66, PAY-67, PAY-72).
  */
 final class ItemTaxClassOperationsTest extends ItemsTestCase
 {

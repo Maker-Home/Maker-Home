@@ -30,10 +30,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
-/**
- * How the webhook queue's job settles what it could not finish (OPS-13, INT-9, PAY-54, R354, R355, SEC-20, SEC-64,
- * INT-15).
- */
+/** How the webhook queue's job settles what it could not finish (OPS-13, INT-9, PAY-54, SEC-20, SEC-64, INT-15). */
 final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
 {
     public function test_a_waiting_unproven_call_whose_plugin_no_longer_says_it_asks_back_waits_with_its_body_and_is_counted_against_nobody(): void

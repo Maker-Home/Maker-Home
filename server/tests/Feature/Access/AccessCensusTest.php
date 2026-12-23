@@ -12,7 +12,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The access part's record and its tool sessions pass the audit census, and a record of a check is kept as it was
- * written (AUD-9, R51, ACC-9, ACC-13).
+ * written (AUD-9, AUD-1, ACC-9, ACC-13).
  */
 final class AccessCensusTest extends AccessTestCase
 {

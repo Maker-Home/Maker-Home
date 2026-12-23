@@ -39,7 +39,7 @@ use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\StaticSettings;
 
-/** The input is taken only as it was sent, through the whole API layer (SEC-7, SEC-17, API-1, R181). */
+/** The input is taken only as it was sent, through the whole API layer (SEC-7, SEC-17, API-1). */
 final class BodyAsSentTest extends ApiTestCase
 {
     private StaticSettings $settings;

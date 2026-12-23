@@ -40,10 +40,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
 
-/**
- * What an admin settles by hand of what a run left, through the whole API layer (MIG-3, MIG-25, MIG-29, R90, R117,
- * R229, R242, R251 to R253).
- */
+/** What an admin settles by hand of what a run left, through the whole API layer (MIG-3, MIG-25, MIG-29, SEC-14). */
 final class ImportHandSettlementsTest extends ImportsTestCase
 {
     public function test_a_link_by_hand_through_the_real_permission_function_is_the_admins_and_the_next_runs_follow_it(): void

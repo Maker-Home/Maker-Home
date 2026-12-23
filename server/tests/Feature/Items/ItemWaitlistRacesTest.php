@@ -13,14 +13,10 @@ use Tests\Support\Items\ConcurrentItemTake;
 use Tests\Support\Items\ConcurrentItemWaitlistAct;
 
 /**
- * The waitlist of an extra item under things sent together (SVC-10): each act runs in a
- * process of its own, released together from a gate, so they truly meet. Of the person offered the last
- * unit and another taking it at once, the person offered holds it and the other is refused before any
- * charge of theirs is ordered; and an offer taken as it runs out is either taken, its entry standing and
- * its offer kept while the charge is on its way, or counted as missed and refused, never both, as the
- * item's lock lets one act at a time.
+ * The waitlist of an extra item under things sent together: the person offered the last unit holds it against another
+ * taking it, and an offer taken as it runs out is taken or missed, never both (SVC-10).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class ItemWaitlistRacesTest extends ItemWaitlistsTestCase

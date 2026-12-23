@@ -7,8 +7,8 @@ namespace Tests\Feature\FrontendReauthentication;
 use App\Support\SignInPages\SignInPagesSettings;
 
 /**
- * Wrong passwords given for a reauthentication through a first-party frontend are counted before they are checked,
- * and past the number a wait runs (SEC-20, R97).
+ * Wrong passwords given for a reauthentication through a first-party frontend are counted before they are checked, and
+ * past the number a wait runs (SEC-20).
  */
 final class WrongPasswordsTest extends FrontendReauthenticationTestCase
 {

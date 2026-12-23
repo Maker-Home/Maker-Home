@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * The checkout guard's record passes the audit census, at most one pause holds, and its counts are a working table
- * (AUD-9, R51, D154).
+ * (AUD-9, AUD-1).
  */
 final class CheckoutGuardCensusTest extends TestCase
 {

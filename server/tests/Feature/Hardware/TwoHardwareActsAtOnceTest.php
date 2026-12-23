@@ -14,9 +14,11 @@ use Tests\Support\Hardware\ConcurrentHardwareAct;
 use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
- * Two acts on one piece of hardware at the same moment, each in a process of its own: two makings of a key make
- * one, two moves to a place with room for one locate one, and turning plain HTTP on as the last legacy piece is
- * retired ends with it off (HW-4, AUD-1, HW-5, SEC-68).
+ * Two acts on one piece of hardware at the same moment, each in a process of its own: two makings of a key make one,
+ * two moves to a place with room for one locate one, and turning plain HTTP on as the last legacy piece is retired ends
+ * with it off (HW-4, AUD-1, HW-5, SEC-68).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoHardwareActsAtOnceTest extends HardwareTestCase

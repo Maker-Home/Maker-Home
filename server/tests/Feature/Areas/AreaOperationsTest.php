@@ -8,7 +8,7 @@ use Database\Fixtures\AccessBenchFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
-/** Tools and areas through their operations (ACC-29, ACC-12, D284, D285). */
+/** Tools and areas through their operations (ACC-29, ACC-12). */
 final class AreaOperationsTest extends AreasTestCase
 {
     public function test_an_area_is_made_inside_another_read_listed_changed_and_retired_and_then_takes_no_change(): void

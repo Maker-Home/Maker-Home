@@ -19,10 +19,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The memberships part's records pass the audit census (AUD-9, R51): every column and
- * every reference declared, no column the database fills, no foreign key that acts; an extension of grace
- * names exactly one who and has a reason exactly where it has a day; and its one working table is on the
- * list of working tables.
+ * The memberships part's records pass the audit census, an extension of grace names exactly one who and has a reason
+ * exactly where it has a day, and its one working table is on the list (AUD-9, AUD-1).
  */
 final class MembershipsCensusTest extends TestCase
 {

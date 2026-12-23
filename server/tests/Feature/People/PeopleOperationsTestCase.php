@@ -59,13 +59,12 @@ use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the tests of the people operations: each operation called through the whole API layer and
- * the real permission function, over real people, households, guardians and roles. Callers are named by
- * bearer token, reauthentications are given unless a test takes them back, hooks are recorded and every
- * setting is at its default.
+ * The base of the tests of the people operations: each operation called through the whole API layer and the real
+ * permission function, over real people, households, guardians and roles, with callers named by bearer token,
+ * reauthentications given unless a test takes them back, hooks recorded and every setting at its default.
  *
- * Setup that writes records runs as a person acting, outside any request, through {@see asSomeone()}.
- * The run's database is shared by every test, so a test reads back only what it made.
+ * Setup that writes records runs as a person acting, outside any request, through {@see asSomeone()}; the run's
+ * database is shared by every test, so a test reads back only what it made.
  */
 abstract class PeopleOperationsTestCase extends ApiTestCase
 {

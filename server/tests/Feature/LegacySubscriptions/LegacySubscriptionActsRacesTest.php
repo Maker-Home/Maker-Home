@@ -20,12 +20,10 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\LegacySubscriptions\ConcurrentLegacySubscriptionActs;
 
 /**
- * An admin's acts on a legacy subscription sent beside others (PAY-55, PAY-56, INT-16): each
- * runs in a process of its own, released together from a gate, so they truly meet. One held payment
- * assigned twice at once is assigned once and recorded once, and the other is refused; an admin's end of a
- * subscription beside the payment company's own report of it ends it once.
+ * An admin's acts on a legacy subscription sent beside others: a held payment assigned twice at once is assigned once,
+ * and an admin's end beside the payment company's report ends it once (PAY-55, PAY-56, INT-16).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase

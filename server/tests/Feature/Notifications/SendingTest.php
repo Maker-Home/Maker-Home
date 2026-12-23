@@ -21,14 +21,11 @@ use Tests\Support\Notifications\ChosenPreferences;
 use Tests\Support\Notifications\ScriptedReason;
 
 /**
- * Sending a notification because its hook was announced (NTF-1, NTF-3, NTF-4, NTF-6,
- * NTF-7, NTF-9, MSG-6, MSG-8): one message for each recipient however often the hook is delivered, the
- * person's choice obeyed for what may be switched off and overruled for what may not, the do-not-send
- * list and a failed transport each handing the message to the next channel, a notice that goes
- * everywhere sent on every channel, the reason checked as it sends, and the day's cap.
+ * Sending a notification because its hook was announced: one message for each recipient however often the hook is
+ * delivered, the person's choice obeyed or overruled, the do-not-send list and a failed transport handing the message
+ * to the next channel, and the day's cap (NTF-1, NTF-3, NTF-4, NTF-6, NTF-7, NTF-9, MSG-6, MSG-8).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SendingTest extends NotificationsTestCase
 {

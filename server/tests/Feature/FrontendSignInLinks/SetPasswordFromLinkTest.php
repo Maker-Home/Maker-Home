@@ -10,7 +10,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
 use Tests\ApiTestCase;
 
-/** The operation setPasswordFromLink (SEC-20, SEC-21, R141). */
+/** The operation setPasswordFromLink (SEC-20, SEC-21). */
 final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_password_is_set_the_other_sign_ins_end_and_the_browser_is_signed_in(): void

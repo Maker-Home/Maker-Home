@@ -27,12 +27,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PersonProfileTestCase;
 
 /**
- * An item's pictures through the operations (SVC-1, POR-20, SEC-17): added by an admin with
- * the type read from the bytes and the width and height from the header, at most six, in an order the
- * admin sets through the item's change; listed in that order on the item and on the list; read back byte
- * for byte by whoever may read the item and by nobody else; removed with the file before the record, the
- * pictures after it moving up; and refused for a file that is no picture, too large, too wide or too tall.
- * On the directory's base for its store of files and its pictures, as a person's photo is tested.
+ * An item's pictures through the operations: added by an admin at most six in an order the admin sets, read back by
+ * whoever may read the item, removed with the file, and refused for a file that is no picture or too large (SVC-1,
+ * POR-20, SEC-17).
  */
 final class ItemPictureTest extends PersonProfileTestCase
 {

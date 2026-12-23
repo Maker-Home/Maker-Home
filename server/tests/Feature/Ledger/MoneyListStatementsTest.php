@@ -34,18 +34,12 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * What a page of the money lists costs and gives (PAY-5, ADM-1, API-5): the invoices and the
- * payments, of everyone and of one person, each read each fact of their rows once for the page, so a page
- * of twenty costs what a page of two does, within {@see ALLOWANCE}; and each caller is given, in a page of
- * twenty, exactly the rows and the fields it is given one row at a time. The callers are the sample admin,
- * who sees everything; an admin who reads money and people but not disputes or integration keys; the payer
- * of a household, who sees the money of an adult of it and of nobody else; and that adult on their own
- * record. The adult's ledger holds every shape a row can take: lines with tax, a payment beyond what was
- * owed, a refund, a line voided once paid, and an invoice still owed past its day; the samples give the
- * charges, disputes and purchases.
+ * What a page of the money lists costs and gives: the invoices and the payments, of everyone and of one person, each
+ * read in the statements of a page of two, and each caller given exactly the rows and the fields it is given one row at
+ * a time (PAY-5, ADM-1, API-5).
  *
- * Its tests load the sample set, which takes seconds, so they are in the group slow, which the default run
- * leaves out and a landing runs: `mh test phpunit integration --group slow`.
+ * The tests load the sample set, which takes seconds, so they are out of the default run: `mh test phpunit integration
+ * --group slow`.
  */
 #[Group('slow')]
 final class MoneyListStatementsTest extends ApiTestCase

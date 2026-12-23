@@ -15,10 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
- * The operations on the fields the organization defines (MEM-13, DIR-1): anyone lists those
- * in use; an admin who manages them makes one, once for one idempotency key, changes it and retires it.
- * A key is never used twice, a field only admins see is never offered in the directory, and each operation
- * refuses a field it does not declare.
+ * The operations on the fields the organization defines: anyone lists those in use, and an admin who manages them makes
+ * one, changes it and retires it (MEM-13, DIR-1).
  */
 final class ProfileFieldOperationsTest extends PersonProfileTestCase
 {

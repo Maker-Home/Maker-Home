@@ -12,14 +12,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\InstructorPay\ConcurrentPersonPayment;
 
 /**
- * Person payments sent together (INS-6): each in a process of its own, released
- * together from a gate. Of two payments at once of the same lines, the lock of the lines' rows lets one
- * record them and the other find them paid, refused as not payable, and never a server error. Of two voids
- * at once of one payment, the lock of its row lets one void it and the other find it voided. Of a payment of
- * a line beside a void of the payment it is on, whichever runs first, the line stands on one payment at
- * most, and a new payment names the line of the voided one.
+ * Person payments and voids sent together: the lock of the lines' or the payment's rows lets one write and the other
+ * find it done, so a line stands on one payment at most (INS-6).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PersonPaymentRacesTest extends PersonPaymentsTestCase

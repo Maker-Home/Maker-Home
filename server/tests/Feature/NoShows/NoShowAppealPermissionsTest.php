@@ -18,15 +18,11 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * Who may appeal a no-show, read an appeal and decline one (EVT-22, PRM-2, PRM-3, SEC-10,
- * SEC-32): the full set, since an appeal decides who may register again. The person and their guardian
- * appeal, a personal token of theirs too, and nobody else who holds no role: another member, the sessions
- * role and a key appeal nothing. Reading is the view level of sessions, deciding stands apart, for the board and the
- * system admin; a key reads with the view permission and declines nothing. An appeal of a person the
- * caller may not name is refused, read or declined.
+ * Who may appeal a no-show, read an appeal and decline one: the person and their guardian appeal, reading is the view
+ * level of sessions, and deciding stands apart for the board and the system admin (EVT-22, PRM-2, PRM-3, SEC-10,
+ * SEC-32).
  *
- * Its longer tests take seconds, so they are in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
 {

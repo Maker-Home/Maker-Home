@@ -28,12 +28,9 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * addMembershipPerson, removeMembershipPerson, sendMembershipPersonSetUpLink and cancelMembershipInvitation, and
- * what a membership's read gains (MEM-2, D124, D271, D273, AGE-1, AGE-8, R166, SEC-10, SEC-16):
- * the payer adds a child, who is on the plan at once with the payer as guardian, or invites an adult, whose
- * invitation holds a place; asks for a set-up link again; takes a person off; and cancels an invitation. No
- * money moves. An answer is alike whatever the address. Another person's membership, and another adult on the
- * account, are answered not found. Only the payer and an admin are given the plan's people and invitations.
+ * addMembershipPerson, removeMembershipPerson, sendMembershipPersonSetUpLink and cancelMembershipInvitation, and what a
+ * membership's read gains, with no money moved and the same answer whatever the address (MEM-2, MEM-20, AGE-1, AGE-8,
+ * PAY-43, SEC-10, SEC-16).
  */
 final class PlanPeopleTest extends PlanPeopleTestCase
 {

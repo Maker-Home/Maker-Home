@@ -15,15 +15,9 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * The list of people for an instructor (EVT-1, API-5, PRM-15): their students alone,
- * searched by the display name and kept to one program, each row with the id, the display name and whether
- * they gave a photo and nothing else; any other filter refused. Who completed a program is asked only by a
- * caller who may view the holdings of what it grants, a holding limited to the program counting. A caller
- * who lists every person is answered, with `registeredForProgramId`, the program's registrants alone, and
- * with `completedProgramId` or `notCompletedProgramId` everyone who has, or has not, completed it. An
- * instructor of a program kept to those not completed is given exactly their roster and the members in
- * good standing who have not completed it, on full pages. A member who teaches nothing is refused as
- * before. The clock stands still in each test.
+ * The list of people for an instructor: their students alone, searched by the display name and kept to one program,
+ * each row with the id, the display name and whether they gave a photo, and the filters by program for a caller who
+ * lists every person (EVT-1, API-5, PRM-15).
  */
 final class StudentListTest extends StudentsTestCase
 {

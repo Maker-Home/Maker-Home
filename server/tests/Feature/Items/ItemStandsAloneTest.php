@@ -33,11 +33,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * An item stands on its own (SVC-4, SVC-5, SVC-6, PAY-29): a recurring item is billed,
- * lapses and ends by its own payments and dates. A tote and a monthly donation, both for members in good
- * standing, go the same way: a membership that lapses, or is canceled and ended, stops neither, so each
- * is raised and paid on its day and stays active; and each left unpaid past its own grace expires while
- * the membership stays in good standing, its line no longer paid, the membership's own lines untouched.
+ * An item stands on its own: a recurring item is billed, lapses and ends by its own payments and dates, whatever its
+ * holder's membership does (SVC-4, SVC-5, SVC-6, PAY-29).
  */
 final class ItemStandsAloneTest extends RecurringItemsTestCase
 {

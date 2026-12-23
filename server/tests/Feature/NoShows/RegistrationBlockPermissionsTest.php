@@ -13,13 +13,8 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * Who may read, block and unblock (EVT-21, PRM-1, PRM-3, SEC-10): the critical test set.
- * Each operation is refused, naming its permission, to a caller without it. The events role reads and
- * decides nothing; approving, declining and ending a block are given to the board's role, and to the system
- * admin through All permissions; a key given the view permission alone reads and decides nothing, and a
- * decision names who made it. A block is its person's record: one whose
- * person the caller may not name is refused, decided or ended by nobody, and is on no page of
- * the list; who decided and ended it are left out for a caller who may not name that admin.
+ * Who may read, block and unblock: the board's role and the system admin decide, the events role reads and decides
+ * nothing, and a block whose person the caller may not name is refused (EVT-21, PRM-1, PRM-3, SEC-10).
  */
 final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
 {

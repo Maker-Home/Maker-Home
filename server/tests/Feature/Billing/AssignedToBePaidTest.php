@@ -44,9 +44,8 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A membership an admin assigns to be paid is opened pending with one invoice for its first term, stands good once
- * that is paid, and is voided by the nightly void once its term has ended unpaid (MEM-11, D309, PAY-13, R639,
- * PAY-26).
+ * A membership an admin assigns to be paid is opened pending with one invoice for its first term, stands good once that
+ * is paid, and is voided by the nightly void once its term has ended unpaid (MEM-11, PAY-13, PAY-29, PAY-26).
  */
 final class AssignedToBePaidTest extends CheckoutsTestCase
 {

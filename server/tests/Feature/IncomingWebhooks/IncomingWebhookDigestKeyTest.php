@@ -16,8 +16,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The key the record of an incoming call is digested under keeps every stored digest across a replacement of the
- * master key (INT-9, R352, SEC-64).
+ * The key the record of an incoming call is digested under keeps every stored digest across a replacement of the master
+ * key (INT-9, SEC-64).
  */
 final class IncomingWebhookDigestKeyTest extends IncomingWebhooksTestCase
 {

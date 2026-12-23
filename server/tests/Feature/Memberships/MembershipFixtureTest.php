@@ -8,9 +8,7 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Memberships\MembershipStatus;
 use App\Models\People\Person;
 
-/**
- * The memberships fixture builds each shape it names, through the services, with the standing it says.
- */
+/** The memberships fixture builds each shape it names, through the services, with the standing it says. */
 final class MembershipFixtureTest extends MembershipsTestCase
 {
     public function test_each_sample_has_the_standing_its_name_says(): void

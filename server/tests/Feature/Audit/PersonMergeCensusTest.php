@@ -32,11 +32,13 @@ use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 
 /**
- * A merge moves every row of every column of the schema that refers to a person to the person kept, proven once
- * over the whole schema (MEM-14).
+ * A merge moves every row of every column of the schema that refers to a person to the person kept, proven once over
+ * the whole schema (MEM-14).
  *
- * The world's sample set and the admin's writes leave some person columns empty, so the census gives a person of
- * its own the smallest row in each, and a column added that a merge does not move fails here, naming it.
+ * The world's sample set and the admin's writes leave some person columns empty, so the census gives a person of its
+ * own the smallest row in each, and a column added that a merge does not move fails here, naming it. It holds a rule
+ * over the whole schema, so it is in the group rules, which `mh test rules` runs for a change that adds an operation, a
+ * kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]

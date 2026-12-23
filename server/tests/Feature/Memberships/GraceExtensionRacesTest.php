@@ -15,11 +15,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentGraceExtension;
 
 /**
- * The same extension of a membership's grace pressed twice at the same moment, each in a process of its
- * own, released together from a gate (PAY-26): one extension is made and both are answered
- * with it, under the membership's lock.
+ * The same extension of a membership's grace pressed twice together makes one extension under the membership's lock,
+ * and both are answered with it (PAY-26).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class GraceExtensionRacesTest extends MembershipsTestCase

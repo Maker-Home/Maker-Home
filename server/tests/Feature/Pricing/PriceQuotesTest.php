@@ -32,11 +32,9 @@ use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
- * The price quote (INT-10, PAY-65 to PAY-70, D95, D103): the pricing part's fulfilment of
- * the contract, with the tax table and the discount code rule. Nothing is taxed until told, each tax on a line
- * is rounded and named, a rate is in force from its day and not before, a discount comes off before tax, a
- * rule that throws or answers an amount in another currency stops the quote, and a code that cannot be
- * used is one answer whatever the reason.
+ * The price quote, the pricing part's fulfilment of the contract with the tax table and the discount code rule: nothing
+ * taxed until told, each tax rounded and named, a rate in force from its day, a discount before tax, and a rule that
+ * throws stopping the quote (INT-10, PAY-65 to PAY-70, PAY-68).
  */
 final class PriceQuotesTest extends PricingTestCase
 {

@@ -30,15 +30,8 @@ use Tests\Support\StaticSettings;
 use Tests\Support\System\RecordingAlerts;
 
 /**
- * A plugin in use that does not fit is one fault while it holds (INT-12, SEC-25, LOG-5,
- * QUE-3): however often the core looks for plugins, one line at error is reported, which the system
- * faults task list shows as one item while the plugin stays so, and not again as a line of its own; the
- * item leaves once the plugin fits again. Two plugins that do not fit are two alerts, each naming
- * its plugin. The line is the episode's: past the claim it still stands, another reason, another
- * manifest or another change of the plugin by an admin is another line, and a purged line is reported
- * again. The fault is
- * reported by the task list's own read, and by the door, without other work looking. So is a plugin in use
- * whose folder is gone or whose manifest no longer reads, which is known by its record alone.
+ * A plugin in use that does not fit is one fault while it holds: one line at error, one item of the system faults task
+ * list, and another line for another episode (INT-12, SEC-25, LOG-5, QUE-3).
  */
 final class UnfitPluginFaultTest extends IntegrationsTestCase
 {

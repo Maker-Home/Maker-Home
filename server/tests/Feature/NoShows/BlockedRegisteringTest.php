@@ -21,13 +21,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A person blocked from registering is refused at every way to register for themselves, and anyone
- * who registers them is refused too (EVT-21, EVT-12, EVT-40): the person themselves, a
- * guardian for a blocked child, an admin, an integration key in the admin's words, with a walk-in
- * code, on the waitlist and taking an offer, each until the block ends and not a second after. A blocked guardian registers a child who is not
- * blocked. A block waiting, declined, withdrawn or ended early refuses nothing, what the person holds
- * stays theirs, an open purchase completes, and registering works while the migration of the no-shows'
- * records is pending. Access to a class, so each protection has its test.
+ * A person blocked from registering is refused at every way to register for themselves, and anyone who registers them
+ * is refused too, until the block ends and not a second after (EVT-21, EVT-12, EVT-40).
  */
 final class BlockedRegisteringTest extends BlockedRegisteringTestCase
 {

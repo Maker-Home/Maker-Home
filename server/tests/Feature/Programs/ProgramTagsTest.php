@@ -9,14 +9,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Sessions\InstructorSessionActsTestCase;
 
 /**
- * The writes of a program take its tag (API-26, EVT-1, EVT-17, EVT-38), the clock stopped, and a
- * change of one of its instructors takes the tag of that instructor's line in the program's list: each is
- * refused from a tag another admin's change moved past, with nothing written and no audit entry, and taken
- * from the current one, answering the program, or the line, with its new tag. Its next session, worked out from
- * its classes, leaves the tag.
+ * The writes of a program take its tag, a change of one of its instructors takes the tag of that instructor's line in
+ * the program's list, and its next session, worked out from its classes, leaves the tag (API-26, EVT-1, EVT-17,
+ * EVT-38).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class ProgramTagsTest extends InstructorSessionActsTestCase

@@ -11,16 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The database change that makes every assigned membership a sponsored one
- * (database/migrations/2026_11_18_310101_make_every_assigned_membership_sponsored.php,
- * MEM-11, D309), run on a database that still holds the old shape: the column of the type, its check of
- * the three types, the check that held the type, the reason and the assigner together, a membership of
- * each type, one paid for, a kept answer and a cached value. After it the column and its check are gone,
- * every assigned membership keeps its reason, its assigner and its spans and is sponsored, the paid one is
- * as it was, a reason is still held with an assigner, and the kept answers and the cache are empty.
- *
- * The old shape is built with plain statements, inside the window the migrator opens, because no code
- * writes it any more, and inside a transaction the test rolls back.
+ * The migration that makes every assigned membership a sponsored one, run on a database built with the old shape: every
+ * assigned membership keeps its reason, its assigner and its spans, the paid one is as it was, and the kept answers and
+ * the cache are empty (MEM-11).
  */
 final class SponsoredOnlyMigrationTest extends MembershipsTestCase
 {

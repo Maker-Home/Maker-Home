@@ -11,10 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\HidingAuthorizer;
 
 /**
- * Tying a chat account to a person the caller reaches and may not name (R129, SEC-10):
- * the answer would be the person's record, which is not given, so the operation answers exactly as for
- * an id that names nobody, before its input is looked at, and ties nothing. Untying one answers no
- * record and is about the person all the same, so it is answered the same way and unties nothing.
+ * Tying a chat account to a person the caller reaches and may not name, and untying one, are answered exactly as for an
+ * id that names nobody, before the input is looked at (SEC-10).
  */
 final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
 {

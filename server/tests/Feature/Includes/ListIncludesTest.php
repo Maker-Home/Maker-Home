@@ -55,10 +55,11 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The includes that are the first page of a record's list carry the page, its cursor and the list's total, and are
- * read in no more statements than they state (API-25, R577, R578, SEC-48, PAY-32).
+ * The includes that are the first page of a record's list carry the page, its cursor and the list's total, and are read
+ * in no more statements than they state (API-25, SEC-48, PAY-32).
  *
- * The test loads the sample set, which takes seconds, so it is in the group slow.
+ * The test loads the sample set, which takes seconds, so it is in the group slow. The tests marked slow are out of the
+ * default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class ListIncludesTest extends ApiTestCase

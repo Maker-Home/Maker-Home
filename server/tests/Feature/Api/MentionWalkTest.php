@@ -12,10 +12,12 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Every mention in every answer is the standard reference, given by the record that mentions it and never held
- * back by the permission to read what it names, walked over every read of the contract (API-1, SEC-10).
+ * Every mention in every answer is the standard reference, given by the record that mentions it and never held back by
+ * the permission to read what it names, walked over every read of the contract (API-1, SEC-10).
  *
- * A read a walk cannot ask fails it, unless {@see self::NOT_ASKED} names it with why.
+ * A read a walk cannot ask fails it, unless {@see self::NOT_ASKED} names it with why. It holds a rule over the whole
+ * contract, so it is in the group rules, which `mh test rules` runs for a change that adds an operation, a kit
+ * component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]

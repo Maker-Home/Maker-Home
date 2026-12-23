@@ -14,10 +14,8 @@ use Tests\Support\JobQueue\WriteThingJob;
 use Tests\TestCase;
 
 /**
- * The migration that moves the jobs of the import runs' old connection, `imports`, to the connection of
- * long jobs (`docs/reference/architecture.md`, OPS-20): a run waiting under the old name is then taken by the
- * long worker, carrying the new name, a failed run that named the old one names the new, and every other
- * job stays where it is.
+ * The migration that moves the jobs of the import runs' own connection, `imports`, to the connection of long jobs, and
+ * leaves every other job where it is (OPS-20).
  */
 final class ImportRunsMoveToTheLongQueueTest extends TestCase
 {

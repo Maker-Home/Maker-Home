@@ -11,10 +11,7 @@ use App\Support\People\PeopleSettings;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Support\Facades\DB;
 
-/**
- * A person's age band changes with the clock and nothing is written when it does (AGE-1,
- * AGE-7).
- */
+/** A person's age band changes with the clock and nothing is written when it does (AGE-1, AGE-7). */
 final class PersonAgeTest extends PeopleTestCase
 {
     public function test_the_band_moves_on_the_birthday_and_nothing_is_stored(): void

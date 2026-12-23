@@ -40,9 +40,7 @@ use Illuminate\Http\Request;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
-/**
- * What every catalogue value holds, so that one a part adds is whole (API-10, PRM-2, PRM-14, R190).
- */
+/** What every catalogue value holds, so that one a part adds is whole (API-10, PRM-2, PRM-14). */
 final class CatalogueAdditionsTest extends TestCase
 {
     public function test_every_value_of_every_catalogue_that_carries_meanings_has_one(): void

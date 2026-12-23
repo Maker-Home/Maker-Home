@@ -27,12 +27,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
- * The message lines of a person's activity (ADM-2, R525, MSG-8, MEM-14), through the real
- * permission function: each message sent to the person, newest first, with its notification, channel,
- * status, test mark and, to a caller who may read broadcasts, its broadcast; never its address or a parameter;
- * two pages neither repeat nor skip; a caller without the permission to see messages is given no line
- * and the type is not offered; a merged record's messages are under the person kept; and the lines are
- * read in a fixed number of statements, whatever the limit.
+ * The message lines of a person's activity, through the real permission function: each message sent to the person,
+ * newest first, never its address or a parameter, in a fixed number of statements (ADM-2, MSG-8, MEM-14).
  */
 final class MessageActivityTest extends MembershipsTestCase
 {

@@ -33,14 +33,9 @@ use Tests\Support\Notifications\TransportOutbox;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * Answering the code texted to a phone number, through its operation (SEC-14, MSG-9,
- * API-13, LOG-3, SEC-10): called by a first-party frontend of the test's own, with its marked key and the
- * person's token, for a browser signed in to the token's sign-in session, with the real permission
- * function. A right answer confirms the number and a second press does nothing; a wrong one is refused
- * naming the code, written as a refused credential against the caller's address and counted once, as a
- * failure of the class by person, so another person at the same address is not held; another person's id is answered as an id nobody has; a field the operation does not
- * declare is refused; a call that does not come through a first-party frontend is refused; and the code
- * is in no row, no record of the message, no log line, no audit entry and no answer.
+ * Answering the code texted to a phone number, through its operation, called by a first-party frontend: a right answer
+ * confirms the number, a wrong one is a refused credential counted by person, and the code is in no row, log line,
+ * audit entry or answer (SEC-14, MSG-9, API-13, LOG-3, SEC-10).
  */
 final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
 {
@@ -212,7 +207,7 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
     }
 
     /**
-     * A person signed in through the test's frontend, with a number for messages not yet confirmed.
+     * A person signed in through the test's frontend, with a number for messages nobody has confirmed.
      *
      * @param  string  $number  The number as written.
      * @return array{person: Person, handle: string, token: array<string, string>}

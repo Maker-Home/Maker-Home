@@ -27,8 +27,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
- * Every record an answer holds carries its version tag, made from the record and moved by what the caller is
- * shown (API-26, D314, P6).
+ * Every record an answer holds carries its version tag, made from the record and moved by what the caller is shown
+ * (API-26, P6).
  */
 final class RecordTagTest extends TestCase
 {

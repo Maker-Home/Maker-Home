@@ -19,17 +19,9 @@ use App\Support\Refusal;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * All permissions is every permission a role can give and nothing more (PRM-3, PRM-7, SEC-61,
- * MEM-14, MEM-21): what the code refuses a person on their own record it refuses a holder of the global admin
- * permission too. Each limit is asked through its operation, by a system admin on their own record, and
- * nothing is written: merging their own record with one that holds a permission they lack, which a
- * system admin never does, so a system admin merges a record into their own, changing their own sign-in address by the
- * admin's operation, resetting their own second factor, giving free months to their own membership, and
- * extending the grace of their own membership. Their own roles, a raise of a role or a certification they
- * hold, and the five limits of a private photo, a legal name and a date of birth are held where those parts
- * are tested (`GlobalAdminHasAllTest`, `RolesOperationsTest`, `CertificationPermissionsSetTest`,
- * `PrivateDetailsTest`), and granting oneself a certification that carries permissions or that a role one
- * holds needs where those are (`CarriedPermissionGrantsTest`, `RoleNeedsOperationsTest`).
+ * All permissions is every permission a role can give and nothing more: what the code refuses a person on their own
+ * record it refuses a holder of the global admin permission too, asked through each operation on their own record
+ * (PRM-3, PRM-7, SEC-61, MEM-14, MEM-21).
  */
 final class OwnRecordLimitsTest extends MembershipsTestCase
 {

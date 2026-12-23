@@ -11,8 +11,8 @@ use App\Support\Audit\RecordParent;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The audit trail names a contact point by its type and what it is for, under its person, never by its address
- * (AUD-7, AUD-9).
+ * The audit trail names a contact point by its type and what it is for, under its person, never by its address (AUD-7,
+ * AUD-9).
  */
 final class ContactPointNamesTest extends PeopleTestCase
 {

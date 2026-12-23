@@ -10,10 +10,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Tying a chat account names the plugin in the body and takes an `Idempotency-Key` (the
- * ruling that each of the four adds is a POST to its collection with the id in the body): a repeat with the same key
- * answers the first and ties once, the same key with another account is refused, and tying the account already tied
- * answers the person as they stand.
+ * Tying a chat account names the plugin in the body and takes an `Idempotency-Key`: a repeat with the same key ties
+ * once, the same key with another account is refused, and tying the account already tied answers the person as they
+ * stand (API-4).
  */
 final class TieChatAccountAgainTest extends NotificationsTestCase
 {

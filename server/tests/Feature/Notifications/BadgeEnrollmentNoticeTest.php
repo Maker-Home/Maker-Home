@@ -15,12 +15,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * The notice of a phone set up for the badge (ACC-26, NTF-9): a phone enrolled through the
- * API announces its hook, and the notifications part's own listener, given that hook, tells the person of
- * a new phone, and tells nothing of one that replaces the same device's earlier enrollment.
+ * The notice of a phone set up for the badge: the notifications part's listener tells the person of a new phone, and
+ * nothing of one that replaces the same device's earlier enrollment (ACC-26, NTF-9).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class BadgeEnrollmentNoticeTest extends NotificationsTestCase
 {

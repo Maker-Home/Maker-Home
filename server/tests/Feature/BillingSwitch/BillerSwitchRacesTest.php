@@ -22,8 +22,10 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\BillingSwitch\ConcurrentSwitch;
 
 /**
- * A switch beside another write of the same payer or membership waits for the billing lock, and two switches of
- * one membership make one (MIG-14, PAY-16, PAY-33).
+ * A switch beside another write of the same payer or membership waits for the billing lock, and two switches of one
+ * membership make one (MIG-14, PAY-16, PAY-33).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class BillerSwitchRacesTest extends BillingSwitchTestCase

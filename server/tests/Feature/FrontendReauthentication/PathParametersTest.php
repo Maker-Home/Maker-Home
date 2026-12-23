@@ -8,7 +8,7 @@ use App\Models\SignIn\Reauthentication;
 
 /**
  * A reauthentication's path parameters hold only what an id or a key can hold, so a value with a sentence in it is
- * refused before any reauthentication is asked (SEC-59, R334).
+ * refused before any reauthentication is asked (SEC-59).
  */
 final class PathParametersTest extends FrontendReauthenticationTestCase
 {

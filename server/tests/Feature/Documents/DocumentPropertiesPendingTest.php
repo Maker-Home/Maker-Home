@@ -22,6 +22,8 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * The documents on a database whose migration that keeps the audience on the document is pending, read from the
  * versions until it runs (CNT-7; docs/codingStandards.md, Code survives a pending migration).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class DocumentPropertiesPendingTest extends DocumentsTestCase
 {

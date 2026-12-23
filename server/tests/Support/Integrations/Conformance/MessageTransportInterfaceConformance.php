@@ -22,19 +22,17 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `messageTransportInterface` contract (INT-5): a transport's own test
- * extends it, and the transport is accepted when it passes. It carries a message on each channel it
- * declares, to a person and, where it declares it, to a destination; it keeps no answer of its own,
- * since the core records each one and hands a message over once (R101); where it declares that it finds
- * accounts it finds one by its email address and answers null for an address no account has, and for an
- * address more than one account has, so nothing is linked and an admin links by hand; where it declares
- * that it manages a chat channel's members it has those calls and answers a page of chat channels and of
- * members; where it declares that it manages chat channel descriptions it lists one with the most
- * characters its description holds, and gets and sets plain text there, a text set answered as a get
- * straight after answers it, and a text got and set back leaving the description as it was, each case
- * putting back what the description held; and its own test answers without throwing; and where it declares
- * that it receives replies it carries a message that carries a reply token, and its receiver's test uses
- * {@see MessageReplyCases}.
+ * The conformance suite of the `messageTransportInterface` contract (INT-5): a transport's own test extends it, and the
+ * transport is accepted when it passes. It carries a message on each channel it declares, to a person and, where it
+ * declares it, to a destination; it keeps no answer of its own, since the core records each one and hands a message
+ * over once (MSG-8); where it declares that it finds accounts it finds one by its email address and answers null for an
+ * address no account has, and for an address more than one account has, so nothing is linked and an admin links by
+ * hand; where it declares that it manages a chat channel's members it has those calls and answers a page of chat
+ * channels and of members; where it declares that it manages chat channel descriptions it lists one with the most
+ * characters its description holds, and gets and sets plain text there, a text set answered as a get straight after
+ * answers it, and a text got and set back leaving the description as it was, each case putting back what the
+ * description held; and its own test answers without throwing; and where it declares that it receives replies it
+ * carries a message that carries a reply token, and its receiver's test uses {@see MessageReplyCases}.
  */
 abstract class MessageTransportInterfaceConformance extends TestCase
 {

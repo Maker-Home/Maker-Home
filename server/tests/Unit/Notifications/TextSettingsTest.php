@@ -8,9 +8,7 @@ use App\Enums\Notifications\TextNotice;
 use App\Support\Notifications\TextSettings;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The settings of texts and the notices that may use them (MSG-9, D94).
- */
+/** The settings of texts and the notices that may use them (MSG-9). */
 final class TextSettingsTest extends TestCase
 {
     public function test_the_version_of_a_wording_changes_with_any_word_and_never_otherwise(): void

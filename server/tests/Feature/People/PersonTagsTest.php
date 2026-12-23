@@ -22,15 +22,10 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of a person take the person's tag (API-26, MEM-10, MEM-13, MEM-14), the clock
- * stopped: each is refused without it and from a tag another's change moved past, with nothing written and no
- * audit entry, and taken from the tag the read gives, answering the person with their new tag. A merge is
- * guarded by the person it keeps. No caller writes a person they may not read: a write of a person is given
- * only to a caller who sees their name (R129). A membership, a charge or a role of the person leaves the tag,
- * as their standing, balance and roles are worked out at each read.
+ * The writes of a person take the person's tag, a merge is guarded by the person it keeps, and a membership, a charge
+ * or a role of the person leaves the tag (API-26, MEM-10, MEM-13, MEM-14, SEC-10).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class PersonTagsTest extends KeyActsTestCase

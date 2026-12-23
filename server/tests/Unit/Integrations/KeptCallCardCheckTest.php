@@ -13,9 +13,7 @@ use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
-/**
- * How what a payment plugin keeps of a call is read for the card check (PAY-1, R317, INT-9).
- */
+/** How what a payment plugin keeps of a call is read for the card check (PAY-1, INT-9). */
 final class KeptCallCardCheckTest extends TestCase
 {
     /** A receipt id as PayPal writes one, four groups of four digits that pass a card's check. */

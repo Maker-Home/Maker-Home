@@ -21,11 +21,9 @@ use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\ScriptedSessionPublisher;
 
 /**
- * The guard of the session publisher's contract (INT-11, INT-12, INT-15, EVT-13, P8): the
- * registry hands a publisher only inside its guard; a publisher that throws, answers nonsense or runs past
- * its time is a fault recorded with what it was asked, answered as `unavailable`; a refusal of its own
- * passes through; a post that ran past its time is still answered as posted, and a change that did is asked
- * again; and one of another version is handed to nothing.
+ * The guard of the session publisher's contract: a publisher handed out only inside its guard, a fault answered as
+ * `unavailable`, a refusal of its own passed through, and one of another version handed to nothing (INT-11, INT-12,
+ * INT-15, EVT-13, P8).
  */
 final class SessionPublisherGuardTest extends IntegrationsTestCase
 {

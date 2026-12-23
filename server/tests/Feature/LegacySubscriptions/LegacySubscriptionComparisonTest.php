@@ -42,19 +42,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The legacy subscriptions on record set beside the payments their payment company took
- * (MIG-35, PAY-52, P6) through the real route, the clock stopped and the fake payment company answering:
- * records that match give equal lines and no difference, at a plugin with every column of the payment
- * settings at No as at any other, where one is made by hand too; each type of difference is found; a subscription
- * is live up to its interval and the late days and no day more, by its own interval, the record's, or a
- * year; the lines count by amount and by interval; thirteen periods of thirty days are asked, contiguous
- * and oldest first, each page by page and at most a hundred; a plugin refused, failing or slow is answered
- * with its refusal while another is answered as ever; of a subscription whose membership the import source
- * bills, the company's payments are set beside the payments the listener would have recorded, paired by the
- * payment's id or else by the day, on three lines; a plugin without the ability is not asked; a caller
- * is given only the differences about people whose name and money they see, and those about nobody here
- * only with the held payments' permission, the rest counted; a personal token and a key are answered as any
- * caller; and nothing is written, sent, or logged of a payer.
+ * The legacy subscriptions on record set beside the payments their payment company took, through the real route with
+ * the fake payment company answering: each type of difference found, each period asked, each plugin's answer, and each
+ * caller given only the differences about people they see (MIG-35, PAY-52, P6).
  */
 final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 {

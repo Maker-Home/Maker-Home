@@ -29,15 +29,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key pays an invoice with its payer's saved method (PAY-16, PAY-19, API-22,
- * AUD-1): a key given the permission to pay invoices is never the payer present, so it charges any payer's
- * saved method, its maker's included, as an admin charges another person's, asked the same permission for
- * every record and the permission of each line's matter. It makes exactly one charge for one press, ordered
- * by the key and no person, with the key as the charge's audit actor, and the key is given only to a reader
- * who may see integration keys. Refused for want of either permission, nothing is charged and nothing more is
- * owed. A person's payment is unchanged, and so is one by a personal token and one by the frontend's key
- * beside a person's token, each recording the person. Until the migration that keeps the key has run, a key
- * is refused and a person's payment is taken. Money moves, so each protection has its test.
+ * An integration key pays an invoice with its payer's saved method, as an admin charges another person's, with exactly
+ * one charge for one press ordered by the key and no person (PAY-16, PAY-19, API-22, AUD-1).
  */
 final class KeyPayInvoiceTest extends PaymentsTestCase
 {

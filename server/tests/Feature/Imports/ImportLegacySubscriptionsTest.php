@@ -19,8 +19,8 @@ use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A record of people that gives the payment company's id for a subscription the company runs itself has it
- * recorded for the person's membership in force (MIG-36, PAY-53, R498, MIG-22).
+ * A record of people that gives the payment company's id for a subscription the company runs itself has it recorded for
+ * the person's membership in force (MIG-36, PAY-53, MIG-3, MIG-22).
  */
 final class ImportLegacySubscriptionsTest extends ImportsTestCase
 {

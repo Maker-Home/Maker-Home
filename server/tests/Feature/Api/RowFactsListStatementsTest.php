@@ -37,8 +37,10 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Five lists whose rows each name facts kept elsewhere read each fact once for the page, and are refused whole to
- * a caller who sees only some payers (PAY-3, PAY-11, PAY-13, REP-6, EVT-31, API-5).
+ * Five lists whose rows each name facts kept elsewhere read each fact once for the page, and are refused whole to a
+ * caller who sees only some payers (PAY-3, PAY-11, PAY-13, REP-6, EVT-31, API-5).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class RowFactsListStatementsTest extends ApiTestCase

@@ -17,13 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What an instructor reads of their own pay (INS-7, INS-1, INS-2, INS-5, INS-6): what waits
- * for approval, what is due and what was paid in a year, each by currency, a payment of another year left
- * out; and the classes they taught in a year, the latest first, with their own times for a class paid by
- * the hours taught and never another instructor's, none for a class not timed, a class with no arrangement
- * listed too, and what their lines for each come to. A person reads their own; another person is answered
- * as not found; a caller with the permission to view instructor pay reads anyone's. A page is read in a
- * fixed number of statements. Pay is told, so the clock is stopped and each protection has its test.
+ * What an instructor reads of their own pay: what waits, what is due and what was paid in a year, and the classes they
+ * taught (INS-7, INS-1, INS-2, INS-5, INS-6).
  */
 final class InstructorOwnPayTest extends InstructorOwnPayTestCase
 {

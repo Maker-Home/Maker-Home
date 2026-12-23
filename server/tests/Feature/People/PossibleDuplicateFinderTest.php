@@ -15,8 +15,8 @@ use App\Support\People\PostalAddress;
 use App\Support\People\UpdateDetailsRequest;
 
 /**
- * Likely duplicates are found by name and date of birth, email, phone and postal address, and only
- * answered, never acted on (MEM-14).
+ * Likely duplicates are found by name and date of birth, email, phone and postal address, and only answered, never
+ * acted on (MEM-14).
  */
 final class PossibleDuplicateFinderTest extends PeopleTestCase
 {

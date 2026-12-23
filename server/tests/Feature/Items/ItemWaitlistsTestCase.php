@@ -18,9 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the waitlists' tests: the holdings' base, with the waitlists' own form requests forgotten
- * after each call, a full item, an entry joined, the job run as the scheduler runs it, and the notices
- * the waitlists queued.
+ * The base of the waitlists' tests: the holdings' base, with the waitlists' own form requests forgotten after each
+ * call, a full item, an entry joined, the job run as the scheduler runs it, and the notices the waitlists queued.
  */
 abstract class ItemWaitlistsTestCase extends RecurringItemsTestCase
 {

@@ -20,15 +20,11 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The refund's worker and its settling (PAY-10, PAY-16, PAY-50; decision 20 of the plan): a
- * refund whose outcome is not known stays sending and is sent again under the same key once the setting's
- * time has passed, and the money goes back once; one pending is sent again until it settles; one the
- * company refuses fails and frees what it held; one stuck past the age is reported at error on each run and
- * settled by hand by an admin, once for one key, audited under the admin; a settling rolled back leaves no
- * ledger row, no job and no hook; settling by hand asks a recent reauthentication; and a plugin with a refund under way is not switched off.
+ * The refund's worker and its settling: a refund whose outcome is not known is sent again under the same key, one the
+ * company refuses fails and frees what it held, and one stuck past the age is settled by hand by an admin (PAY-10,
+ * PAY-16, PAY-50).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RefundWorkerTest extends PaymentReportsTestCase
 {

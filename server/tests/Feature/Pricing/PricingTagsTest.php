@@ -18,16 +18,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Items\ItemsTestCase;
 
 /**
- * The writes of pricing take their record's tag (API-26, PAY-17, PAY-66, PAY-67), the clock
- * stopped: a change of a discount code takes the code's, a change of a tax class takes the class's as the tax
- * table nests it, setting an item apart takes the item's, and putting a type of line in a class takes the tax
- * table's, which alone names a type. Each is refused without it and from a tag another's change moved past,
- * with nothing written and no audit entry, and taken from the current one, answering its record with its new
- * tag. A weak tag and `*` are refused as invalidArgument. How many uses a code has, worked out from its claims,
- * leaves its tag.
+ * The writes of pricing take their record's tag, a discount code's, a tax class's, an item's or the tax table's, and
+ * how many uses a code has, worked out from its claims, leaves it (API-26, PAY-17, PAY-66, PAY-67).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class PricingTagsTest extends ItemsTestCase

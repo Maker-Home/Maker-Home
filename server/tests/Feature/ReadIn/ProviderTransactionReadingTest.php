@@ -37,15 +37,9 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * The charges and refunds read one by one from the payment plugins that list them (PAY-14,
- * SEC-45, INT-15, P7, P8): the daily job writes each transaction once however often it runs, a transaction
- * listed on two pages or in two periods once, and keeps a row reported again with other values as it was,
- * with one warning; it reads a plugin that is on whatever the payment settings say, and not one that is off, starts a first read
- * at the day of the earliest payment on the ledger where that is before the plugin was installed, starts
- * again from an earlier payment's day once the ledger holds one, reads at
- * most half a year a run and goes on at the next, leaves the mark at a refused page, stops at one plugin's
- * fault and reads the others, reads nothing while another run is at work or while the migration is
- * pending, and changes nothing of the ledger, a charge, a refund order or a person.
+ * The charges and refunds read one by one from the payment plugins that list them, by the daily job: each written once,
+ * a plugin that is on read whatever the payment settings say, a first read from the earliest payment on the ledger, at
+ * most half a year a run, and nothing of the ledger changed (PAY-14, SEC-45, INT-15, P7, P8).
  */
 final class ProviderTransactionReadingTest extends IntegrationsTestCase
 {

@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
-/** The operation setHardwareScreen sets whole what a reader shows while it waits (R519, INT-14, AUD-1, D38). */
+/** The operation setHardwareScreen sets whole what a reader shows while it waits (HW-9, INT-14, AUD-1, HW-2). */
 final class ScreenOperationsTest extends HardwareTestCase
 {
     /** The words the bench's samples give a key. */

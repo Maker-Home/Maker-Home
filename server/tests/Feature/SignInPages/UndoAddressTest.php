@@ -37,12 +37,11 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * The undo of a person's own change of sign-in address (MEM-21, SEC-21, R95): the change
- * sends the old address a link of its own, naming nobody; pressed in any browser within the set time it
- * puts the old address back, as a change recorded as the undo, ends every session of the person, revokes
- * every phone of their badge, uses up their links and announces the change; after the time, after a later change, while the old address is
- * somebody else's, or a second time, it does nothing; a change made for the person by an admin sends
- * no undo.
+ * The undo of a person's own change of sign-in address (MEM-21, SEC-21): the change sends the old address a link of its
+ * own, naming nobody; pressed in any browser within the set time it puts the old address back, as a change recorded as
+ * the undo, ends every session of the person, revokes every phone of their badge, uses up their links and announces the
+ * change; after the time, after a later change, while the old address is somebody else's, or a second time, it does
+ * nothing; a change made for the person by an admin sends no undo.
  */
 final class UndoAddressTest extends SignInPagesTestCase
 {

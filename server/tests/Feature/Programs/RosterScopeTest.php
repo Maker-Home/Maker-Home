@@ -13,11 +13,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A program's roster scope (EVT-1): whom its instructors see. A program starts `registered`,
- * a manager of programs sets and changes it and every program answer gives it; `notCompleted` is refused to
- * a caller who does not list every person, and to a program that grants no certification; the kept answers
- * of making a program are forgotten by its migration; and while that migration is pending, a program is made
- * and changed as before.
+ * A program's roster scope, whom its instructors see: `registered` to start, set by a manager of programs, and
+ * `notCompleted` refused to a caller who does not list every person and to a program that grants no certification
+ * (EVT-1).
  */
 final class RosterScopeTest extends StudentsTestCase
 {

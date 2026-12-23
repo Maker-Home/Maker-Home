@@ -49,20 +49,11 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Payments\ToldFollowUps;
 
 /**
- * The worker after the review of the charger's money (PAY-16, PAY-9, MIG-14, MIG-23,
- * MEM-14; decisions 11 and 19 of the plan): a read that fails leaves a sent or pending charge as it was;
- * an order is read again before it is sent and dropped unsent where its method has ended, a line owes less
- * or a line is billed elsewhere; an invoice an import brought is never charged while its source bills it; an order the company keeps
- * not taking is tried soon a few times and fails past its time, at error; a charge the company never had
- * is dropped past its life; a follow-up that throws keeps a payment; a charge of a person merged away is
- * paid for the person kept, on the day its company took it; a second job straight after a lost answer
- * sends nothing; the settling job reaches every charge and reports a stuck one; a description a plugin
- * would refuse is refused at the order; a removal refused for good is reported; a renewal and a recovery
- * case's retry are sent as recurring, and no other origin is. Each money case moves
- * money once, and time is moved with the clock.
+ * The worker after the review of the charger's money: a read that fails leaves a charge as it was, an order is read
+ * again before it is sent, an invoice an import brought is never charged while its source bills it, and each money case
+ * moves money once (PAY-16, PAY-9, MIG-14, MIG-23, MEM-14).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ChargeWorkerTest extends PaymentsTestCase
 {

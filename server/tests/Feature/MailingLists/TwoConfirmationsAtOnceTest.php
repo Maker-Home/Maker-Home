@@ -9,12 +9,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\MailingLists\ConcurrentConfirmation;
 
 /**
- * Two presses of one sign-up's confirming link sent together (MSG-3, SEC-32): each runs in a
- * process of its own, released together from a gate, so they truly meet. The link works once, used up by
- * its act: the request is confirmed once, the address is subscribed once, and both presses are answered
- * with the one subscription.
+ * Two presses of one sign-up's confirming link sent together confirm it once and subscribe the address once, and both
+ * are answered with the one subscription (MSG-3, SEC-32).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoConfirmationsAtOnceTest extends MailingListsTestCase

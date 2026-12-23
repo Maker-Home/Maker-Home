@@ -16,8 +16,7 @@ use Tests\Support\Tasks\ListedDetails;
 use Tests\TestCase;
 
 /**
- * The task lists the parts declare, each once from its own service provider, in the catalogue's order (QUE-1,
- * QUE-3, D155).
+ * The task lists the parts declare, each once from its own service provider, in the catalogue's order (QUE-1, QUE-3).
  */
 final class TaskListDeclarationsTest extends TestCase
 {

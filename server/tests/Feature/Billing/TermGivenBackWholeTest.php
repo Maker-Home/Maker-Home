@@ -38,10 +38,7 @@ use App\Support\Refusal;
 use App\Support\Stubs\RenewalHolds;
 use Tests\Support\Memberships\ShownPlanChange;
 
-/**
- * A paid term whose money all went back is not paid, however the money went back (PAY-7, PAY-10, PAY-42, R567,
- * P6).
- */
+/** A paid term whose money all went back is not paid, however the money went back (PAY-7, PAY-10, PAY-42, P6). */
 final class TermGivenBackWholeTest extends BillingTestCase
 {
     #[\Override]

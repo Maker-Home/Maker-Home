@@ -14,10 +14,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * The operation listPlugins (INT-2, ADM-4, R575, SEC-6): every plugin whose folder is in
- * place and of which the caller may be shown something, with its settings section as its manifest
- * describes it to a caller who may view plugins, in name order, by capability and state, a page at a
- * time; a secret is never in it, and nor are the lines a plugin says of itself.
+ * The operation listPlugins: every plugin whose folder is in place and of which the caller may be shown something, with
+ * its settings section for a caller who may view plugins, and never a secret (INT-2, ADM-4, INT-6, SEC-6).
  */
 final class ListPluginsTest extends IntegrationsTestCase
 {

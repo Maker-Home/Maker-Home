@@ -9,7 +9,7 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 
-/** The numbers of links to one address, through a frontend (SEC-14, SEC-63, NTF-7, R240). */
+/** The numbers of links to one address, through a frontend (SEC-14, SEC-63, NTF-7, SEC-20). */
 final class LinkLimitsTest extends FrontendSignInLinksTestCase
 {
     public function test_the_minutes_number_for_an_address_holds_through_the_frontend(): void

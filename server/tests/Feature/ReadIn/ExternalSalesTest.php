@@ -56,12 +56,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * The sales taken at a payment company outside this system, read in (PAY-61 to PAY-63, PAY-18,
- * MEM-14, P7): each written once with every value it was read with, a sale read again written nowhere but for
- * what more was given back of it, which is one refund of the difference on the day it went back; a payment
- * this system started at the company written nowhere; the member it belongs to found once, only where exactly
- * one member is on file for the customer's address; and nobody's standing, invoices, credit or access changed
- * by it.
+ * The sales taken at a payment company outside this system, read in: each written once, a sale read again written only
+ * for what more was given back, the member found only where exactly one is on file, and nobody's standing or money
+ * changed by it (PAY-61 to PAY-63, PAY-18, MEM-14, P7).
  */
 final class ExternalSalesTest extends PaymentReportsTestCase
 {

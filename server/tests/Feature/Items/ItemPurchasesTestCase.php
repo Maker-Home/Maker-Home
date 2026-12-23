@@ -31,10 +31,9 @@ use Tests\Support\Items\ShownTotals;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * The base of the tests of an item bought with a card entered (POR-20, PAY-18), on the
- * checkouts part's: real checkouts, charges, the ledger and the charge's worker over the fake payment
- * plugin, the price quote that prices at face value, and the real handler of a paid line of an item, so a
- * purchase paid ends as a paid line, or as a recurring item with its first span and a saved card.
+ * The base of the tests of an item bought with a card entered, on the checkouts part's: real checkouts, charges, the
+ * ledger and the charge's worker over the fake payment plugin, the price quote that prices at face value, and the real
+ * handler of a paid line of an item (POR-20, PAY-18).
  */
 abstract class ItemPurchasesTestCase extends CheckoutsTestCase
 {

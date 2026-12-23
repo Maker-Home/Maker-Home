@@ -25,10 +25,7 @@ use Tests\Support\Search\RecordedTypesense;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
-/**
- * The search engine the server binds, with a host and a key in its environment or with neither (ADM-13, D261,
- * OPS-21).
- */
+/** The search engine the server binds, with a host and a key in its environment or with neither (ADM-13, OPS-21). */
 final class SearchEngineBindingTest extends TestCase
 {
     /** The key of the tests' engine. */

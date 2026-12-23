@@ -35,12 +35,11 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * Searching invoices and payments (ADM-13, ADM-14, PAY-5, SEC-10), through the whole API
- * layer and the ledger's own readers (D264): an invoice found by its id whole and a payment by its
- * references, and neither by a payer's name or a word of a line, even where a document planted holds them;
- * each line showing what the ledger works out now, past once voided or refunded whole; nothing for a
- * caller who may not list them, and no line of a payer the caller may not see; and a write through the API
- * leaving the document a rebuild would.
+ * Searching invoices and payments (ADM-13, ADM-14, PAY-5, SEC-10), through the whole API layer and the ledger's own
+ * readers: an invoice found by its id whole and a payment by its references, and neither by a payer's name or
+ * a word of a line, even where a document planted holds them; each line showing what the ledger works out now, past
+ * once voided or refunded whole; nothing for a caller who may not list them, and no line of a payer the caller may not
+ * see; and a write through the API leaving the document a rebuild would.
  */
 final class MoneySearchTest extends SearchedRecordsTestCase
 {

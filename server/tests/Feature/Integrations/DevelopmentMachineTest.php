@@ -19,9 +19,8 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * A developer's machine runs on fake plugins (OPS-6, INT-5): the development plugins
- * are listed there and nowhere else, and any other plugin, unless its manifest declares it local and
- * names no way out, cannot be enabled there, and is handed to nothing even if it was enabled before.
+ * A developer's machine runs on fake plugins: the development plugins are listed there and nowhere else, and any other
+ * plugin, unless its manifest declares it local and names no way out, cannot be enabled there (OPS-6, INT-5).
  */
 final class DevelopmentMachineTest extends IntegrationsTestCase
 {

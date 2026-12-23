@@ -11,11 +11,9 @@ use App\Models\Notifications\TextConsent;
 use App\Support\Notifications\TextSettings;
 
 /**
- * A person's consent to texts, through its operations (MSG-9, ADM-10, SEC-10, SEC-62):
- * reading the wording with its version, agreeing at one's own confirmed number with the version shown,
- * which is kept with the wording, and withdrawing, which keeps the consent ended; a number that is not
- * confirmed and a wording changed since it was shown are refused; another person's consent is answered as
- * a person who does not exist.
+ * A person's consent to texts, through its operations: reading the wording with its version, agreeing at one's own
+ * confirmed number with the version shown, and withdrawing, which keeps the consent ended (MSG-9, ADM-10, SEC-10,
+ * SEC-62).
  */
 final class TextConsentOperationsTest extends NotificationChoicesTestCase
 {

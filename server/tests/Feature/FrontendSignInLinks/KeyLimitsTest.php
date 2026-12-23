@@ -17,8 +17,8 @@ use Tests\Support\FirstParty\MarkedFrontend;
 
 /**
  * The key's own number of link requests an hour, through the operation: from where the key is established it stops
- * nobody, and from a connection address new to the key a browser not known to the address typed is refused past
- * the number (SEC-28, SEC-63, R296).
+ * nobody, and from a connection address new to the key a browser not known to the address typed is refused past the
+ * number (SEC-28, SEC-63, SEC-20).
  */
 final class KeyLimitsTest extends FrontendSignInLinksTestCase
 {

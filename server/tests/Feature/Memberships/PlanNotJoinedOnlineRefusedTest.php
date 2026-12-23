@@ -10,11 +10,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A plan that is not joined online at its public read and at joining it (SEC-10, MEM-3,
- * MEM-4, PAY-67): a caller without `members.plan.view` is refused naming it, by the read and by joining
- * alike, since joining asks the read's rule first. A caller who holds it reads the plan, and is answered
- * that it is not found where they join it, as before. An id that names no plan is not found to everyone.
- * Who may be given a plan is a permission, so this part has its full set.
+ * A plan that is not joined online at its public read and at joining it: refused naming `members.plan.view` to a caller
+ * without it, read by one who holds it (SEC-10, MEM-3, MEM-4, PAY-67).
  */
 final class PlanNotJoinedOnlineRefusedTest extends MembershipsTestCase
 {

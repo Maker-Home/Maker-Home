@@ -10,9 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * What waits for a transaction to end, when the transaction step rolls back a try it will run again
- * (SEC-7, API-28): a count is dropped, since the next try asks it again, and what is run after
- * the end whatever happens, an alert's post, still runs. A rollback that ends the call runs both.
+ * What waits for a transaction to end, when the transaction step rolls back a try it will run again: a count is
+ * dropped, and what is run after the end whatever happens still runs (SEC-7, API-28).
  */
 final class AfterTransactionsRunAgainTest extends TestCase
 {

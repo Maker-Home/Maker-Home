@@ -12,6 +12,8 @@ use Tests\Support\Files\ConcurrentFileKeep;
 /**
  * A file kept for a person while that person is merged into another, or deleted, each in a process of its own: the
  * merge moves the file to the person kept, and the delete is refused (SEC-17).
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class StoredFilesRacesTest extends FilesTestCase

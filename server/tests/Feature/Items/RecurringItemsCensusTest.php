@@ -12,10 +12,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The holdings part's records pass the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts; its working table is on the
- * list; a paid span and a unit found empty are kept as written; a holding's unit is found empty once at
- * most and a line pays for one span at most; and the holdings answer which units are held.
+ * The holdings part's records pass the audit census, and the database holds a unit found empty once at most and a line
+ * paying for one span at most (AUD-9, AUD-1).
  */
 final class RecurringItemsCensusTest extends TestCase
 {

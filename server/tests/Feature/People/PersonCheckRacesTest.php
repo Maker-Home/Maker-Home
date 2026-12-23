@@ -15,19 +15,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\People\ConcurrentPersonWrite;
 
 /**
- * Guarded writes of people sent while another holds a person they name (API-26, MEM-14): each
- * runs in a process of its own, the check of its `If-Match` first in its transaction and then its writer, as
- * the API layer runs them. The check takes the rows its writer takes, in key order, so two writes that name
- * the same two people take turns, and the database ends neither transaction.
+ * Guarded writes of people sent while another holds a person they name: the check takes the rows its writer takes, in
+ * key order, so two writes that name the same two people take turns, and a date of birth given twice at once is written
+ * once (API-26, MEM-14, PRM-10).
  *
- * The first write runs its check and waits at a gate the test holds; the second is let go and given a second
- * to reach its own locks; then the gate opens. A check that locked out of the writers' order would leave the
- * two waiting on each other there.
- *
- * A person's own date of birth given twice at once, each a different day, is written once: the second waits on
- * the first's lock, finds a day on record and is refused (PRM-10).
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * The first write runs its check and waits at a gate the test holds; the second is let go and given a second to reach
+ * its own locks; then the gate opens. Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PersonCheckRacesTest extends PeopleOperationsTestCase

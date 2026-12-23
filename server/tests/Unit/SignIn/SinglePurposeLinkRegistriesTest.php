@@ -20,9 +20,7 @@ use App\Support\SignIn\SignInSettings;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The registries and the settings of single-purpose links (SEC-32, R33, R56).
- */
+/** The registries and the settings of single-purpose links (SEC-32, API-19). */
 final class SinglePurposeLinkRegistriesTest extends TestCase
 {
     public function test_each_type_of_session_has_one_rule_and_a_type_with_none_answers_none(): void

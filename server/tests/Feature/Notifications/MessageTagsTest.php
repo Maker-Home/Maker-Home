@@ -10,13 +10,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of messages take their record's tag (API-26, MSG-2, MSG-9): a change of a
- * notification's wording takes the notification's, and giving and withdrawing a person's consent to texts take
- * the consent's, which is named by nothing of its own. Each, made from a tag another's change moved past, is
- * refused `changedSinceRead` and changes nothing, and is taken from the current one, answering its record with
- * the tag its read now gives. A change of a person's choice of a notification, which has no read of its own, takes
- * the tag of its row of the list of their choices, and tying a chat account by hand, which takes the place of the
- * account tied before and answers the person, takes the person's. Each is refused without it.
+ * The writes of messages take their record's tag: a notification's wording the notification's, a consent to texts the
+ * consent's, a choice the tag of its row of the list, and tying a chat account the person's (API-26, MSG-2, MSG-9).
  */
 final class MessageTagsTest extends NotificationChoicesTestCase
 {

@@ -31,16 +31,9 @@ use App\Support\Refusal;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Setting a student's fields that their program lists (EVT-1, MEM-13, PRM-5): a guide who
- * holds members.programField.set within the program sets the private photo through setPersonPrivatePhoto and
- * the date of birth, the emergency contact and the organization's fields through setPersonProgramFields,
- * each change audited naming the program. A field the program does not list, a person who is not their
- * student, a program that is not theirs and their own record are refused; held everywhere it gives
- * nothing; a role limited to the program held by a person who is no instructor of it sets nothing; a revoked
- * certification ends it at the next call, and so does one that expired while the guide stays on the list;
- * with the second factor not live the guide reads and sets nothing; a retired program reaches no one beyond
- * its registrants; a key sets nothing, and the guide's personal token does what the guide may. A set equal
- * to the value stored, a value of the organization's fields too, is taken and kept in the history.
+ * Setting a student's fields that their program lists: a guide who holds members.programField.set within the program
+ * sets them through setPersonPrivatePhoto and setPersonProgramFields, each change audited naming the program, and
+ * nothing outside the list, the program or their students (EVT-1, MEM-13, PRM-5).
  */
 final class ProgramFieldSetTest extends ProgramFieldsTestCase
 {

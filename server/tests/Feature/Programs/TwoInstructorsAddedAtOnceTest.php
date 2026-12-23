@@ -12,12 +12,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Programs\ConcurrentProgramInstructor;
 
 /**
- * Two people added to the instructors of a program that names no certification for its teachers yet, at
- * the same moment, each in a process of its own, released together from a gate (CERT-11):
- * the one that takes the program's row first makes the certification, and the other, which waits on that
- * row, finds it made and grants it, so the program names one certification and both hold it.
+ * Two people added together to the instructors of a program that names no certification for its teachers: the one that
+ * takes the program's row first makes the certification and the other finds it made, so the program names one
+ * certification and both hold it (CERT-11).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoInstructorsAddedAtOnceTest extends ProgramsTestCase

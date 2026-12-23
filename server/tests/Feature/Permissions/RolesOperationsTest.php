@@ -16,12 +16,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The operations on the catalogue and the roles (PRM-1, PRM-3, PRM-7, PRM-8):
- * listPermissions, listPermissionHolders, listRoles, createRole, readRole, changeRole and retireRole,
- * each through the whole API layer and the real permission function.
+ * The operations on the catalogue and the roles: listPermissions, listPermissionHolders, listRoles, createRole,
+ * readRole, changeRole and retireRole, through the whole API layer and the real permission function (PRM-1, PRM-3,
+ * PRM-7, PRM-8).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RolesOperationsTest extends PermissionsTestCase
 {

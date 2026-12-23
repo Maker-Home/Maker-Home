@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Models\Certifications\CertificationHolding;
 
-/** Who reaches a holding of a certification (PRM-5, D142, SEC-10, CERT-10). */
+/** Who reaches a holding of a certification (PRM-5, PRM-15, SEC-10, CERT-10). */
 final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
 {
     public function test_a_steward_grants_revokes_and_lists_their_own_areas_certifications_alone(): void

@@ -10,10 +10,10 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\SignInPages\SignInPagesNotices;
 
 /**
- * A press of the dialog that arrives twice is one answer, given once and answered as the first (R96, R128).
+ * A press of the dialog that arrives twice is one answer, given once and answered as the first (SEC-20, API-4).
  *
- * A real second press carries the handle the first was sent with, so each second press here is sent with the
- * handle from before the first.
+ * A real second press carries the handle the first was sent with, so each second press here is sent with the handle
+ * from before the first.
  */
 final class DoublePressTest extends FrontendReauthenticationTestCase
 {

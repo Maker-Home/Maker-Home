@@ -43,11 +43,9 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the person profile part's tests, on the memberships part's base: real callers and the real
- * permission function, a person acting, every setting at its default as values a test can change but
- * the searches a member may make a minute, which stand high so that a test's own searches pass, and a
- * local disk store of the test's own, in use and named in the settings, for photos. A test makes its own
- * fields, under keys of its own, and its own people, so it reads only what it made.
+ * The base of the person profile part's tests, on the memberships part's base: real callers and the real permission
+ * function, a person acting, every setting at its default but the searches a member may make a minute, which stand
+ * high, and a local disk store of the test's own, in use and named in the settings, for photos.
  */
 abstract class PersonProfileTestCase extends MembershipsTestCase
 {

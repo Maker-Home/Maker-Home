@@ -19,8 +19,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The numbers of a program's demand, each worked out when asked, in the same statements however many requests,
- * classes and holders (EVT-20, EVT-18, REP-10, CERT-8, P6).
+ * The numbers of a program's demand, each worked out when asked, in the same statements however many requests, classes
+ * and holders (EVT-20, EVT-18, REP-10, CERT-8, P6).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class DemandNumbersTest extends DemandTestCase
 {

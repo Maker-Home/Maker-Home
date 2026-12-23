@@ -6,7 +6,7 @@ namespace Tests\Feature\Areas;
 
 /**
  * Each row of the list of areas carries what a person must have to be in it, as the area's read gives it (ACC-30,
- * R581).
+ * API-25).
  */
 final class AreaRowRequirementsTest extends AreasTestCase
 {

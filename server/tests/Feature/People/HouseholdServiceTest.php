@@ -14,8 +14,8 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * A household is people paid for together by one payer who is one of them, a person is in at most one
- * at a time, and each place is kept with its first and last day (MEM-2, MEM-17).
+ * A household is people paid for together by one payer who is one of them, a person is in at most one at a time, and
+ * each place is kept with its first and last day (MEM-2, MEM-17).
  */
 final class HouseholdServiceTest extends PeopleTestCase
 {

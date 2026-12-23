@@ -24,12 +24,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\RecordingHookAnnouncer;
 
 /**
- * A merge moves the roles a person holds, and who gave them, to the person kept (MEM-14):
- * nothing is left naming the merged person, and a role both held now is held once. A holding the kept
- * person is given by the merge is announced as a role given; one folded into theirs is not.
+ * A merge moves the roles a person holds, and who gave them, to the person kept, a role both held once, and a holding
+ * the kept person gains announced as a role given (MEM-14).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RolesMergeTest extends PermissionsTestCase
 {

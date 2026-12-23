@@ -10,9 +10,7 @@ use App\Support\Api\VisibleClasses;
 use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
-/**
- * What a caller sees of each person is asked once and kept apart by person and by caller (SEC-10, R129).
- */
+/** What a caller sees of each person is asked once and kept apart by person and by caller (SEC-10). */
 final class VisibleClassesTest extends TestCase
 {
     public function test_each_person_is_asked_once_for_a_caller_and_asked_again_for_another_and_after_it_is_forgotten(): void

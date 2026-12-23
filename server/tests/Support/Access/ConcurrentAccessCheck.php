@@ -12,12 +12,11 @@ use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
 /**
- * A process of its own that sends one access check at the same moment as another, for the test of two
- * checks at once (ACC-8, R228): it boots the application afresh against the run's
- * database, in which the person whose code it sends is on record, says `ready` on a line of its own and
- * waits at the gate, a session lock the test holds, then sends the check through the HTTP kernel with the
- * key, and prints the status it was answered with, a space, and the answer's body. Given a path, it sends
- * a PUT of an empty body there instead, as a reader's end of a tool session (ACC-9).
+ * A process of its own that sends one access check at the same moment as another, for the test of two checks at once
+ * (ACC-8): it boots the application afresh against the run's database, in which the person whose code it sends is on
+ * record, says `ready` on a line of its own and waits at the gate, a session lock the test holds, then sends the check
+ * through the HTTP kernel with the key, and prints the status it was answered with, a space, and the answer's body.
+ * Given a path, it sends a PUT of an empty body there instead, as a reader's end of a tool session (ACC-9).
  */
 final class ConcurrentAccessCheck
 {

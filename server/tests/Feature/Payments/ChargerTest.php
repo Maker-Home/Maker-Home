@@ -29,14 +29,9 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The charger and its worker (PAY-16, MIG-14, `docs/requirements/payments.md`): an order is a charge row and a
- * job, made in the caller's transaction and gone with it; the job run twice charges once; a line billed
- * elsewhere is refused; an order of no lines is never made; an order made with the payer there is dropped unsent past its life and a
- * renewal's never is; a pending charge is settled by reading it; a charge whose answer was lost stays in
- * sending and the settling job records the one charge; an answer after the guard's limit is recorded as
- * it came; a refusal says nothing was done; a handler that throws leaves the payment as credit awaiting a
- * decision; a failed charge is announced and its origin told. Time is moved with the clock. What the worker
- * reads again before it sends, and what it does when a read fails, is {@see ChargeWorkerTest}'s.
+ * The charger and its worker: an order is a charge row and a job made in the caller's transaction, the job run twice
+ * charges once, a pending charge is settled by reading it, and a failed charge is announced and its origin told
+ * (PAY-16, MIG-14).
  */
 final class ChargerTest extends PaymentsTestCase
 {

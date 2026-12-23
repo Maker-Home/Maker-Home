@@ -15,9 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The moments of holdings (SVC-6, SVC-8, MSG-2): AnnounceItemMoments announces a holding
- * that will not renew as expiring within the setting's days, and one past its grace as expired, each once
- * however often it runs, with the holder told; and each notice checks its reason when it is sent.
+ * The moments of holdings: AnnounceItemMoments announces a holding as expiring within the setting's days and as
+ * expired, each once, with the holder told (SVC-6, SVC-8, MSG-2).
  */
 final class RecurringItemMomentsTest extends RecurringItemsTestCase
 {

@@ -20,10 +20,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The notice before an affiliation for a lower price expires (MEM-23, NTF-3, NTF-4): an affiliation that
- * holds and expires within the setting's days is told once to the person who holds it, however often the
- * job runs; one further off is not; one ended since it was claimed tells nobody; a person may switch it
- * off; the job is schedulable, daily.
+ * The notice before an affiliation for a lower price expires is told once to the person who holds it, within the
+ * setting's days, however often the daily job runs (MEM-23, NTF-3, NTF-4).
  */
 final class AffiliationNoticesTest extends AffiliationsTestCase
 {

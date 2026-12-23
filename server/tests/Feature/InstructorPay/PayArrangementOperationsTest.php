@@ -16,12 +16,8 @@ use Database\Fixtures\SessionFixture;
 use Tests\ApiTestCase;
 
 /**
- * Setting and reading how the instructors of a class are paid (INS-3, P6): each type with
- * what it needs and refused with what it does not, an amount in another currency, a class following its
- * program, with its own, cleared and with none set, `none` against none set, the shares stored, left out,
- * held to the people who teach and worked out again when they change, after attendance is submitted and
- * for a canceled session, the bounds of an amount, a percent and the number of shares, and the audit trail
- * of a change.
+ * Setting and reading how the instructors of a class are paid: each type with what it needs, a class following its
+ * program or its own, the shares, and the audit trail of a change (INS-3, P6).
  */
 final class PayArrangementOperationsTest extends InstructorPayTestCase
 {
@@ -119,7 +115,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->setSession($session, [...$flat, 'shares' => [$share($first, 50), $share($stranger, 50)]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['shares.1.personId']]]);
         $this->managed($session, $as)->assertJsonPath('payArrangement.shares.0.percent', 70)->assertJsonPath('payArrangement.sharesEqual', false);
 
-        // A third instructor added: the stored shares no longer name exactly who teaches, and equal parts are in force.
+        // A third instructor added: the stored shares name no more exactly who teaches, so equal parts are in force.
         $third = $this->people->withSignIn();
         $this->teach($session, [$first, $second, $third]);
         $order = $this->teachingOrder($session);

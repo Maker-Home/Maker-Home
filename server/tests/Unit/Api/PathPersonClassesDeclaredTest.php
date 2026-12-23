@@ -25,13 +25,12 @@ use Tests\Feature\Permissions\PathPersonClassesAskedTest;
 use Tests\TestCase;
 
 /**
- * An operation about the person its path names declares every class of that person its own code asks (SEC-10,
- * R129).
+ * An operation about the person its path names declares every class of that person its own code asks (SEC-10).
  *
- * It reads the controller's own text, so it cannot see a class asked through a service other than the ledger's
- * sight of a payer, by the person's visible classes or by a refusal whose class is a variable: each controller
- * that asks either is named in {@see self::READ_OTHERWISE} with what it does with the answer, and a class
- * asked through a service is held by {@see PathPersonClassesAskedTest}.
+ * It reads the controller's own text, so it cannot see a class asked through a service other than the ledger's sight of
+ * a payer, by the person's visible classes or by a refusal whose class is a variable: each controller that asks either
+ * is named in {@see self::READ_OTHERWISE} with what it does with the answer, and a class asked through a service is
+ * held by {@see PathPersonClassesAskedTest}.
  */
 #[Group('rules')]
 final class PathPersonClassesDeclaredTest extends TestCase

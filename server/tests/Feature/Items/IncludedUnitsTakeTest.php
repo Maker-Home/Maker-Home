@@ -21,13 +21,8 @@ use App\Support\Refusal;
 use Database\Fixtures\RecurringItemFixture;
 
 /**
- * A take of an item a plan includes units of (SVC-11, SVC-2, PAY-16): a take with room
- * charges nothing, raises no invoice and writes one span under the row, to the earlier of the term's end
- * and the membership's last paid day; the take after the last unit is charged as any take. A Family plan's
- * units are the household's, whoever takes them and in either order. A person who leaves the plan keeps an
- * included unit, which still counts against the membership, and a change of the household's payer
- * changes nothing. An assignment with room is included whatever it says of a charge. The preview says what
- * a take is included with and totals nothing. A person not in good standing has no room.
+ * A take of an item a plan includes units of: a take with room charges nothing and writes one span under the row, and
+ * the take after the last unit is charged as any take (SVC-11, SVC-2, PAY-16).
  */
 final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
 {

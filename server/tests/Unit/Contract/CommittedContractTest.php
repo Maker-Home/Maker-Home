@@ -17,8 +17,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The committed contract and the map of the records the reads answer are what the code generates, byte for
- * byte, and name no working table (API-1, API-9, API-26, D153, D169, D171).
+ * The committed contract and the map of the records the reads answer are what the code generates, byte for byte, and
+ * name no working table (API-1, API-9, API-26, API-25, API-2).
  */
 #[Group('rules')]
 final class CommittedContractTest extends TestCase

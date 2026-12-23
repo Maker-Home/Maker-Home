@@ -23,8 +23,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * Documents for the people registered for a session of their program cost a page the same statements for three
- * such documents as for many (CNT-1, CNT-2, API-25).
+ * Documents for the people registered for a session of their program cost a page the same statements for three such
+ * documents as for many (CNT-1, CNT-2, API-25).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class DocumentForProgramRegistrantsCostsTest extends RegistrationsTestCase

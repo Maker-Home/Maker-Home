@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
-/** A run's comparison for memberships this system bills follows the billing switch's roll (MIG-42, MIG-3, R493). */
+/** A run's comparison for memberships this system bills follows the billing switch's roll (MIG-42, MIG-3, MIG-2). */
 final class ImportComparisonBilledHereTest extends ImportsTestCase
 {
     /** What a record in force here differs by, where the roll wants it not in force there. */

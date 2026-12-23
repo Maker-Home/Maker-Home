@@ -28,12 +28,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * An integration key acts within its maker's authority (API-22, PRM-7, PRM-10, MEM-13,
- * MEM-14): where a person is refused an act on their own record, a key is refused that act on its maker's
- * record, with the same refusal the maker gets: changing the date of birth, saving the stated age, changing
- * a legal name an ID check locked, and merging the record with one that holds a permission the maker lacks,
- * with or without its sign-in, the maker followed to the record kept where they were merged. The same key does each on another person's record. A person's
- * own refusal is unchanged.
+ * An integration key acts within its maker's authority: where a person is refused an act on their own record, a key is
+ * refused that act on its maker's record, with the same refusal, and does it on another person's (API-22, PRM-7,
+ * PRM-10, MEM-13, MEM-14).
  */
 final class KeyMakersOwnRecordTest extends KeyActsTestCase
 {

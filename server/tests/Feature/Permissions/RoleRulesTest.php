@@ -24,13 +24,11 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * The rules every change of roles meets, whoever makes it (PRM-3, PRM-6, PRM-7, D141):
- * nobody changes their own roles, the last system admin is never left without the global admin
- * permission, a role still held is not retired, and a system admin is made from the server through the
- * part's own service.
+ * The rules every change of roles meets, whoever makes it: nobody changes their own roles, the last system admin is
+ * never left without the global admin permission, a role still held is not retired, and a system admin is made from the
+ * server (PRM-3, PRM-6, PRM-7).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RoleRulesTest extends PermissionsTestCase
 {

@@ -27,21 +27,8 @@ use Tests\Support\IntegrationKeys\WorkBeforeLock;
 use Tests\Support\MemoryLogger;
 
 /**
- * `mh client add --frontend-key` (API-17, API-14, OPS-31): registering a frontend's client
- * from the server also makes the frontend's integration key, so a real install can make its first call.
- * The key holds the one permission a frontend's key holds, is made for the system admin named, is
- * printed once beside the client's id and secret, and is written on the audit path as the command line's
- * for that person, its secret reaching neither the audit trail, the hook's outbox row nor the log; the
- * frontend then states a caller's address with it. The client is registered with the frontend's two
- * checkout addresses beside its sign-in's. A person the grant rules would not let make it, or who is
- * suspended, gets neither client nor key; a key that fails leaves no client; every live frontend's key is
- * named, whatever it is called; a name a client or a live frontend's key has already is refused off a
- * terminal and asked about on one, where the live frontend's keys of that name are revoked in the same
- * step when the person says so, saying that a frontend still using a revoked key then stops; a key of
- * the name made after the check and before the lock stops the run with nothing made. Without the
- * option only the client is made, with only the addresses given. With `--own-sign-in-pages` beside it the
- * key also holds the mark of a first-party frontend and names the client made in the same step, for a
- * person whose roles give the mark; the option alone, or for a person whose roles do not, makes nothing.
+ * `mh client add --frontend-key`: registering a frontend's client from the server also makes the frontend's integration
+ * key, printed once, so a real install can make its first call (API-17, API-14, OPS-31).
  */
 final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 {

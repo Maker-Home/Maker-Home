@@ -10,9 +10,8 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * listInvoices and readInvoiceNeighbors take a preset of days in place of the two moments of when an
- * invoice was raised (ADM-1, API-5): it lists what its two moments list, resolved where
- * the organization is when the list is read, and it is refused beside a moment and where it is no preset.
+ * listInvoices and readInvoiceNeighbors take a preset of days in place of the two moments of when an invoice was
+ * raised, resolved where the organization is when the list is read (ADM-1, API-5).
  */
 final class InvoiceDatePresetTest extends LedgerTestCase
 {

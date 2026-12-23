@@ -41,14 +41,8 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The reconciliation of payouts with the ledger (PAY-14, REP-1, REP-2, P6, P7): each payout
- * of a period is set beside the payments here for the charges it carried, and each difference is named by
- * its type: a charge that is no payment here, a payment in no payout, a payout whose gross is not the
- * ledger's, a kept report, a report that contradicts a settled charge, payouts not read to the period's
- * end, and a payment plugin that reports no payouts. A run is kept to one plugin when asked, reads only
- * the payouts read by a past period's end, needs the reconciliation's permission, and writes nothing. A
- * charge that is a sale the same plugin read in from the company's own register is a payment here, and a
- * sale read in is never named as not paid out (PAY-61).
+ * The reconciliation of payouts with the ledger: each payout set beside the payments here for the charges it carried,
+ * and each difference named by its type, with nothing written (PAY-14, REP-1, REP-2, P6, P7, PAY-61).
  */
 final class PayoutReconciliationTest extends PaymentReportsTestCase
 {

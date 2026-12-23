@@ -19,9 +19,7 @@ use App\Support\Notifications\TextNoticeGuard;
 use App\Support\Notifications\Wording;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The notices and sequences of recovery (PAY-21, PAY-23, PAY-24, MSG-9, NTF-3, NTF-4, D94, R178).
- */
+/** The notices and sequences of recovery (PAY-21, PAY-23, PAY-24, MSG-9, NTF-3, NTF-4, PAY-49). */
 final class RecoveryNoticesTest extends TestCase
 {
     public function test_only_the_payment_problem_and_the_final_notice_go_by_text_and_none_is_switched_off(): void

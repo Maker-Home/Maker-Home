@@ -10,9 +10,8 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Audit\AuditTestTables;
 
 /**
- * The counts readSystemStatus answers of the job queue and the scheduler (ADM-17, OPS-12,
- * `docs/reference/architecture.md`): the items waiting and failed, and the scheduler's runs that failed in the last 24 hours.
- * The run's database keeps what every other test left, so each count is read before and after.
+ * The counts readSystemStatus answers of the job queue and the scheduler: the items waiting and failed, and the
+ * scheduler's runs that failed in the last 24 hours (ADM-17, OPS-12).
  */
 final class SystemStatusCountsTest extends JobQueueApiTestCase
 {

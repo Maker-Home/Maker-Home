@@ -20,15 +20,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * readProgramNeighbors (ADM-1, R526): a program's place in the list of programs under the
- * list's own search, filters and order, as listing the programs gives it to the caller. The programs on
- * either side are those beside it on the list's own pages, by name and by the last session either way, a
- * tie of programs never offered and one of classes that started together broken as the list breaks it; a program the search no
- * longer keeps keeps its place; a caller who reads the programs they can come to steps through those alone,
- * and is refused a program they cannot come to as reading it is; the filters on demand and another person
- * as the instructor are refused as the list refuses them, and counted so, a caller whose powers are not
- * live included; an instructor's id that names nobody lists nothing; and the call is refused with no
- * credential, for an id that names no program and for a field the list does not take.
+ * readProgramNeighbors: a program's place in the list of programs under the list's own search, filters and order, as
+ * listing the programs gives it to each caller (ADM-1).
  */
 final class ReadProgramNeighborsTest extends ProgramsTestCase
 {

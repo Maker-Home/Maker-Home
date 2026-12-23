@@ -33,16 +33,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The saved methods (PAY-3, PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14): one at a
- * time for a person, saved where none is, replaced in one step with the old one's removal at its own
- * payment company ordered and carried out by the worker; a plugin with every column of the payment
- * settings at No still charges what it keeps, and one that is off saves nothing; a plugin that keeps one
- * is not switched off; methods handed over between
- * companies become the saved ones once the new company says it holds them; a merge leaves the person kept
- * one; and the development plugin's saved method is charged through the worker.
+ * The saved methods: one at a time for a person, replaced in one step with the old one's removal ordered, charged by a
+ * plugin with every column at No, kept by one that is not switched off, and handed over between companies (PAY-3,
+ * PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PaymentMethodsTest extends PaymentsTestCase
 {

@@ -22,11 +22,10 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * A sign-in address changed for a person by an admin, confirmed from the new address
- * (MEM-21, D119, SEC-16): the sign-in pages bind the people part's confirmations; asking sends a link to
- * the new address alone, in the asking transaction; nothing changes until the link is pressed there; the
- * press makes the change with the ID check, once; and an address another person signs in with is asked
- * and confirmed exactly as any other, and changes nothing.
+ * A sign-in address changed for a person by an admin, confirmed from the new address (MEM-21, SEC-16): the sign-in
+ * pages bind the people part's confirmations; asking sends a link to the new address alone, in the asking transaction;
+ * nothing changes until the link is pressed there; the press makes the change with the ID check, once; and an address
+ * another person signs in with is asked and confirmed exactly as any other, and changes nothing.
  */
 final class AddressConfirmationTest extends SignInPagesTestCase
 {

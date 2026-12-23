@@ -9,11 +9,8 @@ use Illuminate\Contracts\Console\Kernel;
 use Tests\TestCase;
 
 /**
- * What the written install (production/README.md) and the web server's site files say, held to the
- * server they set up (W-113, OPS-31, LOG-3): every `mh` command the install names exists,
- * with every option it gives; the frontend registered there comes back to the frontend's own routes; and
- * every request log of either site file records the path and never the query string, where a link's
- * secret travels (R191, LOG-1).
+ * What the written install (`production/README.md`) and the web server's site files say, held to the server they set up
+ * (W-113, OPS-31, LOG-3, SEC-32, LOG-1).
  */
 final class WrittenInstallTest extends TestCase
 {

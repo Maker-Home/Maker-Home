@@ -20,14 +20,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The units included by plan, role and certification (SVC-11, REP-1, REP-2, REP-4): one
- * row for each row of an item's included units, by type and then name, each with its units and the
- * holdings held under it on the day, as they stood at that day's end, a holding whose unit was found empty
- * no more; a row taken off is listed only for a day something was held under it, and a row only from the
- * day it was added; a row with nothing held is listed with nought; it is run only with the
- * permission that manages items, its rows name nobody, and its statements do not grow with its rows.
- *
- * The run's database keeps what other tests left, so each test reads the rows of its own items alone.
+ * The units included by plan, role and certification: one row for each row of an item's included units, with its units
+ * and the holdings held under it on the day as they stood at that day's end (SVC-11, REP-1, REP-2, REP-4).
  */
 final class IncludedUnitsReportTest extends IncludedSourcesTestCase
 {

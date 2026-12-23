@@ -41,16 +41,9 @@ use Psr\Clock\ClockInterface;
 use Tests\Feature\Billing\MembershipTermDays;
 
 /**
- * A payment that a payment company reports it took for a subscription it runs itself, through the door and
- * the worker (PAY-53 to PAY-57, PAY-59, INT-16): kept once in the subscription's history;
- * the member found by the subscription's id, else by the payer's sign-in address, which keeps the id,
- * linked by email; the membership's next term invoiced telling nobody and paid, so the paid-through day
- * moves, or the oldest line raised here and unpaid paid first; an old rate honored or left owed as the
- * setting says, and more than owed kept as credit; a receipt only where its setting says; a payment that
- * matches nobody, or no membership in force, held whole in the task list of unmatched payments; a payment of
- * a second subscription of one membership kept as credit awaiting a decision; a membership the import
- * source bills left with a shadow row alone; and a report of another type kept in the history and acted on
- * by nobody.
+ * A payment that a payment company reports it took for a subscription it runs itself, through the door and the worker:
+ * kept once, the member found, the next term paid, and a payment that matches nobody held in the task list (PAY-53 to
+ * PAY-57, PAY-59, INT-16).
  */
 final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
 {

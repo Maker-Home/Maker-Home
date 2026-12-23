@@ -20,10 +20,9 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation retryJobQueueItem (`docs/reference/architecture.md`, SEC-10): a failed item waits in its queue
- * again with no attempts behind it and keeps its id; an item that has not failed is refused, and so is
- * one whose work is no longer in the code or whose queue no worker takes, which stays failed; an item the
- * caller cannot reach is answered exactly as one that does not exist.
+ * The operation retryJobQueueItem: a failed item waits in its queue again with no attempts behind it, one that has not
+ * failed or whose work or queue nothing takes is refused, and one the caller cannot reach is answered as one that does
+ * not exist (SEC-10).
  */
 final class RetryJobQueueItemTest extends JobQueueApiTestCase
 {

@@ -9,12 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The migration that keeps a plugin fault's action in a column of its own (INT-11, ADM-4,
- * D204): the table is put back as it was, without the column, inside a transaction that is rolled back,
- * faults are written as the code before it wrote them, with the action and a colon at the start of the
- * summary, and the migration is run on them. Each start moves into the new column, the summary keeps its
- * words alone, a colon later in the words stays where it is, and a summary with no action keeps its words
- * and an empty action. The column is then required.
+ * The migration that moves a plugin fault's action from the start of its summary into a column of its own (INT-11,
+ * ADM-4).
  */
 final class PluginFaultActionMigrationTest extends IntegrationsTestCase
 {

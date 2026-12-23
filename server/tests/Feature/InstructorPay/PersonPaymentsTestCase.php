@@ -16,9 +16,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of the person payments (INS-6): a class paid a flat fee,
- * its attendance submitted and its lines approved by the treasurer; recording a payment, voiding one and
- * reading them through the API.
+ * The base of the tests of the person payments: a class paid a flat fee, its attendance submitted and its lines
+ * approved by the treasurer, and recording a payment, voiding one and reading them through the API (INS-6).
  */
 abstract class PersonPaymentsTestCase extends EarningsTestCase
 {

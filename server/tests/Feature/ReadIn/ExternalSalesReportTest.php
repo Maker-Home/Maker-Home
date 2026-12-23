@@ -21,11 +21,8 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The report of the sales taken outside this system (PAY-61, PAY-63, REP-1): each sale on
- * the day it was taken and each refund of one on the day it went back, below nothing, with the payment
- * company, the place, the channel, the member it belongs to where one matched, and its amount, tax and
- * donation, totalled each currency apart; a run kept to one channel, and its export with the channel; only
- * the sales read by a past period's end; and refused to a caller without the permission that views them.
+ * The report of the sales taken outside this system: each sale on the day it was taken and each refund on the day it
+ * went back, by company, place, channel and member, totalled each currency apart (PAY-61, PAY-63, REP-1).
  */
 final class ExternalSalesReportTest extends PaymentReportsTestCase
 {
@@ -148,7 +145,7 @@ final class ExternalSalesReportTest extends PaymentReportsTestCase
      * @param  ?int  $givenBackTax  The tax given back.
      * @param  ?int  $givenBackDonation  What of the donation was given back.
      * @param  ?\DateTimeImmutable  $changedAt  When the company last changed it.
-     * @param  string  $place  Where it was taken.
+     * @param  string  $place  The place it was taken at.
      * @param  ExternalSaleChannel  $channel  On which channel.
      */
     private function payment(string $id, int $amount, \DateTimeImmutable $at, ?int $tax = null, ?int $donation = null, ?string $address = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null, string $place = 'Front desk', ExternalSaleChannel $channel = ExternalSaleChannel::Register): ExternalPayment

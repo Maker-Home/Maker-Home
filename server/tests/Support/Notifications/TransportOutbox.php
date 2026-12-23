@@ -35,7 +35,7 @@ final class TransportOutbox
     /** @var list<string> The addresses for which every transport throws, as an outside system's client can. */
     public array $throwing = [];
 
-    /** @var array<string, string|list<string>> The accounts a transport that finds accounts finds, by lower-case email address; an address more than one account has is given them all, and is answered as none (R78). */
+    /** @var array<string, string|list<string>> The accounts a transport that finds accounts finds, by lower-case email address; an address more than one account has is given them all, and is answered as none (SLK-2). */
     public array $accounts = [];
 
     /** @var list<string> Every email address a transport was asked to find an account for, in order. */

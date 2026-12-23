@@ -18,12 +18,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentPlanChange;
 
 /**
- * Changes of plan sent together (MEM-7, MEM-9): each runs in a process of its own, released
- * together from a gate, so they truly meet on the membership's row. Of two changes asked at once one is
- * written and the other is refused as waiting behind it; a change and a cancel never cross, so a canceled
- * membership is left with no change waiting, whichever came first.
+ * Changes of plan sent together: of two one is written and the other is refused as waiting behind it, and a change and
+ * a cancel never cross (MEM-7, MEM-9).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PlanChangeRacesTest extends MembershipsTestCase

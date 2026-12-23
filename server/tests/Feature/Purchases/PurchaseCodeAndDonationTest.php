@@ -38,11 +38,8 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\Stubs\FakeDonationOffers;
 
 /**
- * A discount code and a donation on a purchase (PAY-17, PAY-18, R622): the four setters
- * against what they declare, the price worked out again by the one quote, the code's use claimed when the
- * purchase's charge is ordered or it is completed with nothing to pay, a claim freed by the purchase's own
- * end, and the donation line carried onto the invoice beside the type's own lines. A refused code and a
- * wrong secret are each written as a refused credential and counted once, as a failure of the class.
+ * A discount code and a donation on a purchase: the four setters, the price worked out again by the one quote, the
+ * code's use claimed when the charge is ordered, and the donation line carried onto the invoice (PAY-17, PAY-18).
  */
 final class PurchaseCodeAndDonationTest extends PurchasesTestCase
 {

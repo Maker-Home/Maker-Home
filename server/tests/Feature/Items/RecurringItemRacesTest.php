@@ -23,15 +23,11 @@ use Tests\Support\Items\ConcurrentItemTake;
 use Tests\Support\Items\ConcurrentItemUnitChange;
 
 /**
- * Takes of an extra item sent together (SVC-2, SVC-10; decision 11 of the plan): each
- * runs in a process of its own, released together from a gate, so they truly meet. Of two people taking
- * the last unit, the lock on the item's row lets one hold it and order its charge, and the other is
- * refused that no unit is free before any charge of theirs is ordered; a unit retired as it is taken is
- * either held or retired, never both; and of two takes of the same item by one person, the second waits on
- * the lock and is refused while the first one's charge is under way, so one charge is ordered; and of two
- * people of one household taking the last unit its plan includes, one is included and the other, shown it free, is refused the new price.
+ * Takes of an extra item sent together: the lock on the item's row lets one hold the last unit, a unit retired as it is
+ * taken is held or retired, a second take by one person waits and is refused, and the last included unit is included
+ * once (SVC-2, SVC-10).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RecurringItemRacesTest extends RecurringItemsTestCase

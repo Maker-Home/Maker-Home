@@ -20,9 +20,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Memberships are written through one service, audited, and while the system being left bills one its
- * dates are written only by the import, judged on the row as stored when the write is made
- * (MEM-2, MEM-11, MIG-14, MIG-25, R66).
+ * Memberships are written through one service, audited, and while the system being left bills one its dates are written
+ * only by the import, judged on the row as stored when the write is made (MEM-2, MEM-11, MIG-14, MIG-25).
  */
 final class MembershipWritesTest extends MembershipsTestCase
 {

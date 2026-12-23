@@ -62,20 +62,11 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * previewMembershipPlanChange, changeMembershipPlan and removeMembershipPlanChange (MEM-7,
- * PAY-38 to PAY-44, D306, SEC-10): a member moves up only. A move to a dearer plan is one invoice of two
- * lines, charged at once, and the plan changes when the charge succeeds; a declined charge leaves the plan,
- * voids every line and leaves no debt, credit or case. Monthly to yearly is a move up, charged at once for a
- * whole year from today, which becomes the billing day. A move down is an admin's, at the end of the paid
- * term with nothing given back, scheduled and removable until then, or now with what it gives back left as
- * credit; the member asking one is refused. A change that waits is removed by whoever may ask for one, the
- * holder, or the payer of a household's membership, with their tokens, and an admin or a key, and by nobody
- * else. The credit follows the present term's line as it stands and never passes the old plan's price, and
- * the preview equals the invoice to the minor unit. A key alone changes a plan with one charge, both naming
- * the key, and is refused without the permission to charge.
+ * previewMembershipPlanChange, changeMembershipPlan and removeMembershipPlanChange: a member moves up, charged at once,
+ * an admin moves down at the end of the paid term or now with what it gives back as credit, and the preview equals the
+ * invoice to the minor unit (MEM-7, PAY-38 to PAY-44, SEC-10).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs: `mh
- * test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ChangeMembershipPlanTest extends BillingTestCase
 {

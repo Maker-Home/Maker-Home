@@ -11,11 +11,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on the units of extra items (SVC-1, SVC-12, SVC-14): listItemUnits, in its
- * one order and kept to a place or to states, under
- * the permission to view units, and addItemUnit, changeItemUnit and retireItemUnit under the
- * permission to manage them, each answered as it declares, refusing a field it does not declare and an id
- * it does not know, never stored along the way.
+ * The operations on the units of extra items: listItemUnits under the permission to view units, and addItemUnit,
+ * changeItemUnit and retireItemUnit under the permission to manage them (SVC-1, SVC-12, SVC-14).
  */
 final class ItemUnitOperationsTest extends ItemsTestCase
 {

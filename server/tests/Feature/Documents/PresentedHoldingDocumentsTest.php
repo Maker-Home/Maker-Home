@@ -18,8 +18,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a holding presents of its certification's documents: those the caller may read, while the holding is
- * current, due or still renewable (CNT-7, CERT-6, CERT-1).
+ * What a holding presents of its certification's documents: those the caller may read, while the holding is current,
+ * due or still renewable (CNT-7, CERT-6, CERT-1).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PresentedHoldingDocumentsTest extends AttachedDocumentsTestCase
 {

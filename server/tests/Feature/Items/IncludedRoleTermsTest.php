@@ -30,13 +30,8 @@ use Carbon\CarbonImmutable;
 use Tests\Support\FakeActorContext;
 
 /**
- * Units included with a role over their terms (SVC-11, PRM-5, CERT-2), with the clock
- * stopped: a holding under a role keeps its row and never takes a household's plan unit from the member
- * who holds that; a role held twice runs to the later end; a role's row lowered keeps each holder's units
- * included earliest; a row taken off keeps its holdings' terms and gives no room; a paid holding whose
- * holder gains the role is covered on its due day; a role's holder whose membership is in grace is covered
- * all the same. A certification an item includes units with is not deleted, and a row already on an item
- * whose role was retired since is kept when the item is saved.
+ * Units included with a role over their terms: a holding under a role keeps its row, a role held twice runs to the
+ * later end, and a row lowered or taken off keeps the holdings' terms (SVC-11, PRM-5, CERT-2).
  */
 final class IncludedRoleTermsTest extends IncludedSourcesTestCase
 {

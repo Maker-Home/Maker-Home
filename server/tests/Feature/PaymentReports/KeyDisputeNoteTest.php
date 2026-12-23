@@ -22,12 +22,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key notes a dispute (PAY-11, API-22, AUD-1): a key given the permission to
- * work disputes writes a note, once for one press, and the note names the key and no person, with the key as
- * its audit entry's actor. The key is given only to a reader who may see integration keys. A key without the
- * permission is refused and nothing is written. A person's note names the person, and so does one by a
- * personal token and one by the frontend's key beside a person's token. Until the migration that keeps the
- * key has run, a key is refused and a person's note is taken.
+ * An integration key notes a dispute once for one press, and the note names the key and no person (PAY-11, API-22,
+ * AUD-1).
  */
 final class KeyDisputeNoteTest extends PaymentReportsTestCase
 {

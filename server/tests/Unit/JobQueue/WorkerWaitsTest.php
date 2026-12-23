@@ -10,8 +10,8 @@ use App\Support\JobQueue\WorkerWaits;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A worker of the default queue connection waits on the database for at most as long as lets a job held there
- * end before the connection hands it to a second worker (R86).
+ * A worker of the default queue connection waits on the database for at most as long as lets a job held there end
+ * before the connection hands it to a second worker (MIG-3).
  */
 final class WorkerWaitsTest extends TestCase
 {

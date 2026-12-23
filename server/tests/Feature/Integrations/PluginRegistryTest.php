@@ -25,10 +25,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * The plugin registry (INT-2, INT-4, INT-11, INT-12, INT-15): it lists the plugin
- * folders, refuses one built for another version, hands the core a plugin only inside its guard and
- * only when it is not off, and records a plugin that throws, takes too long or answers nonsense as a
- * fault that outlasts the rollback of the call it happened in.
+ * The plugin registry: it lists the plugin folders, refuses one built for another version, hands the core a plugin only
+ * inside its guard and only when it is not off, and records a fault that outlasts the rollback of the call it happened
+ * in (INT-2, INT-4, INT-11, INT-12, INT-15).
  */
 final class PluginRegistryTest extends IntegrationsTestCase
 {

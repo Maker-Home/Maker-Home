@@ -22,12 +22,8 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The record of instructor applications (EVT-41, AUD-9, MEM-14, NTF-1, R51): it passes the
- * audit census and the database holds one open application for a person and a program; the three notices
- * are declared as the part says; a merge moves the people, the later of two open applications for one
- * program withdrawn first; a page of programs reads the caller's applications in a fixed number of
- * statements; and while the migration that adds the table is pending, a program is read with none open,
- * the task list is empty and a merge moves nothing.
+ * The record of instructor applications: the audit census, one open application for a person and a program, the
+ * notices, a merge, a page's statements, and the pending migration (EVT-41, AUD-9, MEM-14, NTF-1, AUD-1).
  */
 final class InstructorApplicationRecordsTest extends InstructorApplicationsTestCase
 {

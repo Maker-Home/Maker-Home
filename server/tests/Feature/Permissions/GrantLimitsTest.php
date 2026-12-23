@@ -42,14 +42,10 @@ use Tests\Support\Permissions\SentToLists;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
 /**
- * A holding of a role limited to one record (PRM-5, MSG-7): what the permission function
- * gives under the limit and outside it, that what a person holds everywhere keeps it apart, how it
- * is given, changed and listed through the operations, and that a merge never folds two limits into one.
- * The type of record is a mailing list, whose part is not built yet, so the lists are named by ids this
- * test says are there.
+ * A holding of a role limited to one record: what the permission function gives under the limit and outside it, how it
+ * is given, changed and listed through the operations, and that a merge never folds two limits into one (PRM-5, MSG-7).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class GrantLimitsTest extends PermissionsTestCase
 {

@@ -16,8 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\JobQueue\BoundlessJob;
 
 /**
- * The operation listJobQueueItems (`docs/reference/architecture.md`, OPS-4): the failed items, visible with
- * their attempts and error, then the items waiting or being worked, filtered by state and by type.
+ * The operation listJobQueueItems: the failed items with their attempts and error, then the items waiting or being
+ * worked, filtered by state and by type (OPS-4).
  */
 final class ListJobQueueItemsTest extends JobQueueApiTestCase
 {

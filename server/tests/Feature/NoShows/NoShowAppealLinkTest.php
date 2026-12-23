@@ -23,16 +23,10 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The link that appeals a no-show (EVT-22, SEC-32, API-19): the full set for a link's
- * token. The person's notice carries it; its token reads that one registration and its no-show without
- * the step, and appeals it once, which spends it. A wrong or guessed secret is refused as one; a link
- * spent, run out by the last day to appeal or by its lifetime, another registration's, or one whose
- * person was suspended appeals nothing; one whose person was merged away appeals for the person kept, as
- * every link does. The secret is kept as a fingerprint alone, and is
- * in no log line, no table, no job and no audit entry.
+ * The link that appeals a no-show: its token reads that one registration and appeals it once, a wrong, spent or run-out
+ * link appeals nothing, and the secret is kept as a fingerprint alone (EVT-22, SEC-32, API-19).
  *
- * Its longer tests take seconds, so they are in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class NoShowAppealLinkTest extends NoShowAppealsTestCase
 {

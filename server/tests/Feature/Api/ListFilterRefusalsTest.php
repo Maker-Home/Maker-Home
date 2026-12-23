@@ -23,6 +23,9 @@ use Tests\Feature\Reports\ReportsTestCase;
 /**
  * Every filter and every order of a list that the committed contract says asks a permission is refused to a caller
  * without it (API-5, SEC-10, SEC-28).
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules` runs
+ * for a change that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class ListFilterRefusalsTest extends ReportsTestCase

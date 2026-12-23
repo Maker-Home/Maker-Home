@@ -23,10 +23,8 @@ use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
- * The operation makeIntegrationKey (API-22, API-17, PRM-12, PRM-14, D127, LOG-3): a key is
- * made, audited and announced, with an end date or none, and its text is shown in that answer and in
- * nothing else; a permission for a person only and one the maker does not hold are refused, and nothing is
- * made.
+ * The operation makeIntegrationKey: a key made, audited and announced, its text shown in that answer and in nothing
+ * else (API-22, API-17, PRM-12, PRM-14, SEC-59, LOG-3).
  */
 final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
 {

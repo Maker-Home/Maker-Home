@@ -14,9 +14,7 @@ use Tests\Feature\SignInPages\SignInPagesTestCase;
 
 /**
  * The fixture the portal's browser specs for the shell, the profile and the security page build with
- * (docs/codingStandards.md, Tests): its member signs in with the password given and is in good standing
- * today; its guardian and its child each sign in with it, the child is under 18 and the guardian is
- * theirs.
+ * (docs/codingStandards.md, Tests).
  */
 final class PortalGroundScreensFixtureTest extends SignInPagesTestCase
 {

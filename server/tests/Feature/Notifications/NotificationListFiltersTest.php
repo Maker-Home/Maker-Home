@@ -21,11 +21,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The catalogue's list is searched and filtered by group and by status (NTF-1, ADM-1): `status`
- * keeps the notifications that are on, off or always enabled, `search` finds a word in the key or the long
- * version's default subject, case ignored, the filters narrow together, and a cursor given under one set of
- * filters is refused under another. The test's application has the real switches in place of the tests'
- * every-one-on.
+ * The catalogue's list is searched and filtered by group and by status, the filters narrowing together, and a cursor
+ * given under one set of filters is refused under another (NTF-1, ADM-1).
  */
 final class NotificationListFiltersTest extends NotificationsTestCase
 {

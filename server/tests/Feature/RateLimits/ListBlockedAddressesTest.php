@@ -6,10 +6,7 @@ namespace Tests\Feature\RateLimits;
 
 use App\Enums\Catalogue\Permission;
 
-/**
- * The operation listBlockedAddresses (SEC-7, API-5): the blocks that hold now, the newest
- * first, a page at a time; one that has ended is not listed.
- */
+/** The operation listBlockedAddresses: the blocks that hold now, the newest first, a page at a time (SEC-7, API-5). */
 final class ListBlockedAddressesTest extends RateLimitsTestCase
 {
     public function test_the_blocks_that_hold_are_listed_newest_first_a_page_at_a_time_and_not_stored(): void

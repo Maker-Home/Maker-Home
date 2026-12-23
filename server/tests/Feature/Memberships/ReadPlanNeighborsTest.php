@@ -14,14 +14,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readPlanNeighbors (ADM-1, MEM-3, MEM-4, R581): a plan's place in the list of plans, the oldest
- * first, as listing the plans gives it to the caller. The plans on either side are those beside it on the
- * list's own pages, with its place and the list's total, each named by its name. A caller who holds
- * `members.plan.view` steps through every plan, a personal token and an integration key as a person holding it
- * does; any other caller, a visitor among them, steps through the plans joined online alone, and is refused a
- * plan that is not, naming the permission, in the words and with the count reading it gives. The call is
- * refused for an id that names no plan and for a field, since the list takes no filter. Who is given a plan is a
- * permission, so this read has its full set.
+ * readPlanNeighbors: a plan's place in the list of plans, the oldest first, every plan to a caller who holds
+ * `members.plan.view` and the plans joined online to anyone else (ADM-1, MEM-3, MEM-4, API-25).
  */
 final class ReadPlanNeighborsTest extends MembershipsTestCase
 {

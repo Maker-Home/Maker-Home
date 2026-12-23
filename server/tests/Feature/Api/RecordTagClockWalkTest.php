@@ -28,8 +28,11 @@ use Tests\Support\Api\ClockWalk\ClockWalkTable;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * A record's version tag leaves out every field worked out at each read, walked over every read of the contract
- * with the clock moved a minute, a day and a year (API-26, P6).
+ * A record's version tag leaves out every field worked out at each read, walked over every read of the contract with
+ * the clock moved a minute, a day and a year (API-26, P6).
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules` runs
+ * for a change that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 #[Group('slow')]

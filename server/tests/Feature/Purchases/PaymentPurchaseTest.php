@@ -14,11 +14,8 @@ use App\Services\PaymentReports\Disputes;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A payment that could not be applied says what it was for (PAY-2, PAY-41, QUE-2): it is in
- * the treasurer's list from the transaction that recorded it, and its read names the purchase it paid,
- * by its type, what it buys from, where it stands and why it was not given. A payment of no purchase names
- * none. A page of payments names each one's purchase, charge and newest dispute, read once for the page,
- * exactly as each is named alone.
+ * A payment that could not be applied says what it was for: its read names the purchase it paid, what it buys from,
+ * where it stands and why it was not given, read once for a page (PAY-2, PAY-41, QUE-2).
  */
 final class PaymentPurchaseTest extends PurchasesTestCase
 {

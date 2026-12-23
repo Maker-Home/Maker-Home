@@ -13,8 +13,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The broadcasts part's records pass the audit census, its recipients are a working table, and the secret of the
- * link an email carries is in that email alone (AUD-9, R51, R42, LOG-3).
+ * The broadcasts part's records pass the audit census, its recipients are a working table, and the secret of the link
+ * an email carries is in that email alone (AUD-9, AUD-1, MSG-8, LOG-3).
  */
 final class BroadcastsCensusTest extends BroadcastsTestCase
 {

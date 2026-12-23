@@ -37,8 +37,8 @@ use Tests\Unit\Contract\Samples\SketchPictureRequest;
 use Tests\Unit\Contract\Samples\SketchUnsubscribeRequest;
 
 /**
- * What the contract and the generated client carry for a file as a body or an answer, a form body, a limit by
- * target, a limit on marked answers and a required idempotency key (API-1, API-4, API-10, SEC-7, SEC-17, R47).
+ * What the contract and the generated client carry for a file as a body or an answer, a form body, a limit by target, a
+ * limit on marked answers and a required idempotency key (API-1, API-4, API-10, SEC-7, SEC-17).
  */
 final class BodiesAndTargetsContractTest extends TestCase
 {

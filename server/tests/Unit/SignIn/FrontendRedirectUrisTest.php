@@ -7,9 +7,7 @@ namespace Tests\Unit\SignIn;
 use App\Support\SignIn\FrontendRedirectUris;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The addresses a frontend registers: its sign-in's and the checkout's two fixed paths (API-14, R62).
- */
+/** The addresses a frontend registers: its sign-in's and the checkout's two fixed paths (API-14). */
 final class FrontendRedirectUrisTest extends TestCase
 {
     public function test_a_frontend_registers_its_two_checkout_addresses_on_its_own_host(): void

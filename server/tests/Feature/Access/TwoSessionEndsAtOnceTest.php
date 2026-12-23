@@ -17,11 +17,11 @@ use Tests\Support\Access\ConcurrentAccessCheck;
 use Tests\Support\Access\ConcurrentEndedSessionsRun;
 
 /**
- * A tool session's end is announced once when two of the ways to announce it meet, each in a process of its own
- * (ACC-9, `docs/reference/pluginsAndHooks.md`).
+ * A tool session's end is announced once when two of the ways to announce it meet, each in a process of its own (ACC-9,
+ * `docs/reference/pluginsAndHooks.md`).
  *
- * The sessions are opened in the past on the test's clock, so the other processes, on the real clock, find them
- * past their limit, or close to it.
+ * The sessions are opened in the past on the test's clock, so the other processes, on the real clock, find them past
+ * their limit, or close to it. A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoSessionEndsAtOnceTest extends ToolSessionsTestCase

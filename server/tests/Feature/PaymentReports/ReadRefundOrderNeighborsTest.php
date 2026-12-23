@@ -10,12 +10,8 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 
 /**
- * readRefundOrderNeighbors (ADM-1, PAY-10, PAY-16, R129, SEC-10, SEC-28): an order's place in
- * the list of orders to give money back under the list's own filters, the newest first. The orders on either
- * side are those beside it on the list's own pages, each named by what the list's row shows of it, its payer's
- * name and its amount; every type of caller the list answers steps through it; an order the filters keep out
- * holds its place; every caller the list refuses is refused in the same words and counted the same, the path's
- * order refused as reading it refuses it; and the call takes the list's filters and nothing else.
+ * readRefundOrderNeighbors: an order's place in the list of orders to give money back under the list's own filters, the
+ * newest first (ADM-1, PAY-10, PAY-16, SEC-10, SEC-28).
  */
 final class ReadRefundOrderNeighborsTest extends PayerListNeighborsTestCase
 {

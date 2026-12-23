@@ -12,9 +12,8 @@ use Illuminate\Log\Context\Repository;
 use Tests\TestCase;
 
 /**
- * A job's payload names the request it was pushed in (`docs/reference/architecture.md`, LOG-2), in a process
- * that outlives one request: a worker takes job after job, each with a Context of its own, while the
- * application keeps what writes the payloads for the whole process.
+ * A job's payload names the request it was pushed in, in a worker that takes job after job with a Context of its own
+ * while the application keeps what writes the payloads for the whole process (LOG-2).
  */
 final class QueuePayloadRequestTest extends TestCase
 {

@@ -9,11 +9,9 @@ use App\Models\Certifications\Certification;
 use App\Models\Programs\Program;
 
 /**
- * A program's certifications, seen and set from the program (CERT-1, CERT-3, CERT-5, PRM-5):
- * a program answers what it grants, what it refreshes and what it requires before registering, each of
- * those the caller may see; its making and its change set what it grants and what it refreshes, each of
- * which asks the permission to manage certifications too, and what it requires, whole each time; and it never
- * requires one it grants.
+ * A program's certifications, seen and set from the program: what it grants, refreshes and requires, each the caller
+ * may see, set whole with the permission to manage certifications, and never requiring one it grants (CERT-1, CERT-3,
+ * CERT-5, PRM-5).
  */
 final class ProgramCertificationsTest extends ProgramsTestCase
 {

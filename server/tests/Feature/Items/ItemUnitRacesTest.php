@@ -10,13 +10,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Items\ConcurrentItemUnitChange;
 
 /**
- * Two requests on the units of one item sent together (SVC-12; the ItemUnits
- * header): each runs in a process of its own, released together from a gate, so they truly meet. Of two
- * that add one number, the lock on the item's row lets one add it and answers the other that the
- * number is taken, with the index beneath never reached as a failure; a unit retired while another is
- * renumbered to its number leaves the number on one unit in use at most, and neither fails.
+ * Of two requests on the units of one item sent together, the lock on the item's row lets one add a number and answers
+ * the other that it is taken, and a unit retired while another is renumbered to its number leaves the number on one
+ * unit at most (SVC-12).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class ItemUnitRacesTest extends ItemsTestCase

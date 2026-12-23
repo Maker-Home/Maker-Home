@@ -7,13 +7,11 @@ namespace Tests\Feature\RateLimits;
 use App\Enums\Catalogue\Permission;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation blockAddress (SEC-7, SEC-29, SEC-63): a person with the permission blocks
- * an address or a range in one step, audited, and every request from it is refused from then on; a
- * block of the caller's own address is refused with ownAddress unless it is confirmed.
+ * The operation blockAddress: a person with the permission blocks an address or a range in one step, audited, and a
+ * block of the caller's own address is refused unless it is confirmed (SEC-7, SEC-29, SEC-63).
  */
 final class BlockAddressTest extends RateLimitsTestCase
 {

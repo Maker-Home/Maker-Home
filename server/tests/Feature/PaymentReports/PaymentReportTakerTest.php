@@ -49,17 +49,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What payment plugins report, as the incoming call's worker hands it over inside the call's transaction
- * (INT-16, PAY-10, PAY-11, PAY-20; decisions 27 and 28 of the plan): a report of a charge not
- * settled hands it to its worker, which reads it at the company and settles it once, a report twice
- * included; a report that arrives before the worker's commit holds nothing and the charge settles once; a
- * report that matches no charge is kept once, never with a token, and matched by a later run; a dispute is
- * recorded once, announced, queued while it is open, decided by its newest report, and does nothing to the
- * member, whose payer is told the payment's amount and day, at both their addresses where their messages go to a second; a refund made at the company is on the ledger once; and a method the company updated or removed
- * is brought up to date or ended.
+ * What payment plugins report, as the incoming call's worker hands it over inside the call's transaction: a charge
+ * settled once, a report that matches no charge kept once, a dispute recorded and announced once, a refund on the
+ * ledger once, and a method brought up to date or ended (INT-16, PAY-10, PAY-11, PAY-20).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PaymentReportTakerTest extends PaymentReportsTestCase
 {

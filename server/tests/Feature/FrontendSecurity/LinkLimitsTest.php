@@ -10,8 +10,8 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Str;
 
 /**
- * The numbers of links to one address, on the frontend's change of sign-in address, are counted by that address as
- * the server's security page counts them (SEC-7, SEC-14, SEC-63, R240).
+ * The numbers of links to one address, on the frontend's change of sign-in address, are counted by that address as the
+ * server's security page counts them (SEC-7, SEC-14, SEC-63, SEC-20).
  */
 final class LinkLimitsTest extends FrontendSecurityTestCase
 {

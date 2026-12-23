@@ -33,11 +33,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * The four sets of people a computed list, a page and a directory sync follow beside the four of
- * membership and roles (MSG-3, CNT-1, CERT-6, CERT-11, AGE-8, SLK-12): the holders of one
- * certification, the people registered for one session, the instructors, and the people who completed one
- * program. Each is asked who is in it now and at a moment, whether it can be chosen with a record, and the
- * name of the record it names.
+ * The four sets of people a computed list, a page and a directory sync follow beside the four of membership and roles:
+ * the holders of a certification, the people registered for a session, the instructors and the people who completed a
+ * program (MSG-3, CNT-1, CERT-6, CERT-11, AGE-8, SLK-12).
  */
 final class ComputedPeopleSetsTest extends RegistrationsTestCase
 {

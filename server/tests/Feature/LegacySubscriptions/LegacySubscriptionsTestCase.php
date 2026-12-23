@@ -30,10 +30,9 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 
 /**
- * The base of the legacy subscriptions part's tests, on the billing schedule's: a member with a paid
- * membership and a sign-in address, and a report of their subscription sent through the plugin's door
- * as the fake payment company sends it and worked by the real worker of incoming calls, with the real
- * membership handler of a paid term.
+ * The base of the legacy subscriptions part's tests, on the billing schedule's: a member with a paid membership and a
+ * sign-in address, and a report of their subscription sent through the plugin's door as the fake payment company sends
+ * it and worked by the real worker of incoming calls.
  */
 abstract class LegacySubscriptionsTestCase extends BillingTestCase
 {

@@ -21,10 +21,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 
 /**
- * Whether some lines' terms have ended, read for them all at once, answers as each line asked alone
- * (PAY-29, SVC-5): a lapsed membership's line and one in good standing, a live and an
- * expired item's line and a donation's, together on one invoice of lines of several types and each type
- * alone.
+ * Whether some lines' terms have ended, read for them all at once, answers as each line asked alone (PAY-29, SVC-5).
  */
 final class EndedAmongTest extends RecurringItemsTestCase
 {

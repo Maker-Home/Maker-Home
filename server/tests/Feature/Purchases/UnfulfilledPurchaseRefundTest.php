@@ -20,9 +20,8 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * A purchase paid for and not given, whose refund made at once the company declined, so its payment is kept
- * as credit awaiting a decision (PAY-2, PAY-24, PAY-41): the treasurer gives the money back to
- * the card it came from, from that credit.
+ * A purchase paid for and not given, whose refund made at once the company declined, keeps its payment as credit
+ * awaiting a decision, from which the treasurer gives the money back to the card (PAY-2, PAY-24, PAY-41).
  */
 final class UnfulfilledPurchaseRefundTest extends PurchasesTestCase
 {

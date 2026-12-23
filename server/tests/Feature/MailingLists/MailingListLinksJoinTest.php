@@ -14,10 +14,8 @@ use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where mailing lists meet single-purpose links (MSG-3, MSG-5, SEC-32): a link that confirms
- * a sign-up works once, so its request stops standing in the very transaction that confirms it; and a
- * token with no person, which stands for an address, reaches that address's record and nothing else even
- * with a key beside it.
+ * Where mailing lists meet single-purpose links: a link that confirms a sign-up works once, and a token with no person
+ * reaches that address's record and nothing else even with a key beside it (MSG-3, MSG-5, SEC-32).
  */
 final class MailingListLinksJoinTest extends MailingListsTestCase
 {

@@ -17,11 +17,11 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\StaticSettings;
 
 /**
- * A process of its own that sends one assignMembership at the same moment as another, for the tests of
- * things sent together (API-4, R228): it boots the application afresh against the run's
- * database, with a recent reauthentication given, says `ready` on a line of its own and waits at the gate, a
- * session lock the test holds, then sends the call through the HTTP kernel with the caller's real token
- * and the idempotency key, under the settings it is given where it is given some, and prints the status it was answered with, a space, and the answer's body.
+ * A process of its own that sends one assignMembership at the same moment as another, for the tests of things sent
+ * together (API-4): it boots the application afresh against the run's database, with a recent reauthentication given,
+ * says `ready` on a line of its own and waits at the gate, a session lock the test holds, then sends the call through
+ * the HTTP kernel with the caller's real token and the idempotency key, under the settings it is given where it is
+ * given some, and prints the status it was answered with, a space, and the answer's body.
  */
 final class ConcurrentAssignment
 {

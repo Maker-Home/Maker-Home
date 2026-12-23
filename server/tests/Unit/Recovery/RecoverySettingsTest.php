@@ -7,9 +7,7 @@ namespace Tests\Unit\Recovery;
 use App\Support\Recovery\RecoverySettings;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The settings of recovery: the retry days (PAY-21, D63).
- */
+/** The settings of recovery: the retry days (PAY-21). */
 final class RecoverySettingsTest extends TestCase
 {
     public function test_the_retry_days_start_at_days_3_and_7_and_pass_their_check(): void

@@ -17,17 +17,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Items\ConcurrentRenewal;
 
 /**
- * Renewals sent together (SVC-4, PAY-16, PAY-33): each runs in a process of its own,
- * released together from a gate, so they truly meet. A renewal and the billing schedule's run for the same
- * paid holding in grace take the schedule's lock of the payer, so one line is raised for those days and
- * never two; a renewal and a take of another item for the same payer both finish; of two renewals of
- * one holding at once, one orders a charge and the other is refused while it is
- * under way; and a renewal and a take each shown free, under the last room on a row of the included
- * units, are each covered or refused `priceChanged`, so nothing is charged that was not shown. A renewal
- * whose payer changes while it waits for its lock asks who may charge of the payer it then reads, so the
- * former payer's call charges the new payer nothing.
+ * Renewals sent together: a renewal and the billing schedule's run raise one line, two renewals order one charge, and a
+ * renewal and a take under the last room are each covered or refused `priceChanged` (SVC-4, PAY-16, PAY-33).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RenewalRacesTest extends IncludedUnitsTestCase

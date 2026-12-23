@@ -16,11 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * A visitor's joining and a visitor's recurring item purchase with one new address, paid at once
- * (MEM-4, SVC-8): both give the address a sign-in, so they share one lock and one check.
- * Whichever is completed first is charged; the other is refused `paymentUnderWay` with nothing charged, and
- * once the first is placed and its address on file, `accountExists`, so no second record is left with a
- * renewing card and no sign-in.
+ * A visitor's joining and a visitor's recurring item purchase with one new address, paid at once, share one lock and
+ * one check, so one is charged and the other refused (MEM-4, SVC-8).
  */
 final class JoinAndRecurringItemTest extends JoiningTestCase
 {

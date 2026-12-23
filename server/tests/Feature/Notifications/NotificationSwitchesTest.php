@@ -24,12 +24,8 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Each notification is on or off for the whole organization, off until an admin turns it on, and a group is a
- * shortcut over its notifications (NTF-1, MIG-42): a notification that is off is sent on no
- * channel and recorded nowhere, with one line in the log, both when it is first sent and when it is sent again
- * after a failure; one that is on goes, and one that is always enabled goes whatever a row says. A test send
- * goes while it is off. The switch is turned through the four operations, and the list reads it and is
- * filtered by group. The test's application has the real switches in place of the tests' every-one-on.
+ * Each notification is on or off for the whole organization, off until an admin turns it on, one that is off sent on no
+ * channel with one line in the log, and a group a shortcut over its notifications (NTF-1, MIG-42).
  */
 final class NotificationSwitchesTest extends NotificationsTestCase
 {

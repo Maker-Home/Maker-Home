@@ -17,8 +17,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TestClock;
 
 /**
- * A deadlock made on purpose between two writes, each in a process of its own, is run again by the transaction
- * step, inside a nested transaction too (API-28).
+ * A deadlock made on purpose between two writes, each in a process of its own, is run again by the transaction step,
+ * inside a nested transaction too (API-28).
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class WriteRunAgainRacesTest extends ApiTestCase

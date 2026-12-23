@@ -14,8 +14,8 @@ use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a void gives back goes to who paid it (PAY-5, D218): a household's invoice paid by
- * its new payer and then voided leaves its credit with the new payer, not the payer it was raised for.
+ * What a void gives back goes to who paid it: a household's invoice paid by its new payer and then voided leaves its
+ * credit with the new payer (PAY-5).
  */
 final class VoidCreditPayerTest extends LedgerTestCase
 {

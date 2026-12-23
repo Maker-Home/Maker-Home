@@ -52,15 +52,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * What a charge could not apply is refunded at once, to the method that paid, with nobody asked
- * (PAY-24, PAY-10, PAY-16, QUE-2, P7): one order by nobody, of the payment's credit awaiting a
- * decision and of no line, confirmed and carried out; on the ledger the payment, the credit and then the
- * refund taking the credit, no row changed; the payer told once, by `payment.unapplied`, and sent no
- * `refund.made`. Where no refund can be made, or it fails, the credit waits for the treasurer and the payer is
- * told it is held. A refund pending past the stuck age is reported and settled by hand.
- *
- * The clock is stopped, and moved by the test. The payment company is the fake one, through the plugin's
- * contract.
+ * What a charge could not apply is refunded at once, to the method that paid, with nobody asked: one order by nobody,
+ * confirmed and carried out, the payer told once, and the credit waiting for the treasurer where no refund can be made
+ * (PAY-24, PAY-10, PAY-16, QUE-2, P7).
  */
 final class AutomaticRefundsTest extends PaymentReportsTestCase
 {
