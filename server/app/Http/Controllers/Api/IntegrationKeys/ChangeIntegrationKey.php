@@ -17,8 +17,8 @@ use App\Support\Refusal;
  * call that goes quiet is announced, and announced again when it is heard from. Its permissions are not
  * changed. A revoked key is history and is not changed: it is answered as not found.
  *
- * A key gone quiet is also a task of the gone quiet list until it calls again, is no longer expected
- * to call, or ends.
+ * A key gone quiet is also a task of the gone quiet list until it calls again, its expectation is
+ * cleared, or it ends.
  */
 final readonly class ChangeIntegrationKey
 {
@@ -34,8 +34,6 @@ final readonly class ChangeIntegrationKey
     /**
      * Change it.
      *
-     * @param  ChangeIntegrationKeyRequest  $request  What changes.
-     * @param  IntegrationKeyRecord  $integrationKeyId  The key the path named.
      * @return IntegrationKey|Refusal A refusal with code `notFound` for a revoked key.
      */
     public function __invoke(ChangeIntegrationKeyRequest $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey|Refusal

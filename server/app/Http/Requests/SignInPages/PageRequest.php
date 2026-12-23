@@ -63,8 +63,6 @@ abstract class PageRequest extends FormRequest
      * Send the browser back to the form with what was wrong, keeping only the fields it shows again, and
      * mark the call as a failure, which the page's limit counts against its source.
      *
-     * @param  Validator  $validator  The failed validation.
-     *
      * @throws HttpResponseException Always: the answer that sends the browser back.
      */
     #[\Override]
@@ -79,7 +77,7 @@ abstract class PageRequest extends FormRequest
 
     /**
      * The answer to the challenge of signing in, as a form that draws the check sends it; null where none
-     * is sent. The form's rules declare it with {@see challengeRules()}.
+     * is sent.
      */
     public function challengeAnswer(): ?string
     {

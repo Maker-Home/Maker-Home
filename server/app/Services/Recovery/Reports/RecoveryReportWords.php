@@ -16,8 +16,6 @@ final readonly class RecoveryReportWords
 {
     /**
      * A cause, for a person.
-     *
-     * @param  RecoveryCause  $cause  The cause.
      */
     public static function cause(RecoveryCause $cause): string
     {
@@ -34,8 +32,6 @@ final readonly class RecoveryReportWords
 
     /**
      * Where a case stands, for a person.
-     *
-     * @param  RecoveryCaseStatus  $standing  The standing.
      */
     public static function standing(RecoveryCaseStatus $standing): string
     {

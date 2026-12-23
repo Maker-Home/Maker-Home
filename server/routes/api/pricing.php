@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the pricing tag (PAY-17, PAY-65 to PAY-72, INT-10): the tax table, with
- * the class a service and a program's line are set apart in, the discount codes, and the public price quote. Loaded under /api/v1 in the api group.
+ * The operations of the pricing tag (PAY-17, PAY-65 to PAY-72, INT-10): the tax table, with the class a
+ * service and a program's line are set apart in, the discount codes, and the public price quote.
  */
 
 declare(strict_types=1);

@@ -115,8 +115,6 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
 
     /**
      * Nothing at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -127,7 +125,6 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
     /**
      * Nothing through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -140,8 +137,6 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
      * Make the codes, the joins and the settlings at the real now, where the referrers are on file: each code
      * and each person who joins that is not there yet, outside any transaction, so each write takes its own
      * payer's locks in the ledger's one order; then each referral that qualified is settled.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -192,12 +187,10 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
      * join records it; then their second month refunded, or a place taken in the referrer's household, where
      * the row says so.
      *
-     * @param  SampleContext  $context  The load.
      * @param  array{firstName: string, referrer: int, months: int, refunded: bool, household: bool}  $joiner  Who joins.
      * @param  Plan  $plan  The regular plan by the month.
      * @param  string  $code  The referrer's code.
      * @param  JoinReferralService  $joins  Records the referral, as though referrals were offered.
-     * @param  Person  $referrer  The referrer.
      *
      * @throws \LogicException When a service refuses a step.
      */
@@ -232,7 +225,6 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
      * A term of a membership, invoiced and paid through the development payment plugin now.
      *
      * @param  Person  $payer  Who pays.
-     * @param  Membership  $membership  The membership.
      * @param  Plan  $plan  Its plan.
      * @param  string  $start  The term's first day, `Y-m-d`.
      * @param  string  $end  Its last day, `Y-m-d`.
@@ -265,7 +257,6 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
     /**
      * Settle the referrals that qualified, as the daily job does, as though the organization rewarded as given.
      *
-     * @param  ReferralRewardType  $reward  The reward.
      * @return int How many it settled.
      */
     private function settle(ReferralRewardType $reward): int

@@ -18,8 +18,8 @@ use App\Support\Sessions\PricingLevelInput;
 use App\Support\System\SystemSettings;
 
 /**
- * Programs for tests and samples (docs/codingStandards.md, Tests), built through the programs part's
- * service as an operation would build them, never by writing rows, and shaped like the classes run today:
+ * Programs for tests and samples, built through the programs part's service as an operation would build
+ * them, never by writing rows, and shaped like the classes run today:
  * a class for members with a member's price alone, often free, and a few seats; and a class with a
  * member's price, a nonmember's price and a materials fee.
  *
@@ -105,8 +105,6 @@ final readonly class ProgramFixture
 
     /**
      * A program of the facts given.
-     *
-     * @param  NewProgram  $program  Its facts.
      *
      * @throws \LogicException When the programs refuse it.
      */

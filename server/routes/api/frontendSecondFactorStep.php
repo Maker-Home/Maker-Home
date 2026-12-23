@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the frontendSecondFactorStep tag (SEC-2, API-13, D199): the step after
- * the first factor, of a sign-in or of a set-up or reset link, as a first-party frontend passes it on. Its
- * name makes every operation in it first-party only. Loaded under /api/v1 in the api group.
+ * The operations of the frontendSecondFactorStep tag (SEC-2, API-13): the step after the first factor, of
+ * a sign-in or of a set-up or reset link, as a first-party frontend passes it on. Its name makes every
+ * operation in it first-party only.
  */
 
 declare(strict_types=1);

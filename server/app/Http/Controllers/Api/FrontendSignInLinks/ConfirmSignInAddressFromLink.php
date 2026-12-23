@@ -19,11 +19,10 @@ use App\Support\SignInPages\LinkActOutcome;
  * with no body.
  *
  * A second press from the same browser moments later is answered as the first and confirms nothing again
- * (R96). The press names the opening its page showed: where another link was opened in the browser since,
- * it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, whose
- * link names a person who may no longer sign in, or whose change can no longer be made, is answered
- * `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's. The press is
- * the flow's ({@see SignInFlows::confirmSignInAddress()}), which the server's page runs too.
+ * (SEC-20). The press names the opening its page showed: where another link was opened in the browser
+ * since, it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works,
+ * whose link names a person who may not sign in now, or whose change cannot be made now, is answered
+ * `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.
  */
 final readonly class ConfirmSignInAddressFromLink
 {

@@ -34,8 +34,6 @@ final readonly class SetIntegrationKeyAllowedNetworks
     /**
      * Set them.
      *
-     * @param  SetIntegrationKeyAllowedNetworksRequest  $request  The networks.
-     * @param  IntegrationKeyRecord  $integrationKeyId  The key the path named.
      * @return IntegrationKey|Refusal A refusal with code `notFound` for a revoked key.
      */
     public function __invoke(SetIntegrationKeyAllowedNetworksRequest $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey|Refusal

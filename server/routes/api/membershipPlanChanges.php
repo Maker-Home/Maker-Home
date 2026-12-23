@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the membership plan changes tag (MEM-7): a change of a membership's plan
- * previewed, made and removed. Loaded under /api/v1 in the api group.
+ * The operations of the membership plan changes tag (MEM-7): a change of a membership's plan previewed,
+ * made and removed.
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::cl
     SetResponseStatus::using(202),
     RequireIfMatch::of('membershipId'),
 ]);
-// Changing plan (MEM-7, PAY-38 to PAY-44, D306): the payer moves up, or an admin acting for them moves up or
+// Changing plan (MEM-7, PAY-38 to PAY-44): the payer moves up, or an admin acting for them moves up or
 // down, and the admin alone is asked a recent reauthentication to make the change. A move down made now that
 // refunds anything to a payment method asks the permission to refund a payment and a recent reauthentication,
 // of an admin moving their own membership as well, which the operation asks itself. A move down is refused

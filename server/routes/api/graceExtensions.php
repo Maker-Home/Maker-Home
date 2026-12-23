@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the grace extensions tag (PAY-21 to PAY-26): an admin's extension of a
- * membership's grace, and its end. Loaded under /api/v1 in the api group.
+ * The operations of the grace extensions tag (PAY-21 to PAY-26): an admin's extension of a membership's
+ * grace, and its end.
  */
 
 declare(strict_types=1);

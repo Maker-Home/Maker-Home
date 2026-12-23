@@ -1,14 +1,12 @@
 <?php
 
 /*
- * The operations of the billing tag (PAY-6, PAY-32, PAY-33, MIG-27, D197): one payer's
- * account, the renewals expected and what each billing run did, and an account billed now for what is due
- * today. Loaded
- * under /api/v1 in the api group.
+ * The operations of the billing tag (PAY-6, PAY-32, PAY-33, MIG-27, PAY-19): one payer's account, the
+ * renewals expected and what each billing run did, and an account billed now for what is due today.
  *
  * chargeAccountNow charges a saved method by a hand that is not its payer's, so beside its own permission
  * the operation asks every caller for the permission to charge a saved method for every record, which no
- * key is given (PRM-14, R306), and records the charge under that admin.
+ * key is given (PRM-14), and records the charge under that admin.
  */
 
 declare(strict_types=1);
@@ -53,7 +51,7 @@ Route::get('/billingRuns', [ListBillingRuns::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
 Route::post('/people/{personId}/account/chargeDue', [ChargeAccountNow::class, '__invoke'])->middleware([
     CheckPermission::byPath(addressesPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     RateLimit::using(RateLimitClass::Admin),

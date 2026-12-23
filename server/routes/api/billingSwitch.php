@@ -1,11 +1,10 @@
 <?php
 
 /*
- * The operations of the billing switch tag (MIG-14, MIG-16, MIG-17): the list of the move
- * off the import source, the one step that moves who bills a membership between the two systems, and the
- * one that switches a storage holding the store billed to this system (MIG-28); and recording the saved
- * methods one payment company handed over to another (PAY-48), which is the billing switch's work. Loaded
- * under /api/v1 in the api group.
+ * The operations of the billing switch tag (MIG-14, MIG-16, MIG-17): the list of the move off the import
+ * source, the one step that moves who bills a membership between the two systems, and the one that
+ * switches a storage holding the store billed to this system (MIG-28); and recording the saved methods one
+ * payment company handed over to another (PAY-48), which is the billing switch's work.
  */
 
 declare(strict_types=1);
@@ -31,14 +30,14 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
+// A row whose payer the caller may not be given, by name and money, is left out of the list (SEC-10).
 Route::get('/billerSwitches', [ListBillerSwitches::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A membership whose holder or payer the caller may not be given, by name and money, is refused (R129).
+// A membership whose holder or payer the caller may not be given, by name and money, is refused (SEC-10).
 Route::post('/memberships/{membershipId}/switchBiller', [SwitchMembershipBiller::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'billerSwitch', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
@@ -49,7 +48,7 @@ Route::post('/memberships/{membershipId}/switchBiller', [SwitchMembershipBiller:
     // Made from the membership's row as the Billing switch page shows it (API-26).
     RequireIfMatch::of('billerSwitch'),
 ]);
-// A holding is its holder's account: one the caller may not see is refused, as an id that names nothing is (R129).
+// A holding is its holder's account: one the caller may not see is refused, as an id that names nothing is (SEC-10).
 Route::post('/recurringItems/{recurringItemId}/switchBiller', [SwitchRecurringItemBiller::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'billerSwitch'),
     RateLimit::using(RateLimitClass::Admin),
@@ -67,7 +66,7 @@ Route::post('/paymentPlugins/{pluginId}/recordHandedOverMethods', [RecordHandedO
     SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
+// A row whose payer the caller may not be given, by name and money, is left out of the list (SEC-10).
 Route::get('/shadowCharges', [ListShadowCharges::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'billerSwitch'),
     RateLimit::using(RateLimitClass::Admin),

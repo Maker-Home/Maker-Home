@@ -19,7 +19,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read one session's page (EVT-2, EVT-12, EVT-16, ADM-1, API-25): the session as the
+ * Read one session (EVT-2, EVT-12, EVT-16, ADM-1, API-25): the session as the
  * calendar answers it. A draft and a private session are refused, naming the permission to read every session, to
  * every caller but one who reads every session and a person named to teach it, who reads it to see why they
  * take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A
@@ -38,15 +38,15 @@ use App\Support\Refusal;
  * is posted, and, to one who sees money or reads the tax table, how its instructors are paid and which of
  * its lines are set apart in a tax class. No other caller is given any of these, an online link included.
  *
- * A caller names in `include` what to give beside it (API-25, R577, R579): who is registered for it, the first
+ * A caller names in `include` what to give beside it (API-25): who is registered for it, the first
  * page of its roster with each person's check-in, which listSessionRegistrations goes on from; the instructors'
  * time entries; its walk-in codes; and its signature requests, each the first page of its own list. The answer
  * then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out,
  * and the call is never refused for it. To a person signed in, `yours` also gives their own reimbursement requests
- * on the session (PAY-78), so a teaching card reads the class in this one call (POR-12).
+ * on the session (PAY-78), so a client reads the class in this one call (POR-12).
  *
- * The read is public, so every call of it, an instructor's load of their card among them, is counted in its class
- * against the caller's address, whoever is signed in, and the includes add nothing to the count (SEC-48).
+ * The read is public, so every call of it is counted in its class against the caller's address, whoever is
+ * signed in, and the includes add nothing to the count (SEC-48).
  */
 final readonly class ReadSession
 {
@@ -70,8 +70,6 @@ final readonly class ReadSession
     /**
      * The session.
      *
-     * @param  ReadSessionRequest  $request  The includes named, and the caller.
-     * @param  Session  $sessionId  The session the path names.
      * @return SessionResource|Refusal A refusal with code `permissionMissing` naming `events.session.view` for a draft or a
      *                                 private session, to a caller who does not read every session and is not named to teach it.
      */

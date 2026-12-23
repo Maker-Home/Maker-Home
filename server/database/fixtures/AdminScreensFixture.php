@@ -28,15 +28,13 @@ use Database\Fixtures\Samples\SampleClock;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of the admin screens' home, task lists, people and memberships build with
- * (docs/codingStandards.md, Browser tests), through the production services as an operation would: an
- * admin who signs in with a password and an authenticator app and holds a role of their own at the top level of every
- * area with every permission that stands apart, given the guardian missing task list; people to find, merge, suspend
- * and tie a guardian to; plans; and a class taught by two instructors whose attendance is submitted with
- * an arrangement set, so two lines of instructor pay wait. Names carry a random tail through the fixtures it stands on, so
- * what one spec makes never meets what another made.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * The ground of the admin screens, for browser specs, built through the production services as an
+ * operation would: an admin who signs in with a password and an authenticator app and holds a role of
+ * their own with the global admin permission, given the guardian missing task list; people to find,
+ * merge, suspend and tie a guardian to; plans; and a class taught by two instructors whose attendance is
+ * submitted with an arrangement set, so two lines of instructor pay wait. Names carry a random tail
+ * through the fixtures it stands on, so what one spec makes never meets what another made. The caller
+ * sets who is acting.
  */
 final readonly class AdminScreensFixture
 {
@@ -81,13 +79,13 @@ final readonly class AdminScreensFixture
 
     /**
      * An admin who signs in with a password and an authenticator app, holding a role of their own that
-     * gives All permissions, with the guardian missing task list given to that role beside the roles it had.
-     * The app's secret and the recovery codes are answered so a spec can give the second factor.
+     * gives every permission, with the guardian missing task list given to that role beside the roles it
+     * had, with the app's secret and the recovery codes, so that the second factor can be given.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given or the task list changed, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given or the task list changed.
      */
     public function admin(string $password): array
     {
@@ -103,9 +101,7 @@ final readonly class AdminScreensFixture
     }
 
     /**
-     * An adult with an email address and no sign-in, named as the spec asks so it can be searched for.
-     *
-     * @param  string  $name  Their name, which the spec makes its own.
+     * An adult with an email address and no sign-in, under the name given, so that they can be searched for.
      */
     public function personNamed(string $name): Person
     {
@@ -116,7 +112,7 @@ final readonly class AdminScreensFixture
      * Two adults on record with the same name and no sign-in, so each is a possible duplicate of the
      * other.
      *
-     * @param  string  $name  The name both carry, which the spec makes its own.
+     * @param  string  $name  The name both carry.
      * @return array{kept: Person, merged: Person}
      */
     public function lookalikes(string $name): array
@@ -127,8 +123,6 @@ final readonly class AdminScreensFixture
     /**
      * A person under 18 with no guardian, who holds a membership, and so is an item of the guardian
      * missing task list.
-     *
-     * @param  string  $name  Their name, which the spec makes its own.
      */
     public function minorWithoutGuardian(string $name): Person
     {
@@ -153,7 +147,7 @@ final readonly class AdminScreensFixture
      *
      * @return array{event: Session, first: Person, second: Person}
      *
-     * @throws \LogicException When the arrangement or the submission is refused, which only a broken install can cause.
+     * @throws \LogicException When the arrangement or the submission is refused.
      */
     public function instructorPayClass(): array
     {
@@ -183,9 +177,6 @@ final readonly class AdminScreensFixture
 
     /**
      * Give a task list one more role, keeping those it had.
-     *
-     * @param  TaskListKey  $key  The task list.
-     * @param  Role  $role  The role.
      *
      * @throws \LogicException When the task list is not declared or refuses the role.
      */

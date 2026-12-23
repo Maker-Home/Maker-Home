@@ -3,42 +3,43 @@
 /*
  * Builds the server application, with the API layer (`docs/reference/architecture.md`, SEC-47).
  *
- * Two departures from Laravel's skeleton hold for every package. The framework's own configuration
- * files are not merged under ours, so a value the server runs on is one of config/*.php and reads only
- * MH_* variables; a setting a framework part needs is added to those files. And there is no .env file:
- * the environment comes from compose or the host (SEC-4).
+ * Two departures from Laravel's skeleton hold for every package: the framework's own configuration files
+ * are not merged under ours, so a value the server runs on is one of config/*.php and reads only MH_*
+ * variables, and a setting a framework part needs is added to those files; and there is no .env file, the
+ * environment comes from compose or the host (SEC-4). An operation is a route in routes/api/<part>.php,
+ * one file per part, every file loaded by listing the folder, under /api/v1 and in the `api` group; a file
+ * named routes/api/frontend*.php is loaded under the first-party step as well
+ * (App\Support\Api\ApiRouteFiles). A sign-in page is a route in routes/signIn/<part>.php, loaded the same
+ * way; each such file names its own middleware.
  *
- * Routes. An operation is a route in routes/api/<part>.php, one file per part, every file loaded by
- * listing the folder, under /api/v1 and in the `api` group; a file named routes/api/frontend*.php is
- * loaded under the first-party step as well (App\Support\Api\ApiRouteFiles). A sign-in page is a route in
- * routes/signIn/<part>.php, loaded the same way; each such file names its own middleware.
- *
- * The layer is middleware, and its order is fixed here and nowhere else. Every request first: a
- * request on the connector's listener marked secure (it came to the front over HTTPS), the
- * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, for a
- * request that came with no TLS on a listener not named `direct` the refusal of anything but the three
- * calls of legacy hardware (App\Support\Api\PlainHttp, SEC-68), which is answered as every answer is, the size limit, and the connection. Laravel's middleware that
- * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
- * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
- * of the priority list: for an operation called with a safe method the request's memo of what it reads
- * (App\Support\Api\RequestMemo), who the caller is, the caller's address, for a key that has allowed networks
- * those networks, for a request held to the rule of legacy hardware that rule, the rate limit by the call's source,
- * for an operation that is first-party only the first-party step (which holds the browser's session for
- * the rest), the scope, for an operation that changes how its caller's own person signs in or makes a
- * credential the closure of a personal token and a key alone, the permission, for an operation that does
- * not yet record a key as who did it the answer to a key alone, the path's records, the permission for each, for an operation
- * whose limit is also counted by target the target it names (counted only once the caller is known to be
- * allowed, so nobody who may not make the call can hold a target over its number, and read as sent, since
- * the input is checked next), the input, for an
- * operation refused without an idempotency key the refusal of a call that carries none, for a write that
- * takes its record's version tag the refusal of a call that carries none or one of another form, a repeat that
- * has a kept answer (answered with it, under the idempotency key), the reauthentication, one transaction (which claims a
- * reauthentication given each time as its first statement, then compares the version tag a write sent with its
- * record under the record's lock, and keeps a new answer to an idempotency key, and runs all of that again,
- * up to three tries, when the database stopped it for a deadlock or a serialization failure), unless
- * the operation keeps its own, and the operation's own declarations of its refusals and status. The answer
- * itself is written where Laravel turns the controller's return value into a response
- * (App\Support\Api\ResponseWriter). Laravel's own exceptions leave in the same envelope.
+ * The layer is middleware, and its order is fixed here and nowhere else. Every request first: a request on
+ * the connector's listener marked secure (it came to the front over HTTPS), the rewriting of an answer at
+ * one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may
+ * read a public operation's answer, and none another's), the time limit, no-store, for a request that came
+ * with no TLS on a listener not named `direct` the refusal of anything but the three calls of legacy
+ * hardware (App\Support\Api\PlainHttp, SEC-68), which is answered as every answer is, the size limit, and
+ * the connection. Laravel's middleware that trusts proxies, trims strings and turns empty strings into
+ * nulls is not in the list: input is checked as sent, and only the caller-address function reads an
+ * address. Then, for an operation, in the order of the priority list: for an operation called with a safe
+ * method the request's memo of what it reads (App\Support\Api\RequestMemo), who the caller is, the
+ * caller's address, for a key that has allowed networks those networks, for a request held to the rule of
+ * legacy hardware that rule, the rate limit by the call's source, for an operation that is first-party
+ * only the first-party step (which holds the browser's session for the rest), the scope, for an operation
+ * that changes how its caller's own person signs in or makes a credential the closure of a personal token
+ * and a key alone, the permission, for an operation that records no key as who did it the answer to a key
+ * alone, the path's records, the permission for each, for an operation whose limit is also counted by
+ * target the target it names (counted only once the caller is known to be allowed, so nobody who may not
+ * make the call can hold a target over its number, and read as sent, since the input is checked next), the
+ * input, for an operation refused without an idempotency key the refusal of a call that carries none, for
+ * a write that takes its record's version tag the refusal of a call that carries none or one of another
+ * form, a repeat that has a kept answer (answered with it, under the idempotency key), the
+ * reauthentication, one transaction (which claims a reauthentication given each time as its first
+ * statement, then compares the version tag a write sent with its record under the record's lock, and keeps
+ * a new answer to an idempotency key, and runs all of that again, up to three tries, when the database
+ * stopped it for a deadlock or a serialization failure), unless the operation keeps its own, and the
+ * operation's own declarations of its refusals and status. The answer itself is written where Laravel
+ * turns the controller's return value into a response (App\Support\Api\ResponseWriter). Laravel's own
+ * exceptions leave in the same envelope.
  */
 
 declare(strict_types=1);

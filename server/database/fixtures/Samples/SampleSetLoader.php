@@ -8,12 +8,12 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Loads the sample set of a development site, styled after the organization itself (docs/codingStandards.md,
- * Containers): the areas its sessions are held in, its programs and a calendar of events, its plans, its people with a year of money
- * behind them, the rest an admin keeps, and work left on every task list an admin opens, through the services as every fixture writes, as whoever the
- * caller sets as acting.
+ * Loads the sample set of a development site, styled after the organization itself: the areas its sessions are
+ * held in, its programs and a calendar of events, its plans, its people with a year of money behind them,
+ * the rest an admin keeps, and work left on every task list an admin opens, through the services as every
+ * fixture writes, as whoever the caller sets as acting.
  *
- * The past is built by moving the clock. It is set back to where the walk begins, and each chapter makes
+ * The past is made by moving the clock. It is set back to where the walk begins, and each chapter makes
  * what it makes there, in a transaction of its own. Then the clock is walked forward a week at a step to the
  * real now, doing at each act's own moment what happened that week, each act in a transaction of its own.
  * Then, at the real now, each chapter makes what follows the clock: what a later load adds. The clock is

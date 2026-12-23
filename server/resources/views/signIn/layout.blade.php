@@ -1,5 +1,5 @@
 {{--
-    The frame of every sign-in page (API-13, SEC-18, D190): a plain server page with no
+    The frame of every sign-in page (API-13, SEC-18): a plain server page with no
     script but the pages' one for a passkey, which a page that offers one loads from this server, no style
     attribute and no <style> element, which loads nothing from another host. It shows the
     kit's light theme in the kit's centred card, as the reference frontend shows a page for nobody signed in

@@ -10,15 +10,14 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Give a reauthentication by pressing the emailed link this browser opened (SEC-59, SEC-20,
- * R96): the link is used up and the reauthentication given, in one transaction the flow opens, and the browser's
- * session is given a new handle, which the answer carries. A second press within seconds is answered as
- * the first and gives nothing again.
+ * Give a reauthentication by pressing the emailed link this browser opened (SEC-59, SEC-20): the
+ * link is used up and the reauthentication given, in one transaction, and the browser's session is given
+ * a new handle, which the answer carries. A second press within seconds is answered as the first and
+ * gives nothing again.
  *
- * A link not opened in this browser, used, run out or whose reauthentication no longer waits is `linkNotWorking`;
- * a reauthentication waiting on a sign-in session this browser is not signed in to is `signInNeeded`; a person who
- * has a second factor is `secondFactorNeeded`, since a link never proves them. Every rule of it is
- * {@see Reauthenticating}'s.
+ * A link not opened in this browser, used, run out or whose reauthentication is not waiting now is
+ * `linkNotWorking`; a reauthentication waiting on a sign-in session this browser is not signed in to is
+ * `signInNeeded`; a person who has a second factor is `secondFactorNeeded`, since a link never proves them.
  */
 final readonly class AnswerReauthenticationByLink
 {

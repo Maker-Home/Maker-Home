@@ -81,8 +81,6 @@ final readonly class ShadowBillingSamples implements SampleChapterOfManyPayers
 
     /**
      * Nothing at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -94,7 +92,6 @@ final readonly class ShadowBillingSamples implements SampleChapterOfManyPayers
      * The people and their memberships on the first day, then each morning's shadow billing and each
      * renewal at the source; none where the people are there already.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -135,8 +132,6 @@ final readonly class ShadowBillingSamples implements SampleChapterOfManyPayers
 
     /**
      * Nothing as the load catches up.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -201,8 +196,6 @@ final readonly class ShadowBillingSamples implements SampleChapterOfManyPayers
 
     /**
      * The first monthly plan for one person; null where the set has none.
-     *
-     * @param  SampleContext  $context  The load.
      */
     private static function monthlyPlan(SampleContext $context): ?Plan
     {

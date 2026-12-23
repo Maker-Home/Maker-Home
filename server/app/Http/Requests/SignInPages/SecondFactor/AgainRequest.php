@@ -10,7 +10,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The address a client sends a signed-in person to when their role's powers have lapsed,
- * `/signIn/secondFactor/again` (SEC-21, R127): the client's id, the address to come back
+ * `/signIn/secondFactor/again` (SEC-21): the client's id, the address to come back
  * to and the client's state, all three or none. With none the page is the one the step's own forms send
  * the browser back to, while the way back waits. Anything else in the address is refused, and the
  * browser is sent to the page that says a link does not work.

@@ -54,7 +54,6 @@ final readonly class RecoveryCaseNotes
     /**
      * Write a note on a case, inside the caller's transaction.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  ActedBy  $by  Who writes it: an admin, or an integration key.
      * @param  string  $words  What they write.
      * @param  bool  $contact  Whether it records a personal contact with the payer.
@@ -71,8 +70,6 @@ final readonly class RecoveryCaseNotes
     /**
      * One page of a case's notes, the newest first.
      *
-     * @param  RecoveryCase  $case  The case.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<RecoveryCaseNote>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecoveryCase $case, PageRequest $page): Page|Refusal
@@ -87,7 +84,7 @@ final readonly class RecoveryCaseNotes
     /**
      * The people who wrote some notes, read in one statement; a note an integration key wrote has none.
      *
-     * @param  list<RecoveryCaseNote>  $notes  The notes.
+     * @param  list<RecoveryCaseNote>  $notes
      * @return array<int, Person> By the writers' row keys.
      */
     public function writersOf(array $notes): array
@@ -101,7 +98,7 @@ final readonly class RecoveryCaseNotes
      * The integration keys that wrote some notes, as the answer gives them, read in one statement and only
      * where a key wrote one.
      *
-     * @param  list<RecoveryCaseNote>  $notes  The notes.
+     * @param  list<RecoveryCaseNote>  $notes
      * @return array<int, Reference> By the keys' row keys.
      */
     public function keysOf(array $notes): array
@@ -155,7 +152,6 @@ final readonly class RecoveryCaseNotes
      * one. Before that day it is owed on that day, so it stays the case's next step until a contact is
      * logged (PAY-26).
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  ?\DateTimeInterface  $lastContactAt  When a contact was last logged on it; null for never.
      */
     public function contactOwed(RecoveryCase $case, ?\DateTimeInterface $lastContactAt): bool

@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The operations of the calendar tag (EVT-2, EVT-16, EVT-11, EVT-26): the published events, one
- * event's page, its picture and the photo each of its instructors gave, and the times areas are taken by
- * private uses, which anyone may read, and any site may show. A member reads the events for members whole, and anyone
- * else in a short form. Loaded under /api/v1 in the api group.
+ * The operations of the calendar tag (EVT-2, EVT-16, EVT-11, EVT-26): the published events, one event's
+ * page, its picture and the photo each of its instructors gave, and the times areas are taken by private
+ * uses, which anyone may read, and any site may show. A member reads the events for members whole, and
+ * anyone else in a short form.
  */
 
 declare(strict_types=1);

@@ -1,12 +1,12 @@
 <?php
 
 /*
- * The operations of the messages tag (`docs/requirements/messages.md`, NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the
- * catalogue of notifications with its wording, previews and test sends, each notification on or off for the
- * organization and a group of them turned at once (MIG-42), the record of every message to a
- * person, listed and read with what it said, what a person chose for each notification, confirming their phone number by a texted code (SEC-14), and the message transports a broadcast or
- * an announcement can go by with the destinations a post may go to (MSG-12). Loaded under /api/v1 in
- * the api group.
+ * The operations of the messages tag (NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the catalogue of notifications
+ * with its wording, previews and test sends, each notification on or off for the organization and a group
+ * of them turned at once (MIG-42), the record of every message to a person, listed and read with what it
+ * said, what a person chose for each notification, confirming their phone number by a texted code
+ * (SEC-14), and the message transports a broadcast or an announcement can go by with the destinations a
+ * post may go to (MSG-12).
  */
 
 declare(strict_types=1);
@@ -96,7 +96,6 @@ Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::
     SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// Each notification on or off for the whole organization, and every notification of a group at once (MIG-42).
 Route::post('/notifications/{notificationKey}/enable', [EnableNotification::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
@@ -131,8 +130,6 @@ Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// Every message to a person (MSG-8), for whoever may read every person's messages; one person's are listed
-// under the person, and a message is read with its text under its own collection.
 Route::get('/messages', [ListMessages::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
@@ -167,7 +164,7 @@ Route::get('/messageTransports/{pluginId}/destinations', [ListDestinations::clas
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 // What a person chose for each notification, and their consent to texts. A person whose details the
-// caller may not see is answered not found, as an id that names nobody (R129).
+// caller may not see is answered not found, as an id that names nobody (SEC-10).
 Route::get('/people/{personId}/notificationPreferences', [ListPersonNotificationPreferences::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

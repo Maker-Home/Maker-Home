@@ -35,7 +35,7 @@ use App\Support\Recovery\RecoveryFollowUp;
  * what it is for and what that is, why it opened, where it stands now, what it still owes, the day it was
  * due, and the day its next retry is due. Where it stands is worked out when it is read. A client shows a
  * banner while one is open, and the page its link opens pays the invoices it names. Every field is the
- * payer's money (D187), and the payer is named whole.
+ * payer's money (PRM-15), and the payer is named whole.
  *
  * Its lines and its charges are given by its read alone. For the admins who follow it through it also
  * says what comes next, when its link was last opened, when the newest message about it was made, when a
@@ -62,15 +62,15 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
      * @param  bool  $held  Whether an admin's hold of its messages and retries is in force.
      * @param  ?\DateTimeInterface  $closedAt  When an admin closed it; null where none did.
      * @param  ?RecoveryCaseNextStep  $nextStep  What comes next for it while it is open: the day the payer promised to pay by, the schedule's retry, the next message, or the day for a personal contact, which stays until one is logged; null for a case that is not open or with nothing to come. Derived.
-     * @param  ?\DateTimeInterface  $linkOpenedAt  When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (R172). Derived.
+     * @param  ?\DateTimeInterface  $linkOpenedAt  When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (PAY-26). Derived.
      * @param  ?\DateTimeInterface  $lastMessageAt  When the newest message about it was made; null where none was. Derived.
      * @param  ?\DateTimeInterface  $lastContactAt  When a personal contact with the payer was last logged; null where none was. Derived.
      * @param  ?RecoveryCaseHold  $hold  The admin's hold in force; null where none is.
      * @param  ?string  $graceEndsOn  For a case of a membership's term, the last day of the membership's grace as it stands today, in the organization's time zone: the plan's grace from its last paid day, or an admin's extension where that runs later. Null for any other case, and for a membership not past its last paid day. Derived.
      * @param  ?MembershipGraceExtension  $graceExtension  For a case of a membership's term, an admin's extension of the membership's grace in force today; null where none is, and for any other case. Derived.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<RecoveryCaseInclude>  $includable  Every include this caller may be given for this case, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<RecoveryCaseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<RecoveryCaseInclude>  $includable  Every include this caller may be given for this case, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<RecoveryCaseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,

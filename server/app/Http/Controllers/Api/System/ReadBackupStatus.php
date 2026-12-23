@@ -20,9 +20,7 @@ final readonly class ReadBackupStatus
      */
     public function __construct(private BackupStatus $status) {}
 
-    /**
-     * The state now.
-     */
+    /** The state now. */
     public function __invoke(): BackupStatusResource
     {
         return BackupStatusResource::of($this->status->now());

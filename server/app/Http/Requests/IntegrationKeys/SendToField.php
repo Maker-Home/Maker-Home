@@ -44,8 +44,6 @@ final readonly class SendToField
 
     /**
      * The address sent; null where none was.
-     *
-     * @param  ApiRequest  $request  The request, validated.
      */
     public static function of(ApiRequest $request): ?string
     {

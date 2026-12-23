@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $tool_id The row key of the tool.
+ * @property int $tool_id
  * @property int $from_age The age the band starts at, in whole years.
  * @property AgeLine $line
  * @property CarbonImmutable $created_at

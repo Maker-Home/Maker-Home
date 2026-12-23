@@ -10,8 +10,8 @@ use App\Models\SignIn\Client as ClientRecord;
 use App\Services\SignIn\ClientService;
 
 /**
- * Change a client's name or the addresses it may send people back to (API-14). An
- * address no longer listed is refused at sign-in from now on.
+ * Change a client's name or the addresses it may send people back to (API-14). An address taken off
+ * the list is refused at sign-in from then on.
  */
 final readonly class ChangeClient
 {
@@ -20,12 +20,7 @@ final readonly class ChangeClient
      */
     public function __construct(private ClientService $clients) {}
 
-    /**
-     * Change it.
-     *
-     * @param  ChangeClientRequest  $request  The name, the addresses, or both.
-     * @param  ClientRecord  $clientId  The client the path named.
-     */
+    /** Change it. */
     public function __invoke(ChangeClientRequest $request, ClientRecord $clientId): Client
     {
         return Client::of($this->clients->change($clientId, $request->name(), $request->redirectUris()));

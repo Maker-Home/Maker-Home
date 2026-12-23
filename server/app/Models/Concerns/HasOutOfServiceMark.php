@@ -8,7 +8,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use Carbon\CarbonImmutable;
 
 /**
- * A record that can be marked out of service (ACC-12, R598): a tool or an area. A mark is
+ * A record that can be marked out of service (ACC-12): a tool or an area. A mark is
  * the reason given, the moment it was made and who made it, kept in three columns that are all set or
  * all null. Every access check from hardware located there is refused while it stands.
  *

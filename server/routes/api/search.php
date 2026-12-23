@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the search tag (ADM-13, D212, R602): every group's first lines at once,
- * one group's lines, a result's neighbors among them, how search stands for an admin, and ordering the
- * copy rebuilt. Loaded under /api/v1 in the api group.
+ * The operations of the search tag (ADM-13): every group's first lines at once, one group's lines, a
+ * result's neighbors among them, how search stands for an admin, and ordering the copy rebuilt.
  */
 
 declare(strict_types=1);

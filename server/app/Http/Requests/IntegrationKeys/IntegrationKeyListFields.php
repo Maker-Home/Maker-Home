@@ -53,8 +53,6 @@ trait IntegrationKeyListFields
 
     /**
      * A query's yes or no, as {@see QueryBoolean} passed it: the text or a boolean; null when not sent.
-     *
-     * @param  string  $field  The query field.
      */
     private function yesOrNo(string $field): ?bool
     {

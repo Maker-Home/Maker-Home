@@ -16,7 +16,7 @@ use App\Support\TeachingOffers\TeachingOfferInput;
 
 /**
  * The chapter of offers to teach (EVT-18), made at the real now through the teaching offers
- * part, as an instructor would offer on the portal: the first three of the set's programs that need a
+ * part, as an instructor would offer: the first three of the set's programs that need a
  * teacher, with the session requests made before it, are offered for by the sample instructor, the first
  * sample member who signs in, who is first put on each program's list of instructors, with two evenings two
  * and three weeks ahead. Each offer is left open, for an admin to accept. A person who has three offers
@@ -66,8 +66,6 @@ final readonly class TeachingOfferSamples implements SampleChapter
 
     /**
      * Nothing is made at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -78,7 +76,6 @@ final readonly class TeachingOfferSamples implements SampleChapter
     /**
      * Nothing is done through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -89,8 +86,6 @@ final readonly class TeachingOfferSamples implements SampleChapter
 
     /**
      * Offer to teach the first three programs that need a teacher, where the sample instructor has fewer open.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int

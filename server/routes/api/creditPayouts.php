@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the credit payouts tag (PAY-41, P7): a payout of a person's credit ordered,
- * then confirmed, and read back with where it stands. Loaded under /api/v1 in the api group.
+ * The operations of the credit payouts tag (PAY-41, P7): a payout of a person's credit ordered, then
+ * confirmed, and read back with where it stands.
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
     SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrders::class, '__invoke'])->middleware([
     CheckPermission::byPath(addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
@@ -50,7 +50,7 @@ Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrder
 ]);
 // An order's place in the list of its payer's orders, read as the list is; a person the caller does not reach,
 // or whose money they may not see, is refused, as an id that names nobody is, and the order the path names is answered or
-// missing as reading it is (R129). The list takes no filter (ADM-1).
+// missing as reading it is (SEC-10). The list takes no filter (ADM-1).
 Route::get('/people/{personId}/creditPayoutOrders/{creditPayoutOrderId}/neighbors', [ReadCreditPayoutOrderNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'creditPayoutOrder', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),

@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $recovery_case_id
- * @property ?int $held_by_person_id The admin who held it.
+ * @property ?int $held_by_person_id The admin who held it; null where an integration key held it.
  * @property ?int $held_by_integration_key_id The integration key that held it, where a key called alone; null otherwise.
  * @property string $reason Why, as the admin wrote it.
  * @property ?string $expected_payment_on The day the payer promised to pay by, `Y-m-d`; null for a hold with no day.

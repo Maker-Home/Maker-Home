@@ -21,7 +21,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Replace an integration key (API-22, PRM-12, R71), behind a standing reauthentication: the
+ * Replace an integration key (API-22, PRM-12), behind a standing reauthentication: the
  * key gets a new value in one step, the old value stops working at once, and the new one is shown this
  * once, as text and as a QR code. Its id, short id, name, permissions, networks and the hardware it is
  * tied to stay; the replacer becomes its maker, which is how another admin takes a key over, and how a
@@ -29,8 +29,8 @@ use App\Support\Refusal;
  *
  * Whoever replaces a key is shown a credential, so the replacer is held to the rules of making it
  * ({@see KeyGrantRules}), with the key's own permissions: never a key that holds more than the replacer
- * holds. A key that can no longer be used, revoked or past its end, is history and is not given a new value: its
- * end is not changed (R131), so a new value would never work. It is answered as not found.
+ * holds. A key that cannot be used now, revoked or past its end, is history and is not given a new value:
+ * its end is not changed (API-22), so a new value would never work. It is answered as not found.
  *
  * A key tied to a piece whose type says its key is sent is given `sendTo`, the piece's address on the
  * building's network, which asks the permission to manage that piece, as making its key does: whether the
@@ -62,10 +62,9 @@ final readonly class ReplaceIntegrationKey
      * @param  ReplaceIntegrationKeyRequest  $request  The call, which carries the caller: a person, since
      *                                                 replacing a key is closed to a personal token and a key
      *                                                 alone (PRM-14); and the address to send it to.
-     * @param  IntegrationKey  $integrationKeyId  The key the path named.
      * @return MadeIntegrationKey|Refusal A refusal with code `notFound` for a revoked or ended key, or
      *                                    `permissionNotHeld` when the replacer could not have made it, or
-     *                                    `invalidArgument` for a key that cannot be sent where it was asked to be.
+     *                                    `invalidArgument` for a key that cannot be sent at the address asked.
      *
      * @throws \LogicException When a caller with no person came through, which the closure on making a
      *                         token or a key never lets through (PRM-14).

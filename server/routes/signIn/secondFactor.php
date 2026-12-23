@@ -1,14 +1,13 @@
 <?php
 
 /*
- * The second factor's pages (API-13, SEC-2, SEC-21, SEC-59, D117, R127): the step after
- * the first factor, for a sign-in, a reauthentication, a set-up or reset link and a change on the security
- * page, the step a client sends a signed-in person to when their role's powers have lapsed, and
- * the page on the security pages where a person sets up and removes their second factors. Plain server
- * pages under /signIn, in the sign-in pages' own group (routes/signIn/pages.php says what it gives),
- * with the pages' own headers; every form is held to the sign-in rate limit class by source, and an
- * answer to the step is also counted against the person it is meant for by the second factor part's
- * checks.
+ * The second factor's pages (API-13, SEC-2, SEC-21, SEC-59): the step after the first factor, for a
+ * sign-in, a reauthentication, a set-up or reset link and a change on the security page, the step a client
+ * sends a signed-in person to when their role's powers have lapsed, and the page on the security pages
+ * where a person sets up and removes their second factors. Plain server pages under /signIn, in the
+ * sign-in pages' own group (routes/signIn/pages.php says what it gives), with the pages' own headers;
+ * every form is held to the sign-in rate limit class by source, and an answer to the step is also counted
+ * against the person it is meant for by the second factor part's checks.
  */
 
 declare(strict_types=1);

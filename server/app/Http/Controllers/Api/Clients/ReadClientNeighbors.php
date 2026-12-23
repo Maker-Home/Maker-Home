@@ -11,8 +11,8 @@ use App\Services\SignIn\ClientService;
 
 /**
  * Read where a registered client stands in the list of clients (ADM-1, API-14): the clients
- * before and after it in the list's own order, the newest first, its place and the total, so that an app's
- * page can step through the list. The list takes no filter and shows every caller who may read it every
+ * before and after it in the list's own order, the newest first, its place and the total, so that a client
+ * can step through the list. The list takes no filter and shows every caller who may read it every
  * registered client, so the read takes no field and is read as the list is, under its permission. A removed
  * client, and the one personal tokens are issued through, are in no list and are not found. Each neighbor is
  * named by its name, as the list's row gives it; nothing of a client's secret is in the answer. The list is
@@ -25,11 +25,7 @@ final readonly class ReadClientNeighbors
      */
     public function __construct(private ClientService $clients) {}
 
-    /**
-     * The client's place.
-     *
-     * @param  Client  $clientId  The client the path named.
-     */
+    /** The client's place. */
     public function __invoke(Client $clientId): ListNeighbors
     {
         $neighbors = $this->clients->neighbors($clientId);

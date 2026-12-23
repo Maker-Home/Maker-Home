@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The second factor part's operation of the signIn tag (SEC-61, D118): a system admin
- * resetting another person's lost second factor. Loaded under /api/v1 in the api group. Setting a factor
- * up, removing one and proving one are done on the sign-in pages, which are not operations (API-13).
+ * The second factor part's operation of the signIn tag (SEC-61): a system admin resetting another person's
+ * lost second factor. Setting a factor up, removing one and proving one are done on the sign-in pages,
+ * which are not operations (API-13).
  */
 
 declare(strict_types=1);

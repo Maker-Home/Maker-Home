@@ -20,7 +20,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Make an integration key (API-22, API-17, PRM-12, PRM-14, D127), behind a reauthentication
+ * Make an integration key (API-22, API-17, PRM-12, PRM-14, SEC-59), behind a reauthentication
  * each time. The answer carries the key, this once and never again; making it announces
  * `integrationKey.created`, which says whether it signs people in, so the board can be told.
  *
@@ -35,7 +35,7 @@ use App\Support\Refusal;
  * A device is set up here (HW-3, HW-4): a key tied to a piece of hardware by `hardwareId`, which asks
  * `access.hardware.edit` for that piece, so a steward whose holding is limited to an area sets up the
  * hardware there; a piece out of the maker's reach is answered as one not on record, and a piece that
- * holds a working key is refused. The page sends its hardware type's
+ * holds a working key is refused. The client sends the hardware type's
  * preset; the server fills in nothing. The answer carries the key as text and as a QR code to hold up to
  * the device, as for every key. A piece whose type says its key is sent is given `sendTo`, its address on
  * the building's network: whether the key may be sent there is asked, then the piece whether it will take one, before it is made, and the key, once
@@ -63,9 +63,8 @@ final readonly class MakeIntegrationKey
     /**
      * Make it.
      *
-     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client, networks, hardware and the address to send it to.
-     * @return MadeIntegrationKey|Refusal A refusal with code `invalidArgument`, `permissionNotHeld`, `invalidArgument`
-     *                                    (a key that cannot be sent where it was asked to be), `unknownReference` (a
+     * @return MadeIntegrationKey|Refusal A refusal with code `invalidArgument` (an input that does not fit, or a
+     *                                    key that cannot be sent at the address asked), `permissionNotHeld`, `unknownReference` (a
      *                                    client that is not registered, or hardware not on record or
      *                                    retired), the refusal of a piece of hardware the maker may not
      *                                    manage, or `takenByAnother` (hardware that holds a working key).

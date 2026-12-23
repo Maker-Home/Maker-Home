@@ -11,7 +11,7 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * How a person signs in, as their own security page shows it (SEC-20, MEM-21, R99, R241):
+ * How a person signs in, as their own security page shows it (SEC-20, MEM-21):
  * the address they sign in with, whether they have a password, how long a new one must be, and until
  * when a further change of their own sign-in address waits for the undo of their last one.
  */

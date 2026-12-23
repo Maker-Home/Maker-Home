@@ -30,7 +30,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * The chapter of requests to move or cancel a class (EVT-11), made at the real now through
- * the class change requests part, as an instructor would ask on the portal: the sample member who teaches
+ * the class change requests part, as an instructor would ask: the sample member who teaches
  * the class after next ({@see InstructorSamples}) asks for a class they teach, one not started, to be moved
  * a week on: they ask once and withdraw it, ask again and the
  * sample admin declines it, since the room is taken that evening, and ask a third time, so the class shows
@@ -94,8 +94,6 @@ final readonly class SessionChangeRequestSamples implements SampleChapter
 
     /**
      * Nothing is made at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -106,7 +104,6 @@ final readonly class SessionChangeRequestSamples implements SampleChapter
     /**
      * Nothing is done through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -118,8 +115,6 @@ final readonly class SessionChangeRequestSamples implements SampleChapter
     /**
      * Ask for a class the sample instructor teaches that somebody is signed up for, one not started, to be
      * moved a week on, where no class of theirs has one waiting.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int

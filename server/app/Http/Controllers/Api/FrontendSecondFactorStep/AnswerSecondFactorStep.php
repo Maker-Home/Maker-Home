@@ -15,7 +15,7 @@ use App\Support\SecondFactorPages\StepOutcome;
 
 /**
  * Answer the step after the first factor, for the browser whose handle the call states
- * (SEC-2, SEC-20, API-13, D199, R96, R97, R128): a code from an authenticator app, a recovery code, or the
+ * (SEC-2, SEC-20, API-13): a code from an authenticator app, a recovery code, or the
  * browser's answer to the passkey challenge the step began with.
  *
  * At a sign-in's step a right answer signs the browser in, with both factors, and the answer gives the
@@ -29,8 +29,8 @@ use App\Support\SecondFactorPages\StepOutcome;
  * code that was right is used whatever follows. A wrong answer is `invalidArgument` naming `answer`, in the words
  * of the way it came, a code's, a recovery code's or a passkey's, since the person chose the way and its
  * words tell nobody anything more, and leaves the sign-in waiting; too many wrong answers are `overLimit`, with
- * the wait in its words. A sign-in in progress that waited too long, or whose person may no longer sign
- * in, is ended and answered `signInRanOut`, as is a link's step whose link no longer works.
+ * the wait in its words. A sign-in in progress that waited too long, or whose person may not sign in
+ * now, is ended and answered `signInRanOut`, as is a link's step whose link does not work now.
  *
  * The same right answer sent again within seconds, under the handle it was first sent with, is the first
  * answer: the browser is signed in to the sign-in session the first started, and nothing is checked,
@@ -46,7 +46,7 @@ final readonly class AnswerSecondFactorStep
     private const string ANSWER_FIELD = 'answer';
 
     /**
-     * @param  StepFlows  $flows  The step's rules, which the server's step pages run as well.
+     * @param  StepFlows  $flows  The step's rules.
      */
     public function __construct(private StepFlows $flows) {}
 
@@ -57,7 +57,7 @@ final readonly class AnswerSecondFactorStep
      * @return FrontendSignIn|RefusalResponse|Refusal A refusal with code `invalidArgument` naming `answer` for a
      *                                                wrong answer; `overLimit`, with `Retry-After`, while
      *                                                the person's wrong answers are held; `signInRanOut`
-     *                                                where the step can no longer be passed; `challengeNeeded` or `unavailable` for the challenge.
+     *                                                where the step cannot be passed now; `challengeNeeded` or `unavailable` for the challenge.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      * @throws \LogicException When the flow answers a step passed with no state, which it never does.

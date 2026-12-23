@@ -1,5 +1,5 @@
 {{--
-    The step after the first factor (SEC-2, SEC-59, SEC-61, D117): "Verify it's you". The
+    The step after the first factor (SEC-2, SEC-59, SEC-61): "Verify it's you". The
     page says what it is for; a reauthentication or a change says above the form what is about to be
     done. Where the person has a passkey here, Use your passkey comes first, then "or"; then the one code
     field, for a code from an authenticator app, and Continue. A person with no authenticator app sees the

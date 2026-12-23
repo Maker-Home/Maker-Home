@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the itemWaitlists tag (SVC-10): waiting for a unit of an extra
- * item, a person's entries and an item's, reading one and leaving it. A unit offered is taken by
- * takeItem. Loaded under /api/v1 in the api group.
+ * The operations of the itemWaitlists tag (SVC-10): waiting for a unit of an extra item, a person's
+ * entries and an item's, reading one and leaving it. A unit offered is taken by takeItem.
  */
 
 declare(strict_types=1);
@@ -29,7 +28,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// The answer is the person's own entry, so one the caller may not see is refused (R129).
+// The answer is the person's own entry, so one the caller may not see is refused (SEC-10).
 Route::post('/people/{personId}/itemWaitlistEntries', [JoinItemWaitlist::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).

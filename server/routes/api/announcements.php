@@ -1,13 +1,14 @@
 <?php
 
 /*
- * The operations of the announcements tag (MSG-12): a title and a body shown on the homes from
- * its start to its end, and sent once beyond them at its start, where that is ticked, by one broadcast. Anyone may read and
- * list them, and is given what they may read. Posting, changing and retiring ask the permission to send a
- * broadcast held with no limit to a mailing list, which the layer asks for every record of an operation whose
- * path names none, so a holding limited to one list posts nothing. Posting and changing ask a recent
- * reauthentication, as a broadcast's send does, since each may order the send; posting an idempotency key, so a repeat sends nothing twice; a change and a retire
- * take the announcement's version tag in If-Match (API-26). Loaded under /api/v1 in the api group.
+ * The operations of the announcements tag (MSG-12): a title and a body shown on the homes from its start
+ * to its end, and sent once beyond them at its start, where that is ticked, by one broadcast. Anyone may
+ * read and list them, and is given what they may read. Posting, changing and retiring ask the permission
+ * to send a broadcast held with no limit to a mailing list, which the layer asks for every record of an
+ * operation whose path names none, so a holding limited to one list posts nothing. Posting and changing
+ * ask a recent reauthentication, as a broadcast's send does, since each may order the send; posting an
+ * idempotency key, so a repeat sends nothing twice; a change and a retire take the announcement's version
+ * tag in If-Match (API-26).
  */
 
 declare(strict_types=1);

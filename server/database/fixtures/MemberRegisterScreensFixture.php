@@ -37,17 +37,16 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser specs of a member registering build on (docs/codingStandards.md, Browser tests;
- * EVT-3, EVT-7, EVT-12): a free class, a priced class that asks the agreement, and a class
- * whose one seat is taken, each made through the events part's services from the clock, under placeholder
- * names, with an agreement of their own named as the one events ask; a class whose program carries an
- * agreement to sign and a handout, named with the caller's word (CNT-7, AGR-5); and a member in good
- * standing who signs in with a password and, where the development payment plugin is on the machine, as it
- * is on the browser stage, a saved card it gave through a checkout that charges nothing.
+ * The ground of a member registering, for browser specs (EVT-3, EVT-7, EVT-12): a free class, a priced
+ * class that asks the agreement, and a class whose one seat is taken, each made through the events part's
+ * services from the clock, under placeholder names, with an agreement of their own named as the one events
+ * ask; a class whose program carries an agreement to sign and a handout, named with the caller's word
+ * (CNT-7, AGR-5); and a member in good standing who signs in with a password and, where the development
+ * payment plugin is on the machine, a saved card it gave through a checkout that charges nothing.
  *
  * Every call makes areas, a category, programs and an agreement of its own, so what one spec makes never meets
- * what another made. The setting that names the agreement is the one thing every call changes for all: the
- * stage's specs run one at a time. The caller sets who is acting, as with {@see SessionFixture}.
+ * what another made. The setting that names the agreement is the one thing every call changes for all, so
+ * the browser specs run one at a time. The caller sets who is acting.
  */
 final readonly class MemberRegisterScreensFixture
 {
@@ -129,8 +128,7 @@ final readonly class MemberRegisterScreensFixture
     }
 
     /**
-     * A class whose program carries an agreement and a handout, for the spec programAgreement: from tomorrow at
-     * 18:00, free for everyone and asking no agreement, in an area and a category of its own, of a program that
+     * A class whose program carries an agreement and a handout: from tomorrow at 18:00, free for everyone and asking no agreement, in an area and a category of its own, of a program that
      * carries, in this order, the agreement "{word} safety rules", which its classes ask to be signed, and
      * the handout "{word} handout", for members in good standing.
      *
@@ -186,7 +184,6 @@ final readonly class MemberRegisterScreensFixture
      * as a person's own would; outside any transaction, since the plugin keeps a checkout it began only
      * once the transaction it began in has ended. The plugin is put in use where it is not.
      *
-     * @param  Person  $person  Whose card it is.
      * @return bool Whether a card was saved: false where the plugin is not on this machine.
      */
     private function saveCard(Person $person): bool
@@ -234,8 +231,6 @@ final readonly class MemberRegisterScreensFixture
 
     /**
      * A program's facts, as the events part reads them.
-     *
-     * @param  Program  $program  The program.
      *
      * @throws \LogicException When the program is not on record.
      */

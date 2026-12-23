@@ -11,15 +11,15 @@
  * MH_BACKUP_KEY, on the development key, on a backup key that is a master key, or with a retired key of
  * the current key's version (App\Support\Backups\BackupKeyRules).
  *
- * Replacing the backup key, beside the master key's replacement in config/app.php: make a new key with
- * mh config generate-key and give it the next version; move the old one into MH_BACKUP_KEY_PREVIOUS and
- * put the new one in MH_BACKUP_KEY; restart every server process; keep a sealed copy of the new key where
- * the old one is kept (OPS-30). New backups are made with the new key from then on, and every kept backup
- * is still read. Once no kept backup was made with the old key (after the setting backupKeepCount's worth
- * of nights, or when the destination lists none), take it out of MH_BACKUP_KEY_PREVIOUS.
- *
- * The PostgreSQL tools (pg_dump and pg_restore) are looked for in the folders of the process's PATH, and
- * then in PostgreSQL's own folders on a Debian or Ubuntu host, the newest version first.
+ * Replacing the backup key, beside the master key's replacement (production/replacingTheMasterKey.md):
+ * make a new key with mh config generate-key and give it the next version; move the old one into
+ * MH_BACKUP_KEY_PREVIOUS and put the new one in MH_BACKUP_KEY; restart every server process; keep a sealed
+ * copy of the new key where the old one is kept (OPS-30). New backups are made with the new key from then
+ * on, and every kept backup is still read. Once no kept backup was made with the old key (after the
+ * setting backupKeepCount's worth of nights, or when the destination lists none), take it out of
+ * MH_BACKUP_KEY_PREVIOUS. The PostgreSQL tools (pg_dump and pg_restore) are looked for in the folders of
+ * the process's PATH, and then in PostgreSQL's own folders on a Debian or Ubuntu host, the newest version
+ * first.
  */
 
 declare(strict_types=1);

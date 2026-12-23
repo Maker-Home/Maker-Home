@@ -23,7 +23,7 @@ final readonly class LogEntry
      * @param  string  $message  The message.
      * @param  ?string  $requestId  The request it belongs to: a request id, never a record's (`RequestIds`).
      * @param  array<string, mixed>  $context  The named context fields of the line.
-     * @param  ?string  $fingerprint  For a line at error, what it shares with the errors that are one task of the system faults list, by which the list takes them; null for any other line, and one kept before lines had fingerprints.
+     * @param  ?string  $fingerprint  For a line at error, what it shares with the errors that are one task of the system faults list, by which the list takes them; null for any other line, and one stored with none.
      */
     public function __construct(
         public PublicId $id,

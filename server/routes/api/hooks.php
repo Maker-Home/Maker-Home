@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the hooks tag that the hooks part builds (INT-8, ADM-5): the outgoing
- * webhook subscriptions and their delivery log, each list with the read of a record's place in it. Loaded under /api/v1 in the api group.
+ * The operations of the hooks tag that the hooks part builds (INT-8, ADM-5): the outgoing webhook
+ * subscriptions and their delivery log, each list with the read of a record's place in it.
  */
 
 declare(strict_types=1);

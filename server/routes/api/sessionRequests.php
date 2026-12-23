@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The operations of the session requests tag (EVT-17, POR-8): a person asking for a program
- * to be scheduled or suggesting a class, a person's own requests and every one for an admin who runs
- * events, changing a request, withdrawing or closing one, and the thread of messages of a suggestion that
- * names an area. Loaded under /api/v1 in the api group.
+ * The operations of the session requests tag (EVT-17, POR-8): a person asking for a program to be
+ * scheduled or suggesting a class, a person's own requests and every one for an admin who runs events,
+ * changing a request, withdrawing or closing one, and the thread of messages of a suggestion that names an
+ * area.
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use App\Http\Middleware\SetResponseStatus;
 use App\Services\SessionRequests\ProgramAsks;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller may not be given is answered not found, as an id that names nobody (R129).
+// A person the caller may not be given is answered not found, as an id that names nobody (SEC-10).
 Route::post('/people/{personId}/sessionRequests', [RequestSession::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

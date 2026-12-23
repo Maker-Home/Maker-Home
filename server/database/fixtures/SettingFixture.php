@@ -10,11 +10,8 @@ use App\Support\Settings\SettingView;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Settings set for a test and for the browser stage (docs/codingStandards.md, Tests), through the one
- * store every setting is written by, with the check its part declares for it. The browser stage's setup
- * uses it to give the stage's one source address room for every spec's sign-ins in a minute.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * Settings set for a test or for the browser stage, through the one store every setting is written by,
+ * with the check its part declares for it. The caller sets who is acting.
  */
 final readonly class SettingFixture
 {

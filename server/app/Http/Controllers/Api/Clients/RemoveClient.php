@@ -8,9 +8,9 @@ use App\Models\SignIn\Client;
 use App\Services\SignIn\ClientService;
 
 /**
- * Remove a client (API-14): it can no longer send people to the sign-in pages, exchange
- * a code or renew a token, and no token issued to it is accepted. It asks a standing reauthentication
- * (D185), since one call could otherwise remove the client everyone signs in through.
+ * Remove a client (API-14): from then on it can send nobody to the sign-in pages, exchange no code and
+ * renew no token, and no token issued to it is accepted. It asks a standing reauthentication (SEC-59),
+ * since one call could otherwise remove the client everyone signs in through.
  */
 final readonly class RemoveClient
 {
@@ -19,11 +19,7 @@ final readonly class RemoveClient
      */
     public function __construct(private ClientService $clients) {}
 
-    /**
-     * Remove it.
-     *
-     * @param  Client  $clientId  The client the path named.
-     */
+    /** Remove it. */
     public function __invoke(Client $clientId): null
     {
         $this->clients->remove($clientId);

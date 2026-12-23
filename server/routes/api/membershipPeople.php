@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the membership people tag (MEM-2): a plan's other people added, sent the link
- * that sets them up, and taken off. Loaded under /api/v1 in the api group.
+ * The operations of the membership people tag (MEM-2): a plan's other people added, sent the link that
+ * sets them up, and taken off.
  */
 
 declare(strict_types=1);
@@ -25,7 +25,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// A plan's other people (MEM-2, D271): its payer, or an admin acting for them, who alone is asked a recent
+// A plan's other people (MEM-2): its payer, or an admin acting for them, who alone is asked a recent
 // reauthentication, adds a child, invites an adult, asks for a set-up link again and takes a person off.
 // Another adult on the account reaches none of it, and is refused (PRM-15). An address typed is
 // counted against its own limit by the operation, under the count every mail to a typed address shares (SEC-14).

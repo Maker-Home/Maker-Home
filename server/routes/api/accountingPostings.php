@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the accounting export (PAY-15, QBO-4, QBO-5, QBO-6, W-150): the postings of
- * records of money to the books, each one's read, Retry and Post again, and the books' ids of a person.
- * Loaded under /api/v1 in the api group.
+ * The operations of the accounting export (PAY-15, QBO-4, QBO-5, QBO-6, W-150): the postings of records of
+ * money to the books, each one's read, Retry and Post again, and the books' ids of a person.
  */
 
 declare(strict_types=1);

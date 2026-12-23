@@ -13,7 +13,7 @@ use App\Support\PublicId;
 
 /**
  * A person's own second factors, as their security page on a first-party frontend shows them
- * (SEC-2, SEC-10, SEC-21, R274): their authenticator apps and their passkeys and security
+ * (SEC-2, SEC-10, SEC-21): their authenticator apps and their passkeys and security
  * keys, each by id and name, how many of their recovery codes are still unused, and whether they are to
  * set one up now, each of the person's sign-in class. No secret and no code is in it.
  */

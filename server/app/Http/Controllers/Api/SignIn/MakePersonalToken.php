@@ -14,7 +14,7 @@ use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
- * Make a personal token (API-18, APP-6, PRM-14, R52): a member's token for their own
+ * Make a personal token (API-18, APP-6, PRM-14): a member's token for their own
  * scripts, shown this once. It does everything its person may do at each call, or only what its person
  * chooses for it now, up to what they could do themselves; the choice is never changed after. It ends at the
  * time the setting gives, or when the member revokes it, and does not work while they are suspended.

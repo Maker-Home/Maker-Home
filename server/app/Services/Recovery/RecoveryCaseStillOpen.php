@@ -23,7 +23,6 @@ final readonly class RecoveryCaseStillOpen implements NotificationReason
     /**
      * Whether the case the message names is still followed up.
      *
-     * @param  NotificationEntry  $entry  The notice.
      * @param  NotificationTarget  $target  The recipient, with the case's id among the values.
      */
     #[\Override]

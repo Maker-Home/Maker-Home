@@ -7,10 +7,9 @@ namespace Database\Fixtures\Samples;
 /**
  * Every word of the organization in the sample set of a development site: its name and details, the areas its sessions are held in,
  * categories, programs and sessions with their text, its plans and prices, its services, its agreements and
- * its pages, and the made-up people. The sample set is styled after the organization itself, by the
- * project lead's decision, and this file is the one place in the repository that holds its words: nothing
- * reads it but the sample fixtures and their tests, and making the samples neutral is a change to this
- * file alone.
+ * its pages, and the made-up people. The sample set is styled after the organization itself, and this
+ * file is the one place in the repository that holds its words: nothing reads it but the sample fixtures and
+ * their tests, and making the samples neutral is a change to this file alone.
  *
  * Amounts are in minor units of the organization's currency. Times of day are where the organization is.
  * A weekday is ISO's, 1 for Monday to 7 for Sunday. A session row's weeks are counted from its anchor, the

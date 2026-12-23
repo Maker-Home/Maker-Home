@@ -1,16 +1,15 @@
 <?php
 
 /*
- * The operations of the registrations tag (EVT-3, EVT-4, EVT-7, EVT-33, AGE-6, POR-8, ADM-1,
- * R524): registering for an event and canceling, sending a new session pass, the
- * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
- * registration's address, who is registered for an event, and taking a class's attendance: checking
- * people in, marking no-shows and who completed, and submitting it (EVT-9, EVT-10); and the walk-in
- * codes an instructor makes to let a person in at the door (EVT-40); and a person acknowledging the warning
- * for a missed class (EVT-21); an event's access records (EVT-37), a class's check-in tablets (HW-11), and
- * the requests for a signature that a tablet makes from a credential scanned at it (HW-12), which are a
- * class's check-in; and changing a registration's pricing level (EVT-44).
- * Loaded under /api/v1 in the api group.
+ * The operations of the registrations tag (EVT-3, EVT-4, EVT-7, EVT-33, AGE-6, POR-8, ADM-1): registering
+ * for an event and canceling, sending a new session pass, the holds of seats an admin sees and lets go, a
+ * person's own registrations, the press that proves a registration's address, who is registered for an
+ * event, and taking a class's attendance: checking people in, marking no-shows and who completed, and
+ * submitting it (EVT-9, EVT-10); and the walk-in codes an instructor makes to let a person in at the door
+ * (EVT-40); and a person acknowledging the warning for a missed class (EVT-21); an event's access records
+ * (EVT-37), a class's check-in tablets (HW-11), and the requests for a signature that a tablet makes from
+ * a credential scanned at it (HW-12), which are a class's check-in; and changing a registration's pricing
+ * level (EVT-44).
  */
 
 declare(strict_types=1);
@@ -66,7 +65,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller may not be given is answered not found, as an id that names nobody (R129).
+// A person the caller may not be given is answered not found, as an id that names nobody (SEC-10).
 Route::post('/people/{personId}/registrations', [RegisterForSession::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
@@ -122,7 +121,7 @@ Route::post('/registrations/{registrationId}/changePricingLevel', [ChangeRegistr
     RequireIfMatch::of('registrationId'),
 ]);
 // A new session pass in place of a lost one, sent to the address the confirmation went to and counted
-// against the limit of mail to it (R57, R278). A repeat with the same key sends nothing more.
+// against the limit of mail to it. A repeat with the same key sends nothing more.
 Route::post('/registrations/{registrationId}/reissuePass', [ReissueRegistrationPass::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -133,7 +132,7 @@ Route::post('/registrations/{registrationId}/reissuePass', [ReissueRegistrationP
     SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// A registrant the caller may not see is left out of the list (R129). An instructor of the class reads it too.
+// A registrant the caller may not see is left out of the list (SEC-10). An instructor of the class reads it too.
 Route::get('/sessions/{sessionId}/registrations', [ListSessionRegistrations::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'roster', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
@@ -155,7 +154,7 @@ Route::post('/sessions/{sessionId}/registrations', [RegisterPersonForSession::cl
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    // A person the caller may not see is unknownReference, as one not on file (R129). A key alone is
+    // A person the caller may not see is unknownReference, as one not on file (SEC-10). A key alone is
     // unavailable while the update that keeps it as who registered has not run.
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::SessionCanceled, RefusalCode::SessionEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::NotInGoodStanding, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::SessionFull, RefusalCode::PricingLevelSoldOut, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,

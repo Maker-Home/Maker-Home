@@ -28,13 +28,12 @@ use App\Support\Settings\SettingView;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of the member's Payments page, the checkout and the pay link stand on
- * (docs/codingStandards.md, Browser tests; POR-6, PAY-24): a member who signs in with a
- * password and owes one invoice, three days overdue, with the development payment plugin in use, and a
- * saved card where a spec asks one, and the second development payment plugin offered after it to customers
- * where a spec asks two ways to pay (PAY-4); and, for the pay link, a case of a failed payment opened for that
- * invoice with the path of its link, as the message would carry it. Each call makes a member of its own.
- * Everything is made through the parts' own services, never by writing rows. The caller sets who is acting.
+ * A member who owes an invoice, for browser specs of paying (POR-6, PAY-24): the member signs in with a
+ * password and owes one invoice, three days overdue, with the development payment plugin in use, a saved
+ * card where one is asked, and the second development payment plugin offered after it to customers where
+ * two ways to pay are asked (PAY-4); and a case of a failed payment opened for that invoice with the path
+ * of its link, as the message would carry it. Each call makes a member of its own. Everything is made
+ * through the parts' own services, never by writing rows. The caller sets who is acting.
  */
 final readonly class MemberPaymentsScreensFixture
 {
@@ -47,7 +46,7 @@ final readonly class MemberPaymentsScreensFixture
     /** What the invoice charges, in minor units. */
     private const int AMOUNT = 2500;
 
-    /** The path of the frontend's page a pay link opens, and the name of its secret in the query. */
+    /** The path of the page a pay link opens, and the name of its secret in the query. */
     private const string LINK_PATH = '/pay?link=';
 
     /**
@@ -150,7 +149,6 @@ final readonly class MemberPaymentsScreensFixture
      * it is asked; where it is not asked and is on, taken out of every column. Whether it is offered now.
      *
      * @param  ?InstalledPlugin  $first  The first development payment plugin, in use; null where it is not on this machine.
-     * @param  bool  $asked  Whether a second way to pay is asked.
      *
      * @throws \LogicException When the matrix is not declared, or its check refuses the change.
      */
@@ -226,7 +224,6 @@ final readonly class MemberPaymentsScreensFixture
      * Whether the plugin an id names can still take a yes for a use, as the matrix's check asks.
      *
      * @param  string  $id  The plugin's id, as the matrix holds it.
-     * @param  PaymentPluginUse  $use  The use.
      */
     private function canTake(string $id, PaymentPluginUse $use): bool
     {

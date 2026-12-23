@@ -31,8 +31,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
 
 /**
- * Callers for tests, for other parts' tests and for the browser stage (docs/codingStandards.md, Tests):
- * a person signed in with a token, a person with a personal token, a caller for a test's own caller
+ * Callers for tests and for the browser stage: a person signed in with a token, a person with a personal
+ * token, a caller for a test's own caller
  * identifier, and a registered client with its secret. Built through the sign-in part's services and
  * Passport's own authorization server, as a browser and a client would: the session is started as the
  * sign-in pages start it, and its token comes from the authorization code flow with PKCE, never written
@@ -53,7 +53,7 @@ use Psr\Container\ContainerInterface;
  * nothing counts against the person's limit. A check runs outside any transaction, so neither does the
  * fixture's sign-in.
  *
- * The caller sets who is acting, as with {@see PersonFixture}. A token signing pair is made first where
+ * The caller sets who is acting. A token signing pair is made first where
  * none is in place, so the fixture works on a database no install has run on. What a person holds (a
  * role) is the permissions part's, and its own fixture gives it.
  */
@@ -156,8 +156,6 @@ final class CallerFixture
      * A caller for a test that names its own callers by token: a person signed in at the sign-in pages,
      * with a second factor just proven unless asked otherwise.
      *
-     * @param  Person  $person  The person.
-     * @param  TokenScope  $scope  The token's scope.
      * @param  bool  $secondFactor  Whether a second factor is proven in a browser's session.
      */
     public function caller(Person $person, TokenScope $scope = TokenScope::Everything, bool $secondFactor = true): Caller
@@ -168,8 +166,6 @@ final class CallerFixture
     /**
      * A caller for a test that names its own callers by token: a person with a personal token made for them
      * now, which carries the scope its session's type issues.
-     *
-     * @param  Person  $person  The person.
      */
     public function personalTokenCaller(Person $person): Caller
     {
@@ -182,8 +178,6 @@ final class CallerFixture
     /**
      * Prove a second factor in a browser's session now, through the checks the sign-in pages call: a code
      * of the app the fixture set up for the person, setting one up where it has none.
-     *
-     * @param  SignInSession  $session  A browser's live session.
      *
      * @throws \LogicException When the code is refused.
      */
@@ -262,9 +256,6 @@ final class CallerFixture
 
     /**
      * A browser's session started with the person's password, with a second factor proven when asked.
-     *
-     * @param  Person  $person  The person.
-     * @param  bool  $secondFactor  Whether a second factor is proven.
      */
     private function browserSession(Person $person, bool $secondFactor): SignInSession
     {
@@ -285,8 +276,6 @@ final class CallerFixture
     /**
      * A code of the app the fixture set up for the person that it has not sent before, setting one up
      * where it has none.
-     *
-     * @param  Person  $person  The person.
      */
     private function nextCode(Person $person): string
     {
@@ -310,7 +299,6 @@ final class CallerFixture
      * Set an authenticator app up for a person, as the sign-in pages do, with the code of the time step
      * now.
      *
-     * @param  Person  $person  The person.
      * @param  int  $now  The time step now.
      * @return array{id: string, secret: string, step: int, sent: list<string>} The app, with its set-up's code as sent.
      *

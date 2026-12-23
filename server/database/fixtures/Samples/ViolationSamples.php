@@ -64,7 +64,6 @@ final readonly class ViolationSamples
     /**
      * Make the types and the violations where they are not.
      *
-     * @param  SampleContext  $context  The load.
      * @return int How many records were made.
      */
     public function made(SampleContext $context): int
@@ -90,7 +89,6 @@ final readonly class ViolationSamples
     /**
      * The violations, each on one of the first people of the roster but the sample admin.
      *
-     * @param  SampleContext  $context  The load.
      * @param  array<string, ViolationType>  $types  The types, by name.
      */
     private function violationsMade(SampleContext $context, array $types): int
@@ -117,7 +115,6 @@ final readonly class ViolationSamples
     /**
      * Record the violations and what followed each.
      *
-     * @param  SampleContext  $context  The load.
      * @param  list<Person>  $people  The people, in roster order.
      * @param  array<string, ViolationType>  $types  The types, by name.
      * @param  ?Area  $shop  The area the reviewed one names; null for none.
@@ -143,7 +140,6 @@ final readonly class ViolationSamples
     /**
      * What was done after a violation was recorded.
      *
-     * @param  Violation  $violation  The violation.
      * @param  string  $after  `withdraw`, `review` or `none`.
      * @param  ActedBy  $by  Who did it.
      */

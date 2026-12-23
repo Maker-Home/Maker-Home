@@ -14,14 +14,14 @@ use App\Support\Refusal;
 use App\Support\Secrets\UnreadableSecret;
 
 /**
- * The signed statement a piece of hardware checks before it runs the release it was ordered to run
- * (HW-15): made when it is asked for, from the release and the piece's order alone, and
- * stored nowhere. Its version is the release's as it was uploaded, its size and SHA-256 its program's as
- * the stored files recorded them, and its `backFrom` the order's, copied as it was written where
+ * The signed statement a piece of hardware checks before it runs the release it was ordered to run (HW-15):
+ * made when it is asked for, from the release and the piece's order alone, and stored nowhere.
+ *
+ * Its version is the release's as it was uploaded, its size and SHA-256 its program's as the stored files
+ * recorded them, and its `backFrom` the order's, copied as it was written where
  * {@see ReleaseVersion::backFrom()} holds it to be one, and none otherwise, so a value kept that is not one
- * never stops the statement. It is signed
- * with the key of the release's type, over exactly the bytes the hardware checks
- * ({@see ReleaseStatement::body()}). Nothing of a request reaches it.
+ * never stops the statement. It is signed with the key of the release's type, over exactly the bytes the
+ * hardware checks ({@see ReleaseStatement::body()}). Nothing of a request reaches it.
  */
 final readonly class HardwareReleaseStatements
 {
@@ -37,7 +37,6 @@ final readonly class HardwareReleaseStatements
     /**
      * The statement of the release a piece is ordered to run, signed.
      *
-     * @param  HardwareRelease  $release  The release.
      * @param  Hardware  $piece  The piece, as read with its order.
      * @return string|Refusal The statement's bytes; a refusal with code `notFound` where the piece's order
      *                        names another release or none, the piece is of another type, or the program is

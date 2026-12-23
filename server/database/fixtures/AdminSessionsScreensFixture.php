@@ -11,12 +11,11 @@ use App\Models\Sessions\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser specs of the admins' event screens build on (docs/codingStandards.md, Browser tests;
- * W-39, W-54, EVT-15): an area, a category and a program with two prices, which the spec
- * schedules a class of through the screens, and a published open night that nobody registers for, which
- * the spec repeats weekly through the screens. Each is made through the services an operation calls,
- * with every time taken from the clock, and every name carries a random tail through the fixtures it
- * leans on, so what one spec makes never meets what another made. The caller sets who is acting.
+ * The ground a browser spec schedules and repeats sessions on (W-39, W-54, EVT-15): an area, a category
+ * and a program with two prices, and a published open night that nobody registers for. Each is made
+ * through the services an operation calls, with every time taken from the clock, and every name carries
+ * a random tail through the fixtures it leans on, so what one spec makes never meets what another made.
+ * The caller sets who is acting.
  */
 final readonly class AdminSessionsScreensFixture
 {
@@ -45,7 +44,7 @@ final readonly class AdminSessionsScreensFixture
 
     /**
      * An area, a category and a program with a member's and a nonmember's price, each as its public id and
-     * its name, which a spec picks on the session form.
+     * its name.
      *
      * @return array{area: array{publicId: string, name: string}, category: array{publicId: string, name: string}, program: array{publicId: string, name: string}}
      */
@@ -64,7 +63,7 @@ final readonly class AdminSessionsScreensFixture
 
     /**
      * A published open night that nobody registers for, for everyone and free, in an area of its own,
-     * two days from now on the hour; a spec repeats it.
+     * two days from now on the hour.
      *
      * @return array{event: Session, title: string, area: string, categoryId: string}
      *
@@ -85,7 +84,6 @@ final readonly class AdminSessionsScreensFixture
     /**
      * A program as its public id and its name.
      *
-     * @param  Program  $program  The program.
      * @return array{publicId: string, name: string}
      */
     private static function named(Program $program): array

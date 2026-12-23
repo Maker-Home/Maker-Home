@@ -194,7 +194,7 @@ final readonly class PeopleSamples implements SampleChapter
     }
 
     /**
-     * Mend what an earlier load left as the set no longer makes it: a password, and a suspension. Make the
+     * Mend what an earlier load left as the set does not make it now: a password, and a suspension. Make the
      * second sample sign-in where an earlier load did not.
      *
      * @param  SampleContext  $context  The load.
@@ -206,7 +206,7 @@ final readonly class PeopleSamples implements SampleChapter
         foreach (SampleRoster::of($context->size) as $sample) {
             $person = $context->people[$sample->number] ?? null;
             // A person an earlier load gave the sample admin's short password, which the rule for a member's
-            // password no longer lets sign in, is given the people's own once: the check is the hash's, and
+            // password does not let sign in now, is given the people's own once: the check is the hash's, and
             // a password a person chose since is theirs and left as it is.
             if ($sample->signsIn && $person !== null && ! isset($context->newPeople[$sample->number]) && $this->passwords->matches($person, SampleAdmin::PASSWORD)) {
                 $this->givePassword($person);

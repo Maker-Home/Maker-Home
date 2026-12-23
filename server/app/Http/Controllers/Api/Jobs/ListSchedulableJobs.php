@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 
 /**
- * List the jobs that can be scheduled (OPS-12, D134): only those that declare themselves
+ * List the jobs that can be scheduled (OPS-12): only those that declare themselves
  * schedulable, with the parameters each declares, by key.
  */
 final readonly class ListSchedulableJobs
@@ -29,7 +29,6 @@ final readonly class ListSchedulableJobs
     /**
      * One page of them.
      *
-     * @param  PagedListRequest  $request  The page.
      * @return SchedulableJobList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): SchedulableJobList|Refusal

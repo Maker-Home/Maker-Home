@@ -50,8 +50,6 @@ final readonly class SampleAreas
      * The sample area of a name, wherever it now stands: of the site and the areas inside it, or made
      * inside one of them, at any level, the first by id in use, else the first by id retired; null where
      * there is no site or no such area.
-     *
-     * @param  string  $name  The name.
      */
     public function named(string $name): ?Area
     {

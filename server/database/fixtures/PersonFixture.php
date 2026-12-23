@@ -22,8 +22,8 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * People for tests and for sample data (docs/codingStandards.md, Tests), built through the people
- * part's services as an operation would build them, never by writing rows.
+ * People for tests and for sample data, built through the people part's services as an operation would
+ * build them, never by writing rows.
  *
  * Every name and address carries a random tail, so what one test makes never meets what another made.
  * Ages are counted back from today as {@see PersonAges} counts it, in the organization's zone, so a
@@ -92,7 +92,7 @@ final readonly class PersonFixture
      *
      * @param  int  $age  Their age today.
      *
-     * @throws \LogicException When the made-up address is somehow taken.
+     * @throws \LogicException When the made-up address is taken.
      */
     public function withSignIn(int $age = 34): Person
     {

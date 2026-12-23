@@ -7,7 +7,7 @@ namespace App\Http\Requests\SignInPages\SecondFactor;
 use App\Http\Requests\SignInPages\PageRequest;
 
 /**
- * The form that registers a new passkey or security key (SEC-2, D117): what the person
+ * The form that registers a new passkey or security key (SEC-2): what the person
  * calls it, and the browser's new public-key credential, as JSON, which the pages' script puts in the
  * form.
  */

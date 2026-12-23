@@ -21,8 +21,7 @@ final class ListPersonRecoveryCasesRequest extends ApiRequest
     use PagedRequest;
 
     /**
-     * The page, then the statuses: the list took the page alone before it took statuses, so the
-     * generated client keeps the page's fields where its callers pass them.
+     * The page, then the statuses, in that order: the generated client's parameters keep it.
      *
      * @return array<string, list<string>>
      */

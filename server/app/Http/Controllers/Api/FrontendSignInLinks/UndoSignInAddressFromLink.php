@@ -11,17 +11,16 @@ use App\Support\SignInPages\LinkActOutcome;
 
 /**
  * Undo a person's own change of sign-in address from the link sent to the address it replaced, which the
- * browser opened on a first-party frontend (MEM-21, SEC-20, SEC-32, API-13, R95). The press
- * puts that address back, with the messages on it, ends every sign-in session of the person and uses up
- * their other links, in any browser; it signs nobody in, and afterwards the password that stood no longer
- * signs anyone in, until a reset link sets a new one. The answer is 204 with no body.
+ * browser opened on a first-party frontend (MEM-21, SEC-20, SEC-32, API-13). The press puts that
+ * address back, with the messages on it, ends every sign-in session of the person and uses up their
+ * other links, in any browser; it signs nobody in, and afterwards the password that stood signs nobody
+ * in, until a reset link sets a new one. The answer is 204 with no body.
  *
- * A second press from the same browser moments later is answered as the first and undoes nothing again
- * (R96). The press names the opening its page showed: where another link was opened in the browser since,
- * it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, whose
- * link names a person who may no longer sign in, or whose change can no longer be undone, is answered
- * `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's. The press is
- * the flow's ({@see SignInFlows::undoSignInAddress()}), which the server's page runs too.
+ * A second press from the same browser moments later is answered as the first and undoes nothing again.
+ * The press names the opening its page showed: where another link was opened in the browser since, it is
+ * refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, whose link
+ * names a person who may not sign in now, or whose change cannot be undone now, is answered
+ * `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.
  */
 final readonly class UndoSignInAddressFromLink
 {

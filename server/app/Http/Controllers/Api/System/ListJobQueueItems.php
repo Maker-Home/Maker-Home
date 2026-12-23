@@ -26,7 +26,6 @@ final readonly class ListJobQueueItems
     /**
      * One page of them.
      *
-     * @param  ListJobQueueItemsRequest  $request  The filters and the page.
      * @return JobQueueItemList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListJobQueueItemsRequest $request): JobQueueItemList|Refusal

@@ -15,14 +15,12 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
 /**
- * What the browser specs of the admin screens for programs build with (docs/codingStandards.md, Browser
- * tests), through the production services as an operation would: an admin who signs in with a password
- * and an authenticator app and holds a role of their own that manages events, and so programs; one whose
- * role only views events, and so sees programs and changes none; and today's two shapes of program, under
- * placeholder names with a random tail ({@see ProgramFixture}): a class for members with a member's price
- * alone and a few seats, and a class with two prices and a materials fee.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * Admins of the programs and two programs, for browser specs, built through the production services as
+ * an operation would: an admin who signs in with a password and an authenticator app and holds a role of
+ * their own that manages events, and so programs; one whose role only views events, and so sees programs
+ * and changes none; and two shapes of program, under placeholder names with a random tail: a class for
+ * members with a member's price alone and a few seats, and a class with two prices and a materials fee.
+ * The caller sets who is acting.
  */
 final readonly class AdminProgramsScreensFixture
 {
@@ -42,8 +40,8 @@ final readonly class AdminProgramsScreensFixture
     ) {}
 
     /**
-     * An admin who manages sessions, programs among them, and nothing else. The app's secret and the recovery
-     * codes are answered so a spec can give the second factor.
+     * An admin who manages sessions, programs among them, and nothing else, with the app's secret and the
+     * recovery codes, so that the second factor can be given.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
@@ -88,7 +86,7 @@ final readonly class AdminProgramsScreensFixture
      * @param  bool  $manage  Whether they hold every permission of sessions, or only those that view.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given.
      */
     private function withEvents(string $password, bool $manage): array
     {

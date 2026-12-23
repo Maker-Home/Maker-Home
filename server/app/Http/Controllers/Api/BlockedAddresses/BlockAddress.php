@@ -41,7 +41,6 @@ final readonly class BlockAddress
     /**
      * Block it.
      *
-     * @param  BlockAddressRequest  $request  The range, the reason, the end and the confirmation.
      * @return BlockedAddress|Refusal A refusal with code `ownAddress` for an unconfirmed block of the caller's
      *                                own address, or `unavailable` for a key while the update that
      *                                keeps it has not run.

@@ -239,7 +239,6 @@ final readonly class SessionPlan
      * A whole number a row gives.
      *
      * @param  array<string, mixed>  $row  The row.
-     * @param  string  $field  The field.
      * @param  ?int  $default  What a row without it gives; null where every row has it.
      *
      * @throws \LogicException When a row lacks a field every row has.

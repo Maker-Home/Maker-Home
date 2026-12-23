@@ -27,8 +27,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Opens the cases of failed payments (PAY-21, PAY-22, PAY-30, PAY-34, D106): the one
- * writer of a case and its lines, and the recovery part's answer to the contract {@see RecoveryCaseRepository}.
+ * Opens the cases of failed payments (PAY-21, PAY-22, PAY-30, PAY-34): the one writer of a case and its
+ * lines, and the recovery part's answer to the contract {@see RecoveryCaseRepository}.
  *
  * A case is opened for one thing's unpaid lines by the follow-up of the charge that failed, or for a
  * payer with no saved method, in that follow-up's transaction, under the payer's lock, the lock the charge
@@ -156,8 +156,6 @@ final readonly class RecoveryCaseService implements RecoveryCaseRepository
     /**
      * The lines an opening names, each the thing's and on an invoice the payer pays that no import brought.
      *
-     * @param  OpenRecoveryCaseRequest  $opening  The opening.
-     * @param  Person  $payer  The payer.
      * @return list<InvoiceLine>|Refusal
      */
     private function linesOf(OpenRecoveryCaseRequest $opening, Person $payer): array|Refusal
@@ -183,8 +181,7 @@ final readonly class RecoveryCaseService implements RecoveryCaseRepository
     /**
      * Add the lines a case lacks.
      *
-     * @param  RecoveryCase  $case  The case.
-     * @param  list<InvoiceLine>  $lines  The lines.
+     * @param  list<InvoiceLine>  $lines
      */
     private function addLines(RecoveryCase $case, array $lines): void
     {

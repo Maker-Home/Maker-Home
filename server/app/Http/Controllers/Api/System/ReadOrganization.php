@@ -33,26 +33,25 @@ use App\Support\System\SystemSettings;
 use Illuminate\Http\Request;
 
 /**
- * Read what the organization calls itself (OPS-9, SEC-31, QUE-1): its name, its logo, time zone and
- * currency, which a frontend needs before anyone signs in, and which of those three nobody has set yet,
- * so that a client tells a placeholder from a name; the headline of its public home and the line under
- * it, which no view of a frontend holds; the reasons to join, which a person who is not signed in reads
- * beside the sign-in (POR-18); what it says of teaching there, which a member who teaches nothing reads at
- * the top of the Teaching page (POR-12, EVT-41); its postal address, which an invoice shows under its name (PAY-13); and the security contact, which the frontend publishes on its
- * own host as the server does on the back end's; and the age groups, which a form that adds a person to a plan
- * offers (AGE-2, MEM-2); and the way a session's waiting list follows where it states none, which a form
- * that makes a session offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
- * the server, which a frontend that knows the server only by an address inside the hosting cannot build (EVT-14); and whether any of its hardware reads access cards, which onboarding's card step
- * waits for (MEM-22, ACC-18); and whether a public sign-in or checkout form asks this caller a challenge, so a
- * public page draws the check only then and makes no call for it otherwise (SEC-15); and whether referrals
- * are offered, so a page leaves the referral code and the page of referrals out while they are not (REF-1); and the
- * longest a session keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39); and whether
- * Gravatars are looked up, so a page offers the switch of one only then (MEM-13); and whether the Feedback button is drawn, so a page
- * leaves it out while it is not (ADM-19); and the organization's general sender of an admin's
- * message to a person, with which sender the form starts on, which the form offers as its choices (ADM-2); and the limit
- * on the first term's start, which a join page says under a plan whose first term starts after a program (MEM-24); and the
- * name the chat service a direct message goes by gives itself, by which a page names that channel (NTF-2). All of it but
- * the feed's address, the card readers and the chat service's name is settings, and none of it is in the code.
+ * Read what the organization calls itself (OPS-9, SEC-31, QUE-1): its name, logo, time zone and currency,
+ * which a client needs before anyone signs in, and which of those three nobody has set, so that a client
+ * tells a placeholder from a name; the headline of its public home and the line under it; the reasons to
+ * join, for a person who is not signed in (POR-18); what it says of teaching there, for a member who
+ * teaches nothing (POR-12, EVT-41), and what it says of membership; its postal address, as an invoice shows
+ * it under its name (PAY-13); the security contact, which a client publishes on its own host as the server
+ * does on its own; the age groups a person is added to a plan under (AGE-2, MEM-2); the way a session's
+ * waiting list follows where it states none (EVT-31); the address of the public calendar feed, as a browser
+ * reaches the server, which a client that knows the server only by an address inside the hosting cannot
+ * build (EVT-14); whether any of its hardware reads access cards (MEM-22, ACC-18); whether a public sign-in
+ * or checkout form asks this caller a challenge, so that a client draws the check only then and makes no
+ * call for it otherwise (SEC-15); whether referrals are offered (REF-1); the longest a session keeps a door
+ * unlocked (EVT-39); whether Gravatars are looked up (MEM-13); whether the Feedback button is drawn
+ * (ADM-19); the organization's general sender of an admin's message to a person, and which sender such a
+ * message starts as (ADM-2); the limit on the first term's start, for a plan whose first term starts after
+ * a program (MEM-24); its own terms for registering for a session and canceling; and the names the services
+ * that carry a direct message, an email and a text give themselves, by which a client names each channel
+ * (NTF-2). All of it but the logo, the feed's address, the card readers and the services' names is
+ * settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
 {
@@ -81,12 +80,7 @@ final readonly class ReadOrganization
         private SessionTermsReader $terms,
     ) {}
 
-    /**
-     * The organization, as its settings say, whether the public forms ask this caller a challenge,
-     * whether referrals are offered, the longest a door is kept unlocked, whether Gravatars are looked up, whether the Feedback button is drawn, and its own terms.
-     *
-     * @param  Request  $request  The request, which carries who calls.
-     */
+    /** The organization as it stands for this caller. */
     public function __invoke(Request $request): Organization
     {
         $details = OrganizationDetail::cases();

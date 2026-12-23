@@ -17,7 +17,7 @@ final readonly class ReauthenticationRequest
      * @param  string  $id  The reauthentication's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reauthenticationUrl  The address on the sign-in pages to send the browser to.
-     * @param  \DateTimeImmutable  $expiresAt  When it can no longer be given.
+     * @param  \DateTimeImmutable  $expiresAt  After which it cannot be given.
      */
     public function __construct(
         public string $id,

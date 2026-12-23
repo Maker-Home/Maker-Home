@@ -25,7 +25,7 @@ final readonly class BegunReauthentication
      * @param  bool  $passwordInUse  Whether giving it also asks the password the person uses now, in `passwordInUse`, beside the way.
      * @param  array<string, mixed>|null  $passkeyOptions  The options of a new passkey challenge for the browser's passkey call, good for one answer; null unless a passkey is one of the ways.
      * @param  bool  $elsewhere  Whether the person has a passkey and none that belongs to the frontend's address, so their passkey works only on the sign-in pages at another address.
-     * @param  \DateTimeInterface  $expiresAt  When it can no longer be given.
+     * @param  \DateTimeInterface  $expiresAt  After which it cannot be given.
      */
     public function __construct(
         public PublicId $id,

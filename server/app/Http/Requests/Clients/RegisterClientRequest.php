@@ -10,7 +10,7 @@ use App\Support\SignIn\RedirectUri;
 
 /**
  * The input of registering a client (API-14): its name and the exact addresses it may
- * send people back to, each one {@see RedirectUri} allows (R62).
+ * send people back to, each one {@see RedirectUri} allows.
  */
 #[Example(['name' => 'Reference frontend', 'redirectUris' => ['https://frontend.example.org/signedIn']])]
 final class RegisterClientRequest extends ApiRequest

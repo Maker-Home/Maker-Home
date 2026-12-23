@@ -12,7 +12,7 @@ use App\Support\SignInPages\SignInOutcome;
 
 /**
  * Set a new password from the reset link, or a first password from the set-up link, the browser opened on
- * a first-party frontend (SEC-2, SEC-20, SEC-21, MEM-4, OPS-31, R96, R141): of the least
+ * a first-party frontend (SEC-2, SEC-20, SEC-21, MEM-4, OPS-31): of the least
  * length the person's account asks, with no rule about types of character. Setting it uses the link up,
  * sets the password, ends every other browser's sign-in session of the person and signs this browser in,
  * in one transaction, and is answered `signedIn` with a new handle. A set-up link that was emailed
@@ -25,9 +25,8 @@ use App\Support\SignInPages\SignInOutcome;
  * call names the opening its page showed: where another link was opened in the browser since, in another
  * tab or by another site sending the browser to its own link, it is refused `anotherLinkOpened` and
  * nothing is changed, so a password is never set for a link the person was not shown. A browser in which
- * no set-up or reset link works, or whose link names a person who may no longer sign in, is
- * answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's.
- * Setting it is the flow's ({@see SignInFlows::setPassword()}), which the server's pages run too.
+ * no set-up or reset link works, or whose link names a person who may not sign in now, is
+ * answered `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.
  *
  * While a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in
  * (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where

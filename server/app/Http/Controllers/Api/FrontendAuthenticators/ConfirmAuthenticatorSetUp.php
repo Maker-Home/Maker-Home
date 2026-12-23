@@ -15,13 +15,13 @@ use App\Support\FirstParty\FirstPartyRefusals;
 use App\Support\Refusal;
 
 /**
- * Confirm a new authenticator app with the first code it made (SEC-2, SEC-59, R97, R128,
- * D170), on a first-party frontend: the app is stored, the code counts as the second factor proven in the
- * browser's sign-in session, the secret leaves the browser's session, and the person's new recovery codes
- * are answered, this once. Every factor set up comes with a new set, which replaces the one they had.
+ * Confirm a new authenticator app with the first code it made (SEC-2, SEC-59), on a first-party
+ * frontend: the app is stored, the code counts as the second factor proven in the browser's sign-in
+ * session, the secret leaves the browser's session, and the person's new recovery codes are answered,
+ * this once. Every factor set up comes with a new set, which replaces the one they had.
  *
  * It asks no reauthentication: the set-up that waits in this browser, for this sign-in session, begun with one
- * by beginAuthenticatorSetUp, is the gate. Where none waits, where a newer set-up replaced the one named,
+ * by `beginAuthenticatorSetUp`, is the gate. Where none waits, where a newer set-up replaced the one named,
  * and where the set-up was begun while the person had no second factor and they have one now, set up
  * meanwhile elsewhere, it is not found, and the person begins again (SEC-59). A wrong code is `invalidArgument`
  * naming `code` and leaves the set-up waiting. The code is counted as an answer to a second factor before
@@ -31,8 +31,7 @@ use App\Support\Refusal;
  * stored and no recovery codes, which are answered once.
  *
  * Should the answer be lost on its way, the app is stored and its recovery codes were never seen: the
- * person makes new ones with makeRecoveryCodes. Every rule of it is {@see AuthenticatorSetUpFlows}'s,
- * which the server's own page runs too.
+ * person makes new ones with `makeRecoveryCodes`.
  */
 final readonly class ConfirmAuthenticatorSetUp
 {

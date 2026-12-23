@@ -18,8 +18,8 @@ final readonly class JobQueueItem
      * @param  string  $type  What the work is, such as delivering a hook or sending a message.
      * @param  JobQueueItemState  $state  Where it stands.
      * @param  int  $attempts  The attempts it has had.
-     * @param  ?\DateTimeInterface  $nextAttemptAt  When it is next tried, while it waits.
-     * @param  ?string  $lastError  What it failed with for good.
+     * @param  ?\DateTimeInterface  $nextAttemptAt  When it is next tried, while it waits; null otherwise.
+     * @param  ?string  $lastError  What it failed with for good; null while it has not.
      * @param  ?PublicId  $requestId  The request that led to this work (LOG-2).
      * @param  \DateTimeInterface  $createdAt  When it was first pushed.
      */

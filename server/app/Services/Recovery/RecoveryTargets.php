@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Who a message about a case goes to, and with what values (PAY-23, PAY-24, PAY-28,
- * PAY-29, SEC-32, R42): the payer, with what is owed, for what, what to do, and the case's own link,
+ * PAY-29, SEC-32, MSG-8): the payer, with what is owed, for what, what to do, and the case's own link,
  * which is made here, as the message is sent, by the worker that sends it. The link's secret goes into
  * the message's secret parameter and nowhere else: never a job's payload, a hook, the log or the
  * message's record. A case whose link cannot be made is told nothing. A notice to the payer of a payment
@@ -51,9 +51,8 @@ final readonly class RecoveryTargets
 
     /**
      * The payer of a case, with the case's link made now; null where the link is refused, as it is for a
-     * case that no longer stands.
+     * case that is not followed up now.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  array<string, string>  $more  More plain values.
      */
     public function payerWithLink(RecoveryCase $case, array $more = []): ?NotificationTarget
@@ -75,7 +74,6 @@ final readonly class RecoveryTargets
      * messages go, and by email the address they sign in with where that is another (NTF-9). None where the
      * link is refused.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  array<string, string>  $more  More plain values.
      * @return list<NotificationTarget>
      */
@@ -94,8 +92,6 @@ final readonly class RecoveryTargets
      * One person told of a case with no link: a person on the plan who is not its payer, or the payer
      * asked to come back.
      *
-     * @param  RecoveryCase  $case  The case.
-     * @param  Person  $person  The person.
      * @param  array<string, string>  $more  More plain values.
      */
     public function withoutLink(RecoveryCase $case, Person $person, array $more = []): NotificationTarget
@@ -114,7 +110,6 @@ final readonly class RecoveryTargets
     /**
      * The plain values every message about a case is filled with.
      *
-     * @param  RecoveryCaseView  $view  The case.
      * @param  Person  $person  Who it goes to.
      * @return array<string, string>
      */

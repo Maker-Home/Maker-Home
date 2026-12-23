@@ -18,11 +18,7 @@ final readonly class RemoveScheduledJob
      */
     public function __construct(private ScheduledJobs $jobs) {}
 
-    /**
-     * Remove it.
-     *
-     * @param  ScheduledJob  $scheduledJobId  The row the path named.
-     */
+    /** Remove it. */
     public function __invoke(ScheduledJob $scheduledJobId): null
     {
         $this->jobs->remove($scheduledJobId);

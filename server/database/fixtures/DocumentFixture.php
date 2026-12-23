@@ -20,8 +20,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 
 /**
- * Documents and their files for tests (docs/codingStandards.md, Tests), built through the documents part's
- * services as an operation would build them, never by writing rows.
+ * Documents and their files for tests, built through the documents part's services as an operation would
+ * build them, never by writing rows.
  *
  * Every document's title carries a random tail, so what one test makes never meets what another made. The
  * caller sets who is acting, and for a file, the storage plugin in use.
@@ -46,7 +46,6 @@ final readonly class DocumentFixture
      * A document for a set of people, or for everyone.
      *
      * @param  ?PeopleSetChoice  $audience  Who it is for; null for everyone.
-     * @param  string  $body  What it says.
      * @param  ?Person  $by  Who made it; null for the system.
      *
      * @throws \LogicException When the audience names nothing on record.
@@ -83,8 +82,6 @@ final readonly class DocumentFixture
     /**
      * A picture put on a document at a name.
      *
-     * @param  Document  $document  The document.
-     * @param  string  $name  The name.
      * @param  ?string  $bytes  What it holds; a small PNG when null.
      * @return array{0: DocumentFile, 1: StoredFile}
      *

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $area_id The row key of the area.
+ * @property int $area_id
  * @property Weekday $day_of_week
  * @property int $opens_minute The minute of the day it opens, 0 to 1439.
  * @property int $closes_minute The minute of the day it closes, 1 to 1440.

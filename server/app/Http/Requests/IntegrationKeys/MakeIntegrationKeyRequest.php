@@ -65,7 +65,6 @@ final class MakeIntegrationKeyRequest extends ApiRequest
     /**
      * The checks the rules cannot state.
      *
-     * @param  ClockInterface  $clock  The time now.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(ClockInterface $clock): array

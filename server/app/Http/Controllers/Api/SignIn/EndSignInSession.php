@@ -16,9 +16,9 @@ use Illuminate\Http\Request;
  * ends at once, and the frontend's copy with it.
  *
  * Ending the session the call's own token belongs to is signing out (SEC-21): the session is recorded
- * as signed out, and the browser it was made in is no longer signed in at the sign-in pages, so the
+ * as signed out, and the browser it was made in is signed out at the sign-in pages too, so the
  * authorization address sends it to sign in again. A client signs a person out by reading the current
- * token's session (readCurrentToken) and ending it here. Ending any other is recorded as ended by the
+ * token's session (`readCurrentToken`) and ending it here. Ending any other is recorded as ended by the
  * person, or, when the caller is not the person the path names, as ended by an admin (API-18).
  */
 final readonly class EndSignInSession

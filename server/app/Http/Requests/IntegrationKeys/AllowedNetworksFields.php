@@ -50,7 +50,6 @@ final class AllowedNetworksFields
      * The checks the rules cannot state: each range is an address or a range, not of every address and
      * not listed twice, named by its index; and a setting names the building's network or a range.
      *
-     * @param  ApiRequest  $request  The request, its input as sent.
      * @param  string  $prefix  The field's key and a dot, or empty for the whole body.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
@@ -77,7 +76,6 @@ final class AllowedNetworksFields
     /**
      * The setting as validated; null where none was sent, or null was.
      *
-     * @param  ApiRequest  $request  The request, validated.
      * @param  string  $prefix  The field's key and a dot, or empty for the whole body.
      */
     public static function of(ApiRequest $request, string $prefix): ?AllowedNetworks

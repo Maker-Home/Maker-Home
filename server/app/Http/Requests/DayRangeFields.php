@@ -15,9 +15,7 @@ use Illuminate\Validation\Validator;
  * The preset of a list's range of days (ADM-1, API-5), for a form request that declares
  * its range with {@see DayRange}: the preset's rule, the check that it is not sent beside a bound, its
  * words when it is no preset, and the range's bounds as the list reads them, as sent or as the preset
- * resolves them now ({@see DayRanges}). A request adds {@see presetRules()} to its rules beside its
- * bounds and {@see presetCheck()} to its `after()`, and reads its bounds with {@see rangeDays()} or
- * {@see rangeMoments()}.
+ * resolves them now ({@see DayRanges}).
  */
 trait DayRangeFields
 {
@@ -91,7 +89,6 @@ trait DayRangeFields
     /**
      * The first and last day of a range of days, both in: as sent, or the days the preset covers today.
      *
-     * @param  DayRanges  $ranges  Resolves a preset.
      * @return array{0: ?string, 1: ?string} `Y-m-d` each; null for a bound not sent.
      */
     protected function rangeDays(DayRanges $ranges): array
@@ -111,7 +108,6 @@ trait DayRangeFields
      * The bounds of a range of moments, the first in and the second out, in UTC: as sent, or the moments
      * the preset covers today.
      *
-     * @param  DayRanges  $ranges  Resolves a preset.
      * @return array{0: ?\DateTimeImmutable, 1: ?\DateTimeImmutable} Null for a bound not sent.
      */
     protected function rangeMoments(DayRanges $ranges): array

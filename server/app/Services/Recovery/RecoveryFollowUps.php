@@ -17,8 +17,8 @@ use App\Support\Recovery\RecoveryFollowUp;
 use App\Support\Recovery\RecoveryNextStep;
 
 /**
- * How admins follow each of some cases through (PAY-26, PAY-35, R172), read for them all at
- * once in a fixed number of statements and never stored (P6): when a link of the case was last opened,
+ * How admins follow each of some cases through (PAY-26, PAY-35), read for them all at once in a fixed
+ * number of statements and never stored (P6): when a link of the case was last opened,
  * when the newest message about it was made, when a personal contact was last logged, who holds it, and
  * what comes next.
  *
@@ -54,7 +54,7 @@ final readonly class RecoveryFollowUps
     /**
      * How each of some cases is followed through.
      *
-     * @param  list<RecoveryCaseView>  $views  The cases as they stand.
+     * @param  list<RecoveryCaseView>  $views
      * @return array<int, RecoveryFollowUp> By each case's row key.
      */
     public function of(array $views): array

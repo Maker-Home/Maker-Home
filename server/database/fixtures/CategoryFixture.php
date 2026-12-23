@@ -9,8 +9,8 @@ use App\Services\Categories\Categories;
 use App\Support\Sessions\CategoryDetails;
 
 /**
- * Categories of session for tests and samples (docs/codingStandards.md, Tests), made through the
- * categories part's service as an operation would make them, never by writing rows.
+ * Categories of session for tests and samples, made through the categories part's service as an
+ * operation would make them, never by writing rows.
  *
  * A category's name is a placeholder with a random tail, so what one test makes never meets what another
  * made, and no name the organization uses is written here. The caller sets who is acting.
@@ -48,8 +48,6 @@ final readonly class CategoryFixture
 
     /**
      * Retire a category this fixture made.
-     *
-     * @param  CategoryDetails  $category  The category.
      *
      * @throws \LogicException When the category is not on record.
      */

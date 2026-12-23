@@ -33,8 +33,6 @@ final readonly class ClearIntegrationKeyAllowedNetworks
     /**
      * Clear them.
      *
-     * @param  Request  $request  The request, which carries the caller.
-     * @param  IntegrationKeyRecord  $integrationKeyId  The key the path named.
      * @return IntegrationKey|Refusal A refusal with code `notFound` for a revoked key.
      */
     public function __invoke(Request $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey|Refusal

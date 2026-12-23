@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the blocked addresses tag (SEC-7, SEC-29): the blocked addresses listed, an
- * address blocked and unblocked. Loaded under /api/v1 in the api group.
+ * The operations of the blocked addresses tag (SEC-7, SEC-29): the blocked addresses listed, an address
+ * blocked and unblocked.
  */
 
 declare(strict_types=1);

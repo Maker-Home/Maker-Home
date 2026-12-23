@@ -25,7 +25,7 @@ final readonly class AuditEntry
      * @param  list<AuditChange>  $changes  Each field's change.
      * @param  AuditOrigin  $from  Where the request came from (SEC-54).
      * @param  string|null  $requestId  The request it was made in (LOG-2): a request id, never a record's (`RequestIds`).
-     * @param  string|null  $transactionId  The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry written before the stamp existed.
+     * @param  string|null  $transactionId  The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry stored with none.
      */
     public function __construct(
         public string $id,

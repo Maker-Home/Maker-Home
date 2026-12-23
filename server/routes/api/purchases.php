@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The operations of the purchases tag (PAY-2, AGR-2, SEC-12, SEC-13, PAY-17, PAY-18): a
- * purchase read, an agreement it asks signed, a discount code and a donation set and cleared, completed with
- * nothing to pay, canceled, and a checkout of it started.
- * Loaded under /api/v1 in the api group. The operation that makes a purchase is its type's own.
+ * The operations of the purchases tag (PAY-2, AGR-2, SEC-12, SEC-13, PAY-17, PAY-18): a purchase read, an
+ * agreement it asks signed, a discount code and a donation set and cleared, completed with nothing to pay,
+ * canceled, and a checkout of it started. The operation that makes a purchase is its type's own.
  *
  * Every one is public: the purchase's secret, sent in the body or, for the read, in the query, is the
  * credential, and its id alone is none. Starting its checkout is counted as public payment forms are, by
@@ -82,7 +81,7 @@ Route::put('/purchases/{purchaseId}/donation', [SetPurchaseDonation::class, '__i
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     // unavailable: donations are not taken on this server. unknownReference: the price is no donation's paid
-    // once that anyone may give. A code kept with it that no longer holds is taken off, and refuses nothing.
+    // once that anyone may give. A code kept with it that does not hold now is taken off, and refuses nothing.
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable),
     RequireIfMatch::of('purchaseId'),
 ]);
@@ -99,7 +98,7 @@ Route::post('/purchases/{purchaseId}/complete', [CompletePurchase::class, '__inv
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // priceUnavailable and currencyRefused: the price quote, pricing it without a code that no longer holds.
+    // priceUnavailable and currencyRefused: the price quote, pricing it without a code that does not hold now.
     DeclareRefusals::using(RefusalCode::PaymentNeeded, RefusalCode::Unavailable, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, ...$paying),
     KeepIdempotency::class,
     RequireIfMatch::of('purchaseId'),
@@ -117,7 +116,7 @@ Route::post('/purchases/{purchaseId}/checkouts', [StartPurchaseCheckout::class, 
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // priceUnavailable and currencyRefused: the price quote, pricing it without a code that no longer holds.
+    // priceUnavailable and currencyRefused: the price quote, pricing it without a code that does not hold now.
     // priceChanged: what the checkout would be for is not expectedTotal.
     DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::MethodAlreadySaved, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::PriceChanged, ...$paying, ...$beginning),
     KeepIdempotency::class,

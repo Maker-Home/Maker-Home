@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The operations of the instructor applications tag (EVT-41): a member applying to teach a
- * program that needs more instructors, a person's own applications and every one for an admin who runs
- * events, an admin accepting or declining one, and the person withdrawing their own. Loaded under /api/v1
- * in the api group.
+ * The operations of the instructor applications tag (EVT-41): a member applying to teach a program that
+ * needs more instructors, a person's own applications and every one for an admin who runs events, an admin
+ * accepting or declining one, and the person withdrawing their own.
  */
 
 declare(strict_types=1);
@@ -32,7 +31,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller may not be given is answered not found, as an id that names nobody (R129).
+// A person the caller may not be given is answered not found, as an id that names nobody (SEC-10).
 Route::post('/people/{personId}/instructorApplications', [ApplyToTeach::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

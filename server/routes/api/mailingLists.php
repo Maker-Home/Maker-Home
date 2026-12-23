@@ -1,12 +1,11 @@
 <?php
 
 /*
- * The operations of the mailingLists tag (MSG-3, MSG-5, MSG-11, MIG-25, SEC-14, API-25): the
- * one list of the lists, which answers each caller what they may see, and the public's asking to join one;
- * confirming a sign-up and managing an address's subscriptions,
- * each from a link sent to the address, whose token may name no person; a mail application's one-click
- * unsubscribe; a person's own subscriptions; and the lists themselves, their members and the sets a
- * computed list may be, for the admins who keep them. Loaded under /api/v1 in the api group.
+ * The operations of the mailingLists tag (MSG-3, MSG-5, MSG-11, MIG-25, SEC-14, API-25): the one list of
+ * the lists, which answers each caller what they may see, and the public's asking to join one; confirming
+ * a sign-up and managing an address's subscriptions, each from a link sent to the address, whose token may
+ * name no person; a mail application's one-click unsubscribe; a person's own subscriptions; and the lists
+ * themselves, their members and the sets a computed list may be, for the admins who keep them.
  */
 
 declare(strict_types=1);
@@ -119,7 +118,7 @@ Route::post('/addressSubscriptions/unsubscribe', [UnsubscribeOneClick::class, '_
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 
-// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/listSubscriptions', [ListPersonSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

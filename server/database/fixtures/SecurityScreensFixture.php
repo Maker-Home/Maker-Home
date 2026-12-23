@@ -24,16 +24,13 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of the admin screens for roles, keys, clients, sign-in sessions and rate
- * limits build on (docs/codingStandards.md, Browser tests): a system admin who signs in with a password
- * and an authenticator app, a member who signs in with a password alone, a role, a role held, a key and
- * a blocked address, each made through the services an operation calls. A client is the sign-in part's
- * own fixture's ({@see CallerFixture::client()}).
+ * The records of security's administration, for browser specs: a system admin who signs in with a
+ * password and an authenticator app, a member who signs in with a password alone, a role, a role held, a
+ * key and a blocked address, each made through the services an operation calls.
  *
- * The admin's app secret and recovery codes are answered so the spec can type the code the app would
- * show, as the person's phone works it out; they are a fixture's samples and never ones a person holds. Every name and range
- * carries a random tail, so what one spec makes never meets what another made. The caller sets who is
- * acting, as with {@see PersonFixture}.
+ * The admin's app secret and recovery codes are answered so that the code the app would show can be
+ * typed; they are a fixture's samples and never ones a person holds. Every name and range carries a
+ * random tail, so what one spec makes never meets what another made. The caller sets who is acting.
  */
 final readonly class SecurityScreensFixture
 {
@@ -69,8 +66,8 @@ final readonly class SecurityScreensFixture
     ) {}
 
     /**
-     * A system admin who signs in with a password and proves a second factor with an authenticator app.
-     * Their name is answered too, which is what an admin finds them by.
+     * A system admin who signs in with a password and proves a second factor with an authenticator app,
+     * with their display name.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, name: string, address: string, authenticatorSecret: string, recoveryCodes: list<string>}
@@ -85,8 +82,7 @@ final readonly class SecurityScreensFixture
     }
 
     /**
-     * A member who signs in with a password and holds no role, with their name, which is what an admin
-     * finds them by.
+     * A member who signs in with a password and holds no role, with their display name.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, name: string, address: string}

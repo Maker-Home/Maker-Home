@@ -12,13 +12,12 @@ use App\Services\SignInPages\Passwords;
 use App\Support\Refusal;
 
 /**
- * What the browser specs of the portal's shell, profile and security pages build on
- * (docs/codingStandards.md, Browser tests; `docs/requirements/portal.md`): a member who signs in with a
- * password and holds a membership in good standing, and a guardian and their child who each sign in
- * with a password, the child under 18, each made through the services an operation calls.
+ * The people a browser spec of the portal signs in as: a member who signs in with a password and holds a
+ * membership in good standing, and a guardian and their child who each sign in with a password, the
+ * child under 18, each made through the services an operation calls.
  *
  * Every name and address carries a random tail through the fixtures it leans on, so what one spec makes
- * never meets what another made. The caller sets who is acting, as with {@see PersonFixture}.
+ * never meets what another made. The caller sets who is acting.
  */
 final readonly class PortalGroundScreensFixture
 {
@@ -43,8 +42,8 @@ final readonly class PortalGroundScreensFixture
     ) {}
 
     /**
-     * A member who signs in with a password and holds a membership in good standing today, with the name
-     * the pages show them by.
+     * A member who signs in with a password and holds a membership in good standing today, with their
+     * display name.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, membership: Membership, name: string}

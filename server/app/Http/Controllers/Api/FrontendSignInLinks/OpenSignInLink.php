@@ -14,7 +14,7 @@ use App\Support\SignInPages\LinkOpened;
 
 /**
  * Open a link of the sign-in pages that landed on a first-party frontend (API-13, SEC-14,
- * SEC-20, SEC-32, MEM-4, MEM-21, OPS-31, R96, R191): a sign-in, reset or set-up link, the link that
+ * SEC-20, SEC-32, MEM-4, MEM-21, OPS-31): a sign-in, reset or set-up link, the link that
  * confirms a new sign-in address or undoes a change of it, or the link that confirms an address for
  * messages. The frontend passes on the secret the link's address carried, and draws the page of the
  * link's type from the answer, under an address that carries none. Opening never acts. A link that still
@@ -25,9 +25,8 @@ use App\Support\SignInPages\LinkOpened;
  * opening another link in the browser replaces it.
  *
  * A link that was never given, has been used, has run out, is a reauthentication's, or names a person who
- * may no longer sign in is answered `linkNotWorking`, the same for each; the undo's link and the link for
- * messages name nobody, and whether their person may still sign in is asked at the press, as on the
- * server's pages. Opening is the flow's ({@see SignInFlows::openLink()}), which the server's pages run too.
+ * may not sign in now is answered `linkNotWorking`, the same for each; the undo's link and the link for
+ * messages name nobody, and whether their person may still sign in is asked at the press.
  */
 final readonly class OpenSignInLink
 {

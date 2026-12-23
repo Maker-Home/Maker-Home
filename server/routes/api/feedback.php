@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The operations of the feedback tag (ADM-19): a signed-in person sending a feedback report
- * with the Feedback button, and the admins who read reports listing them, reading one with its screenshot,
- * recording and place in the list, closing one as done or declined, reopening one and deleting one. Loaded
- * under /api/v1 in the api group.
+ * The operations of the feedback tag (ADM-19): a signed-in person sending a feedback report with the
+ * Feedback button, and the admins who read reports listing them, reading one with its screenshot,
+ * recording and place in the list, closing one as done or declined, reopening one and deleting one.
  */
 
 declare(strict_types=1);

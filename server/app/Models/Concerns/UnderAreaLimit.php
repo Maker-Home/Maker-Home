@@ -10,7 +10,7 @@ use App\Support\Areas\AreaChain;
 use App\Support\Permissions\GrantLimit;
 
 /**
- * A record under the limits of the areas of its chain (ACC-29, PRM-5, D284, D285): a
+ * A record under the limits of the areas of its chain (ACC-29, PRM-5): a
  * holding limited to an area reaches the area itself and everything inside it, so a record is under a
  * limit that names its area or any area above it. An area's chain starts at itself, a tool's at its
  * area, and hardware's at the area it belongs to. A record in no area is under no limit, so only a caller

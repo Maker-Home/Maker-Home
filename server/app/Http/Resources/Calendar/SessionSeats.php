@@ -32,7 +32,7 @@ final readonly class SessionSeats
      * The same seats, saying whether a person may join the waitlist, and until when the seats left are for
      * the people on it alone.
      *
-     * @param  bool  $takesRegistrations  Whether the event takes registrations now.
+     * @param  bool  $takesRegistrations  Whether the session takes registrations now.
      * @param  ?\DateTimeInterface  $reservedUntil  Until when the seats left are for the people waiting alone; null for none.
      */
     public function withWaitlist(bool $takesRegistrations, ?\DateTimeInterface $reservedUntil = null): self

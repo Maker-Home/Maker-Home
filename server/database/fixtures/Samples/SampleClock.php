@@ -30,7 +30,6 @@ final class SampleClock
     /**
      * Move the clock to a moment, no earlier than the last one.
      *
-     * @param  \DateTimeImmutable  $moment  The moment.
      *
      * @throws \LogicException When it is before the last moment moved to.
      */
@@ -50,8 +49,6 @@ final class SampleClock
     /**
      * Move the clock to a moment, or leave it where it is when that is earlier: for acts that follow one
      * another within a moment.
-     *
-     * @param  \DateTimeImmutable  $moment  The moment.
      */
     public function atLeast(\DateTimeImmutable $moment): void
     {

@@ -27,16 +27,16 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser spec of the Billing switch page builds on (docs/codingStandards.md, Browser tests;
- * MIG-14, MIG-16, MIG-29): a member the import source bills by hand, paid there through
- * tomorrow, whose payer holds a saved card here, and whom a refresh from the source brought just now and
- * finished, with no run of the source waiting or running, so the member's row is ready to switch; and one
- * like them whose source still renews automatically, whose row is not. The refresh is recorded as a
- * finished run, never run: the stage reaches no source, and a refresh itself is held by the feature tests.
+ * Members ready and not ready to switch to billing here, for browser specs (MIG-14, MIG-16, MIG-29): a
+ * member the import source bills by hand, paid there through tomorrow, whose payer holds a saved card
+ * here, and whom a refresh from the source brought just now and finished, with no run of the source
+ * waiting or running, so the member is ready to switch; and one like them whose source still renews
+ * automatically, who is not. The refresh is recorded as a finished run, never run: the browser stage
+ * reaches no source.
  *
  * An import source on this machine is put in use where none is, the first by name; its own settings are
  * not set, so it reads nothing. The development payment plugin gives the card's plugin. Every write a
- * run makes is made as the import. The caller sets who is acting otherwise, as with {@see PersonFixture}.
+ * run makes is made as the import. The caller sets who is acting otherwise.
  */
 final readonly class BillingSwitchScreensFixture
 {
@@ -70,8 +70,8 @@ final readonly class BillingSwitchScreensFixture
     ) {}
 
     /**
-     * A member ready to switch to billing here, and one the source still renews automatically, whom the list
-     * gives that reason; each refreshed just now, with a saved card, and named as the list shows them.
+     * A member ready to switch to billing here, and one the source still renews automatically; each
+     * refreshed just now, with a saved card, and with their display name.
      *
      * @return array{membership: Membership, memberName: string, stillRenews: Membership, stillRenewsName: string}
      *
@@ -90,9 +90,8 @@ final readonly class BillingSwitchScreensFixture
      * A member the source bills, paid there through tomorrow, whose payer holds a saved card here and was
      * refreshed from the source just now.
      *
-     * @param  InstalledPlugin  $source  The import source.
      * @param  bool  $renews  Whether the source says it renews automatically.
-     * @return array{0: Membership, 1: string} The membership, and its member's name as the list shows it.
+     * @return array{0: Membership, 1: string} The membership, and its member's display name.
      *
      * @throws \LogicException When a part refuses what is made.
      */
@@ -165,7 +164,7 @@ final readonly class BillingSwitchScreensFixture
      *
      * @template TResult
      *
-     * @param  \Closure(): TResult  $work  The work.
+     * @param  \Closure(): TResult  $work
      * @return TResult
      */
     private function asImport(\Closure $work): mixed

@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the clients tag (API-14, `docs/reference/identityAndSignIn.md`): the registered clients
- * that ask people to sign in to them, each with its return addresses and its secret. They are the
- * system's, not a member's sign-in. Loaded under /api/v1 in the api group.
+ * The operations of the clients tag (API-14, `docs/reference/identityAndSignIn.md`): the registered
+ * clients that ask people to sign in to them, each with its return addresses and its secret. They are the
+ * system's, not a member's sign-in.
  */
 
 declare(strict_types=1);
@@ -49,5 +49,5 @@ Route::patch('/clients/{clientId}', [ChangeClient::class, '__invoke'])->middlewa
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('clientId'),
 ]);
-// Removing a client asks a reauthentication each time (D185): one call could otherwise lock everyone out.
+// Removing a client asks a reauthentication each time (SEC-59): one call could otherwise lock everyone out.
 Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware([...$clients(CheckPermission::byPath(), Reauthentication::Recent), RequireIfMatch::of('clientId')]);

@@ -18,9 +18,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 
 /**
- * Mailing lists, addresses, sign-ups and the links of the mailing lists for tests (docs/codingStandards.md,
- * Tests), built through the mailing lists part's services as an operation would build them, never by
- * writing rows.
+ * Mailing lists, addresses, sign-ups and the links of the mailing lists for tests, built through the
+ * mailing lists part's services as an operation would build them, never by writing rows.
  *
  * Every list's name and every address carries a random tail, so what one test makes never meets what
  * another made. The caller sets who is acting, and registers the first-party frontend a link needs.
@@ -45,7 +44,7 @@ final readonly class MailingListFixture
      *
      * @param  bool  $openToPublic  Whether the public may ask to join it.
      *
-     * @throws \LogicException When the list is refused, which a list like this never is.
+     * @throws \LogicException When the list is refused.
      */
     public function subscribed(bool $openToPublic = true): MailingList
     {
@@ -67,7 +66,7 @@ final readonly class MailingListFixture
     /**
      * A subscribed list as the import brings it, in the source's charge.
      *
-     * @throws \LogicException When the list is refused, which a list like this never is.
+     * @throws \LogicException When the list is refused.
      */
     public function inSourceCharge(): MailingList
     {
@@ -83,7 +82,7 @@ final readonly class MailingListFixture
     }
 
     /**
-     * A made-up address of the sample domain, not yet recorded.
+     * A made-up address of the sample domain, unrecorded.
      */
     public function newAddress(): string
     {
@@ -93,7 +92,6 @@ final readonly class MailingListFixture
     /**
      * An address subscribed to a list by its owner's choice on a link's page.
      *
-     * @param  MailingList  $list  The list.
      * @param  ?MessageAddress  $address  The address; a new one when null.
      */
     public function subscribedTo(MailingList $list, ?MessageAddress $address = null): MessageAddress
@@ -124,8 +122,6 @@ final readonly class MailingListFixture
     /**
      * The secret of a link that manages an address's subscriptions.
      *
-     * @param  MessageAddress  $address  The address.
-     *
      * @throws \LogicException When no link is made, as where no first-party frontend is registered.
      */
     public function manageSecret(MessageAddress $address): string
@@ -137,8 +133,6 @@ final readonly class MailingListFixture
 
     /**
      * The secret in a link's address.
-     *
-     * @param  string  $link  The link's address.
      *
      * @throws \LogicException When it carries no secret.
      */
@@ -152,8 +146,6 @@ final readonly class MailingListFixture
 
     /**
      * A list as made, or the refusal thrown.
-     *
-     * @param  MailingList|Refusal  $made  What the book answered.
      *
      * @throws \LogicException When it refused.
      */

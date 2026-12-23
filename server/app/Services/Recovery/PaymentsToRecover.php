@@ -13,16 +13,16 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The tasks of the list Payments to recover (QUE-3, PAY-26, R173, P6): each open case of a
- * failed payment that is with the admins, held by no hold in force, on which no personal contact was
- * logged since its day for one came.
+ * The tasks of the list Payments to recover (QUE-3, PAY-26, P6): each open case of a failed payment
+ * that is with the admins, held by no hold in force, on which no personal contact was logged since its
+ * day for one came.
  *
  * A case comes on its day for a personal contact, and leaves when a contact is logged, when it is held,
  * and when it is recovered or ends; it comes back when a hold passes its day. The fact is taken to hold since the start of that day, in
  * the organization's time zone, so a take made before is not carried over. Nothing is stored to say an
  * item is in the task list.
  *
- * The cases not yet known to be over are read in batches, each in a fixed number of statements but for
+ * The cases not known to be over are read in batches, each in a fixed number of statements but for
  * whether what an open case is for has ended ({@see RecoveryReader::standingsOf()}).
  */
 final readonly class PaymentsToRecover implements TaskListReader
@@ -75,8 +75,6 @@ final readonly class PaymentsToRecover implements TaskListReader
 
     /**
      * One case, while it needs a personal contact.
-     *
-     * @param  PublicId  $recordId  The case's id.
      */
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
@@ -89,7 +87,7 @@ final readonly class PaymentsToRecover implements TaskListReader
     /**
      * The items of those of some cases that need a personal contact.
      *
-     * @param  list<RecoveryCase>  $cases  The cases.
+     * @param  list<RecoveryCase>  $cases
      * @return list<TaskDetails>
      */
     private function getCaseDetails(array $cases): array

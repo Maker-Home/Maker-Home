@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the checkoutGuard tag (SEC-12, SEC-15, SEC-29): how public checkout
- * stands, which anyone may read; the pause an admin makes and resumes in one step; and the sources the
- * guard is alerting on. Loaded under /api/v1 in the api group.
+ * The operations of the checkoutGuard tag (SEC-12, SEC-15, SEC-29): how public checkout stands, which
+ * anyone may read; the pause an admin makes and resumes in one step; and the sources the guard is alerting
+ * on.
  */
 
 declare(strict_types=1);

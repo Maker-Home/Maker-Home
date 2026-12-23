@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A tool (ACC-29, ACC-12): a machine that people use and that access is controlled to,
  * such as a laser cutter, by the name an admin typed. It belongs to one area or to none, and is under
- * the limits of that area and every area above it (D284, D285); and it can be marked out of service, as
+ * the limits of that area and every area above it; and it can be marked out of service, as
  * can each area above it. Hardware is located at it. It is retired and never deleted, since the access
  * record names it. Written only through {@see Tools}.
  *

@@ -24,18 +24,17 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The orders that tell a piece of hardware to run a release (HW-15, INT-14): making one,
- * finding the one a piece's own key may read, and keeping with it the last fault of the update the piece
- * reports while it stands.
+ * The orders that tell a piece of hardware to run a release (HW-15, INT-14): making one, finding the one a
+ * piece's own key may read, and keeping with it the last fault of the update the piece reports while it
+ * stands.
  *
  * An order is kept on the piece: the release, when, who made it, a person or an integration key alike, and
- * the version it goes back from, worked out once as it is made from the version the piece last stated
- * ({@see backFrom()}), so nothing a piece sends later chooses what is signed. It is written
- * through the audit path, its `backFrom` with it. Whether it stands is {@see ReleaseOrder}'s one rule.
- *
- * Locks are taken in the one order every change of a release and its orders takes: the piece first, as the
- * version check of a save locks the record its path names before the operation runs, and then the release.
- * Removing a release locks the pieces of its type before the release ({@see HardwareReleases::remove()}).
+ * the version it goes back from, worked out once as it is made from the version the piece last stated, so
+ * nothing a piece sends later chooses what is signed. It is written through the audit path, its `backFrom`
+ * with it, and whether it stands is {@see ReleaseOrder}'s one rule. Locks are taken in the one order every
+ * change of a release and its orders takes: the piece first, as the version check of a save locks the record
+ * its path names before the operation runs, and then the release; removing a release locks the pieces of its
+ * type before the release ({@see HardwareReleases::remove()}).
  */
 final readonly class HardwareReleaseOrders
 {
@@ -130,8 +129,6 @@ final readonly class HardwareReleaseOrders
      * and a release deleted. A retired piece's key is revoked as it is retired, so a call with it, as with
      * any revoked key, is refused as one that brought no key, at the step that identifies the caller.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  ReleaseVersionInPath  $version  The version the path names.
      * @return array{0: Hardware, 1: HardwareRelease}|Refusal A refusal with code `noCredential` for a call that
      *                                                        brought no working key, and `notFound` for any
      *                                                        other case above.
@@ -177,7 +174,6 @@ final readonly class HardwareReleaseOrders
      * from, the piece refuses the lower version, and the order ends not taken.
      *
      * @param  ?string  $stated  The version the piece last stated; null where it stated none.
-     * @param  HardwareRelease  $release  The release ordered.
      */
     private function backFrom(?string $stated, HardwareRelease $release): ?string
     {
@@ -192,8 +188,6 @@ final readonly class HardwareReleaseOrders
 
     /**
      * The version a piece last stated, through its working key or else its newest; null for none.
-     *
-     * @param  Hardware  $piece  The piece.
      */
     private function statedBy(Hardware $piece): ?string
     {

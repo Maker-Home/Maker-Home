@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
  * press of her confirmation's button, as she would press it. So the pass is let in there from the load until a
  * quarter of an hour after the session ends, and reads "Not valid here" at any place the class does not
  * name. She is given a pass of a known text, and signs at each load the agreements she is not current in of
- * the agreement that is named and those the bench reader's area and the areas above it list (AGR-4, ACC-30). `mh db load-samples` makes it.
+ * the agreement that is named and those the bench reader's area and the areas above it list (AGR-4, ACC-30).
  *
  * The text is this class's constant and is in the repository, so anyone who can reach the server can use
  * it: it is development's own, and the service that issues a pass of a given text refuses in production.
@@ -159,8 +159,6 @@ final readonly class SessionPassBenchFixture
     /**
      * The class a registration is for.
      *
-     * @param  Registration  $registration  The registration.
-     *
      * @throws \LogicException When the class is not on record.
      */
     private function event(Registration $registration): Session
@@ -170,8 +168,6 @@ final readonly class SessionPassBenchFixture
 
     /**
      * The public id of a program, as the events part reads it.
-     *
-     * @param  Program  $program  The program.
      *
      * @throws \LogicException When the program is not on record.
      */

@@ -7,7 +7,7 @@ namespace App\Http\Resources\FrontendPasskeys;
 use App\Support\SecondFactor\PasskeyCeremony;
 
 /**
- * A passkey's set-up begun in a browser, as the API gives it (SEC-2, D170): the options the
+ * A passkey's set-up begun in a browser, as the API gives it (SEC-2): the options the
  * browser's WebAuthn call takes to make the credential. They are made for the frontend's own address, and
  * leave out the passkeys the person has there already, and the set-up's id, which registering names. The
  * set-up waits in this browser for its one answer, for ten minutes, until a newer one replaces it.

@@ -12,9 +12,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List every personal token there is (API-18, SEC-21): the admin's page of apps and keys
- * draws it, so an admin sees which tokens of people can call the API and revokes one with
- * `revokePersonalToken`. Each is a token that has not ended and is not revoked, with whose it is, its
+ * List every personal token there is (API-18, SEC-21), so that an admin sees which tokens of
+ * people can call the API and revokes one with `revokePersonalToken`. Each is a token that has not
+ * ended and is not revoked, with whose it is, its
  * name, what it may do, when it was made, when it ends and when it was last used, the newest first; never
  * the token. A token is listed only where the caller is shown its person's sign-in, as the list of one
  * person's tokens is, and the tokens of anyone else are left out before the list is paged.

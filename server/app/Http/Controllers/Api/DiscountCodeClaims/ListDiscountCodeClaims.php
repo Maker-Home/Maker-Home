@@ -27,8 +27,6 @@ final readonly class ListDiscountCodeClaims
     /**
      * One page of the claims.
      *
-     * @param  ListDiscountCodeClaimsRequest  $request  The filter and the page.
-     * @param  DiscountCode  $discountCodeId  The code the path names.
      * @return DiscountCodeClaimList|Refusal A refusal with code `invalidArgument` for a cursor this list did not
      *                                       give.
      */

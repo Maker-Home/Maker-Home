@@ -19,18 +19,17 @@ use Illuminate\Database\Query\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * The keys releases are signed with (HW-15, SEC-4, SEC-64), and the store they are kept in,
- * which is re-encryptable. Each type of hardware that takes releases has one Ed25519 pair of its own, used
- * for nothing else, so replacing one strands no other type. Its 32-byte seed is the one thing kept: one row
- * of a working table for each type, encrypted under the master key, so the nightly backup carries it and a
- * replacement of the master key encrypts it again and leaves it as it was. The pair is derived from the
- * seed at each signature (RFC 8032, 5.1.5), and the seed is in no log line, audit entry, job or error.
+ * The keys releases are signed with (HW-15, SEC-4, SEC-64), and the store they are kept in, which is
+ * re-encryptable.
  *
- * A key is made by `mh hardware make-release-key` and by nothing else. Its public half is printed there, as
- * the PEM block each piece of the type installs by hand and never fetches; replacing the key means a visit
- * to every piece of that type.
- *
- * A key is read at each use and never kept in a process, so a replaced key is used at once.
+ * Each type of hardware that takes releases has one Ed25519 pair of its own, used for nothing else, so
+ * replacing one strands no other type. Its 32-byte seed is the one thing kept: one row of a working table
+ * for each type, encrypted under the master key, so the nightly backup carries it and a replacement of the
+ * master key encrypts it again and leaves it as it was. The pair is derived from the seed at each signature
+ * (RFC 8032, 5.1.5), read at each use and never kept in a process, so a replaced key is used at once; the
+ * seed is in no log line, audit entry, job or error. A key is made by `mh hardware make-release-key` and by
+ * nothing else; its public half is printed there, as the PEM block each piece of the type installs by hand
+ * and never fetches, so replacing the key means a visit to every piece of that type.
  */
 final readonly class HardwareReleaseKeys implements ReencryptableStore
 {
@@ -235,7 +234,6 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
     /**
      * A type's pair, derived from its seed: libsodium's 64-byte key pair, which the caller wipes once used.
      *
-     * @param  HardwareType  $type  The type.
      * @return ?non-empty-string The pair; null where the type has no key.
      *
      * @throws UnreadableSecret When the seed does not decrypt with the keys this process holds.
@@ -259,9 +257,6 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
 
     /**
      * Note a key made or replaced in the log: the type and the public half in base64, never the seed.
-     *
-     * @param  string  $message  What happened.
-     * @param  HardwareType  $type  The type.
      */
     private function noted(string $message, HardwareType $type): void
     {
@@ -276,8 +271,6 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
 
     /**
      * A type's sealed seed, as it is kept; null where it has none.
-     *
-     * @param  HardwareType  $type  The type.
      */
     private function stored(HardwareType $type): ?string
     {
@@ -288,8 +281,6 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
 
     /**
      * What a type says of its releases.
-     *
-     * @param  HardwareType  $type  The type.
      *
      * @throws \LogicException When the type takes no releases, so has no key.
      */

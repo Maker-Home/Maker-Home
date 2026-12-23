@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The search engine, a service of the system's own as the database is (ADM-13, D261), from
- * the MH_SEARCH_* variables of the server's environment block. With the host name or the key empty, search
- * is not set up: the server starts and answers a search as not set up (App\Support\Search\SearchEngineConfiguration).
- * A test run sets both empty (tests/TestRun.php).
+ * The search engine, a service of the system's own as the database is (ADM-13), from the MH_SEARCH_*
+ * variables of the server's environment block. With the host name or the key empty, search is not set up:
+ * the server starts and answers a search as not set up (App\Support\Search\SearchEngineConfiguration). A
+ * test run sets both empty (tests/TestRun.php).
  */
 
 declare(strict_types=1);

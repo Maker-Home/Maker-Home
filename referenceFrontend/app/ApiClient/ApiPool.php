@@ -1604,7 +1604,7 @@ final class ApiPool
     }
 
     /**
-     * List every personal token there is.
+     * List every personal token there is, so that an admin sees which tokens of people can call the API and revokes one with `revokePersonalToken`.
      *
      * `GET /api/v1/personalTokens`, permission members.personalToken.view.
      *
@@ -3590,7 +3590,7 @@ final class ApiPool
     }
 
     /**
-     * Read one session's page.
+     * Read one session.
      *
      * `GET /api/v1/sessions/{sessionId}`, public.
      *

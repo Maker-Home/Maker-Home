@@ -22,8 +22,8 @@ use App\Support\Memberships\NewPlan;
 use App\Support\Refusal;
 
 /**
- * Plans and memberships for tests and for sample data (docs/codingStandards.md, Tests), built through
- * the memberships part's services as an operation would build them, never by writing rows.
+ * Plans and memberships for tests and for sample data, built through the memberships part's services as
+ * an operation would build them, never by writing rows.
  *
  * Every plan's name carries a random tail, so what one test makes never meets what another made. Days
  * are counted from today as the memberships part counts it, in the organization's zone, so a member made
@@ -53,7 +53,6 @@ final readonly class MembershipFixture
     /**
      * A plan for one person, monthly, with a grace period of {@see GRACE_DAYS} days.
      *
-     * @param  int  $peopleCovered  How many people it covers.
      * @param  int  $graceDays  Its grace period in days.
      */
     public function plan(int $peopleCovered = 1, int $graceDays = self::GRACE_DAYS): Plan
@@ -132,8 +131,6 @@ final readonly class MembershipFixture
 
     /**
      * A sponsored membership, which an admin assigned without charge, with no end.
-     *
-     * @param  Person  $by  The admin.
      */
     public function assigned(Person $by): Membership
     {
@@ -171,8 +168,6 @@ final readonly class MembershipFixture
     /**
      * A membership of one person with one paid span, from and to days counted from today.
      *
-     * @param  Plan  $plan  The plan.
-     * @param  Person  $holder  Who holds it.
      * @param  int  $from  The span's first day, in days from today.
      * @param  int  $through  Its last paid day, in days from today.
      */

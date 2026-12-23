@@ -25,23 +25,24 @@ use App\Support\PublicId;
 use App\Support\SignIn\CurrentAccessToken;
 
 /**
- * Read what the server holds about the token in use (API-15, SSO-14, SEC-21, R580): who it
+ * Read what the server holds about the token in use (API-15, SSO-14, SEC-21, API-25): who it
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
  * one record, its client, its scopes and times, when each factor was last proven in its sign-in session,
- * whether the person's roles count now, whether they teach a session that is coming up or whose attendance is
- * not submitted, whether they may schedule a session of a program they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStatuses}), and the address of their picture, by the same answer the person's own read gives ({@see PersonPhotoFiles::getGivenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
- * and nothing else about the caller. The token is never in a path, so it is the current one, and the
- * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
- * are the permission function's own answers ({@see RolePowers}, {@see StatusPermissions}), so the
- * token never says they are live where a call a role allows would be told a second factor is needed,
- * and nothing about what is held is worked out here.
+ * whether the person's roles count now, whether they teach a session that is coming up or whose
+ * attendance is not submitted, whether they may schedule a session of a program they teach, whether they
+ * are on a family account, whether they are a member, in good standing or in grace now, and the address
+ * of their picture, the same the person's own read gives. It is the one read of who is calling: a client
+ * asks it and nothing else about the caller. The token is never in a path, so it is the current one, and
+ * the answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
+ * are the permission function's own answers, so the token never says they are live where a call a role
+ * allows would be told a second factor is needed.
  *
  * Its largest cost is a fixed number of statements, the same for a person with one role and with
  * twenty: the person's sign-in address, their roles' holdings, their standing, whether they teach, whether they may schedule
  * a session, their place in a household and their picture are each read once.
  *
- * A caller names in `include` what to give beside it (API-25, API-27, R577): what the app the token was issued
- * through keeps about the person (`appData`), as readAppData answers it. The answer then carries `included`,
+ * A caller names in `include` what to give beside it (API-25, API-27): what the app the token was issued
+ * through keeps about the person (`appData`), as `readAppData` answers it. The answer then carries `included`,
  * `includable` and `includeWaiting`; without `include` the token alone is answered.
  */
 final readonly class ReadCurrentToken

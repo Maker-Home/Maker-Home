@@ -24,19 +24,19 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The retries of a case's charge (PAY-9, PAY-21, PAY-26, PAY-34, D63): the one place the
+ * The retries of a case's charge (PAY-9, PAY-21, PAY-26, PAY-34): the one place the
  * recovery part orders a charge, always of the payer's own saved method, through {@see Charger}, under an
  * origin key made from the case and what the retry is for ({@see RecoveryRetryKeys}), so a retry ordered
- * twice is one charge, and a retry of lines that a charge not yet settled already pays answers that
+ * twice is one charge, and a retry of lines that a charge still unsettled already pays answers that
  * charge.
  *
  * Three things retry a case. The schedule, on the days the setting gives after the case opened, while its
  * latest failure may work later; a missed day is passed over for the latest that has come. A method that
  * becomes the payer's saved one, at once, for every open case of that payer and only that payer, each case
  * its own order, so each thing is put right apart (PAY-9, PAY-34). And an admin, by hand, once after each
- * charge of the case, recorded under the admin: whether the caller may charge the payer's method is the
- * operation's to ask, before this is called (PAY-19, R323). No key ever orders one, and nothing here asks
- * a plugin: the worker carries each charge out.
+ * charge of the case, recorded under the admin; nothing here asks whether the caller may charge the
+ * payer's method (PAY-19). No key ever orders one, and nothing here asks a plugin: the worker carries each
+ * charge out.
  *
  * A retry's outcome is told back to {@see followUp()}: one that succeeded announces the case recovered
  * where its lines are paid; one that failed or was dropped opens no case and changes nothing, since where
@@ -77,7 +77,6 @@ final readonly class RecoveryRetries
      * Retry a case's charge by an admin's hand, of the payer's own saved method, inside the caller's
      * transaction: one retry after each charge of the case, so the same press made twice is one charge.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  Person  $orderedBy  The admin who orders it, named on the charge.
      * @return Charge|Refusal|null The charge; null where the payer's credit paid what the case owes, so
      *                             nothing was charged; a refusal with code `caseNotOpen` for a case that is
@@ -179,7 +178,6 @@ final readonly class RecoveryRetries
      * first, and the method is charged the rest; where the credit pays them all, no charge is ordered and the
      * case is announced recovered.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  string  $originKey  What the retry is for.
      * @param  ?Person  $orderedBy  The admin who orders it; null for the system.
      * @return Charge|Refusal|null The charge; null where the credit paid the lines; a refusal with code
@@ -201,7 +199,7 @@ final readonly class RecoveryRetries
         if ($first instanceof Refusal) {
             return $first;
         }
-        // Who pays now, read under the household's lock, so a change of its payer meanwhile waits (D218).
+        // Who pays now, read under the household's lock, so a change of its payer meanwhile waits (MEM-2).
         $paid = $this->charges->charge(new ChargeOrder($this->reader->lockedPayerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy === null ? null : ActedBy::person($orderedBy)));
         if ($paid instanceof Refusal) {
             return $paid;

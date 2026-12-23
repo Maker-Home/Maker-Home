@@ -18,7 +18,7 @@ final readonly class ScheduledJobRun
     /**
      * @param  PublicId  $id  The run's id.
      * @param  string  $job  The job's key.
-     * @param  ?PublicId  $scheduledJobId  The job a person scheduled that it ran for.
+     * @param  ?PublicId  $scheduledJobId  The job a person scheduled that it ran for; null for a built-in job's run.
      * @param  ScheduledJobRunState  $state  How it stands.
      * @param  int  $processId  The process it ran in.
      * @param  string  $host  The host it ran on.

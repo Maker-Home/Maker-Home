@@ -17,7 +17,7 @@ use App\Support\System\LogFilter;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of searching the stored log (LOG-4, R107): a span of time or a preset of
+ * The input of searching the stored log (LOG-4, LOG-5): a span of time or a preset of
  * days, a request, a person, the lowest level, one line's id and the fingerprint of the errors that are one
  * item of the system faults list, each optional, and the page.
  */
@@ -76,8 +76,6 @@ final class ListLogEntriesRequest extends ApiRequest
 
     /**
      * The lines asked for, a preset's span resolved now.
-     *
-     * @param  DayRanges  $ranges  Resolves a preset.
      */
     public function filter(DayRanges $ranges): LogFilter
     {
@@ -97,8 +95,6 @@ final class ListLogEntriesRequest extends ApiRequest
 
     /**
      * A text field as sent, or null when it was not.
-     *
-     * @param  string  $field  The field.
      */
     private function text(string $field): ?string
     {

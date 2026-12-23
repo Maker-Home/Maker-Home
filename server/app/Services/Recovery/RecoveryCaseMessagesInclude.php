@@ -18,10 +18,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A case's messages as an include of its read (API-25, R577, PAY-26, R172): the first page
- * of the list of the messages sent about it, newest first, 25 to a page, which listRecoveryCaseMessages
- * goes on from. Both build their page in {@see RecoveryCaseMessages}, so a page and its cursor are the
- * same wherever they are read.
+ * A case's messages as an include of its read (API-25, PAY-26): the first page of the list of the
+ * messages sent about it, newest first, 25 to a page, which listRecoveryCaseMessages goes on from. Both
+ * build their page in {@see RecoveryCaseMessages}, so a page and its cursor are the same wherever they
+ * are read.
  */
 final readonly class RecoveryCaseMessagesInclude implements RecordInclude
 {
@@ -122,7 +122,6 @@ final readonly class RecoveryCaseMessagesInclude implements RecordInclude
      * The first page of the case's messages, with the list's total.
      *
      * @param  object  $record  The case, a {@see RecoveryCase}.
-     * @param  Caller  $caller  Who is calling.
      * @return Page<MessageRecord>|Refusal
      *
      * @throws \LogicException When the record is not a case.

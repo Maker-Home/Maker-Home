@@ -26,16 +26,15 @@ use Database\Fixtures\Samples\SampleClock;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of joining online build on (docs/codingStandards.md, Browser tests;
- * MEM-4, MEM-5, D224, D243): a priced plan the public can buy, the agreement that holds
- * memberships, and the development payment plugin in use; a person who signs in and holds no membership;
- * and the status of whoever joined with an address.
+ * The ground of joining online, for browser specs (MEM-4, MEM-5, AGR-5): a priced plan the public can
+ * buy, the agreement that holds memberships, and the development payment plugin in use; a person who
+ * signs in and holds no membership; and the status of whoever joined with an address.
  *
  * Each plan, agreement and person has a name of its own. An agreement holds memberships from the day after
  * it is made, so the agreement is made with the clock moved back a day, as the sample set builds its past,
  * and so holds memberships today. It is the one agreement that does: every other that holds memberships is
  * changed to hold none, and the day agreements took effect is set where it is not. Those are the things a
- * call changes for all: the stage's specs run one at a time. The caller sets who is acting.
+ * call changes for all, so the browser specs run one at a time. The caller sets who is acting.
  */
 final readonly class JoiningScreensFixture
 {
@@ -120,7 +119,6 @@ final readonly class JoiningScreensFixture
     /**
      * The status now of the person who signs in with an address.
      *
-     * @param  string  $email  The address.
      * @return array{status: ?string} Null for nobody, or a person with no status.
      */
     public function statusOf(string $email): array

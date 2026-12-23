@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the import links tag (MIG-6, MIG-29): a record of an import that could not be
- * placed linked to a person by hand, and the link undone. Loaded under /api/v1 in the api group.
+ * The operations of the import links tag (MIG-6, MIG-29): a record of an import that could not be placed
+ * linked to a person by hand, and the link undone.
  */
 
 declare(strict_types=1);

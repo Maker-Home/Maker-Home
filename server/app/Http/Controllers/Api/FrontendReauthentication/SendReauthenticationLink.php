@@ -18,8 +18,8 @@ use Illuminate\Http\Request;
  * (SEC-59, SEC-20, SEC-63): it goes to their sign-in address and lands on the frontend
  * that asked, at its page for a reauthentication's link, to be opened in the same browser.
  *
- * It is counted as the server's page counts it: by the browser's sign-in session, which only the
- * person's signed-in browser can spend, and by the day's number for their own address, never by the
+ * It is counted by the browser's sign-in session, which only the person's signed-in browser can spend,
+ * and by the day's number for their own address, never by the
  * address alone. A person who has a second factor is sent nothing, since a link never proves them. The
  * link is made, committed and then sent outside any transaction, so the operation keeps its own.
  */
@@ -45,7 +45,7 @@ final readonly class SendReauthenticationLink
      *                                      wait, `secondFactorNeeded` for a person who has a second factor,
      *                                      `linkNotWorking` for a reauthentication that also asks the password in use,
      *                                      which a link never gives, `signInNeeded` for a reauthentication that waits on another sign-in
-     *                                      session, and `notFound` for one that no longer waits.
+     *                                      session, and `notFound` for one that is not waiting now.
      *
      * @throws \LogicException When no token came, which the permission step never lets through.
      */

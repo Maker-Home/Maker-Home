@@ -13,9 +13,9 @@ use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\Refusal;
 
 /**
- * Change your sign-in address (MEM-21, SEC-14, SEC-16, SEC-21, R95, R241). A person asks to
- * change their own, as the server's own security page asks it, and the first sentence alone is what a
- * person reads in the frontend's dialog that confirms it is them. A link is sent to the new address, and the address changes only
+ * Change your sign-in address (MEM-21, SEC-14, SEC-16, SEC-21). A person asks to change their own,
+ * and the first sentence alone is what a reauthentication shows as what is about to be done. A link is
+ * sent to the new address, and the address changes only
  * once that link is opened there, on this frontend, naming this browser's sign-in session, which is kept when the person's
  * other sessions end; the old address is then told, and given a link that undoes the change. The change
  * asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the
@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * number of a person's own asks, when nothing is sent: so it never tells who is on file. While the undo of
  * the person's last own change can still be pressed, a further one is refused `undoPending`, with the
  * moment it may be asked again, and nothing is sent. Links to the new address are held to the numbers of
- * links to one address a minute, an hour and a day, as the page's are, and past them the answer is
+ * links to one address a minute, an hour and a day, and past them the answer is
  * `overLimit` with `Retry-After`. Only the person themselves asks it, from the browser signed in to the
  * session their token names; any other person's id is answered as not found by the layer, before the input or the reauthentication is looked at.
  */

@@ -29,7 +29,7 @@ use App\Support\Refusal;
  * them, at most 92 days where both ends are sent to a caller who does not read every session, and
  * either end may be left out for a span open on that side. Each session is listed once, in the order of its start, then by its id. The list is searched by
  * the session's name, every word found in it, case ignored, and filtered by state, audience, category, type, program, area, who teaches them, whether they are free and how a person
- * comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site
+ * comes, and, where asked, only those not over by the server's clock. Anyone may read it, and any site
  * may. Every session is listed whole to every caller, and filtered as any, a session for members among them
  * (EVT-2). Each answer gives both prices and says which the caller would pay; none
  * names a person but those who teach it. Each gives the session's terms in force: when registration closes, until
@@ -46,7 +46,7 @@ use App\Support\Refusal;
  * token, or a key given the permission, is listed every session, with the facts
  * that manage it as the read gives them, where it is posted aside: its state, whether it is private, its
  * online link and the rest. No other caller is given any of these, an online link included, and the filter
- * by run, which reads the session's run that only such a caller is shown, is refused to any other.
+ * by run, which reads the session's run that only such a caller is shown, is refused any other caller.
  */
 final readonly class ListSessions
 {
@@ -78,7 +78,6 @@ final readonly class ListSessions
     /**
      * One page of it.
      *
-     * @param  ListSessionsRequest  $request  The span, the states, the filters and the page.
      * @return SessionList|Refusal A refusal: `permissionMissing` for the filter by run from a caller
      *                             who does not read every session, which shows a session's run;
      *                             `invalidArgument` for a cursor this list did not give.

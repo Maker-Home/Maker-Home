@@ -1,5 +1,5 @@
 {{--
-    The page that says the old sign-in address is back (MEM-21, R95, R241). The undo forgets
+    The page that says the old sign-in address is back (MEM-21). The undo forgets
     the password and removes any second factor added since the change, since whoever moved the address may
     have set them, so it offers the link that sets a new password.
 --}}

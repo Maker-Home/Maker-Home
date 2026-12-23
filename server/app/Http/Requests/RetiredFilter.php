@@ -11,11 +11,11 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * The one filter by which every list of a record that retires keeps its retired records apart
  * (ADM-1, API-5): `retired`, a yes or no that is false where it is left out, so a list gives the records not
- * retired unless `retired=true` is asked, which gives the retired ones alone. A list's form request adds
- * {@see rules()} to its own and declares, beside them, `#[Describes(RetiredFilter::WORDS, field: 'retired')]`,
- * `#[InputDefault('retired', false)]` and the {@see Filter} that reads the row's
- * `retiredAt`, so the name, the words and the default are the same on every list; its query reads
- * {@see of()}. A rule test holds every list of such a record to it.
+ * retired unless `retired=true` is asked, which gives the retired ones alone. A list's form request
+ * declares, beside its rule, `#[Describes(RetiredFilter::WORDS, field: 'retired')]`,
+ * `#[InputDefault('retired', false)]` and the {@see Filter} that reads the row's `retiredAt`, so the
+ * name, the words and the default are the same on every list. A rule test holds every list of such a
+ * record to it.
  */
 final readonly class RetiredFilter
 {
@@ -37,8 +37,6 @@ final readonly class RetiredFilter
 
     /**
      * Whether a request asks for the retired records alone; false where it leaves the field out.
-     *
-     * @param  FormRequest  $request  The list's request, validated.
      */
     public static function of(FormRequest $request): bool
     {

@@ -13,9 +13,9 @@ use App\Support\Contract\SecretInput;
 
 /**
  * The input of registering a passkey or security key through a first-party frontend
- * (SEC-2, D170): the set-up it is for, what the person calls it, and the public-key credential their browser made for the
- * options `beginPasskeySetUp` gave, as the JSON the browser's WebAuthn call answers. The answer is a
- * secret input: it is never logged, kept or repeated back.
+ * (SEC-2): the set-up it is for, what the person calls it, and the public-key credential their browser
+ * made for the options `beginPasskeySetUp` gave, as the JSON the browser's WebAuthn call answers. The
+ * answer is a secret input: it is never logged, kept or repeated back.
  */
 #[Describes('The id beginPasskeySetUp answered for the set-up waiting in this browser. A set-up begun again since replaces this one, which is then not found, and its options are left for the newer one.', field: 'setUpId')]
 #[Describes('What the person calls the passkey or security key, to tell it from others.', field: 'name')]

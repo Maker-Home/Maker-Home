@@ -18,9 +18,8 @@ use Psr\Log\LoggerInterface;
 /**
  * An admin's closing of a case, with a reason (PAY-22): the one writer of a closing, the one
  * fact of where a case stands that is stored. A case closed has ended: no step is sent, nothing retries it
- * and its link no longer works. What it still owes stays owed on the ledger. The closing announces
- * `recoveryCase.closed` in the same transaction. Whether the caller may close a case is the admins' work
- * on cases to ask before this is called.
+ * and its link stops working. What it still owes stays owed on the ledger. The closing announces
+ * `recoveryCase.closed` in the same transaction. Nothing here asks whether the caller may close a case.
  */
 final readonly class RecoveryClosures
 {
@@ -49,7 +48,6 @@ final readonly class RecoveryClosures
     /**
      * Close a case, inside the caller's transaction; a case closed already answers its closing.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  ActedBy  $by  Who closes it: an admin, or an integration key.
      * @param  string  $reason  Why, in the admin's words.
      * @return RecoveryClosure|Refusal A refusal with code `caseNotOpen` for a case recovered, or ended

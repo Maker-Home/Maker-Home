@@ -16,15 +16,15 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Read the state of the integration key the call came with (API-22, INT-14, D38): its
+ * Read the state of the integration key the call came with (API-22, INT-14, HW-2): its
  * name, what it may do now, its pace, which is how often it is expected to call, when it ends, and the
  * hardware it stands for, whole, with what that hardware is told to show while it waits.
  *
  * It takes nothing, and any working key may call it, a frontend's beside a person's token as much as a
  * key alone, so it is public and its own code refuses a call that brought no key. A thing that calls it
  * at its pace learns before anyone uses it whether it may do its work, and is seen as any call with a
- * key is: the call is stamped before it is answered, so hardware reading itself reads itself online. A
- * reader calls it to learn what to show. A check-in tablet that
+ * key is: the call is stamped before it is answered, so hardware reading itself reads itself online.
+ * Hardware calls it to learn what to show. A check-in tablet that
  * reaches a session is also given, for that session alone, its start and end and when check-in opens and closes ({@see HardwareResources::own()}), a private session's included. A reader at a door
  * kept unlocked by itself for a session learns until when, which the one decider works out at this read
  * ({@see AccessCheck::stateRead()}), and the first such read in a span writes the access record's one entry
@@ -51,7 +51,6 @@ final readonly class ReadCurrentIntegrationKey
     /**
      * The key's state.
      *
-     * @param  Request  $request  The call, which carries the caller.
      * @return CurrentIntegrationKey|Refusal A refusal with code `noCredential` for a call that brought no
      *                                       key, a person's token alone among them.
      */

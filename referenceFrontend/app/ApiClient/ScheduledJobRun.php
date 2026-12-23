@@ -17,7 +17,7 @@ final readonly class ScheduledJobRun
      * @param  string  $id  The run's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $job  The job's key.
-     * @param  string|null  $scheduledJobId  The job a person scheduled that it ran for.
+     * @param  string|null  $scheduledJobId  The job a person scheduled that it ran for; null for a built-in job's run.
      * @param  ScheduledJobRunState|string  $state  How it stands.
      * @param  int  $processId  The process it ran in.
      * @param  string  $host  The host it ran on.

@@ -31,7 +31,6 @@ final readonly class ListRateLimitHits
     /**
      * One page of the hits.
      *
-     * @param  ListRateLimitHitsRequest  $request  The class asked for, and the page.
      * @return RateLimitHitList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListRateLimitHitsRequest $request): RateLimitHitList|Refusal

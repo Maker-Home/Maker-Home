@@ -23,7 +23,7 @@ use App\Support\PublicId;
 
 /**
  * What the server holds about the token a call was made with (API-15, SSO-14, SEC-21,
- * R580): who it stands for, with their name, the address they sign in with and the permission keys they
+ * API-25): who it stands for, with their name, the address they sign in with and the permission keys they
  * hold apart from any one record, its client, its scopes, its times, its sign-in session with when each
  * factor was last proven there, whether the person's roles count now, whether they teach a session now or may
  * schedule one, whether they are on a family account, whether they are a member, and whether they have a picture
@@ -37,7 +37,7 @@ final readonly class CurrentToken implements PersonRecordResource
     /**
      * @param  Reference  $person  The person it stands for.
      * @param  ?string  $signInAddress  The address they sign in with; null where they have none.
-     * @param  list<Permission>  $grantedPermissions  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
+     * @param  list<Permission>  $grantedPermissions  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where the admin work was given it.
      * @param  ?PublicId  $clientId  The client it was issued to; null for a personal token.
      * @param  ?PublicId  $personalTokenId  The personal token it is; null for a client's token.
      * @param  list<TokenScope>  $scopes  Its scopes: everything, a link's or a hand-over's own, or the entries its person chose for a personal token.
@@ -52,9 +52,9 @@ final readonly class CurrentToken implements PersonRecordResource
      * @param  bool  $onFamilyAccount  Whether the person is on a family account now, as its payer or one of its people, so the member's menu offers Family account. Worked out when asked.
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
      * @param  ?string  $photoUrl  The address of the person's picture, the photo they gave or their Gravatar, so the header shows it: readPersonPhoto for them on this server, whose query changes when the picture does, so a changed picture is a new address; null where they have none. As the person's own read gives it to them. Worked out when asked.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<CurrentTokenInclude>  $includable  Every include this caller may be given for this token, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<CurrentTokenInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<CurrentTokenInclude>  $includable  Every include this caller may be given for this token, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<CurrentTokenInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[References('person')] public Reference $person,

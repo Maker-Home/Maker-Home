@@ -24,7 +24,6 @@ final readonly class ReadOrganizationLogo
     /**
      * The logo.
      *
-     * @param  OrganizationLogo  $organizationLogoId  The logo the path names.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where the logo's file is gone;
      *                                    `unavailable` when it cannot be given now.
      */

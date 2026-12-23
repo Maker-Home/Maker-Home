@@ -36,8 +36,6 @@ final readonly class AgreementFixture
     /**
      * Make an agreement with its first text.
      *
-     * @param  string  $title  Its title.
-     * @param  string  $text  Its first version's text.
      * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for; membership holds memberships from tomorrow.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
      * @param  ?Person  $by  Who makes it; null for the system.
@@ -54,8 +52,6 @@ final readonly class AgreementFixture
     /**
      * Publish a new text of an agreement over the version it stands at, under the title it stands at.
      *
-     * @param  Document  $agreement  The agreement.
-     * @param  string  $text  The new text.
      * @param  ?string  $signAgainBy  The day by which everyone signs it again, `Y-m-d`; null for none.
      * @param  ?Person  $by  Who publishes it; null for the system.
      *
@@ -71,7 +67,6 @@ final readonly class AgreementFixture
     /**
      * Set the terms of an agreement: what it is required for, and how long a signature counts.
      *
-     * @param  Document  $agreement  The agreement.
      * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for, whole.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
      *

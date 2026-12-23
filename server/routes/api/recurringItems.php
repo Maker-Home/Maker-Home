@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The operations of the recurringItems tag (SVC-2 to SVC-8, SVC-11, SVC-12): who holds an
- * extra item and a holding's place in that list, taking one and assigning one, ending one and renewing one,
- * and a unit with its holder. Loaded
- * under /api/v1 in the api group.
+ * The operations of the recurringItems tag (SVC-2 to SVC-8, SVC-11, SVC-12): who holds an extra item and a
+ * holding's place in that list, taking one and assigning one, ending one and renewing one, and a unit with
+ * its holder.
  */
 
 declare(strict_types=1);
@@ -51,7 +50,7 @@ Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    // A person whose account the caller may not see is unknownReference, as one not on file (R129);
+    // A person whose account the caller may not see is unknownReference, as one not on file (SEC-10);
     // notFound is the charger's, for a payer merged away while the charge was on its way.
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PriceChanged),
     KeepIdempotency::class,
@@ -84,7 +83,7 @@ Route::get('/recurringItems/{recurringItemId}/messages', [ListRecurringItemMessa
 ]);
 // A holding's place in the list of holdings, read as the list is, under its permission, and only by a caller who
 // sees the account and the name of every holder; a holding whose holder the caller may not be given is refused as
-// an id that names nothing is (ADM-1, R129).
+// an id that names nothing is (ADM-1, SEC-10).
 Route::get('/recurringItems/{recurringItemId}/neighbors', [ReadRecurringItemNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'recurringItem', addressesPerson: [VisibilityClass::Account]),
     RateLimit::using(RateLimitClass::Admin),
@@ -98,7 +97,7 @@ Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '
     CheckScope::using(...RecurringItemResources::ENDING_SCOPES),
     RequireIfMatch::of('recurringItemId'),
 ]);
-// A holding of a person the caller may not see by name is refused, as an id that names nothing is (R129).
+// A holding of a person the caller may not see by name is refused, as an id that names nothing is (SEC-10).
 Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
     // Its callers are always signed in, or a key, so each is counted as itself, never by the address (SEC-7).
@@ -115,7 +114,7 @@ Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::clas
     // A renewal pays for the holding as the caller was shown it, so it takes the holding's tag (API-26).
     RequireIfMatch::of('recurringItemId'),
 ]);
-// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

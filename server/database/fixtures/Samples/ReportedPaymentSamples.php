@@ -121,8 +121,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
 
     /**
      * Nothing at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -133,7 +131,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
     /**
      * Nothing through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -144,8 +141,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
 
     /**
      * Nothing more as the load catches up.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -155,8 +150,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
 
     /**
      * Charge and dispute each member's payment, and hold the payment that matched nobody, at the real now.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function outside(SampleContext $context): int
@@ -187,7 +180,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      * Charge a member's saved card for the next term of their membership or a seat in a class, carry it
      * out, and report it disputed.
      *
-     * @param  SampleContext  $context  The load.
      * @param  InstalledPlugin  $plugin  The development payment plugin, on record.
      * @param  Person  $person  The member.
      * @param  string  $what  `membership` or `seat`.
@@ -234,7 +226,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      * Raise the invoice for the next term of a member's membership or a seat in a class, and charge the
      * member's saved card for it, inside the caller's transaction.
      *
-     * @param  SampleContext  $context  The load.
      * @param  Person  $person  The member.
      * @param  string  $what  `membership` or `seat`.
      * @return ?Charge The charge; null when there is nothing to charge, or what it is for has ended.
@@ -263,7 +254,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      * The next term of a member's membership, from the day after their last paid day; null where they
      * hold none or have no paid day.
      *
-     * @param  SampleContext  $context  The load.
      * @param  Person  $person  The member.
      */
     private function nextTerm(SampleContext $context, Person $person): ?DueItem
@@ -298,7 +288,6 @@ final class ReportedPaymentSamples implements SampleChapterOutside
     /**
      * Hold the payment the plugin took for a subscription it runs itself that matched nobody, once.
      *
-     * @param  SampleContext  $context  The load.
      * @param  InstalledPlugin  $plugin  The development payment plugin, on record.
      * @return int How many payments it held.
      */

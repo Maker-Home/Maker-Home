@@ -3,7 +3,6 @@
 /*
  * The operations of the roles tag (`docs/reference/permissions.md`, PRM-1 to PRM-8): the catalogue of
  * permissions and who holds each, the roles, the roles given to people, and what a person may do.
- * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);

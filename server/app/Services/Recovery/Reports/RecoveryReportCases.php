@@ -31,7 +31,7 @@ use Carbon\CarbonImmutable;
  *
  * What a case failed is what its lines owed at the moment it opened. A case is recovered when its last
  * line came to owe nothing ({@see LedgerReader::settledAt()}). What a case lost is what its lines owed at
- * the moment it ended: an admin's closing, where it was closed; a void of what was left of its lines, just
+ * the moment it ended: an admin's closing, for a case an admin closed; a void of what was left of its lines, just
  * before each line's last void; an end of what it is for that nothing was written for yet, the moment it
  * is read at. The step that led to a payment is the last thing done before it ({@see RecoveryFixStep}).
  */
@@ -56,7 +56,6 @@ final readonly class RecoveryReportCases
      * The cases opened by a moment and not closed by an admin by then, the oldest first: those that may
      * be open then.
      *
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return list<RecoveryCase>
      */
     public function notClosedBy(\DateTimeImmutable $at): array
@@ -105,7 +104,6 @@ final readonly class RecoveryReportCases
      * Each of some cases as it stood at a moment, in the order given.
      *
      * @param  list<RecoveryCase>  $cases  The cases, each opened by the moment.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return list<RecoveryReportCase>
      */
     public function read(array $cases, \DateTimeImmutable $at): array
@@ -164,9 +162,8 @@ final readonly class RecoveryReportCases
      * When a case's last line came to owe nothing, where every line of it did by the moment; null where
      * one owes, or came to owe nothing after.
      *
-     * @param  list<InvoiceLine>  $lines  The case's lines.
+     * @param  list<InvoiceLine>  $lines
      * @param  array<int, ?CarbonImmutable>  $settled  When each line came to owe nothing, by row key.
-     * @param  \DateTimeImmutable  $at  The moment.
      */
     private function recoveredAt(array $lines, array $settled, \DateTimeImmutable $at): ?CarbonImmutable
     {
@@ -186,7 +183,6 @@ final readonly class RecoveryReportCases
      * When each line was last voided by a moment, read in one statement.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, \DateTimeImmutable> By row key; a line not voided is left out.
      */
     private function lastVoids(array $lineKeys, \DateTimeImmutable $at): array

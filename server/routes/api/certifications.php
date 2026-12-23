@@ -1,14 +1,13 @@
 <?php
 
 /*
- * The operations of the certifications tag (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9,
- * CERT-13, PRM-5): the certifications as admins define them, who holds each and where each holding stands,
- * granting by hand and revoking. An area's steward keeps the certifications of their own area and
- * every area inside it, and an instructor for their own classes sees, grants and revokes those their
- * program grants or refreshes. What a certification carries is set by a system admin alone, as is how long
- * one that carries permissions lasts and how it is earned (PRM-3, PRM-7). A certification carries documents, and
- * its steward writes one for it (CNT-7), and names what a person must have before it is granted to them
- * (CERT-15). Loaded under /api/v1 in the api group.
+ * The operations of the certifications tag (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, PRM-5): the
+ * certifications as admins define them, who holds each and where each holding stands, granting by hand and
+ * revoking. An area's steward keeps the certifications of their own area and every area inside it, and an
+ * instructor for their own classes sees, grants and revokes those their program grants or refreshes. What
+ * a certification carries is set by a system admin alone, as is how long one that carries permissions
+ * lasts and how it is earned (PRM-3, PRM-7). A certification carries documents, and its steward writes one
+ * for it (CNT-7), and names what a person must have before it is granted to them (CERT-15).
  */
 
 declare(strict_types=1);

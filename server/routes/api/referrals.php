@@ -1,12 +1,11 @@
 <?php
 
 /*
- * The operations of the referrals tag (REF-1 to REF-4, SEC-10): a person's referral code,
- * made when they ask for it, and the referrals: those a person made, every one, and one. A member in good
- * standing or grace gets their own code and lists their own referrals, and another person's id is answered
- * as one that names nobody; a role or a key that carries the permission by name reaches anyone's. Every
- * referral, and one, are listed and read with the permission that lists every membership. Loaded under
- * /api/v1 in the api group.
+ * The operations of the referrals tag (REF-1 to REF-4, SEC-10): a person's referral code, made when they
+ * ask for it, and the referrals: those a person made, every one, and one. A member in good standing or
+ * grace gets their own code and lists their own referrals, and another person's id is answered as one that
+ * names nobody; a role or a key that carries the permission by name reaches anyone's. Every referral, and
+ * one, are listed and read with the permission that lists every membership.
  */
 
 declare(strict_types=1);

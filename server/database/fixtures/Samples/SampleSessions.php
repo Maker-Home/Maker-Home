@@ -19,7 +19,6 @@ final readonly class SampleSessions
     /**
      * Choose the classes, and fill the load's missed classes.
      *
-     * @param  SampleContext  $context  The load.
      * @return array<int, string> The class each person took, by roster number: `row:step`.
      */
     public function assign(SampleContext $context): array
@@ -88,7 +87,6 @@ final readonly class SampleSessions
     /**
      * When the seat of a class is invoiced: three days before it starts.
      *
-     * @param  SampleContext  $context  The load.
      * @param  string  $key  The class: `row:step`.
      *
      * @throws \LogicException When the load plans no such session.

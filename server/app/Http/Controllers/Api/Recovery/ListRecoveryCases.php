@@ -25,10 +25,10 @@ use App\Support\Refusal;
  * it holds every case. A page costs a fixed number of statements, but for whether what an open case is
  * for has ended, which the one decider of an ended term answers of each.
  *
- * Every case is its payer's money, so the list is refused to a caller who may not see the money of everyone,
- * and a filter by contact to one who may not see what admins record of everyone, naming the permission that would show the first it lacks (R129),
- * and the refusal is counted as a security event once the operation's transaction has ended (SEC-10,
- * SEC-28, API-5): the one answer a case's place in the list asks too ({@see PayerListVisibility}).
+ * Every case is its payer's money, so a caller who may not see the money of everyone is refused the list,
+ * and one who may not see what admins record of everyone a filter by contact, naming the permission
+ * that would show the first it lacks, and the refusal is counted as a security event once the operation's
+ * transaction has ended (SEC-10, SEC-28, API-5).
  */
 final readonly class ListRecoveryCases
 {

@@ -145,7 +145,7 @@ final readonly class InstructorSamples implements SampleChapter
         $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Session $session): bool => $this->repository->isOver($session)));
         $made = 0;
         $named = [];
-        // The later sessiones: those somebody is signed up for that have not started first, then the others
+        // The later sessions: those somebody is signed up for that have not started first, then the others
         // somebody is signed up for, then the rest, each group in the order it starts.
         $later = array_slice($coming, 1);
         $signedUp = $this->signUps->signedUpAt(array_map(static fn (Session $session): int => $session->id, $later));
@@ -262,7 +262,7 @@ final readonly class InstructorSamples implements SampleChapter
     }
 
     /**
-     * The published sessiones not canceled that start on some days, in the order they start.
+     * The published sessions not canceled that start on some days, in the order they start.
      *
      * @param  SampleContext  $context  The load.
      * @param  string  $from  The first day, `Y-m-d`.

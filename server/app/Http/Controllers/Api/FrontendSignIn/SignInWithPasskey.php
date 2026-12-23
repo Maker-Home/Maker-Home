@@ -11,12 +11,12 @@ use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 
 /**
- * Sign a browser in with a passkey alone, answering the challenge {@see BeginPasskeySignIn} kept in the
+ * Sign a browser in with a passkey alone, answering the challenge `beginPasskeySignIn` kept in the
  * browser's session at the server, for the browser whose handle the call states (SEC-70,
- * SEC-2, SEC-16, SEC-20, API-13, P12), exactly as the server's sign-in page does it.
+ * SEC-2, SEC-16, SEC-20, API-13, P12).
  *
- * The flow the page runs decides everything, and this operation answers its state. The challenge is taken
- * out for this one answer. The answer is counted by the browser's source before it is checked, outside
+ * The challenge is taken out for this one answer. The answer is counted by the browser's source before
+ * it is checked, outside
  * any transaction, so it stays counted when the call is refused; past the free tries a further one waits,
  * as a wrong password does. A browser is also held to the frontend key's own number of password checks a
  * minute. The answer passes only where the passkey is one of the frontend's address that signs its person
@@ -26,13 +26,13 @@ use App\Support\Refusal;
  *
  * Signed in, the answer is `signedIn` and the browser's handle is new: the passkey stands for both
  * factors, no second factor is asked, and the frontend asks for the one-time code next
- * ({@see IssueSignInCode}). The sign-in session records the passkey as the way it was proven. No token is
+ * (`issueSignInCode`). The sign-in session records the passkey as the way it was proven. No token is
  * answered here.
  */
 final readonly class SignInWithPasskey
 {
     /**
-     * @param  SignInFlows  $flows  The sign-in flows the server's pages run.
+     * @param  SignInFlows  $flows  The sign-in flows.
      */
     public function __construct(private SignInFlows $flows) {}
 

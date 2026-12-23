@@ -3,7 +3,6 @@
 /*
  * The operations of the affiliations tag (MEM-23): the affiliation types for a lower price the
  * organization names, and a person's affiliations recorded, ended and listed.
- * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -55,7 +54,7 @@ Route::patch('/affiliationTypes/{affiliationTypeId}', [ChangeAffiliationType::cl
 // Retiring is the type's delete: a retired type is kept for the affiliations and discounts that name it.
 Route::delete('/affiliationTypes/{affiliationTypeId}', [RetireAffiliationType::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::AlreadyRetired), RequireIfMatch::of('affiliationTypeId')]);
 
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 // A person lists their own, without who recorded or ended each, or why.
 Route::get('/people/{personId}/affiliations', [ListPersonAffiliations::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),

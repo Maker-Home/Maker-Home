@@ -195,7 +195,7 @@ final readonly class MailingListSamples implements SampleChapter
      *
      * @param  MailingListWriting  $writing  The list.
      * @param  bool  $inSourceCharge  Whether it is made as the import brings a list, in the source's charge.
-     * @return array{0: MailingList, 1: int} The list, and 1 where it was made now.
+     * @return array{0: MailingList, 1: int} The list, and 1 where this load made it.
      */
     private function list(MailingListWriting $writing, bool $inSourceCharge = false): array
     {

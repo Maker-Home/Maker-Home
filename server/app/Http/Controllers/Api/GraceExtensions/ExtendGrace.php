@@ -18,9 +18,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Extend the grace of one membership to a day, with a reason (PAY-26, MEM-6): an admin
- * working a case of a failed payment gives the member more time, while the membership stands in grace and
- * for the term then unpaid, to no more than a setting's days from today. The membership stands in grace through
+ * Extend the grace of one membership to a day, with a reason (PAY-26, MEM-6): it gives the member more
+ * time after a failed payment, while the membership stands in grace and for the term then unpaid, to no
+ * more than a setting's days from today. The membership stands in grace through
  * the later of the day and its plan's own grace, and lapses the day after, with access and the final
  * notice following its standing. Nothing is charged and nothing is owed by it. Extending it again adds a
  * newer extension, which answers from then on; the same day and reason again is answered as it stands.
@@ -49,8 +49,6 @@ final readonly class ExtendGrace
     /**
      * Extend it.
      *
-     * @param  ExtendGraceRequest  $request  The last day of grace and the reason.
-     * @param  MembershipRecord  $membershipId  The membership the path named.
      * @return Membership|Refusal The membership as it now stands. A refusal with code `invalidArgument` naming
      *                            `until` for a day before today or past the longest day allowed, `notInGrace` for a membership pending, in good standing or lapsed, `membershipEnded` for a membership that
      *                            has ended, `ownRecord` for one that covers the caller or the maker of the

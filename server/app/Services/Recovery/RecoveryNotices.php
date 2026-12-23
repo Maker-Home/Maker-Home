@@ -21,7 +21,7 @@ use App\Support\Recovery\RecoverySettings;
 
 /**
  * The notices and the sequences of recovery (PAY-21, PAY-23, PAY-24, PAY-28, PAY-29,
- * MSG-2, MSG-9, NTF-4, decision 34): what the part declares to the notifications part, and the
+ * MSG-2, MSG-9, NTF-4): what the part declares to the notifications part, and the
  * words a notice is filled with that depend on why a payment failed.
  *
  * A case's sequence widens as it goes: on the day it opens an email, then on day 3 and day 7 the same
@@ -30,7 +30,7 @@ use App\Support\Recovery\RecoverySettings;
  * {@see RecoverySettings::FINAL_NOTICE_BY_TEXT} is on. Every message about a case carries the case's own
  * link, made as the message is sent, that pays what the case owes in one tap (PAY-24). The final notice before grace
  * ends goes to every person on the plan, the payer with the link and the others without; the come-back
- * after a lapse leads to the join pages, where the person starts a new term that day (PAY-29, D269). Each
+ * after a lapse leads to the join pages, where the person starts a new term that day (PAY-29). Each
  * notice is about the person's own money, so none may be switched off (NTF-3), and each names the check
  * that its reason still holds, since each is sent later than what caused it. Each notice to the payer of a
  * payment that failed, the final one among them, goes on every channel the payer has, whatever they chose,
@@ -127,7 +127,7 @@ final readonly class RecoveryNotices
     }
 
     /**
-     * Every sequence of the part, with its default steps (decision 34). The receivers of a case's
+     * Every sequence of the part, with its default steps (PAY-23). The receivers of a case's
      * sequences issue the case's link as each step is sent.
      *
      * @return list<NotificationSequence>
@@ -188,8 +188,6 @@ final readonly class RecoveryNotices
 
     /**
      * Whether a sequence is about a case and carries its link.
-     *
-     * @param  string  $sequenceKey  The sequence's key.
      */
     public static function carriesLink(string $sequenceKey): bool
     {
@@ -197,7 +195,7 @@ final readonly class RecoveryNotices
     }
 
     /**
-     * What the member is asked to do, by why the payment failed (PAY-21, R183): a failure that may work
+     * What the member is asked to do, by why the payment failed (PAY-21): a failure that may work
      * later is tried again; a method that will never work, and one the payer must act on, are not, and the
      * member is told to pay another way at once. A renewal by invoice that was not paid was never charged,
      * so its member is told that nothing is charged for it and how they may pay (PAY-22).
@@ -222,7 +220,6 @@ final readonly class RecoveryNotices
     /**
      * One notice, about the person's own money, that may not be switched off.
      *
-     * @param  string  $key  Its key.
      * @param  Audience  $audience  Who it tells.
      * @param  list<Channel>  $channels  Its channels.
      * @param  class-string<RecoveryCaseStillOpen|RecoveryComeBackStillOpen>  $reason  The check that its reason still holds.

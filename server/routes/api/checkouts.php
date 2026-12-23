@@ -1,11 +1,10 @@
 <?php
 
 /*
- * The operations of the checkouts tag (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, PAY-46, D130,
- * D137, SEC-12, SEC-18; decisions 23 to 25 of the plan): the payment plugins on offer and the script of
- * one that shows its own fields, a checkout started, completed with the payer's entry, read and tried again
- * after a decline, and a checkout that saves or replaces a payment method and charges nothing. Loaded under
- * /api/v1 in the api group.
+ * The operations of the checkouts tag (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, PAY-46, SEC-12, SEC-18): the
+ * payment plugins on offer and the script of one that shows its own fields, a checkout started, completed
+ * with the payer's entry, read and tried again after a decline, and a checkout that saves or replaces a
+ * payment method and charges nothing.
  *
  * A checkout may pay a purchase, which completing and retrying it ask again (PAY-2).
  *
@@ -80,7 +79,7 @@ Route::post('/checkouts/{checkoutId}/complete', [CompleteCheckout::class, '__inv
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // codeRefused: the discount code kept with a purchase can no longer be used when its charge is ordered.
+    // codeRefused: the discount code kept with a purchase does not hold when its charge is ordered.
     DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, RefusalCode::CheckoutExpired, RefusalCode::OverLimit, RefusalCode::CheckoutPaused, RefusalCode::Unavailable, RefusalCode::CodeRefused, ...$purchase),
     KeepIdempotency::class,
     // A completion orders a charge (API-4, PAY-16).
@@ -107,7 +106,7 @@ Route::post('/checkouts/{checkoutId}/retry', [RetryCheckout::class, '__invoke'])
 ]);
 Route::post('/people/{personId}/paymentMethods/save', [SavePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
-    // Its callers are always signed in, so each is counted as the person, never by the address (CH-25).
+    // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),

@@ -9,7 +9,7 @@ use App\Support\Refusal;
 
 /**
  * A chapter of the sample set: the search engine of a development site, given its copy of the records
- * just loaded, so the site can search at once (ADM-13, D261). It sets nothing up: the
+ * just loaded, so the site can search at once (ADM-13). It sets nothing up: the
  * engine is set up where the server's environment gives its host and its key, as the development file
  * does, and a test run and a host with no engine have none. It makes no record. What it did is said in
  * one line of the load's output.
@@ -46,8 +46,6 @@ final class SearchSamples implements SampleChapterOutside
 
     /**
      * Nothing at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -58,7 +56,6 @@ final class SearchSamples implements SampleChapterOutside
     /**
      * Nothing through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -69,8 +66,6 @@ final class SearchSamples implements SampleChapterOutside
 
     /**
      * Nothing as the load catches up.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -81,8 +76,6 @@ final class SearchSamples implements SampleChapterOutside
     /**
      * Build the engine's copy from the records whole, after the walk, so nothing of the walk is sent to
      * the engine one record at a time; nothing where search is not set up.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function outside(SampleContext $context): int

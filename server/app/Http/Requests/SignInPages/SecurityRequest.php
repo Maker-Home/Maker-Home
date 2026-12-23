@@ -8,7 +8,7 @@ use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Validation\Validator;
 
 /**
- * The address a client sends a signed-in person to, `/signIn/security` (API-13, R37):
+ * The address a client sends a signed-in person to, `/signIn/security` (API-13):
  * the client's id and the address to come back to, both optional. Anything else in the address is
  * refused, and the browser is sent to the page with neither.
  */

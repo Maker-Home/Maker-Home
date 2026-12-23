@@ -1,13 +1,12 @@
 <?php
 
 /*
- * The operations of the charges tag (PAY-3, PAY-9, PAY-16, PAY-19, PAY-48, D197): a person's saved
- * payment methods and removing one, an invoice charged to its payer's saved method, a charge read until it is
- * settled, the charges listed with those stuck, and a stuck charge settled by hand. Loaded under /api/v1 in the
- * api group.
+ * The operations of the charges tag (PAY-3, PAY-9, PAY-16, PAY-19, PAY-48): a person's saved payment
+ * methods and removing one, an invoice charged to its payer's saved method, a charge read until it is
+ * settled, the charges listed with those stuck, and a stuck charge settled by hand.
  *
- * payInvoiceWithSavedMethod asks a recent reauthentication of others alone: the payer paying their own invoice
- * is asked none, and an admin who charges it for the payer is asked a recent one (D197, SEC-59).
+ * payInvoiceWithSavedMethod asks a recent reauthentication of others alone: the payer paying their own
+ * invoice is asked none, and an admin who charges it for the payer is asked a recent one (PAY-19, SEC-59).
  */
 
 declare(strict_types=1);
@@ -37,7 +36,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/paymentMethods', [ListPersonPaymentMethods::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -79,7 +78,7 @@ Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
 ]);
 // A charge's place in the list of charges, read as the list is: under its permission, only to a caller who
 // sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
-// names nothing is (ADM-1, R129).
+// names nothing is (ADM-1, SEC-10).
 Route::get('/charges/{chargeId}/neighbors', [ReadChargeNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'charge', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),

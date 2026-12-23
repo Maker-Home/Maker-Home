@@ -10,7 +10,7 @@ use App\Support\SignIn\RedirectUri;
 
 /**
  * The input of changing a client (API-14): a new name, new return addresses, or both,
- * each address one {@see RedirectUri} allows (R62).
+ * each address one {@see RedirectUri} allows.
  */
 #[MinimumFields(1)]
 final class ChangeClientRequest extends ApiRequest

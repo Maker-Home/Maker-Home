@@ -53,7 +53,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * admin holds, or whose day for a personal contact has come, is with the admins; one with a charge under
  * way, or whose latest failure may work later with a retry still to come, is retrying; any other waits on
  * the member. A failure that may work later is "try again later" and the payment company's fault; "will
- * never work" and "the payer must act" are retried by nothing but a new saved method (PAY-21, R183). A hold
+ * never work" and "the payer must act" are retried by nothing but a new saved method (PAY-21). A hold
  * counts while it is in force: not released, and its day, where it has one, not passed (PAY-26).
  *
  * What where a case stands is worked out from is read for many cases at once ({@see getDetails()}), in a
@@ -111,8 +111,6 @@ final readonly class RecoveryReader
 
     /**
      * The case a hold is on.
-     *
-     * @param  RecoveryHold  $hold  The hold.
      */
     public function caseOfHold(RecoveryHold $hold): RecoveryCase
     {
@@ -123,9 +121,7 @@ final readonly class RecoveryReader
      * Who pays for what a case is about now: the household's present payer for a case of a household's
      * membership, the payer it was opened for otherwise ({@see PresentPayer}). So the reminders, the
      * case's link and its retries follow a change of the household's payer, and a link sent to the former
-     * payer no longer goes to whom the case goes to (D218).
-     *
-     * @param  RecoveryCase  $case  The case.
+     * payer pays nothing of theirs (MEM-2).
      */
     public function payerOf(RecoveryCase $case): Person
     {
@@ -173,8 +169,6 @@ final readonly class RecoveryReader
      * Who pays for what a case is about now, read under a shared lock of its household's row, so a change
      * of the household's payer and a write that relies on who pays never overlap: one waits for the other
      * to end. Called inside the write's transaction.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function lockedPayerOf(RecoveryCase $case): Person
     {
@@ -189,7 +183,6 @@ final readonly class RecoveryReader
     /**
      * The lines a case is about, in the order they were added.
      *
-     * @param  RecoveryCase  $case  The case.
      * @return list<InvoiceLine>
      */
     public function linesOf(RecoveryCase $case): array
@@ -211,7 +204,6 @@ final readonly class RecoveryReader
      * The charge that failed and every charge since that pays one of the case's lines, the oldest first:
      * its retries, a payment from its link, a charge an admin ordered.
      *
-     * @param  RecoveryCase  $case  The case.
      * @return list<Charge>
      */
     public function chargesOf(RecoveryCase $case): array
@@ -229,8 +221,6 @@ final readonly class RecoveryReader
 
     /**
      * The hold of a case in force now; null for none.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function liveHoldOf(RecoveryCase $case): ?RecoveryHold
     {
@@ -238,9 +228,7 @@ final readonly class RecoveryReader
     }
 
     /**
-     * The hold of a case not yet released, in force or past its day; null for none. A case has at most one.
-     *
-     * @param  RecoveryCase  $case  The case.
+     * The unreleased hold of a case, in force or past its day; null for none. A case has at most one.
      */
     public function unreleasedHoldOf(RecoveryCase $case): ?RecoveryHold
     {
@@ -251,7 +239,7 @@ final readonly class RecoveryReader
      * A hold that is not released, where it is in force today: it has no day, or its day has not passed.
      * The one answer to whether a hold holds (PAY-26).
      *
-     * @param  ?RecoveryHold  $hold  The hold not yet released; null for none.
+     * @param  ?RecoveryHold  $hold  The unreleased hold; null for none.
      */
     public function inForce(?RecoveryHold $hold): ?RecoveryHold
     {
@@ -271,7 +259,7 @@ final readonly class RecoveryReader
     /**
      * A hold that is not released, where it is in force on a day ({@see inForce()}).
      *
-     * @param  ?RecoveryHold  $hold  The hold not yet released; null for none.
+     * @param  ?RecoveryHold  $hold  The unreleased hold; null for none.
      * @param  string  $day  The day, `Y-m-d`.
      */
     private function inForceOn(?RecoveryHold $hold, string $day): ?RecoveryHold
@@ -285,8 +273,6 @@ final readonly class RecoveryReader
 
     /**
      * Whether a hold that is not released has passed its day, so its case's sequence starts again (PAY-26).
-     *
-     * @param  RecoveryHold  $hold  The hold.
      */
     public function pastItsDay(RecoveryHold $hold): bool
     {
@@ -295,8 +281,6 @@ final readonly class RecoveryReader
 
     /**
      * The closing of a case; null where no admin closed it.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function closureOf(RecoveryCase $case): ?RecoveryClosure
     {
@@ -306,7 +290,7 @@ final readonly class RecoveryReader
     /**
      * What each of a case's lines still owes, in minor units, by the line's row key.
      *
-     * @param  list<InvoiceLine>  $lines  The case's lines.
+     * @param  list<InvoiceLine>  $lines
      * @return array<int, int>
      */
     public function owedOf(array $lines): array
@@ -323,7 +307,7 @@ final readonly class RecoveryReader
     /**
      * What where each of some cases stands is worked out from, read for them all at once in a fixed number
      * of statements: their lines, what each owes and whether it is void, the charges that pay them, their
-     * holds not yet released, their closings, which of the schedule's retries were ordered, and whether the
+     * unreleased holds, their closings, which of the schedule's retries were ordered, and whether the
      * membership a case is for has ended. Whether a line has ended is asked only of the lines of cases that
      * still owe: open, not void, owing something.
      *
@@ -342,12 +326,11 @@ final readonly class RecoveryReader
      * ({@see LedgerReader::figures()} at the moment), the charges ordered by then, a charge settled after it
      * read as under way, the hold made and not released by then, a closing made by then, the retries ordered
      * by then, and the membership it is for by its own standing then. That what a line is for had ended is
-     * known at a past moment by what was written then: the void of what was left of it (D269), and the
+     * known at a past moment by what was written then: the void of what was left of it (PAY-29), and the
      * membership's own standing; the decider of an ended term answers only for now. So the standing at a
      * moment is {@see standingFrom()} of these facts, and one function decides where a case stands.
      *
      * @param  list<RecoveryCase>  $cases  The cases, each opened by the moment.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, RecoveryCaseDetails> By each case's row key.
      */
     public function getDetailsAt(array $cases, \DateTimeImmutable $at): array
@@ -391,7 +374,7 @@ final readonly class RecoveryReader
         $holdQuery = $madeBy === null ? $holdQuery->whereNull('released_at') : $holdQuery->where(static fn (Builder $query): Builder => $query->whereNull('released_at')->orWhere('released_at', '>', $madeBy));
         foreach ($holdQuery->get() as $hold) {
             if ($hold->released_at !== null) {
-                // Released after the moment: at the moment it was not yet.
+                // Released after the moment: at the moment it stood unreleased.
                 $hold = $hold->replicate()->forceFill(['id' => $hold->id, 'released_at' => null, 'released_by_person_id' => null, 'released_by_integration_key_id' => null]);
             }
             $holds[$hold->recovery_case_id] = $hold;
@@ -532,8 +515,6 @@ final readonly class RecoveryReader
 
     /**
      * Where a case stands now.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function standing(RecoveryCase $case): RecoveryCaseStatus
     {
@@ -554,8 +535,6 @@ final readonly class RecoveryReader
     /**
      * Whether a case is followed up now: open, and held by no admin. Its steps are sent and it is retried
      * only while it is.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function isFollowedUp(RecoveryCase $case): bool
     {
@@ -567,8 +546,6 @@ final readonly class RecoveryReader
     /**
      * Whether a case is neither recovered nor closed by an admin: what it is for may have ended, and what
      * it owes may still bring it back (PAY-29).
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function stillOwed(RecoveryCase $case): bool
     {
@@ -580,8 +557,6 @@ final readonly class RecoveryReader
      * PAY-29): a membership whose own standing is lapsed or ended, after which a come-back follows; or a
      * line of it whose term has ended, as the one decider says ({@see EndedTerms::hasEnded()}), a service
      * whose holding expired among them.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function thingEnded(RecoveryCase $case): bool
     {
@@ -591,7 +566,6 @@ final readonly class RecoveryReader
     /**
      * Whether what a case is for has ended, whether a line of it has ended asked already ({@see thingEnded()}).
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  bool  $lineEnded  Whether the term of a line of it has ended, as the one decider says.
      */
     private function thingEndedWith(RecoveryCase $case, bool $lineEnded): bool
@@ -600,12 +574,10 @@ final readonly class RecoveryReader
     }
 
     /**
-     * Whether a case waits for its member to come back (PAY-29, D269): its membership ended with the case
+     * Whether a case waits for its member to come back (PAY-29): its membership ended with the case
      * not closed by an admin, and its holder is not a member now by any other membership. What the case
      * owed may have been voided since, which it does not ask: the member comes back by a new term, never
      * by paying the old one.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function awaitsComeBack(RecoveryCase $case): bool
     {
@@ -620,8 +592,6 @@ final readonly class RecoveryReader
 
     /**
      * The case as it stands now, with its lines, charges, hold, closing and next retry.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function view(RecoveryCase $case): RecoveryCaseView
     {
@@ -686,8 +656,6 @@ final readonly class RecoveryReader
     /**
      * The cases a person pays for now, a household's among them, the newest first.
      *
-     * @param  Person  $payer  The payer.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<RecoveryCase>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function casesOf(Person $payer, PageRequest $page): Page|Refusal
@@ -702,7 +670,6 @@ final readonly class RecoveryReader
     /**
      * A query of the cases a person pays for now, a household's among them, the newest first.
      *
-     * @param  Person  $payer  The payer.
      * @return Builder<RecoveryCase>
      */
     public function casesOfQuery(Person $payer): Builder
@@ -746,7 +713,7 @@ final readonly class RecoveryReader
     }
 
     /**
-     * The cases not yet known to be over, in batches by row key: those with no closing whose closing
+     * The cases not known to be over, in batches by row key: those with no closing whose closing
      * moment has not been announced, for the jobs that retry and announce.
      *
      * @param  int  $afterKey  The row key the batch before ended at; 0 for the first.
@@ -820,7 +787,6 @@ final readonly class RecoveryReader
      * Whether the schedule retries the case: its latest failure, or the cause it opened with where none of
      * its charges failed since, may work later.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  list<Charge>  $charges  Its charges.
      */
     public function retriedBySchedule(RecoveryCase $case, array $charges): bool
@@ -835,7 +801,6 @@ final readonly class RecoveryReader
      * The retry day the schedule owes now: the latest of the retry days that has come and was not tried;
      * null where none is owed, an earlier day missed being passed over.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  list<Charge>  $charges  Its charges.
      */
     public function retryDayDue(RecoveryCase $case, array $charges): ?int
@@ -846,7 +811,6 @@ final readonly class RecoveryReader
     /**
      * The retry day the schedule owes now, from the retries ordered ({@see retryDayDue()}).
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  list<string>  $triedKeys  The origin keys of its retries that were ordered.
      * @param  string  $today  The day it is asked on, `Y-m-d`.
      */
@@ -867,8 +831,6 @@ final readonly class RecoveryReader
 
     /**
      * The day a person should get in touch about a case, `Y-m-d` (PAY-26).
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     public function needsContactOn(RecoveryCase $case): string
     {
@@ -933,7 +895,6 @@ final readonly class RecoveryReader
      * The origin keys of the schedule's retries of a case that were ordered: among its charges, or any
      * charge with such a key.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  list<Charge>  $charges  Its charges.
      * @return list<string>
      */
@@ -963,7 +924,6 @@ final readonly class RecoveryReader
     /**
      * A day some days after a case opened, `Y-m-d`.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  int  $days  How many days after.
      */
     private function dayAfter(RecoveryCase $case, int $days): string

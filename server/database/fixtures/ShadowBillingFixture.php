@@ -64,8 +64,6 @@ final readonly class ShadowBillingFixture
     /**
      * A membership the import source bills, with one span paid there.
      *
-     * @param  Person  $holder  Who holds it and pays.
-     * @param  Plan  $plan  The plan.
      * @param  string  $startsOn  The span's first day, `Y-m-d`.
      * @param  string  $paidThrough  Its last day, `Y-m-d`.
      *
@@ -85,7 +83,6 @@ final readonly class ShadowBillingFixture
     /**
      * A span the source says was paid, as a renewal there records it.
      *
-     * @param  Membership  $membership  The membership.
      * @param  string  $startsOn  The span's first day, `Y-m-d`.
      * @param  string  $paidThrough  Its last day, `Y-m-d`.
      *
@@ -105,7 +102,6 @@ final readonly class ShadowBillingFixture
      * A renewal invoice the source raised, as an import brings it, paid there or not. Its line is for its
      * payer, as the import names a line it brings.
      *
-     * @param  Person  $payer  Who pays it.
      * @param  string  $raisedOn  The day the source raised it, `Y-m-d`.
      * @param  int  $beforeTax  Its price before tax, in minor units.
      * @param  list<array{0: string, 1: int, 2: int}>  $taxes  Its taxes: each its name, its rate in millionths and its amount.
@@ -147,7 +143,7 @@ final readonly class ShadowBillingFixture
      *
      * @template TResult
      *
-     * @param  \Closure(): TResult  $work  The write.
+     * @param  \Closure(): TResult  $work
      * @return TResult
      */
     private function asImport(\Closure $work): mixed

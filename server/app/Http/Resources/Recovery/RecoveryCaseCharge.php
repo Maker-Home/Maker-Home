@@ -18,7 +18,7 @@ final readonly class RecoveryCaseCharge
 {
     /**
      * @param  PublicId  $chargeId  The charge.
-     * @param  PaymentsChargeState  $state  Where it stands: ordered, sending and pending are not yet settled.
+     * @param  PaymentsChargeState  $state  Where it stands: ordered, sending and pending are unsettled.
      * @param  Money  $amount  How much.
      * @param  \DateTimeInterface  $orderedAt  When it was ordered.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.

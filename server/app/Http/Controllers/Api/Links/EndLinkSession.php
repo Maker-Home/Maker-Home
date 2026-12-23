@@ -10,8 +10,8 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * End the single-purpose link's token in use, and its session (API-15, API-19, SEC-32):
- * a page a link opened drops its token once the one thing is done, or when the person leaves a shared
+ * End the single-purpose link's token in use, and its session (API-15, API-19, SEC-32): the client
+ * holding a link's token drops it once the one thing is done, or when the person leaves a shared
  * device, and the token and its session stop at once. Every link's token may call it, one that stands for
  * an address and names no person as well as one that names a person, and it ends the caller's own session
  * alone, so its path names no record. A link's later exchange makes a session of its own, which this
@@ -26,8 +26,6 @@ final readonly class EndLinkSession
 
     /**
      * End it.
-     *
-     * @param  Request  $request  The call, which carries its token.
      *
      * @throws \LogicException When no token came, or its session is not live, which the steps before never
      *                         let through.

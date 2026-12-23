@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Set up a passkey or security key (SEC-2, SEC-59, R274, API-13): a person begins setting
+ * Set up a passkey or security key (SEC-2, SEC-59, API-13): a person begins setting
  * up one of their own through a first-party frontend, and is answered the options the browser's WebAuthn call takes to make one, for the frontend's own
  * address, leaving out the passkeys the person has there already.
  *

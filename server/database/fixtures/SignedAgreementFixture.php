@@ -22,8 +22,8 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * Agreements signed for tests (AGR-3, AGR-4, AGR-8, ACC-30): an agreement of a test's own, its
- * signatures, and its listing on a test's own area ({@see requireOn()}), made through the agreements part's
- * services as an operation would make them. The caller sets who is acting.
+ * signatures, and its listing on a test's own area, made through the agreements part's services as an
+ * operation would make them. The caller sets who is acting.
  */
 final readonly class SignedAgreementFixture
 {
@@ -66,8 +66,6 @@ final readonly class SignedAgreementFixture
      * Sign the current version of an agreement for a person: by themselves, and by a guardian of theirs where
      * one is given, which a person under 18 needs both of (AGR-8).
      *
-     * @param  Document  $agreement  The agreement.
-     * @param  Person  $person  Whom it is for.
      * @param  ?Person  $guardian  The guardian on record who signs too; null for none.
      * @param  bool  $own  Whether the person signs too; false for the guardian's part alone.
      *
@@ -92,7 +90,6 @@ final readonly class SignedAgreementFixture
      * other tests and the samples listed there, and in the fixture's own agreement, which it makes the first
      * time it is asked for. An agreement a person is current in already is not signed again.
      *
-     * @param  Person  ...$people  Whom it is for.
      * @return Document The fixture's own agreement.
      *
      * @throws \LogicException When a signature is refused.

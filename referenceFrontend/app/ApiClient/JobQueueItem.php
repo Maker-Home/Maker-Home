@@ -19,8 +19,8 @@ final readonly class JobQueueItem
      * @param  string  $type  What the work is, such as delivering a hook or sending a message.
      * @param  JobQueueItemState|string  $state  Where it stands.
      * @param  int  $attempts  The attempts it has had.
-     * @param  \DateTimeImmutable|null  $nextAttemptAt  When it is next tried, while it waits.
-     * @param  string|null  $lastError  What it failed with for good.
+     * @param  \DateTimeImmutable|null  $nextAttemptAt  When it is next tried, while it waits; null otherwise.
+     * @param  string|null  $lastError  What it failed with for good; null while it has not.
      * @param  string|null  $requestId  The request that led to this work (LOG-2).
      * @param  \DateTimeImmutable  $createdAt  When it was first pushed.
      */

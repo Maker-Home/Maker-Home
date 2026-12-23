@@ -45,8 +45,7 @@ final readonly class RecoveryCaseResources
     /**
      * The rows of a list of cases, which leave out what a case's read alone gives.
      *
-     * @param  list<RecoveryCase>  $cases  The cases.
-     * @param  Caller  $caller  Who is calling.
+     * @param  list<RecoveryCase>  $cases
      * @return list<RecoveryCaseDetail> In the order given.
      */
     public function rows(array $cases, Caller $caller): array
@@ -62,8 +61,6 @@ final readonly class RecoveryCaseResources
     /**
      * One case whole, as its read and the acts on it answer it.
      *
-     * @param  RecoveryCase  $case  The case.
-     * @param  Caller  $caller  Who is calling.
      * @param  ?Included  $included  What the read gives beside the case for the includes named; null where the call sent no `include`.
      */
     public function whole(RecoveryCase $case, Caller $caller, ?Included $included = null): RecoveryCaseDetail
@@ -80,7 +77,7 @@ final readonly class RecoveryCaseResources
      * For each case of a membership's term, the last day of the membership's grace today and the
      * extension of it in force, the memberships, their facts and their extensions each read once.
      *
-     * @param  list<RecoveryCaseView>  $views  The cases.
+     * @param  list<RecoveryCaseView>  $views
      * @return array<int, array{graceEndsOn: ?string, graceExtension: ?GraceExtensionView}> By the case's row key; a case of anything else is left out.
      */
     private function graceOf(array $views): array

@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The operations of the violations tag (VIO-1 to VIO-12): the violation types the organization
- * keeps, made, changed and retired; the violations recorded on people, listed, read, changed, withdrawn and
+ * The operations of the violations tag (VIO-1 to VIO-12): the violation types the organization keeps,
+ * made, changed and retired; the violations recorded on people, listed, read, changed, withdrawn and
  * reviewed, with their files; and a person's own told violations, which the person and a guardian read.
- * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -68,7 +67,7 @@ Route::delete('/violationTypes/{violationTypeId}', [RetireViolationType::class, 
 // A holding limited to an area reaches the violations whose place is under it, which the operation's own code asks (VIO-9, PRM-5).
 Route::get('/violations', [ListViolations::class, '__invoke'])->middleware([CheckPermission::byPath(eachRecord: true), ...$admin]);
 Route::get('/violations/{violationId}', [ReadViolation::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$admin]);
-// A violation's place in the list, read as the list is: the violation the path names is refused as reading it is (ADM-1, R129).
+// A violation's place in the list, read as the list is: the violation the path names is refused as reading it is (ADM-1, SEC-10).
 Route::get('/violations/{violationId}/neighbors', [ReadViolationNeighbors::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'violation'), ...$admin]);
 Route::patch('/violations/{violationId}', [ChangeViolation::class, '__invoke'])->middleware([
     CheckPermission::byPath(),

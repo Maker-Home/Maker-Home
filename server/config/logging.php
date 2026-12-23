@@ -8,11 +8,11 @@
  *
  * stdout is the container's output: the log goes to the process's standard error, in every type of
  * process, a request, a command, the scheduler, a worker and a job the scheduler starts in the background
- * (LOG-7, R209). Standard output is a command's answer and nothing else, and may be data,
- * such as the dump mh backup decrypt writes, which a log line would corrupt. A container collects both
- * streams, so every log reaches the container's log; a command handed to a container by docker compose
- * exec logs to the terminal it was run from. Where a host's journal collects the stream, the priority it
- * gives a line is the stream's and not the log's level: the level is in the line.
+ * (LOG-7). Standard output is a command's answer and nothing else, and may be data, such as the dump mh
+ * backup decrypt writes, which a log line would corrupt. A container collects both streams, so every log
+ * reaches the container's log; a command handed to a container by docker compose exec logs to the terminal
+ * it was run from. Where a host's journal collects the stream, the priority it gives a line is the
+ * stream's and not the log's level: the level is in the line.
  *
  * Every line carries what Laravel's Context holds (App\Enums\LogContextKey): the request id, the actor,
  * where the request came from, the job or hook. The stored log and the alert are further channels,

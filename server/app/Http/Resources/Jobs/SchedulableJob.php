@@ -7,7 +7,7 @@ namespace App\Http\Resources\Jobs;
 use App\Contracts\Scheduling\SchedulableJob as SchedulableJobContract;
 
 /**
- * A job that declares itself schedulable, as the API gives it (OPS-12, D134).
+ * A job that declares itself schedulable, as the API gives it (OPS-12).
  */
 final readonly class SchedulableJob
 {

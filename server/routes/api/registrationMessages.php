@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the event registration messages tag (EVT-46): the messages about a
- * registration between its person's side and its class's instructors, listed and sent. Loaded under /api/v1 in
- * the api group.
+ * The operations of the event registration messages tag (EVT-46): the messages about a registration
+ * between its person's side and its class's instructors, listed and sent.
  */
 
 declare(strict_types=1);

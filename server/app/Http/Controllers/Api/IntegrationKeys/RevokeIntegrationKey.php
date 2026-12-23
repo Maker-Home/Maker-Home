@@ -28,12 +28,7 @@ final readonly class RevokeIntegrationKey
         private KeyResources $resources,
     ) {}
 
-    /**
-     * Revoke it.
-     *
-     * @param  Request  $request  The request, which carries the caller.
-     * @param  IntegrationKeyRecord  $integrationKeyId  The key the path named.
-     */
+    /** Revoke it. */
     public function __invoke(Request $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey
     {
         $this->keys->revoke($integrationKeyId);

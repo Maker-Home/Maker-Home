@@ -26,19 +26,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A release (HW-15): the program a type of hardware runs at one version, kept through the
- * stored files under the purpose {@see HardwareReleases::PURPOSE}, whose record supplies its size and its
- * SHA-256. Who uploaded it and when are its own. It is never changed once made, but for a merge moving who
- * uploaded it to the person kept: a corrected program is a new release at a new version. It can be
- * deleted, its file first ({@see HardwareReleases::remove()}).
+ * A release (HW-15): the program a type of hardware runs at one version, kept through the stored files under
+ * the purpose {@see HardwareReleases::PURPOSE}, whose record supplies its size and its SHA-256.
  *
- * A type has one release at each version as the hardware orders versions: `comparable_version` is the
- * version written the one way ({@see ReleaseVersion::comparable()}), set by the model from `version` as the
- * release is first saved and by nothing else, and the
- * database holds the type and it unique.
- *
- * It belongs to no area, so no limit of a holding reaches it: a permission held only in some areas gives
- * nothing on a release, and an act on one asks the permission for every record (PRM-5).
+ * Who uploaded it and when are its own. It is never changed once made, but for a merge moving who uploaded
+ * it to the person kept: a corrected program is a new release at a new version. It can be deleted, its file
+ * first ({@see HardwareReleases::remove()}). A type has one release at each version as the hardware orders
+ * versions: `comparable_version` is the version written the one way ({@see ReleaseVersion::comparable()}),
+ * set by the model from `version` as the release is first saved and by nothing else, and the database holds
+ * the type and it unique. It belongs to no area, so no limit of a holding reaches it: a permission held only
+ * in some areas gives nothing on a release, and an act on one asks the permission for every record (PRM-5).
  *
  * @property int $id
  * @property string $public_id

@@ -10,9 +10,10 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * The moments of a case of a failed payment that were announced or asked, each once (PAY-9,
- * PAY-23, PAY-26, D154), a retry day the schedule asked among them: the working table `recovery_announcements`, one row for each moment of each case, and
- * its one writer and reader. A moment is claimed in the transaction that announces its hook, so a claim
- * rolled back announced nothing and the next run announces it.
+ * PAY-23, PAY-26, AUD-1), a retry day the schedule asked among them: the working table
+ * `recovery_announcements`, one row for each moment of each case, and its one writer and reader. A moment
+ * is claimed in the transaction that announces its hook, so a claim rolled back announced nothing and the
+ * next run announces it.
  */
 final readonly class RecoveryAnnouncements
 {
@@ -44,7 +45,6 @@ final readonly class RecoveryAnnouncements
      *
      * @param  string  $caseId  The case's public id.
      * @param  string  $moment  One of the moments.
-     * @param  \DateTimeInterface  $at  When.
      * @return bool Whether it was claimed now.
      */
     public function claim(string $caseId, string $moment, \DateTimeInterface $at): bool

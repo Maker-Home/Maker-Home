@@ -15,9 +15,9 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The sample session pass (EVT-33, SEC-36, D303): a sample nonmember, Greta Sample, registered
- * by the sample admin for a free class for anyone a week after the samples are first loaded, and given a
- * pass of a known text. `mh db load-samples` makes it.
+ * The sample session pass (EVT-33, SEC-36): a sample nonmember, Greta Sample, registered by the sample
+ * admin for a free class for anyone a week after the samples are first loaded, and given a pass of a
+ * known text.
  *
  * The text is this class's constant and is in the repository, so anyone who can reach the server can use
  * it: it is development's own, as the sample reader's codes are, and the service that issues a pass of a
@@ -112,8 +112,6 @@ final readonly class SessionPassSampleFixture
 
     /**
      * The public id of a program, as the events part reads it.
-     *
-     * @param  Program  $program  The program.
      *
      * @throws \LogicException When the program is not on record.
      */

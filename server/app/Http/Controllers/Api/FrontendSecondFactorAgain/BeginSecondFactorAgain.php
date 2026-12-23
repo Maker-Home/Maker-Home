@@ -16,9 +16,9 @@ use App\Support\SecondFactorPages\StepOffer;
 use Illuminate\Http\Request;
 
 /**
- * Begin giving the second factor again on a first-party frontend (SEC-21, SEC-2, R127):
- * what the browser's person is asked, so that a role's powers that have paused come back. A frontend calls
- * it when an operation was refused `secondFactorNeeded`.
+ * Begin giving the second factor again on a first-party frontend (SEC-21, SEC-2, API-13):
+ * what the browser's person is asked, so that a role's powers that have paused come back. It is the step
+ * after an operation was refused `secondFactorNeeded`.
  *
  * The answer is `ask` with the ways the person can give their second factor at this frontend's address,
  * and the options of a passkey challenge where a passkey of this address is one of them, the challenge
@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
 final readonly class BeginSecondFactorAgain
 {
     /**
-     * @param  AgainFlows  $flows  What is asked, the one rule of the server's step page too.
+     * @param  AgainFlows  $flows  What is asked.
      * @param  SecondFactorChecks  $checks  A passkey's challenge.
      * @param  SignIns  $signIns  The sign-in session the browser is signed in to.
      */

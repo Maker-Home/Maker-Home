@@ -1,8 +1,7 @@
 <?php
 
 /*
- * The operation of the backups part (OPS-36), under the system tag: the state of the
- * backups. Loaded under /api/v1 in the api group.
+ * The operation of the backups part (OPS-36), under the system tag: the state of the backups.
  */
 
 declare(strict_types=1);

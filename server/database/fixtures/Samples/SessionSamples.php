@@ -48,7 +48,7 @@ use App\Support\System\SystemSettings;
  * repeated row, the sessions that have come inside the weeks ahead, published at the real now: a run by
  * repeating its last session, any other row by starting each from the one before it. The ones whose day has
  * passed since the last load are passed over; a run whose weeks have passed starts again at its first
- * session to come, from its last. Where the last is held in an area that is no longer the row's, the next is
+ * session to come, from its last. Where the last is held in an area that is not the row's now, the next is
  * made from the row instead, in the row's area.
  *
  * Two sessions open to everyone are given a picture as they are made, before they are published: a flat
@@ -110,8 +110,6 @@ final readonly class SessionSamples implements SampleChapter
 
     /**
      * Plan the sessions of each row that has none yet; nothing is made here.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -130,7 +128,6 @@ final readonly class SessionSamples implements SampleChapter
     /**
      * Make each planned session at its moment, and give each its state.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -164,8 +161,6 @@ final readonly class SessionSamples implements SampleChapter
 
     /**
      * Add, after the last session of each repeated row, the sessions that have come inside the weeks ahead.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -200,7 +195,7 @@ final readonly class SessionSamples implements SampleChapter
             }
             $previous = $last['event'];
             $previousStart = $start;
-            // A session held in an area that is no longer the row's, retired or replaced since, is no session to
+            // A session held in an area that is not the row's now, retired or replaced since, is no session to
             // start from: the next is made from the row, in the row's area as this load found it.
             $firstArea = self::firstAreaOf($details);
             $anew = is_string($firstArea) && ($this->repository->firstAreasOf([$previous])[$previous->id] ?? null) !== $context->areas[$firstArea]->key;
@@ -232,8 +227,6 @@ final readonly class SessionSamples implements SampleChapter
     /**
      * Make a row that is one run: its first session, then its repeats.
      *
-     * @param  SampleContext  $context  The load.
-     * @param  string  $row  The row.
      * @param  list<PlannedSession>  $sessions  Its sessions, its first first.
      */
     private function run(SampleContext $context, string $row, array $sessions): int
@@ -276,9 +269,6 @@ final readonly class SessionSamples implements SampleChapter
     /**
      * Make one session of a row that is no run, from the one before it where there is one.
      *
-     * @param  SampleContext  $context  The load.
-     * @param  string  $row  The row.
-     * @param  PlannedSession  $session  The session.
      * @param  ?PlannedSession  $before  The row's session before it; null for its first.
      */
     private function single(SampleContext $context, string $row, PlannedSession $session, ?PlannedSession $before): int
@@ -294,8 +284,6 @@ final readonly class SessionSamples implements SampleChapter
     /**
      * Give a session its state: canceled or moved with its reason, or opened to everyone.
      *
-     * @param  SampleContext  $context  The load.
-     * @param  string  $row  The row.
      * @param  PlannedSession  $planned  The session as planned.
      * @param  list<string|int>  $state  Its state, as the row gives it.
      *
@@ -321,8 +309,6 @@ final readonly class SessionSamples implements SampleChapter
     /**
      * Move a session to its start and end once moved, in the same place, with a reason.
      *
-     * @param  SampleContext  $context  The load.
-     * @param  Session  $session  The session.
      * @param  string  $row  Its row.
      * @param  PlannedSession  $planned  It, as planned.
      * @param  string  $reason  Why.
@@ -339,7 +325,6 @@ final readonly class SessionSamples implements SampleChapter
      * Make one session, from the one before it where one is given, and publish it unless it is a draft or
      * private.
      *
-     * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  Its row.
      * @param  ?Session  $previous  The session it is started from; null to make it from its row.
      * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $span  Its start and end.
@@ -377,8 +362,6 @@ final readonly class SessionSamples implements SampleChapter
      * Name the set's class instructor on a session of a class about to be published, put on its program's
      * list of instructors first. A session of an event is left as it is.
      *
-     * @param  SampleContext  $context  The load.
-     * @param  Session  $session  The session.
      * @param  string  $title  Its title, for the error.
      *
      * @throws \LogicException When the set has no such member, or the programs or events part refuses them.
@@ -403,7 +386,6 @@ final readonly class SessionSamples implements SampleChapter
      * no program is a session of a program of type event named by its title, made from the row the first
      * time it is met, with how a person comes to it.
      *
-     * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  The row.
      * @return array{0: ProgramDetails, 1: SessionInput}
      *
@@ -431,7 +413,6 @@ final readonly class SessionSamples implements SampleChapter
      * The program of type event a row that names no program is a session of: one by the row's title, made
      * from the row the first time it is met (its text, category, who it is for, how a person comes, prices and seats).
      *
-     * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  The row.
      *
      * @throws \LogicException When the programs part refuses it.
@@ -470,7 +451,6 @@ final readonly class SessionSamples implements SampleChapter
     /**
      * Where a row's sessions are: an area, online, or a place elsewhere.
      *
-     * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  The row.
      */
     private function place(SampleContext $context, array $details): SessionPlaceInput
@@ -502,7 +482,6 @@ final readonly class SessionSamples implements SampleChapter
      * the session starts until so many, where the row names them, else its one area for the whole session;
      * none for a row online or elsewhere.
      *
-     * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  The row.
      * @param  \DateTimeImmutable  $start  The session's start.
      * @return list<BookedAreaInput>
@@ -527,9 +506,6 @@ final readonly class SessionSamples implements SampleChapter
     /**
      * The moment a session is made and published: two weeks before it starts, no earlier than the walk
      * and no later than the real now.
-     *
-     * @param  SampleContext  $context  The load.
-     * @param  PlannedSession  $session  The session.
      */
     private function publishedAt(SampleContext $context, PlannedSession $session): \DateTimeImmutable
     {

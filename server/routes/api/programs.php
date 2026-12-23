@@ -1,14 +1,13 @@
 <?php
 
 /*
- * The operations of the programs tag (EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
- * programs, the reusable definitions of classes, which the admins who schedule events read, make, change and
- * retire, with their defaults and their lines for the age bands, each program's list of instructors and the links
- * it lists of its own. A
- * person signed in also reads the programs they can come to, a person on a program's list of instructors
- * changes its description and picture (EVT-11), and the roster types a program chooses among are listed.
- * Three are public: the list of programs, the read of a program and a program's picture, which a visitor reads
- * for the Classes page (POR-8). Loaded under /api/v1 in the api group.
+ * The operations of the programs tag (EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the programs, the
+ * reusable definitions of classes, which the admins who schedule events read, make, change and retire,
+ * with their defaults and their lines for the age bands, each program's list of instructors and the links
+ * it lists of its own. A person signed in also reads the programs they can come to, a person on a
+ * program's list of instructors changes its description and picture (EVT-11), and the roster types a
+ * program chooses among are listed. Three are public: the list of programs, the read of a program and a
+ * program's picture, which a visitor reads for the Classes page (POR-8).
  */
 
 declare(strict_types=1);
@@ -79,7 +78,7 @@ Route::get('/programs/{programId}', [ReadProgram::class, '__invoke'])->middlewar
     CheckScope::none(),
 ]);
 // A program's place in the list of programs, read as the list is: its search, filters and order, the filters on
-// demand and another person as the instructor refused as the list refuses them (ADM-1, R526).
+// demand and another person as the instructor refused as the list refuses them (ADM-1).
 Route::get('/programs/{programId}/neighbors', [ReadProgramNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'program', alsoFor: [Relationship::Audience]), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::ProgramInstructor), 'events.programInstructor.view', 'events.program.mine.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -190,7 +189,6 @@ Route::delete('/programs/{programId}/instructors/{personId}', [RemoveProgramInst
     SetResponseStatus::using(204),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-// The roster types a program chooses among: which page its classes' instructors use for each class's people.
 Route::get('/rosterTypes', [ListRosterTypes::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'program'),
     RateLimit::using(RateLimitClass::SignedInMember),

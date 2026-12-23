@@ -1,19 +1,19 @@
 <?php
 
 /*
- * The server's sign-in pages (API-13, R37, SEC-16, SEC-18, SEC-20, SEC-32, SEC-59,
- * MEM-21): plain server pages under /signIn, not operations of the API.
+ * The server's sign-in pages (API-13, SEC-16, SEC-18, SEC-20, SEC-32, SEC-59, MEM-21): plain server pages
+ * under /signIn, not operations of the API.
  *
- * Every page passes through the pages' one layer ({@see SignInPagesGroup}): their own headers, a
- * refusal or a failure answered as a page of their own, a limit by source before any browser session is
- * opened, the browser's session (the same one the authorization address reads, so a browser signed in
- * here is signed in there), the form errors, Laravel's forgery check, and who acts. Every form that is
- * sent something is held to the sign-in rate limit class by source, and one that emails a link also by
- * the address it goes to: the address typed, or the signed-in person's own sign-in address. Opening a
- * link is held to that class too, since its address carries a secret, which travels in the query string
- * and never in the path (R191): no path parameter of a page is anything but a record's id. An address
- * under `/signIn` no page answers, or a page asked with another method, is answered not found by the
- * pages' own page.
+ * Every page passes through the pages' one layer ({@see SignInPagesGroup}): their own headers, a refusal
+ * or a failure answered as a page of their own, a limit by source before any browser session is opened,
+ * the browser's session (the same one the authorization address reads, so a browser signed in here is
+ * signed in there), the form errors, Laravel's forgery check, and who acts. Every form that is sent
+ * something is held to the sign-in rate limit class by source, and one that emails a link also by the
+ * address it goes to: the address typed, or the signed-in person's own sign-in address. Opening a link is
+ * held to that class too, since its address carries a secret, which travels in the query string and never
+ * in the path (SEC-32): no path parameter of a page is anything but a record's id. An address under
+ * `/signIn` no page answers, or a page asked with another method, is answered not found by the pages' own
+ * page.
  */
 
 declare(strict_types=1);

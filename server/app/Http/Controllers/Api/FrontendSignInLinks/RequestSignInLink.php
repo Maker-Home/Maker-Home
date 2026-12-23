@@ -12,20 +12,19 @@ use App\Support\Refusal;
 
 /**
  * Ask for a sign-in link or a link that sets a new password, for an address a person typed on a
- * first-party frontend (SEC-16, SEC-20, SEC-63, R79, R271). The answer is 202 with no body,
- * at once and the same for every address, on file or not: whether a link goes is decided by a worker, as
- * for a link asked on the server's sign-in pages. A link that goes lands on the frontend that asked, at
+ * first-party frontend (SEC-16, SEC-20, SEC-63, API-13). The answer is 202 with no body,
+ * at once and the same for every address, on file or not: whether a link goes is decided by a worker.
+ * A link that goes lands on the frontend that asked, at
  * its page for links on the origin it stated while that is still a first-party frontend's when the link is
  * sent, and works once, in the browser it is opened and pressed in.
  *
- * A link asked here is held to the same numbers for one address as one asked on the server's pages, and
- * spends them: a minute's, an hour's and a day's, with one link an interval that is never refused, so a
+ * A link asked here is held to the numbers of links to one address, and spends them: a minute's, an
+ * hour's and a day's, with one link an interval that is never refused, so a
  * stranger who spends an address's numbers never leaves its owner with no way in. A browser not known to
  * the address is held as well to the key's own number of link requests an hour. Past any of them the
  * answer is `overLimit` with `Retry-After`, the same on file or not. The operation keeps its own
  * transactions, so each count is made, and read back, before the call is judged and outside any
- * transaction: calls sent together are each counted before any goes on. The asking is the flow's
- * ({@see SignInFlows::askLink()}), which the server's pages run too.
+ * transaction: calls sent together are each counted before any goes on.
  *
  * While a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in
  * (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing asked; where the

@@ -138,8 +138,6 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
 
     /**
      * Nothing at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -150,7 +148,6 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
     /**
      * The lockers given, each at its moment, and the quiet keys made ten days before the real now.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -186,8 +183,6 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
     /**
      * At the real now: the guardians taken off, the bounces, the
      * wrong passwords and the payment kept awaiting a decision.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -224,7 +219,6 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
     /**
      * Give a member a locker without charge, as the sample admin does, where they hold none yet.
      *
-     * @param  SampleContext  $context  The load.
      * @param  int  $number  The member's roster number.
      * @return int How many holdings it made.
      */
@@ -245,7 +239,6 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
      * Bring a member a locker as an import brings one, paid through long enough ago that it is past the day it
      * was to be cleared by, where they hold none yet and a locker is free.
      *
-     * @param  SampleContext  $context  The load.
      * @param  int  $number  The member's roster number.
      * @return int How many holdings it made.
      */
@@ -282,7 +275,6 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
     /**
      * Keep a payment a person made at the front desk as credit awaiting the treasurer's decision, once.
      *
-     * @param  SampleContext  $context  The load.
      * @param  Person  $person  Who paid.
      * @return int How many payments it made.
      */
@@ -302,7 +294,6 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
      * Count a run of wrong passwords against one subject, as many as the alert asks, where the security
      * sessions task list shows none of them now.
      *
-     * @param  SampleContext  $context  The load.
      * @param  SecurityEventType  $type  The type of refusal.
      * @param  string  $subject  What it is counted against.
      * @return int How many rows it made: one, or none.

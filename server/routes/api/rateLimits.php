@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the rateLimits tag (SEC-7, SEC-28, SEC-29): what is being limited,
- * and a task of the security events list. Loaded under /api/v1 in the api group.
+ * The operations of the rateLimits tag (SEC-7, SEC-28, SEC-29): what is being limited, and a task of the
+ * security events list.
  */
 
 declare(strict_types=1);

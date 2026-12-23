@@ -59,14 +59,13 @@ use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * The samples a reader on a bench needs (ACC-4, ACC-8, D209, D38): a reader, which is
- * hardware with a key of a known text, and one sample person in each standing the check answers for a
- * person, each but the member under 16 with one access card of a known number ({@see CARDS}). Each is
- * reached at the bench by their card, or by their badge once they enroll a phone, as any member is.
- * `mh db load-samples` makes them. The bench reader reads every type of credential, the access card
- * included, so the reader's team can try the sample cards as well as the badges and session passes; it is
- * given them as it is added, so what an admin sets later is kept. Every other reader starts from the codes
- * a camera or a 2D scanner reads.
+ * The samples a reader on a bench needs (ACC-4, ACC-8, HW-2): a reader, which is hardware with a key of
+ * a known text, and one sample person in each standing the check answers for a person, each but the
+ * member under 16 with one access card of a known number ({@see CARDS}). Each is reached at the bench by
+ * their card, or by their badge once they enroll a phone, as any member is. The bench reader reads every
+ * type of credential, the access card included, so the reader's team can try the sample cards as well as
+ * the badges and session passes; it is given them as it is added, so what an admin sets later is kept.
+ * Every other reader starts from the codes a camera or a 2D scanner reads.
  *
  * The reader is named Sample reader, added by the sample admin ({@see SampleAdminFixture}), and its key
  * holds the reader's shape, `access.access.check`, and is not marked as expected to call, so a machine with
@@ -74,8 +73,7 @@ use Illuminate\Database\ConnectionInterface;
  * so words an admin changes later are kept. The building's network is set to every private and loopback
  * range ({@see BUILDING_NETWORK}), where it lists nothing yet, so the bench reader is answered on the
  * development site, by the address of this machine or of the containers' own network; a list someone
- * set is kept. A database whose sample key was made before readers were
- * hardware had the key made a reader by its upgrade, so the key is found and left as it is.
+ * set is kept. A key of the sample's short id already there, of whatever shape, is left as it is.
  *
  * The key's short id is never given again, so where an admin revoked the reader's key, or retired the
  * reader, it was done on purpose, often to set a real reader up with a key of its own: the reader is left
@@ -382,7 +380,6 @@ final readonly class AccessBenchFixture
      * load gave ({@see PersonFixture::person()}); an address someone set is kept.
      *
      * @param  string  $key  One of {@see PEOPLE}'s keys.
-     * @param  Person  $person  The person found.
      */
     private function giveAddress(string $key, Person $person): void
     {
@@ -429,7 +426,7 @@ final readonly class AccessBenchFixture
     /**
      * Make the sample site with its address, the building inside it, the areas inside that and their
      * tools where the sample wood shop is not there yet; a site or a building of the set
-     * already there is built on, not made again. The sample set's certifications belong to these
+     * already there is used, not made again. The sample set's certifications belong to these
      * areas, so it makes them too where it loads first. An area of the same name that is not the
      * sample's is left as it is.
      */
@@ -519,9 +516,6 @@ final readonly class AccessBenchFixture
     /**
      * Grant a sample person the sample set's orientation, where it is there and they do not hold it, so
      * that the building, which marks it as required, lets in whoever their standing lets in (MEM-5).
-     *
-     * @param  Person  $person  The person.
-     * @param  Person  $admin  The sample admin, who grants it.
      */
     private function orient(Person $person, Person $admin): void
     {
@@ -540,8 +534,6 @@ final readonly class AccessBenchFixture
     /**
      * Tie the member under 16 to the member in good standing as their guardian.
      *
-     * @param  Person  $child  The member under 16.
-     *
      * @throws \LogicException When the member in good standing is not there, or the tie is refused.
      */
     private function tieGuardian(Person $child): void
@@ -557,8 +549,6 @@ final readonly class AccessBenchFixture
      * Sign, for a sample person, each of these agreements they are not current in: every agreement the bench
      * reader's area and each area above it list (ACC-30), which the door asks; with every guardian of theirs on record beside a person under 18. The
      * caller's transaction is open.
-     *
-     * @param  Person  $person  The person.
      */
     public function signAgreements(Person $person): void
     {
@@ -619,8 +609,6 @@ final readonly class AccessBenchFixture
      * Add the sample wall display, located at the sample site, the area at the top, showing who's here,
      * and not set up, where it is not there yet: a wall display is set up on its own device, with a key
      * an admin makes for it then (HW-14).
-     *
-     * @param  Person  $admin  The sample admin, who adds it.
      */
     private function wallDisplay(Person $admin): void
     {
@@ -636,8 +624,6 @@ final readonly class AccessBenchFixture
      * Add the sample check-in tablet, located at the bench's area, where the bench reader is, and not set
      * up, where it is not there yet: a tablet is set up from a browser on the bench, with a key an admin
      * makes for it then.
-     *
-     * @param  Person  $admin  The sample admin, who adds it.
      */
     private function checkInTablet(Person $admin): void
     {
@@ -662,8 +648,6 @@ final readonly class AccessBenchFixture
      * Put a sample person in the standing their key is for.
      *
      * @param  string  $key  Their key, which says the standing.
-     * @param  Person  $person  The person.
-     * @param  Person  $admin  The sample admin, who suspends.
      * @param  Plan  $plan  The plan whose grace lasts years.
      */
     private function stand(string $key, Person $person, Person $admin, Plan $plan): void
@@ -680,10 +664,6 @@ final readonly class AccessBenchFixture
 
     /**
      * Suspend a person in good standing, until lifted.
-     *
-     * @param  Person  $person  The person.
-     * @param  Person  $admin  Who suspends them.
-     * @param  Plan  $plan  The plan they are paid on.
      */
     private function suspend(Person $person, Person $admin, Plan $plan): void
     {
@@ -694,8 +674,6 @@ final readonly class AccessBenchFixture
     /**
      * A membership of one person with one paid span, from and to days counted from today.
      *
-     * @param  Person  $holder  Who holds it.
-     * @param  Plan  $plan  The plan.
      * @param  int  $from  The span's first day, in days from today.
      * @param  int  $through  Its last paid day, in days from today.
      */

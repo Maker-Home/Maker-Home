@@ -164,8 +164,6 @@ final readonly class RestSamples implements SampleChapter
 
     /**
      * Find or make the services, agreements, fields, pages, codes and views.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -177,7 +175,6 @@ final readonly class RestSamples implements SampleChapter
      * The pages, made through the walk; the waiver's second version, three months before the real now,
      * signed again by everyone who signed the first.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -246,8 +243,6 @@ final readonly class RestSamples implements SampleChapter
 
     /**
      * Nothing here follows the clock.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -258,8 +253,6 @@ final readonly class RestSamples implements SampleChapter
     /**
      * The items: the donations anyone may give to, the items sold once, and the storage items with their
      * units and the units they include with plans.
-     *
-     * @param  SampleContext  $context  The load.
      */
     private function items(SampleContext $context): int
     {
@@ -317,7 +310,6 @@ final readonly class RestSamples implements SampleChapter
      * Give the item that includes units its rows, one for each plan it includes units with, where it has
      * none, on any load.
      *
-     * @param  SampleContext  $context  The load.
      * @param  Item  $item  The item, just made or found by its name.
      * @param  string  $key  Its key in the set's words.
      * @return int How many rows were made.
@@ -346,7 +338,6 @@ final readonly class RestSamples implements SampleChapter
      * One member on a Supporting plan takes an included tote at the real now, the first adult with room,
      * where nobody holds one yet and a tote is free.
      *
-     * @param  SampleContext  $context  The load.
      * @return int One where a tote was taken, else nought.
      */
     private function includedItemMade(SampleContext $context): int
@@ -389,7 +380,7 @@ final readonly class RestSamples implements SampleChapter
      *
      * @param  Item  $item  The item, just made or found by its name.
      * @param  string  $key  Its key in the set's words.
-     * @return int One where it was given its picture, else nought.
+     * @return int One where the picture was given, else nought.
      */
     private function picture(Item $item, string $key): int
     {
@@ -412,7 +403,6 @@ final readonly class RestSamples implements SampleChapter
      * shows a unit in each state: one in grace, overdue, and one ended and to be cleared, within its days to
      * clear. Brought only while nobody waits for the service, so a later load leaves it as it is.
      *
-     * @param  SampleContext  $context  The load.
      * @return int How many holdings were brought.
      */
     private function boardHoldingsBrought(SampleContext $context): int
@@ -488,7 +478,6 @@ final readonly class RestSamples implements SampleChapter
      * and joined it again. A service someone waits for
      * already is left as it is.
      *
-     * @param  SampleContext  $context  The load.
      * @return int How many holdings and entries were made.
      */
     private function fullItemMade(SampleContext $context): int
@@ -541,7 +530,6 @@ final readonly class RestSamples implements SampleChapter
     /**
      * The two agreements, each found by its title and its first text.
      *
-     * @param  SampleContext  $context  The load.
      *
      * @throws \LogicException When an agreement refuses its sample value.
      */
@@ -575,8 +563,6 @@ final readonly class RestSamples implements SampleChapter
 
     /**
      * The three discount codes, each found by its text.
-     *
-     * @param  SampleContext  $context  The load.
      */
     private function codesMade(SampleContext $context): int
     {
@@ -605,8 +591,6 @@ final readonly class RestSamples implements SampleChapter
 
     /**
      * The sample admin's saved views, each found by its name.
-     *
-     * @param  SampleContext  $context  The load.
      */
     private function viewsMade(SampleContext $context): int
     {
@@ -630,7 +614,6 @@ final readonly class RestSamples implements SampleChapter
     /**
      * Who a page is for: everyone, the members in good standing or grace, or the holders of a starting role.
      *
-     * @param  SampleContext  $context  The load.
      * @param  string  $audience  `everyone`, `members`, or a starting role's key.
      */
     private function audience(SampleContext $context, string $audience): ?PeopleSetChoice

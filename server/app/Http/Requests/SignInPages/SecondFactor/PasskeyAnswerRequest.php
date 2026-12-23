@@ -7,7 +7,7 @@ namespace App\Http\Requests\SignInPages\SecondFactor;
 use App\Http\Requests\SignInPages\PageRequest;
 
 /**
- * The form a passkey's answer to a challenge comes back in (SEC-2, D117): the browser's
+ * The form a passkey's answer to a challenge comes back in (SEC-2): the browser's
  * public-key credential, as JSON, which the pages' script puts in the form.
  */
 final class PasskeyAnswerRequest extends PageRequest

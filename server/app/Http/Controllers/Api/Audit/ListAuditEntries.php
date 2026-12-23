@@ -27,7 +27,7 @@ use App\Support\System\PermittedAuditReading;
  * Everything about one person is asked by `aboutPersonId`: what was done to their record, what they
  * did and what was done for them, under their id and under the id of every record merged into theirs.
  * What a person did (`actorPersonId`), and a person's own history (`recordType` person with
- * `recordId`), are read under the ids of the records merged into theirs as well (MEM-14, R73).
+ * `recordId`), are read under the ids of the records merged into theirs as well (MEM-14).
  *
  * An entry made with a personal token names the token, by its id and the name its person gave it, a
  * token revoked or ended since as well, and `personalTokenId` lists what one token did (API-18).
@@ -40,9 +40,8 @@ use App\Support\System\PermittedAuditReading;
  * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
  * values only where the field is a person's and the caller may see that field on that person today, by
  * its visibility class ({@see PermittedAuditReading}); a secret field's never. Before and after are
- * always given, null where there is nothing to show. The trail is paged by the shared pager. An
- * entry made by or for a person whose record was merged since names the person kept, as the people part
- * answers; the entry itself is not changed (R73).
+ * always given, null where there is nothing to show. An entry made by or for a person whose record was
+ * merged since names the person kept, as the people part answers; the entry itself is not changed (MEM-14).
  */
 final readonly class ListAuditEntries
 {
@@ -66,7 +65,6 @@ final readonly class ListAuditEntries
     /**
      * One page of the entries asked for.
      *
-     * @param  ListAuditEntriesRequest  $request  The filters and the page.
      * @return AuditEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \RuntimeException When a kept-apart value does not decrypt.

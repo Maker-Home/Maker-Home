@@ -31,7 +31,7 @@ use App\Support\Registrations\RegistrationAsk;
 /**
  * The sample no-shows (EVT-21): six sample people, each named by what their no-shows are
  * to show, miss past classes. Through the walk, three days before each past session open to everyone,
- * the oldest first, the sample admin registers at no charge each of the six who has not yet missed as
+ * the oldest first, the sample admin registers at no charge each of the six who has not missed as
  * many classes as they are to, after the registrations chapter has filled the class. At the real now,
  * after the attendance chapter has taken its class, each class one of them was so registered for has
  * everyone else confirmed checked in and its attendance submitted by the sample
@@ -306,10 +306,10 @@ final readonly class NoShowSamples implements SampleChapter
     }
 
     /**
-     * The person whose warning is to show as acknowledged acknowledges it, where it is not yet.
+     * The person whose warning is to show as acknowledged acknowledges it, where it is not acknowledged already.
      *
      * @param  SampleContext  $context  The load.
-     * @return int 1 where it was acknowledged now, otherwise 0.
+     * @return int 1 where it is acknowledged now, otherwise 0.
      */
     private function acknowledged(SampleContext $context): int
     {

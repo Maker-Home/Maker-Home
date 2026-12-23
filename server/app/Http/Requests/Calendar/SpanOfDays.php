@@ -10,10 +10,8 @@ use Illuminate\Validation\Validator;
 /**
  * The span of days of a read of the calendar (EVT-2, EVT-26): `from` and `until`, days
  * where the organization is, `Y-m-d`, the span ending on or after its first day and, unless the request
- * says its caller is not held to it, at most {@see self::MOST_DAYS} days after it. A request adds
- * {@see spanRules()} to its rules where both are required, or {@see openSpanRules()} where either may be
- * left out, and {@see spanChecks()} to its checks, which hold a span where both are sent, and reads the
- * days with {@see firstDay()} and {@see lastDay()}.
+ * says its caller is not held to it, at most {@see self::MOST_DAYS} days after it. The checks hold a
+ * span where both days are sent.
  */
 trait SpanOfDays
 {

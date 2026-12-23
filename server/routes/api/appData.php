@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the app data tag (API-27): what an app keeps about a person, one JSON
- * object for one app and one person, read and changed by that person alone, through that app or through a
- * personal token. Loaded under /api/v1 in the api group.
+ * The operations of the app data tag (API-27): what an app keeps about a person, one JSON object for one
+ * app and one person, read and changed by that person alone, through that app or through a personal token.
  */
 
 declare(strict_types=1);

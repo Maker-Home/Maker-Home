@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the badge enrollments tag (ACC-5, ACC-26, ACC-28, POR-5): a person's
- * phones enrolled for the badge, enrolled by the person alone, listed without their keys, and revoked one
- * by one. Loaded under /api/v1 in the api group.
+ * The operations of the badge enrollments tag (ACC-5, ACC-26, ACC-28, POR-5): a person's phones enrolled
+ * for the badge, enrolled by the person alone, listed without their keys, and revoked one by one.
  */
 
 declare(strict_types=1);
@@ -27,14 +26,14 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 Route::get('/people/{personId}/badgeEnrollments', [ListBadgeEnrollments::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// The person's own alone, from a sign-in session, with no reauthentication (ACC-26, D116). A repeat with
+// The person's own alone, from a sign-in session, with no reauthentication (ACC-26). A repeat with
 // the same key answers the first enrollment; one without would be refused as a key taken.
 Route::post('/people/{personId}/badgeEnrollments', [EnrollBadge::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),

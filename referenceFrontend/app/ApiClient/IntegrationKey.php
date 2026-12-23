@@ -20,16 +20,16 @@ final readonly class IntegrationKey
      * @param  string  $name  What it is called.
      * @param  list<string>  $permissions  What it was given.
      * @param  \DateTimeImmutable|null  $expiresAt  When the key stops working; null for a key with no end date (PRM-12).
-     * @param  PersonReference|null  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller is not signed in.
+     * @param  PersonReference|null  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (PRM-12). Answered as the person kept where they were merged into another record, and null where they are gone or the caller is not signed in.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
-     * @param  \DateTimeImmutable|null  $lastUsedAt  When the key last called (INT-14).
-     * @param  int|null  $heartbeatIntervalSeconds  Set where the key is expected to call at least this often.
+     * @param  \DateTimeImmutable|null  $lastUsedAt  When the key last called (INT-14); null where it never has.
+     * @param  int|null  $heartbeatIntervalSeconds  Its pace, in seconds: set where the key is expected to call at least this often; null where no pace is set.
      * @param  bool  $quiet  True where the key is expected to call and has not. Derived.
      * @param  \DateTimeImmutable|null  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState|string  $state  Whether the key is accepted now. Derived.
      * @param  IntegrationKeyType|string  $type  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
      * @param  list<string>  $grantedPermissions  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived.
-     * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
+     * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or without some permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
      * @param  bool  $firstParty  True where the key is a first-party frontend's: a frontend's key that holds `system.signIn.pass`, so the frontend that holds it may pass on what a person typed to sign in, to prove it is them, or to change how they sign in (API-13). Derived.
      * @param  string|null  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).

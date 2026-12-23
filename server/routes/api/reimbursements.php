@@ -1,12 +1,11 @@
 <?php
 
 /*
- * The operations of the reimbursements tag (PAY-74 to PAY-78). A person signed in asks to be paid
- * back for something they bought for the organization, with the receipt, from their own Billing, naming a class
- * they are named on where they ask from its card; they read and withdraw their own. The treasurer lists, approves,
- * declines and voids them: an approval writes a line owed to the person, paid by the payment that pays
- * instructors, or a credit on the ledger, as the approval states (PAY-75, PAY-76). Loaded under /api/v1 in the
- * api group.
+ * The operations of the reimbursements tag (PAY-74 to PAY-78). A person signed in asks to be paid back for
+ * something they bought for the organization, with the receipt, from their own Billing, naming a class
+ * they are named on where they ask from its card; they read and withdraw their own. The treasurer lists,
+ * approves, declines and voids them: an approval writes a line owed to the person, paid by the payment
+ * that pays instructors, or a credit on the ledger, as the approval states (PAY-75, PAY-76).
  */
 
 declare(strict_types=1);

@@ -3,8 +3,7 @@
 /*
  * The server's service providers: every app/Providers/*ServiceProvider.php, in name order.
  *
- * A part adds its service provider by adding the file; nobody edits this list
- * (docs/codingStandards.md, Repository layout).
+ * A part adds its service provider by adding the file; nobody edits this list (docs/codingStandards.md).
  */
 
 declare(strict_types=1);

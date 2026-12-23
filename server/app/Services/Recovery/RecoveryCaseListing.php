@@ -59,7 +59,6 @@ final readonly class RecoveryCaseListing
      * One page of the cases, the oldest first.
      *
      * @param  RecoveryCaseFilter  $filter  What the list is kept to.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<RecoveryCase>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecoveryCaseFilter $filter, PageRequest $page): Page|Refusal
@@ -76,7 +75,6 @@ final readonly class RecoveryCaseListing
      * either side, its place and the total, placed by its own row whether or not the filter keeps it now.
      *
      * @param  RecoveryCaseFilter  $filter  What the list is kept to.
-     * @param  RecoveryCase  $case  The case.
      * @return Neighbors<RecoveryCase>
      */
     public function neighbors(RecoveryCaseFilter $filter, RecoveryCase $case): Neighbors
@@ -92,9 +90,7 @@ final readonly class RecoveryCaseListing
      * One page of the cases a person pays for, the newest first, kept to standings where any are named,
      * as the list across people is kept to them. The caller has been allowed the person already.
      *
-     * @param  Person  $payer  The payer.
      * @param  list<RecoveryCaseStatus>  $standings  Only cases that stand so now; every case where empty.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<RecoveryCase>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function ofPayer(Person $payer, array $standings, PageRequest $page): Page|Refusal
@@ -128,7 +124,6 @@ final readonly class RecoveryCaseListing
     /**
      * The cases the filter keeps but for standing, the oldest first.
      *
-     * @param  RecoveryCaseFilter  $filter  The filter.
      * @return Builder<RecoveryCase>
      */
     private function query(RecoveryCaseFilter $filter): Builder

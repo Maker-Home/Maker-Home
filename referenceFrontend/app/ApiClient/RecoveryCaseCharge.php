@@ -15,7 +15,7 @@ final readonly class RecoveryCaseCharge
      * The fields, as the contract names them.
      *
      * @param  string  $chargeId  The charge.
-     * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are not yet settled.
+     * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are unsettled.
      * @param  Money  $amount  How much.
      * @param  \DateTimeImmutable  $orderedAt  When it was ordered.
      * @param  PaymentFailureReason|string|null  $failureReason  Why it failed; null unless it failed.

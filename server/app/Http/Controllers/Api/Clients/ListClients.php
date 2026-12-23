@@ -11,8 +11,8 @@ use App\Services\SignIn\ClientService;
 use App\Support\Refusal;
 
 /**
- * List the registered clients (API-14): the frontends and apps registered to send
- * people to the sign-in pages, the newest first.
+ * List the registered clients (API-14): the apps registered to send people to the sign-in pages, the
+ * newest first.
  */
 final readonly class ListClients
 {
@@ -24,7 +24,6 @@ final readonly class ListClients
     /**
      * One page of them.
      *
-     * @param  PagedListRequest  $request  The page.
      * @return ClientList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): ClientList|Refusal

@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the calendar feeds tag (EVT-14, API-23): the public feed of the events,
- * a person's private feed of what they are registered for, and the secret address of that feed, made by the
- * person alone. Loaded under /api/v1 in the api group.
+ * The operations of the calendar feeds tag (EVT-14, API-23): the public feed of the events, a person's
+ * private feed of what they are registered for, and the secret address of that feed, made by the person
+ * alone.
  *
  * Both feeds are public: a calendar program cannot sign in. The private feed's credential is the secret in
  * its address, and the person's id alone is none.

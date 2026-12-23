@@ -8,7 +8,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * A document that must be signed that a session asks and a person has still to sign (R574, AGR-5, CNT-7): the
+ * A document that must be signed that a session asks and a person has still to sign (EVT-12, AGR-5, CNT-7): the
  * id of the document that must be signed, the number of its current version, the one signed, and that version's title,
  * so a screen names it and offers it to be signed, then or later, without reading its words. It holds no registration
  * back, and it is named until they sign it. It is shown to whoever must sign it, and to a caller who reads that person's

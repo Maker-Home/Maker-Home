@@ -1,11 +1,10 @@
 <?php
 
 /*
- * The operations of the plugins tag (INT-2, INT-4, INT-6, INT-11, INT-12, INT-15,
- * ADM-4, ADM-1, R575): the installed plugins, each one's page and its place in their list, its settings, its state,
- * its test and its faults.
- * The list and a plugin's page ask the permission to open them, and each section of a page asks its own
- * besides, in the answer. Loaded under /api/v1 in the api group.
+ * The operations of the plugins tag (INT-2, INT-4, INT-6, INT-11, INT-12, INT-15, INT-17, ADM-4, ADM-1):
+ * the installed plugins, each one's page and its place in their list, its settings, its state, its test
+ * and its faults. The list and a plugin's page ask the permission to open them, and each section of a page
+ * asks its own besides, in the answer.
  */
 
 declare(strict_types=1);
@@ -96,7 +95,6 @@ Route::get('/plugins/{pluginId}/faults', [ListPluginFaults::class, '__invoke'])-
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// INT-17: connecting a plugin by OAuth, and the lists its settings are picked from.
 Route::post('/plugins/{pluginId}/connect', [ConnectPlugin::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),

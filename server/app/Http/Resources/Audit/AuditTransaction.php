@@ -12,7 +12,7 @@ namespace App\Http\Resources\Audit;
 final readonly class AuditTransaction
 {
     /**
-     * @param  string  $id  The transaction's id, which its entries carry as `transactionId`; for an entry written before the stamp existed, the entry's own id, so such an entry is a transaction of its own.
+     * @param  string  $id  The transaction's id, which its entries carry as `transactionId`; for an entry stored with none, the entry's own id, so such an entry is a transaction of its own.
      * @param  \DateTimeInterface  $at  When its first entry answered was made.
      * @param  AuditActor  $actor  Who did it.
      * @param  AuditCredential  $credential  Through which credential, and with what scope.

@@ -20,7 +20,9 @@ namespace Tests\Support\Standards;
  * as a whole word.
  *
  * The migrations, which are never edited once they ran, lock files, the libraries copied in whole, a
- * license, the Arduino sketch and the documents are not read.
+ * license, the Arduino sketch, the documents and the reference frontend's client under
+ * `referenceFrontend/app/ApiClient/`, which `./mh api generate` writes from the server's code so that its comments
+ * are the controllers' own, are not read.
  */
 final class CommentHistoryAllowlist
 {
@@ -35,98 +37,7 @@ final class CommentHistoryAllowlist
      *                   their path from the repository's root. A folder ends in a slash.
      */
     public const array NOT_READ = [
-        // The server's app, a folder for each part under each of Laravel's type folders, and the files that stand in a type folder itself.
-        'server/app/Http/Controllers/Api/Audit/',
-        'server/app/Http/Controllers/Api/Badges/',
-        'server/app/Http/Controllers/Api/BlockedAddresses/',
-        'server/app/Http/Controllers/Api/Calendar/',
-        'server/app/Http/Controllers/Api/Clients/',
-        'server/app/Http/Controllers/Api/DiscountCodeClaims/',
-        'server/app/Http/Controllers/Api/FrontendAuthenticators/',
-        'server/app/Http/Controllers/Api/FrontendPasskeys/',
-        'server/app/Http/Controllers/Api/FrontendReauthentication/',
-        'server/app/Http/Controllers/Api/FrontendSecondFactorAgain/',
-        'server/app/Http/Controllers/Api/FrontendSecondFactorStep/',
-        'server/app/Http/Controllers/Api/FrontendSecurity/',
-        'server/app/Http/Controllers/Api/FrontendSignIn/',
-        'server/app/Http/Controllers/Api/FrontendSignInLinks/',
-        'server/app/Http/Controllers/Api/GraceExtensions/',
-        'server/app/Http/Controllers/Api/IntegrationKeys/',
-        'server/app/Http/Controllers/Api/Jobs/',
-        'server/app/Http/Controllers/Api/Links/',
-        'server/app/Http/Controllers/Api/RateLimits/',
-        'server/app/Http/Controllers/Api/Recovery/',
-        'server/app/Http/Controllers/Api/SignIn/',
-        'server/app/Http/Controllers/Api/System/',
-        'server/app/Http/Requests/Audit/',
-        'server/app/Http/Requests/Badges/',
-        'server/app/Http/Requests/BlockedAddresses/',
-        'server/app/Http/Requests/Calendar/',
-        'server/app/Http/Requests/Clients/',
-        'server/app/Http/Requests/DiscountCodeClaims/',
-        'server/app/Http/Requests/FrontendAuthenticators/',
-        'server/app/Http/Requests/FrontendPasskeys/',
-        'server/app/Http/Requests/FrontendReauthentication/',
-        'server/app/Http/Requests/FrontendSecondFactorAgain/',
-        'server/app/Http/Requests/FrontendSecondFactorStep/',
-        'server/app/Http/Requests/FrontendSecurity/',
-        'server/app/Http/Requests/FrontendSignIn/',
-        'server/app/Http/Requests/FrontendSignInLinks/',
-        'server/app/Http/Requests/GraceExtensions/',
-        'server/app/Http/Requests/Hours/',
-        'server/app/Http/Requests/IntegrationKeys/',
-        'server/app/Http/Requests/Jobs/',
-        'server/app/Http/Requests/Links/',
-        'server/app/Http/Requests/RateLimits/',
-        'server/app/Http/Requests/Recovery/',
-        'server/app/Http/Requests/SignIn/',
-        'server/app/Http/Requests/SignInPages/',
-        'server/app/Http/Requests/System/',
-        'server/app/Http/Resources/Audit/',
-        'server/app/Http/Resources/Backups/',
-        'server/app/Http/Resources/Badges/',
-        'server/app/Http/Resources/Calendar/',
-        'server/app/Http/Resources/Challenges/',
-        'server/app/Http/Resources/FrontendAuthenticators/',
-        'server/app/Http/Resources/FrontendPasskeys/',
-        'server/app/Http/Resources/FrontendReauthentication/',
-        'server/app/Http/Resources/FrontendSecondFactorAgain/',
-        'server/app/Http/Resources/FrontendSecondFactorStep/',
-        'server/app/Http/Resources/FrontendSecurity/',
-        'server/app/Http/Resources/FrontendSignIn/',
-        'server/app/Http/Resources/FrontendSignInLinks/',
-        'server/app/Http/Resources/Hours/',
-        'server/app/Http/Resources/IntegrationKeys/',
-        'server/app/Http/Resources/Jobs/',
-        'server/app/Http/Resources/Links/',
-        'server/app/Http/Resources/RateLimits/',
-        'server/app/Http/Resources/Recovery/',
-        'server/app/Http/Resources/SignIn/',
-        'server/app/Http/Resources/System/',
-        'server/app/Models/Areas/',
-        'server/app/Models/Concerns/',
-        'server/app/Models/HardwareReleases/',
-        'server/app/Models/Recovery/',
-        'server/app/Models/System/',
-        'server/app/Models/Tools/',
-        'server/app/Services/HardwareReleases/',
-        'server/app/Services/Recovery/',
-        'server/app/Http/Requests/ApiRequest.php',
-        'server/app/Http/Requests/DayRangeFields.php',
-        'server/app/Http/Requests/OneLine.php',
-        'server/app/Http/Requests/PagedListRequest.php',
-        'server/app/Http/Requests/PagedRequest.php',
-        'server/app/Http/Requests/PermissionListFields.php',
-        'server/app/Http/Requests/RetiredFilter.php',
-        'server/app/Http/Requests/TakesInclude.php',
-        'server/app/Http/Resources/Reference.php',
-        // The plugins, one each.
-        // The server's wiring, routes, fixtures and sign-in pages, and its tests.
-        'server/bootstrap/',
-        'server/config/',
-        'server/routes/',
-        'server/database/fixtures/',
-        'server/resources/views/',
+        // The server's tests.
         'server/plugins/AffiniPay/Tests/',
         'server/plugins/FolderBackup/Tests/',
         'server/plugins/GoogleCalendar/Tests/',
@@ -141,7 +52,6 @@ final class CommentHistoryAllowlist
         'server/plugins/WildApricot/Tests/',
         'server/tests/',
         // The reference frontend's code, wiring, routes, views and tests.
-        'referenceFrontend/app/ApiClient/',
         'referenceFrontend/app/Http/Controllers/Admin/Affiliations/',
         'referenceFrontend/app/Http/Controllers/Admin/ApiDocumentation/',
         'referenceFrontend/app/Http/Controllers/Admin/Audit/',
@@ -362,7 +272,7 @@ final class CommentHistoryAllowlist
             }
         }
 
-        return ! str_starts_with($relative, 'docs/')
+        return ! str_starts_with($relative, 'docs/') && ! str_starts_with($relative, 'referenceFrontend/app/ApiClient/')
             && ! str_contains($relative, '/database/migrations/')
             && ! str_ends_with($relative, '.lock') && ! str_ends_with($relative, '-lock.json')
             && ! str_starts_with(basename($relative), 'LICENSE') && ! str_contains($relative, '/public/assets/vendor/');

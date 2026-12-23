@@ -20,10 +20,9 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Saved payment methods and charges for tests and for sample data (docs/codingStandards.md, Tests),
- * written through the payments part's own services as a checkout or an operation would write them, never
- * by writing rows. A method's token is one its plugin gave, through its own checkout; the caller sets
- * who is acting.
+ * Saved payment methods and charges for tests and for sample data, written through the payments part's
+ * own services as a checkout or an operation would write them, never by writing rows. A method's token is
+ * one its plugin gave, through its own checkout; the caller sets who is acting.
  */
 final readonly class PaymentsFixture
 {
@@ -44,8 +43,6 @@ final readonly class PaymentsFixture
      * A person's saved method, saved as the one their renewals are charged to; one already saved is
      * replaced.
      *
-     * @param  Person  $person  Whose it is.
-     * @param  InstalledPlugin  $plugin  The plugin that gave it.
      * @param  SavedPaymentMethod  $saved  Its token and hints, as the payment company gave them.
      *
      * @throws \LogicException When it is refused.
@@ -62,9 +59,8 @@ final readonly class PaymentsFixture
 
     /**
      * A charge of an invoice's lines that charge something to its payer's saved method, ordered as an
-     * operation orders one, and not yet carried out.
+     * operation orders one, and still to be carried out.
      *
-     * @param  Invoice  $invoice  The invoice.
      * @param  bool  $payerPresent  Whether the payer was there.
      * @param  ?string  $originKey  What made it, for an order made again; null for none.
      *

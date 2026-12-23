@@ -19,8 +19,8 @@ final readonly class Migration
      * @param  string  $name  The migration's name, its file name without the extension.
      * @param  MigrationState  $state  Whether it has applied or waits.
      * @param  ?int  $upgrade  The number of the upgrade that applied it; null while it waits.
-     * @param  bool  $inCode  Whether the code holds its file; false for one applied by code that no longer holds it.
-     * @param  ?\DateTimeInterface  $appliedAt  When it applied; null while it waits, and for one applied before the moment was recorded.
+     * @param  bool  $inCode  Whether the code holds its file; false for one that applied and whose file is gone from the code.
+     * @param  ?\DateTimeInterface  $appliedAt  When it applied; null while it waits, and for one whose moment was not recorded.
      * @param  ?MigrationStepsState  $stepsState  How its deferred steps stand as a whole: failed where one failed or was interrupted, else running where a process runs them, else waiting where one waits, else succeeded; null where it has none.
      * @param  list<MigrationStep>  $steps  Its deferred steps in order, then its cleanup; empty where it has none.
      */

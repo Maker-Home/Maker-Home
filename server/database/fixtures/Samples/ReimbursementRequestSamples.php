@@ -63,8 +63,6 @@ final readonly class ReimbursementRequestSamples implements SampleChapter
 
     /**
      * Nothing is made at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -75,7 +73,6 @@ final readonly class ReimbursementRequestSamples implements SampleChapter
     /**
      * Nothing is done through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -87,8 +84,6 @@ final readonly class ReimbursementRequestSamples implements SampleChapter
     /**
      * Ask twice on the set's own submitted class and approve the second, where the class has no request yet; and
      * ask three times from Billing, where the first member has no request that names no class yet.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -99,8 +94,6 @@ final readonly class ReimbursementRequestSamples implements SampleChapter
     /**
      * Ask three times from Billing, naming no class, and approve those the list says, where the first member has
      * no such request yet.
-     *
-     * @param  SampleContext  $context  The load.
      */
     private function fromBilling(SampleContext $context): int
     {
@@ -130,8 +123,6 @@ final readonly class ReimbursementRequestSamples implements SampleChapter
 
     /**
      * Ask twice on the set's own submitted class and approve the second, where the class has no request yet.
-     *
-     * @param  SampleContext  $context  The load.
      */
     private function onClass(SampleContext $context): int
     {

@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the task lists tag (QUE-1 to QUE-4, D155): the caller's task lists, a task list's
- * settings, its tasks, and assigning, unassigning, resolving and noting a task. Loaded under /api/v1 in the
- * api group.
+ * The operations of the task lists tag (QUE-1 to QUE-4): the caller's task lists, a task list's settings,
+ * its tasks, and assigning, unassigning, resolving and noting a task.
  */
 
 declare(strict_types=1);

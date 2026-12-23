@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the memberships tag (MEM-3, MEM-6, MEM-9, MEM-11, PAY-26, PRM-15, D175): plans,
- * memberships with their standing derived when read, an admin's assignment without charge and its end, an admin's free months (PAY-73), a
- * membership canceled and kept, and joining online. Loaded under /api/v1 in the api group.
+ * The operations of the memberships tag (MEM-3, MEM-6, MEM-9, MEM-11, PAY-26, PRM-15): plans, memberships
+ * with their standing derived when read, an admin's assignment without charge and its end, an admin's free
+ * months (PAY-73), a membership canceled and kept, and joining online.
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use App\Http\Middleware\SetResponseStatus;
 use App\Support\Joining\JoiningSettings;
 use Illuminate\Support\Facades\Route;
 
-// One list for every audience (R581): a caller without members.plan.view is given the plans joined online.
+// One list for every audience (API-25): a caller without members.plan.view is given the plans joined online.
 Route::get('/plans', [ListPlans::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('members.plan.view'),
     RateLimit::using(RateLimitClass::PublicReading),
@@ -65,7 +65,7 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// One read for every audience (R581): a caller without members.plan.view is refused a plan not joined online,
+// One read for every audience (API-25): a caller without members.plan.view is refused a plan not joined online,
 // naming that permission.
 Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('members.plan.view'),
@@ -83,7 +83,7 @@ Route::get('/plans/{planId}/neighbors', [ReadPlanNeighbors::class, '__invoke'])-
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
-// Joining online (MEM-4, D224). Public: a visitor with no record calls it, and a person on record, signed in
+// Joining online (MEM-4). Public: a visitor with no record calls it, and a person on record, signed in
 // or on a screen handed over to them, is the buyer and is asked members.joining.mine.create for their own record by
 // the operation. Every call is counted against the caller by a setting of its own, whatever it answers, so
 // one caller tries few addresses; the email typed is counted by the operation, under the count every mail
@@ -119,7 +119,7 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     // A person the caller does not reach, or whose account they may not see, is unknownReference, as one not on file, before
-    // anything is written (R129); notFound is the answer writer's, for an answer it may not give.
+    // anything is written (SEC-10); notFound is the answer writer's, for an answer it may not give.
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AlreadyMember, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // One to be paid raises an invoice, which a repeat sent without a key would raise twice (API-4).
@@ -133,7 +133,6 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A membership's place in the list of memberships, read as the list is.
 Route::get('/memberships/{membershipId}/neighbors', [ReadMembershipNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'membership'),
     RateLimit::using(RateLimitClass::Admin),
@@ -195,7 +194,7 @@ Route::post('/memberships/{membershipId}/reactivate', [ReactivateMembership::cla
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded),
     RequireIfMatch::of('membershipId'),
 ]);
-// A person the caller may not read is refused, as an id that names nobody is (R129).
+// A person the caller may not read is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

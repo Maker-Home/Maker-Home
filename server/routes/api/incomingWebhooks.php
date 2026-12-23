@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The incoming-webhook operations of the hooks tag (INT-9, OPS-13, D164): the one address a
- * plugin's outside system calls, and the log of what it called with, with replay and giving up a
- * failed call. Loaded under /api/v1 in the api group.
+ * The incoming-webhook operations of the hooks tag (INT-9, OPS-13): the one address a plugin's outside
+ * system calls, and the log of what it called with, with replay and giving up a failed call.
  */
 
 declare(strict_types=1);

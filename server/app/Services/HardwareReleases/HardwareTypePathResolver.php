@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Enums\Catalogue\HardwareType;
 
 /**
- * Resolves `hardwareType` in a path (D38, HW-15): a type of hardware, by its key. A key the
+ * Resolves `hardwareType` in a path (HW-2, HW-15): a type of hardware, by its key. A key the
  * catalogue does not hold is not found. A type is the same for every caller and no record.
  */
 final readonly class HardwareTypePathResolver implements PathRecordResolver

@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the access cards tag (ACC-6, ACC-18, SEC-10, SEC-59): a person's access
- * cards, listed without their numbers, assigned one at a time behind a recent reauthentication, replaced
- * in the same step, and unassigned one by one. Loaded under /api/v1 in the api group.
+ * The operations of the access cards tag (ACC-6, ACC-18, SEC-10, SEC-59): a person's access cards, listed
+ * without their numbers, assigned one at a time behind a recent reauthentication, replaced in the same
+ * step, and unassigned one by one.
  */
 
 declare(strict_types=1);
@@ -26,7 +26,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 Route::get('/people/{personId}/accessCards', [ListAccessCards::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

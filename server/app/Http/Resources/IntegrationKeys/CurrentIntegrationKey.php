@@ -11,7 +11,7 @@ use App\Support\IntegrationKeys\KeyStatus;
 
 /**
  * The state of the integration key that made the call, as the key itself reads it
- * (API-22, INT-14, D38): what it is called, what it may do now, its pace, which is how often it is
+ * (API-22, INT-14, HW-2): what it is called, what it may do now, its pace, which is how often it is
  * expected to call, when it ends, and the hardware it stands for, whole, with what that hardware is told
  * to show while it waits. The same for every key. It names no person, not the key's maker, none
  * of its addresses and nothing of another key.

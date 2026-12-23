@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  * A check that no rule can make, one that compares two fields or reads the clock, is made in `after()`
  * and nowhere else, so that the contract says it: the hook returns each check keyed by the field it can
  * fail, and the generator stops at a field so checked that `Describes` does not say is checked beyond its
- * rules (R260). The other hooks a form request has for checking its input are closed here: what is
+ * rules. The other hooks a form request has for checking its input are closed here: what is
  * prepared, read and checked, the validation made and the refusal of undeclared fields, which no
  * request can turn off. A request that makes its own validation in a `validator()` method, which Laravel
  * would call in place of the rules, stops the generator.
@@ -50,8 +50,6 @@ abstract class ApiRequest extends FormRequest
 
     /**
      * Nothing: a check beyond the rules is made in `after()`, where the contract reads it.
-     *
-     * @param  Validator  $validator  The validation.
      */
     final protected function withValidator(Validator $validator): void {}
 
@@ -123,8 +121,6 @@ abstract class ApiRequest extends FormRequest
     /**
      * Refuse the input, for the exception mapping to answer as invalidArgument.
      *
-     * @param  Validator  $validator  The failed validation.
-     *
      * @throws ValidationException Always.
      */
     #[\Override]
@@ -171,7 +167,6 @@ abstract class ApiRequest extends FormRequest
     /**
      * Give an error for each blank string in some input, by its dotted field name.
      *
-     * @param  Validator  $validator  The validation.
      * @param  array<array-key, mixed>  $input  The input, or a part of it.
      * @param  string  $prefix  The dotted name of the part, with its trailing dot; empty at the top.
      */

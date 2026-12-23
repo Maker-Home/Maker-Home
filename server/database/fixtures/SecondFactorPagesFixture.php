@@ -21,11 +21,10 @@ use App\Support\Refusal;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * People with a second factor, for tests and for the browser stage (SEC-2, SEC-21, OPS-31):
- * built through the second factor part's own services. An authenticator app's secret and its recovery
- * codes are handed back once, as the pages show them, so a spec can make the codes the person's app would.
- *
- * The caller sets who is acting, as with {@see SignInPagesFixture}.
+ * People with a second factor, for tests and for the browser stage (SEC-2, SEC-21, OPS-31), built
+ * through the second factor part's own services. An authenticator app's secret and its recovery codes are
+ * handed back once, as the pages show them, so that the codes the person's app would make can be made.
+ * The caller sets who is acting.
  */
 final readonly class SecondFactorPagesFixture
 {
@@ -67,9 +66,8 @@ final readonly class SecondFactorPagesFixture
     /**
      * An authenticator app set up for a person who has a password, with its secret and the person's
      * recovery codes, as the pages show them once. The app's code of the time step now is used up by the
-     * set-up, so a spec types the next one, or a recovery code.
+     * set-up, so the next one is typed, or a recovery code.
      *
-     * @param  Person  $person  The person.
      * @return array{secret: string, recoveryCodes: list<string>}
      *
      * @throws \LogicException When the app cannot be set up.
@@ -86,8 +84,8 @@ final readonly class SecondFactorPagesFixture
     }
 
     /**
-     * A new system admin with no password and no second factor, and the path of their set-up link with its query, which carries its secret, as
-     * the command line makes one.
+     * A new system admin with no password and no second factor, and the path of their set-up link with
+     * its query, which carries its secret, as the command line makes one.
      *
      * @return array{person: Person, address: string, link: string}
      */
@@ -124,8 +122,8 @@ final readonly class SecondFactorPagesFixture
 
     /**
      * Lapse the role powers of the person who signs in with an address, now, in every live browser's
-     * session of theirs, as `mh dev lapse-role-powers` does and through the same service, so a spec can
-     * walk the second factor given again without waiting out the timers.
+     * session of theirs, as `mh dev lapse-role-powers` does and through the same service, so the second
+     * factor given again can be walked without waiting out the timers.
      *
      * @param  string  $address  Their sign-in address.
      * @return int How many sessions; 0 for an address nobody signs in with.

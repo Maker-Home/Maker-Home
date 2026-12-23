@@ -38,12 +38,11 @@ use App\Support\Sessions\SessionTimesInput;
 use App\Support\System\SystemSettings;
 
 /**
- * Sessions for tests and samples (docs/codingStandards.md, Tests; section 0.1 of the sessions plan), built
- * through the events part's services as an operation would build them, never by writing rows. Each type of
- * event the organization runs has a method of its own, under a placeholder name: a weekly open night that
- * nobody registers for, a class for members with few seats and no nonmember's price, a class with two
- * prices and a materials fee, a free public meetup every other week, a members' social, a monthly work
- * day, an online class and a private booking of an area, and {@see todaysMix()} makes all of them.
+ * Sessions for tests and samples, built through the events part's services as an operation would build
+ * them, never by writing rows, of each type of event the organization runs, under a placeholder name: a
+ * weekly open night that nobody registers for, a class for members with few seats and no nonmember's
+ * price, a class with two prices and a materials fee, a free public meetup every other week, a members'
+ * social, a monthly work day, an online class and a private booking of an area.
  *
  * The areas, categories and programs a session names are another part's: the caller makes them and passes
  * their facts. The caller sets who is acting, and the clock.
@@ -85,14 +84,12 @@ final readonly class SessionFixture
      * @param  string  $title  What its program is called, where one is made for it.
      * @param  list<CategoryDetails>  $categories  Its categories.
      * @param  SessionPlaceInput|AreaPlace|null  $place  Where it is, held in the areas of an {@see AreaPlace} for the whole session; null for none.
-     * @param  \DateTimeImmutable  $start  Its start.
      * @param  array<string, mixed>  $facts  Its own `private` and `guestLimit`, and for its
      *                                       program `programId`, `audience`, `registration`, `seats`, `description`,
      *                                       `agreementsAsked`, `pricingLevels` as a list of
      *                                       {@see PricingLevelInput}, or one level's `prices.member`,
      *                                       `prices.nonmember` and `prices.materialsFee` as {@see Money}.
      * @param  int  $minutes  How long it lasts.
-     * @param  bool  $publish  Whether it is published.
      * @param  ?list<Person>  $instructors  Who teaches it; null or none for a person made for a class published, and nobody for any other.
      *
      * @throws \LogicException When the part refuses it.
@@ -125,7 +122,6 @@ final readonly class SessionFixture
     /**
      * A program of type event, as one is made for a session that names none, from its facts.
      *
-     * @param  string  $title  Its name.
      * @param  list<CategoryDetails>  $categories  Its categories.
      * @param  ?ProgramAudience  $audience  Who it is for; null for everyone.
      * @param  array<string, mixed>  $facts  Its facts, as {@see event()} takes them.
@@ -160,7 +156,6 @@ final readonly class SessionFixture
      * is empty by a person made for it and put on the list. A private session is published as it stands,
      * and refused.
      *
-     * @param  Session  $session  The session.
      * @return Session|Refusal What the events part answers.
      *
      * @throws \LogicException When the programs part or the events part refuses who teaches it.
@@ -176,8 +171,6 @@ final readonly class SessionFixture
 
     /**
      * The first person on the list of instructors of a class's program, by name; null where it is empty.
-     *
-     * @param  Session  $session  The class.
      *
      * @throws \LogicException When the class names a program not on record.
      */
@@ -195,8 +188,6 @@ final readonly class SessionFixture
      * dropped out (EVT-18): a session is published only with somebody teaching it, and taking them off after
      * is allowed.
      *
-     * @param  Session  $session  The class.
-     *
      * @throws \LogicException When the events part refuses it.
      */
     public function withoutInstructors(Session $session): Session
@@ -212,7 +203,6 @@ final readonly class SessionFixture
     /**
      * Name who teaches an event, each put on its program's list of instructors first where it is a class.
      *
-     * @param  Session  $session  The session.
      * @param  list<Person>  $people  Who teaches it.
      *
      * @throws \LogicException When the programs part or the events part refuses them.
@@ -234,11 +224,9 @@ final readonly class SessionFixture
     }
 
     /**
-     * The weekly open night, the open house (survey 1.3): for everyone, nobody registers, free, in its area,
-     * repeated weekly.
+     * The weekly open night, the open house: for everyone, nobody
+     * registers, free, in its area, repeated weekly.
      *
-     * @param  AreaDetails  $area  Its area.
-     * @param  CategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first night's start.
      * @param  int  $weeks  How many nights, the first among them.
      * @return list<Session> The nights, the first first.
@@ -251,13 +239,8 @@ final readonly class SessionFixture
     }
 
     /**
-     * A class for members that gives a sign-off (survey 1.1): its program's seats and member's price, no
-     * nonmember's price, the agreement asked.
-     *
-     * @param  AreaDetails  $area  Its area.
-     * @param  CategoryDetails  $category  Its category.
-     * @param  ProgramDetails  $program  Its program.
-     * @param  \DateTimeImmutable  $start  Its start.
+     * A class for members that gives a sign-off: its program's seats
+     * and member's price, no nonmember's price, the agreement asked.
      */
     public function membersClass(AreaDetails $area, CategoryDetails $category, ProgramDetails $program, \DateTimeImmutable $start): Session
     {
@@ -265,12 +248,9 @@ final readonly class SessionFixture
     }
 
     /**
-     * A class with two prices and a materials fee (survey 1.2), for everyone.
+     * A class with two prices and a materials fee, for everyone.
      *
-     * @param  AreaDetails  $area  Its area.
-     * @param  CategoryDetails  $category  Its category.
      * @param  ProgramDetails  $program  Its program, which gives both prices.
-     * @param  \DateTimeImmutable  $start  Its start.
      */
     public function twoPriceClass(AreaDetails $area, CategoryDetails $category, ProgramDetails $program, \DateTimeImmutable $start): Session
     {
@@ -278,10 +258,9 @@ final readonly class SessionFixture
     }
 
     /**
-     * A free public meetup every other week (survey 1.4): for everyone, nobody registers.
+     * A free public meetup every other week: for everyone, nobody
+     * registers.
      *
-     * @param  AreaDetails  $area  Its area.
-     * @param  CategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first meetup's start.
      * @param  int  $times  How many meetups, the first among them.
      * @return list<Session>
@@ -294,11 +273,7 @@ final readonly class SessionFixture
     }
 
     /**
-     * A members' social (survey 1.5): for members, nobody registers.
-     *
-     * @param  AreaDetails  $area  Its area.
-     * @param  CategoryDetails  $category  Its category.
-     * @param  \DateTimeImmutable  $start  Its start.
+     * A members' social: for members, nobody registers.
      */
     public function membersSocial(AreaDetails $area, CategoryDetails $category, \DateTimeImmutable $start): Session
     {
@@ -306,11 +281,9 @@ final readonly class SessionFixture
     }
 
     /**
-     * The monthly work day (survey 1.6): for members, nobody registers, each month on the same numbered
-     * weekday, or on the last such weekday where its first is the last of its month.
+     * The monthly work day: for members, nobody registers, each month
+     * on the same numbered weekday, or on the last such weekday where its first is the last of its month.
      *
-     * @param  AreaDetails  $area  Its area.
-     * @param  CategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first work day's start.
      * @param  int  $months  How many work days, the first among them.
      * @return list<Session>
@@ -327,11 +300,9 @@ final readonly class SessionFixture
     }
 
     /**
-     * An online class (survey 1.2): for everyone, two prices, online at a link.
+     * An online class: for everyone, two prices, online at a link.
      *
-     * @param  CategoryDetails  $category  Its category.
      * @param  ProgramDetails  $program  Its program, which gives both prices.
-     * @param  \DateTimeImmutable  $start  Its start.
      */
     public function onlineClass(CategoryDetails $category, ProgramDetails $program, \DateTimeImmutable $start): Session
     {
@@ -339,12 +310,7 @@ final readonly class SessionFixture
     }
 
     /**
-     * A private booking of an area (survey 1.8; decision 25 of the plan): it holds the area and is never
-     * published.
-     *
-     * @param  AreaDetails  $area  The area.
-     * @param  CategoryDetails  $category  Its category.
-     * @param  \DateTimeImmutable  $start  Its start.
+     * A private booking of an area (EVT-26): it holds the area and is never published.
      */
     public function privateBooking(AreaDetails $area, CategoryDetails $category, \DateTimeImmutable $start): Session
     {
@@ -352,7 +318,7 @@ final readonly class SessionFixture
     }
 
     /**
-     * Today's mix (section 0.1 of the events plan), from a moment on: an open night every week for four
+     * Today's mix, from a moment on: an open night every week for four
      * weeks, a class for members, a class with two prices, two public meetups, a members' social, two work
      * days, an online class and a private booking, each at a time of its own so none clashes.
      *
@@ -419,8 +385,6 @@ final readonly class SessionFixture
     /**
      * A session's times in one area, held for the whole session.
      *
-     * @param  AreaDetails  $area  The area.
-     * @param  \DateTimeImmutable  $start  Its start.
      * @param  ?\DateTimeImmutable  $end  Its end; null for the start and the length it takes.
      */
     public static function timesIn(AreaDetails $area, \DateTimeImmutable $start, ?\DateTimeImmutable $end): SessionTimesInput
@@ -487,7 +451,6 @@ final readonly class SessionFixture
     /**
      * A program's age lines as a change sends them.
      *
-     * @param  ProgramDetails  $program  The program.
      * @return list<array{fromAge: int, line: AgeLine}>
      */
     private function linesOf(ProgramDetails $program): array
@@ -503,7 +466,6 @@ final readonly class SessionFixture
     /**
      * Repeats of a session, none where none are asked.
      *
-     * @param  Session  $session  The session.
      * @param  RecurrenceFrequency  $frequency  How often: weekly on the session's weekday, or monthly on a numbered weekday.
      * @param  int  $interval  Every so many of them.
      * @param  list<string>  $byDay  The numbered weekday of a monthly one; empty for a weekly one.

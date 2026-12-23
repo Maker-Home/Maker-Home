@@ -21,7 +21,7 @@ use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SignIn\CurrentAccessToken;
 
 /**
- * Begin a reauthentication in a first-party frontend's dialog (SEC-59, SEC-2, API-13, D200): the
+ * Begin a reauthentication in a first-party frontend's dialog (SEC-59, SEC-2, API-13): the
  * frontend names the operation and the record, and is answered with what is about to be done, in the
  * server's own words, and the ways the person may confirm it is them.
  *
@@ -30,13 +30,12 @@ use App\Support\SignIn\CurrentAccessToken;
  * operation and records while that reauthentication still waits, it answers the same reauthentication, with a new passkey
  * challenge where a passkey is offered, so a dialog drawn again after a wrong answer keeps its reauthentication.
  *
- * A person who has a second factor is offered only the ways that are one, as the server's step offers
- * them (a passkey only where one belongs to the frontend's address, the challenge kept in the browser's
- * session for its one answer); one who has none is offered their password, where they have one, and an
- * emailed link where a link may give the reauthentication, as the server's own reauthentication page offers them
- * ({@see Reauthenticating::waysFor()}). A reauthentication for a change of the person's own password or sign-in address
- * also asks the password in use of a person who has one, and the answer says so; such a reauthentication is not
- * offered a link, which never gives it ({@see Reauthenticating::linkProves()}).
+ * A person who has a second factor is offered only the ways that are one (a passkey only where one
+ * belongs to the frontend's address, the challenge kept in the browser's session for its one answer); one
+ * who has none is offered their password, where they have one, and an emailed link where a link may give
+ * the reauthentication. A reauthentication for a change of the person's own password or sign-in address
+ * also asks the password in use of a person who has one, and the answer says so; such a reauthentication
+ * is not offered a link, which never gives it.
  */
 final readonly class BeginReauthentication
 {
@@ -63,7 +62,7 @@ final readonly class BeginReauthentication
      * @param  BeginReauthenticationRequest  $request  The operation and its path parameters.
      * @return BegunReauthentication|Refusal A refusal with code `noReauthenticationAsked` for an operation that asks none,
      *                                       `invalidArgument` naming `pathParameters` when they are not exactly that
-     *                                       operation's, and `signInNeeded` for a person who may no longer sign in.
+     *                                       operation's, and `signInNeeded` for a person who may not sign in now.
      *
      * @throws \LogicException When no token came, which the permission step never lets through.
      */

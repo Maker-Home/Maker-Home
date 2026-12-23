@@ -17,10 +17,10 @@ use App\Support\SignInPages\OpenedLink;
 
 /**
  * Sign a browser in with the address and the password a person typed on a first-party frontend
- * (API-13, SEC-2, SEC-16, SEC-20, SEC-63, SEC-69, R97, R99): the browser the stated handle
- * names is signed in, or a second factor is asked next, exactly as the server's sign-in page does it.
+ * (API-13, SEC-2, SEC-16, SEC-20, SEC-63, SEC-69): the browser the stated handle
+ * names is signed in, or a second factor is asked next.
  *
- * The flow the page runs decides everything, and this operation answers its state. A wrong guess is
+ * A wrong guess is
  * counted for the address and the browser's source before it is checked, outside any transaction, so it
  * stays counted when the call is refused; past the free guesses a further one waits, and past the day's
  * ceiling for the address only a browser that signed in with it before is checked. A refusal never says
@@ -29,7 +29,7 @@ use App\Support\SignInPages\OpenedLink;
  * is also held to the frontend key's own number of password checks a minute.
  *
  * Signed in, the answer is `signedIn` and the browser's handle is new: the frontend asks for its one-time
- * code next ({@see IssueSignInCode}). With a second factor to give, it is `secondFactorNeeded`, and nothing
+ * code next (`issueSignInCode`). With a second factor to give, it is `secondFactorNeeded`, and nothing
  * is signed in until the step is answered. A temporary password an admin set that still stands signs nobody
  * in: the answer is `newPasswordNeeded`, with the link it opened in the browser, as `openSignInLink` answers
  * one, and the frontend asks the new password by `setPasswordFromLink`, naming that opening, after the link's
@@ -38,7 +38,7 @@ use App\Support\SignInPages\OpenedLink;
  * session. So where this answer never reaches the frontend, no retry finds the sign-in: the next call is
  * answered as for a browser not signed in, the person signs in again, and the sign-in session nobody holds
  * ends by its idle time. No token is answered here. On a developer's machine the sample
- * admin signs in with its short name and the sample password, as on the page.
+ * admin signs in with its short name and the sample password.
  *
  * While a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in
  * (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where
@@ -47,7 +47,7 @@ use App\Support\SignInPages\OpenedLink;
 final readonly class SignInWithPassword
 {
     /**
-     * @param  SignInFlows  $flows  The sign-in flows the server's pages run.
+     * @param  SignInFlows  $flows  The sign-in flows.
      */
     public function __construct(private SignInFlows $flows) {}
 

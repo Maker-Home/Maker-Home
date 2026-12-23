@@ -1,13 +1,12 @@
 <?php
 
 /*
- * The operations of the legacy subscriptions tag (`docs/requirements/payments.md`, PAY-53, PAY-55, PAY-56,
- * PAY-58, PAY-59): the subscriptions payment companies run themselves for memberships, listed, read with
- * where a member's move to a saved method stands, and read with their history of reports; an admin's
- * acts on them by hand, making one, linking one to another membership and recording an end no report
- * gave; the subscriptions on record set beside the ones the payment companies run (MIG-35); and the
- * payments that matched no member, read and assigned. No operation moves a member (R184).
- * Loaded under /api/v1 in the api group.
+ * The operations of the legacy subscriptions tag (PAY-53, PAY-55, PAY-56, PAY-58, PAY-59): the
+ * subscriptions payment companies run themselves for memberships, listed, read with where a member's move
+ * to a saved method stands, and read with their history of reports; an admin's acts on them by hand,
+ * making one, linking one to another membership and recording an end no report gave; the subscriptions on
+ * record set beside the ones the payment companies run (MIG-35); and the payments that matched no member,
+ * read and assigned. No operation moves a member (PAY-59).
  */
 
 declare(strict_types=1);
@@ -37,7 +36,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// Every row names its person whole with their money, so the list is refused to a caller who may not see everyone's (R129).
+// Every row names its person whole with their money, so the list is refused to a caller who may not see everyone's (SEC-10).
 Route::get('/legacySubscriptions', [ListLegacySubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),

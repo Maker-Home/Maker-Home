@@ -11,9 +11,9 @@ use App\Support\Refusal;
 
 /**
  * Try a failed item of the job queue again (OPS-4): it waits on the job queue from now,
- * with its attempts set back to none, and keeps its id. An item whose work is no longer in the code, or
- * that no worker takes from the job queue, stays failed and is refused, since it would only fail again or wait for
- * good (R370).
+ * with its attempts set back to none, and keeps its id. An item whose work is not in the code, or that no
+ * worker takes from the job queue, stays failed and is refused, since it would only fail again or wait for
+ * good.
  */
 final readonly class RetryJobQueueItem
 {
@@ -25,10 +25,9 @@ final readonly class RetryJobQueueItem
     /**
      * Try it again.
      *
-     * @param  QueueItem  $jobQueueItemId  The item the path named.
      * @return JobQueueItem|Refusal A refusal with code `notFailed` for an item that is waiting or running,
      *                              or that another retry has just put back; `notRunnable` for one whose
-     *                              work is no longer in the code or that no worker takes from the job queue.
+     *                              work is not in the code or that no worker takes from the job queue.
      */
     public function __invoke(QueueItem $jobQueueItemId): JobQueueItem|Refusal
     {

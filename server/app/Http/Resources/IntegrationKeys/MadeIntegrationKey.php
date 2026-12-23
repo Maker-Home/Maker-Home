@@ -42,7 +42,7 @@ final readonly class MadeIntegrationKey
      * @param  IntegrationKey  $answer  The key's answer.
      * @param  string  $serverUrl  The server's own address, with no slash at its end.
      * @param  ?string  $fingerprint  The fingerprint of the server's certificate where it is self-signed; null otherwise.
-     * @param  ?KeySend  $send  Whether the piece of hardware it was sent to took it; null where it was not sent.
+     * @param  ?KeySend  $send  Whether the piece of hardware it was sent to took it; null for a key sent to none.
      */
     public static function of(MadeKey $made, IntegrationKey $answer, string $serverUrl, ?string $fingerprint, ?KeySend $send = null): self
     {

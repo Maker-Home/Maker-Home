@@ -20,13 +20,11 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the browser spec of putting a program's documents in order builds with (docs/codingStandards.md,
- * Browser tests; CNT-7), through the production services as an operation would: an admin who
- * signs in with a password and an authenticator app and holds a role of their own that manages sessions, and
- * so programs, and views messages, and so reads every document; and a program carrying two documents, in
- * order, each titled with the caller's own word.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * An admin and a program carrying two documents in order, for browser specs (CNT-7), built through the
+ * production services as an operation would: the admin signs in with a password and an authenticator app
+ * and holds a role of their own that manages sessions, and so programs, and views messages, and so reads
+ * every document; the program's documents are each titled with the caller's own word. The caller sets who
+ * is acting.
  */
 final readonly class AdminProgramDocumentsScreensFixture
 {
@@ -52,14 +50,13 @@ final readonly class AdminProgramDocumentsScreensFixture
     ) {}
 
     /**
-     * An admin, for the spec programDocumentsOrder, who manages sessions, programs among them, views messages,
-     * documents among them, and nothing else. The app's secret and the recovery codes are answered so a
-     * spec can give the second factor.
+     * An admin who manages sessions, programs among them, views messages, documents among them, and
+     * nothing else, with the app's secret and the recovery codes, so that the second factor can be given.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given.
      */
     public function admin(string $password): array
     {
@@ -74,13 +71,12 @@ final readonly class AdminProgramDocumentsScreensFixture
     }
 
     /**
-     * A program, for the spec programDocumentsOrder, named with the caller's word, carrying two documents for
-     * everyone, "{word} rules" and then "{word} handout", neither title the start of the other.
+     * A program named with the caller's word, carrying two documents for everyone, "{word} rules" and then
+     * "{word} handout", neither title the start of the other.
      *
-     * @param  string  $word  The caller's own word.
      * @return array{program: Program, titles: list<string>} The program and its documents' titles, in its order.
      *
-     * @throws \LogicException When the documents are refused, which only a broken install can cause.
+     * @throws \LogicException When the documents are refused.
      */
     public function program(string $word): array
     {
@@ -97,11 +93,9 @@ final readonly class AdminProgramDocumentsScreensFixture
     }
 
     /**
-     * A document the documents made.
+     * A document the documents part made.
      *
-     * @param  Document|Refusal  $result  What they answered.
-     *
-     * @throws \LogicException When they refused it.
+     * @throws \LogicException When it refused the document.
      */
     private static function accepted(Document|Refusal $result): Document
     {

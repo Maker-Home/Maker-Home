@@ -21,11 +21,8 @@ use Illuminate\Database\ConnectionInterface;
  * A payment plugin given a yes in every column of the payment settings (PAY-4), for the
  * samples and the screens' fixtures that put the development payment plugin in use, through the one store
  * every setting is written by, with its check. The other plugins the matrix names keep their places, and a
- * plugin that has every yes already writes nothing, so a second load adds nothing. The browser stage's run
- * puts the development payment plugin in use with every yes before any spec ({@see development()}), as an
- * install's admin fills the matrix before anything is sold.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * plugin that has every yes already writes nothing, so a second load adds nothing. The caller sets who is
+ * acting.
  */
 final readonly class PaymentPluginUsesFixture
 {
@@ -35,7 +32,7 @@ final readonly class PaymentPluginUsesFixture
     /**
      * @param  SettingsStore  $settings  Writes the matrix.
      * @param  PaymentPluginUses  $uses  What the plugin has a yes for already.
-     * @param  PluginRegistry  $registry  The plugins the matrix names, of which one that can no longer take its yes is left out.
+     * @param  PluginRegistry  $registry  The plugins the matrix names, of which one that cannot take its yes now is left out.
      * @param  ConnectionInterface  $database  The transaction the write runs in.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
      */
@@ -76,8 +73,6 @@ final readonly class PaymentPluginUsesFixture
      * Give a payment plugin that is on a yes in every column, after those the matrix names already that can
      * still take theirs.
      *
-     * @param  InstalledPlugin  $plugin  The plugin, on and fitting.
-     *
      * @throws \LogicException When the matrix is not declared, or its check refuses the yes.
      */
     public function giveEveryYes(InstalledPlugin $plugin): void
@@ -105,7 +100,6 @@ final readonly class PaymentPluginUsesFixture
      * Whether the plugin an id names can still take a yes for a use.
      *
      * @param  string  $id  The plugin's id, as the matrix holds it.
-     * @param  PaymentPluginUse  $use  The use.
      */
     private function canTake(string $id, PaymentPluginUse $use): bool
     {

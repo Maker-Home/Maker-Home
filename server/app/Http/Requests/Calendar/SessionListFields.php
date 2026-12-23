@@ -38,7 +38,6 @@ trait SessionListFields
         $state = '(?:'.implode('|', array_map(static fn (SessionState $state): string => $state->value, SessionState::cases())).')';
 
         return [
-            // The span first, as every client has sent it from the start.
             ...$this->openSpanRules(),
             ...$this->presetRules(),
             'state' => ['sometimes', 'string', 'max:64', 'regex:/^'.$state.'(?:,'.$state.')*$/'],
@@ -65,7 +64,6 @@ trait SessionListFields
      * hold the calendar's other callers.
      *
      * @param  ProgramAudiences  $audiences  Whether the caller reads every session, asked only of a longer span.
-     * @param  DayRanges  $ranges  Resolves a preset, to count its days.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(ProgramAudiences $audiences, DayRanges $ranges): array
@@ -78,8 +76,6 @@ trait SessionListFields
 
     /**
      * The sessions asked for, a preset's days resolved now.
-     *
-     * @param  DayRanges  $ranges  Resolves a preset.
      */
     public function filter(DayRanges $ranges): CalendarFilter
     {

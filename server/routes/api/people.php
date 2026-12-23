@@ -1,13 +1,12 @@
 <?php
 
 /*
- * The operations of the people tag (MEM-1, MEM-2, MEM-10, MEM-13, MEM-14, AGE-8, PRM-15,
- * SEC-10, API-5): the roll, one person's record, corrections under a role, likely duplicates and merges,
- * suspension and the household; a person brought up to date from the old member system and how
- * that went (MIG-6), what a person still needs before a certification is granted to them (CERT-15), and the
- * link that confirms the address a person's messages go to (MEM-21), and the messages an admin writes to a
- * person from their page (ADM-2), and an admin's note on a person (ADM-2), each of which reads a person. Loaded
- * under /api/v1 in the api group.
+ * The operations of the people tag (MEM-1, MEM-2, MEM-10, MEM-13, MEM-14, AGE-8, PRM-15, SEC-10, API-5):
+ * the roll, one person's record, corrections under a role, likely duplicates and merges, suspension and
+ * the household; a person brought up to date from the old member system and how that went (MIG-6), what a
+ * person still needs before a certification is granted to them (CERT-15), and the link that confirms the
+ * address a person's messages go to (MEM-21), and the messages an admin writes to a person from their page
+ * (ADM-2), and an admin's note on a person (ADM-2), each of which reads a person.
  */
 
 declare(strict_types=1);
@@ -73,11 +72,11 @@ Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
+// A caller who may make a person and not see names is answered not found, and nothing is kept (SEC-10).
 Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), AlsoAsks::using('members.dateOfBirth.edit', 'members.personNote.edit'),
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::DateOfBirthOnRecord), KeepIdempotency::class, SetResponseStatus::using(201), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
 // Whose badge a scanned code is, answered as a row of the list of people; the code is used once, and a code
-// refused is a failure of the check-in class (SEC-7). A person the caller may not see is answered not found (R129).
+// refused is a failure of the check-in class (SEC-7). A person the caller may not see is answered not found (SEC-10).
 Route::post('/people/identify', [IdentifyPerson::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::CheckIn),
@@ -111,7 +110,7 @@ Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '_
     RequireIfMatch::of('personId'),
 ]);
 // A student's fields that their program lists, set by an instructor of it: the one decider of a program's fields reaches the
-// person for any field (R129), and the operation asks it again for the program named and each field sent.
+// person for any field (SEC-10), and the operation asks it again for the program named and each field sent.
 Route::patch('/people/{personId}/programFields', [SetPersonProgramFields::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -120,7 +119,7 @@ Route::patch('/people/{personId}/programFields', [SetPersonProgramFields::class,
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
     RequireIfMatch::of('personId'),
 ]);
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 // Only a caller who lists every person compares records, which the operation asks: an instructor's students are no list to compare.
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personList', addressesPerson: []),
@@ -129,7 +128,7 @@ Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::cla
     CheckScope::using(TokenScope::Everything),
 ]);
 // A person's place in a list of people, read as the list is; a person the caller does not reach by the view of
-// people or a relationship is answered not found, as an id that names nobody (R129).
+// people or a relationship is answered not found, as an id that names nobody (SEC-10).
 Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personList', addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),

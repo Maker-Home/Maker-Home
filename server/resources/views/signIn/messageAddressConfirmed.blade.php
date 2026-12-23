@@ -1,5 +1,5 @@
 {{--
-    The page that says an address for messages is confirmed (SEC-14, R80).
+    The page that says an address for messages is confirmed (SEC-14).
 --}}
 @extends('signIn.layout')
 

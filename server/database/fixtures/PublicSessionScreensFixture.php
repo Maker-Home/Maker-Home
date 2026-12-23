@@ -18,14 +18,13 @@ use App\Support\Sessions\SessionPlaceInput;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser specs of one session's own page build on (docs/codingStandards.md, Browser tests;
- * EVT-2, EVT-12, EVT-28): one session of each state the page draws, each made through the
- * events part's services as an operation would make it, from the clock, under placeholder names; and a
- * member in good standing and a person with no membership, each signing in with a password.
+ * One session of each state, for browser specs (EVT-2, EVT-12, EVT-28), each made through the events
+ * part's services as an operation would make it, from the clock, under placeholder names; and a member in
+ * good standing and a person with no membership, each signing in with a password.
  *
  * Every call makes areas, a category and programs of its own, each name with a random tail through the
  * fixtures it leans on, so what one spec makes never meets what another made and no two sessions clash in
- * an area. The caller sets who is acting, as with {@see SessionFixture}.
+ * an area. The caller sets who is acting.
  */
 final readonly class PublicSessionScreensFixture
 {
@@ -53,7 +52,7 @@ final readonly class PublicSessionScreensFixture
     ) {}
 
     /**
-     * One event of each state the session's page draws, from tomorrow on: a class for everyone with two
+     * One event of each state, from tomorrow on: a class for everyone with two
      * prices and a materials fee; a class for everyone that is free for members; an open night nobody
      * registers for; an event at a place elsewhere that a person just comes to; a long evening class;
      * a class for members; a class that was canceled, with its reason; a draft; and a private
@@ -119,8 +118,6 @@ final readonly class PublicSessionScreensFixture
 
     /**
      * A program's facts, as the events part reads them.
-     *
-     * @param  Program  $program  The program.
      *
      * @throws \LogicException When the program is not on record.
      */

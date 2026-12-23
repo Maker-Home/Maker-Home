@@ -25,12 +25,7 @@ final readonly class ReadIntegrationKey
      */
     public function __construct(private KeyResources $resources) {}
 
-    /**
-     * The key.
-     *
-     * @param  Request  $request  The call, which carries the caller.
-     * @param  IntegrationKeyRecord  $integrationKeyId  The key the path named.
-     */
+    /** The key. */
     public function __invoke(Request $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey
     {
         return $this->resources->one($integrationKeyId, Caller::of($request));

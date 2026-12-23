@@ -10,27 +10,23 @@ use App\Support\People\PersonMerge;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Makes a record one that is kept as it was written: a ledger row (PAY-5, P7), whose
- * correction is a new row that names it, and an agreement's published version or a signature (AGR-1,
- * AGR-2), which is evidence, never altered and never removed, a person's other details deleted included.
- * An update and a delete are refused, but for the one change such a row is ever given: a merge of two
- * people moving a column that names the person merged to the person kept (MEM-14), through
- * {@see movePersonReference()} and the audit path. The move takes the merge itself and changes a column
- * only from the one person to the other, so nothing but a merge can say who a row now names. A row whose
- * own part allows its removal by a rule of its own, as a version of a document that nobody signed and that is
- * not current (AGR-1), says so ({@see removableUnderRule()}), and is removed through {@see removeUnderRule()}
- * alone, which the part calls once it has checked that rule under its lock. A ledger row and a signature never
- * say so.
+ * Makes a record one that is kept as it was written: a ledger row (PAY-5, P7), whose correction is a new
+ * row that names it, or an agreement's published version or a signature (AGR-1, AGR-2), which is evidence,
+ * never altered and never removed, a person's other details deleted included.
  *
- * A model uses it beside {@see Audited}, taking this trait's two writes in place of that trait's:
+ * An update and a delete are refused, but for two writes. A merge of two people moves a column that names
+ * the person merged to the person kept (MEM-14), through {@see movePersonReference()} and the audit path,
+ * changing that column alone and only from the one person to the other, so nothing but a merge says who a
+ * row now names. A row whose own part allows its removal by a rule of its own, as a version of a document
+ * that nobody signed and that is not current (AGR-1), says so ({@see removableUnderRule()}) and is removed
+ * through {@see removeUnderRule()} alone, once the part has checked that rule under its lock; a ledger row
+ * and a signature never say so. A model uses it beside {@see Audited}, taking this trait's two writes in
+ * place of that trait's, the insert staying the audited trait's:
  *
  *     use Audited, KeptAsWritten {
  *         KeptAsWritten::performUpdate insteadof Audited;
  *         KeptAsWritten::performDeleteOnModel insteadof Audited;
  *     }
- *
- * The insert is still the audited trait's, and so is the update a merge makes: it is written through the
- * audit path, as every write of a record is.
  */
 trait KeptAsWritten
 {

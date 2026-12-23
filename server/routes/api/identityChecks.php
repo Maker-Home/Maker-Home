@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the identity checks tag (MEM-18): recording that a person's identity
- * document was looked at in person, and listing the checks recorded for a person. Loaded under /api/v1 in
- * the api group.
+ * The operations of the identity checks tag (MEM-18): recording that a person's identity document was
+ * looked at in person, and listing the checks recorded for a person.
  */
 
 declare(strict_types=1);
@@ -26,8 +25,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
-// A person lists their own.
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 Route::get('/people/{personId}/identityChecks', [ListIdentityChecks::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

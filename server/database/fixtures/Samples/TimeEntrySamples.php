@@ -14,7 +14,7 @@ use App\Models\TimeEntries\TimeEntry;
  * (INS-2, POR-12): the past session whose attendance the attendance chapter took, which the first sample member
  * who signs in teaches ({@see AttendanceSamples}, {@see InstructorSamples}), and whose program the pay
  * arrangements chapter pays by the hours taught ({@see PayArrangementSamples}). No other session is timed, so
- * no other has times. They pressed Start session a few minutes after its scheduled start, and
+ * no other has times. The teacher started it a few minutes after its scheduled start, and
  * the stop is the scheduled end and a few minutes, as a submission made then would have recorded it. The
  * presses were made at those past moments, so they are written as they would have been made, and not
  * through the part's presses, which take only the moment now. Once the teacher has an entry nothing more is
@@ -28,7 +28,7 @@ final readonly class TimeEntrySamples implements SampleChapter
     /** How many days back the class that ended is looked for. */
     private const int DAYS_BACK = 28;
 
-    /** How many minutes after the scheduled start Start session was pressed. */
+    /** How many minutes after the scheduled start the teacher started it. */
     private const int STARTED_LATE = 4;
 
     /** How many minutes after the scheduled end the session ended. */
@@ -59,8 +59,6 @@ final readonly class TimeEntrySamples implements SampleChapter
 
     /**
      * Nothing is made at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -71,7 +69,6 @@ final readonly class TimeEntrySamples implements SampleChapter
     /**
      * Nothing is done through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -83,8 +80,6 @@ final readonly class TimeEntrySamples implements SampleChapter
     /**
      * Write the teacher's times at the latest timed class of theirs that ended in the past weeks with its
      * attendance submitted, where they have none yet.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int

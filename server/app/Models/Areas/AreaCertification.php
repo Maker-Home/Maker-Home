@@ -25,8 +25,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $area_id The row key of the area.
- * @property int $certification_id The row key of the certification.
+ * @property int $area_id
+ * @property int $certification_id
  * @property bool $required Whether the area marks it as required.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -56,7 +56,7 @@ final class AreaCertification extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to: the area, and the certification attached to it.
+     * What each reference column refers to.
      *
      * @return array<string, AuditReference>
      */

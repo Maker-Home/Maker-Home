@@ -18,9 +18,7 @@ final readonly class ReadHealth
      */
     public function __construct(private Health $health) {}
 
-    /**
-     * Whether the server can do its work.
-     */
+    /** Whether the server can do its work. */
     public function __invoke(): HealthResource
     {
         return new HealthResource($this->health->status());

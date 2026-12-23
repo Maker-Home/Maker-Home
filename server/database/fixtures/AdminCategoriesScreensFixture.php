@@ -14,13 +14,10 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
 /**
- * What the browser specs of the admin screens for session categories build with (docs/codingStandards.md,
- * Browser tests), through the production services as an operation would: an admin who signs in with a
- * password and an authenticator app and holds a role of their own at manage in sessions and nothing
- * elsewhere, and one whose role is at view in sessions. The categories a spec works on it makes through the
- * screens, under names of its own.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * Admins of the session categories, for browser specs, built through the production services as an
+ * operation would: one who signs in with a password and an authenticator app and holds a role of their
+ * own at manage in sessions and nothing elsewhere, and one whose role is at view in sessions. The caller
+ * sets who is acting.
  */
 final readonly class AdminCategoriesScreensFixture
 {
@@ -43,7 +40,7 @@ final readonly class AdminCategoriesScreensFixture
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given.
      */
     public function admin(string $password): array
     {
@@ -56,7 +53,7 @@ final readonly class AdminCategoriesScreensFixture
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given.
      */
     public function viewer(string $password): array
     {

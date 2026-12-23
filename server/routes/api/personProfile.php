@@ -1,11 +1,11 @@
 <?php
 
 /*
- * The operations of profile fields, photos and the website directory (MEM-13, DIR-1 to DIR-4): the fields the
- * organization defines, which anyone may read and step through and an admin who manages them makes, changes and retires;
- * a person's values of them, the photo they give and the private one the organization takes in person; a person's own choices for the website directory; and the
- * website directory itself, searched and read by members in good standing or grace. Loaded under /api/v1 in the
- * api group.
+ * The operations of profile fields, photos and the website directory (MEM-13, DIR-1 to DIR-4): the fields
+ * the organization defines, which anyone may read and step through and an admin who manages them makes,
+ * changes and retires; a person's values of them, the photo they give and the private one the organization
+ * takes in person; a person's own choices for the website directory; and the website directory itself,
+ * searched and read by members in good standing or grace.
  */
 
 declare(strict_types=1);
@@ -105,7 +105,7 @@ Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->mid
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
     RequireIfMatch::of('personId'),
 ]);
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 Route::delete('/people/{personId}/photo', [RemovePersonPhoto::class, '__invoke'])->middleware([
     CheckPermission::partOf('person', alsoFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -133,7 +133,7 @@ Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__
     RequireIfMatch::of('personId'),
 ]);
 // The person's own, their instructor's, or an admin's who views people: of the people who read a person, the person
-// and the student's instructor alone; a guardian and the household are refused as for a person the caller may not see (R129).
+// and the student's instructor alone; a guardian and the household are refused as for a person the caller may not see (SEC-10).
 Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own, Relationship::Student], addressesPerson: [], fewerFor: true),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -162,5 +162,5 @@ Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '_
 // Each search is counted against the person searching too, by a setting of its own, so one member cannot
 // harvest the website directory (DIR-2); each read of an entry or a photo is counted against them by the class's.
 // Route::get('/websiteDirectoryListings', [SearchWebsiteDirectory::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller(WebsiteDirectorySettings::SEARCHES_PER_MINUTE)]);
-// Route::get('/websiteDirectoryListings/{personId}', [ReadWebsiteDirectoryEntry::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller()]);
-// Route::get('/websiteDirectoryListings/{personId}/photo', [ReadWebsiteDirectoryPhoto::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller(), DeclareRefusals::using(RefusalCode::Unavailable)]);
+// Route::get('/websiteDirectoryListings/{personId}', [ReadWebsiteDirectoryEntry::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller]);
+// Route::get('/websiteDirectoryListings/{personId}/photo', [ReadWebsiteDirectoryPhoto::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller, DeclareRefusals::using(RefusalCode::Unavailable)]);

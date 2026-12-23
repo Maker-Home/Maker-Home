@@ -103,9 +103,8 @@ trait AuditTrailFields
     /**
      * The entries asked for, a preset's span resolved now.
      *
-     * @param  DayRanges  $ranges  Resolves a preset.
      * @param  list<string>  $mergedPersonIds  The ids of the records merged into the person the entries
-     *                                         are about, whose entries are theirs too (MEM-14, R73).
+     *                                         are about, whose entries are theirs too (MEM-14).
      * @param  list<string>  $mergedActorIds  The ids of the records merged into the person who acted.
      * @param  list<string>  $mergedRecordIds  Where the record asked for is a person, the ids of the
      *                                         records merged into theirs.
@@ -140,7 +139,7 @@ trait AuditTrailFields
      * The origins `actorOrigin` names, each once, in the order of the origins; none for every origin. The
      * audit trail's report reads its parameter of the same name the same way.
      *
-     * @param  ?string  $sent  The field as sent and accepted; null where it was not.
+     * @param  ?string  $sent  The field as sent and accepted; null where the field was not sent.
      * @return list<ActorOrigin>
      */
     public static function actorOrigins(?string $sent): array
@@ -164,8 +163,6 @@ trait AuditTrailFields
 
     /**
      * A text field as sent, or null when it was not.
-     *
-     * @param  string  $field  The field.
      */
     private function text(string $field): ?string
     {

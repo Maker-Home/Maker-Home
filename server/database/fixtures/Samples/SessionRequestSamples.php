@@ -24,7 +24,7 @@ use App\Support\Sessions\CalendarFilter;
 
 /**
  * The chapter of session requests (EVT-17), made at the real now through the session requests
- * part, as each person would ask on the portal: for each program for everyone that is offered and has no
+ * part, as each person would ask: for each program for everyone that is offered and has no
  * published class on the day of loading or later, a few of the set's people ask for it, each with
  * days and times of their own, the first sample member who signs in asks for the first three of them, and
  * two of the people suggest a class that does not exist yet. Every request
@@ -83,8 +83,6 @@ final readonly class SessionRequestSamples implements SampleChapter
 
     /**
      * Nothing is made at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -95,7 +93,6 @@ final readonly class SessionRequestSamples implements SampleChapter
     /**
      * Nothing is done through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -106,8 +103,6 @@ final readonly class SessionRequestSamples implements SampleChapter
 
     /**
      * Ask for the programs with no class coming, and make the suggestions, where they are not there yet.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -164,7 +159,6 @@ final readonly class SessionRequestSamples implements SampleChapter
      * organization is: judged by the day and not the minute, so a class that starts between two loads of
      * one day keeps its program from being asked for at both.
      *
-     * @param  SampleContext  $context  The load.
      * @param  string  $programId  The program's public id.
      */
     private function hasClassFromToday(SampleContext $context, string $programId): bool

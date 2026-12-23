@@ -19,11 +19,11 @@ use App\Support\Sessions\SessionPlaceInput;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser specs of the calendar build on (docs/codingStandards.md, Browser tests;
- * EVT-2, EVT-28, POR-8): a calendar shaped like today's mix, from tomorrow on by the clock given, each
- * session made through the events part's services as an operation would make it, under placeholder words.
+ * A calendar shaped like today's mix, for browser specs (EVT-2, EVT-28, POR-8), from tomorrow on by the
+ * clock given, each session made through the events part's services as an operation would make it, under
+ * placeholder words.
  *
- * Today's mix ({@see SessionFixture::todaysMix()}): an open night every week that nobody registers for, a
+ * Today's mix: an open night every week that nobody registers for, a
  * class for members with four seats, a class with two prices and a materials fee, a free public meetup
  * every other week, a members' social, two work days, an online class and a private booking. With it: a
  * second class for members with six seats and a price, a long class of two and a half hours, a night
@@ -121,8 +121,6 @@ final readonly class PublicCalendarScreensFixture
 
     /**
      * A program's facts, as the events part reads them.
-     *
-     * @param  Program  $program  The program.
      *
      * @throws \LogicException When the program is not on record.
      */

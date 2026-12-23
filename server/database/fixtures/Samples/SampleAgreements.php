@@ -13,8 +13,7 @@ use Database\Fixtures\AgreementFixture;
  * The sample set's two agreements, the liability waiver and the member agreement (CNT-7,
  * AGR-1): documents that must be signed, each found by the title and the text of its first version, which
  * {@see SampleSetWords::AGREEMENTS} holds, and made where none is, so a second load makes none and a load over
- * an older one finds the agreements it moved into the documents. A test that lists the liability waiver before
- * a load finds or makes it here, and the load finds the same one. Each is required for what
+ * an older one finds the agreements it moved into the documents. Each is required for what
  * {@see self::REQUIRED_FOR} says, set again where it is not, so a second load changes nothing. The caller sets who is acting.
  */
 final readonly class SampleAgreements

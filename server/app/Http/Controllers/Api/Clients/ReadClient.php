@@ -15,11 +15,7 @@ use App\Models\SignIn\Client as ClientRecord;
  */
 final readonly class ReadClient
 {
-    /**
-     * The client.
-     *
-     * @param  ClientRecord  $clientId  The client the path named.
-     */
+    /** The client. */
     public function __invoke(ClientRecord $clientId): Client
     {
         return Client::of($clientId);

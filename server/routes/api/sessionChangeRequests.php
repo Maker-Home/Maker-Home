@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The operations of the class change requests tag (EVT-11, QUE-3): an instructor asking for
- * a class they teach to be moved or canceled, made at once while nobody is signed up for it, the requests of one class and every one for an admin who runs
- * events, one request by itself and its place in its class's list, withdrawing one's own, and an admin's approval or decline. Loaded under
- * /api/v1 in the api group.
+ * The operations of the class change requests tag (EVT-11, QUE-3): an instructor asking for a class they
+ * teach to be moved or canceled, made at once while nobody is signed up for it, the requests of one class
+ * and every one for an admin who runs events, one request by itself and its place in its class's list,
+ * withdrawing one's own, and an admin's approval or decline.
  */
 
 declare(strict_types=1);
@@ -49,7 +49,6 @@ Route::post('/sessions/{sessionId}/changeRequests', [RequestSessionChange::class
     SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// An admin who runs events reads every request of the class; an instructor of it, their own.
 Route::get('/sessions/{sessionId}/changeRequests', [ListSessionChangeRequests::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'sessionChangeRequest', alsoFor: [Relationship::Instructor]), AlsoAsks::using('events.sessionChangeRequest.mine.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -80,7 +79,6 @@ Route::delete('/sessionChangeRequests/{sessionChangeRequestId}', [WithdrawSessio
     DeclareRefusals::using(RefusalCode::ChangeRequestDecided),
     RequireIfMatch::of('sessionChangeRequestId'),
 ]);
-// The request by itself: to an admin who reads every request, and to the instructor who asked it.
 Route::get('/sessionChangeRequests/{sessionChangeRequestId}', [ReadSessionChangeRequest::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),

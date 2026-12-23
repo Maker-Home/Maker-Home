@@ -95,8 +95,6 @@ final class SampleContext
 
     /**
      * The day of a moment where the organization is, `Y-m-d`.
-     *
-     * @param  \DateTimeImmutable  $moment  The moment.
      */
     public function dayOf(\DateTimeImmutable $moment): string
     {
@@ -116,8 +114,6 @@ final class SampleContext
 
     /**
      * A moment of the walk, as a share of it: 0 at its start and 1 at the real now.
-     *
-     * @param  float  $share  The share.
      */
     public function at(float $share): \DateTimeImmutable
     {

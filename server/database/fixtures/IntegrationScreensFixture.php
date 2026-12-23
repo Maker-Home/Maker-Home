@@ -13,13 +13,10 @@ use App\Services\Hooks\WebhookSubscriptions;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of the admin screens for plugins, hooks, notifications and imports need
- * (docs/codingStandards.md, Browser tests), built through production services: a system admin who signs
- * in with a password and an authenticator app, and an outgoing webhook subscription at an address of its own. The plugins, the
- * catalogue of notifications and the import sources are the installation's own, so a spec reads them
- * from the screens and makes none.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * A system admin who signs in with a password and an authenticator app, and an outgoing webhook
+ * subscription at an address of its own, built through production services for browser specs. The
+ * plugins, the catalogue of notifications and the import sources are the installation's own, and none
+ * is made here. The caller sets who is acting.
  */
 final readonly class IntegrationScreensFixture
 {
@@ -44,9 +41,8 @@ final readonly class IntegrationScreensFixture
     ) {}
 
     /**
-     * A system admin who signs in with a password and an authenticator app: every permission the admin
-     * screens ask is theirs. The app's secret and the recovery codes are answered so a spec can give the
-     * second factor.
+     * A system admin who signs in with a password and an authenticator app, so every permission is
+     * theirs, with the app's secret and the recovery codes, so that the second factor can be given.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, authenticatorSecret: string, recoveryCodes: list<string>}

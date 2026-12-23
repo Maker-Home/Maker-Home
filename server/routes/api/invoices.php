@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the invoices tag (PAY-5, PAY-12, PAY-13, P7): invoices and what they come to,
- * listed, read with their place in the list, and raised by hand. Loaded under /api/v1 in the api group.
+ * The operations of the invoices tag (PAY-5, PAY-12, PAY-13, P7): invoices and what they come to, listed,
+ * read with their place in the list, and raised by hand.
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    // A payer the caller may not be given is answered as one not on file before anything is written (R129);
+    // A payer the caller may not be given is answered as one not on file before anything is written (SEC-10);
     // notFound stays declared because the answer is a person's record, which the answer writer withholds.
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,
@@ -54,17 +54,16 @@ Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middlewar
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    // A case's link reads an invoice of its own case and no other of the payer's (SEC-32, R338).
+    // A case's link reads an invoice of its own case and no other of the payer's (SEC-32).
     CheckScope::using(TokenScope::Everything, TokenScope::PayLink),
 ]);
-// An invoice's place in the list of invoices, read as the list is.
 Route::get('/invoices/{invoiceId}/neighbors', [ReadInvoiceNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'invoice', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A person the caller may not read is refused, as an id that names nobody is (R129).
+// A person the caller may not read is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/invoices', [ListPersonInvoices::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),

@@ -15,7 +15,6 @@ interface SampleChapterOutside extends SampleChapter
     /**
      * Make what the chapter makes by asking a plugin, outside any transaction; each write opens its own.
      *
-     * @param  SampleContext  $context  The load.
      * @return int How many records it made.
      */
     public function outside(SampleContext $context): int;

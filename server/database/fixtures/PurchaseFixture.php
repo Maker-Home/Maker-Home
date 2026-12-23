@@ -44,10 +44,8 @@ final readonly class PurchaseFixture
      * @param  list<int>  $amounts  The list price of each line, in minor units, in the currency given.
      * @param  ?Person  $buyer  The buyer on record; null for one who types a name and an email.
      * @param  ?string  $email  The email typed, for a buyer not on record; a new one when null.
-     * @param  string  $address  The caller's address.
-     * @param  bool  $savesMethod  Whether the card entered is saved.
+     * @param  string  $address  The network address of the buyer.
      * @param  string  $subjectId  What it buys from.
-     * @param  string  $currency  The currency of its lines.
      */
     public function open(array $amounts = [2500], ?Person $buyer = null, ?string $email = null, string $address = '198.51.100.7', bool $savesMethod = false, string $subjectId = 'sampleSubject', string $currency = 'USD'): StartedPurchase|Refusal
     {
@@ -73,10 +71,9 @@ final readonly class PurchaseFixture
     /**
      * Open a purchase, which a test expects to be made.
      *
-     * @param  list<int>  $amounts  The list price of each line.
+     * @param  list<int>  $amounts  The list price of each line, in minor units of US dollars.
      * @param  ?Person  $buyer  The buyer on record; null for one who types a name and an email.
-     * @param  ?string  $email  The email typed.
-     * @param  bool  $savesMethod  Whether the card entered is saved.
+     * @param  ?string  $email  The email typed; a new one when null.
      *
      * @throws \LogicException When it is refused.
      */

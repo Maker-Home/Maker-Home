@@ -1,8 +1,7 @@
 <?php
 
 /*
- * The operations of the guardians tag (AGE-8): a guardian added to a person under 18 and
- * taken off again. Loaded under /api/v1 in the api group.
+ * The operations of the guardians tag (AGE-8): a guardian added to a person under 18 and taken off again.
  */
 
 declare(strict_types=1);
@@ -23,7 +22,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// An operation about the person its path names that answers no record of them (R129).
+// An operation about the person its path names that answers no record of them (SEC-10).
 $naming = static fn (string $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
     $permission,
     RateLimit::using(RateLimitClass::Admin),

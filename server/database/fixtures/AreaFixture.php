@@ -14,9 +14,9 @@ use App\Support\Sessions\AreaDetails;
 use Carbon\CarbonImmutable;
 
 /**
- * Areas for tests (docs/codingStandards.md, Tests), made through the areas part's service as an
- * operation would make them, never by writing rows, and answered as the events part reads them; the one
- * exception is an area retired with what still names it left on it ({@see retireStillNamed()}).
+ * Areas for tests, made through the areas part's service as an operation would make them, never by
+ * writing rows, and answered as the events part reads them; the one exception is an area retired with
+ * what still names it left on it, which is marked through its model.
  *
  * An area's name is a placeholder with a random tail, so what one test makes never meets what another
  * made, and no name of a real place is written here. The caller sets who is acting.
@@ -61,8 +61,6 @@ final readonly class AreaFixture
     /**
      * Retire an area this fixture made.
      *
-     * @param  AreaDetails  $area  The area.
-     *
      * @throws \LogicException When the area is not on record, or its retiring is refused.
      */
     public function retire(AreaDetails $area): AreaDetails
@@ -78,8 +76,6 @@ final readonly class AreaFixture
      * moved them, or one a past session names, is left. Retiring through the service moves them, or refuses
      * without an area to take them (ACC-29), so this marks the area itself, through its model and the
      * audit path, for a test of how a reader treats a retired area that a record still names.
-     *
-     * @param  AreaDetails  $area  The area.
      *
      * @throws \LogicException When the area is not on record.
      */
@@ -97,8 +93,6 @@ final readonly class AreaFixture
     /**
      * An area's facts as the events part reads them.
      *
-     * @param  Area  $area  The area, saved.
-     *
      * @throws \LogicException When it is not on record.
      */
     private function getDetails(Area $area): AreaDetails
@@ -108,8 +102,6 @@ final readonly class AreaFixture
 
     /**
      * What the areas' service answered, where it did not refuse.
-     *
-     * @param  Area|Refusal  $result  The answer.
      *
      * @throws \LogicException When it refused.
      */

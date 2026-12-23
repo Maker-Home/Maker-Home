@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The operations of the teaching offers tag (EVT-18, W-51): one of a program's instructors
- * offering to teach the program or a class of it that needs a teacher, a person's own offers and every one
- * for an admin who runs events, an admin accepting or declining one, and an instructor withdrawing their
- * own. Loaded under /api/v1 in the api group.
+ * The operations of the teaching offers tag (EVT-18, W-51): one of a program's instructors offering to
+ * teach the program or a class of it that needs a teacher, a person's own offers and every one for an
+ * admin who runs events, an admin accepting or declining one, and an instructor withdrawing their own.
  */
 
 declare(strict_types=1);
@@ -32,7 +31,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller may not be given is answered not found, as an id that names nobody (R129).
+// A person the caller may not be given is answered not found, as an id that names nobody (SEC-10).
 Route::post('/people/{personId}/teachingOffers', [OfferToTeach::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

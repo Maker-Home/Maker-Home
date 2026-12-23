@@ -1,12 +1,11 @@
 <?php
 
 /*
- * The operations of the agreements tag (AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7):
- * an agreement is a document that must be signed, made, read and given a new version through the
- * documents' operations; here, where a person stands in each; a signature, by the person, on a screen handed over
- * to them, or by a guardian for a child; a signature on paper, recorded by an admin with its scan; and the
- * requests for a signature on a person's page, shown as a code or emailed at onboarding, and listed for
- * them. Loaded under /api/v1 in the api group.
+ * The operations of the agreements tag (AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7): an agreement is
+ * a document that must be signed, made, read and given a new version through the documents' operations;
+ * here, where a person stands in each; a signature, by the person, on a screen handed over to them, or by
+ * a guardian for a child; a signature on paper, recorded by an admin with its scan; and the requests for a
+ * signature on a person's page, shown as a code or emailed at onboarding, and listed for them.
  */
 
 declare(strict_types=1);
@@ -36,7 +35,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 Route::get('/people/{personId}/agreements', [ListPersonAgreements::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'agreementSignature', alsoFor: [Relationship::Guardian, Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -83,7 +82,7 @@ Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureSca
 ]);
 // Show a code to sign, or email the link, at onboarding, for a person to sign one agreement on their own
 // phone: only a role gives the permission, no relationship does, and only a person signed in presses. A
-// person the caller may not see is answered not found, as an id that names nobody (R129). An address typed
+// person the caller may not see is answered not found, as an id that names nobody (SEC-10). An address typed
 // is counted by the operation, as for a check-in's request (SEC-14).
 Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureRequest::class, '__invoke'])->middleware([
     CheckPermission::byPath(addressesPerson: []),

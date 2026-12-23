@@ -46,8 +46,6 @@ final readonly class ClearGraceExtension
     /**
      * Clear it.
      *
-     * @param  Request  $request  The caller.
-     * @param  MembershipRecord  $membershipId  The membership the path named.
      * @return Membership|Refusal The membership as it now stands. A refusal with code `noGraceExtension`
      *                            where its grace was not extended, `membershipEnded` for a membership that
      *                            has ended, `ownRecord` for one that covers the caller or the maker of the

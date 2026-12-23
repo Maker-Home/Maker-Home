@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 /**
  * Sign the browser a first-party frontend calls for out (SEC-21, API-13, API-15): the
  * sign-in session the stated handle's browser is signed in to ends, and every token issued under it with
- * it, and the browser's session starts afresh under a new handle, as signing out on the server's page does.
+ * it, and the browser's session starts afresh under a new handle.
  *
  * The browser keeps its marks of the addresses it signed in with, so a person signing back in is still
  * known there. The person's other sessions and their personal tokens go on. The answer is the same where
@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 final readonly class SignOutFrontendBrowser
 {
     /**
-     * @param  SignIns  $signIns  Signs the browser out, as the server's pages do.
+     * @param  SignIns  $signIns  Signs the browser out.
      */
     public function __construct(private SignIns $signIns) {}
 

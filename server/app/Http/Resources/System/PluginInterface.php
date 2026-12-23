@@ -20,7 +20,7 @@ final readonly class PluginInterface
      * @param  string  $className  The class's fully qualified name.
      * @param  string  $file  Its file, by its path from the repository's root.
      * @param  PluginInterfaceRole  $role  What it is to a plugin.
-     * @param  ?string  $version  Its version (INT-12), which a plugin's manifest gives for the version it was built for; null where it has none.
+     * @param  ?string  $version  Its version (INT-12), which a plugin's manifest gives as the one it implements; null where it has none.
      * @param  ServerPart  $part  The part of the server that calls it.
      * @param  string  $summary  Its doc comment, as plain text, its paragraphs kept.
      * @param  list<string>  $references  The references to the design its doc comment makes, each as written, each once.

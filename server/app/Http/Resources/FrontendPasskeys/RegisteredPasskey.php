@@ -14,7 +14,7 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * A passkey or security key just registered, as the API gives it (SEC-2, SEC-10, R274):
+ * A passkey or security key just registered, as the API gives it (SEC-2, SEC-10):
  * the passkey, in the one shape readSecondFactors lists it in, and the person's new recovery codes, each
  * of the person's sign-in class. Every factor set up comes with a new set of codes, which replaces the set
  * before it; they are in this answer and nowhere else, and are never shown again.

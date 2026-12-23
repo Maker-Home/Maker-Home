@@ -17,7 +17,7 @@ final readonly class ReauthenticationRequest
     /**
      * @param  PublicId  $id  The reauthentication's id.
      * @param  string  $reauthenticationUrl  The address on the sign-in pages to send the browser to.
-     * @param  \DateTimeInterface  $expiresAt  When it can no longer be given.
+     * @param  \DateTimeInterface  $expiresAt  After which it cannot be given.
      */
     public function __construct(
         public PublicId $id,

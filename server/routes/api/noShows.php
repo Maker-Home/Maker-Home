@@ -1,12 +1,11 @@
 <?php
 
 /*
- * The operations of the no-shows tag (EVT-21, QUE-3): the blocks from registering that
- * missed classes call for, listed and read by an admin who sees events, as a person's history of no-shows
- * is, with a block's place in the list (ADM-1), and approved, declined or ended early by an admin who decides them; and a no-show excused, or its
- * excuse cleared, by the same admin; and a no-show appealed by its person, their guardian or the link its
- * notice carries, the appeal read and declined by those admins (EVT-22).
- * Loaded under /api/v1 in the api group.
+ * The operations of the no-shows tag (EVT-21, QUE-3): the blocks from registering that missed classes call
+ * for, listed and read by an admin who sees events, as a person's history of no-shows is, with a block's
+ * place in the list (ADM-1), and approved, declined or ended early by an admin who decides them; and a
+ * no-show excused, or its excuse cleared, by the same admin; and a no-show appealed by its person, their
+ * guardian or the link its notice carries, the appeal read and declined by those admins (EVT-22).
  */
 
 declare(strict_types=1);
@@ -52,7 +51,7 @@ Route::get('/registrationBlocks/{registrationBlockId}', [ReadRegistrationBlock::
     CheckScope::using(TokenScope::Everything),
 ]);
 // A block's place in the list of blocks, read as the list is, under its permission and its filters: the block the path names is refused as reading it is,
-// as an id that names nothing is (ADM-1, R129).
+// as an id that names nothing is (ADM-1, SEC-10).
 Route::get('/registrationBlocks/{registrationBlockId}/neighbors', [ReadRegistrationBlockNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'registrationBlock'),
     RateLimit::using(RateLimitClass::Admin),

@@ -124,8 +124,6 @@ final readonly class AccessCheckFixture
 
     /**
      * A person current in the agreement that is named, one of its own named where none is.
-     *
-     * @param  Person  $person  The person.
      */
     private function signed(Person $person): Person
     {
@@ -137,7 +135,6 @@ final readonly class AccessCheckFixture
     /**
      * Give a person a membership with one paid span, and answer the person.
      *
-     * @param  Person  $person  The person.
      * @param  int  $from  The span's first day, in days from today.
      * @param  int  $through  Its last paid day, in days from today.
      */
@@ -151,7 +148,6 @@ final readonly class AccessCheckFixture
     /**
      * A membership of a person with one paid span.
      *
-     * @param  Person  $person  The holder.
      * @param  int  $from  The span's first day, in days from today.
      * @param  int  $through  Its last paid day, in days from today.
      */

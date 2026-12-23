@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Reset a person's lost second factor (SEC-61, SEC-21, NTF-9, AUD-3, D118). It takes effect
+ * Reset a person's lost second factor (SEC-61, SEC-21, NTF-9, AUD-3). It takes effect
  * at once: every authenticator app, passkey, security key and recovery code of the person is removed, and
  * every browser's sign-in session of theirs ends, so they sign in and set up a new one. The change is
  * recorded, and the hook it announces tells the person on every channel they have and every system admin.

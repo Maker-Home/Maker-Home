@@ -48,7 +48,6 @@ final readonly class HoursFields
     /**
      * The hours as sent, checked.
      *
-     * @param  ApiRequest  $request  The request, validated by {@see rules()}.
      * @return WeeklyHours|Refusal|null The hours; a refusal with code `invalidArgument` from {@see WeeklyHours::check()};
      *                                  null where the field was not sent.
      */

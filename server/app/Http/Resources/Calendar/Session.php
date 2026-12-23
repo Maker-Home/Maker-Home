@@ -45,7 +45,7 @@ use App\Support\PublicId;
  * stand, its pricing levels and which price the caller would pay, what the checkout of its seats will ask, what it asks, and whether it was moved or canceled. It
  * names no person but those who teach it, and never carries an online session's link. A list, a week and a month are this one answer drawn three ways.
  *
- * Every session is answered in this one shape whatever its type (R570): a session's title, text, categories,
+ * Every session is answered in this one shape whatever its type (EVT-1): a session's title, text, categories,
  * who can come are its program's, read at the moment of the answer, a session of a class always asks the agreements, and its program is named.
  *
  * Every caller is answered a session whole, a session for members to a caller outside its audience among
@@ -138,9 +138,9 @@ final readonly class Session
      * @param  ?SessionPayArrangement  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who reads every session and holds the permission to read the pay of instructors or to set it.
      * @param  ?list<SessionListing>  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place a session can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every session.
      * @param  ?SessionRangeCounts  $ranges  How many sessions, and how many people registered on them, a cancel or a move would change for each of the three choices: this session, this and following sessions, and all sessions of its run, the last two null for a session of no run. Given by the read alone, only to a caller who reads every session.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<SessionInclude>  $includable  Every include this caller may be given for this session, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<SessionInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<SessionInclude>  $includable  Every include this caller may be given for this session, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<SessionInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -254,7 +254,7 @@ final readonly class Session
     }
 
     /**
-     * The event with what its read gives beside it for the includes named.
+     * The session with what its read gives beside it for the includes named.
      *
      * @param  Included  $included  What the reader of includes gave.
      */
@@ -268,7 +268,7 @@ final readonly class Session
     }
 
     /**
-     * The includes of an event among some names, in their order.
+     * The includes of a session among some names, in their order.
      *
      * @param  list<RecordIncludeName>  $names  The names.
      * @return list<SessionInclude>

@@ -14,7 +14,7 @@ final readonly class AuditTransaction
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $id  The transaction's id, which its entries carry as `transactionId`; for an entry written before the stamp existed, the entry's own id, so such an entry is a transaction of its own.
+     * @param  string  $id  The transaction's id, which its entries carry as `transactionId`; for an entry stored with none, the entry's own id, so such an entry is a transaction of its own.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $at  When its first entry answered was made.
      * @param  AuditActor  $actor  Who did it.

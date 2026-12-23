@@ -1,11 +1,10 @@
 <?php
 
 /*
- * The operations of the directory syncs tag (SLK-4, D96, D288): the chat plugins a directory
- * sync can be made at and the channels they can add and remove people in, and the directory syncs, each of
- * which follows a set of people. Making a
- * channel a directory sync, or changing the set one follows, asks a recent reauthentication, since the next run
- * may remove many people. Loaded under /api/v1 in the api group.
+ * The operations of the directory syncs tag (SLK-4): the chat plugins a directory sync can be made at and
+ * the channels they can add and remove people in, and the directory syncs, each of which follows a set of
+ * people. Making a channel a directory sync, or changing the set one follows, asks a recent
+ * reauthentication, since the next run may remove many people.
  */
 
 declare(strict_types=1);

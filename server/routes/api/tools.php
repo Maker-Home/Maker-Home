@@ -1,11 +1,10 @@
 <?php
 
 /*
- * The operations of the tools tag (ACC-29, ACC-12, R598, D284): the tools that access is
- * controlled to, each in one area or in none, the mark that takes one out of service, what each
- * requires (CERT-2) and its line for each age band (AGE-4). An area's steward keeps those of their own area and of every area inside it, and a
- * member in good standing reads them with what each would take them to use. Loaded under /api/v1 in the
- * api group.
+ * The operations of the tools tag (ACC-29, ACC-12): the tools that access is controlled to, each in one
+ * area or in none, the mark that takes one out of service, what each requires (CERT-2) and its line for
+ * each age band (AGE-4). An area's steward keeps those of their own area and of every area inside it, and
+ * a member in good standing reads them with what each would take them to use.
  */
 
 declare(strict_types=1);

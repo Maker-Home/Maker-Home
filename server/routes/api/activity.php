@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the activity tag (ADM-2, R525): a person's activity, one list in time
- * order, merged from the records each part keeps. Loaded under /api/v1 in the api group.
+ * The operations of the activity tag (ADM-2): a person's activity, one list in time order, merged from the
+ * records each part keeps.
  */
 
 declare(strict_types=1);
@@ -17,7 +17,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (SEC-10).
 // The operation asks no reauthentication of its own: a type that asks one is held back without it, and named.
 Route::get('/people/{personId}/activity', [ListPersonActivity::class, '__invoke'])->middleware([
     CheckPermission::byPath(addressesPerson: []),

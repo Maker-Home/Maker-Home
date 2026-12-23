@@ -1,16 +1,16 @@
 <?php
 
 /*
- * The operations of the documents tag (CNT-1 to CNT-7): one list, one read and one read of a
- * file, which anyone may call and which answer each caller the documents they may read (API-25); and the
- * versions of every document, with each version's PDF and files, which whoever may read the document reads, and
- * one version its signer too; and the documents the admins who manage documents make, publish versions of, delete a version nobody signed of, change, retire and attach files to; and whether a document must
- * be signed, which the admins who manage agreements set, and who alone write a document that must be signed
- * (CNT-7, AGR-1). Each write that changes a document or acts on the text a person read takes the document's
- * version tag in If-Match (API-26); making one, and adding a file to its set of files or taking one from it,
- * take none. A personal token reads a document as its person does (API-18), and a document for everyone
- * needs no token at all.
- * Loaded under /api/v1 in the api group.
+ * The operations of the documents tag (CNT-1 to CNT-7): one list, one read and one read of a file, which
+ * anyone may call and which answer each caller the documents they may read (API-25); and the versions of
+ * every document, with each version's PDF and files, which whoever may read the document reads, and one
+ * version its signer too; and the documents the admins who manage documents make, publish versions of,
+ * delete a version nobody signed of, change, retire and attach files to; and whether a document must be
+ * signed, which the admins who manage agreements set, and who alone write a document that must be signed
+ * (CNT-7, AGR-1). Each write that changes a document or acts on the text a person read takes the
+ * document's version tag in If-Match (API-26); making one, and adding a file to its set of files or taking
+ * one from it, take none. A personal token reads a document as its person does (API-18), and a document
+ * for everyone needs no token at all.
  */
 
 declare(strict_types=1);

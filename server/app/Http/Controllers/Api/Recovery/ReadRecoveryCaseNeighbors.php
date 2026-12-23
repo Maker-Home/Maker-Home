@@ -21,15 +21,15 @@ use App\Support\Refusal;
 /**
  * Read where a case of a failed payment stands in the list of cases across people (ADM-1,
  * PAY-35): the cases before and after it under the list's own filters, the oldest first, its place and the
- * total, so that a case's page can step through the payments board it was opened from. Each neighbor is named
- * by what the list's row shows of it: its payer's name and what is affected, as `<their name>, <what its first
- * line says>`. The list is worked out afresh and nothing is kept.
+ * total, so that a client can step through the list from one case. Each neighbor is named by what the
+ * list's row shows of it: its payer's name and what is affected, as `<their name>, <what its first line
+ * says>`. The list is worked out afresh and nothing is kept.
  *
- * It is read as the list is, from the one query both call ({@see RecoveryCaseListing::neighbors()}): under the
- * list's permission, and only to a caller the list is given, who sees the money and the name of every payer
- * ({@see PayerListVisibility}); any other is refused in the list's words and counted as the list counts it. A case
- * whose payer the caller may not be given is refused before anything of the list is read, as reading the case
- * refuses it and as an id that names nothing is (R129). A case the filters do not keep now holds its place.
+ * It is read as the list is: under the list's permission, and only to a caller the list is given, who
+ * sees the money and the name of every payer; any other is refused in the list's words and counted as the
+ * list counts it. A case whose payer the caller may not be given is refused before anything of the list is
+ * read, as reading the case refuses it and as an id that names nothing is (SEC-10). A case the filters do
+ * not keep now holds its place.
  */
 final readonly class ReadRecoveryCaseNeighbors
 {

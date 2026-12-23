@@ -1,8 +1,7 @@
 <?php
 
 /*
- * The operations of the metrics tag (REP-1, REP-6, P6): the numbers to watch, each worked
- * out when asked. Loaded under /api/v1 in the api group.
+ * The operations of the metrics tag (REP-1, REP-6, P6): the numbers to watch, each worked out when asked.
  */
 
 declare(strict_types=1);

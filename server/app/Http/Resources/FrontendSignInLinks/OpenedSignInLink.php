@@ -10,7 +10,7 @@ use App\Support\SignInPages\LinkDetails;
 
 /**
  * A link a browser opened on a first-party frontend and has not pressed (API-13, SEC-14,
- * SEC-20, SEC-32, MEM-21, R96, R141, R242): what the page it lands on says before the press, as the
+ * SEC-20, SEC-32, MEM-21): what the page it lands on says before the press, as the
  * server's own page says it. Whose link it is, by name and sign-in address, so a person sent somebody
  * else's link is told before they press it, except for the undo of a changed sign-in address and the
  * confirming of an address for messages, which name nobody; whose sign-in a press would replace in this

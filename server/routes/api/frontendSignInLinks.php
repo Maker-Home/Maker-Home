@@ -1,13 +1,12 @@
 <?php
 
 /*
- * The operations of the frontendSignInLinks tag (API-13, SEC-14, SEC-16, SEC-20, SEC-32,
- * MEM-21, R96, R141): every link of the sign-in pages lands on a first-party frontend, and these are its
- * steps. A frontend asks for a sign-in or reset link for an address typed, opens a link that landed on
- * it, presses a sign-in link, sets a new password from a set-up or reset link, and presses a link that
- * confirms a new sign-in address, undoes a change of it or confirms an address for messages, each for
- * the browser whose handle it states. Loaded under /api/v1 in the api group and, the file's name
- * beginning `frontend`, behind the first-party step. Each takes the key alone.
+ * The operations of the frontendSignInLinks tag (API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21): every
+ * link of the sign-in pages lands on a first-party frontend, and these are its steps. A frontend asks for
+ * a sign-in or reset link for an address typed, opens a link that landed on it, presses a sign-in link,
+ * sets a new password from a set-up or reset link, and presses a link that confirms a new sign-in address,
+ * undoes a change of it or confirms an address for messages, each for the browser whose handle it states.
+ * Each takes the key alone.
  */
 
 declare(strict_types=1);

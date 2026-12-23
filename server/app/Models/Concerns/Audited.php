@@ -19,13 +19,13 @@ use Illuminate\Database\Eloquent\Builder;
  * path, {@see AuditPath} (AUD-1, AUD-9).
  *
  * It takes over the three places Eloquent writes a model's row, which every save, update, touch, delete
- * and destroy reaches, with or without model events. A save outside a transaction, or with nobody known
- * to be acting, throws before anything is written. The model implements
- * {@see AuditedRecord}, declaring the audit class of every column, and uses
- * {@see HasPublicId}. PHP itself refuses a model that uses this trait without implementing
- * {@see AuditedRecord}: the trait's `auditReferences()` and `getAuditRecordType()` carry `#[\Override]`, and
- * with no PHP interface method to replace the class is not declared. Anything that writes the model's table without these three (a mass update through
- * its query, `increment()`, `insert()`, `upsert()`, a raw statement) is refused by the write guard.
+ * and destroy reaches, with or without model events; a save outside a transaction, or with nobody known
+ * to be acting, throws before anything is written, and anything that writes the table around them (a mass
+ * update through its query, `increment()`, `insert()`, `upsert()`, a raw statement) is refused by the write
+ * guard. The model implements {@see AuditedRecord}, declaring the audit class of every column, and uses
+ * {@see HasPublicId}; PHP itself refuses a model that uses this trait without the interface, since the
+ * trait's `auditReferences()` and `getAuditRecordType()` carry `#[\Override]` and have no interface method
+ * to replace.
  */
 trait Audited
 {

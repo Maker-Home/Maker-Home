@@ -17,10 +17,10 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read the photo an instructor of a session gave, as the file (EVT-11, MEM-13, SEC-17): the
- * photo a session's page shows beside each instructor's name, so a person signing up sees who teaches it.
- * It is given to every caller who may read the session, signed in or not, for each person named on
- * the session as one who teaches it, as the page names them: a session for members, a session nobody
+ * Read the photo an instructor of a session gave, as the file (EVT-11, MEM-13, SEC-17): the photo the
+ * person chose to show, for each person named on the session as one who teaches it, as the session's
+ * read names them. It is given to every caller who may read the session, signed in or not: a session
+ * for members, a session nobody
  * registers for here, a canceled one and a session over and submitted among them, and of any session to a
  * caller who reads every session, as its read answers them. It is never the private photo. Otherwise a
  * draft, a private session, a person not named on it and an instructor who gave no photo are all not found,
@@ -42,9 +42,6 @@ final readonly class ReadSessionInstructorPhoto
     /**
      * The photo.
      *
-     * @param  Request  $request  The request, which names the caller, marked where the photo is withheld.
-     * @param  Session  $sessionId  The session the path names.
-     * @param  Person  $personId  The instructor the path names.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where the caller may not read the
      *                                    session, the person is not named on it or gave no photo;
      *                                    `unavailable` when it cannot be given now.

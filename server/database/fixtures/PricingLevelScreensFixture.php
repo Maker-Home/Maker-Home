@@ -29,16 +29,15 @@ use App\Support\Sessions\PricingLevelInput;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser spec of pricing levels builds on (docs/codingStandards.md, Browser tests;
- * EVT-43, EVT-44, EVT-45): an admin who signs in with a password and an authenticator app and holds a role
- * of their own that manages events, and so programs, and items, so the program's Edit offers every item; a
- * program of one pricing level, with a member's price of 20 and a nonmember's of 35, and a session of it three
- * days from now; an item sold once that the Store does not show; and members in good standing, each with a
- * saved card where the development payment plugin is on the machine ({@see MemberRegisterScreensFixture})
- * and a personal token, with which the spec reads back what was stored as the member themself would.
+ * The ground of pricing levels, for browser specs (EVT-43, EVT-44, EVT-45): an admin who signs in with a
+ * password and an authenticator app and holds a role of their own that manages events, and so programs,
+ * and items; a program of one pricing level, with a member's price of 20 and a nonmember's of 35, and a
+ * session of it three days from now; an item sold once that the Store does not show; and members in good
+ * standing, each with a saved card where the development payment plugin is on the machine and a personal
+ * token that reads back what was stored as the member themself would.
  *
  * Everything is made through the parts' services and named with the caller's word, so what one run makes
- * never meets what another made. The caller sets who is acting, as with {@see PersonFixture}.
+ * never meets what another made. The caller sets who is acting.
  */
 final readonly class PricingLevelScreensFixture
 {
@@ -77,13 +76,13 @@ final readonly class PricingLevelScreensFixture
     ) {}
 
     /**
-     * An admin who manages sessions, programs among them, and items, and nothing else. The app's secret and
-     * the recovery codes are answered so a spec can give the second factor.
+     * An admin who manages sessions, programs among them, and items, and nothing else, with the app's
+     * secret and the recovery codes, so that the second factor can be given.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given.
      */
     public function admin(string $password): array
     {

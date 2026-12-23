@@ -24,8 +24,8 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * Tax classes, rates and discount codes for tests (docs/codingStandards.md, Tests), built through the
- * pricing part's services as an operation would build them, never by writing rows.
+ * Tax classes, rates and discount codes for tests, built through the pricing part's services as an
+ * operation would build them, never by writing rows.
  *
  * Every class key and every code carries a random tail, so what one test makes never meets what another
  * made. The caller sets who is acting, and the organization's currency where a code takes an amount.
@@ -63,9 +63,6 @@ final readonly class PricingFixture
     /**
      * An affiliation of a type recorded for a person, expiring on a day, recorded by another person.
      *
-     * @param  Person  $holder  Who holds it.
-     * @param  AffiliationType  $type  Its type.
-     * @param  Person  $recordedBy  Who records it.
      * @param  ?string  $expiresOn  The last day it holds, `Y-m-d`; null for a year from today.
      */
     public function recordAffiliation(Person $holder, AffiliationType $type, Person $recordedBy, ?string $expiresOn = null): Affiliation
@@ -76,7 +73,6 @@ final readonly class PricingFixture
     /**
      * A discount limited to an affiliation type, a share off, that applies by itself with no code typed.
      *
-     * @param  AffiliationType  $type  The affiliation type.
      * @param  int  $shareOffMillionths  The share, in millionths.
      * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any.
      */
@@ -88,9 +84,8 @@ final readonly class PricingFixture
     /**
      * A code a payer types, a share off, limited to an affiliation type.
      *
-     * @param  AffiliationType  $type  The affiliation type.
      * @param  int  $shareOffMillionths  The share, in millionths.
-     * @param  ?int  $usesAllowed  Its uses in all.
+     * @param  ?int  $usesAllowed  Its uses in all; null for no limit.
      */
     public function holdersCode(AffiliationType $type, int $shareOffMillionths = 250000, ?int $usesAllowed = null): DiscountCode
     {
@@ -104,7 +99,6 @@ final readonly class PricingFixture
      *
      * @param  array<string, int>  $rates  The rate of each tax, in millionths, by the tax's name.
      * @param  list<InvoiceLineType>  $types  The types of line to put in it.
-     * @param  bool  $taxed  Whether it is taxed.
      * @param  ?string  $startsOn  The first day of every rate, `Y-m-d`; null for today.
      */
     public function taxClass(array $rates = [], array $types = [], bool $taxed = true, ?string $startsOn = null): TaxClass
@@ -129,9 +123,9 @@ final readonly class PricingFixture
      *
      * @param  int  $shareOffMillionths  The share, in millionths.
      * @param  ?InvoiceLineType  $type  The type it applies to; null for any.
-     * @param  ?int  $usesAllowed  Its uses in all.
-     * @param  ?Person  $forPerson  The one person it is for.
-     * @param  ?int  $usesPerPerson  Its uses for one person.
+     * @param  ?int  $usesAllowed  Its uses in all; null for no limit.
+     * @param  ?Person  $forPerson  The one person it is for; null for anyone.
+     * @param  ?int  $usesPerPerson  Its uses for one person; null for no limit.
      */
     public function shareCode(int $shareOffMillionths = 250000, ?InvoiceLineType $type = null, ?int $usesAllowed = null, ?Person $forPerson = null, ?int $usesPerPerson = null): DiscountCode
     {
@@ -141,8 +135,6 @@ final readonly class PricingFixture
     /**
      * A rate of a tax added to a class.
      *
-     * @param  TaxClass  $class  The class.
-     * @param  string  $name  The tax's name.
      * @param  int  $rateMillionths  The rate, in millionths.
      * @param  string  $startsOn  Its first day, `Y-m-d`: today or later.
      */
@@ -165,7 +157,6 @@ final readonly class PricingFixture
     /**
      * A code that takes an amount off, for anyone and with no limit.
      *
-     * @param  Money  $amountOff  The amount.
      * @param  ?InvoiceLineType  $type  The type it applies to; null for any.
      */
     public function amountCode(Money $amountOff, ?InvoiceLineType $type = null): DiscountCode
@@ -175,8 +166,6 @@ final readonly class PricingFixture
 
     /**
      * A code's text that no other test uses.
-     *
-     * @param  RandomSource  $random  The source of its tail.
      */
     public static function codeText(RandomSource $random): string
     {

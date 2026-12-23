@@ -45,7 +45,6 @@ final readonly class RecoveryReminders
     /**
      * Order a reminder about a case, inside the caller's transaction, under the case's lock.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  string  $reminderId  The reminder's own id, which its origin carries.
      * @return true|Refusal A refusal with code `caseNotOpen` for a case recovered or ended, or held: a held
      *                      case is released before a reminder is sent.
@@ -73,7 +72,7 @@ final readonly class RecoveryReminders
      *
      * @param  string  $caseId  The case's public id.
      * @param  string  $reminderId  The reminder's own id.
-     * @return bool Whether it was handed to the notifier: false for a case gone, no longer open or held, or whose link is refused.
+     * @return bool Whether it was handed to the notifier: false for a case gone, not open now or held, or whose link is refused.
      *
      * @throws MessageNotYetSent When a transport could not take a message to one of the payer's addresses
      *                           now; the others are sent all the same.

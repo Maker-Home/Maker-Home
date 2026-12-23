@@ -24,7 +24,6 @@ interface SampleChapter
     /**
      * Make what the chapter makes at the start of the walk, with the clock there, in a transaction.
      *
-     * @param  SampleContext  $context  The load.
      * @return int How many records it made.
      */
     public function start(SampleContext $context): int;
@@ -32,7 +31,6 @@ interface SampleChapter
     /**
      * The acts of the chapter through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     public function actions(SampleContext $context): array;
@@ -41,7 +39,6 @@ interface SampleChapter
      * Make what follows the clock, at the real now, in a transaction but for a chapter of many payers
      * ({@see SampleChapterOfManyPayers}): what a load after the first adds.
      *
-     * @param  SampleContext  $context  The load.
      * @return int How many records it made.
      */
     public function catchUp(SampleContext $context): int;

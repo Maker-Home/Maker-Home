@@ -11,7 +11,6 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\AuthorizedPerson;
-use App\Support\Api\ResponseWriter;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -103,7 +102,7 @@ final readonly class Reference
     }
 
     /**
-     * The person it mentions, whose picture the answer gives beside the name ({@see ResponseWriter}); null for a
+     * The person it mentions, whose picture the answer gives beside the name; null for a
      * record of any other type.
      */
     public function person(): ?Person

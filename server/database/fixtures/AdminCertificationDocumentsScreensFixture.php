@@ -23,13 +23,10 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the browser spec of a steward writing their certification's documents builds with
- * (docs/codingStandards.md, Browser tests; CNT-7, PRM-5), through the production services as
- * an operation would: an area's steward, who signs in with a password and an authenticator app and holds a
- * role of their own that manages certifications, given limited to an area of their own; and a certification
- * that belongs to an area, under the caller's own name.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * An area's steward and their certification, for browser specs (CNT-7, PRM-5), built through the
+ * production services as an operation would: the steward signs in with a password and an authenticator
+ * app and holds a role of their own that manages certifications, given limited to an area of their own;
+ * the certification belongs to an area, under the caller's own name. The caller sets who is acting.
  */
 final readonly class AdminCertificationDocumentsScreensFixture
 {
@@ -62,14 +59,14 @@ final readonly class AdminCertificationDocumentsScreensFixture
     ) {}
 
     /**
-     * An area's steward, for the spec stewardDocuments: an area of their own, named with the person's public
-     * id, and a role of their own that manages certifications and gives nothing elsewhere, given limited to
-     * that area. The app's secret and the recovery codes are answered so a spec can give the second factor.
+     * An area's steward: an area of their own, named with the person's public id, and a role of their own
+     * that manages certifications and gives nothing elsewhere, given limited to that area, with the app's
+     * secret and the recovery codes, so that the second factor can be given.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, area: Area, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the area or the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the area or the role cannot be given.
      */
     public function steward(string $password): array
     {
@@ -89,8 +86,7 @@ final readonly class AdminCertificationDocumentsScreensFixture
     }
 
     /**
-     * A certification that belongs to an area, for the spec stewardDocuments: renewed by a grant, granted by
-     * hand, by no program.
+     * A certification that belongs to an area: renewed by a grant, granted by hand, by no program.
      *
      * @param  string  $areaId  The public id of the area it belongs to.
      * @param  string  $name  Its name, the caller's own.

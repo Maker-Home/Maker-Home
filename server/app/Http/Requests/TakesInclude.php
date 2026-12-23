@@ -8,11 +8,10 @@ use App\Contracts\Includes\RecordIncludeName;
 use Illuminate\Validation\Validator;
 
 /**
- * The query field `include` of a read of one record (API-25, R577): the names of the
- * includes asked for, each once, with a comma between, as `messages,agreements`. A name the read does
- * not declare, an empty one and a trailing comma fail the rule, and a name sent twice fails the check
- * of {@see self::includeChecks()}: each is refused as invalidArgument. A request that uses it names the enum of
- * its record's includes.
+ * The query field `include` of a read of one record (API-25): the names of the includes asked for,
+ * each once, with a comma between, as `messages,agreements`. A name the read does not declare, an
+ * empty one, a trailing comma and a name sent twice are each refused as invalidArgument. A request
+ * that uses it names the enum of its record's includes.
  */
 trait TakesInclude
 {

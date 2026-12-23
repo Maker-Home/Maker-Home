@@ -33177,7 +33177,7 @@
                     "links"
                 ],
                 "summary": "Exchange a single-purpose link's secret for a token of its type's scope",
-                "description": "The token, when it ends, what the link does and the record it is for. The page a link opens calls it at once and takes the secret out of its address; the token then does that one thing, for that one record and what is under it, and nothing else of anyone's, until the record stops standing. Exchanging acts on nothing and uses nothing up, so a link may be opened any number of times: what the link does is a press on that page, and a link that works once stops when that act is done.\n\nIt is public. Any secret that does not work is one answer, `linkRefused`, in the same words, whether it names no link, or one that ran out, whose act is done, whose record no longer stands or no longer goes to whom the link was sent. Each is written as a refused credential against the caller's address, and counted once, as a failure of its class by the rate limit step: an address past the class's failure number is answered `overLimit`, with `Retry-After`, before its secret is looked at. It names no target, since it takes no address. Its answer holds the token, so no repeat of it is kept and it carries no idempotency key.",
+                "description": "The token, when it ends, what the link does and the record it is for. The client a link opens calls it at once and takes the secret out of its address; the token then does that one thing, for that one record and what is under it, and nothing else of anyone's, until the record stops standing. Exchanging acts on nothing and uses nothing up, so a link may be opened any number of times: what the link does is an act the token allows, and a link that works once stops when that act is done.\n\nIt is public. Any secret that does not work is one answer, `linkRefused`, in the same words, whether it names no link, or one that ran out, whose act is done, whose record has stopped standing or stopped going to whom the link was sent. Each is written as a refused credential against the caller's address, and counted once, as a failure of its class by the rate limit step: an address past the class's failure number is answered `overLimit`, with `Retry-After`, before its secret is looked at. It names no target, since it takes no address. Its answer holds the token, so no repeat of it is kept and it carries no idempotency key.",
                 "operationId": "exchangeSinglePurposeLink",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -33294,7 +33294,7 @@
                     "links"
                 ],
                 "summary": "End the single-purpose link's token in use, and its session",
-                "description": "A page a link opened drops its token once the one thing is done, or when the person leaves a shared device, and the token and its session stop at once. Every link's token may call it, one that stands for an address and names no person as well as one that names a person, and it ends the caller's own session alone, so its path names no record. A link's later exchange makes a session of its own, which this leaves alone.",
+                "description": "The client holding a link's token drops it once the one thing is done, or when the person leaves a shared device, and the token and its session stop at once. Every link's token may call it, one that stands for an address and names no person as well as one that names a person, and it ends the caller's own session alone, so its path names no record. A link's later exchange makes a session of its own, which this leaves alone.",
                 "operationId": "endLinkSession",
                 "x-builtIn": {
                     "for": [
@@ -33909,7 +33909,7 @@
                     "frontendSignIn"
                 ],
                 "summary": "Begin a sign-in with a passkey alone, for the browser whose handle the call states",
-                "description": "The options of a passkey challenge for the browser's passkey call, which the frontend's sign-in page asks for each time it is drawn.\n\nThe challenge names nobody, allows every discoverable passkey made at the frontend's address and requires user verification. It is kept in the browser's session at the server for its one answer, in place of one begun before, and lasts as long as the sign-in page waits. Nothing is checked or counted, and nobody is signed in: the answer is sent by SignInWithPasskey.",
+                "description": "The options of a passkey challenge for the browser's passkey call, asked for each time a sign-in is offered.\n\nThe challenge names nobody, allows every discoverable passkey made at the frontend's address and requires user verification. It is kept in the browser's session at the server for its one answer, in place of one begun before, and lasts as long as the sign-in page waits. Nothing is checked or counted, and nobody is signed in: the answer is sent by `signInWithPasskey`.",
                 "operationId": "beginPasskeySignIn",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -34145,8 +34145,8 @@
                 "tags": [
                     "frontendSignIn"
                 ],
-                "summary": "Sign a browser in with a passkey alone, answering the challenge BeginPasskeySignIn kept in the browser's session at the server, for the browser whose handle the call states, exactly as the server's sign-in page does it",
-                "description": "The flow the page runs decides everything, and this operation answers its state. The challenge is taken out for this one answer. The answer is counted by the browser's source before it is checked, outside any transaction, so it stays counted when the call is refused; past the free tries a further one waits, as a wrong password does. A browser is also held to the frontend key's own number of password checks a minute. The answer passes only where the passkey is one of the frontend's address that signs its person in by itself, its user handle names that person, the authenticator verified the person, and the signature over the challenge is right; any other answer is refused in the one way, never saying which part was wrong.\n\nSigned in, the answer is `signedIn` and the browser's handle is new: the passkey stands for both factors, no second factor is asked, and the frontend asks for the one-time code next. The sign-in session records the passkey as the way it was proven. No token is answered here.",
+                "summary": "Sign a browser in with a passkey alone, answering the challenge `beginPasskeySignIn` kept in the browser's session at the server, for the browser whose handle the call states",
+                "description": "The challenge is taken out for this one answer. The answer is counted by the browser's source before it is checked, outside any transaction, so it stays counted when the call is refused; past the free tries a further one waits, as a wrong password does. A browser is also held to the frontend key's own number of password checks a minute. The answer passes only where the passkey is one of the frontend's address that signs its person in by itself, its user handle names that person, the authenticator verified the person, and the signature over the challenge is right; any other answer is refused in the one way, never saying which part was wrong.\n\nSigned in, the answer is `signedIn` and the browser's handle is new: the passkey stands for both factors, no second factor is asked, and the frontend asks for the one-time code next (`issueSignInCode`). The sign-in session records the passkey as the way it was proven. No token is answered here.",
                 "operationId": "signInWithPasskey",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -34417,7 +34417,7 @@
                     "frontendSignIn"
                 ],
                 "summary": "Sign a browser in with the address and the password a person typed on a first-party frontend",
-                "description": "The browser the stated handle names is signed in, or a second factor is asked next, exactly as the server's sign-in page does it.\n\nThe flow the page runs decides everything, and this operation answers its state. A wrong guess is counted for the address and the browser's source before it is checked, outside any transaction, so it stays counted when the call is refused; past the free guesses a further one waits, and past the day's ceiling for the address only a browser that signed in with it before is checked. A refusal never says which part was wrong, and is the same for an address on file and one that is not, for a person suspended or merged away, and for a person with no password. A browser not known to the address typed is also held to the frontend key's own number of password checks a minute.\n\nSigned in, the answer is `signedIn` and the browser's handle is new: the frontend asks for its one-time code next. With a second factor to give, it is `secondFactorNeeded`, and nothing is signed in until the step is answered. A temporary password an admin set that still stands signs nobody in: the answer is `newPasswordNeeded`, with the link it opened in the browser, as `openSignInLink` answers one, and the frontend asks the new password by `setPasswordFromLink`, naming that opening, after the link's second factor's step where the link says so. The handle the call came with names nothing once the browser is signed in, and no note of it is kept: a call that states it is never signed in to the new sign-in session. So where this answer never reaches the frontend, no retry finds the sign-in: the next call is answered as for a browser not signed in, the person signs in again, and the sign-in session nobody holds ends by its idle time. No token is answered here. On a developer's machine the sample admin signs in with its short name and the sample password, as on the page.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where the answer cannot be judged it is refused `unavailable`.",
+                "description": "The browser the stated handle names is signed in, or a second factor is asked next.\n\nA wrong guess is counted for the address and the browser's source before it is checked, outside any transaction, so it stays counted when the call is refused; past the free guesses a further one waits, and past the day's ceiling for the address only a browser that signed in with it before is checked. A refusal never says which part was wrong, and is the same for an address on file and one that is not, for a person suspended or merged away, and for a person with no password. A browser not known to the address typed is also held to the frontend key's own number of password checks a minute.\n\nSigned in, the answer is `signedIn` and the browser's handle is new: the frontend asks for its one-time code next (`issueSignInCode`). With a second factor to give, it is `secondFactorNeeded`, and nothing is signed in until the step is answered. A temporary password an admin set that still stands signs nobody in: the answer is `newPasswordNeeded`, with the link it opened in the browser, as `openSignInLink` answers one, and the frontend asks the new password by `setPasswordFromLink`, naming that opening, after the link's second factor's step where the link says so. The handle the call came with names nothing once the browser is signed in, and no note of it is kept: a call that states it is never signed in to the new sign-in session. So where this answer never reaches the frontend, no retry finds the sign-in: the next call is answered as for a browser not signed in, the person signs in again, and the sign-in session nobody holds ends by its idle time. No token is answered here. On a developer's machine the sample admin signs in with its short name and the sample password.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where the answer cannot be judged it is refused `unavailable`.",
                 "operationId": "signInWithPassword",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -34690,7 +34690,7 @@
                     "frontendSignIn"
                 ],
                 "summary": "Sign the browser a first-party frontend calls for out",
-                "description": "The sign-in session the stated handle's browser is signed in to ends, and every token issued under it with it, and the browser's session starts afresh under a new handle, as signing out on the server's page does.\n\nThe browser keeps its marks of the addresses it signed in with, so a person signing back in is still known there. The person's other sessions and their personal tokens go on. The answer is the same where the browser was not signed in, so a frontend signs out every time and never needs to know first.",
+                "description": "The sign-in session the stated handle's browser is signed in to ends, and every token issued under it with it, and the browser's session starts afresh under a new handle.\n\nThe browser keeps its marks of the addresses it signed in with, so a person signing back in is still known there. The person's other sessions and their personal tokens go on. The answer is the same where the browser was not signed in, so a frontend signs out every time and never needs to know first.",
                 "operationId": "signOutFrontendBrowser",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -34920,7 +34920,7 @@
                     "frontendSignInLinks"
                 ],
                 "summary": "Press the sign-in link the browser opened on a first-party frontend",
-                "description": "It signs in the browser that presses it, never the one that asked for it. The link is used up and the sign-in goes on from the factor it proved, in one transaction, so a link signs in once. The answer is `signedIn`, with a new handle, or `secondFactorNeeded` for a person who has a second factor, with nothing signed in until it is given.\n\nA second press from the same browser moments later, after the first or crossing it, is answered as the first, signed in to the session the first started, whether it comes with the handle the first answered or the one the first came with. The press names the opening its page showed: where another link was opened in the browser since, in another tab or by another site sending the browser to its own link, it is refused `anotherLinkOpened` and nothing is changed, so a press never signs the browser in as a person the page did not name (S-13). A browser in which no sign-in link works and none was pressed moments ago, or whose link names a person who may no longer sign in, is answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's. The press is the flow's, which the server's pages run too.",
+                "description": "It signs in the browser that presses it, never the one that asked for it. The link is used up and the sign-in goes on from the factor it proved, in one transaction, so a link signs in once. The answer is `signedIn`, with a new handle, or `secondFactorNeeded` for a person who has a second factor, with nothing signed in until it is given.\n\nA second press from the same browser moments later, after the first or crossing it, is answered as the first, signed in to the session the first started, whether it comes with the handle the first answered or the one the first came with. The press names the opening its page showed: where another link was opened in the browser since, in another tab or by another site sending the browser to its own link, it is refused `anotherLinkOpened` and nothing is changed, so a press never signs the browser in as a person the page did not name. A browser in which no sign-in link works and none was pressed moments ago, or whose link names a person who may not sign in now, is answered `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.",
                 "operationId": "pressSignInLink",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -35215,7 +35215,7 @@
                     "frontendSignInLinks"
                 ],
                 "summary": "Ask for a sign-in link or a link that sets a new password, for an address a person typed on a first-party frontend",
-                "description": "The answer is 202 with no body, at once and the same for every address, on file or not: whether a link goes is decided by a worker, as for a link asked on the server's sign-in pages. A link that goes lands on the frontend that asked, at its page for links on the origin it stated while that is still a first-party frontend's when the link is sent, and works once, in the browser it is opened and pressed in.\n\nA link asked here is held to the same numbers for one address as one asked on the server's pages, and spends them: a minute's, an hour's and a day's, with one link an interval that is never refused, so a stranger who spends an address's numbers never leaves its owner with no way in. A browser not known to the address is held as well to the key's own number of link requests an hour. Past any of them the answer is `overLimit` with `Retry-After`, the same on file or not. The operation keeps its own transactions, so each count is made, and read back, before the call is judged and outside any transaction: calls sent together are each counted before any goes on. The asking is the flow's, which the server's pages run too.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing asked; where the answer cannot be judged it is refused `unavailable`.",
+                "description": "The answer is 202 with no body, at once and the same for every address, on file or not: whether a link goes is decided by a worker. A link that goes lands on the frontend that asked, at its page for links on the origin it stated while that is still a first-party frontend's when the link is sent, and works once, in the browser it is opened and pressed in.\n\nA link asked here is held to the numbers of links to one address, and spends them: a minute's, an hour's and a day's, with one link an interval that is never refused, so a stranger who spends an address's numbers never leaves its owner with no way in. A browser not known to the address is held as well to the key's own number of link requests an hour. Past any of them the answer is `overLimit` with `Retry-After`, the same on file or not. The operation keeps its own transactions, so each count is made, and read back, before the call is judged and outside any transaction: calls sent together are each counted before any goes on.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing asked; where the answer cannot be judged it is refused `unavailable`.",
                 "operationId": "requestSignInLink",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -35479,7 +35479,7 @@
                     "frontendSignInLinks"
                 ],
                 "summary": "Confirm an address typed for a person's messages from the link sent to it, which the browser opened on a first-party frontend",
-                "description": "The press uses the link up and confirms the address, in any browser, signed in or not, since the link shows only that its owner receives there; it signs nobody in. An address changed since the link was sent is not confirmed. An address another person signs in with is confirmed for nobody, and the press is answered as any other, so nobody learns who else is on file. The answer is 204 with no body.\n\nA second press from the same browser moments later is answered as the first. The press names the opening its page showed: where another link was opened in the browser since, it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, or whose link names a person who may no longer sign in or an address since changed, is answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's. The press is the flow's, which the server's page runs too.",
+                "description": "The press uses the link up and confirms the address, in any browser, signed in or not, since the link shows only that its owner receives there; it signs nobody in. An address changed since the link was sent is not confirmed. An address another person signs in with is confirmed for nobody, and the press is answered as any other, so nobody learns who else is on file. The answer is 204 with no body.\n\nA second press from the same browser moments later is answered as the first. The press names the opening its page showed: where another link was opened in the browser since, it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, or whose link names a person who may not sign in now or an address since changed, is answered `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.",
                 "operationId": "confirmMessageAddressFromLink",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -35767,7 +35767,7 @@
                     "frontendSignInLinks"
                 ],
                 "summary": "Set a new password from the reset link, or a first password from the set-up link, the browser opened on a first-party frontend",
-                "description": "Of the least length the person's account asks, with no rule about types of character. Setting it uses the link up, sets the password, ends every other browser's sign-in session of the person and signs this browser in, in one transaction, and is answered `signedIn` with a new handle. A set-up link that was emailed confirms the address it went to, while that is still the person's sign-in address.\n\nA person who has a second factor gives it first, in this browser, for this link: until they have, the answer is `secondFactorNeeded`, nothing is changed and the link stays unused, so the mailbox alone never replaces a password. A password the account does not take is `invalidArgument` naming `password`, with nothing changed. A second press moments later sets nothing again and is answered as the first. The call names the opening its page showed: where another link was opened in the browser since, in another tab or by another site sending the browser to its own link, it is refused `anotherLinkOpened` and nothing is changed, so a password is never set for a link the person was not shown. A browser in which no set-up or reset link works, or whose link names a person who may no longer sign in, is answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's. Setting it is the flow's, which the server's pages run too.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where the answer cannot be judged it is refused `unavailable`.",
+                "description": "Of the least length the person's account asks, with no rule about types of character. Setting it uses the link up, sets the password, ends every other browser's sign-in session of the person and signs this browser in, in one transaction, and is answered `signedIn` with a new handle. A set-up link that was emailed confirms the address it went to, while that is still the person's sign-in address.\n\nA person who has a second factor gives it first, in this browser, for this link: until they have, the answer is `secondFactorNeeded`, nothing is changed and the link stays unused, so the mailbox alone never replaces a password. A password the account does not take is `invalidArgument` naming `password`, with nothing changed. A second press moments later sets nothing again and is answered as the first. The call names the opening its page showed: where another link was opened in the browser since, in another tab or by another site sending the browser to its own link, it is refused `anotherLinkOpened` and nothing is changed, so a password is never set for a link the person was not shown. A browser in which no set-up or reset link works, or whose link names a person who may not sign in now, is answered `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where the answer cannot be judged it is refused `unavailable`.",
                 "operationId": "setPasswordFromLink",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -36063,7 +36063,7 @@
                     "frontendSignInLinks"
                 ],
                 "summary": "Open a link of the sign-in pages that landed on a first-party frontend",
-                "description": "A sign-in, reset or set-up link, the link that confirms a new sign-in address or undoes a change of it, or the link that confirms an address for messages. The frontend passes on the secret the link's address carried, and draws the page of the link's type from the answer, under an address that carries none. Opening never acts. A link that still works is kept in the browser's session, for a press in the same browser, and the answer says what its page says: whose it is, whose sign-in a press would replace here, the address a confirming link names, and for a link that sets a password the password's least length and whether the person's second factor is given first. It answers too an id for this opening, which the press or the new password names: opening another link in the browser replaces it.\n\nA link that was never given, has been used, has run out, is a reauthentication's, or names a person who may no longer sign in is answered `linkNotWorking`, the same for each; the undo's link and the link for messages name nobody, and whether their person may still sign in is asked at the press, as on the server's pages. Opening is the flow's, which the server's pages run too.",
+                "description": "A sign-in, reset or set-up link, the link that confirms a new sign-in address or undoes a change of it, or the link that confirms an address for messages. The frontend passes on the secret the link's address carried, and draws the page of the link's type from the answer, under an address that carries none. Opening never acts. A link that still works is kept in the browser's session, for a press in the same browser, and the answer says what its page says: whose it is, whose sign-in a press would replace here, the address a confirming link names, and for a link that sets a password the password's least length and whether the person's second factor is given first. It answers too an id for this opening, which the press or the new password names: opening another link in the browser replaces it.\n\nA link that was never given, has been used, has run out, is a reauthentication's, or names a person who may not sign in now is answered `linkNotWorking`, the same for each; the undo's link and the link for messages name nobody, and whether their person may still sign in is asked at the press.",
                 "operationId": "openSignInLink",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -36334,7 +36334,7 @@
                     "frontendSignInLinks"
                 ],
                 "summary": "Confirm a new sign-in address from the link sent to it, which the browser opened on a first-party frontend",
-                "description": "The press makes the change, in any browser, and signs nobody in; once it is made, a notice goes to the old address, and for the person's own change the link that undoes it, which lands on this frontend. A change to an address another person signs in with is answered as one that was made, so the answer never tells who else is on file. The answer is 204 with no body.\n\nA second press from the same browser moments later is answered as the first and confirms nothing again. The press names the opening its page showed: where another link was opened in the browser since, it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, whose link names a person who may no longer sign in, or whose change can no longer be made, is answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's. The press is the flow's, which the server's page runs too.",
+                "description": "The press makes the change, in any browser, and signs nobody in; once it is made, a notice goes to the old address, and for the person's own change the link that undoes it, which lands on this frontend. A change to an address another person signs in with is answered as one that was made, so the answer never tells who else is on file. The answer is 204 with no body.\n\nA second press from the same browser moments later is answered as the first and confirms nothing again. The press names the opening its page showed: where another link was opened in the browser since, it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, whose link names a person who may not sign in now, or whose change cannot be made now, is answered `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.",
                 "operationId": "confirmSignInAddressFromLink",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -36622,7 +36622,7 @@
                     "frontendSignInLinks"
                 ],
                 "summary": "Undo a person's own change of sign-in address from the link sent to the address it replaced, which the browser opened on a first-party frontend",
-                "description": "The press puts that address back, with the messages on it, ends every sign-in session of the person and uses up their other links, in any browser; it signs nobody in, and afterwards the password that stood no longer signs anyone in, until a reset link sets a new one. The answer is 204 with no body.\n\nA second press from the same browser moments later is answered as the first and undoes nothing again. The press names the opening its page showed: where another link was opened in the browser since, it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, whose link names a person who may no longer sign in, or whose change can no longer be undone, is answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's. The press is the flow's, which the server's page runs too.",
+                "description": "The press puts that address back, with the messages on it, ends every sign-in session of the person and uses up their other links, in any browser; it signs nobody in, and afterwards the password that stood signs nobody in, until a reset link sets a new one. The answer is 204 with no body.\n\nA second press from the same browser moments later is answered as the first and undoes nothing again. The press names the opening its page showed: where another link was opened in the browser since, it is refused `anotherLinkOpened` and nothing is changed. A browser in which no such link works, whose link names a person who may not sign in now, or whose change cannot be undone now, is answered `linkNotWorking`. The operation keeps its own transactions, as the press opens its own.",
                 "operationId": "undoSignInAddressFromLink",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -36910,7 +36910,7 @@
                     "frontendSecondFactorStep"
                 ],
                 "summary": "Answer the step after the first factor, for the browser whose handle the call states",
-                "description": "A code from an authenticator app, a recovery code, or the browser's answer to the passkey challenge the step began with.\n\nAt a sign-in's step a right answer signs the browser in, with both factors, and the answer gives the browser a new handle; the frontend then asks for the one-time code. At a link's step a right answer is kept for that link in the browser's session for a few minutes and nobody is signed in: the frontend goes on to the page that chooses the new password, which sets it and signs the person in. Until a right answer, nothing is issued and no sign-in session exists.\n\nThe operation keeps its own transactions: each answer is counted against the person before it is checked, outside any transaction, so a wrong guess stays counted when the answer is refused; a recovery code that was right is used whatever follows. A wrong answer is `invalidArgument` naming `answer`, in the words of the way it came, a code's, a recovery code's or a passkey's, since the person chose the way and its words tell nobody anything more, and leaves the sign-in waiting; too many wrong answers are `overLimit`, with the wait in its words. A sign-in in progress that waited too long, or whose person may no longer sign in, is ended and answered `signInRanOut`, as is a link's step whose link no longer works.\n\nThe same right answer sent again within seconds, under the handle it was first sent with, is the first answer: the browser is signed in to the sign-in session the first started, and nothing is checked, counted or started again. Any other answer under that handle signs nobody in and is counted.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with the answer neither checked nor counted; where the answer cannot be judged it is refused `unavailable`.",
+                "description": "A code from an authenticator app, a recovery code, or the browser's answer to the passkey challenge the step began with.\n\nAt a sign-in's step a right answer signs the browser in, with both factors, and the answer gives the browser a new handle; the frontend then asks for the one-time code. At a link's step a right answer is kept for that link in the browser's session for a few minutes and nobody is signed in: the frontend goes on to the page that chooses the new password, which sets it and signs the person in. Until a right answer, nothing is issued and no sign-in session exists.\n\nThe operation keeps its own transactions: each answer is counted against the person before it is checked, outside any transaction, so a wrong guess stays counted when the answer is refused; a recovery code that was right is used whatever follows. A wrong answer is `invalidArgument` naming `answer`, in the words of the way it came, a code's, a recovery code's or a passkey's, since the person chose the way and its words tell nobody anything more, and leaves the sign-in waiting; too many wrong answers are `overLimit`, with the wait in its words. A sign-in in progress that waited too long, or whose person may not sign in now, is ended and answered `signInRanOut`, as is a link's step whose link does not work now.\n\nThe same right answer sent again within seconds, under the handle it was first sent with, is the first answer: the browser is signed in to the sign-in session the first started, and nothing is checked, counted or started again. Any other answer under that handle signs nobody in and is counted.\n\nWhile a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in (`readSignInChallenge`), and is refused `challengeNeeded` without one, with the answer neither checked nor counted; where the answer cannot be judged it is refused `unavailable`.",
                 "operationId": "answerSecondFactorStep",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -37205,7 +37205,7 @@
                     "frontendSecondFactorStep"
                 ],
                 "summary": "Begin the step after the first factor, for the browser whose handle the call states",
-                "description": "What the person can give their second factor with at the frontend's address, and the options of a passkey challenge where a passkey is one of the ways.\n\nThe step is the one a sign-in waits at once its password was right, or the one a set-up or reset link waits at once it was pressed, in that same browser. A passkey challenge is made each time a step is begun, kept in the browser's session at the server for its one answer, and allows only the passkeys made at the frontend's address. A person whose passkeys all belong to another address is offered a recovery code and told so, and is never let through on one factor.\n\nA sign-in in progress that is gone, has waited too long, or whose person may no longer sign in or has no way to give here, is ended and answered `signInRanOut`, as is a link's step whose link no longer works in this browser. A link whose person has no second factor needs no step: the answer says the new password is needed. Nothing is checked or counted, and nobody is signed in.",
+                "description": "What the person can give their second factor with at the frontend's address, and the options of a passkey challenge where a passkey is one of the ways.\n\nThe step is the one a sign-in waits at once its password was right, or the one a set-up or reset link waits at once it was pressed, in that same browser. A passkey challenge is made each time a step is begun, kept in the browser's session at the server for its one answer, and allows only the passkeys made at the frontend's address. A person whose passkeys all belong to another address is offered a recovery code and told so, and is never let through on one factor.\n\nA sign-in in progress that is gone, has waited too long, or whose person may not sign in now or has no way to give here, is ended and answered `signInRanOut`, as is a link's step whose link does not work in this browser now. A link whose person has no second factor needs no step: the answer says the new password is needed. Nothing is checked or counted, and nobody is signed in.",
                 "operationId": "beginSecondFactorStep",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -37476,7 +37476,7 @@
                     "frontendReauthentication"
                 ],
                 "summary": "Begin a reauthentication in a first-party frontend's dialog",
-                "description": "The frontend names the operation and the record, and is answered with what is about to be done, in the server's own words, and the ways the person may confirm it is them.\n\nThe reauthentication is asked with no address to come back to, on the sign-in session of the token in use, so it is given only through this tag's operations, by the browser the handle names. Asked again for the same operation and records while that reauthentication still waits, it answers the same reauthentication, with a new passkey challenge where a passkey is offered, so a dialog drawn again after a wrong answer keeps its reauthentication.\n\nA person who has a second factor is offered only the ways that are one, as the server's step offers them (a passkey only where one belongs to the frontend's address, the challenge kept in the browser's session for its one answer); one who has none is offered their password, where they have one, and an emailed link where a link may give the reauthentication, as the server's own reauthentication page offers them. A reauthentication for a change of the person's own password or sign-in address also asks the password in use of a person who has one, and the answer says so; such a reauthentication is not offered a link, which never gives it.",
+                "description": "The frontend names the operation and the record, and is answered with what is about to be done, in the server's own words, and the ways the person may confirm it is them.\n\nThe reauthentication is asked with no address to come back to, on the sign-in session of the token in use, so it is given only through this tag's operations, by the browser the handle names. Asked again for the same operation and records while that reauthentication still waits, it answers the same reauthentication, with a new passkey challenge where a passkey is offered, so a dialog drawn again after a wrong answer keeps its reauthentication.\n\nA person who has a second factor is offered only the ways that are one (a passkey only where one belongs to the frontend's address, the challenge kept in the browser's session for its one answer); one who has none is offered their password, where they have one, and an emailed link where a link may give the reauthentication. A reauthentication for a change of the person's own password or sign-in address also asks the password in use of a person who has one, and the answer says so; such a reauthentication is not offered a link, which never gives it.",
                 "operationId": "beginReauthentication",
                 "x-builtIn": {
                     "for": [
@@ -37758,7 +37758,7 @@
                     "frontendReauthentication"
                 ],
                 "summary": "Give a reauthentication by pressing the emailed link this browser opened",
-                "description": "The link is used up and the reauthentication given, in one transaction the flow opens, and the browser's session is given a new handle, which the answer carries. A second press within seconds is answered as the first and gives nothing again.\n\nA link not opened in this browser, used, run out or whose reauthentication no longer waits is `linkNotWorking`; a reauthentication waiting on a sign-in session this browser is not signed in to is `signInNeeded`; a person who has a second factor is `secondFactorNeeded`, since a link never proves them. Every rule of it is Reauthenticating's.",
+                "description": "The link is used up and the reauthentication given, in one transaction, and the browser's session is given a new handle, which the answer carries. A second press within seconds is answered as the first and gives nothing again.\n\nA link not opened in this browser, used, run out or whose reauthentication is not waiting now is `linkNotWorking`; a reauthentication waiting on a sign-in session this browser is not signed in to is `signInNeeded`; a person who has a second factor is `secondFactorNeeded`, since a link never proves them.",
                 "operationId": "answerReauthenticationByLink",
                 "x-builtIn": {
                     "for": [
@@ -38029,8 +38029,8 @@
                 "tags": [
                     "frontendReauthentication"
                 ],
-                "summary": "Open a reauthentication's emailed link, as the frontend's landing page passes its secret on",
-                "description": "It is kept in the browser's session for the press, and the answer says what is about to be done. Opening gives nothing.\n\nA link that is used, has run out, was never given or is for another type is `linkNotWorking`; one whose reauthentication waits on a sign-in session this browser is not signed in to is `signInNeeded`, so the page says to open it where the person is signed in. Every rule of it is Reauthenticating's.",
+                "summary": "Open a reauthentication's emailed link, passing on the secret its address carried",
+                "description": "It is kept in the browser's session for the press, and the answer says what is about to be done. Opening gives nothing.\n\nA link that is used, has run out, was never given or is for another type is `linkNotWorking`; one whose reauthentication waits on a sign-in session this browser is not signed in to is `signInNeeded`, to be opened where the person is signed in.",
                 "operationId": "openReauthenticationLink",
                 "x-builtIn": {
                     "for": [
@@ -38317,7 +38317,7 @@
                     "frontendReauthentication"
                 ],
                 "summary": "Give a reauthentication in a first-party frontend's dialog",
-                "description": "With the password, for a person who has no second factor, or with a code from an authenticator app, a recovery code or a passkey, for one who has; and with the password in use beside a second factor where beginning the reauthentication said it is asked. The reauthentication then counts for the action it was asked for.\n\nOnly the browser signed in to the session that asked can give it, while it waits. Each guess is counted before it is checked and stays counted when the call is refused, so the operation keeps its own transactions. A reauthentication given by password gives the browser's session a new handle, which the answer carries; one given with a second factor keeps it, and a second press of the same answer within seconds is answered as the first, checking nothing again. A wrong answer is `invalidArgument` naming `answer`, in the words of the way it came, since the person chose the way and naming it tells nobody anything, or `passwordInUse` for the password in use. Every rule of it is Reauthenticating's.",
+                "description": "With the password, for a person who has no second factor, or with a code from an authenticator app, a recovery code or a passkey, for one who has; and with the password in use beside a second factor where beginning the reauthentication said it is asked. The reauthentication then counts for the action it was asked for.\n\nOnly the browser signed in to the session that asked can give it, while it waits. Each guess is counted before it is checked and stays counted when the call is refused, so the operation keeps its own transactions. A reauthentication given by password gives the browser's session a new handle, which the answer carries; one given with a second factor keeps it, and a second press of the same answer within seconds is answered as the first, checking nothing again. A wrong answer is `invalidArgument` naming `answer`, in the words of the way it came, since the person chose the way and naming it tells nobody anything, or `passwordInUse` for the password in use.",
                 "operationId": "answerReauthentication",
                 "x-builtIn": {
                     "for": [
@@ -38620,7 +38620,7 @@
                     "frontendReauthentication"
                 ],
                 "summary": "Send a new emailed link that gives a reauthentication, for a person who has no second factor",
-                "description": "It goes to their sign-in address and lands on the frontend that asked, at its page for a reauthentication's link, to be opened in the same browser.\n\nIt is counted as the server's page counts it: by the browser's sign-in session, which only the person's signed-in browser can spend, and by the day's number for their own address, never by the address alone. A person who has a second factor is sent nothing, since a link never proves them. The link is made, committed and then sent outside any transaction, so the operation keeps its own.",
+                "description": "It goes to their sign-in address and lands on the frontend that asked, at its page for a reauthentication's link, to be opened in the same browser.\n\nIt is counted by the browser's sign-in session, which only the person's signed-in browser can spend, and by the day's number for their own address, never by the address alone. A person who has a second factor is sent nothing, since a link never proves them. The link is made, committed and then sent outside any transaction, so the operation keeps its own.",
                 "operationId": "sendReauthenticationLink",
                 "x-builtIn": {
                     "for": [
@@ -39183,7 +39183,7 @@
                     "frontendSecondFactorAgain"
                 ],
                 "summary": "Begin giving the second factor again on a first-party frontend",
-                "description": "What the browser's person is asked, so that a role's powers that have paused come back. A frontend calls it when an operation was refused `secondFactorNeeded`.\n\nThe answer is `ask` with the ways the person can give their second factor at this frontend's address, and the options of a passkey challenge where a passkey of this address is one of them, the challenge kept for the browser for its one answer; or `setUpDue` for a person who holds a role or teaches a session and has no second factor, who sets one up, which brings the powers back. On a development machine every person's one way is their password. A person who holds no role, teaches no session and has no second factor has no powers waiting on one, and is refused `noSecondFactor`. The step proves the sign-in session the browser is signed in to, which is the one the token names.",
+                "description": "What the browser's person is asked, so that a role's powers that have paused come back. It is the step after an operation was refused `secondFactorNeeded`.\n\nThe answer is `ask` with the ways the person can give their second factor at this frontend's address, and the options of a passkey challenge where a passkey of this address is one of them, the challenge kept for the browser for its one answer; or `setUpDue` for a person who holds a role or teaches a session and has no second factor, who sets one up, which brings the powers back. On a development machine every person's one way is their password. A person who holds no role, teaches no session and has no second factor has no powers waiting on one, and is refused `noSecondFactor`. The step proves the sign-in session the browser is signed in to, which is the one the token names.",
                 "operationId": "beginSecondFactorAgain",
                 "x-builtIn": {
                     "for": [
@@ -39460,7 +39460,7 @@
                     "frontendSecurity"
                 ],
                 "summary": "Change your sign-in address",
-                "description": "A person asks to change their own, as the server's own security page asks it, and the first sentence alone is what a person reads in the frontend's dialog that confirms it is them. A link is sent to the new address, and the address changes only once that link is opened there, on this frontend, naming this browser's sign-in session, which is kept when the person's other sessions end; the old address is then told, and given a link that undoes the change. The change asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the password in use beside it.\n\nThe answer is the same for any address, one another person signs in with included, and past the day's number of a person's own asks, when nothing is sent: so it never tells who is on file. While the undo of the person's last own change can still be pressed, a further one is refused `undoPending`, with the moment it may be asked again, and nothing is sent. Links to the new address are held to the numbers of links to one address a minute, an hour and a day, as the page's are, and past them the answer is `overLimit` with `Retry-After`. Only the person themselves asks it, from the browser signed in to the session their token names; any other person's id is answered as not found by the layer, before the input or the reauthentication is looked at.",
+                "description": "A person asks to change their own, and the first sentence alone is what a reauthentication shows as what is about to be done. A link is sent to the new address, and the address changes only once that link is opened there, on this frontend, naming this browser's sign-in session, which is kept when the person's other sessions end; the old address is then told, and given a link that undoes the change. The change asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the password in use beside it.\n\nThe answer is the same for any address, one another person signs in with included, and past the day's number of a person's own asks, when nothing is sent: so it never tells who is on file. While the undo of the person's last own change can still be pressed, a further one is refused `undoPending`, with the moment it may be asked again, and nothing is sent. Links to the new address are held to the numbers of links to one address a minute, an hour and a day, and past them the answer is `overLimit` with `Retry-After`. Only the person themselves asks it, from the browser signed in to the session their token names; any other person's id is answered as not found by the layer, before the input or the reauthentication is looked at.",
                 "operationId": "requestOwnSignInAddressChange",
                 "x-builtIn": {
                     "for": [
@@ -39765,7 +39765,7 @@
                     "frontendSecurity"
                 ],
                 "summary": "Change your password",
-                "description": "A person changes their own, as the server's own security page changes it, and the first sentence alone is what a person reads in the frontend's dialog that confirms it is them. The new password is judged before the reauthentication is looked at, and a password refused is `invalidArgument` naming `password`, with the reauthentication left to be used. The change asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the password in use beside it, so a signed-in browser and a recovery code never stand in for a password.\n\nThe new password ends every other browser's sign-in session of the person and keeps this one, uses up their unused links, and, where they had a password, announces `password.changed`, which tells them. Only the person themselves changes it, from the browser signed in to the session their token names; any other person's id is answered as not found by the layer, before the input or the reauthentication is looked at.",
+                "description": "A person changes their own, and the first sentence alone is what a reauthentication shows as what is about to be done. The new password is judged before the reauthentication is looked at, and a password refused is `invalidArgument` naming `password`, with the reauthentication left to be used. The change asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the password in use beside it, so a signed-in browser and a recovery code never stand in for a password.\n\nThe new password ends every other browser's sign-in session of the person and keeps this one, uses up their unused links, and, where they had a password, announces `password.changed`, which tells them. Only the person themselves changes it, from the browser signed in to the session their token names; any other person's id is answered as not found by the layer, before the input or the reauthentication is looked at.",
                 "operationId": "changeOwnPassword",
                 "x-builtIn": {
                     "for": [
@@ -40046,7 +40046,7 @@
                     "frontendSecurity"
                 ],
                 "summary": "Read how the person signs in",
-                "description": "Their sign-in address, whether they have a password, the least and the suggested length of a new one, and until when a further change of their own sign-in address waits for the undo of their last one, as the server's own security page shows them. Only the person themselves reads it, from the browser signed in to the session their token names; any other person's id is answered as not found by the layer.",
+                "description": "Their sign-in address, whether they have a password, the least and the suggested length of a new one, and until when a further change of their own sign-in address waits for the undo of their last one. Only the person themselves reads it, from the browser signed in to the session their token names; any other person's id is answered as not found by the layer.",
                 "operationId": "readSignInSecurity",
                 "x-builtIn": {
                     "for": [
@@ -40322,7 +40322,7 @@
                     "frontendAuthenticators"
                 ],
                 "summary": "Set up an authenticator app",
-                "description": "A person begins setting up one of their own on a first-party frontend, and is answered the new secret, as text and as a QR code, this once. It asks a reauthentication each time, which is what lets the set-up go on with no second reauthentication: the secret waits in the browser's session at the sign-in part, for the sign-in session the call came in and for ten minutes, until confirmAuthenticatorSetUp takes the first code the app makes from it. Nothing is stored and nothing is counted until then. A set-up begun again, here or in another tab, replaces the one waiting, as a passkey's set-up begun does. Its steps are AuthenticatorSetUpFlows's, which the server's own page runs too.\n\nThe set-up keeps whether the person had a second factor as it began: one begun on a reauthentication given with the password alone is not confirmed once they have one, set up meanwhile elsewhere. Its rules are the flow's.",
+                "description": "A person begins setting up one of their own on a first-party frontend, and is answered the new secret, as text and as a QR code, this once. It asks a reauthentication each time, which is what lets the set-up go on with no second reauthentication: the secret waits in the browser's session at the sign-in part, for the sign-in session the call came in and for ten minutes, until `confirmAuthenticatorSetUp` takes the first code the app makes from it. Nothing is stored and nothing is counted until then. A set-up begun again, here or in another tab, replaces the one waiting, as a passkey's set-up begun does.\n\nThe set-up keeps whether the person had a second factor as it began: one begun on a reauthentication given with the password alone is not confirmed once they have one, set up meanwhile elsewhere.",
                 "operationId": "beginAuthenticatorSetUp",
                 "x-builtIn": {
                     "for": [
@@ -40600,7 +40600,7 @@
                     "frontendAuthenticators"
                 ],
                 "summary": "Confirm a new authenticator app with the first code it made, on a first-party frontend",
-                "description": "The app is stored, the code counts as the second factor proven in the browser's sign-in session, the secret leaves the browser's session, and the person's new recovery codes are answered, this once. Every factor set up comes with a new set, which replaces the one they had.\n\nIt asks no reauthentication: the set-up that waits in this browser, for this sign-in session, begun with one by beginAuthenticatorSetUp, is the gate. Where none waits, where a newer set-up replaced the one named, and where the set-up was begun while the person had no second factor and they have one now, set up meanwhile elsewhere, it is not found, and the person begins again. A wrong code is `invalidArgument` naming `code` and leaves the set-up waiting. The code is counted as an answer to a second factor before it is checked, outside any transaction, so that the count stands when the call is refused: the call keeps its own transactions, and the service opens the one that stores the app. The same confirm sent again once it went through, while the set-up would still have waited, is answered with the app it stored and no recovery codes, which are answered once.\n\nShould the answer be lost on its way, the app is stored and its recovery codes were never seen: the person makes new ones with makeRecoveryCodes. Every rule of it is AuthenticatorSetUpFlows's, which the server's own page runs too.",
+                "description": "The app is stored, the code counts as the second factor proven in the browser's sign-in session, the secret leaves the browser's session, and the person's new recovery codes are answered, this once. Every factor set up comes with a new set, which replaces the one they had.\n\nIt asks no reauthentication: the set-up that waits in this browser, for this sign-in session, begun with one by `beginAuthenticatorSetUp`, is the gate. Where none waits, where a newer set-up replaced the one named, and where the set-up was begun while the person had no second factor and they have one now, set up meanwhile elsewhere, it is not found, and the person begins again. A wrong code is `invalidArgument` naming `code` and leaves the set-up waiting. The code is counted as an answer to a second factor before it is checked, outside any transaction, so that the count stands when the call is refused: the call keeps its own transactions, and the service opens the one that stores the app. The same confirm sent again once it went through, while the set-up would still have waited, is answered with the app it stored and no recovery codes, which are answered once.\n\nShould the answer be lost on its way, the app is stored and its recovery codes were never seen: the person makes new ones with `makeRecoveryCodes`.",
                 "operationId": "confirmAuthenticatorSetUp",
                 "x-builtIn": {
                     "for": [
@@ -40893,7 +40893,7 @@
                     "frontendAuthenticators"
                 ],
                 "summary": "Remove an authenticator app",
-                "description": "A person removes one of their own on a first-party frontend, with a reauthentication each time. The removal is told to the person through the security notices, by the hook the second factor part announces. Where it was their last factor their recovery codes go with it, and a person who holds a role has their role's powers off until they set another up.",
+                "description": "A person removes one of their own on a first-party frontend, with a reauthentication each time. The removal is told to the person through the security notices. When it was their last factor their recovery codes go with it, and a person who holds a role has their role's powers off until they set another up.",
                 "operationId": "removeAuthenticator",
                 "x-builtIn": {
                     "for": [
@@ -42584,7 +42584,7 @@
                     "signIn"
                 ],
                 "summary": "Change another person's sign-in address",
-                "description": "An admin who has checked a photo ID against the person in front of them records that it was seen, of what type and by whom, and enters the new address. A message asks the new address to confirm, and nothing changes until it is confirmed from there; then the change is recorded with the address it replaced, a notice goes to that address and the person's other sign-in sessions end. This is also how a person with no sign-in is given one. The answer is the same whether or not another record already signs in with the address.\n\nFor a person who holds a role the change belongs to a system admin: a caller who does not also hold `system.globalAdmin` is refused with `roleHolder`, as the sign-in address rule answers, and it is answered again at confirmation. Nobody changes their own address this way: a caller whose own record the path names is refused with `ownRecord`, and changes it on the sign-in pages' security page, which tells the old address and offers the undo.\n\nAn integration key given the permission changes another person's address as an admin does, and the ID check records the key as who saw it. A key acts within its maker's authority, so it is refused its maker's own record as its maker is. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "An admin who has checked a photo ID against the person in front of them records that it was seen, of what type and by whom, and enters the new address. A message asks the new address to confirm, and nothing changes until it is confirmed from there; then the change is recorded with the address it replaced, a notice goes to that address and the person's other sign-in sessions end. This is also how a person with no sign-in is given one. The answer is the same whether or not another record already signs in with the address.\n\nFor a person who holds a role the change belongs to a system admin: a caller who does not also hold `system.globalAdmin` is refused with `roleHolder`, as the sign-in address rule answers, and it is answered again at confirmation. Nobody changes their own address this way: a caller whose own record the path names is refused with `ownRecord`, and changes it as their own, which tells the old address and offers the undo.\n\nAn integration key given the permission changes another person's address as an admin does, and the ID check records the key as who saw it. A key acts within its maker's authority, so it is refused its maker's own record as its maker is. Until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "changeSignInAddressForPerson",
                 "x-permission": "members.person.changeSignInAddress",
                 "x-alsoAsks": [
@@ -43769,7 +43769,7 @@
                     "signIn"
                 ],
                 "summary": "End one sign-in session of the person",
-                "description": "Every token issued under it ends at once, and the frontend's copy with it.\n\nEnding the session the call's own token belongs to is signing out: the session is recorded as signed out, and the browser it was made in is no longer signed in at the sign-in pages, so the authorization address sends it to sign in again. A client signs a person out by reading the current token's session (readCurrentToken) and ending it here. Ending any other is recorded as ended by the person, or, when the caller is not the person the path names, as ended by an admin.",
+                "description": "Every token issued under it ends at once, and the frontend's copy with it.\n\nEnding the session the call's own token belongs to is signing out: the session is recorded as signed out, and the browser it was made in is signed out at the sign-in pages too, so the authorization address sends it to sign in again. A client signs a person out by reading the current token's session (`readCurrentToken`) and ending it here. Ending any other is recorded as ended by the person, or, when the caller is not the person the path names, as ended by an admin.",
                 "operationId": "endSignInSession",
                 "x-permission": "members.signInSession.delete",
                 "x-builtIn": {
@@ -43875,8 +43875,8 @@
                 "tags": [
                     "signIn"
                 ],
-                "summary": "List every personal token there is",
-                "description": "The admin's page of apps and keys draws it, so an admin sees which tokens of people can call the API and revokes one with `revokePersonalToken`. Each is a token that has not ended and is not revoked, with whose it is, its name, what it may do, when it was made, when it ends and when it was last used, the newest first; never the token. A token is listed only where the caller is shown its person's sign-in, as the list of one person's tokens is, and the tokens of anyone else are left out before the list is paged.",
+                "summary": "List every personal token there is, so that an admin sees which tokens of people can call the API and revokes one with `revokePersonalToken`",
+                "description": "Each is a token that has not ended and is not revoked, with whose it is, its name, what it may do, when it was made, when it ends and when it was last used, the newest first; never the token. A token is listed only where the caller is shown its person's sign-in, as the list of one person's tokens is, and the tokens of anyone else are left out before the list is paged.",
                 "operationId": "listAllPersonalTokens",
                 "x-permission": "members.personalToken.view",
                 "x-rateLimitClass": "signedInMember",
@@ -44000,7 +44000,7 @@
                     "signIn"
                 ],
                 "summary": "Read what the server holds about the token in use",
-                "description": "Who it stands for, with their name, their sign-in address and the permission keys they hold apart from any one record, its client, its scopes and times, when each factor was last proven in its sign-in session, whether the person's roles count now, whether they teach a session that is coming up or whose attendance is not submitted, whether they may schedule a session of a program they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands, and the address of their picture, by the same answer the person's own read gives, so the header shows it. It is the one read of who is calling: a page's frame asks it and nothing else about the caller. The token is never in a path, so it is the current one, and the answer names nobody but the person it stands for. Whether the roles count, and which keys are held, are the permission function's own answers (RolePowers, StatusPermissions), so the token never says they are live where a call a role allows would be told a second factor is needed, and nothing about what is held is worked out here.\n\nIts largest cost is a fixed number of statements, the same for a person with one role and with twenty: the person's sign-in address, their roles' holdings, their standing, whether they teach, whether they may schedule a session, their place in a household and their picture are each read once.\n\nA caller names in `include` what to give beside it: what the app the token was issued through keeps about the person (`appData`), as readAppData answers it. The answer then carries `included`, `includable` and `includeWaiting`; without `include` the token alone is answered.",
+                "description": "Who it stands for, with their name, their sign-in address and the permission keys they hold apart from any one record, its client, its scopes and times, when each factor was last proven in its sign-in session, whether the person's roles count now, whether they teach a session that is coming up or whose attendance is not submitted, whether they may schedule a session of a program they teach, whether they are on a family account, whether they are a member, in good standing or in grace now, and the address of their picture, the same the person's own read gives. It is the one read of who is calling: a client asks it and nothing else about the caller. The token is never in a path, so it is the current one, and the answer names nobody but the person it stands for. Whether the roles count, and which keys are held, are the permission function's own answers, so the token never says they are live where a call a role allows would be told a second factor is needed.\n\nIts largest cost is a fixed number of statements, the same for a person with one role and with twenty: the person's sign-in address, their roles' holdings, their standing, whether they teach, whether they may schedule a session, their place in a household and their picture are each read once.\n\nA caller names in `include` what to give beside it: what the app the token was issued through keeps about the person (`appData`), as `readAppData` answers it. The answer then carries `included`, `includable` and `includeWaiting`; without `include` the token alone is answered.",
                 "operationId": "readCurrentToken",
                 "x-builtIn": {
                     "for": [
@@ -49111,7 +49111,7 @@
                     "discountCodeClaims"
                 ],
                 "summary": "Release a claim of a discount code, so the use its order holds is free again",
-                "description": "For a claim whose order will never be charged and never ends, as an admin finds it on the code. It is audited as every change is, and a claim released already is answered as it is. The order is not changed: an order charged after its claim is released is charged at the price it was given.",
+                "description": "For a claim whose order will never be charged and never ends. It is audited as every change is, and a claim released already is answered as it is. The order is not changed: an order charged after its claim is released is charged at the price it was given.",
                 "operationId": "releaseDiscountCodeClaim",
                 "x-permission": "money.discountCodeClaim.delete",
                 "x-rateLimitClass": "admin",
@@ -54986,7 +54986,7 @@
                     "recovery"
                 ],
                 "summary": "List the cases of failed payments a person pays for, the newest first, each with where it stands now",
-                "description": "What the portal's banner shows while one is open. The list is kept to standings as the list across people is, and with no standing it holds every case; the portal's banner reads it kept to the open ones, `retrying,waitingOnMember,withAdmins`. A member reads their own; who else may is the permission function's. A caller who may not be given the person's name and money is refused naming the permission that shows what they may not see, exactly as for an id that names nobody.",
+                "description": "The list is kept to standings as the list across people is, and with no standing it holds every case; the open ones are `retrying,waitingOnMember,withAdmins`. A member reads their own; who else may is the permission function's. A caller who may not be given the person's name and money is refused naming the permission that shows what they may not see, exactly as for an id that names nobody.",
                 "operationId": "listPersonRecoveryCases",
                 "x-permission": "money.recoveryCase.view",
                 "x-builtIn": {
@@ -55125,7 +55125,7 @@
                     "recovery"
                 ],
                 "summary": "List the cases of failed payments across people",
-                "description": "The payments board, everyone who is behind on anything, membership or service, the oldest first. Each row says who, what is affected, what is owed, the day it was due, where the case stands, and for the admins what comes next, when its link was last opened, the last message and the last contact, and whether it is held; its lines and charges are given by the case's read alone. The list is kept to standings, types, a range of days the cases were due, whether a contact was logged and whether a hold is in force; with no standing it holds every case. A page costs a fixed number of statements, but for whether what an open case is for has ended, which the one decider of an ended term answers of each.\n\nEvery case is its payer's money, so the list is refused to a caller who may not see the money of everyone, and a filter by contact to one who may not see what admins record of everyone, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended: the one answer a case's place in the list asks too.",
+                "description": "The payments board, everyone who is behind on anything, membership or service, the oldest first. Each row says who, what is affected, what is owed, the day it was due, where the case stands, and for the admins what comes next, when its link was last opened, the last message and the last contact, and whether it is held; its lines and charges are given by the case's read alone. The list is kept to standings, types, a range of days the cases were due, whether a contact was logged and whether a hold is in force; with no standing it holds every case. A page costs a fixed number of statements, but for whether what an open case is for has ended, which the one decider of an ended term answers of each.\n\nEvery case is its payer's money, so a caller who may not see the money of everyone is refused the list, and one who may not see what admins record of everyone a filter by contact, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended.",
                 "operationId": "listRecoveryCases",
                 "x-permission": "money.recoveryCase.view",
                 "x-rateLimitClass": "admin",
@@ -55334,7 +55334,7 @@
                     "recovery"
                 ],
                 "summary": "Read a case of a failed payment",
-                "description": "What it is for, why it opened, where it stands now, what it still owes and on which invoices, the charges that tried to pay them and the day its next retry is due. The payer reads their own, and the adults on their household's account read it too; the page a case's link opens reads it with the link's token, which reaches this case, its invoices and its charges and nothing else of the payer. An admin's page of the case reads it with what comes next, when its link was last opened, the last message and the last contact, and the hold in force. Who else may is the permission function's.\n\nA caller names in `include` what to give beside the case: its messages and its notes, each the first page of its own list, which goes on from the page's `nextCursor`. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it. Without `include` the case alone is answered.",
+                "description": "What it is for, why it opened, where it stands now, what it still owes and on which invoices, the charges that tried to pay them and the day its next retry is due. The payer reads their own, and the adults on their household's account read it too; a case's link reads it with the link's token, which reaches this case, its invoices and its charges and nothing else of the payer. An admin is given too what comes next, when its link was last opened, the last message and the last contact, and the hold in force. Who else may is the permission function's.\n\nA caller names in `include` what to give beside the case: its messages and its notes, each the first page of its own list, which goes on from the page's `nextCursor`. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it. Without `include` the case alone is answered.",
                 "operationId": "readRecoveryCase",
                 "x-permission": "money.recoveryCase.view",
                 "x-builtIn": {
@@ -55688,7 +55688,7 @@
                     "recovery"
                 ],
                 "summary": "Hold an open case of a failed payment",
-                "description": "For a hardship, or for a promise to pay by a day. While the hold is in force no message of the case is sent and the schedule does not retry it; a method the payer saves still pays it. A hold with a day ends after that day, and the case's messages start again, from the first, once. An admin presses it on the case's page. Holding it again replaces the hold, and starts no message; the same reason and day again is answered as it stands. The admin who holds it is named on the hold. A case recovered or ended is refused.",
+                "description": "For a hardship, or for a promise to pay by a day. While the hold is in force no message of the case is sent and the schedule does not retry it; a method the payer saves still pays it. A hold with a day ends after that day, and the case's messages start again, from the first, once. Holding it again replaces the hold, and starts no message; the same reason and day again is answered as it stands. The admin who holds it is named on the hold. A case recovered or ended is refused.",
                 "operationId": "holdRecoveryCase",
                 "x-permission": "money.recoveryCase.hold",
                 "x-rateLimitClass": "admin",
@@ -55885,7 +55885,7 @@
                     "recovery"
                 ],
                 "summary": "List the messages sent about a case of a failed payment, the newest first",
-                "description": "The steps of its sequences, the reminders admins sent and the final notice before grace ends, to the payer and to everyone else on the plan, each with its channel, when it was sent and its delivery state. Whether a message was read is not known; the case says when its link was last opened. An admin's page of the case shows the first page beside the case, and this list goes on from its cursor.",
+                "description": "The steps of its sequences, the reminders admins sent and the final notice before grace ends, to the payer and to everyone else on the plan, each with its channel, when it was sent and its delivery state. Whether a message was read is not known; the case says when its link was last opened. The case's read gives the first page as an include, and this list goes on from its cursor.",
                 "operationId": "listRecoveryCaseMessages",
                 "x-permission": "money.recoveryCase.view",
                 "x-rateLimitClass": "admin",
@@ -56003,7 +56003,7 @@
                     "recovery"
                 ],
                 "summary": "Read where a case of a failed payment stands in the list of cases across people",
-                "description": "The cases before and after it under the list's own filters, the oldest first, its place and the total, so that a case's page can step through the payments board it was opened from. Each neighbor is named by what the list's row shows of it: its payer's name and what is affected, as `<their name>, <what its first line says>`. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, from the one query both call: under the list's permission, and only to a caller the list is given, who sees the money and the name of every payer; any other is refused in the list's words and counted as the list counts it. A case whose payer the caller may not be given is refused before anything of the list is read, as reading the case refuses it and as an id that names nothing is. A case the filters do not keep now holds its place.",
+                "description": "The cases before and after it under the list's own filters, the oldest first, its place and the total, so that a client can step through the list from one case. Each neighbor is named by what the list's row shows of it: its payer's name and what is affected, as `<their name>, <what its first line says>`. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is: under the list's permission, and only to a caller the list is given, who sees the money and the name of every payer; any other is refused in the list's words and counted as the list counts it. A case whose payer the caller may not be given is refused before anything of the list is read, as reading the case refuses it and as an id that names nothing is. A case the filters do not keep now holds its place.",
                 "operationId": "readRecoveryCaseNeighbors",
                 "x-permission": "money.recoveryCase.view",
                 "x-rateLimitClass": "admin",
@@ -56209,7 +56209,7 @@
                     "recovery"
                 ],
                 "summary": "List the notes admins wrote on a case of a failed payment, the newest first",
-                "description": "What each wrote, whether it records a personal contact with the payer, when, and who wrote it, a reference given as every reference to a person is. An admin's page of the case shows the first page beside the case, and this list goes on from its cursor.",
+                "description": "What each wrote, whether it records a personal contact with the payer, when, and who wrote it, a reference given as every reference to a person is. The case's read gives the first page as an include, and this list goes on from its cursor.",
                 "operationId": "listRecoveryCaseNotes",
                 "x-permission": "money.recoveryCase.view",
                 "x-rateLimitClass": "admin",
@@ -56320,7 +56320,7 @@
                     "recovery"
                 ],
                 "summary": "Write a note on a case of a failed payment, or log a personal contact with the payer",
-                "description": "An admin presses it on the case's page or a row of the payments board. A note that records a contact is the case's last contact, so the case leaves the list of payments to recover and its next step moves on. A note may be written on a case at any time, open or over. The admin who writes it is named on it, or the integration key given the permission that writes it. A repeat under the same `Idempotency-Key` writes nothing more. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "A note that records a contact is the case's last contact, so the case leaves the list of payments to recover and its next step moves on. A note may be written on a case at any time, open or over. The admin who writes it is named on it, or the integration key given the permission that writes it. A repeat under the same `Idempotency-Key` writes nothing more. Until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "addRecoveryCaseNote",
                 "x-permission": "money.recoveryCase.edit",
                 "x-rateLimitClass": "admin",
@@ -56469,7 +56469,7 @@
                     "recovery"
                 ],
                 "summary": "Release the hold of an open case of a failed payment",
-                "description": "Its messages start again, from the first, counted from the release, and the schedule may retry it again. An admin presses it on the case's page. A case with no hold is answered as it stands. The admin who releases it is named on the hold. A case recovered or ended is refused.",
+                "description": "Its messages start again, from the first, counted from the release, and the schedule may retry it again. A case with no hold is answered as it stands. The admin who releases it is named on the hold. A case recovered or ended is refused.",
                 "operationId": "releaseRecoveryCase",
                 "x-permission": "money.recoveryCase.release",
                 "x-rateLimitClass": "admin",
@@ -56656,7 +56656,7 @@
                     "recovery"
                 ],
                 "summary": "Send the payer a reminder about an open case of a failed payment",
-                "description": "The payment problem notice again, with a new link to pay what the case owes, on the channels the payer chose, with no words of the admin's own. An admin presses it on the case's page or a row of the payments board. The message is sent afterwards, while the case is still open and not held; the answer is the case. A held case is refused, and is released first. It is refused without an `Idempotency-Key`, and a repeat under one sends nothing more.",
+                "description": "The payment problem notice again, with a new link to pay what the case owes, on the channels the payer chose, with no words of the admin's own. The message is sent afterwards, while the case is still open and not held; the answer is the case. A held case is refused, and is released first. It is refused without an `Idempotency-Key`, and a repeat under one sends nothing more.",
                 "operationId": "sendRecoveryCaseReminder",
                 "x-permission": "money.recoveryCase.edit",
                 "x-rateLimitClass": "admin",
@@ -56822,7 +56822,7 @@
                     "graceExtensions"
                 ],
                 "summary": "Extend the grace of one membership to a day, with a reason",
-                "description": "An admin working a case of a failed payment gives the member more time, while the membership stands in grace and for the term then unpaid, to no more than a setting's days from today. The membership stands in grace through the later of the day and its plan's own grace, and lapses the day after, with access and the final notice following its standing. Nothing is charged and nothing is owed by it. Extending it again adds a newer extension, which answers from then on; the same day and reason again is answered as it stands. Nobody extends the grace of a membership that covers them, and a key is refused its maker's.\n\nAn integration key given the permission extends one as an admin does, and the extension names the key.",
+                "description": "It gives the member more time after a failed payment, while the membership stands in grace and for the term then unpaid, to no more than a setting's days from today. The membership stands in grace through the later of the day and its plan's own grace, and lapses the day after, with access and the final notice following its standing. Nothing is charged and nothing is owed by it. Extending it again adds a newer extension, which answers from then on; the same day and reason again is answered as it stands. Nobody extends the grace of a membership that covers them, and a key is refused its maker's.\n\nAn integration key given the permission extends one as an admin does, and the extension names the key.",
                 "operationId": "extendGrace",
                 "x-permission": "money.graceExtension.edit",
                 "x-rateLimitClass": "admin",
@@ -70242,8 +70242,8 @@
                 "tags": [
                     "calendar"
                 ],
-                "summary": "Read one session's page",
-                "description": "The session as the calendar answers it. A draft and a private session are refused, naming the permission to read every session, to every caller but one who reads every session and a person named to teach it, who reads it to see why they take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A published session is answered whole to every caller, a session for members to a caller outside its audience among them: what they may not do there is said by `yours` and by the refusal of the act. The answer names the people who teach it, to everyone, and no other person. It gives the session's terms, and to a signed-in caller what the session is to them: registered, free to register, or what is missing, in the words registering would refuse with, and whether they may take its attendance.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, reads any session whole, a draft and a private one included, with the facts that manage it: its state, whether it is private, its online link, its length, when it was recorded, made and published, its run, what its registrations open, whether its waiting list follows the organization's, its instructors not certified to teach it, whether they may take its attendance, where it is posted, and, to one who sees money or reads the tax table, how its instructors are paid and which of its lines are set apart in a tax class. No other caller is given any of these, an online link included.\n\nA caller names in `include` what to give beside it: who is registered for it, the first page of its roster with each person's check-in, which listSessionRegistrations goes on from; the instructors' time entries; its walk-in codes; and its signature requests, each the first page of its own list. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it. To a person signed in, `yours` also gives their own reimbursement requests on the session, so a teaching card reads the class in this one call.\n\nThe read is public, so every call of it, an instructor's load of their card among them, is counted in its class against the caller's address, whoever is signed in, and the includes add nothing to the count.",
+                "summary": "Read one session",
+                "description": "The session as the calendar answers it. A draft and a private session are refused, naming the permission to read every session, to every caller but one who reads every session and a person named to teach it, who reads it to see why they take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A published session is answered whole to every caller, a session for members to a caller outside its audience among them: what they may not do there is said by `yours` and by the refusal of the act. The answer names the people who teach it, to everyone, and no other person. It gives the session's terms, and to a signed-in caller what the session is to them: registered, free to register, or what is missing, in the words registering would refuse with, and whether they may take its attendance.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, reads any session whole, a draft and a private one included, with the facts that manage it: its state, whether it is private, its online link, its length, when it was recorded, made and published, its run, what its registrations open, whether its waiting list follows the organization's, its instructors not certified to teach it, whether they may take its attendance, where it is posted, and, to one who sees money or reads the tax table, how its instructors are paid and which of its lines are set apart in a tax class. No other caller is given any of these, an online link included.\n\nA caller names in `include` what to give beside it: who is registered for it, the first page of its roster with each person's check-in, which listSessionRegistrations goes on from; the instructors' time entries; its walk-in codes; and its signature requests, each the first page of its own list. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it. To a person signed in, `yours` also gives their own reimbursement requests on the session, so a client reads the class in this one call.\n\nThe read is public, so every call of it is counted in its class against the caller's address, whoever is signed in, and the includes add nothing to the count.",
                 "operationId": "readSession",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -72751,7 +72751,7 @@
                     "calendar"
                 ],
                 "summary": "Read the times areas are taken by private uses",
-                "description": "For each area a private session books that starts on a day of a span of at most 92 days, days where the organization is, while the session is not canceled, the area by its id and name and the start and end it is held for, in the order of its start. Nothing else of the session is answered: no title, text, host, instructor, price, seats, category, picture, registration, nor any id of the session, and nothing groups one session's areas. A calendar shows each as a time the area is taken. Anyone may read it, and every caller is answered the same.",
+                "description": "For each area a private session books that starts on a day of a span of at most 92 days, days where the organization is, while the session is not canceled, the area by its id and name and the start and end it is held for, in the order of its start. Nothing else of the session is answered: no title, text, host, instructor, price, seats, category, picture, registration, nor any id of the session, and nothing groups one session's areas. Anyone may read it, and every caller is answered the same.",
                 "operationId": "listAreaBusyTimes",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicReading",
@@ -72867,7 +72867,7 @@
                     "calendar"
                 ],
                 "summary": "List sessions",
-                "description": "Without a state it is the calendar: the published sessions that are not private, canceled ones included and marked until they are over. A state, or several, keeps the sessions in one of them; drafts and private sessions are listed only to a caller who reads every session, and any other caller gets only the published and canceled sessions they could read. A span of days, days where the organization is, keeps the sessions that start on one of them, at most 92 days where both ends are sent to a caller who does not read every session, and either end may be left out for a span open on that side. Each session is listed once, in the order of its start, then by its id. The list is searched by the session's name, every word found in it, case ignored, and filtered by state, audience, category, type, program, area, who teaches them, whether they are free and how a person comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site may. Every session is listed whole to every caller, and filtered as any, a session for members among them. Each answer gives both prices and says which the caller would pay; none names a person but those who teach it. Each gives the session's terms in force: when registration closes, until when a cancel gives back everything, and the share after that. To a signed-in caller each also says what the session is to them, as registering would answer it: registered, with where it stands; free to register; or what is missing, in the words registering would refuse with, and whether they may take its attendance. Where asked, the list holds only the sessions the caller is registered for.\n\nFiltered to the caller as the instructor, on a span that holds today, the first page also holds the caller's practice session, in its place by its start, and the total counts it, for a person to whom teaching is offered; no other list holds it.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, is listed every session, with the facts that manage it as the read gives them, where it is posted aside: its state, whether it is private, its online link and the rest. No other caller is given any of these, an online link included, and the filter by run, which reads the session's run that only such a caller is shown, is refused to any other.",
+                "description": "Without a state it is the calendar: the published sessions that are not private, canceled ones included and marked until they are over. A state, or several, keeps the sessions in one of them; drafts and private sessions are listed only to a caller who reads every session, and any other caller gets only the published and canceled sessions they could read. A span of days, days where the organization is, keeps the sessions that start on one of them, at most 92 days where both ends are sent to a caller who does not read every session, and either end may be left out for a span open on that side. Each session is listed once, in the order of its start, then by its id. The list is searched by the session's name, every word found in it, case ignored, and filtered by state, audience, category, type, program, area, who teaches them, whether they are free and how a person comes, and, where asked, only those not over by the server's clock. Anyone may read it, and any site may. Every session is listed whole to every caller, and filtered as any, a session for members among them. Each answer gives both prices and says which the caller would pay; none names a person but those who teach it. Each gives the session's terms in force: when registration closes, until when a cancel gives back everything, and the share after that. To a signed-in caller each also says what the session is to them, as registering would answer it: registered, with where it stands; free to register; or what is missing, in the words registering would refuse with, and whether they may take its attendance. Where asked, the list holds only the sessions the caller is registered for.\n\nFiltered to the caller as the instructor, on a span that holds today, the first page also holds the caller's practice session, in its place by its start, and the total counts it, for a person to whom teaching is offered; no other list holds it.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, is listed every session, with the facts that manage it as the read gives them, where it is posted aside: its state, whether it is private, its online link and the rest. No other caller is given any of these, an online link included, and the filter by run, which reads the session's run that only such a caller is shown, is refused any other caller.",
                 "operationId": "listSessions",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -73149,7 +73149,7 @@
                     "calendar"
                 ],
                 "summary": "Read the photo an instructor of a session gave, as the file",
-                "description": "The photo a session's page shows beside each instructor's name, so a person signing up sees who teaches it. It is given to every caller who may read the session, signed in or not, for each person named on the session as one who teaches it, as the page names them: a session for members, a session nobody registers for here, a canceled one and a session over and submitted among them, and of any session to a caller who reads every session, as its read answers them. It is never the private photo. Otherwise a draft, a private session, a person not named on it and an instructor who gave no photo are all not found, the same in every case.",
+                "description": "The photo the person chose to show, for each person named on the session as one who teaches it, as the session's read names them. It is given to every caller who may read the session, signed in or not: a session for members, a session nobody registers for here, a canceled one and a session over and submitted among them, and of any session to a caller who reads every session, as its read answers them. It is never the private photo. Otherwise a draft, a private session, a person not named on it and an instructor who gave no photo are all not found, the same in every case.",
                 "operationId": "readSessionInstructorPhoto",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -93828,7 +93828,7 @@
                     "badges"
                 ],
                 "summary": "List a person's phones enrolled for the badge",
-                "description": "The Sign-in and security page lists them for the person, and an admin's page for anyone. Each one's name, when it was enrolled, when it was last used and, for one revoked, when; the newest first, revoked ones included. Never a key. A person the caller may not see is refused exactly as an id that names nobody is refused them.",
+                "description": "Each one's name, when it was enrolled, when it was last used and, for one revoked, when; the newest first, revoked ones included. Never a key. A person the caller may not see is refused exactly as an id that names nobody is refused them.",
                 "operationId": "listBadgeEnrollments",
                 "x-permission": "access.badgeEnrollment.view",
                 "x-builtIn": {
@@ -93945,7 +93945,7 @@
                     "badges"
                 ],
                 "summary": "Enroll a phone for one's own badge",
-                "description": "The portal's badge page calls it, through the frontend, the first time a member opens the badge on a phone, with the public key the phone just made. Only the person themselves enrolls, from a sign-in session, with no reauthentication and nobody's approval: no role, key, link or hand-over reaches it, and a personal token enrolls for its own person, as its person may. A person may have up to the setting's number of phones enrolled at once, and a key is enrolled once, ever. A client that names the device it enrolls for replaces the person's own live enrollment under the same device id. The person is told on every channel they have, but for a replacement, and the audit trail says who enrolled it. A repeat sent with the same idempotency key answers the first enrollment.",
+                "description": "It takes the public key the phone made, a name for the phone and, where the client gives one, the device's id. Only the person themselves enrolls, from a sign-in session, with no reauthentication and nobody's approval: no role, key, link or hand-over reaches it, and a personal token enrolls for its own person, as its person may. A person may have up to the setting's number of phones enrolled at once, and a key is enrolled once, ever. A client that names the device it enrolls for replaces the person's own live enrollment under the same device id. The person is told on every channel they have, but for a replacement, and the audit trail says who enrolled it. A repeat sent with the same idempotency key answers the first enrollment.",
                 "operationId": "enrollBadge",
                 "x-builtIn": {
                     "for": [
@@ -94121,7 +94121,7 @@
                     "badges"
                 ],
                 "summary": "Revoke a phone enrolled for a person's badge",
-                "description": "The person does it from Sign-in and security for a lost phone, or when signing out on that phone, and an admin with the permission does it for them. The phone's next scan is refused as not enrolled, and it is never brought back. A second revoke answers as the first and changes nothing. An enrollment of another person than the path's is not found. An admin revoking another person's is asked a recent reauthentication.",
+                "description": "The person revokes their own, and a holder of the permission revokes anyone's, after a recent reauthentication. The phone's next scan is refused as not enrolled, and it is never brought back. A second revoke answers as the first and changes nothing. An enrollment of another person than the path's is not found.",
                 "operationId": "revokeBadgeEnrollment",
                 "x-permission": "access.badgeEnrollment.delete",
                 "x-builtIn": {
@@ -118567,7 +118567,7 @@
                     "clients"
                 ],
                 "summary": "List the registered clients",
-                "description": "The frontends and apps registered to send people to the sign-in pages, the newest first.",
+                "description": "The apps registered to send people to the sign-in pages, the newest first.",
                 "operationId": "listClients",
                 "x-permission": "system.client.view",
                 "x-rateLimitClass": "admin",
@@ -118917,7 +118917,7 @@
                     "clients"
                 ],
                 "summary": "Change a client's name or the addresses it may send people back to",
-                "description": "An address no longer listed is refused at sign-in from now on.",
+                "description": "An address taken off the list is refused at sign-in from then on.",
                 "operationId": "changeClient",
                 "x-permission": "system.client.edit",
                 "x-rateLimitClass": "admin",
@@ -119105,7 +119105,7 @@
                     "clients"
                 ],
                 "summary": "Remove a client",
-                "description": "It can no longer send people to the sign-in pages, exchange a code or renew a token, and no token issued to it is accepted. It asks a standing reauthentication, since one call could otherwise remove the client everyone signs in through.",
+                "description": "From then on it can send nobody to the sign-in pages, exchange no code and renew no token, and no token issued to it is accepted. It asks a standing reauthentication, since one call could otherwise remove the client everyone signs in through.",
                 "operationId": "removeClient",
                 "x-permission": "system.client.delete",
                 "x-rateLimitClass": "admin",
@@ -119262,7 +119262,7 @@
                     "clients"
                 ],
                 "summary": "Read where a registered client stands in the list of clients",
-                "description": "The clients before and after it in the list's own order, the newest first, its place and the total, so that an app's page can step through the list. The list takes no filter and shows every caller who may read it every registered client, so the read takes no field and is read as the list is, under its permission. A removed client, and the one personal tokens are issued through, are in no list and are not found. Each neighbor is named by its name, as the list's row gives it; nothing of a client's secret is in the answer. The list is worked out afresh and nothing is kept.",
+                "description": "The clients before and after it in the list's own order, the newest first, its place and the total, so that a client can step through the list. The list takes no filter and shows every caller who may read it every registered client, so the read takes no field and is read as the list is, under its permission. A removed client, and the one personal tokens are issued through, are in no list and are not found. Each neighbor is named by its name, as the list's row gives it; nothing of a client's secret is in the answer. The list is worked out afresh and nothing is kept.",
                 "operationId": "readClientNeighbors",
                 "x-permission": "system.client.view",
                 "x-rateLimitClass": "admin",
@@ -119501,7 +119501,7 @@
                     "integrationKeys"
                 ],
                 "summary": "Make an integration key, behind a reauthentication each time",
-                "description": "The answer carries the key, this once and never again; making it announces `integrationKey.created`, which says whether it signs people in, so the board can be told.\n\nWhat the maker may give it: never a permission the maker does not hold by a role. An end date is the maker's choice. A frontend's key is made here, given `system.callerAddress.state` alone or with the mark of a first-party frontend, `system.signIn.pass`; a key with the mark names the registered client it serves in `clientId`, which no other key names, and giving the mark to a frontend is making it a new key and revoking the old, since a key's permissions and its client never change. A key may be given the networks it may be used from, and is used from anywhere where it is given none. Making a key is closed to a personal token and a key alone.\n\nA device is set up here: a key tied to a piece of hardware by `hardwareId`, which asks `access.hardware.edit` for that piece, so a steward whose holding is limited to an area sets up the hardware there; a piece out of the maker's reach is answered as one not on record, and a piece that holds a working key is refused. The page sends its hardware type's preset; the server fills in nothing. The answer carries the key as text and as a QR code to hold up to the device, as for every key. A piece whose type says its key is sent is given `sendTo`, its address on the building's network: whether the key may be sent there is asked, then the piece whether it will take one, before it is made, and the key, once made and kept, is sent there, and the answer says whether the piece took it.",
+                "description": "The answer carries the key, this once and never again; making it announces `integrationKey.created`, which says whether it signs people in, so the board can be told.\n\nWhat the maker may give it: never a permission the maker does not hold by a role. An end date is the maker's choice. A frontend's key is made here, given `system.callerAddress.state` alone or with the mark of a first-party frontend, `system.signIn.pass`; a key with the mark names the registered client it serves in `clientId`, which no other key names, and giving the mark to a frontend is making it a new key and revoking the old, since a key's permissions and its client never change. A key may be given the networks it may be used from, and is used from anywhere where it is given none. Making a key is closed to a personal token and a key alone.\n\nA device is set up here: a key tied to a piece of hardware by `hardwareId`, which asks `access.hardware.edit` for that piece, so a steward whose holding is limited to an area sets up the hardware there; a piece out of the maker's reach is answered as one not on record, and a piece that holds a working key is refused. The client sends the hardware type's preset; the server fills in nothing. The answer carries the key as text and as a QR code to hold up to the device, as for every key. A piece whose type says its key is sent is given `sendTo`, its address on the building's network: whether the key may be sent there is asked, then the piece whether it will take one, before it is made, and the key, once made and kept, is sent there, and the answer says whether the piece took it.",
                 "operationId": "makeIntegrationKey",
                 "x-permission": "system.integrationKey.create",
                 "x-alsoAsks": [
@@ -119658,7 +119658,7 @@
                     "integrationKeys"
                 ],
                 "summary": "Read the state of the integration key the call came with",
-                "description": "Its name, what it may do now, its pace, which is how often it is expected to call, when it ends, and the hardware it stands for, whole, with what that hardware is told to show while it waits.\n\nIt takes nothing, and any working key may call it, a frontend's beside a person's token as much as a key alone, so it is public and its own code refuses a call that brought no key. A thing that calls it at its pace learns before anyone uses it whether it may do its work, and is seen as any call with a key is: the call is stamped before it is answered, so hardware reading itself reads itself online. A reader calls it to learn what to show. A check-in tablet that reaches a session is also given, for that session alone, its start and end and when check-in opens and closes, a private session's included. A reader at a door kept unlocked by itself for a session learns until when, which the one decider works out at this read, and the first such read in a span writes the access record's one entry for it, in this read's transaction, so the answer and the entry agree. It names no person, and nothing of the key's maker, its addresses or another key.",
+                "description": "Its name, what it may do now, its pace, which is how often it is expected to call, when it ends, and the hardware it stands for, whole, with what that hardware is told to show while it waits.\n\nIt takes nothing, and any working key may call it, a frontend's beside a person's token as much as a key alone, so it is public and its own code refuses a call that brought no key. A thing that calls it at its pace learns before anyone uses it whether it may do its work, and is seen as any call with a key is: the call is stamped before it is answered, so hardware reading itself reads itself online. Hardware calls it to learn what to show. A check-in tablet that reaches a session is also given, for that session alone, its start and end and when check-in opens and closes, a private session's included. A reader at a door kept unlocked by itself for a session learns until when, which the one decider works out at this read, and the first such read in a span writes the access record's one entry for it, in this read's transaction, so the answer and the entry agree. It names no person, and nothing of the key's maker, its addresses or another key.",
                 "operationId": "readCurrentIntegrationKey",
                 "x-permission": "public",
                 "x-rateLimitClass": "integration",
@@ -119851,7 +119851,7 @@
                     "integrationKeys"
                 ],
                 "summary": "Change a key's name, or how often it is expected to call",
-                "description": "A key expected to call that goes quiet is announced, and announced again when it is heard from. Its permissions are not changed. A revoked key is history and is not changed: it is answered as not found.\n\nA key gone quiet is also a task of the gone quiet list until it calls again, is no longer expected to call, or ends.",
+                "description": "A key expected to call that goes quiet is announced, and announced again when it is heard from. Its permissions are not changed. A revoked key is history and is not changed: it is answered as not found.\n\nA key gone quiet is also a task of the gone quiet list until it calls again, its expectation is cleared, or it ends.",
                 "operationId": "changeIntegrationKey",
                 "x-permission": "system.integrationKey.edit",
                 "x-rateLimitClass": "admin",
@@ -120512,7 +120512,7 @@
                     "integrationKeys"
                 ],
                 "summary": "Read where an integration key stands in the list of keys",
-                "description": "The keys before and after it under the list's own filters and order, the newest first, its place and the total, so that a key's page can step through the list it was opened from. The list shows every caller who may read it every key, revoked ones among them, so the read asks the list's permission and nothing more. A key the filters no longer keep keeps its place by its own order. Each neighbor is named by its name, as the list's row gives it; nothing of a key's value is in the answer. The list is worked out afresh and nothing is kept.",
+                "description": "The keys before and after it under the list's own filters and order, the newest first, its place and the total, so that a client can step through the list. The list shows every caller who may read it every key, revoked ones among them, so the read asks the list's permission and nothing more. A key the filters leave out keeps its place by its own order. Each neighbor is named by its name, as the list's row gives it; nothing of a key's value is in the answer. The list is worked out afresh and nothing is kept.",
                 "operationId": "readIntegrationKeyNeighbors",
                 "x-permission": "system.integrationKey.view",
                 "x-rateLimitClass": "admin",
@@ -120648,7 +120648,7 @@
                     "integrationKeys"
                 ],
                 "summary": "Replace an integration key, behind a standing reauthentication",
-                "description": "The key gets a new value in one step, the old value stops working at once, and the new one is shown this once, as text and as a QR code. Its id, short id, name, permissions, networks and the hardware it is tied to stay; the replacer becomes its maker, which is how another admin takes a key over, and how a device is set up again; the replacement announces `integrationKey.replaced`.\n\nWhoever replaces a key is shown a credential, so the replacer is held to the rules of making it, with the key's own permissions: never a key that holds more than the replacer holds. A key that can no longer be used, revoked or past its end, is history and is not given a new value: its end is not changed, so a new value would never work. It is answered as not found.\n\nA key tied to a piece whose type says its key is sent is given `sendTo`, the piece's address on the building's network, which asks the permission to manage that piece, as making its key does: whether the key may be sent there is asked, then the piece whether it will take one, before it is replaced, and the new key is sent there, and the answer says whether the piece took it.",
+                "description": "The key gets a new value in one step, the old value stops working at once, and the new one is shown this once, as text and as a QR code. Its id, short id, name, permissions, networks and the hardware it is tied to stay; the replacer becomes its maker, which is how another admin takes a key over, and how a device is set up again; the replacement announces `integrationKey.replaced`.\n\nWhoever replaces a key is shown a credential, so the replacer is held to the rules of making it, with the key's own permissions: never a key that holds more than the replacer holds. A key that cannot be used now, revoked or past its end, is history and is not given a new value: its end is not changed, so a new value would never work. It is answered as not found.\n\nA key tied to a piece whose type says its key is sent is given `sendTo`, the piece's address on the building's network, which asks the permission to manage that piece, as making its key does: whether the key may be sent there is asked, then the piece whether it will take one, before it is replaced, and the new key is sent there, and the answer says whether the piece took it.",
                 "operationId": "replaceIntegrationKey",
                 "x-permission": "system.integrationKey.replace",
                 "x-alsoAsks": [
@@ -125322,7 +125322,7 @@
                     "audit"
                 ],
                 "summary": "Search the audit trail",
-                "description": "Any record's history field by field, what was done by a person or a key, by time, by type, by operation and by request, newest first. Entries are only ever added: no operation edits or removes one. Everything about one person is asked by `aboutPersonId`: what was done to their record, what they did and what was done for them, under their id and under the id of every record merged into theirs. What a person did (`actorPersonId`), and a person's own history (`recordType` person with `recordId`), are read under the ids of the records merged into theirs as well.\n\nAn entry made with a personal token names the token, by its id and the name its person gave it, a token revoked or ended since as well, and `personalTokenId` lists what one token did.\n\nBeside each id of a person who acted or was acted for, of a key that acted, and of the record, an entry gives the name, read from the records as they stand when the trail is read, once for the page for each type of record: a person's display name, a key's name, and a record's name where its type has one, as a reference names it. A record that is gone, or whose type has no name, is named by its id alone.\n\nAn ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart values only where the field is a person's and the caller may see that field on that person today, by its visibility class; a secret field's never. Before and after are always given, null where there is nothing to show. The trail is paged by the shared pager. An entry made by or for a person whose record was merged since names the person kept, as the people part answers; the entry itself is not changed.",
+                "description": "Any record's history field by field, what was done by a person or a key, by time, by type, by operation and by request, newest first. Entries are only ever added: no operation edits or removes one. Everything about one person is asked by `aboutPersonId`: what was done to their record, what they did and what was done for them, under their id and under the id of every record merged into theirs. What a person did (`actorPersonId`), and a person's own history (`recordType` person with `recordId`), are read under the ids of the records merged into theirs as well.\n\nAn entry made with a personal token names the token, by its id and the name its person gave it, a token revoked or ended since as well, and `personalTokenId` lists what one token did.\n\nBeside each id of a person who acted or was acted for, of a key that acted, and of the record, an entry gives the name, read from the records as they stand when the trail is read, once for the page for each type of record: a person's display name, a key's name, and a record's name where its type has one, as a reference names it. A record that is gone, or whose type has no name, is named by its id alone.\n\nAn ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart values only where the field is a person's and the caller may see that field on that person today, by its visibility class; a secret field's never. Before and after are always given, null where there is nothing to show. An entry made by or for a person whose record was merged since names the person kept, as the people part answers; the entry itself is not changed.",
                 "operationId": "listAuditEntries",
                 "x-permission": "system.auditEntry.view",
                 "x-rateLimitClass": "admin",
@@ -126205,7 +126205,7 @@
                     "rateLimits"
                 ],
                 "summary": "Read one task of the security events list",
-                "description": "The type, the limit's class and what it counts, the subject, how many times and from when to when, read from the counts as they are folded now. It is what a person opens from the item to block an address or revoke a key, and it stays readable after the source has paused.",
+                "description": "The type, the limit's class and what it counts, the subject, how many times and from when to when, read from the counts as they are folded now. It stays readable after the source has paused.",
                 "operationId": "readSecurityEvent",
                 "x-permission": "system.securityEvent.view",
                 "x-rateLimitClass": "admin",
@@ -129332,7 +129332,7 @@
                     "system"
                 ],
                 "summary": "Try a failed item of the job queue again",
-                "description": "It waits on the job queue from now, with its attempts set back to none, and keeps its id. An item whose work is no longer in the code, or that no worker takes from the job queue, stays failed and is refused, since it would only fail again or wait for good.",
+                "description": "It waits on the job queue from now, with its attempts set back to none, and keeps its id. An item whose work is not in the code, or that no worker takes from the job queue, stays failed and is refused, since it would only fail again or wait for good.",
                 "operationId": "retryJobQueueItem",
                 "x-permission": "system.jobQueueItem.retry",
                 "x-rateLimitClass": "admin",
@@ -129480,7 +129480,7 @@
                     "system"
                 ],
                 "summary": "List the database's migrations",
-                "description": "The admin's page of the system's status calls it when it opens, and again while a migration's steps run or wait. It lists every migration the database has applied and every one the code holds that waits, the newest first by name, each with the upgrade that applied it and when, null where that was never recorded, whether the code still holds its file, and its deferred steps and cleanup with each one's state, attempts, start, end and error; only those in one state, or whose steps stand one way, when asked. A step recorded as running that no process runs is shown as interrupted. The list is the record of migrations and the code's files, so it is held whole and paged by the shared pager. A page is read in a fixed number of statements, but for one question of the lock of each migration on it whose steps have not all succeeded. Under the filter on how the steps stand, the lock is asked of each migration the filter is tried on whose steps have not all succeeded, since how they stand cannot be told without it. It applies and changes nothing.",
+                "description": "Every migration the database has applied and every one the code holds that waits, the newest first by name, each with the upgrade that applied it and when, null where that was never recorded, whether the code still holds its file, and its deferred steps and cleanup with each one's state, attempts, start, end and error; only those in one state, or whose steps stand one way, when asked. A step recorded as running that no process runs is shown as interrupted. The list is the record of migrations and the code's files, so it is held whole and paged. A page is read in a fixed number of statements, but for one question of the lock of each migration on it whose steps have not all succeeded. Under the filter on how the steps stand, the lock is asked of each migration the filter is tried on whose steps have not all succeeded, since how they stand cannot be told without it. It applies and changes nothing.",
                 "operationId": "listMigrations",
                 "x-permission": "system.job.view",
                 "x-rateLimitClass": "admin",
@@ -129608,7 +129608,7 @@
                     "system"
                 ],
                 "summary": "Read what the organization calls itself",
-                "description": "Its name, its logo, time zone and currency, which a frontend needs before anyone signs in, and which of those three nobody has set yet, so that a client tells a placeholder from a name; the headline of its public home and the line under it, which no view of a frontend holds; the reasons to join, which a person who is not signed in reads beside the sign-in; what it says of teaching there, which a member who teaches nothing reads at the top of the Teaching page; its postal address, which an invoice shows under its name; and the security contact, which the frontend publishes on its own host as the server does on the back end's; and the age groups, which a form that adds a person to a plan offers; and the way a session's waiting list follows where it states none, which a form that makes a session offers chosen; and the address of the public calendar feed, as a browser reaches the server, which a frontend that knows the server only by an address inside the hosting cannot build; and whether any of its hardware reads access cards, which onboarding's card step waits for; and whether a public sign-in or checkout form asks this caller a challenge, so a public page draws the check only then and makes no call for it otherwise; and whether referrals are offered, so a page leaves the referral code and the page of referrals out while they are not; and the longest a session keeps a door unlocked, which a form that keeps one unlocked offers up to; and whether Gravatars are looked up, so a page offers the switch of one only then; and whether the Feedback button is drawn, so a page leaves it out while it is not; and the organization's general sender of an admin's message to a person, with which sender the form starts on, which the form offers as its choices; and the limit on the first term's start, which a join page says under a plan whose first term starts after a program; and the name the chat service a direct message goes by gives itself, by which a page names that channel. All of it but the feed's address, the card readers and the chat service's name is settings, and none of it is in the code.",
+                "description": "Its name, logo, time zone and currency, which a client needs before anyone signs in, and which of those three nobody has set, so that a client tells a placeholder from a name; the headline of its public home and the line under it; the reasons to join, for a person who is not signed in; what it says of teaching there, for a member who teaches nothing, and what it says of membership; its postal address, as an invoice shows it under its name; the security contact, which a client publishes on its own host as the server does on its own; the age groups a person is added to a plan under; the way a session's waiting list follows where it states none; the address of the public calendar feed, as a browser reaches the server, which a client that knows the server only by an address inside the hosting cannot build; whether any of its hardware reads access cards; whether a public sign-in or checkout form asks this caller a challenge, so that a client draws the check only then and makes no call for it otherwise; whether referrals are offered; the longest a session keeps a door unlocked; whether Gravatars are looked up; whether the Feedback button is drawn; the organization's general sender of an admin's message to a person, and which sender such a message starts as; the limit on the first term's start, for a plan whose first term starts after a program; its own terms for registering for a session and canceling; and the names the services that carry a direct message, an email and a text give themselves, by which a client names each channel. All of it but the logo, the feed's address, the card readers and the services' names is settings, and none of it is in the code.",
                 "operationId": "readOrganization",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicReading",
@@ -129983,7 +129983,7 @@
                     "system"
                 ],
                 "summary": "Read where the system stands",
-                "description": "The admin's page of the system's status calls it when it opens, and again while it is open. It answers the commit the code is on; whether the database is up to date with the code, the migrations that wait, the newest upgrade, which migrations' deferred steps are running, have failed or wait, and the free disk the steps need; when the scheduler last started a run, whether it has stopped and how many runs failed in the last 24 hours; how many items of the job queue wait and have failed, and whether it is stuck; and, to a caller who may see the plugins, how many plugins in use and settings wait on an admin. Whether the scheduler has stopped and the job queue is stuck are decided as the health address decides them. It applies, schedules and changes nothing, and answers no path, host, connection string or secret.",
+                "description": "The commit the code is on; whether the database is up to date with the code, the migrations that wait, the newest upgrade, which migrations' deferred steps are running, have failed or wait, and the free disk the steps need; when the scheduler last started a run, whether it has stopped and how many runs failed in the last 24 hours; how many items of the job queue wait and have failed, and whether it is stuck; and, to a caller who may see the plugins, how many plugins in use and settings wait on an admin. Whether the scheduler has stopped and the job queue is stuck are decided as the health address decides them. It applies, schedules and changes nothing, and answers no path, host, connection string or secret.",
                 "operationId": "readSystemStatus",
                 "x-permission": "system.job.view",
                 "x-alsoAsks": [
@@ -137369,7 +137369,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry written before the stamp existed."
+                        "description": "The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry stored with none."
                     }
                 }
             },
@@ -137574,7 +137574,7 @@
                 "properties": {
                     "id": {
                         "type": "string",
-                        "description": "The transaction's id, which its entries carry as `transactionId`; for an entry written before the stamp existed, the entry's own id, so such an entry is a transaction of its own."
+                        "description": "The transaction's id, which its entries carry as `transactionId`; for an entry stored with none, the entry's own id, so such an entry is a transaction of its own."
                     },
                     "etag": {
                         "type": "string",
@@ -138093,7 +138093,7 @@
                     "expiresAt": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "When it can no longer be given."
+                        "description": "After which it cannot be given."
                     }
                 }
             },
@@ -142678,7 +142678,7 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 100,
-                        "description": "The type of photo ID the admin checked against the person in front of them (D119)."
+                        "description": "The type of photo ID the admin checked against the person in front of them (MEM-21)."
                     }
                 }
             },
@@ -146997,7 +146997,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "description": "The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.",
+                        "description": "The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where the admin work was given it.",
                         "x-visibility": "private"
                     },
                     "clientId": {
@@ -152382,7 +152382,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller is not signed in.",
+                        "description": "The person who made the key, or last replaced it: a replacement makes the replacer its maker (PRM-12). Answered as the person kept where they were merged into another record, and null where they are gone or the caller is not signed in.",
                         "x-references": "person"
                     },
                     "createdAt": {
@@ -152396,14 +152396,14 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When the key last called (INT-14)."
+                        "description": "When the key last called (INT-14); null where it never has."
                     },
                     "heartbeatIntervalSeconds": {
                         "type": [
                             "integer",
                             "null"
                         ],
-                        "description": "Set where the key is expected to call at least this often."
+                        "description": "Its pace, in seconds: set where the key is expected to call at least this often; null where no pace is set."
                     },
                     "quiet": {
                         "type": "boolean",
@@ -152434,7 +152434,7 @@
                     },
                     "outlivesMaker": {
                         "type": "boolean",
-                        "description": "True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived."
+                        "description": "True where the key is working and its maker is gone, suspended or without some permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived."
                     },
                     "unusualUses": {
                         "type": "array",
@@ -153425,14 +153425,14 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When it is next tried, while it waits."
+                        "description": "When it is next tried, while it waits; null otherwise."
                     },
                     "lastError": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "description": "What it failed with for good."
+                        "description": "What it failed with for good; null while it has not."
                     },
                     "requestId": {
                         "oneOf": [
@@ -156003,7 +156003,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "For a line at error, what it shares with the errors that are one task of the system faults list, by which the list takes them; null for any other line, and one kept before lines had fingerprints."
+                        "description": "For a line at error, what it shares with the errors that are one task of the system faults list, by which the list takes them; null for any other line, and one stored with none."
                     }
                 }
             },
@@ -158202,7 +158202,7 @@
                     },
                     "inCode": {
                         "type": "boolean",
-                        "description": "Whether the code holds its file; false for one applied by code that no longer holds it."
+                        "description": "Whether the code holds its file; false for one that applied and whose file is gone from the code."
                     },
                     "appliedAt": {
                         "type": [
@@ -158210,7 +158210,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When it applied; null while it waits, and for one applied before the moment was recorded."
+                        "description": "When it applied; null while it waits, and for one whose moment was not recorded."
                     },
                     "stepsState": {
                         "oneOf": [
@@ -164148,7 +164148,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Its version (INT-12), which a plugin's manifest gives for the version it was built for; null where it has none."
+                        "description": "Its version (INT-12), which a plugin's manifest gives as the one it implements; null where it has none."
                     },
                     "part": {
                         "$ref": "#/components/schemas/serverPart",
@@ -167724,7 +167724,7 @@
                     "expiresAt": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "When it can no longer be given."
+                        "description": "After which it cannot be given."
                     }
                 }
             },
@@ -168174,7 +168174,7 @@
                     },
                     "state": {
                         "$ref": "#/components/schemas/paymentsChargeState",
-                        "description": "Where it stands: ordered, sending and pending are not yet settled."
+                        "description": "Where it stands: ordered, sending and pending are unsettled."
                     },
                     "amount": {
                         "$ref": "#/components/schemas/money",
@@ -168333,7 +168333,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (R172). Derived.",
+                        "description": "When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (PAY-26). Derived.",
                         "x-visibility": "admin"
                     },
                     "lastMessageAt": {
@@ -174739,7 +174739,7 @@
                     },
                     "builtIn": {
                         "type": "boolean",
-                        "description": "Whether it is built in."
+                        "description": "Whether it is a built-in job, declared in code; false for a job a person scheduled."
                     },
                     "schedule": {
                         "oneOf": [
@@ -174762,7 +174762,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When a one-off job runs."
+                        "description": "When a one-off job runs; null for any other."
                     },
                     "parameters": {
                         "type": "object",
@@ -174792,7 +174792,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When its last run started. Derived."
+                        "description": "When its last run started; null where it has not run. Derived."
                     },
                     "lastSuccessAt": {
                         "type": [
@@ -174800,7 +174800,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When its last run that succeeded started. Derived."
+                        "description": "When its last run that succeeded started; null where none has. Derived."
                     },
                     "scheduledByIntegrationKey": {
                         "oneOf": [
@@ -174894,7 +174894,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The job a person scheduled that it ran for."
+                        "description": "The job a person scheduled that it ran for; null for a built-in job's run."
                     },
                     "state": {
                         "$ref": "#/components/schemas/scheduledJobRunState",

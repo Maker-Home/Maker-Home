@@ -19,14 +19,12 @@ use App\Support\Sessions\ProgramDetails;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser specs of the pages a nonmember's confirmation leads to build on
- * (docs/codingStandards.md, Browser tests; EVT-4, EVT-7, SEC-32): a registration a
- * nonmember made by buying a seat, with the two links its confirmation carries.
+ * A registration a nonmember made by buying a seat, with the two links its confirmation carries, for
+ * browser specs (EVT-4, EVT-7, SEC-32).
  *
  * Every call makes an area, a category, a program, a session and an address of its own, so what one spec
- * makes never meets what another made. Each is made through the parts' own services, the purchase as the
- * panel opens it and completed with nothing to pay as its press completes it. The caller sets who is
- * acting, as with {@see SessionFixture}.
+ * makes never meets what another made. Each is made through the parts' own services, the purchase opened
+ * and completed with nothing to pay as an operation opens and completes it. The caller sets who is acting.
  */
 final readonly class NonmemberRegisterScreensFixture
 {
@@ -113,8 +111,6 @@ final readonly class NonmemberRegisterScreensFixture
 
     /**
      * A program's facts, as the events part reads them.
-     *
-     * @param  Program  $program  The program.
      *
      * @throws \LogicException When the program is not on record.
      */

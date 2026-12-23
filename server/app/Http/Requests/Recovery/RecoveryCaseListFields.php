@@ -54,8 +54,6 @@ trait RecoveryCaseListFields
 
     /**
      * What the list is kept to, a preset's days resolved now.
-     *
-     * @param  DayRanges  $ranges  Resolves a preset.
      */
     public function filter(DayRanges $ranges): RecoveryCaseFilter
     {
@@ -77,7 +75,6 @@ trait RecoveryCaseListFields
      *
      * @template T of \BackedEnum
      *
-     * @param  string  $field  The field.
      * @param  list<T>  $cases  The enum's cases.
      * @return list<T>
      */
@@ -93,9 +90,7 @@ trait RecoveryCaseListFields
     }
 
     /**
-     * A yes or no the query gave; null where it was left out.
-     *
-     * @param  string  $field  The field.
+     * A yes or no the query gave; null where the query left it out.
      */
     private function yesOrNo(string $field): ?bool
     {

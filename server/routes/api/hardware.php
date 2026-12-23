@@ -1,13 +1,12 @@
 <?php
 
 /*
- * The operations of the hardware tag (D38, HW-3, R519, R576, INT-14): what the organization
- * attaches or places, where it is located, what it reads, what it shows and its settings. Loaded under
- * /api/v1 in the api group. A piece is set up by making an integration key tied to it, under the
- * integration keys. A check-in tablet is pointed at a class, and makes its signature requests, under the
- * registrations tag. The releases hardware takes from the server, the order for a piece to run one, the two
- * reads a piece makes of the release it is ordered to run with its own key, and its report of its own
- * health (HW-15).
+ * The operations of the hardware tag (HW-2, HW-3, INT-14): what the organization attaches or places, where
+ * it is located, what it reads, what it shows and its settings. A piece is set up by making an integration
+ * key tied to it, under the integration keys. A check-in tablet is pointed at a class, and makes its
+ * signature requests, under the registrations tag. The releases hardware takes from the server, the order
+ * for a piece to run one, the two reads a piece makes of the release it is ordered to run with its own
+ * key, and its report of its own health (HW-15).
  */
 
 declare(strict_types=1);

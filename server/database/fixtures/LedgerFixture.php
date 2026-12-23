@@ -24,8 +24,8 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 
 /**
- * Invoices and payments for tests and for sample data (docs/codingStandards.md, Tests), written through
- * the ledger's own writer as an operation would write them, never by writing rows. Every amount is in the
+ * Invoices and payments for tests and for sample data, written through the ledger's own writer as an
+ * operation would write them, never by writing rows. Every amount is in the
  * organization's currency as its settings give it, and days are counted from today in its time zone. A
  * line is priced at face value here, with the taxes a test gives it: the price quote is the pricing
  * part's, and is not asked. The caller sets who is acting.
@@ -79,7 +79,6 @@ final readonly class LedgerFixture
      * A payment through a plugin of an amount against an invoice, paying its lines that charge something
      * in order.
      *
-     * @param  Invoice  $invoice  The invoice.
      * @param  ?int  $amount  How much, in minor units; what is owed on it when null.
      * @param  ?string  $reference  The system's reference for it; a new one when null.
      *

@@ -17,9 +17,9 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * Broadcasts for tests (docs/codingStandards.md, Tests), made and sent through the broadcasts part's book as an
- * operation would, never by writing rows. Every name carries a random tail, so what one test makes never
- * meets what another made. The caller sets who is acting.
+ * Broadcasts for tests, made and sent through the broadcasts part's book as an operation would, never by
+ * writing rows. Every name carries a random tail, so what one test makes never meets what another made.
+ * The caller sets who is acting.
  */
 final readonly class BroadcastFixture
 {
@@ -70,9 +70,6 @@ final readonly class BroadcastFixture
     /**
      * A broadcast whose send is ordered for a moment, through the book alone, as the operation orders it once
      * it judged the broadcast.
-     *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @param  CarbonImmutable  $sendAt  When.
      *
      * @throws \LogicException When it is refused, as once its send started.
      */

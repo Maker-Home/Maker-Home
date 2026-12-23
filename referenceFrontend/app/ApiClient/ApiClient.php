@@ -3607,7 +3607,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Sign a browser in with a passkey alone, answering the challenge BeginPasskeySignIn kept in the browser's session at the server, for the browser whose handle the call states, exactly as the server's sign-in page does it.
+     * Sign a browser in with a passkey alone, answering the challenge `beginPasskeySignIn` kept in the browser's session at the server, for the browser whose handle the call states.
      *
      * `POST /api/v1/frontendSignIns/passkeys`, first-party only, with the frontend's marked key alone and no person's token.
      *
@@ -3909,7 +3909,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Open a reauthentication's emailed link, as the frontend's landing page passes its secret on.
+     * Open a reauthentication's emailed link, passing on the secret its address carried.
      *
      * `POST /api/v1/frontendReauthentications/openedLinks`, first-party only, with the frontend's marked key, built in for own.
      *
@@ -4488,7 +4488,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List every personal token there is.
+     * List every personal token there is, so that an admin sees which tokens of people can call the API and revokes one with `revokePersonalToken`.
      *
      * `GET /api/v1/personalTokens`, permission members.personalToken.view.
      *
@@ -8807,7 +8807,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one session's page.
+     * Read one session.
      *
      * `GET /api/v1/sessions/{sessionId}`, public.
      *

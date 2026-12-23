@@ -43,7 +43,7 @@ use Psr\Clock\ClockInterface;
  * permission if they hold none with no end, and the sample password if theirs is another, through the
  * one place a password is set, which applies no least length. What is already so is left as it is, so
  * loading the samples twice changes nothing. Refused in production, where nobody has a known password.
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * The caller sets who is acting.
  *
  * The second sample sign-in is made the same way, under the same refusal, as an adult member in good
  * standing: given the Membership starting role with no limit and no end, and no other, a membership the
@@ -99,10 +99,7 @@ final readonly class SampleAdminFixture
 
     /**
      * A sample admin signing in with an address, with the sample password: the person who signs in with
-     * it, or a new one. {@see self::sampleAdmin()} is this at the sample address; a test that needs an address
-     * nobody has yet gives one of its own.
-     *
-     * @param  string  $address  The sign-in address.
+     * it, or a new one.
      *
      * @throws \LogicException In production, or when the address is held by somebody who may not sign in.
      */
@@ -206,7 +203,6 @@ final readonly class SampleAdminFixture
      * A new person signing in with an address.
      *
      * @param  string  $address  The address, which nobody who may sign in holds.
-     * @param  NewPerson  $details  The person to make.
      *
      * @throws \LogicException When a person merged or suspended holds the address.
      */

@@ -24,8 +24,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $tool_id The row key of the tool.
- * @property int $certification_id The row key of the certification.
+ * @property int $tool_id
+ * @property int $certification_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -53,7 +53,7 @@ final class ToolCertification extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to: the tool, and the certification it requires.
+     * What each reference column refers to.
      *
      * @return array<string, AuditReference>
      */

@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the payments tag (PAY-10, PAY-12, PAY-19, P7): payments with their receipts, a
- * payment made outside recorded, the payment company's reference of a payment the old system took, and a
- * payment's credit awaiting a decision released. Loaded under /api/v1 in the api group.
+ * The operations of the payments tag (PAY-10, PAY-12, PAY-19, P7): payments with their receipts, a payment
+ * made outside recorded, the payment company's reference of a payment the old system took, and a payment's
+ * credit awaiting a decision released.
  */
 
 declare(strict_types=1);
@@ -47,14 +47,14 @@ Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middlewar
 ]);
 // A payment's place in the list of payments, read as the list is: under its permission, only to a caller who
 // sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
-// names nothing is (ADM-1, R129).
+// names nothing is (ADM-1, SEC-10).
 Route::get('/payments/{paymentId}/neighbors', [ReadPaymentNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'payment', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -62,7 +62,7 @@ Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'
     CheckScope::using(TokenScope::Everything),
 ]);
 // The payment company's id for the charge of a payment the old system took, read from the company and held
-// to the payment before it is kept (PAY-10, D217). A PUT: the same id twice is the same as once.
+// to the payment before it is kept (PAY-10). A PUT: the same id twice is the same as once.
 Route::put('/payments/{paymentId}/providerReference', [SetPaymentProviderReference::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'payment'),
     RateLimit::using(RateLimitClass::Admin),

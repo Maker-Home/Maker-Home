@@ -27,7 +27,6 @@ final readonly class ListLogEntries
     /**
      * One page of the lines asked for.
      *
-     * @param  ListLogEntriesRequest  $request  The filters and the page.
      * @return LogEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \JsonException When a line's context is not JSON.

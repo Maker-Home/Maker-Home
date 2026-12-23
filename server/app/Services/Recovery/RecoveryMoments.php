@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The moments of a case of a failed payment, each announced once (PAY-22, PAY-23, PAY-26,
- * PAY-28, PAY-29, D63): the daily job asks, of every case not yet over, where it stands now, and announces
+ * PAY-28, PAY-29): the daily job asks, of every case not over, where it stands now, and announces
  * what has come. It decides nothing that is stored: each moment follows from where the case stands, and
  * is claimed in the working table of announcements so it is told once.
  *
@@ -113,7 +113,6 @@ final readonly class RecoveryMoments
      * Announce, once, that a case is over, where it is, inside the caller's transaction: a retry that paid
      * it, an admin's closing, or the daily job.
      *
-     * @param  RecoveryCase  $case  The case.
      * @return bool Whether it was announced now.
      */
     public function announceOver(RecoveryCase $case): bool
@@ -156,7 +155,6 @@ final readonly class RecoveryMoments
     /**
      * Announce what has come for one case.
      *
-     * @param  RecoveryCase  $case  The case.
      * @return int How many moments were announced.
      */
     private function announceFor(RecoveryCase $case): int
@@ -205,7 +203,6 @@ final readonly class RecoveryMoments
      * waits for a transport, and the moment is then left unclaimed for the next run. The notifier sends
      * nothing twice for one cause, so a run that stopped before it claimed the moment tells nobody twice.
      *
-     * @param  RecoveryCase  $case  The case.
      * @return bool Whether it was sent now.
      */
     private function finalNotice(RecoveryCase $case): bool
@@ -319,8 +316,6 @@ final readonly class RecoveryMoments
     /**
      * The day a membership's grace ends, `Y-m-d`, where it is in grace now and its grace ends within the
      * setting's days; null otherwise.
-     *
-     * @param  Membership  $membership  The membership.
      */
     private function graceEndsOn(Membership $membership): ?string
     {
@@ -343,8 +338,6 @@ final readonly class RecoveryMoments
 
     /**
      * What a case's final notice is sent for, to the payer and the others on the plan alike.
-     *
-     * @param  RecoveryCase  $case  The case.
      */
     private function finalNoticeOrigin(RecoveryCase $case): string
     {

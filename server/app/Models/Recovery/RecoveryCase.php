@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A case of a failed payment (PAY-21, PAY-22, PAY-34, D106): one thing whose lines were
+ * A case of a failed payment (PAY-21, PAY-22, PAY-34): one thing whose lines were
  * not paid, its payer, why, the charge that failed, and the day it was opened, from which its retries and
  * its steps are counted. The lines it is about are its {@see RecoveryCaseLine} rows. It is a record of its
  * payer, so a link's token issued for it sees what the payer sees of their own (SEC-32). Where it stands is
@@ -113,7 +113,7 @@ final class RecoveryCase extends Model implements AuditedRecord, RecordOfPerson
     /**
      * The row key of who pays it now, by the one rule of {@see PresentPayer}: a household's present
      * payer for one of a household's membership, the payer it was raised for otherwise. The payer written
-     * on the row is never rewritten (R207, D218).
+     * on the row is never rewritten (R207, MEM-2).
      */
     public function presentPayerKey(): int
     {

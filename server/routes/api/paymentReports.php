@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the payment reports tag (PAY-11, PAY-14): the disputes payment companies
- * reported, listed, read and noted. Loaded under /api/v1 in the api group.
+ * The operations of the payment reports tag (PAY-11, PAY-14): the disputes payment companies reported,
+ * listed, read and noted.
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ Route::get('/disputes/{disputeId}', [ReadDispute::class, '__invoke'])->middlewar
 ]);
 // A dispute's place in the list of disputes, read as the list is: under its permission, only to a caller who
 // sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
-// names nothing is (ADM-1, R129).
+// names nothing is (ADM-1, SEC-10).
 Route::get('/disputes/{disputeId}/neighbors', [ReadDisputeNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'dispute', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),

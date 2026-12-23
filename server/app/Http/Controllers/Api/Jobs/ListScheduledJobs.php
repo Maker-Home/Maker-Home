@@ -35,7 +35,6 @@ final readonly class ListScheduledJobs
     /**
      * One page of them.
      *
-     * @param  PagedListRequest  $request  The page.
      * @return ScheduledJobList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): ScheduledJobList|Refusal

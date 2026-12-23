@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Change another person's sign-in address (MEM-20, MEM-21, SEC-16, D119): an admin who
+ * Change another person's sign-in address (MEM-20, MEM-21, SEC-16): an admin who
  * has checked a photo ID against the person in front of them records that it was seen, of what type and
  * by whom, and enters the new address. A message asks the new address to confirm, and nothing changes
  * until it is confirmed from there; then the change is recorded with the address it replaced, a notice
@@ -28,8 +28,8 @@ use App\Support\Refusal;
  * For a person who holds a role the change belongs to a system admin: a caller who does not also hold
  * `system.globalAdmin` is refused with `roleHolder`, as the sign-in address rule answers, and it is
  * answered again at confirmation. Nobody changes their own address this way: a caller whose own record
- * the path names is refused with `ownRecord`, and changes it on the sign-in pages' security page, which
- * tells the old address and offers the undo.
+ * the path names is refused with `ownRecord`, and changes it as their own, which tells the old address
+ * and offers the undo.
  *
  * An integration key given the permission changes another person's address as an admin does, and the ID
  * check records the key as who saw it (API-22). A key acts within its maker's authority, so it is refused

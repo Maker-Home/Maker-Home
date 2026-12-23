@@ -17,14 +17,14 @@ final readonly class ScheduledJob
      * @param  string|null  $id  The id of a job a person scheduled; null for a built-in job.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $job  The job's key.
-     * @param  bool  $builtIn  Whether it is built in.
+     * @param  bool  $builtIn  Whether it is a built-in job, declared in code; false for a job a person scheduled.
      * @param  Schedule|string|null  $schedule  The schedule a person chose for a job they scheduled; null for a built-in job, whose `timing` says when it runs.
      * @param  ScheduledJobTiming|null  $timing  When a built-in job runs, as it is declared in code. Left out for a job a person scheduled, and for a built-in job declared at none of the frequencies.
-     * @param  \DateTimeImmutable|null  $runAt  When a one-off job runs.
+     * @param  \DateTimeImmutable|null  $runAt  When a one-off job runs; null for any other.
      * @param  array<string, string|int|float|bool>  $parameters  Its arguments, by parameter name, a whole number as a number.
      * @param  string|null  $scheduledByPersonId  Who scheduled it; null for a built-in job, one the system scheduled and one an integration key scheduled.
-     * @param  \DateTimeImmutable|null  $lastRunAt  When its last run started. Derived.
-     * @param  \DateTimeImmutable|null  $lastSuccessAt  When its last run that succeeded started. Derived.
+     * @param  \DateTimeImmutable|null  $lastRunAt  When its last run started; null where it has not run. Derived.
+     * @param  \DateTimeImmutable|null  $lastSuccessAt  When its last run that succeeded started; null where none has. Derived.
      * @param  Reference|null  $scheduledByIntegrationKey  The integration key that scheduled it, where a key did; null otherwise.
      */
     public function __construct(

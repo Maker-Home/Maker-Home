@@ -10,8 +10,8 @@ use App\Support\Sessions\TermsInForce;
 /**
  * The organization's own terms for registering and canceling and whether its classes ask for reviews
  * (EVT-7, EVT-44, EVT-47, ADM-21): its settings, read at each read, in the shape of a
- * session's terms in force. A program or a session that states none follows them, a new program starts from
- * them, and the Session settings page sets them.
+ * session's terms in force. A program or a session that states none follows them, and a new program starts
+ * from them.
  */
 final readonly class OrganizationSessionTerms
 {

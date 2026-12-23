@@ -1,18 +1,18 @@
 <?php
 
 /*
- * The operations of the instructor pay tag (INS-2 to INS-7). How the instructors of a
- * program's classes, and of one class, are paid is set in the pay arrangements tag; the
- * arrangements are read on a program and on a class, by a caller who sees money or may set them. What each
- * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees
- * money lists every line and a person their own, and the treasurer approves a line or sets the figure an
- * instructor is to have for the class, with a reason (INS-5). The treasurer records a payment made outside
- * the system against approved lines, and voids one recorded by mistake; what is owed and not paid is read
- * by instructor, and the payments are read by a role that sees money and by a person their own (INS-6).
- * An instructor reads what they are owed and were paid and the classes they taught with their own times
- * (INS-7). An admin corrects an instructor's time entry with a reason (INS-2), which is instructor pay's
- * work. A payment may cover a person's reimbursement lines, whoever they are (INS-6, PAY-75); the requests
- * themselves are the reimbursements tag's. Loaded under /api/v1 in the api group.
+ * The operations of the instructor pay tag (INS-2 to INS-7). How the instructors of a program's classes,
+ * and of one class, are paid is set in the pay arrangements tag; the arrangements are read on a program
+ * and on a class, by a caller who sees money or may set them. What each instructor earned for a class is
+ * worked out when its attendance is submitted (INS-4): a role that sees money lists every line and a
+ * person their own, and the treasurer approves a line or sets the figure an instructor is to have for the
+ * class, with a reason (INS-5). The treasurer records a payment made outside the system against approved
+ * lines, and voids one recorded by mistake; what is owed and not paid is read by instructor, and the
+ * payments are read by a role that sees money and by a person their own (INS-6). An instructor reads what
+ * they are owed and were paid and the classes they taught with their own times (INS-7). An admin corrects
+ * an instructor's time entry with a reason (INS-2), which is instructor pay's work. A payment may cover a
+ * person's reimbursement lines, whoever they are (INS-6, PAY-75); the requests themselves are the
+ * reimbursements tag's.
  */
 
 declare(strict_types=1);
@@ -84,7 +84,6 @@ Route::post('/personEarnings/{personEarningId}/correct', [CorrectPersonEarning::
     SetResponseStatus::using(201),
     RequireIfMatch::of('personEarningId'),
 ]);
-// What each instructor is owed and not paid yet, one item for each instructor and currency.
 Route::get('/personPaymentsDue', [ListPersonPaymentsDue::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personPayment'),
     RateLimit::using(RateLimitClass::Admin),
@@ -138,14 +137,12 @@ Route::get('/people/{personId}/personPayments', [ListPersonPersonPayments::class
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// What a person is owed and was paid in a year; a person reads their own.
 Route::get('/people/{personId}/instructorPay', [ReadPersonInstructorPay::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personEarning', alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// The classes a person taught in a year, with their own times and no other instructor's.
 Route::get('/people/{personId}/taughtSessions', [ListPersonTaughtSessions::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personEarning', alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

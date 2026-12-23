@@ -2,7 +2,6 @@
 
 /*
  * The operations of the chat accounts tag (SLK-2): a person's chat account tied and untied.
- * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);

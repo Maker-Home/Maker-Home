@@ -34,7 +34,6 @@ final readonly class RecoveryCaseReceivers implements SequenceReceivers
     /**
      * The payer of the case the sequence is about, while its step should go.
      *
-     * @param  NotificationSequence  $sequence  The sequence.
      * @param  PublicId  $subjectId  The case, or a released hold of it.
      * @return list<NotificationTarget>
      */
@@ -62,8 +61,6 @@ final readonly class RecoveryCaseReceivers implements SequenceReceivers
     /**
      * The case a sequence's subject names: the case itself, or the case of a hold that was released or has
      * passed its day.
-     *
-     * @param  PublicId  $subjectId  The subject.
      */
     private function caseOf(PublicId $subjectId): ?RecoveryCase
     {

@@ -21,10 +21,9 @@ use App\Support\Ledger\LedgerReferences;
 use App\Support\Refusal;
 
 /**
- * Checkouts for tests and for sample data (docs/codingStandards.md, Tests), begun and completed through
- * the checkouts part's own service as its operations begin and complete them, never by writing rows. The
- * payer is signed in, so the checkout guard neither challenges nor pauses them; the caller sets who is
- * acting.
+ * Checkouts for tests and for sample data, begun and completed through the checkouts part's own service
+ * as its operations begin and complete them, never by writing rows. The payer is signed in, so the
+ * checkout guard neither challenges nor pauses them; the caller sets who is acting.
  */
 final readonly class CheckoutFixture
 {
@@ -43,9 +42,6 @@ final readonly class CheckoutFixture
     /**
      * A checkout of an invoice, begun at a plugin by its payer, signed in.
      *
-     * @param  Invoice  $invoice  The invoice.
-     * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  CheckoutMethodSaving  $saving  What it does with the method entered.
      * @param  ?array{0: string, 1: string, 2: string}  $redirect  A redirect's return address, cancel address and state; null for none.
      *
      * @throws \LogicException When it is refused.
@@ -74,8 +70,6 @@ final readonly class CheckoutFixture
     /**
      * A checkout that only saves a method for a person, begun by them, signed in.
      *
-     * @param  Person  $person  Whose method it is.
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  CheckoutMethodSaving  $saving  Saved where none is, or in place of the saved one.
      *
      * @throws \LogicException When it is refused.
@@ -102,7 +96,6 @@ final readonly class CheckoutFixture
     /**
      * Complete a checkout with what the payer's entry gave.
      *
-     * @param  StartedCheckout  $started  The checkout.
      * @param  array<string, mixed>  $entry  What the payer's entry gave.
      *
      * @throws \LogicException When it is refused.
@@ -119,8 +112,6 @@ final readonly class CheckoutFixture
 
     /**
      * Begin a checkout, stopping at a refusal.
-     *
-     * @param  CheckoutBeginning  $beginning  What to begin.
      *
      * @throws \LogicException When it is refused.
      */

@@ -17,9 +17,9 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * Holdings of extra items for tests (docs/codingStandards.md, Tests), built through the holdings part's
- * own item as an operation would build them, never by writing rows: a take by its holder, an admin's
- * assignment without charge, and a holding an import brought.
+ * Holdings of extra items for tests, built through the holdings part's own service as an operation would
+ * build them, never by writing rows: a take by its holder, an admin's assignment without charge, and a
+ * holding an import brought.
  *
  * The caller sets who is acting, the organization's currency and, for a take that charges, the holder's
  * payer's saved method.
@@ -38,8 +38,6 @@ final readonly class RecurringItemFixture
     /**
      * An item taken by its holder, who is in good standing: charged where its price is above nothing.
      *
-     * @param  Person  $holder  Who takes it.
-     * @param  ItemPrice  $term  The term.
      * @param  ?Person  $by  Who acts; the holder when null.
      */
     public function taken(Person $holder, ItemPrice $term, ?Person $by = null): ItemTaken
@@ -49,10 +47,6 @@ final readonly class RecurringItemFixture
 
     /**
      * An item an admin gave a person without charge, its first part of a term recorded as given.
-     *
-     * @param  Person  $holder  Who is given it.
-     * @param  ItemPrice  $term  The term.
-     * @param  Person  $by  The admin.
      */
     public function given(Person $holder, ItemPrice $term, Person $by): RecurringItem
     {
@@ -65,12 +59,7 @@ final readonly class RecurringItemFixture
      * less the payer's credit, or 0 where it is given without charge or the price refuses, so a take built
      * here is held to its price as a caller's is.
      *
-     * @param  RecurringItems  $holdings  The holdings.
-     * @param  Person  $holder  Who would hold it.
-     * @param  ItemPrice  $term  The term.
-     * @param  bool  $assigned  Whether an admin assigns it.
-     * @param  bool  $withoutCharge  Whether it is given without charge.
-     * @param  ?int  $amount  The amount the giver chose, where the price has none.
+     * @param  ?int  $amount  The amount the giver chose, where the price has none; null for the price's.
      */
     public static function shown(RecurringItems $holdings, Person $holder, ItemPrice $term, bool $assigned = false, bool $withoutCharge = false, ?int $amount = null): Money
     {
@@ -82,9 +71,7 @@ final readonly class RecurringItemFixture
     /**
      * A holding an import brought, billed by the store it came from, paid from some days ago to some days on.
      *
-     * @param  Person  $holder  Who holds it.
-     * @param  ItemPrice  $term  The term.
-     * @param  ?ItemUnit  $unit  Its unit, for an item with numbered units.
+     * @param  ?ItemUnit  $unit  Its unit, for an item with numbered units; null for none.
      * @param  int  $paidUntilDays  The last day paid for, counted from today.
      */
     public function brought(Person $holder, ItemPrice $term, ?ItemUnit $unit, int $paidUntilDays = 20): RecurringItem

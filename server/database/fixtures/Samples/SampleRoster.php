@@ -154,7 +154,6 @@ final class SampleRoster
     /**
      * The people of a size of the set.
      *
-     * @param  SampleSize  $size  The size.
      * @return list<SamplePerson>
      */
     public static function of(SampleSize $size): array
@@ -211,7 +210,6 @@ final class SampleRoster
     /**
      * A person made young, with a guardian.
      *
-     * @param  SamplePerson  $person  The person.
      * @param  int  $guardian  The guardian's roster number.
      * @param  int  $age  Their age today.
      */

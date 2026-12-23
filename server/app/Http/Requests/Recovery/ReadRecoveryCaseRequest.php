@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading one case of a failed payment (API-25, R577, PAY-26): the includes to
+ * The input of reading one case of a failed payment (API-25, PAY-26): the includes to
  * give beside the case, each optional.
  */
 #[Describes('The includes to give beside the case, by name with a comma between and each once, as `messages,notes`. Left out, the case alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.', field: 'include', checkedBeyondRules: true)]

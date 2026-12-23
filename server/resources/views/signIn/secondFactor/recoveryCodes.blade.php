@@ -1,6 +1,6 @@
 {{--
     New recovery codes (SEC-2): shown on this page once, and kept only as fingerprints.
-    Done leads back to the client that sent the person to give their second factor again (R127), or on
+    Done leads back to the client that sent the person to give their second factor again (API-13), or on
     to where a first set-up was begun from, such as the authorization address; otherwise to the factors
     page.
 --}}

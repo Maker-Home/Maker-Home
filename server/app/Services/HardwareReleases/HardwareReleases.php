@@ -26,15 +26,14 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 
 /**
- * The releases hardware takes from the server (HW-15, SEC-17): each a program for one type
- * at one version, kept through the stored files under the purpose {@see PURPOSE}, whose file belongs to its
- * {@see HardwareRelease} record and supplies its size and SHA-256. A program is an ELF file of at most
- * {@see MAX_BYTES} bytes, kept as it was sent, unencrypted: it is no person's and no secret, and the reader
- * checks it against its signed statement.
+ * The releases hardware takes from the server (HW-15, SEC-17): each a program for one type at one version,
+ * kept through the stored files under the purpose {@see PURPOSE}, whose file belongs to its
+ * {@see HardwareRelease} record and supplies its size and SHA-256.
  *
- * A type has one release at each version as the hardware orders versions, which the database holds. A
- * release is never changed; it can be removed, and an order that names it goes with it, unless a piece
- * states it runs it.
+ * A program is an ELF file of at most {@see MAX_BYTES} bytes, kept as it was sent, unencrypted: it is no
+ * person's and no secret, and the reader checks it against its signed statement. A type has one release at
+ * each version as the hardware orders versions, which the database holds. A release is never changed; it can
+ * be removed, and an order that names it goes with it, unless a piece states it runs it.
  */
 final readonly class HardwareReleases
 {
@@ -74,7 +73,6 @@ final readonly class HardwareReleases
     /**
      * Keep a release: its record, then its program, undone together where the program is refused.
      *
-     * @param  HardwareType  $type  The type it is for.
      * @param  string  $version  Its version, numbered, kept as it is given.
      * @param  \SplFileObject  $program  The program, read once from its start.
      * @param  ActedBy  $by  Who uploads it: a person, or an integration key.
@@ -139,7 +137,6 @@ final readonly class HardwareReleases
      * sent twice, one after the other or at once, keeps one release and answers both with it, and nothing
      * is written the second time.
      *
-     * @param  HardwareType  $type  The type.
      * @param  string  $version  The version as sent.
      * @param  \SplFileObject  $program  The program as sent.
      * @return ?array{0: HardwareRelease, 1: StoredFile} Null where none is on file at that version, or the one on
@@ -181,7 +178,6 @@ final readonly class HardwareReleases
      * versions, is kept: so one version never stands for two programs under a piece that runs it, and an
      * order that goes back from it keeps the release it goes back from on file.
      *
-     * @param  HardwareRelease  $release  The release.
      * @return ?Refusal Null where it is removed or was gone; a refusal with code `stillInUse` where a piece
      *                  states it runs it, and nothing changed.
      */
@@ -223,7 +219,6 @@ final readonly class HardwareReleases
      * Whether any of some pieces that is not retired states it runs a release's version, by the hardware's
      * ordering.
      *
-     * @param  HardwareRelease  $release  The release.
      * @param  list<Hardware>  $pieces  The pieces of its type.
      */
     private function runBy(HardwareRelease $release, array $pieces): bool
@@ -242,7 +237,6 @@ final readonly class HardwareReleases
     /**
      * A release's program as the stored files record it: its size and SHA-256 among it.
      *
-     * @param  HardwareRelease  $release  The release.
      * @return ?StoredFile The program; null where it is gone.
      */
     public function programOf(HardwareRelease $release): ?StoredFile
@@ -253,7 +247,6 @@ final readonly class HardwareReleases
     /**
      * A release's program opened for reading, held to the size and SHA-256 its record keeps.
      *
-     * @param  HardwareRelease  $release  The release.
      * @return OpenedFile|Refusal A refusal with code `notFound` where the program is gone, or `unavailable`
      *                            when the plugin that keeps it cannot give it now.
      */
@@ -266,8 +259,6 @@ final readonly class HardwareReleases
 
     /**
      * A release by its id, or null where there is none.
-     *
-     * @param  string  $publicId  Its id.
      */
     public function find(string $publicId): ?HardwareRelease
     {
@@ -277,8 +268,6 @@ final readonly class HardwareReleases
     /**
      * Move who uploaded each release from the person a merge merges away to the person it keeps, through
      * the audit path.
-     *
-     * @param  PersonMerge  $merge  The merge under way.
      */
     public function moveReferences(PersonMerge $merge): void
     {

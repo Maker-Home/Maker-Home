@@ -18,8 +18,8 @@ use App\Support\Items\NewItem;
 use App\Support\Refusal;
 
 /**
- * Items, their prices and their units for tests (docs/codingStandards.md, Tests), built through
- * the items part's items as an operation would build them, never by writing rows.
+ * Items, their prices and their units for tests, built through the items part's services as an operation
+ * would build them, never by writing rows.
  *
  * Every item's name and every unit's number carries a random tail of sixteen hex digits, so what one test
  * makes never meets what another made in the database a run shares; a unit's number stays within the twenty
@@ -45,7 +45,6 @@ final readonly class ItemFixture
      * @param  int  $yearly  The price of a year, in minor units.
      * @param  ?int  $monthly  The price of a month; null for no monthly term.
      * @param  bool  $numbered  Whether it hands out numbered units.
-     * @param  ItemTakenBy  $takenBy  Who may take it.
      * @param  ?string  $taxClassKey  The tax class its lines are set apart in, through the tax table on a
      *                                sample accountant's advice; null for its type's.
      */
@@ -62,8 +61,8 @@ final readonly class ItemFixture
     }
 
     /**
-     * An item offered by the month alone, to members in good standing, with one numbered unit, free, as a
-     * member buys it in the Store, with its name.
+     * An item offered by the month alone, to members in good standing, with one numbered unit, free, with
+     * its name.
      *
      * @param  int  $monthly  The price of a month, in minor units.
      * @return array{item: Item, name: string}
@@ -83,7 +82,6 @@ final readonly class ItemFixture
      *
      * @param  int  $once  Its price paid once, in minor units.
      * @param  ?int  $monthly  Its monthly price; null for none.
-     * @param  ItemTakenBy  $takenBy  Who may buy it.
      * @param  ?string  $taxClassKey  The tax class its lines are set apart in; null for none.
      */
     public function soldOnce(int $once = 2500, ?int $monthly = null, ItemTakenBy $takenBy = ItemTakenBy::MembersInGoodStanding, ?string $taxClassKey = null): Item
@@ -102,7 +100,6 @@ final readonly class ItemFixture
      *
      * @param  ?int  $once  The amount given once; null for the giver's choice.
      * @param  ?int  $monthly  The amount given monthly; null for the giver's choice.
-     * @param  ItemTakenBy  $takenBy  Who may give it.
      * @param  bool  $offersOnce  Whether it is given once at all.
      * @param  list<int>  $moreOnce  More amounts given once, each a price of its own after the first.
      */
@@ -130,7 +127,6 @@ final readonly class ItemFixture
     /**
      * A price an item is offered at.
      *
-     * @param  Item  $item  The item.
      * @param  PlanTerm|ItemPriceTerm  $length  The price's term.
      *
      * @throws \LogicException When the item has no price of that term.

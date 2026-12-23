@@ -35,7 +35,7 @@ return [
             // Under the web server a statement, and a wait for a lock, end inside the web server's limit,
             // so PHP-FPM never ends a request held on the database and logs its query string (LOG-3). In
             // a worker of the default queue connection they end in time for a job held on the database to
-            // stay under the connection's retry_after (R86).
+            // stay under the connection's retry_after (MIG-3).
             'server_options' => RequestWaits::serverOptions(PHP_SAPI) ?: WorkerWaits::serverOptions(PHP_SAPI, array_values(array_map(strval(...), is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : []))),
             // Under PHP-FPM each worker keeps its connections open between requests, so a request does not
             // pay for a new connection and its authentication. PHP reuses a kept connection for a script that

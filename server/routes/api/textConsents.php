@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the text consents tag (MSG-5, MSG-9): a person's consent to texts given, read
- * and withdrawn. Loaded under /api/v1 in the api group.
+ * The operations of the text consents tag (MSG-5, MSG-9): a person's consent to texts given, read and
+ * withdrawn.
  */
 
 declare(strict_types=1);

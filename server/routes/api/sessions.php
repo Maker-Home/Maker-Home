@@ -1,13 +1,13 @@
 <?php
 
 /*
- * The operations of the sessions tag (EVT-1, EVT-8, EVT-11, EVT-15, EVT-25, EVT-26, ADM-1): the
- * admins who run sessions make them under their program, change them, give them their times and place and what
- * their registrations open and who teaches them, publish, cancel and repeat them, read every one, drafts and
- * private ones included, list a program's coming sessions and list the areas one can be held in; an instructor
- * of a class schedules a session of it from the member's side; an instructor of a session, an event's host
- * among them, writes its note, sets its links and messages the people registered for it (EVT-11); and the
- * instructor of the practice session starts it over (EVT-48). Loaded under /api/v1 in the api group.
+ * The operations of the sessions tag (EVT-1, EVT-8, EVT-11, EVT-15, EVT-25, EVT-26, ADM-1): the admins who
+ * run sessions make them under their program, change them, give them their times and place and what their
+ * registrations open and who teaches them, publish, cancel and repeat them, read every one, drafts and
+ * private ones included, list a program's coming sessions and list the areas one can be held in; an
+ * instructor of a class schedules a session of it from the member's side; an instructor of a session, an
+ * event's host among them, writes its note, sets its links and messages the people registered for it
+ * (EVT-11); and the instructor of the practice session starts it over (EVT-48).
  */
 
 declare(strict_types=1);
@@ -149,7 +149,7 @@ Route::post('/sessions/{sessionId}/repeat', [RepeatSession::class, '__invoke'])-
     RequireIdempotencyKey::class,
     SetResponseStatus::using(201),
     // The act makes records, and the event repeated is acted on as it stands under its lock: a repeat of a
-    // run's event that is no longer its last is refused there.
+    // run's event that is not its last now is refused there.
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A member in good standing reads it too, to name the area of a class they suggest (EVT-17).
@@ -168,7 +168,7 @@ Route::get('/programs/{programId}/sessions', [ListProgramSessions::class, '__inv
     CheckScope::using(TokenScope::Everything),
 ]);
 // An event's place in the list of events, for the admins who step through the list an event's page was
-// opened from, with the list's own span and filters (ADM-1, R526).
+// opened from, with the list's own span and filters (ADM-1).
 Route::get('/sessions/{sessionId}/neighbors', [ReadSessionNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'session'),
     RateLimit::using(RateLimitClass::Admin),

@@ -21,14 +21,14 @@ final readonly class ScheduledJob
     /**
      * @param  ?PublicId  $id  The id of a job a person scheduled; null for a built-in job.
      * @param  string  $job  The job's key.
-     * @param  bool  $builtIn  Whether it is built in.
+     * @param  bool  $builtIn  Whether it is a built-in job, declared in code; false for a job a person scheduled.
      * @param  ?Schedule  $schedule  The schedule a person chose for a job they scheduled; null for a built-in job, whose `timing` says when it runs.
      * @param  ?ScheduledJobTiming  $timing  When a built-in job runs, as it is declared in code. Left out for a job a person scheduled, and for a built-in job declared at none of the frequencies.
-     * @param  ?\DateTimeInterface  $runAt  When a one-off job runs.
+     * @param  ?\DateTimeInterface  $runAt  When a one-off job runs; null for any other.
      * @param  array<string, string|float|bool>  $parameters  Its arguments, by parameter name, a whole number as a number.
      * @param  ?PublicId  $scheduledByPersonId  Who scheduled it; null for a built-in job, one the system scheduled and one an integration key scheduled.
-     * @param  ?\DateTimeInterface  $lastRunAt  When its last run started. Derived.
-     * @param  ?\DateTimeInterface  $lastSuccessAt  When its last run that succeeded started. Derived.
+     * @param  ?\DateTimeInterface  $lastRunAt  When its last run started; null where it has not run. Derived.
+     * @param  ?\DateTimeInterface  $lastSuccessAt  When its last run that succeeded started; null where none has. Derived.
      * @param  ?Reference  $scheduledByIntegrationKey  The integration key that scheduled it, where a key did; null otherwise.
      */
     public function __construct(

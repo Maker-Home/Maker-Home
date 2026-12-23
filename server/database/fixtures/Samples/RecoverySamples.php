@@ -169,8 +169,6 @@ final readonly class RecoverySamples implements SampleChapter
 
     /**
      * Nothing at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -182,7 +180,6 @@ final readonly class RecoverySamples implements SampleChapter
      * The cases the admins follow, each opened on the morning its member's unpaid term began, an hour
      * after it was invoiced, with its notes and hold on their days.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -225,7 +222,6 @@ final readonly class RecoverySamples implements SampleChapter
      * came of each on its later day ({@see PAST}). Each is opened only where its invoice is not there, and
      * followed only where this load opened it.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     private function pastActions(SampleContext $context): array
@@ -271,7 +267,6 @@ final readonly class RecoverySamples implements SampleChapter
      * Raise what a member of the month before owes for shop materials, due that day, and open its case as
      * one with no saved method; null where an earlier load raised it.
      *
-     * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  The member.
      * @param  int  $amount  What they owe, in minor units.
      * @param  string  $day  The day it is raised and due, `Y-m-d`.
@@ -316,8 +311,6 @@ final readonly class RecoverySamples implements SampleChapter
      * One later step of a case of the month before: an admin's contact, the member's payment at the front
      * desk, or an admin's closing.
      *
-     * @param  SampleContext  $context  The load.
-     * @param  RecoveryCase  $case  The case.
      * @param  string  $step  `contact`, `pay` or `close`.
      * @param  string  $on  The day it is taken, `Y-m-d`.
      * @return int How many records it made.
@@ -360,8 +353,6 @@ final readonly class RecoverySamples implements SampleChapter
     /**
      * Open a case for each member who lapsed that this load makes, at the real now: one that ends with
      * the membership.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -385,7 +376,6 @@ final readonly class RecoverySamples implements SampleChapter
     /**
      * Open the case of a member's unpaid dues at the moment the walk is at, where none is open.
      *
-     * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  The member.
      * @return bool Whether a case was opened.
      */
@@ -404,7 +394,6 @@ final readonly class RecoverySamples implements SampleChapter
      * One step an admin took on a member's open case: a note, a contact, a hold or an extension of the
      * membership's grace.
      *
-     * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  The member.
      * @param  string  $step  `note`, `contact`, `hold` or `grace`.
      * @param  string  $on  The day it is taken, `Y-m-d`.
@@ -445,7 +434,6 @@ final readonly class RecoverySamples implements SampleChapter
     /**
      * The membership a member pays: the one this load opened, or the one their standing comes from.
      *
-     * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  The member.
      */
     private function membershipOf(SampleContext $context, SamplePerson $sample): ?Membership
@@ -459,7 +447,6 @@ final readonly class RecoverySamples implements SampleChapter
      * Open the case of a membership's unpaid dues, as a renewal that found no saved method does.
      *
      * @param  Person  $payer  Who pays the dues.
-     * @param  Membership  $membership  The membership.
      * @return bool Whether a case was opened; false where nothing of it is owed.
      */
     private function openFor(Person $payer, Membership $membership): bool

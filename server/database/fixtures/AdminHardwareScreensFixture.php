@@ -14,14 +14,10 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
 /**
- * What the browser spec of the Hardware page builds with
- * (docs/codingStandards.md, Browser tests), through the production services as an operation would: an
- * admin who signs in with a password and an authenticator app and holds a role of their own at manage in
- * access and nothing elsewhere, as an area's steward's role does, and one whose role is at view in access,
- * who reads the hardware and changes none. The hardware a spec works on it adds through the screens,
- * under names of its own.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * Admins of the hardware, for browser specs, built through the production services as an operation
+ * would: one who signs in with a password and an authenticator app and holds a role of their own at
+ * manage in access and nothing elsewhere, as an area's steward's role does, and one whose role is at view
+ * in access, who reads the hardware and changes none. The caller sets who is acting.
  */
 final readonly class AdminHardwareScreensFixture
 {
@@ -44,7 +40,7 @@ final readonly class AdminHardwareScreensFixture
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given.
      */
     public function admin(string $password): array
     {
@@ -57,7 +53,7 @@ final readonly class AdminHardwareScreensFixture
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given.
      */
     public function viewer(string $password): array
     {

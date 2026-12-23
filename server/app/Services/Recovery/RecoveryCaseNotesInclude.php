@@ -20,10 +20,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A case's notes as an include of its read (API-25, R577, PAY-26): the first page of the
- * list of the notes admins wrote on it, newest first, 25 to a page, which listRecoveryCaseNotes goes on
- * from. Both build their page here, so a page and its cursor are the same wherever they are read. A
- * note's writer is named only to a caller signed in or an integration key.
+ * A case's notes as an include of its read (API-25, PAY-26): the first page of the list of the notes
+ * admins wrote on it, newest first, 25 to a page, which listRecoveryCaseNotes goes on from. Both build
+ * their page here, so a page and its cursor are the same wherever they are read. A note's writer is
+ * named only to a caller signed in or an integration key.
  */
 final readonly class RecoveryCaseNotesInclude implements RecordInclude
 {
@@ -34,7 +34,6 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
     private const int STATEMENTS = 14;
 
     /**
-     * @param  RecoveryCaseNotes  $notes  The notes.
      * @param  RecoveryReader  $reader  The case's payer.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
@@ -47,9 +46,6 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
     /**
      * One page of the case's notes, newest first.
      *
-     * @param  RecoveryCase  $case  The case.
-     * @param  PageRequest  $page  The page asked for.
-     * @param  Caller  $caller  Who is calling.
      * @return Page<RecoveryCaseNote>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecoveryCase $case, PageRequest $page, Caller $caller): Page|Refusal
@@ -161,7 +157,6 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
      * The first page of the case's notes, with the list's total.
      *
      * @param  object  $record  The case, a {@see RecoveryCase}.
-     * @param  Caller  $caller  Who is calling.
      * @return Page<RecoveryCaseNote>|Refusal
      *
      * @throws \LogicException When the record is not a case.

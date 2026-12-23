@@ -2,9 +2,9 @@
 
 /*
  * The job queue: Laravel's database driver, never dispatched after commit, so a job pushed inside a
- * transaction commits with the change (docs/codingStandards.md, Scheduled jobs and background work). Its
- * two connections are one table, `jobs`, on the default database: no variable moves either elsewhere.
- * Failed jobs are rows of failed_jobs.
+ * transaction commits with the change (docs/codingStandards.md). Its two connections are one table,
+ * `jobs`, on the default database: no variable moves either elsewhere. Failed jobs are rows of
+ * failed_jobs.
  *
  * A connection hands a claimed job to another worker only after its retry_after, which is above the
  * limit of every job it carries, so a job still running is never taken by a second worker. That is also

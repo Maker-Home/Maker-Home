@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the refunds tag (PAY-10, PAY-11, PAY-16, SEC-59): a refund of a payment
- * ordered, then confirmed with a reauthentication, read until it settles, listed with those stuck, and settled
- * by hand where it is stuck; and a refund made outside recorded. Loaded under /api/v1 in the api group.
+ * The operations of the refunds tag (PAY-10, PAY-11, PAY-16, SEC-59): a refund of a payment ordered, then
+ * confirmed with a reauthentication, read until it settles, listed with those stuck, and settled by hand
+ * where it is stuck; and a refund made outside recorded.
  */
 
 declare(strict_types=1);
@@ -59,7 +59,7 @@ Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke']
 ]);
 // An order's place in the list of orders to give money back, read as the list is: under its permission, only
 // to a caller who sees every payer's money and name; one whose payer the caller may not be given is refused,
-// as an id that names nothing is (ADM-1, R129).
+// as an id that names nothing is (ADM-1, SEC-10).
 Route::get('/refundOrders/{refundOrderId}/neighbors', [ReadRefundOrderNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'refundOrder', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),

@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\KeptInBrowser;
 
 /**
- * Give a reauthentication in a first-party frontend's dialog (SEC-59, SEC-2, R97, R128): with
+ * Give a reauthentication in a first-party frontend's dialog (SEC-59, SEC-2): with
  * the password, for a person who has no second factor, or with a code from an authenticator app, a
  * recovery code or a passkey, for one who has; and with the password in use beside a second factor
  * where beginning the reauthentication said it is asked. The reauthentication then counts for the action it was asked for.
@@ -29,7 +29,6 @@ use App\Support\SecondFactorPages\KeptInBrowser;
  * seconds is answered as the first, checking nothing again. A wrong answer is `invalidArgument` naming
  * `answer`, in the words of the way it came, since the person chose the way and naming it tells nobody
  * anything, or `passwordInUse` for the password in use.
- * Every rule of it is {@see Reauthenticating}'s.
  */
 final readonly class AnswerReauthentication
 {
@@ -57,7 +56,7 @@ final readonly class AnswerReauthentication
      *                                      account now asks, `secondFactorNeeded` for a password from a
      *                                      person who has a second factor, `signInNeeded` for a reauthentication
      *                                      that waits on another sign-in session, and `notFound` for one
-     *                                      that no longer waits.
+     *                                      that is not waiting now.
      *
      * @throws \LogicException When the flow answers a reauthentication that was not given, which it never does here.
      */

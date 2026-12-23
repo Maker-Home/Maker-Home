@@ -14,11 +14,9 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of the system's admin screens need (settings, jobs, audit trail, log and
- * backups), built through production services as the command line and the operations build it: a
- * system admin who signs in with a password and an authenticator app, and a job a person put on the schedule.
- *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * A system admin who signs in with a password and an authenticator app, and a job a person put on the
+ * schedule, built through production services as the command line and the operations build them, for
+ * browser specs. The caller sets who is acting.
  */
 final readonly class SystemScreensFixture
 {
@@ -41,8 +39,8 @@ final readonly class SystemScreensFixture
     ) {}
 
     /**
-     * A system admin with a sign-in address, a password and an authenticator app, whose secret and
-     * recovery codes are answered so a spec can give the second factor.
+     * A system admin with a sign-in address, a password and an authenticator app, with the app's secret
+     * and recovery codes, so that the second factor can be given.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, authenticatorSecret: string, recoveryCodes: list<string>}
@@ -61,7 +59,7 @@ final readonly class SystemScreensFixture
      *
      * @param  ?Person  $by  Who scheduled it; the system when null.
      *
-     * @throws \LogicException When the job cannot be scheduled, which a test fails.
+     * @throws \LogicException When the job cannot be scheduled.
      */
     public function scheduledJob(?Person $by = null): ScheduledJob
     {

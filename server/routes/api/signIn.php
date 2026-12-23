@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The sign-in part's operations of the signIn tag (API-14, API-15, API-18, SEC-21,
- * SEC-59): the token in use, reauthentications, and a person's sign-in sessions and personal tokens. Loaded
- * under /api/v1 in the api group. Passport's two OAuth addresses are not operations and are registered by
- * the part's service provider.
+ * The sign-in part's operations of the signIn tag (API-14, API-15, API-18, SEC-21, SEC-59): the token in
+ * use, reauthentications, and a person's sign-in sessions and personal tokens. Passport's two OAuth
+ * addresses are not operations and are registered by the part's service provider.
  */
 
 declare(strict_types=1);
@@ -49,7 +48,7 @@ $own = static fn (string $permission, Reauthentication $reauthentication = Reaut
 ];
 // A person's sessions and tokens, listed, ended and revoked by the person or by a role that carries the
 // permission (API-18, SEC-21). A caller not shown the person's sign-in, as a payer, a guardian or another
-// adult of the household is not, is answered not found on all five, as for an id that names nobody (R129).
+// adult of the household is not, is answered not found on all five, as for an id that names nobody (SEC-10).
 $revoke = static fn (): array => [
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: [VisibilityClass::Private]),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -91,7 +90,7 @@ Route::get('/personalTokens', [ListAllPersonalTokens::class, '__invoke'])->middl
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/people/{personId}/personalTokenScopes', [ListPersonalTokenScopes::class, '__invoke'])->middleware($own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])));
-// Making a personal token asks a reauthentication each time (R63), and no personal token or key makes one (PRM-14).
+// Making a personal token asks a reauthentication each time (API-18), and no personal token or key makes one (PRM-14).
 Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([
     ...$own(CheckPermission::byPath(onlyFor: [Relationship::Own]), Reauthentication::Recent),
     ChangesCredentials::using(CredentialChange::TokenOrKey),

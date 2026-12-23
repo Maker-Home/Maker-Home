@@ -1,5 +1,5 @@
 {{--
-    A request from a browser whose request before it is still being answered (R128): the
+    A request from a browser whose request before it is still being answered (SEC-21): the
     pages answer one browser's requests one at a time, and this one waited its time. Nothing was checked,
     counted or kept.
 --}}

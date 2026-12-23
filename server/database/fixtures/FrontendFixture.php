@@ -21,46 +21,33 @@ use App\Support\SignIn\FrontendRedirectUris;
 
 /**
  * The reference frontend as the server knows it, for a development environment and for the browser stage
- * (API-14, API-17): its registered client, with the id and the secret the frontend's own
- * environment names, and its integration key, with the text that environment names. Without both, a
- * person cannot sign in through the frontend, and the frontend's calls to the API are refused. The key
- * is a first-party frontend's (API-13, API-17): it holds the mark, `system.signIn.pass`, beside stating
- * the caller's address, and names that client as the one it serves, so the frontend may sign people in
- * on its own pages with no step by hand. Whoever reaches the development server may call those
- * operations with it, since its text is in the repository.
+ * (API-13, API-14, API-17): its registered client, with the id and the secret the frontend's own
+ * environment names, and its integration key, with the text that environment names, which holds the
+ * mark, `system.signIn.pass`, beside stating the caller's address, and names that client as the one it
+ * serves; and beside it a client that is not first-party, with a return address of the caller's choosing
+ * and no key (API-8, API-14).
  *
  * The client is registered with the addresses a frontend has a browser sent back to: its sign-in's
  * return and, on the same host, the two a checkout brings the payer back to ({@see FrontendRedirectUris}),
- * as `mh client add --frontend-key` registers a real frontend.
- *
- * Built through the client service and the key service, each in the one way they take an id, a secret or
- * a text that is given, which production refuses. Asked again for a client or a key that is already
- * there, it leaves that one as it is, so loading the samples twice changes nothing, but for a return
- * address the client lacks, which is added through the client service, and for a client that keeps
- * another secret than the one named, as one kept before its secret was a fingerprint does, which is
- * given the one named. A client of that id that was removed, or a key of that short id that was revoked,
- * has run out, or no longer has the text named, is never made again, since its id is taken: the fixture
- * answers a refusal that says so and what a developer runs instead, and changes nothing.
- *
- * The development frontend returns to its name on this machine, and also to each address the development
- * site is reached by when one is configured and a sign-in can return to it, the first and a second
- * ({@see DevelopmentSite::signInAddresses()}, read from the server's own configuration), so a developer
- * can use any of them. A loopback address is never registered: the server's rule for a return address
- * refuses it.
- *
- * The development key is made by the sample admin ({@see SampleAdminFixture}), a system admin whose
- * starting role holds the mark, so it has not outlived its maker and is not reported as one that has. A
- * browser stage's key is made by a sample person of its own, so a stage holds no system admin it did not
- * ask for; it is reported once, in the stage's own log, as having outlived its maker. The development key
- * made before keys could carry the mark is revoked when the samples are loaded, since its text is known
- * to everyone and it could never pass on a sign-in; the frontend's container is given the new text.
- *
- * Beside it, another client that is not first-party ({@see otherClient()}): registered with a return
- * address of the caller's choosing and no key, so a spec can play a client that sends people to the
- * server's own sign-in pages and exchanges the code it is given with its own secret (API-8, API-14).
- *
- * The development values are the ones `compose.override.yml` gives the frontend's container, and a test
- * holds the two to each other. The caller sets who is acting, as with {@see PersonFixture}.
+ * as `mh client add --frontend-key` registers a real frontend; the development frontend returns to its
+ * name on this machine and to each address the development site is reached by that a sign-in can return
+ * to ({@see DevelopmentSite::signInAddresses()}), never a loopback address, which the server's rule for a
+ * return address refuses. Everything is made through the client service and the key service, each in
+ * the one way they take an id, a secret or a text that is given, which production refuses. Asked again
+ * for a client or a key that is already there, it leaves that one as it is, so loading the samples twice
+ * changes nothing, but for a return address the client lacks, which is added, and for a client that
+ * keeps another secret than the one named, which is given the one named. A client of that id that was
+ * removed, or a key of that short id that was revoked, has run out, or has another text than the one
+ * named, is never made again, since its id is taken: the answer is a refusal that says so and what a
+ * developer runs instead, and nothing changes. The development key is made by the sample admin, a
+ * system admin whose starting role holds the mark, so it has not outlived its maker; a browser stage's
+ * key is made by a sample person of its own, so a stage holds no system admin it did not ask for, and it
+ * is reported once, in the stage's own log, as having outlived its maker. The earlier development key,
+ * which carries no mark, is revoked where it still works, since its text is known to everyone and it
+ * could never pass on a sign-in. Whoever reaches the development server may call the operations the
+ * development key allows, since its text is in the repository: the development values are the ones
+ * `compose.override.yml` gives the frontend's container, and a test holds the two to each other. The
+ * caller sets who is acting.
  */
 final readonly class FrontendFixture
 {
@@ -73,7 +60,7 @@ final readonly class FrontendFixture
     /** Its integration key, which passes on sign-ins: a development value, and no secret. */
     public const string DEVELOPMENT_KEY = 'mhk_devFrontMark_theMarkedKeyForTheDevelopmentOne';
 
-    /** The development frontend's key from before keys carried the mark, revoked where it still works. */
+    /** The development frontend's earlier key, which carries no mark, revoked where it still works. */
     public const string EARLIER_DEVELOPMENT_KEY = 'mhk_developFront_keyForTheDevelopmentFrontendOnly';
 
     /** The address the development frontend's sign-in comes back to, through the development web server. */
@@ -109,7 +96,7 @@ final readonly class FrontendFixture
      * @return array{client: Client, integrationKey: IntegrationKey, revoked: ?IntegrationKey}|Refusal
      *                                                                                                 A refusal with code `unknownReference`
      *                                                                                                 where its client was removed or its key
-     *                                                                                                 can no longer be used, saying what to run.
+     *                                                                                                 cannot be used now, saying what to run.
      */
     public function development(): array|Refusal
     {
@@ -136,7 +123,6 @@ final readonly class FrontendFixture
      * left as it is.
      *
      * @param  string  $clientId  Its client id, a public id.
-     * @param  string  $clientSecret  Its client secret.
      * @param  string  $frontendKey  Its integration key's text.
      * @param  string  $returnUrl  The exact address its sign-in comes back to; it is registered with the
      *                             two checkout addresses on the same host ({@see FrontendRedirectUris}).
@@ -186,11 +172,9 @@ final readonly class FrontendFixture
 
     /**
      * Why a frontend's client or key of these values cannot be made again, where one of them is already
-     * there and can no longer be used: a client of that id that was removed, or a key of that short id that
+     * there and cannot be used now: a client of that id that was removed, or a key of that short id that
      * was revoked, has run out or has another secret. Each keeps its id, so it is never made twice.
      *
-     * @param  string  $clientId  The client's id.
-     * @param  string  $frontendKey  The key's text.
      * @return ?Refusal A refusal with code `unknownReference`, saying what a developer runs instead; null
      *                  where both can be made or are there and usable.
      */

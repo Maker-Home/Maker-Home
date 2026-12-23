@@ -90,8 +90,6 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
 
     /**
      * The second factor's way a way of proving names; null for one that is not the second factor's.
-     *
-     * @param  string  $way  The way as it was sent.
      */
     private static function secondFactorWay(string $way): ?SecondFactorType
     {

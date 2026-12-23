@@ -14,10 +14,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of giving the second factor again on a first-party frontend (SEC-21, SEC-2,
- * R127): the way the person answers and the answer. The answer is a secret.
+ * The input of giving the second factor again on a first-party frontend (SEC-21, SEC-2): the way
+ * the person answers and the answer. The answer is a secret.
  *
- * Beyond the rules, a password is no longer than a password can be.
+ * Beyond the rules, a password is held to a password's greatest length.
  */
 #[SecretInput('answer')]
 #[Describes('The way the person answers, one of the `ways` the step was begun with. A link is not a way here.', field: 'way')]

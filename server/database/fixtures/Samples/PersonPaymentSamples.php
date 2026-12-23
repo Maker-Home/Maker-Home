@@ -92,7 +92,7 @@ final readonly class PersonPaymentSamples implements SampleChapter
 
     /**
      * Pay the first line of the set's own class by transfer, and the first line of another sample
-     * instructor by check, with their second line approved, each where it was never paid.
+     * instructor by check, with their second line approved, each where no payment covers it.
      *
      * @param  SampleContext  $context  The load.
      *

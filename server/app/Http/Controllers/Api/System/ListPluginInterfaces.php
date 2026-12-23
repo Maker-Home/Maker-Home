@@ -25,9 +25,7 @@ final readonly class ListPluginInterfaces
      */
     public function __construct(private PluginInterfaces $interfaces) {}
 
-    /**
-     * The plugin interfaces.
-     */
+    /** The plugin interfaces. */
     public function __invoke(): PluginInterfaceList
     {
         return $this->interfaces->list();

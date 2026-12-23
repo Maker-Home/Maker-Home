@@ -53,9 +53,7 @@ final readonly class HardwareReleaseResources
     /**
      * One page of the releases that keep their program with its fingerprint, newest first.
      *
-     * @param  PageRequest  $page  The page asked for.
      * @param  ?HardwareType  $type  Only releases for this type; null for every type.
-     * @param  Caller  $caller  Who is asking.
      * @return HardwareReleaseList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ?HardwareType $type, Caller $caller): HardwareReleaseList|Refusal
@@ -84,7 +82,6 @@ final readonly class HardwareReleaseResources
      * The answer for one release.
      *
      * @param  HardwareRelease  $release  The release, saved, with its program kept.
-     * @param  Caller  $caller  Who is asking.
      *
      * @throws \LogicException When its program is gone or has no fingerprint, which nothing leaves so.
      */
@@ -98,7 +95,6 @@ final readonly class HardwareReleaseResources
      * after the releases were read and before their programs were, is left out.
      *
      * @param  list<HardwareRelease>  $releases  The releases, saved.
-     * @param  Caller  $caller  Who is asking.
      * @return list<HardwareReleaseResource>
      */
     public function of(array $releases, Caller $caller): array
@@ -162,7 +158,6 @@ final readonly class HardwareReleaseResources
     /**
      * Whether a piece states it runs a release's version, by the hardware's ordering.
      *
-     * @param  HardwareRelease  $release  The release.
      * @param  list<string>  $stated  The numbered versions the pieces of its type state.
      */
     private static function inUse(HardwareRelease $release, array $stated): bool

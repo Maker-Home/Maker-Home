@@ -12,7 +12,7 @@ use App\Support\Contract\SecretInput;
 use Illuminate\Contracts\Validation\Validator;
 
 /**
- * The input of changing one's own password (SEC-20, R99): the new password, a secret. It is
+ * The input of changing one's own password (SEC-20): the new password, a secret. It is
  * judged here, before the reauthentication is looked at, by the one judge of a password chosen, so a password
  * refused uses up no reauthentication.
  */
@@ -37,7 +37,6 @@ final class ChangeOwnPasswordRequest extends ApiRequest
      * The checks the rules cannot state: the new password judged for the person the path names, whose
      * second factor sets its least length.
      *
-     * @param  Passwords  $passwords  The judge of a password chosen.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(Passwords $passwords): array

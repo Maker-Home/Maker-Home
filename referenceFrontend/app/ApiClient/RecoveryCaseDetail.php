@@ -31,7 +31,7 @@ final readonly class RecoveryCaseDetail
      * @param  bool  $held  Whether an admin's hold of its messages and retries is in force.
      * @param  \DateTimeImmutable|null  $closedAt  When an admin closed it; null where none did.
      * @param  RecoveryCaseNextStep|null  $nextStep  What comes next for it while it is open: the day the payer promised to pay by, the schedule's retry, the next message, or the day for a personal contact, which stays until one is logged; null for a case that is not open or with nothing to come. Derived.
-     * @param  \DateTimeImmutable|null  $linkOpenedAt  When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (R172). Derived.
+     * @param  \DateTimeImmutable|null  $linkOpenedAt  When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (PAY-26). Derived.
      * @param  \DateTimeImmutable|null  $lastMessageAt  When the newest message about it was made; null where none was. Derived.
      * @param  \DateTimeImmutable|null  $lastContactAt  When a personal contact with the payer was last logged; null where none was. Derived.
      * @param  RecoveryCaseHold|null  $hold  The admin's hold in force; null where none is.

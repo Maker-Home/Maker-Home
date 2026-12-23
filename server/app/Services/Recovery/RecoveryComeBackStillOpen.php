@@ -23,7 +23,6 @@ final readonly class RecoveryComeBackStillOpen implements NotificationReason
     /**
      * Whether the membership has ended with the case still owed.
      *
-     * @param  NotificationEntry  $entry  The notice.
      * @param  NotificationTarget  $target  The recipient, with the case's id among the values.
      */
     #[\Override]

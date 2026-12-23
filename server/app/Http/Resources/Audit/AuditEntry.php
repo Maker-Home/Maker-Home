@@ -35,7 +35,7 @@ final readonly class AuditEntry
      * @param  list<AuditChange>  $changes  Each field's change.
      * @param  AuditOrigin  $from  Where the request came from (SEC-54).
      * @param  ?string  $requestId  The request it was made in (LOG-2): a request id, never a record's (`RequestIds`).
-     * @param  ?string  $transactionId  The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry written before the stamp existed.
+     * @param  ?string  $transactionId  The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry stored with none.
      */
     public function __construct(
         public PublicId $id,
@@ -57,7 +57,7 @@ final readonly class AuditEntry
      * @param  AuditEntryView  $entry  The entry.
      * @param  array<string, string>  $keptFor  For a person's id that names a record merged into another,
      *                                          the id of the person kept, which the answer names in its
-     *                                          place; the entry as stored is never changed (R73).
+     *                                          place; the entry as stored is never changed (MEM-14).
      * @param  array<string, string>  $tokenNames  The name of each personal token the entries were made
      *                                             with or are about, by its id ({@see personalTokenIds()}).
      * @param  RecordNames  $names  The names of the people, keys and records the entries name, and the people and
@@ -93,7 +93,7 @@ final readonly class AuditEntry
 
     /**
      * The scopes a call's token carried, as the trail keeps them, separated by spaces: a value the catalogue
-     * no longer holds is left out.
+     * does not hold now is left out.
      *
      * @param  ?string  $kept  The scopes as kept; null where no token came.
      * @return list<TokenScope>

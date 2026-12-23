@@ -79,8 +79,6 @@ final readonly class ToolSessionSamples implements SampleChapter
 
     /**
      * Nothing is made at the start of the walk.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -91,7 +89,6 @@ final readonly class ToolSessionSamples implements SampleChapter
     /**
      * Nothing is done through the walk.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -103,8 +100,6 @@ final readonly class ToolSessionSamples implements SampleChapter
     /**
      * Write each person's sessions, where the bench reader's key has opened none in the days the sessions go
      * back.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -179,8 +174,6 @@ final readonly class ToolSessionSamples implements SampleChapter
     /**
      * Whether the one decider lets a person into a tool at a moment, on their badge.
      *
-     * @param  Person  $person  The person.
-     * @param  Tool  $tool  The tool.
      * @param  AreaChain  $chain  Its area and every area above it.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -192,8 +185,6 @@ final readonly class ToolSessionSamples implements SampleChapter
     /**
      * Write one session with the record of the check that opened it, and its end.
      *
-     * @param  Tool  $tool  The tool.
-     * @param  Person  $person  The person.
      * @param  IntegrationKey  $key  The bench reader's key.
      * @param  \DateTimeImmutable  $at  When it started.
      * @param  \DateTimeImmutable  $limit  When it ends by.
@@ -222,8 +213,6 @@ final readonly class ToolSessionSamples implements SampleChapter
      * The record of a check at a tool by the bench reader's key, at a moment: allowed, or for a scan off
      * not allowed, with its reason, as the check records one.
      *
-     * @param  Tool  $tool  The tool.
-     * @param  Person  $person  The person.
      * @param  IntegrationKey  $key  The bench reader's key.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  ?AccessReason  $reason  Why it was not allowed; null for an allowed check.

@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The operations of the recovery tag (PAY-21 to PAY-26, PAY-35, SEC-32): a case of a
- * failed payment, read by its payer or through the link its messages carry, and closed by an admin; the
- * cases across people, and what admins do to follow one through: its notes and logged contacts, its
- * messages, a hold and a reminder; and the cases a person pays for. Loaded under /api/v1 in the api group.
+ * The operations of the recovery tag (PAY-21 to PAY-26, PAY-35, SEC-32): a case of a failed payment, read
+ * by its payer or through the link its messages carry, and closed by an admin; the cases across people,
+ * and what admins do to follow one through: its notes and logged contacts, its messages, a hold and a
+ * reminder; and the cases a person pays for.
  */
 
 declare(strict_types=1);
@@ -54,7 +54,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/close', [CloseRecoveryCase::class, 
     DeclareRefusals::using(RefusalCode::CaseNotOpen, RefusalCode::Unavailable),
     RequireIfMatch::of('recoveryCaseId'),
 ]);
-// Every case names its payer whole with their money, so the list is refused to a caller who may not see everyone's (R129).
+// Every case names its payer whole with their money, so the list is refused to a caller who may not see everyone's (SEC-10).
 Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
@@ -63,7 +63,7 @@ Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware
 ]);
 // A case's place in the list of cases, read as the list is: under its permission, only to a caller who sees
 // every payer's money and name; one whose payer the caller may not be given is refused, as an id that names
-// nothing is (ADM-1, R129).
+// nothing is (ADM-1, SEC-10).
 Route::get('/recoveryCases/{recoveryCaseId}/neighbors', [ReadRecoveryCaseNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'recoveryCase', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
@@ -122,7 +122,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/sendReminder', [SendRecoveryCaseRem
     SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// A person the caller does not reach, or whose money they may not see, is refused, as an id that names nobody is (R129).
+// A person the caller does not reach, or whose money they may not see, is refused, as an id that names nobody is (SEC-10).
 Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),

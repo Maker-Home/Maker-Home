@@ -11,9 +11,8 @@ use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
 
 /**
- * Access cards for tests (docs/codingStandards.md, Tests), assigned through the access cards part's
- * service as an operation assigns them, never by writing rows, each with a made-up number of the test's
- * own. The caller sets who is acting.
+ * Access cards for tests, assigned through the access cards part's service as an operation assigns them,
+ * never by writing rows, each with a made-up number of the test's own. The caller sets who is acting.
  */
 final readonly class AccessCardFixture
 {
@@ -33,7 +32,6 @@ final readonly class AccessCardFixture
     /**
      * Assign a person a card, assigned by the system.
      *
-     * @param  Person  $person  Whose it is.
      * @param  ?string  $number  Its number; a new one when null.
      * @param  ?string  $replacementFor  The public id of the person's card it replaces; null for none.
      *

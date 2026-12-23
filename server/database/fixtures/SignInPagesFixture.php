@@ -19,20 +19,20 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesUrls;
 
 /**
- * People who can sign in on the sign-in pages, and their links, for tests and for the browser stage
- * (docs/codingStandards.md, Tests): built through the sign-in pages' own services. A link is made as the
- * pages make one, and its address is handed back once, as a message would carry it, so a spec can open
- * what a person's mailbox would hold; a new link leaves any older one working, as on the pages.
+ * People who can sign in on the sign-in pages, and their links, for tests and for the browser stage,
+ * built through the sign-in pages' own services. A link is made as the pages make one, and its address
+ * is handed back once, as a message would carry it, so that what a person's mailbox would hold can be
+ * opened; a new link leaves any older one working, as on the pages.
  *
  * A link can also be handed back as it lands on a first-party frontend (SEC-20): the same secret, in the
  * same query field, at the frontend's path for a link ({@see SignInPagesUrls::FRONTEND_LINK}), or for
  * a reauthentication's link at {@see SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK}. Only the path and the query are
- * answered, so a spec opens it on the frontend it drives. A reauthentication's link is made for the reauthentication the
- * person's browser asked last and that still waits: the frontend keeps a reauthentication's id on its own server and
- * no page shows it, so the fixture reads which reauthentication that is from the stored reauthentications, and makes the link through
- * the pages' own service, as the operation that sends one does.
+ * answered. A reauthentication's link is made for the reauthentication the person's browser asked last and
+ * that still waits: a first-party frontend keeps a reauthentication's id on its own server and no page
+ * shows it, so which reauthentication that is comes from the stored reauthentications, and the link is
+ * made through the pages' own service, as the operation that sends one does.
  *
- * The caller sets who is acting, as with {@see PersonFixture}.
+ * The caller sets who is acting.
  */
 final readonly class SignInPagesFixture
 {
@@ -101,12 +101,12 @@ final readonly class SignInPagesFixture
     /**
      * A person with a password who has just changed their own sign-in address, so the undo of that
      * change can still be pressed from the address it replaced and a further change of their own is
-     * refused until then (MEM-21, R95).
+     * refused until then (MEM-21).
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, earlierAddress: string}
      *
-     * @throws \LogicException When the new address is somehow not given.
+     * @throws \LogicException When the new address is not given.
      */
     public function withOwnAddressChanged(string $password): array
     {
@@ -170,8 +170,6 @@ final readonly class SignInPagesFixture
 
     /**
      * The person's sign-in address.
-     *
-     * @param  Person  $person  The person.
      *
      * @throws \LogicException When they have none.
      */

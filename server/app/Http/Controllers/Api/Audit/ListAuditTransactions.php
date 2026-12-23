@@ -55,7 +55,6 @@ final readonly class ListAuditTransactions
     /**
      * One page of the transactions asked for.
      *
-     * @param  ListAuditTransactionsRequest  $request  The filters and the page.
      * @return AuditTransactionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \RuntimeException When a kept-apart value does not decrypt.

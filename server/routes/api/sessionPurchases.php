@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the event purchases tag (EVT-3, EVT-4): seats at an event bought as a
- * purchase, the purchases of an event listed, and one canceled. Loaded under /api/v1 in the api group.
+ * The operations of the event purchases tag (EVT-3, EVT-4): seats at an event bought as a purchase, the
+ * purchases of an event listed, and one canceled.
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ Route::delete('/sessions/{sessionId}/purchases/{purchaseId}', [CancelSessionPurc
     DeclareRefusals::using(RefusalCode::PaymentUnderWay),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-// Public: a caller nobody signed in buys seats, and a member pays with a card not saved (R524). The email
+// Public: a caller nobody signed in buys seats, and a member pays with a card not saved (EVT-3). The email
 // typed is counted by the operation under the count every message to a typed address shares (SEC-14),
 // since a signed-in caller types none.
 Route::post('/sessions/{sessionId}/purchases', [StartSessionPurchase::class, '__invoke'])->middleware([

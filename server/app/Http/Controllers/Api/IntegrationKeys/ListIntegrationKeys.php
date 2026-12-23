@@ -30,7 +30,6 @@ final readonly class ListIntegrationKeys
     /**
      * One page of the keys.
      *
-     * @param  ListIntegrationKeysRequest  $request  The filters and the page.
      * @return IntegrationKeyList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListIntegrationKeysRequest $request): IntegrationKeyList|Refusal

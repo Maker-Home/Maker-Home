@@ -17,7 +17,7 @@ final readonly class CurrentToken
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference  $person  The person it stands for.
      * @param  string|null  $signInAddress  The address they sign in with; null where they have none.
-     * @param  list<string>  $grantedPermissions  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
+     * @param  list<string>  $grantedPermissions  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where the admin work was given it.
      * @param  string|null  $clientId  The client it was issued to; null for a personal token.
      * @param  string|null  $personalTokenId  The personal token it is; null for a client's token.
      * @param  list<Scope|string>  $scopes  Its scopes: everything, a link's or a hand-over's own, or the entries its person chose for a personal token.

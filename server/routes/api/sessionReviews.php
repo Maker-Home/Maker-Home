@@ -1,12 +1,12 @@
 <?php
 
 /*
- * The operations of the session reviews tag (EVT-47): a review read and answered once by its
- * person or the link its notice carries, which the answer spends (SEC-32), its permission to quote withdrawn by its
- * person, every review listed for admins who view them, and what a program's reviews say, naming nobody, for
- * its instructors and those admins; and the pictures the person took at the class, added to the review while it
- * is open, seen by admins and the program's instructors, and shown on the program's page once an admin approves one.
- * Loaded under /api/v1 in the api group.
+ * The operations of the session reviews tag (EVT-47): a review read and answered once by its person or the
+ * link its notice carries, which the answer spends (SEC-32), its permission to quote withdrawn by its
+ * person, every review listed for admins who view them, and what a program's reviews say, naming nobody,
+ * for its instructors and those admins; and the pictures the person took at the class, added to the review
+ * while it is open, seen by admins and the program's instructors, and shown on the program's page once an
+ * admin approves one.
  */
 
 declare(strict_types=1);

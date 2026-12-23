@@ -54,7 +54,6 @@ final class BlockAddressRequest extends ApiRequest
     /**
      * The checks the rules cannot state.
      *
-     * @param  ClockInterface  $clock  The time now.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail, in the order they are made.
      */
     public function after(ClockInterface $clock): array
@@ -118,8 +117,6 @@ final class BlockAddressRequest extends ApiRequest
     /**
      * Whether the range holds the caller's address now, or the connection's, so that the block would
      * shut the caller out.
-     *
-     * @param  IpRange  $range  The range.
      */
     public function holdsOwnAddress(IpRange $range): bool
     {

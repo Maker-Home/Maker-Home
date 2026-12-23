@@ -9,10 +9,10 @@ use App\Models\Pricing\DiscountRedemption;
 use App\Services\Pricing\DiscountRedemptions;
 
 /**
- * Release a claim of a discount code (PAY-17), so the use its order holds is free again:
- * for a claim whose order will never be charged and never ends, as an admin finds it on the code. It is
- * audited as every change is, and a claim released already is answered as it is. The order is not
- * changed: an order charged after its claim is released is charged at the price it was given.
+ * Release a claim of a discount code (PAY-17), so the use its order holds is free again: for a claim
+ * whose order will never be charged and never ends. It is audited as every change is, and a claim released
+ * already is answered as it is. The order is not changed: an order charged after its claim is released is
+ * charged at the price it was given.
  */
 final readonly class ReleaseDiscountCodeClaim
 {
@@ -21,11 +21,7 @@ final readonly class ReleaseDiscountCodeClaim
      */
     public function __construct(private DiscountRedemptions $redemptions) {}
 
-    /**
-     * Release it.
-     *
-     * @param  DiscountRedemption  $discountCodeClaimId  The claim the path names.
-     */
+    /** Release it. */
     public function __invoke(DiscountRedemption $discountCodeClaimId): DiscountCodeClaim
     {
         $claim = $this->redemptions->releaseClaim($discountCodeClaimId);

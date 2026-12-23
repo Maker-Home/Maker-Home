@@ -22,7 +22,6 @@ final readonly class RecoveryCasePathResolver implements PathRecordResolver
     /**
      * The case an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it, which do not narrow one.
      */
     #[\Override]

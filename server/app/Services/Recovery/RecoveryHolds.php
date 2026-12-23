@@ -24,8 +24,7 @@ use Psr\Log\LoggerInterface;
  * held stopped its sequence, so a release starts the case's sequence again from its first step, counted
  * from the release, as a sequence of the hold's own; the daily job starts it the same way, once, when the
  * day of a hold passes ({@see RecoveryMoments}). A hold set again replaces the one in force and starts no
- * sequence. The operations an admin calls are the admins' work on cases; whether the caller may hold a
- * case is theirs to ask before this is called.
+ * sequence. Nothing here asks whether the caller may hold a case.
  */
 final readonly class RecoveryHolds
 {
@@ -63,10 +62,9 @@ final readonly class RecoveryHolds
 
     /**
      * Hold a case's sequence, inside the caller's transaction. A hold in force with the same reason and day
-     * is answered as it is; any other hold not yet released is released in its place, and no sequence
-     * starts for it.
+     * is answered as it is; any other unreleased hold is released in its place, and no sequence starts
+     * for it.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  ActedBy  $admin  Who holds it: an admin, or an integration key.
      * @param  string  $reason  Why, in the admin's words.
      * @param  ?string  $expectedPaymentOn  The day the payer promised to pay by, `Y-m-d`, today or later; null for a hold with no day.
@@ -98,9 +96,8 @@ final readonly class RecoveryHolds
 
     /**
      * Release a case's hold, inside the caller's transaction, and start the case's sequence again; a case
-     * with no hold not yet released is answered as it is.
+     * with no unreleased hold is answered as it is.
      *
-     * @param  RecoveryCase  $case  The case.
      * @param  ActedBy  $admin  Who releases it: an admin, or an integration key.
      * @return RecoveryHold|Refusal|null The hold released now; null where there was none. A refusal with
      *                                   code `caseNotOpen` for a case recovered or ended.
@@ -151,8 +148,6 @@ final readonly class RecoveryHolds
 
     /**
      * Take the case's lock for the caller's transaction.
-     *
-     * @param  RecoveryCase  $case  The case.
      *
      * @throws \LogicException Outside a transaction.
      */

@@ -140,8 +140,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
 
     /**
      * Find the registrants, making those that are not there yet, each with the waiver signed.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function start(SampleContext $context): int
@@ -183,7 +181,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * Register people for each past session of this load three days before it, cancel some of them in good
      * time and one late.
      *
-     * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
      */
     #[\Override]
@@ -233,8 +230,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
 
     /**
      * Fill the coming sessions as the set's words say, adding only what each lacks.
-     *
-     * @param  SampleContext  $context  The load.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
@@ -283,7 +278,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * then the people by roster number, until {@see WAITING} wait for a seat; one the class refuses, such as
      * one registered already, is passed over.
      *
-     * @param  SampleContext  $context  The load.
      * @param  Session  $session  The full class.
      * @return int How many joined.
      */
@@ -323,7 +317,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * themselves, on the strength of their seat in the earlier one, whose program grants what the later
      * program requires (CERT-5). One registered for one of them already is left as they are.
      *
-     * @param  SampleContext  $context  The load.
      * @param  Person  $person  The person, who holds a seat in the earlier session.
      * @param  Session  $earlier  The earlier session.
      * @param  list<Session>  $later  The later sessiones, the soonest first.
@@ -349,7 +342,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     /**
      * How many registrations a session is filled to.
      *
-     * @param  Session  $session  The session.
      * @param  int|string  $wanted  A number, `full`, or `left:N`.
      */
     private function target(Session $session, int|string $wanted): int
@@ -369,8 +361,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * Register people for a session until it holds so many registrations not canceled, each as the sample
      * admin at the front desk, its invoice paid at once. A person a check refuses is passed over.
      *
-     * @param  SampleContext  $context  The load.
-     * @param  Session  $session  The session.
      * @param  int  $wanted  How many it is to hold.
      * @param  list<array{0: Person, 1: list<Person>}>  $candidates  Each person, with any child registered along, in the order they are asked.
      * @param  bool  $asThemselves  Whether a person with a saved card registers as themselves, paying from it as a person on the site does.
@@ -417,7 +407,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     /**
      * Pay what is owed on a registration's invoice now, as the set pays its dues.
      *
-     * @param  SampleContext  $context  The load.
      * @param  int  $invoiceKey  The invoice's row key.
      */
     private function pay(SampleContext $context, int $invoiceKey): void
@@ -436,7 +425,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * Cancel one of the registrations an act made, as the sample admin, giving back what was paid where it
      * was canceled in good time.
      *
-     * @param  SampleContext  $context  The load.
      * @param  \ArrayObject<int, Registration>  $made  The registrations of the act.
      * @param  int  $place  Which of them.
      * @param  string  $reason  Why.
@@ -474,7 +462,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * registered only where named, then the registrants, turned by an offset so classes are not all taken by the same people; a young person
      * with a guardian in the load is asked along with that guardian.
      *
-     * @param  SampleContext  $context  The load.
      * @param  list<Person>  $first  Those asked first.
      * @param  int  $offset  How far the rest are turned.
      * @param  bool  $guardiansFirst  Whether a guardian with their young person is asked before anyone, for a session whose age line asks a guardian.
@@ -526,8 +513,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
 
     /**
      * Whether a session's age lines ask some band to come with a guardian.
-     *
-     * @param  Session  $session  The session.
      */
     private function asksGuardian(Session $session): bool
     {
@@ -537,7 +522,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     /**
      * A sample person of the load by their first name; null where the load holds none.
      *
-     * @param  SampleContext  $context  The load.
      * @param  string  $firstName  The name.
      */
     private function named(SampleContext $context, string $firstName): ?Person
@@ -553,8 +537,6 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
 
     /**
      * The row of the set's sessions with a title; null for none.
-     *
-     * @param  string  $title  The title.
      */
     private static function rowOf(string $title): ?string
     {
