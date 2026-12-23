@@ -18,8 +18,8 @@ use App\Support\Hooks\HookAnnouncement;
 /**
  * What a notice of a teacher being needed says (EVT-18, SLK-5, SLK-8, SLK-9): the program's
  * name, and how many people want it, or the session's title and day, and the address of the Teaching page,
- * where an instructor signs in and offers to teach. Both the notice to the program's instructors and the
- * post to the channels an admin chose read them here, so the two say the same. The hook is read as it
+ * where an instructor signs in and offers to teach. Every notice of it is filled from here, so all say the
+ * same. The hook is read as it
  * stands now: a retired program, a program that needs no teacher any more, or a class that needs none, gives
  * nothing to say. The demand is a number and names nobody who asked.
  */
@@ -40,7 +40,7 @@ final readonly class TeacherNeededValues
     /** The parameter that gives the address of the page where an instructor offers to teach. */
     public const string LINK = 'link';
 
-    /** The path of the Teaching page on the member's side, where an instructor offers to teach what needs a teacher, under the frontend's address. */
+    /** The path of the Teaching page, where an instructor offers to teach, under the frontend's address. */
     public const string BOARD_PATH = FrontendPaths::PORTAL_TEACHING;
 
     /** How a day is written in the notice. */
@@ -98,9 +98,7 @@ final readonly class TeacherNeededValues
         return [$program, $values];
     }
 
-    /**
-     * The address of the Teaching page; empty while no first-party frontend is registered.
-     */
+    /** The address of the Teaching page; empty while no first-party frontend is registered. */
     private function link(): string
     {
         $frontend = FrontendLinks::of($this->frontendHome);

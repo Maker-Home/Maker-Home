@@ -21,9 +21,7 @@ use Psr\Log\LoggerInterface;
  * secret, in one transaction under the person's lock, so the old address stops at once and two made at
  * once leave one standing. The secret is 256 random bits; the record keeps its fingerprint alone, and the
  * text is handed back once, to be shown in the address. A check costs the same whether the person has a
- * feed or not.
- *
- * The log names a feed by its id and its person's, and never by its secret or its address.
+ * feed or not. The log names a feed by its id and its person's, and never by its secret or its address.
  */
 final readonly class CalendarFeeds
 {

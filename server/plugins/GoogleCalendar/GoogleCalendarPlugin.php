@@ -17,24 +17,22 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Event listings on one Google Calendar (EVT-13, EVT-38): the first event publisher that
- * reaches an outside place. It writes to the one calendar its settings name, as a Google Cloud service
- * account the calendar is shared with, through {@see GoogleCalendarApi}.
+ * Event listings on one Google Calendar (EVT-13, EVT-38): an event publisher that reaches an outside place,
+ * writing to the one calendar its settings name as a Google Cloud service account the calendar is shared
+ * with, through {@see GoogleCalendarApi}.
  *
  * A listing is one Google event for each of its dates ({@see CalendarEventBody}). Google takes no
  * idempotency key, but takes an event id the caller gives, so the listing's id is made from the post's
- * idempotency key and each event's id from the listing's id and the date's place in time order: a post
- * asked again makes the same ids, and an insert Google answers as a duplicate is an update instead. A
- * change updates each date's event, inserts one that is not there (a date added, or an event deleted
- * by hand in the calendar, since the member system is the source), and deletes the events past the last
- * date. A cancel deletes every event of the listing: the core cancels both for an event canceled and
- * for the place switched off for one that still stands, and does not say which.
- *
- * Every write tells Google to send no update to anyone. Google over its limit, refusing the key or the
- * token, the calendar not found or not shared with the service account to make changes, and Google
- * failing are code `unavailable`, so the core tries again and then waits for a person; a listing Google
- * finds not valid is code `invalidArgument`, so it waits for a person at once. It logs nothing of a listing's
- * words, the key, the JWT or the token.
+ * idempotency key and each event's id from the listing's id and the date's place in time order: a post asked
+ * again makes the same ids, and an insert Google answers as a duplicate is an update instead. A change
+ * updates each date's event, inserts one that is not there (a date added, or an event deleted by hand in the
+ * calendar, since the member system is the source), and deletes the events past the last date; a cancel
+ * deletes every event of the listing, since the core cancels both for an event canceled and for the place
+ * switched off for one that still stands, and does not say which. Every write tells Google to send no update
+ * to anyone. Google over its limit, refusing the key or the token, the calendar not found or not shared with
+ * the service account to make changes, and Google failing are code `unavailable`, so the core tries again
+ * and then waits for a person; a listing Google finds not valid is code `invalidArgument`, so it waits for a
+ * person at once. It logs nothing of a listing's words, the key, the JWT or the token.
  */
 final readonly class GoogleCalendarPlugin implements SessionPublisherInterface
 {

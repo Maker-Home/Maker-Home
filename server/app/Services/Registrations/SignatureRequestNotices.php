@@ -21,13 +21,13 @@ use App\Support\Notifications\Wording;
 
 /**
  * The notices of a signature request sent by email (AGR-6, MEM-22, MSG-2, SEC-14, SEC-32):
- * the link to sign on one's own phone, the document a check-in's request asks of what its class asks and the request's own
- * agreement for one made for a person at onboarding. Each cannot be turned off, goes by email alone, and
- * names nobody and carries nothing a person typed, since a typed address is no one's on record: only the
- * agreement's name, for a check-in's the class and when it meets, and the link, a secret parameter made in
- * the worker that sends it. It goes to the person the request names, at the address it went to, or to the
- * typed address alone, and only while the request is open; the notifier sends nothing twice for one
- * request.
+ * the link to sign on one's own phone, the document a check-in's request asks of what its class asks and
+ * the request's own agreement for one made for a person at onboarding. Each cannot be turned off, goes by
+ * email alone, and names nobody and carries nothing a person typed, since a typed address is no one's on
+ * record: only the agreement's name, for a check-in's the class and when it meets, and the link, a secret
+ * parameter made in the worker that sends it. It goes to the person the request names, at the address it
+ * went to, or to the typed address alone, and only while the request is open; the notifier sends nothing
+ * twice for one request.
  */
 final readonly class SignatureRequestNotices
 {
@@ -49,7 +49,8 @@ final readonly class SignatureRequestNotices
      * @param  Notifier  $notifier  Sends it.
      * @param  SignatureRequests  $requests  The request as it stands when the notice is sent.
      * @param  SignatureRequestLinks  $links  Makes the link.
-     * @param  RegistrationNotices  $registrationNotices  The class's facts, as every notice of a registration says them.
+     * @param  RegistrationNotices  $registrationNotices  The class's facts, as every notice of a registration
+     *                                                    says them.
      * @param  AgreementDocuments  $agreements  The title an agreement stands at.
      */
     public function __construct(
@@ -106,8 +107,8 @@ final readonly class SignatureRequestNotices
      * Send the link of one request, where it is still open.
      *
      * @param  string  $requestId  The request's public id.
-     * @return bool Whether it was handed to the notifier: false for a request gone, a code's, one no longer
-     *              open, one whose document is no longer one to sign, or no first-party frontend for its link.
+     * @return bool Whether it was handed to the notifier: false for a request gone, a code's, one not open,
+     *              one whose document is not one to sign, or no first-party frontend for its link.
      */
     public function send(string $requestId): bool
     {

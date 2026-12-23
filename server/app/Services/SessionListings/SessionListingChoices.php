@@ -19,7 +19,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * afterwards the destinations of its run's listings, so a destination taken into use later is no option of it. A repeat
  * is posted with the first session of its run and takes no choice of its own. A new session takes the choices
  * of the session it starts from where it is sent none. A choice that changes on a published run pushes the
- * listing's job, which cancels it where the destination was switched off and posts it afresh where it was
+ * listing's job, which cancels it where the destination was switched off and posts it afresh where
  * switched back on.
  */
 final readonly class SessionListingChoices

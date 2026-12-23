@@ -16,12 +16,12 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * List the check-in tablets for a session's page, to point one at the session (HW-11): every one
- * that is not retired, by name, each with whether it reaches this session now and whether it is idle, and
- * where it is located and where it stands only to a caller who may see hardware. An instructor of the
- * session, and an admin who checks people in to every session, may; the list is asked of the session's hardware
- * ({@see SessionHardware}), so the key of a tablet pointed at the session is answered as for a session it does
- * not reach. Nothing is said of another session a tablet reaches.
+ * List the check-in tablets that can be pointed at a session (HW-11): every one that is not retired, by
+ * name, each with whether it reaches this session now and whether it is idle, and where it is located and
+ * where it stands only to a caller who may see hardware. An instructor of the session, and an admin who
+ * checks people in to every session, may; the list is asked of the session's hardware
+ * ({@see SessionHardware}), so the key of a tablet pointed at the session is answered as for a session it
+ * does not reach. Nothing is said of another session a tablet reaches.
  */
 final readonly class ListSessionCheckInTablets
 {

@@ -19,19 +19,18 @@ use Psr\Http\Message\ResponseInterface;
 /**
  * Google's two addresses the plugin calls, as the vendor documents them, and no other: the token address,
  * which takes a JWT signed with a service account's key and answers an access token, and the Google
- * Calendar API, whose paths follow its address and which takes that token as a bearer token. Both are
- * fixed here, and never come from a setting or from the key file.
+ * Calendar API, whose paths follow its address and which takes that token as a bearer token.
  *
- * The JWT is the one Google's service account flow gives: its header names the key's id, its claims are
- * the service account's address, the one scope, the token address, and its times from the clock given, an
- * hour apart, and it is signed RS256 by the library the server requires for it. The access token is held
- * for one call of the plugin, and never kept, cached or logged.
- *
- * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
- * limit and a size limit, as options Laravel's HTTP client and its library take. A call that cannot reach
- * Google in time is a time-out fault, and an answer cut off past the size limit a plugin failure. Of an
- * error's body only Google's reason, of a name's form, is read; nothing else of an answer goes into a
- * refusal, a fault or the log. Neither the key, the JWT nor the token is ever in one.
+ * Both addresses are fixed here, and never come from a setting or from the key file. The JWT is the one
+ * Google's service account flow gives: its header names the key's id, its claims are the service account's
+ * address, the one scope, the token address, and its times from the clock given, an hour apart, and it is
+ * signed RS256 by the library the server requires for it; the access token is held for one call of the
+ * plugin, and never kept, cached or logged. Every call verifies the certificate, follows no redirect, takes
+ * HTTPS alone, and gives up past a time limit and a size limit, as options Laravel's HTTP client and its
+ * library take: a call that cannot reach Google in time is a time-out fault, and an answer cut off past the
+ * size limit a plugin failure. Of an error's body only Google's reason, of a name's form, is read; nothing
+ * else of an answer goes into a refusal, a fault or the log, and neither the key, the JWT nor the token is
+ * ever in one.
  */
 final readonly class GoogleCalendarApi
 {

@@ -18,9 +18,10 @@ use App\Support\Registrations\WalkInCodeSent;
 use App\Support\Sessions\GuestRule;
 
 /**
- * The input of registering for a session (EVT-3, AGE-6, PAY-17, PAY-18): the session, the
- * other people registered along with the person, and a discount code and a donation the person adds. Nothing is signed here: what the session asks is signed on its own (AGR-5).
- * Whether the session and each other person may be given is the operation's to answer, with `unknownReference`.
+ * The input of registering for a session (EVT-3, AGE-6, PAY-17, PAY-18): the session, the other people
+ * registered along with the person, and a discount code and a donation the person adds. Nothing is signed
+ * here: what the session asks is signed on its own (AGR-5). Whether the session and each other person may
+ * be given is the operation's to answer, with `unknownReference`.
  */
 #[Describes('The session to register for.', field: 'sessionId')]
 #[Describes('The other people on record registered along with the person the path names, in the same call, each taking a seat on the same invoice at their own price: anyone the caller may register, the people of the caller\'s household and the children the caller is guardian of, at most 8, each once. A child whose age comes with a guardian is registered with a guardian on record in the same call. Left out for none.', field: 'attendeeIds')]

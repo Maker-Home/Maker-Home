@@ -13,7 +13,7 @@ use App\Support\Refusal;
 /**
  * List what instructors earned (INS-4, INS-5): every line, the oldest first, with what it
  * was worked from and whether it waits for approval, for one instructor, one session or one status where
- * asked. The treasurer's page of instructor pay reads it, and the task opens it. Given to a role that sees money; a person reads their own through their own list.
+ * asked. Given to a role that sees money; a person reads their own through their own list.
  */
 final readonly class ListAllPersonEarnings
 {

@@ -15,11 +15,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change a session request (EVT-17): its person, or an admin who runs events, changes the
- * days and times that suit, from the portal's list of requests or the admins' list. An admin who runs
- * events also puts a suggestion under a program, after which it counts as an ask for that program, and changes
- * or clears the area it names; a steward of the suggestion's area does the same, naming only an area of
- * their own (PRM-5).
+ * Change a session request (EVT-17): its person, or an admin who runs events, changes the days and times that
+ * suit. An admin who runs events also puts a suggestion under a program, after which it counts as an ask for
+ * that program, and changes or clears the area it names; a steward of the suggestion's area does the same,
+ * naming only an area of their own (PRM-5).
  */
 final readonly class ChangeSessionRequest
 {

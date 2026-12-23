@@ -20,7 +20,7 @@ final readonly class TimeEntry
      * @param  \DateTimeInterface  $scheduledStartsAt  The session's scheduled start.
      * @param  \DateTimeInterface  $scheduledEndsAt  The session's scheduled end.
      * @param  ?\DateTimeInterface  $startedAt  When they started, by Start session or a correction; null for not recorded, where the scheduled start stands.
-     * @param  ?\DateTimeInterface  $stoppedAt  When they stopped, as the session's attendance was submitted, or by a correction; null for not recorded, where the scheduled end stands.
+     * @param  ?\DateTimeInterface  $stoppedAt  When they stopped, by End session, by the submitting of the session's attendance, or by a correction; null for not recorded, where the scheduled end stands.
      * @param  ?TimeEntryCorrection  $correction  The last correction of the times; null where none was made.
      */
     public function __construct(

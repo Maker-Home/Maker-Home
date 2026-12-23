@@ -12,10 +12,9 @@ use App\Services\SessionReviews\SessionReviews;
 use App\Support\Refusal;
 
 /**
- * Answer a session review (EVT-47), once, while it is open: the Send of the review's page, by
- * the review's own person or the link its notice carries, which the answer spends (SEC-32). Every question is
- * optional, and so is whether the person's words may be quoted. A review is never changed once sent. The
- * answer is the review as it now stands.
+ * Answer a session review (EVT-47), once, while it is open: by the review's own person or the link its notice
+ * carries, which the answer spends (SEC-32). Every question is optional, and so is whether the person's words
+ * may be quoted. A review is never changed once sent. The answer is the review as it now stands.
  */
 final readonly class SubmitSessionReview
 {

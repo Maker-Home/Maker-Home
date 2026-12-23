@@ -50,7 +50,7 @@ final readonly class CreateHardwareSignatureRequest
      * @param  CreateHardwareSignatureRequestRequest  $request  The credential scanned.
      * @return SignatureRequestResource|Refusal A refusal: `notFound` for a caller that is not a key tied to
      *                                          hardware, or a retired piece's; `permissionMissing` for a
-     *                                          key that no longer holds the permission; `credentialNotAccepted`
+     *                                          key that has lost the permission; `credentialNotAccepted`
      *                                          with its reason; `alreadySigned` for a person with nothing
      *                                          left to sign there.
      */
@@ -63,7 +63,8 @@ final readonly class CreateHardwareSignatureRequest
         }
         $made = $this->requests->make($tablet, $request->credential(), $by);
         if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsSignatureRequestCreate) {
-            // A key that no longer holds the permission since the permission step: refused at the records, and counted as that step counts it.
+            // A key that lost the permission after the permission step: refused at the records, and counted
+            // as that step counts it.
             return RecordPermissions::notPermitted($request, Permission::EventsSignatureRequestCreate);
         }
 

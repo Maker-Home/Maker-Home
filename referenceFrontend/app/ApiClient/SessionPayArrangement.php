@@ -21,7 +21,7 @@ final readonly class SessionPayArrangement
      * @param  bool|null  $materialsFeeCounts  Whether `feePercent` counts the materials fee in the fees; null for any other type.
      * @param  bool  $fromProgram  Whether the arrangement is its program's, the session stating none of its own; false for one of its own and for none set.
      * @param  list<PayShare>  $shares  Each instructor of the session with their percent as in force, in the session's order, or those who taught it when its attendance was submitted; empty where nobody teaches it.
-     * @param  bool  $sharesEqual  Whether the shares are equal parts, none being stored or those stored no longer naming exactly the people who teach it.
+     * @param  bool  $sharesEqual  Whether the shares are equal parts, none being stored or those stored not naming exactly the people who teach it now.
      */
     public function __construct(
         public PayArrangementType|string|null $type,

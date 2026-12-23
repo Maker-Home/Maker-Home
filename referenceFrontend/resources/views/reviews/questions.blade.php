@@ -1,11 +1,10 @@
 {{--
-    The fields of a session review (App\Support\Portal\SessionReviewForm, EVT-47), drawn inside the form of the
-    page a review's link opens (public.sessionReviews.show) and of the person's page of it in the portal
-    (portal.sessionReviews.show): each of $review's questions in order, a scale as five labeled choices that
-    wrap on a phone, Yes or No as two, and words as a text area of at most 2,000 characters, none chosen
-    to start; each carrying its type beside it; then the fixed question whether the words may be quoted,
-    Yes or No, not chosen. A field the server refused is marked with its words, and what was typed is put
-    back ($faults). $prefix keeps the fields' ids apart.
+    The fields of a session review (EVT-47), drawn inside the form of the page that takes it: each of
+    $review's questions in order, a scale as five labeled choices that wrap on a phone, Yes or No as two,
+    and words as a text area of at most 2,000 characters, none chosen to start; each carrying its type
+    beside it; then the fixed question whether the words may be quoted, Yes or No, not chosen. A field the
+    server refused is marked with its words, and what was typed is put back ($faults). $prefix keeps the
+    fields' ids apart.
 --}}
 @use('App\ApiClient\SessionReviewQuestionType')
 @use('App\Support\Portal\SessionReviewForm')

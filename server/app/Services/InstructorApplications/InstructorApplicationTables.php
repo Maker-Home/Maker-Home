@@ -8,11 +8,10 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the instructor applications are kept yet (EVT-41), and keeps
- * the answer once it is yes: a migration is never taken back, so the table stays. Until the migration
- * that adds it has run, no application exists, so a program's answer gives the caller none open, the list
- * is empty and a merge moves nothing, and a server whose code is newer than its database still answers
- * its programs.
+ * Asks the database whether the table of instructor applications is there (EVT-41), and keeps a yes: a
+ * migration is never taken back, so the table stays. Without the table no application exists, so a
+ * program's answer gives the caller none open, the list is empty and a merge moves nothing, and a server
+ * whose code is newer than its database still answers its programs.
  */
 final class InstructorApplicationTables
 {

@@ -23,8 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
  * its program's.
  *
  * It records in three places: a cancel, in its transaction ({@see SessionRepository::cancel()}); a change of a
- * program, which first records every session of it that is over ({@see recordOverOf()}), so that a change
- * never reaches one; and the scheduled job, a batch at a time ({@see recordSomeOver()}). A session recorded
+ * program, which first records every session of it that is over, so that a change never reaches one; and
+ * the scheduled job, a batch at a time. A session recorded
  * already is left as it is, so each is safe to run again.
  */
 final readonly class SessionRecords

@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * that. When it was asked is when it was made. Its questions, as asked, are its rows of
  * {@see SessionReviewQuestion}. Whether it is open, answered or closed is worked out and never stored. It is
  * the record of the registration's person, so a path that names it is answered only to a caller who may reach
- * that person or holds the permission to view every review (SEC-10). *
+ * that person or holds the permission to view every review (SEC-10).
  *
  * @property int $id
  * @property string $public_id
@@ -80,9 +80,7 @@ final class SessionReview extends Model implements AuditedRecord, RecordOfPerson
         ];
     }
 
-    /**
-     * The person of the registration it is for.
-     */
+    /** The person of the registration it is for. */
     #[\Override]
     public function personKey(): int
     {

@@ -22,7 +22,7 @@ use App\Support\Api\Caller;
  *
  * It is read as the list is, under the list's permission, from the one query both call
  * ({@see RegistrationBlockRecords::neighbors()}). The block the path names is refused as reading it
- * refuses it, before anything of the list is read, and as an id that names nothing is (R129). A block the
+ * refuses it, before anything of the list is read, and as an id that names nothing is (SEC-10). A block the
  * filters do not keep now holds its place.
  */
 final readonly class ReadRegistrationBlockNeighbors

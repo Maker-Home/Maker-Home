@@ -17,15 +17,15 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Add a person to a program's instructors (CERT-11, CERT-4): an admin who manages the program
- * presses Add an instructor on its page. It grants the person the certification the program names for its
- * teachers, by hand, and makes that certification first where the program names none yet, named
- * "Instructor: " and the program's name. The caller must be allowed to grant that certification, and to
- * define one where it is yet to be made. A person added is active for the program at once. A person on
- * the list already is answered as they stand, active or not, and nothing changes. The person is named in the
- * body and asked as a record of the path is, and given only to a caller who may read the person: any other is
- * refused exactly as an id that names nobody is refused them (SEC-10, R129). A retired program takes no new instructor. It asks a recent reauthentication, as any
- * grant does.
+ * Add a person to a program's instructors (CERT-11, CERT-4). It grants the person the certification the
+ * program names for its teachers, by hand, and makes that certification first where the program names none,
+ * named "Instructor: " and the program's name. The caller must be allowed to grant that certification, and to
+ * define one where it is yet to be made. A person added is active for the program at once. A person on the
+ * list already is answered as they stand, active or not, and nothing changes. The person is named in the body
+ * and asked as a record of the path is, and given only to a caller who may read the person: any other is
+ * refused exactly as an id that names nobody is refused them (SEC-10). A retired program takes no new
+ * instructor, and a program of type event has none (EVT-1). It asks a recent reauthentication, as any grant
+ * does.
  */
 final readonly class AddProgramInstructor
 {

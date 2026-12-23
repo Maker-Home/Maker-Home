@@ -18,7 +18,7 @@ final readonly class WaitlistEntry
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $session  The session.
      * @param  int  $quantity  The seats wanted, 1 to 9.
-     * @param  WaitlistEntryState|string  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the session no longer takes registrations; offered, while its offer's time is ahead; waiting.
+     * @param  WaitlistEntryState|string  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the session has stopped taking registrations; offered, while its offer's time is ahead; waiting.
      * @param  PersonReference|null  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
      * @param  int|null  $position  Its place among the places waiting or offered, by joining; left out for one ended.
      * @param  \DateTimeImmutable|null  $offerExpiresAt  Until when a seat is held for it; left out where none is offered.

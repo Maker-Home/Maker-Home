@@ -50,8 +50,8 @@ use App\Support\Sessions\SessionAccess;
  * neither the permission to read nor to manage every program reads it as one who can come to it, and is
  * given what it grants and requires as a session of it names them to anyone (CERT-3, CERT-5). A page is read
  * together, one query for its lines, one for the fields each lets its instructors set, one for its categories, four for the places its classes open, two for
- * its certifications and two more for such a reader, two for its next sessiones, one for its last sessiones and a few for the caller's
- * requests, however many programs it holds. How many instructors each has is read only for a caller who
+ * its certifications and two more for such a reader, two for its next sessions, one for its last sessions and
+ * a few for the caller's requests, however many programs it holds. How many instructors each has is read only for a caller who
  * reads the instructors of every program: one statement for the holders of every program's certification
  * for its teachers, and whose mentions the caller is given, asked once for them all (CERT-11). The demand for each is worked out in one statement more, and
  * only for the programs the caller may be given it of: every one, to a caller who reads the demand for
@@ -161,7 +161,8 @@ final readonly class ProgramResources
         $yours = $this->asks->of($programs, $caller, $classComing, $this->instructing($programs, $caller));
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $programs : array_values(array_filter($programs, static fn (Program $program): bool => in_array($program->id, $taught, true))));
-        // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).
+        // What an instructor is paid is money's: a personal token its person narrowed shows it only where money is
+        // among what it was narrowed to (API-18).
         $paysShown = TokenChoice::isGrantedInAreaOf($caller, Permission::MoneyPersonEarningView) && ($this->permissions->checkAllRecords($caller, Permission::MoneyPersonEarningView) === true
             || $this->permissions->checkAllRecords($caller, Permission::MoneyPayArrangementEdit) === true);
         $pay = $paysShown ? $this->pay->ofPrograms($programs) : [];

@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * permission for every program reads a retired one too; to anyone else a retired program is answered as an id
  * that names none.
  *
- * A caller names in `include` what to give beside it (API-25, R577, R579): its coming sessions, the first page of
+ * A caller names in `include` what to give beside it (API-25): its coming sessions, the first page of
  * the list listProgramSessions goes on from. The answer then carries `included`, `includable` and `includeWaiting`.
  * An include the caller may not be given is left out, and the call is never refused for it.
  */

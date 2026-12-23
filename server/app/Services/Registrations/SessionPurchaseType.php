@@ -32,24 +32,19 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * A seat at a session as a type of purchase (EVT-4, EVT-6, EVT-12, AGE-6, AGR-8, R419,
- * R524): what the purchases part asks of the registrations part at each moment of a purchase of seats.
+ * A seat at a session as a type of purchase (EVT-3, EVT-4, EVT-6, EVT-12, AGE-6, AGR-8): what the
+ * purchases part asks of the registrations part at each moment of a purchase of seats.
  *
- * Before it is paid or completed the event must still take registrations, nobody on record it names
- * may have registered meanwhile, and each attendee must still hold what a class's program requires
- * (CERT-5). It asks what the event asks to be signed, the agreements of its place and each a class's program asks
- * (CNT-7), none required, of each attendee who would not be current: the buyer signs for themselves, and for
- * each child as their guardian. Placing it makes the buyer
- * where none is on record, a new person every time, with the name, the email as the address their messages
- * go to (not confirmed), the date of birth typed, and no sign-in; each child typed, with their name and
- * date of birth and the buyer as their guardian; and a registration for each attendee, registered by the buyer, at the price the purchase gave. The
- * payment confirms each, or placing does where nothing is paid. Once it is placed, a registration whose
- * session was canceled meanwhile is canceled with everything given back, and otherwise the buyer is told.
- *
- * A purchase opened with a walk-in code (EVT-40) is asked with what the code lifts while its maker
- * still teaches the session and its attendance is not submitted, whether or not the code's own time has run
- * out, since the purchase holds its seat for its own; once either fails it is refused, so nothing is
- * charged for it.
+ * Before it is paid or completed the event must still take registrations, nobody on record it names may
+ * have registered meanwhile, and each attendee must still hold what a class's program requires (CERT-5);
+ * one opened with a walk-in code (EVT-40) is asked with what the code lifts while its maker still teaches
+ * the session and its attendance is not submitted, whether or not the code's own time has run out, since
+ * the purchase holds its seat for its own. What the event asks to be signed is asked and never required
+ * (CNT-7). Placing it makes the buyer where none is on record, a new person every time with the name, the
+ * email as the address their messages go to, not confirmed, the date of birth typed and no sign-in; each
+ * child typed, with the buyer as their guardian; and a registration for each attendee, registered by the
+ * buyer, at the price the purchase gave, which the payment confirms, or placing does where nothing is
+ * paid.
  */
 final readonly class SessionPurchaseType implements PurchaseType
 {
@@ -60,9 +55,12 @@ final readonly class SessionPurchaseType implements PurchaseType
      * @param  SessionPurchases  $purchases  The session of a purchase.
      * @param  Registrations  $registrations  Makes, confirms and cancels the registrations.
      * @param  RegistrationReader  $reader  The registrations a purchase made, and who is registered already.
-     * @param  RegistrationChecks  $checks  Whether the session still takes registrations, and what it asks to be signed.
-     * @param  PersonRepository  $people  Puts the buyer and each child on record, and finds the children on record.
-     * @param  GuardianshipRepository  $guardians  Ties each child typed to the buyer, and says whose agreements the buyer signs.
+     * @param  RegistrationChecks  $checks  Whether the session still takes registrations, and what it asks to be
+     *                                      signed.
+     * @param  PersonRepository  $people  Puts the buyer and each child on record, and finds the children on
+     *                                    record.
+     * @param  GuardianshipRepository  $guardians  Ties each child typed to the buyer, and says whose agreements the
+     *                                             buyer signs.
      * @param  PersonAges  $ages  Whether a buyer typed is under 18.
      * @param  Dispatcher  $jobs  Pushes the confirmation.
      * @param  LoggerInterface  $log  The log.
@@ -87,8 +85,7 @@ final readonly class SessionPurchaseType implements PurchaseType
      * a class's program requires, an attendee typed holding none, and the event still takes the guests the
      * buyer brings. Asked under the session's lock, so of two purchases of one person only one orders a charge.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
-     * @return ?Refusal `walkInCodeRefused` for a purchase with a walk-in code that no longer lifts
+     * @return ?Refusal `walkInCodeRefused` for a purchase with a walk-in code that stopped lifting
      *                  what it lifts; `registrationNotHere`, `sessionCanceled`, `sessionEnded`,
      *                  `registrationClosed`, `paymentUnderWay`, `alreadyRegistered`,
      *                  `certificationRequired` or `guestsNotAllowed`.
@@ -129,13 +126,14 @@ final readonly class SessionPurchaseType implements PurchaseType
     }
 
     /**
-     * What the event asks to be signed ({@see RegistrationChecks::askedOf()}): the agreements its place
-     * requires, where it asks them, then each agreement a class's program asks, for each attendee it is asked of who would
-     * not be current in it, attendee by attendee, an attendee not on record asked only what is for everyone (AGR-4), none of them required: whether it is signed holds nothing back (EVT-12,
-     * CNT-7). A buyer under 18 is named, marked that a guardian on record signs it for them, so the purchase
-     * takes no signature for it (AGR-8, AGE-8). The buyer signs for each child they are a guardian of today, and is asked nothing for another adult, who signs their own (AGR-5).
+     * What the event asks to be signed: the agreements its place requires, where it asks them, then each
+     * agreement a class's program asks, for each attendee it is asked of who would not be current in it,
+     * attendee by attendee, an attendee not on record asked only what is for everyone (AGR-4), none of them
+     * required: whether it is signed holds nothing back (EVT-12, CNT-7). A buyer under 18 is named, marked
+     * that a guardian on record signs it for them, so the purchase takes no signature for it (AGR-8,
+     * AGE-8). The buyer signs for each child they are a guardian of today, and is asked nothing for another
+     * adult, who signs their own (AGR-5).
      *
-     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<AskedAgreement>
      */
     #[\Override]
@@ -164,8 +162,6 @@ final readonly class SessionPurchaseType implements PurchaseType
 
     /**
      * None: a seat gives no sign-in; a visitor who buys one is put on record without one.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
     public function grantsSignIn(PurchaseContext $purchase): bool
@@ -175,8 +171,6 @@ final readonly class SessionPurchaseType implements PurchaseType
 
     /**
      * Lock its session's row, before any payer's lock: the order every path that takes a seat keeps.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
     public function lockForPlacing(PurchaseContext $purchase): void
@@ -186,11 +180,13 @@ final readonly class SessionPurchaseType implements PurchaseType
 
     /**
      * Make the people and the registrations, and bill each line for its registration. It always makes
-     * them: what should no longer stand is undone by {@see afterPlaced()}.
+     * them: what should not stand once placed is undone by {@see afterPlaced()}.
      *
      * @param  PurchaseContext  $purchase  The purchase, with what was typed.
      *
-     * @throws \LogicException Where what it names is no longer on record, or a child cannot be tied to the buyer; the purchases part then keeps the payment as a credit awaiting a decision.
+     * @throws \LogicException Where what it names is off the record, or a child cannot be tied to the
+     *                         buyer; the purchases part then keeps the payment as a credit awaiting a
+     *                         decision.
      */
     #[\Override]
     public function place(PurchaseContext $purchase): PlacedPurchase
@@ -239,8 +235,6 @@ final readonly class SessionPurchaseType implements PurchaseType
      * everything given back, by the path a canceled session uses; otherwise tell the buyer, by the
      * purchase's confirmation where the buyer typed who they are, and by each registration's own notice
      * where they were signed in.
-     *
-     * @param  PurchaseContext  $purchase  The purchase, completed.
      */
     #[\Override]
     public function afterPlaced(PurchaseContext $purchase): void
@@ -271,8 +265,6 @@ final readonly class SessionPurchaseType implements PurchaseType
     /**
      * The session's public id, which the checkout guard counts by.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
-     *
      * @throws \LogicException When the purchase names no session, which a purchase of seats always does.
      */
     #[\Override]
@@ -283,8 +275,6 @@ final readonly class SessionPurchaseType implements PurchaseType
 
     /**
      * What the payer's statement says: the registration and the session's title.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
     public function description(PurchaseContext $purchase): string
@@ -294,8 +284,6 @@ final readonly class SessionPurchaseType implements PurchaseType
 
     /**
      * The details the purchase keeps of its own.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      */
     private static function details(PurchaseContext $purchase): SessionPurchaseDetails
     {
@@ -306,8 +294,6 @@ final readonly class SessionPurchaseType implements PurchaseType
      * Each attendee who takes a seat, by attendee, with the person on record where there is one and null
      * for one typed.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
-     * @param  SessionPurchaseDetails  $details  Its details.
      * @return array<int, ?Person>
      */
     private function onRecord(PurchaseContext $purchase, SessionPurchaseDetails $details): array
@@ -355,8 +341,6 @@ final readonly class SessionPurchaseType implements PurchaseType
 
     /**
      * The session of a purchase of seats.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException For a purchase of no session, which this type never opens.
      */

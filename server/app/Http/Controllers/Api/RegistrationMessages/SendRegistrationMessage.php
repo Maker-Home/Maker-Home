@@ -29,10 +29,10 @@ use App\Support\Refusal;
  * both registered and an instructor writes as the person's side. Each recipient is told on the channels they
  * chose, and neither side learns the other's address.
  *
- * The person's side writes while the registration is confirmed, its session names an instructor, and the session's
- * time for messages, a set number of days after it ends, has not passed; an instructor until that
- * same moment, whatever the session's attendance. A writer and a session each have a number of messages an hour. A
- * repeat under the same `Idempotency-Key` writes nothing more.
+ * The person's side writes while the registration is confirmed, its session names an instructor, and the
+ * session's time for messages, a set number of days after it ends, has not passed; an instructor until
+ * that same moment, whatever the session's attendance. A writer and a session each have a number of
+ * messages an hour. A repeat under the same `Idempotency-Key` writes nothing more.
  */
 final readonly class SendRegistrationMessage
 {

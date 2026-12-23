@@ -20,8 +20,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Tells of each program and each class that begins to need a teacher, once while that lasts (docs/design.md
- * EVT-18, W-51): `program.teacherNeeded` or `session.teacherNeeded` is announced, and the notifications part
+ * Tells of each program and each class that begins to need a teacher, once while that lasts (EVT-18,
+ * W-51): `program.teacherNeeded` or `session.teacherNeeded` is announced, and the notifications part
  * tells each of the program's instructors by that hook ({@see InstructorsOfTeacherNeeded}). A class that
  * still has no instructor within the setting `teacherNeededWarningDays` of its first start is told to the
  * events role once ({@see TeacherNeededWarning}).
@@ -31,7 +31,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * once and a run by hand announce each once; the warning is claimed the same way. A run first removes the
  * claims of what needs no teacher any more, so a fact that ends and begins again is announced again.
  * Whether a teacher is needed is never read from the claims: {@see TeacherNeeds} works it out each time.
- * While the migration that adds the claims is pending, a run announces nothing.
+ * A run announces nothing where the claims cannot be kept.
  */
 final readonly class TeacherNeededAnnouncements
 {
@@ -46,7 +46,7 @@ final readonly class TeacherNeededAnnouncements
      * @param  Dispatcher  $jobs  Pushes each warning.
      * @param  SettingsReader  $settings  How many days before its start a class is warned of.
      * @param  SessionDays  $days  The moment now.
-     * @param  TeachingOfferTables  $tables  Whether the claims are kept yet, made with the offers.
+     * @param  TeachingOfferTables  $tables  Whether the claims can be kept.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -63,7 +63,7 @@ final readonly class TeacherNeededAnnouncements
      * Release what needs no teacher now, announce what began to need one, and warn of each class close
      * to its start that still has none.
      *
-     * @return int How many were announced or warned of in this run; none while the migration is pending.
+     * @return int How many were announced or warned of in this run; none where the claims cannot be kept.
      */
     public function announce(): int
     {
@@ -114,7 +114,7 @@ final readonly class TeacherNeededAnnouncements
      * @param  'program_id'|'session_id'  $column  What is claimed.
      * @param  int  $key  Its row key.
      * @param  ?Session  $session  The class, for a class.
-     * @return bool Whether it was announced now; false where it was before.
+     * @return bool Whether it was announced now; false for one announced before.
      */
     private function claim(string $column, int $key, ?Session $session = null): bool
     {

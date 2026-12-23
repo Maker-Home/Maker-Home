@@ -15,8 +15,8 @@ use App\Support\Sessions\SessionRuleSet;
 use App\Support\Sessions\SessionSettings;
 
 /**
- * The one decider of a session's seats, and of which of its pricing levels are sold out (docs/design.md
- * EVT-6, EVT-43; decision 11 of the plan): the seats left are
+ * The one decider of a session's seats, and of which of its pricing levels are sold out (EVT-6,
+ * EVT-43): the seats left are
  * the limit less the seats taken, which {@see SeatsTaken} sums, never below none, and how the seats stand
  * follows from them and the setting for few. The limit is as {@see SessionRules} reads it, a class's its
  * program's at this moment, so a limit lowered below what is sold leaves the event full and takes nothing
@@ -93,7 +93,7 @@ final readonly class SessionSeats
      * How one session's seats stand with so many taken: none needed where its program takes no registration.
      *
      * @param  SessionRuleSet  $rules  What it is, as {@see SessionRules} reads it now: its seats and its program's registration.
-     * @param  int  $taken  The seats taken, which may be more than the limit where it was lowered.
+     * @param  int  $taken  The seats taken, which may be more than the limit where the limit was lowered since.
      * @param  int  $few  At how many seats left they stand as few.
      */
     public static function standing(SessionRuleSet $rules, int $taken, int $few): SessionSeatsResource

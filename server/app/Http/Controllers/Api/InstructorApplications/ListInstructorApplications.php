@@ -10,8 +10,8 @@ use App\Services\InstructorApplications\InstructorApplicationLists;
 use App\Support\Refusal;
 
 /**
- * List every instructor application (EVT-41), newest first: the admins' tab Applications,
- * for those who run events. A program named by none on record lists nothing.
+ * List every instructor application (EVT-41), newest first, filtered by program or status, for an admin who
+ * runs events. A program named by none on record lists nothing.
  */
 final readonly class ListInstructorApplications
 {

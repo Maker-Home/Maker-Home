@@ -27,30 +27,25 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An instructor of a program schedules a session of it themselves, from the member's side (docs/design.md
- * EVT-11, POR-12, EVT-1, EVT-25, CERT-11). Whether the caller may is the permission function's, through
- * the relationship `programInstructor`; this is what follows.
+ * An instructor of a program schedules a session of it themselves, from the member's side (EVT-11, POR-12,
+ * EVT-1, EVT-25, CERT-11). Whether the caller may is the permission function's, through the relationship
+ * `programInstructor`; this is what follows.
  *
- * What the form needs: the programs the person may schedule ({@see ProgramInstructorList::listSchedulablePrograms()}), each
- * with its length where the program states one, and the areas a class may be held in.
- *
- * Scheduling makes the class as an admin's making of a session of that program does ({@see SessionRepository::create()}),
- * everything of the program's taken from the program and nothing else stated: no price, seats, audience or
- * terms of its own. It is held in the areas named, at the start and end sent; a double booking of the area is
- * answered `areaClash` until the caller says to save it anyway, as for anyone who schedules. The caller is
- * its one instructor ({@see SessionInstructors::set()}), and it is published in the same transaction as an
- * admin's publishing does it ({@see SessionRepository::publish()}), with the hook that follows. A refusal part way
- * undoes the whole call ({@see SessionSchedulingRefused}). The events role is told by a job pushed in that
- * transaction ({@see SessionScheduledNotice}). Each write is audited with the caller as who did it, as the
- * request's actor is. Nothing here moves or cancels a class.
- *
- * What an instructor schedules is bounded, since a class opens doors and tools to the people registered
- * for as long as it lasts (EVT-34): the program's length stands where it states one, so an end sent must
- * be the start and that length; otherwise a class is at most {@see LONGEST_SECONDS} long; and it starts at
- * most {@see MOST_DAYS_AHEAD} days ahead. How many a
- * person schedules in a day is the rate limit class `sessionScheduling`, which counts each class made, in
- * the transaction that makes it and once that commits ({@see MadeLimit}): a call refused for any reason
- * costs nothing. An admin's making of a class is bounded by none of it.
+ * Scheduling makes the class as an admin's making of a session of that program does
+ * ({@see SessionRepository::create()}), everything of the program's taken from the program and nothing else
+ * stated: no price, seats, audience or terms of its own. It is held in the areas named, at the start and end
+ * sent; a double booking of the area is answered `areaClash` until the caller says to save it anyway, as for
+ * anyone who schedules. The caller is its one instructor, and it is published in the same transaction as an
+ * admin's publishing does it, with the hook that follows; a refusal part way undoes the whole call
+ * ({@see SessionSchedulingRefused}), the events role is told by a job pushed in that transaction
+ * ({@see SessionScheduledNotice}), and each write is audited with the caller as who did it, as the request's
+ * actor is. Nothing here moves or cancels a class. What an instructor schedules is bounded, since a class
+ * opens doors and tools to the people registered for as long as it lasts (EVT-34): the program's length
+ * stands where it states one, so an end sent must be the start and that length; otherwise a class is at most
+ * {@see LONGEST_SECONDS} long; and it starts at most {@see MOST_DAYS_AHEAD} days ahead. How many a person
+ * schedules in a day is the rate limit class `sessionScheduling`, which counts each class made, in the
+ * transaction that makes it and once that commits ({@see MadeLimit}), so a call refused for any reason costs
+ * nothing. An admin's making of a class is bounded by none of it.
  */
 final readonly class SessionScheduling
 {
@@ -197,7 +192,7 @@ final readonly class SessionScheduling
      * within it: an end sent where the program states a length that is not the start and that length, a
      * class longer than {@see LONGEST_SECONDS} where it states none, or a start more than
      * {@see MOST_DAYS_AHEAD} days ahead. An end that is the start and the program's length is taken, as one
-     * left out is, so a form that could not know to leave it out is refused only where it is wrong.
+     * left out is, so a client that could not know to leave it out is refused only where it is wrong.
      *
      * @param  SessionTimesInput  $times  The start, the end where sent, and the areas.
      * @param  ?ProgramDetails  $program  The class's program, whose length stands where it states one; null for none.

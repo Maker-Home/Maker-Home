@@ -32,7 +32,7 @@ use App\Support\Registrations\RegistrationAsk;
  *
  * An integration key given the permission registers a person as an admin does, and the registration
  * records the key as who registered it (API-22). A key sent beside a person's token registers as that
- * person. Until the migration that keeps the key has run, a key alone is refused as unavailable.
+ * person. A key alone is refused `unavailable` while the registration cannot keep it.
  */
 final readonly class RegisterPersonForSession
 {
@@ -42,7 +42,7 @@ final readonly class RegisterPersonForSession
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationResources  $resources  The answer.
      * @param  IntegrationKeyService  $keys  The key that calls, where no person does.
-     * @param  KeyColumns  $keyColumns  Whether a registration keeps the key that registered it yet.
+     * @param  KeyColumns  $keyColumns  Whether a registration can keep the key that registered it.
      */
     public function __construct(
         private PersonRepository $people,
@@ -59,8 +59,8 @@ final readonly class RegisterPersonForSession
      * @param  RegisterPersonForSessionRequest  $request  The person, why, and whether at no charge.
      * @param  Session  $sessionId  The session the path named.
      * @return RegistrationsMade|Refusal A refusal: `noCredential` for a caller that is neither a person
-     *                                   nor a key; `unavailable` for a key while the update that keeps it
-     *                                   has not run; `unknownReference` naming `personId` for a person not
+     *                                   nor a key; `unavailable` for a key alone the registration cannot
+     *                                   keep; `unknownReference` naming `personId` for a person not
      *                                   on file or one the caller may not see; the refusals of registering,
      *                                   in their order; what the price quote and the ledger refuse.
      */

@@ -11,8 +11,8 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a session's place in the list of sessions (ADM-1, R526): the list's own span and
- * filters, each optional, as {@see SessionListFields} reads them for the list, and no page.
+ * The input of a session's place in the list of sessions (ADM-1): the list's own span and filters, each
+ * optional, as the list of sessions reads them, and no page.
  */
 #[Describes('Words to find in the session\'s name, case ignored. A session is listed where every word is found.', field: 'search')]
 #[Describes('Only sessions in one of these states, by their values with a comma between, as `draft,private`. A draft and a private session are listed only to a caller who reads every session; to any other caller a state keeps only the published and canceled sessions they may read. Left out for the calendar: the published sessions that are not private, and canceled ones until they are over.', field: 'state')]

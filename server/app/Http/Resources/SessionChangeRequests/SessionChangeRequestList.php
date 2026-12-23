@@ -6,9 +6,7 @@ namespace App\Http\Resources\SessionChangeRequests;
 
 use App\Support\Contract\MayBeLeftOut;
 
-/**
- * A page of requests to move or cancel a session (EVT-11), newest first.
- */
+/** A page of requests to move or cancel a session (EVT-11), newest first. */
 final readonly class SessionChangeRequestList
 {
     /**

@@ -41,30 +41,20 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Closures (EVT-27, EVT-8, MSG-12, D107): the one place a closure is declared and lifted, and
- * read.
+ * Closures (EVT-27, EVT-8, MSG-12, EVT-11): the one place a closure is declared, lifted and read.
  *
- * Declaring checks the closure's announcement first, before any session is locked, since the transports are
- * asked over the network ({@see AnnouncementRepository::check()}). Called through the API, the layer's own
- * transaction is already open then; called directly, none is. Then, in one transaction, it locks the sessions
- * named, cancels each session the board marked to cancel by the same cancel an admin's own runs
- * ({@see SessionRepository::cancel()}), so everyone registered is told and refunded as for any cancel, writes the
- * announcement ({@see AnnouncementRepository::write()}) from now until the closure's end, with its broadcast ordered
- * where it is sent anywhere, writes the closure with it, pushes the notice to the instructors of each session
- * the board asked, and announces `closure.declared`. The sessions named are locked first, a run's first session
- * first and then the sessions in the order of their row keys, so two declarations at once over one session
- * cancel it once: the second finds it canceled and is refused; then what the announcement's write takes, in
- * the announcements' own order. A session that cannot be canceled, or an announcement that cannot be
- * written, undoes the whole declaration. Nothing is sent before the commit: the announcement's broadcast and its
- * pinned destinations are acted on afterwards by their own jobs. A session of the period that is not named is
- * not touched. A closure changes no access, and tells no member by a message of its own: its announcement
- * does.
- *
- * Lifting checks the reopening announcement in the same way, before the closure's announcement is locked;
- * through the API the layer's transaction is open then and holds the closure's row, locked by its version
- * tag. Then, in one transaction, it ends the closure's announcement where it has not ended, writes the
- * reopening announcement, records who lifted it and when, and announces `closure.lifted`. One lifted already is answered as it stands, with nothing
- * retired or posted. No session is restored.
+ * Each change checks its announcement before any row is locked, since the transports are asked over the
+ * network ({@see AnnouncementRepository::check()}); through the API the layer's own transaction is open
+ * then, and for a lift holds the closure's row, locked by its version tag. A declaration then locks, in one
+ * transaction, the sessions named: a run's first session first and then the sessions by row key, the order
+ * every write that takes two sessions of one run keeps, so two declarations at once over one session
+ * cancel it once, the second finding it canceled; then what the announcement's write takes, in the
+ * announcements' own order. A lift locks the closure's row, then its announcement and that announcement's
+ * broadcast, as the retire does. A session that cannot be canceled, or an announcement that cannot be
+ * written, undoes the whole change. Nothing is sent before the commit: the announcement's broadcast and
+ * its pinned destinations are acted on afterwards by their own jobs. A declaration announces
+ * `closure.declared` and a lift `closure.lifted`. A closure changes no access and tells no member by a
+ * message of its own: its announcement does.
  */
 final readonly class ClosureRepository
 {
@@ -97,7 +87,12 @@ final readonly class ClosureRepository
     ) {}
 
     /**
-     * Declare a closure, with its announcement.
+     * Declare a closure, with its announcement: each session the board marked to cancel is canceled by the same
+     * cancel an admin's own runs ({@see SessionRepository::cancel()}), so everyone registered is told and
+     * refunded as for any cancel; the announcement is written ({@see AnnouncementRepository::write()}) from
+     * now until the closure's end, its broadcast ordered where it is sent anywhere; the notice to the
+     * instructors of each session the board asked is pushed. A session of the period that is not named is
+     * not touched.
      *
      * @param  NewClosure  $new  The closure as sent, its period checked.
      * @param  ActedBy  $by  Who declares it: a person, or an integration key; never the system.
@@ -186,8 +181,9 @@ final readonly class ClosureRepository
     }
 
     /**
-     * Lift a closure, whatever its period: its announcement ended where it has not, and the reopening
-     * announcement posted. One lifted already is answered as it stands, with nothing retired or posted.
+     * Lift a closure, whatever its period: its announcement ended where it has not, the reopening
+     * announcement posted, and who lifted it and when recorded. One lifted already is answered as it stands,
+     * with nothing retired or posted. No session is restored.
      *
      * @param  Closure  $closure  The closure; it is given the stored values after the change.
      * @param  ActedBy  $by  Who lifts it: a person, or an integration key.

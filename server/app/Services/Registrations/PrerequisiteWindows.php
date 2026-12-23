@@ -22,8 +22,8 @@ use App\Support\Sessions\PricingLevelDetails;
 use Carbon\CarbonImmutable;
 
 /**
- * The one decider of the window a person has to register for another class when a prerequisite class was not
- * passed (CERT-5): for each later registration whose earlier session's attendance was submitted
+ * The one decider of the window a person has to register for another class when a prerequisite class was
+ * not passed (CERT-5): for each later registration whose earlier session's attendance was submitted
  * without its person's completion ({@see CertificationsOnTheWay::notPassed()}), the window ends the setting
  * `prerequisiteRegisterWindowHours` after that submission. It stands while the later session starts after it
  * ends, it has not ended, and for each certification missed a class is open now that gives it in time: a
@@ -31,8 +31,7 @@ use Carbon\CarbonImmutable;
  * which ends no later than the later session starts. Otherwise the registration is due to
  * be canceled: at once where the later session starts within the window or no such class is open, and at the
  * window's end where none was registered for. A seat in such a class, registered for in the window, gives
- * what was missed, so the registration is no longer one. Worked out each time it is asked, and never stored
- * (P6): the job that cancels, the notice and the task list all ask it.
+ * what was missed, so the registration is none. Worked out each time it is asked, and never stored (P6).
  */
 final readonly class PrerequisiteWindows
 {
@@ -121,7 +120,8 @@ final readonly class PrerequisiteWindows
      * first; null where any certification missed has none.
      *
      * @param  PrerequisiteNotPassed  $one  What was not passed.
-     * @param  array<int, list<array{session: Session, start: \DateTimeImmutable, end: \DateTimeImmutable}>>  $open  The classes open now, by their program's row key.
+     * @param  array<int, list<array{session: Session, start: \DateTimeImmutable, end: \DateTimeImmutable}>>  $open
+     *                                                                                                               The classes open now, by their program's row key.
      * @return ?list<Session>
      */
     private function classesFor(PrerequisiteNotPassed $one, array $open): ?array
@@ -149,7 +149,8 @@ final readonly class PrerequisiteWindows
      * where their seats are limited by levels.
      *
      * @param  list<int>  $programKeys  The programs' row keys.
-     * @return array<int, list<array{session: Session, start: \DateTimeImmutable, end: \DateTimeImmutable}>> By the program's row key.
+     * @return array<int, list<array{session: Session, start: \DateTimeImmutable, end: \DateTimeImmutable}>>
+     *                                                                                                       By the program's row key.
      */
     private function openClassesOf(array $programKeys): array
     {

@@ -16,8 +16,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * The sessions as the access part reads them for a door or a tool kept unlocked by itself (docs/design.md
- * EVT-39, EVT-34, EVT-25, HW-7, P5, P6): for some areas and tools and a moment, or for a window, every
+ * The sessions as the access part reads them for a door or a tool kept unlocked by itself (EVT-39,
+ * EVT-34, EVT-25, HW-7, P5, P6): for some areas and tools and a moment, or for a window, every
  * session, or part of one, whose window, opened `access_starts_before_seconds` before its start, runs for
  * the time a session's access stores for the area past the moment. A session held in areas holds the place
  * for the part of each row whose area is in the place's chain, one candidate for each, and for the whole

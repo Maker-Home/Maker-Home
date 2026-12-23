@@ -30,20 +30,19 @@ use Psr\Log\LoggerInterface;
  * registration confirmed and checked in, with the certifications its program grants that the
  * person earned, all of them where none is named, and it takes effect when attendance is submitted. A mark
  * is refused while the person does not meet every requirement of each certification the class's program
- * grants, whatever it says was earned, an empty list among them, as the grant itself
- * asks it (CERT-15, EVT-10). Nobody
- * marks their own registration but an admin who manages sessions, and an integration key, which acts within
- * its maker's authority, marks its maker's on the same terms. A mark stands only while a check-in does:
- * removing the last one clears it ({@see unmark()}). Once attendance is submitted only an admin who manages
+ * grants, whatever it says was earned, an empty list among them, as the grant itself asks it (CERT-15,
+ * EVT-10). Nobody marks their own registration but an admin who manages sessions, and an integration key,
+ * which acts within its maker's authority, marks its maker's on the same terms. A mark stands only while a
+ * check-in does: removing the last one clears it. Once attendance is submitted only an admin who manages
  * sessions changes a mark, and one they set takes effect at once with everything the registration earned;
  * a mark cleared revokes nothing. Each change takes the session's row for share and then the
  * registration's for update, in the one order every mark keeps ({@see CheckIns}), so a mark and a
- * submission take turns and the mark reads the submission as it stands. Taking effect grants each certification earned with the class as its source,
- * through the certifications part's own grant, and the first time it takes effect for a registration it
- * announces `registration.completed` and renews each certification the person holds that the class's
- * program refreshes. What a grant refuses for one person is logged and stops nothing else. A person who came
- * and did not finish is marked Did not complete instead, with a note, and is granted nothing
- * ({@see setIncomplete()}); a registration carries one mark or the other, never both.
+ * submission take turns and the mark reads the submission as it stands. Taking effect grants each
+ * certification earned with the class as its source, through the certifications part's own grant, and the
+ * first time it takes effect for a registration it announces `registration.completed` and renews each
+ * certification the person holds that the class's program refreshes. What a grant refuses for one person
+ * is logged and stops nothing else. A person who came and did not finish is marked Did not complete
+ * instead, with a note, and is granted nothing; a registration carries one mark or the other, never both.
  */
 final readonly class Completions
 {
@@ -52,7 +51,7 @@ final readonly class Completions
 
     /**
      * The refusal of a mark of completion of a person not checked in at the class: the one sentence,
-     * which the practice session answers too (EVT-48).
+     * wherever it is answered (EVT-48).
      */
     public static function notCheckedIn(): Refusal
     {
@@ -117,7 +116,8 @@ final readonly class Completions
                     $earned[] = $found[0]->key;
                 }
             }
-            // Completed means every requirement met, of every certification the program grants, whatever the mark names.
+            // Completed means every requirement met, of every certification the program grants, whatever the
+            // mark names.
             $needed = $this->certifications->checkRequirements(Person::query()->whereKey($locked->person_id)->firstOrFail(), array_map(static fn (ClassCertification $certification): int => $certification->key, $granted));
             if ($needed !== null) {
                 return $needed;
@@ -150,9 +150,9 @@ final readonly class Completions
 
     /**
      * Mark a registration Did not complete, with the instructor's note (EVT-10): the person came and did not
-     * finish, and is granted nothing of the program. A mark of completion it replaces is cleared with what it
-     * earned, and after submission that revokes nothing, as clearing does. Nothing is asked of the
-     * certifications, since none is granted, and a note set again replaces the note.
+     * finish, and is granted nothing of the program. A mark of completion it supersedes is cleared with what
+     * it earned, and after submission that revokes nothing, as clearing does. Nothing is asked of the
+     * certifications, since none is granted, and a note set again takes the note's place.
      *
      * @param  Registration  $registration  The registration the path names.
      * @param  string  $note  Why, and what is left to do, for whoever teaches them next.
@@ -191,7 +191,8 @@ final readonly class Completions
     }
 
     /**
-     * Clear a registration's mark, completed or Did not complete, and what it earned. After submission it revokes nothing.
+     * Clear a registration's mark, completed or Did not complete, and what it earned. After submission it
+     * revokes nothing.
      *
      * @param  Registration  $registration  The registration the path names.
      * @param  ActedBy  $by  Who clears it: a person, or an integration key.

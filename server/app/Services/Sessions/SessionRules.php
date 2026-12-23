@@ -19,7 +19,7 @@ use App\Support\System\SystemSettings;
 /**
  * The one place a session's title, text, categories, who can come, whether agreements are asked, its pricing
  * levels with their prices and tax classes and its seats are read (EVT-1, EVT-2, EVT-6,
- * EVT-43, PAY-67, R570, P6): from its program at this moment, so that a change to the program holds for every
+ * EVT-43, PAY-67, P6): from its program at this moment, so that a change to the program holds for every
  * session of it at once. A session that is over or canceled is answered from what it ran at, recorded on it
  * as its program gave it then ({@see SessionRecords}): its title, its text, who it was for, its seats and its
  * pricing levels, copied onto it then; its categories and its age lines are its program's still. The prices
@@ -51,7 +51,7 @@ final readonly class SessionRules
         }
         $byKey = [];
         foreach ($sessions as $session) {
-            // A session not yet saved, or changed and not saved, is read as it is given, and never kept.
+            // A session not saved, or changed and not saved, is read as it is given, and never kept.
             if (! $session->exists || $session->isDirty()) {
                 return $this->read($sessions);
             }

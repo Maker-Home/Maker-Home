@@ -31,14 +31,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *
  * The calendar holds the published sessions that start on a day of the span, a day where the organization is
  * ({@see SessionDays}), so a session late in the evening there is on that evening's day whatever the day is
- * in UTC. Each session is listed once, in the order of its start, so two pages neither repeat nor skip one. A class is listed under its
- * program's categories and for its program's audience (R570). A canceled session is listed,
- * marked, until it is over. A session for members is listed and filtered as any session, to every caller. A draft and a private session are on no calendar. Asked for states,
- * the list keeps the sessions in them, and lists drafts and private sessions to a caller who reads every session
- * alone. Without a span, a session is placed by its start.
- *
- * It also counts the coming sessions that name each category, as every caller is listed them
- * ({@see ComingSessionCounts}).
+ * in UTC. Each session is listed once, in the order of its start, so two pages neither repeat nor skip one. A
+ * class is listed under its program's categories and for its program's audience. A canceled session is
+ * listed, marked, until it is over. A session for members is listed and filtered as any session, to every
+ * caller. A draft and a private session are on no calendar: asked for states, the list keeps the sessions in
+ * them, and lists drafts and private sessions to a caller who reads every session alone. Without a span, a
+ * session is placed by its start. It also counts the coming sessions that name each category, as every
+ * caller is listed them ({@see ComingSessionCounts}).
  */
 final readonly class SessionLists implements ComingSessionCounts
 {
@@ -93,8 +92,8 @@ final readonly class SessionLists implements ComingSessionCounts
 
     /**
      * How many coming events name each of some categories: published, not private, not canceled, of any
-     * audience, not yet over by the server's clock,
-     * each named by its own categories or, for a class that follows its program, its program's (R570).
+     * audience, not over by the server's clock,
+     * each named by its own categories or, for a class that follows its program, its program's.
      *
      * @param  list<int>  $categoryKeys  The categories' row keys.
      * @return array<int, int> By the categories' row keys, every key given among them.
@@ -131,7 +130,7 @@ final readonly class SessionLists implements ComingSessionCounts
     }
 
     /**
-     * Where a session stands in the list of sessions a filter keeps (ADM-1, R526), as
+     * Where a session stands in the list of sessions a filter keeps (ADM-1), as
      * {@see calendar()} lists them to the same caller: the sessions on either side, its place and the total.
      * It is placed by its start, whether or not the filter keeps it now.
      *
@@ -411,7 +410,7 @@ final readonly class SessionLists implements ComingSessionCounts
 
     /**
      * Keep a query of sessions to those for one of some audiences: a session that keeps what it ran at by
-     * its own, a session that follows its program by its program's (R570).
+     * its own, a session that follows its program by its program's.
      *
      * @param  QueryBuilder  $sessions  The query, inside a group of its own; changed in place.
      * @param  list<string>  $audiences  The audiences kept, as stored.

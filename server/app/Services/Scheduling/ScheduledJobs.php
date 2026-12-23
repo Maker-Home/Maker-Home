@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 
 /**
- * The jobs a person schedules, and those the system schedules for itself (OPS-12, D134):
+ * The jobs a person schedules, and those the system schedules for itself (OPS-12):
  * the one place a row of `scheduled_jobs` is made, found, listed and removed.
  *
  * A row is made only for a job that declares itself schedulable, with arguments checked against what it

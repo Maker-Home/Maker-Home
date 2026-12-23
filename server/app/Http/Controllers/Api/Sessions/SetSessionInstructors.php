@@ -18,9 +18,8 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Set who teaches a session (EVT-11, PRM-15), called by the Instructors card of a session's
- * admin page when an admin who manages events adds or removes a person: every instructor of a session of a class,
- * or host of a session of an event, eight at most, sent whole, replacing those it had. A session of a class
+ * Set who teaches a session (EVT-11, PRM-15): every instructor of a session of a class, or host of a
+ * session of an event, eight at most, sent whole, replacing those it had. A session of a class
  * takes its instructors from its program's list: a person named newly who is not on it is refused, and one named already stays
  * without being asked again. Any person on record can host a session of an event. A person the caller
  * may not see is answered as one not on record, unless they teach the session already (SEC-10). Being an

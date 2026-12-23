@@ -47,15 +47,18 @@ final readonly class WalkInCodeResources
 
     /**
      * @param  WalkInCodes  $codes  Where each stands, and whether one would let a person in.
-     * @param  RegistrationChecks  $checks  The checks of registering, with what a code lifts, and what is still to sign.
-     * @param  SessionPurchases  $purchases  Whether a payment for seats the caller bought at the session is going through.
+     * @param  RegistrationChecks  $checks  The checks of registering, with what a code lifts, and what is still
+     *                                      to sign.
+     * @param  SessionPurchases  $purchases  Whether a payment for seats the caller bought at the session is going
+     *                                       through.
      * @param  RosterAuthorization  $authorization  Whose registrations the caller is given, as the roster gives them.
      * @param  SessionResources  $sessionResources  The session, as reading it by its id answers it.
      * @param  ProgramAudiences  $audiences  Which price the caller would pay, and whether they are a member.
      * @param  SessionRepository  $repository  The session's prices as they stand.
      * @param  PriceQuotes  $quotes  The price quote both ways of registering are billed by.
      * @param  MembershipDays  $days  Today, the day a quote is asked for.
-     * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing, and the reader's credit to spend.
+     * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing, and
+     *                                the reader's credit to spend.
      * @param  RegistrationDetailsReader  $details  The other people a reader may register with the code.
      * @param  BatchVisibility  $visible  What the reader sees of those people's names, read for them all at once.
      */
@@ -77,7 +80,6 @@ final readonly class WalkInCodeResources
     /**
      * The answer of a code by itself, as the press that made it gives it, with its secret.
      *
-     * @param  WalkInCode  $code  The code.
      * @param  string  $secret  Its secret, given by the press that made it alone.
      */
     public function one(WalkInCode $code, #[\SensitiveParameter] string $secret): WalkInCodeResource
@@ -97,7 +99,8 @@ final readonly class WalkInCodeResources
      * @param  WalkInCode  $code  The code, its secret proven.
      * @param  Caller  $caller  Who reads it.
      * @param  ?Person  $reader  The person signed in, who is told what it is to them; null for none.
-     * @param  ?string  $levelId  The pricing level the price is for; null, or one the session does not offer, for its first offered (EVT-43).
+     * @param  ?string  $levelId  The pricing level the price is for; null, or one the session does not offer, for
+     *                            its first offered (EVT-43).
      */
     public function read(WalkInCode $code, Caller $caller, ?Person $reader, ?string $levelId = null): WalkInCodeResource
     {
@@ -131,9 +134,9 @@ final readonly class WalkInCodeResources
      * nothing to pay, and null where the quote is refused, so no amount is shown that would not be charged
      * and a price that cannot be said is not taken for nothing.
      *
-     * @param  Session  $session  The session.
      * @param  ?Person  $reader  The person signed in; null for none.
-     * @param  ?string  $levelId  The pricing level of the seat; null, or one the session does not offer, for its first offered.
+     * @param  ?string  $levelId  The pricing level of the seat; null, or one the session does not offer, for its
+     *                            first offered.
      */
     private function charged(Session $session, ?Person $reader, ?string $levelId): ?MoneyResource
     {
@@ -157,11 +160,9 @@ final readonly class WalkInCodeResources
 
     /**
      * What a code is to a person, as registering with it now would answer them, outside any lock: a
-     * payment for seats of theirs at the session going through, then a code that no longer lets them in,
+     * payment for seats of theirs at the session going through, then a code that does not let them in now,
      * then the checks of registering with what it lifts; and the other people they may register with it.
      *
-     * @param  WalkInCode  $code  The code.
-     * @param  Person  $person  The person.
      * @param  Caller  $caller  Who reads it, for what of the others' names they see, read for them all at once.
      */
     private function yours(WalkInCode $code, Person $person, Caller $caller): WalkInCodeYours
@@ -186,8 +187,8 @@ final readonly class WalkInCodeResources
 
     /**
      * The answers of a list of a session's codes, in the order given. Each confirmed registration made with
-     * a used code is named only where the roster gives the caller its person ({@see RosterAuthorization::shown()}),
-     * in the order made; the code is `used` either way.
+     * a used code is named only where the roster gives the caller its person, in the order made; the code is
+     * `used` either way.
      *
      * @param  list<WalkInCode>  $codes  The codes, all of the session.
      * @param  Caller  $caller  Who lists them.
@@ -240,8 +241,6 @@ final readonly class WalkInCodeResources
 
     /**
      * The public id of a code's session.
-     *
-     * @param  WalkInCode  $code  The code.
      */
     private static function sessionIdOf(WalkInCode $code): PublicId
     {

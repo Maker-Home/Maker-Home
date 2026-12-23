@@ -8,10 +8,10 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Support\Ledger\PaidLine;
 
 /**
- * What follows a line of a registration for a session paid in full (EVT-3, PAY-24; proposal
- * N4 of the plan): once every line of the registration is paid, it is confirmed, inside the payment's
- * transaction, and its confirming is announced; and once every line of the invoice of a change to a dearer
- * pricing level paid with the saved method is paid, the registration takes the new level (EVT-44).
+ * What follows a line of a registration for a session paid in full (EVT-3, PAY-24): once every line of the
+ * registration is paid, it is confirmed, inside the payment's transaction, and its confirming is announced;
+ * and once every line of the invoice of a change to a dearer pricing level paid with the saved method is
+ * paid, the registration takes the new level (EVT-44).
  * Registered for the types of line `classSeat` and `materialsFee`. It writes rows, announces and pushes,
  * and never refuses.
  */

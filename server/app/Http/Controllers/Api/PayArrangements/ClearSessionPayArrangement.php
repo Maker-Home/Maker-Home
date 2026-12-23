@@ -13,8 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Clear a session's own pay arrangement and its shares (INS-3), so it follows its program's
- * again with equal parts: the Use the program's of the admin's page. Refused as setting one is. The answer
- * is what is in force then.
+ * again with equal parts. Refused as setting one is. The answer is what is in force then.
  */
 final readonly class ClearSessionPayArrangement
 {

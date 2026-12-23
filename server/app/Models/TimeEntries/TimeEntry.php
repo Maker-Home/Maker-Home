@@ -20,17 +20,16 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * When one instructor really started and stopped a class (INS-2, POR-12): the
- * moment they pressed Start session, the moment they pressed End session or the session's attendance was
- * submitted, each null where it was not recorded, and the last correction of them, with its reason, when
- * and by whom. Written through {@see TimeEntries}; the sample set writes its past presses as they would
- * have been made.
+ * When one instructor really started and stopped a session (INS-2, POR-12).
  *
- * Its public id is for the audit trail alone: the API names an entry by its class and its person.
+ * It keeps the moment they pressed Start session, the moment they pressed End session or the session's
+ * attendance was submitted, each null for not recorded, and the last correction of them, with its reason,
+ * when and by whom. Written through {@see TimeEntries}. Its public id is for the audit trail alone: the
+ * API names an entry by its session and its person.
  *
  * @property int $id
  * @property string $public_id
- * @property int $session_id The class.
+ * @property int $session_id The session.
  * @property int $person_id The instructor.
  * @property ?CarbonImmutable $started_at When they started; null for not recorded.
  * @property ?CarbonImmutable $stopped_at When they stopped; null for not recorded.

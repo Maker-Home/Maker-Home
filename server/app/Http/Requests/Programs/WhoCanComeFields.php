@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Who can come, as it is sent (R570, AGE-4): one object, `whoCanCome`, in one shape on every
+ * Who can come, as it is sent (EVT-1, AGE-4): one object, `whoCanCome`, in one shape on every
  * operation that states it, a program's. It holds who it is for and the line for each
  * age band, and is sent whole: what it holds from then is what was sent, and a band left out takes part
  * alone. Its words, said once here, are the words of every operation that takes it.

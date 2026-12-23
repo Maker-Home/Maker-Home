@@ -18,7 +18,7 @@ final readonly class RegistrationPricingLevelChange
      * @param  Money|null  $givenBack  What is given back to the method that paid, tax included; null for nothing.
      * @param  Money|null  $heldAsCredit  What is given back as credit the payer can spend at once, where it could not go back to the method that paid; null for nothing.
      * @param  PurchaseStarted|null  $purchase  The purchase that pays what the new level costs more, with its secret; null where the registration changed at once.
-     * @param  PaymentsCharge|null  $charge  The charge of the payer's saved method that pays what the new level costs more, not yet settled; null where none was ordered.
+     * @param  PaymentsCharge|null  $charge  The charge of the payer's saved method that pays what the new level costs more, still to settle; null where none was ordered.
      */
     public function __construct(
         public Registration $registration,

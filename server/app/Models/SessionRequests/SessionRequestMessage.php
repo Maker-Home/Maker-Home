@@ -81,9 +81,7 @@ final class SessionRequestMessage extends Model implements AuditedRecord
         ];
     }
 
-    /**
-     * The trail names a message on a request through its request (AUD-7).
-     */
+    /** The trail names a message on a request through its request (AUD-7). */
     #[\Override]
     public static function auditParent(): string
     {

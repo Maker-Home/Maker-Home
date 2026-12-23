@@ -17,27 +17,18 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * What one person's sheet of a roster draws (<x-feature::sessions.roster.sheet>, POR-12, EVT-9, EVT-10,
- * EVT-24), the page More on their row opens, for any page that takes attendance: the line of their marks
- * and each act on them, by their state at the session, in sections the sheet heads (Attendance, Sign,
- * Completion, Registration).
- *
- * The row's one button stands on the sheet too, in its section: Check in for a person not here yet, Show
- * code for one waiting to sign, Mark completed for one here where the page marks completion. Not here yet:
- * No-show, or Undo no-show once marked. Arrived and not checked in, waiting to sign or with nothing left:
- * Undo arrival, which takes it back. Here: "Guests here" with Fewer and More where they bring guests and
- * the count may still change, Late and Left early, each drawn pressed while set and sending the value it
- * would change to, and Undo check-in; and, where the page marks completion, Did not complete, which opens
- * its form in the same dialog, or its Undo once marked, with the note under the line and the note of an
- * earlier class of the program the person did not complete. For a person waiting, above Undo, Email the
- * link, where the page gives where it sends. Every act is one of the forms the row's marks post to, at the
- * addresses the page gives; this works nothing out of the server's rules. Where the page says the person
- * may not take the attendance, each act and each step of the guests is drawn disabled with the kit's
- * sentence (`permitted` false), in place of being left out (`codingStandards.md`, Pages). A refusal of one
- * of them comes back to the sheet, in the server's words; a Check in answered as too early comes back as
- * the server's question, which the sheet asks as the kit's confirm, Check in anyway or Cancel, in place of
- * a refusal. The page of a real roster reads the roster as the roster does, and is drawn in the layout of
- * the roster it was opened from.
+ * What one person's sheet of a roster draws (<x-feature::sessions.roster.sheet>, POR-12, EVT-9, EVT-24), the
+ * page More on their row opens, for any page that takes attendance: the line of their marks and each act
+ * on them, by their state at the session, in the sections the sheet heads (Attendance, Sign, Completion,
+ * Registration). Every act is one of the forms the row's marks post to ({@see RosterActions}), at the
+ * addresses the page gives; this works nothing out of the server's rules. What a reader cannot see in the
+ * code: the row's one button stands on the sheet too, in its section; Late and Left early are drawn pressed
+ * while set and send the value they would change to; Did not complete opens its form in the same dialog,
+ * with its note and the note of an earlier class of the program under the line (EVT-10); where the page
+ * says the person may not take the attendance, each act and each step of the guests is drawn disabled with
+ * the kit's sentence (`permitted` false), in place of being left out; a refusal of an act comes back to
+ * the sheet in the server's words, and a Check in answered as too early (EVT-9) comes back as the server's
+ * question, asked as the kit's confirm, Check in anyway or Cancel, in place of a refusal.
  */
 final readonly class RosterSheet
 {
@@ -84,7 +75,8 @@ final readonly class RosterSheet
         $emailed = TeachingSignatureRequests::emailDocumentOf($faults->form, $registrationId) === null ? null : $faults->refusal;
         $refusal = $faults->refusalFor(RosterActions::form('checkIn', $registrationId)) ?? $faults->refusalFor(RosterActions::form('noShow', $registrationId))
             ?? ($emailed !== null && ! $emailed->concerns(TeachingSignatureRequests::EMAIL) ? $emailed : null);
-        // A check-in pressed here too early (EVT-9) is asked again in the sheet as the kit's confirm, in the server's words, and not drawn as a refusal.
+        // A check-in pressed here too early (EVT-9) is asked again in the sheet as the kit's confirm, in the
+        // server's words, and not drawn as a refusal.
         $early = $refusal !== null && $refusal->knownCode() === RefusalCode::TooEarly && $faults->refusalFor(RosterActions::form('checkIn', $registrationId)) !== null ? $refusal->message : null;
         $refusal = $early === null ? $refusal : null;
         $at = $line === null ? null : $addresses($line);

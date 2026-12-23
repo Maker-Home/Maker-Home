@@ -16,7 +16,7 @@ use App\Support\Contract\References;
 final readonly class RegistrationMessageDelivery
 {
     /**
-     * @param  ?Reference  $recipient  Who it went to; null for a person no longer on record.
+     * @param  ?Reference  $recipient  Who it went to; null for a person not on record.
      * @param  Channel  $channel  The channel it went on.
      * @param  MessageState  $state  Where it stands: waiting, sent, delivered, bounced or failed.
      * @param  ?\DateTimeInterface  $sentAt  When a transport took it; null until one did.

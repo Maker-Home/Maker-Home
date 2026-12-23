@@ -49,47 +49,22 @@ use App\Support\Sessions\SessionRuleSet;
 use App\Support\Sessions\SessionsForMembers;
 
 /**
- * The checks of registering for an event (EVT-3, EVT-6, EVT-12, AGE-6, AGR-4; proposal N5
- * of the plan), in their order, each refusing in plain words with what is missing and how to get it: that
- * people register for the event here and registration is open; the audience, for an event for members;
- * the age line of each person's band on the day it starts, a person with no date of birth on
- * record taken as in the oldest band unless an age saved in its place, or the band a plan added them as, says they are under
- * 18, a person who comes with a guardian
- * coming with one registered in the same call; the certifications a class's program requires before
- * registering, each person judged by their own holdings and registrations, a certification on its way
- * counting as held (CERT-5), and at a class of a refresher program the certifications it refreshes, each
- * held in a state that can still be renewed (CERT-7), neither of which an admin's registration is asked;
- * that nobody is registered twice; and the seats.
+ * The checks of registering for an event (EVT-3, EVT-6, EVT-12, AGE-6, AGR-4), in their order, each
+ * refusing in plain words with what is missing and how to get it.
  *
- * Right after the event's own check comes the block from registering for missed classes (EVT-21): each
- * person who would hold a seat is refused while an approved block of theirs holds, whatever a walk-in code
- * or an admin's registration lifts, and the blocks are read once for a call. A blocked guardian still
- * registers a child who is not blocked. Where a caller nobody signed in types an email, the records that
- * address is on file for ({@see AddressOnFile}) are asked the same, and a block of any of them refuses the
- * address in words that give no reason and name nobody (EVT-4). Nothing a person holds already is
- * touched. Beside the block, each person who would hold a seat is refused while they are suspended
- * (MEM-10), whoever registers them, a walk-in code and an admin's registration included: in words that
- * say they cannot register and until when, where the suspension has an end, and never why, but to an
- * admin, who is told to lift it first.
- *
- * A walk-in code (EVT-40) is one input of these checks, `walkIn`, which both ways of registering
- * pass with a code that works, and the check before a purchase with one is paid passes too. It lifts
- * registration that has closed, a session that has started or ended, a full session or a seat open for the
- * waiting list alone, a certification the program requires, and a session for members. It lifts nothing
- * else: a canceled session, a draft, a private one and one not registered for here, the age line, a
- * guardian and a date of birth, and a person registered already are asked as ever.
- *
- * Whether a person has signed what the event asks holds no registration back (EVT-12, AGR-4, AGR-5, CNT-7):
- * the agreements its place requires, and each a class's program carries ({@see self::askedOf()}). Nothing is
- * refused because a place lists none: then none is asked. A person who has not signed
- * registers, and each is named as still to sign ({@see self::toSign()}), to be signed on a page of its own
- * then or later and checked when they arrive.
- *
- * It writes nothing. Its answers are relied on only inside the transaction that holds the session's lock,
- * where the seats cannot change under them; the calendar asks them outside one, as a forecast. What the
- * checks read is read once for a call, through {@see RegistrationCheckReads}: for the one session a call
- * checks, or, given one, for every session of a page the calendar asks them of for one person, so a page
- * costs the statements of one session and every session is answered by the same checks.
+ * The order: that people register for the event here and registration is open; the block from registering
+ * for missed classes (EVT-21) and a suspension (MEM-10), each read once for a call, whatever a walk-in code
+ * or an admin's registration lifts; the audience, for an event for members; each person's age line on the
+ * day it starts; the certifications a class's program requires, a certification on its way counting as
+ * held (CERT-5) and a refresher's held in a state that can still be renewed (CERT-7), which an admin's
+ * registration is not asked; the guests; that nobody is registered twice; and the seats. A walk-in code
+ * (EVT-40), the input `walkIn`, lifts registration that has closed, a session that has started or ended, a
+ * full session or a seat open for the waiting list alone, the certifications a program requires and a
+ * session for members, and nothing else. Whether a person has signed what the event asks holds no
+ * registration back (AGR-5, CNT-7): they register and are named as still to sign. It writes nothing. Its
+ * answers are relied on only inside the transaction that holds the session's lock, where the seats cannot
+ * change under them; the calendar asks them outside one, as a forecast. What the checks read is read once
+ * for a call through {@see RegistrationCheckReads}, for one session or for every session of a page.
  */
 final readonly class RegistrationChecks
 {
@@ -144,8 +119,8 @@ final readonly class RegistrationChecks
     ) {}
 
     /**
-     * The first check that refuses some people registering together, in the order of proposal N5; null
-     * where none does.
+     * The first check that refuses some people registering together, in the checks' order; null where none
+     * does.
      *
      * @param  Session  $session  The session.
      * @param  list<Person>  $people  Who would be registered, the person the call names first.
@@ -481,7 +456,7 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * What a person has still to sign for a session (R574, AGR-4, AGR-5, CNT-7): each document the
+     * What a person has still to sign for a session (EVT-12, AGR-4, AGR-5, CNT-7): each document the
      * session asks that is asked of them and they are not current in now, as {@see askedOf()} orders them, by its id, the number of
      * the version it stands at, the one signed, and that version's title; empty where nothing is left. It holds no registration back,
      * and a signature counts for every session while it is current (AGR-3), so once signed nothing is named for
@@ -839,7 +814,7 @@ final readonly class RegistrationChecks
     /**
      * Whether an email typed is on file for a person a block from registering holds for now (EVT-21): the
      * same statements run whatever is on file, for nobody, for a person blocked or not, or for one brought
-     * from the old system, so how long it takes tells nothing (SEC-16, D214).
+     * by the import, so how long it takes tells nothing (SEC-16, EVT-4).
      *
      * @param  string  $email  The address typed.
      */
@@ -851,7 +826,7 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * Whether people register for the session here and registration is open now: with a walk-in code, an
+     * Whether people register for the session here and registration is open now: with a walk-in code, a
      * session that has ended and registration that has closed are not asked.
      *
      * @param  Session  $session  The session.
@@ -1007,7 +982,7 @@ final readonly class RegistrationChecks
     /**
      * The refusal of a seat at a class of a refresher program to a person who does not hold a certification
      * it refreshes in a state that can still be renewed now (CERT-7): current, due for renewal, or expired
-     * and not yet lapsed, as {@see CertificationHoldings::renewableAt()} judges it. A lapsed or revoked
+     * but not lapsed, as {@see CertificationHoldings::renewableAt()} judges it. A lapsed or revoked
      * holding, or none, does not count, so that person takes the program that grants it. A certification
      * counts as refreshed by the program as its grant on completion reads it: one that names the program as
      * its refresher, is renewed by it, and is not deleted. The one check of it, asked wherever what a
@@ -1204,7 +1179,7 @@ final readonly class RegistrationChecks
     private function full(Session $session, int $asked, ?SessionWaitlistEntry $offer = null, ?RegistrationCheckReads $reads = null): ?Refusal
     {
         $reads = self::readsOf($session, $reads);
-        // The limit as it is read now: a class's is its program's, and may be lower than what is taken. An
+        // The limit as it is read now: a class's is its program's, and may be lower than what is taken. A
         // session limited by its levels is held to each level's number alone ({@see chosenLevels()}).
         $rules = $this->rulesIn($reads, $session);
         $limit = $rules->seats;

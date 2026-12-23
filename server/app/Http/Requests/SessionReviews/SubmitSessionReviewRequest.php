@@ -87,9 +87,7 @@ final class SubmitSessionReviewRequest extends ApiRequest
         return $answers;
     }
 
-    /**
-     * Whether the words may be quoted; null where the person did not say.
-     */
+    /** Whether the words may be quoted; null where the person did not say. */
     public function quotable(): ?bool
     {
         $value = $this->validated('quotable');

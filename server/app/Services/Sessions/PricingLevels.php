@@ -143,7 +143,7 @@ final readonly class PricingLevels
 
     /**
      * Give a program its levels whole, in the open transaction: each level sent named by an id of the
-     * program's own is kept and changed, and offered again where it was retired; one with no id is made; one
+     * program's own is kept and changed, and offered again where retired; one with no id is made; one
      * of the program left out is retired. A level that does not change is not written.
      *
      * @param  int  $programKey  The program's row key.

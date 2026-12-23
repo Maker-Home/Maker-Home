@@ -35,15 +35,14 @@ use Psr\Log\LoggerInterface;
  *
  * A member, or a person on the list of instructors of a program in use, applies to teach any program not
  * retired, whether it needs more instructors or not, with a few words on what they know of it. Who may apply
- * is one decision, {@see self::applyRefusal()}, which a program's answer also gives its reader. One open
- * application is held for a person and a program, under the person's lock and by the database. An admin
- * who manages sessions accepts it, which certifies the person to teach the program through
- * {@see ProgramInstructors::add()} in the same transaction, so the program's certification is granted, made
- * first where the program names none, and the person is active for the program at once; a refusal there
- * undoes the whole acceptance. An admin declines it with a reason ({@see self::decline()}); the person
- * alone withdraws it ({@see self::withdraw()}). An application stays open, whatever the program needs
+ * is one decision, which a program's answer also gives its reader. One open application is held for a
+ * person and a program, under the person's lock and by the database. An admin who manages sessions accepts
+ * it, which certifies the person to teach the program through {@see ProgramInstructors::add()} in the same
+ * transaction, so the program's certification is granted, made first where the program names none, and the
+ * person is active for the program at once; a refusal there undoes the whole acceptance. An admin declines
+ * it with a reason; the person alone withdraws it. An application stays open, whatever the program needs
  * meanwhile, until one of the three ends it. Each is announced, and the person is told of an acceptance
- * and of a refusal by those hooks.
+ * and of a decline by those hooks.
  */
 final readonly class InstructorApplications
 {
@@ -63,7 +62,7 @@ final readonly class InstructorApplications
      * @param  SessionDays  $days  The time now.
      * @param  NamedLock  $locks  The lock of one person's applications.
      * @param  LoggerInterface  $log  The log.
-     * @param  KeyColumns  $keyColumns  Writes who ended it, the integration key's column once it is there.
+     * @param  KeyColumns  $keyColumns  Writes who ended it, a person or an integration key.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -344,9 +343,7 @@ final readonly class InstructorApplications
         }
     }
 
-    /**
-     * The refusal of a program not found or retired.
-     */
+    /** The refusal of a program not found or retired. */
     private static function unknownProgram(): Refusal
     {
         return ResolveInputIds::unknown('programId');

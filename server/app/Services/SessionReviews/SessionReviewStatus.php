@@ -13,8 +13,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Where a session review stands (EVT-47): when it closes, the days a review stays open after it
- * was asked, and its state now, worked out from when it was asked and answered and never stored (P6). It is
- * what an answer, a link and a notice's check read, and it carries nothing that sends.
+ * was asked, and its state now, worked out from when it was asked and answered and never stored (P6). It
+ * carries nothing that sends.
  */
 final readonly class SessionReviewStatus
 {

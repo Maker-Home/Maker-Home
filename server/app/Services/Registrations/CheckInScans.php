@@ -26,27 +26,21 @@ use App\Support\Sessions\SeatsTaken;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Whose registration a code scanned at a session's check-in is (EVT-9, POR-12, ACC-4, ACC-5,
- * EVT-33, SEC-7, SEC-10): the teacher card scans the badge a member shows or the pass a nonmember shows,
- * and this finds the registration of this class to check in, or says why there is none.
+ * Whose registration a code scanned at a class's check-in is (EVT-9, POR-12, ACC-4, ACC-5, EVT-33, SEC-7,
+ * SEC-10): the registration of this class to check in, from a member's badge or a nonmember's pass, or why
+ * there is none.
  *
- * A scan takes a badge's code and a session pass, and nothing else: a credential of any other type is
- * answered as a code that belongs to nobody. Every refusal here is of a type that fails, so the check-in
- * class's failure limit counts it on the way out, and past its number every call of the caller, a scan or
- * a tap on a name, is refused until the minute ends, before the code is looked at.
- *
- * The text goes to {@see CredentialScan} alone, inside the caller's transaction, which claims a badge's
- * code, so the same code scanned twice at once is taken once. The claim stands only where the person is
- * checked in: any refusal rolls the caller's transaction back, and a code whose scan was refused is as it
- * was before it was shown. The scan keeps the notice of a new phone owed, for the member's next badge-in
- * at a reader. The one decider of entry ({@see AccessDecision}) is not asked, since a check-in asks
- * whether the person is registered and never whether they may come in. A badge names the person, whose
- * registration of this class is then the one checked in; a pass names its own registration.
- *
- * A person is named only where checking them in by hand would name them: a registration whose person the
- * caller is not given ({@see RosterAuthorization::shown()}) is answered as a person not registered, and so is a
- * person on the waiting list whom the roster would not give the caller. A person not registered, and a
- * code not taken, name nobody, whoever calls. Nothing of the text is kept, logged or put in a refusal.
+ * A badge names the person, whose registration of this class is then the one checked in; a pass names its
+ * own registration; a credential of any other type is a code that belongs to nobody. The text goes to
+ * {@see CredentialScan} alone, inside the caller's transaction, which claims a badge's code, so the same
+ * code scanned twice at once is taken once; every refusal is of a type that fails, so the check-in class's
+ * failure limit counts it and the caller's transaction rolls back, leaving a refused code as it was. The
+ * scan keeps the notice of a new phone owed for the member's next badge-in at a reader. The one decider of
+ * entry ({@see AccessDecision}) is not asked: a check-in asks whether the person is registered, never
+ * whether they may come in. A person is named only where checking them in by hand would name them: one
+ * whose registration the caller is not given ({@see RosterAuthorization::shown()}), or on the waiting list
+ * whom the roster would not give, is answered as not registered, and nothing of the text is kept, logged
+ * or put in a refusal.
  */
 final readonly class CheckInScans
 {
@@ -160,8 +154,8 @@ final readonly class CheckInScans
     }
 
     /**
-     * The refusal of a person not registered for the class, which names nobody, by whether a seat is free for them
-     * now: the one sentence, which the practice session answers too (EVT-48).
+     * The refusal of a person not registered for the class, which names nobody, by whether a seat is free for
+     * them now: the one sentence, wherever it is answered (EVT-48).
      *
      * @param  bool  $free  Whether registering is open now and a seat is free for them.
      */
@@ -196,7 +190,7 @@ final readonly class CheckInScans
 
     /**
      * The refusal of a pass of another class that the caller may read, naming it and its day: the one
-     * sentence, which the practice session answers too (EVT-48).
+     * sentence, wherever it is answered (EVT-48).
      *
      * @param  string  $title  The other session's title.
      * @param  \DateTimeImmutable  $day  When it starts, where the organization is.

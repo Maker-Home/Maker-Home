@@ -68,9 +68,7 @@ final class RequestSessionRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What is asked for.
-     */
+    /** What is asked for. */
     public function ask(): SessionRequestAsk
     {
         $programId = $this->validated('programId');

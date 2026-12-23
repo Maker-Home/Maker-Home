@@ -28,8 +28,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * ({@see SendNoShowNotice}), once for a registration: the same transaction claims it in
  * `no_show_announcements` first, so a run tried again after it failed part way, a check-in changed again
  * and a repeat settling announce nothing more. Nothing is done while the migration of the no-shows'
- * records is pending, and while only the claims' migration is, each is announced as it was before there
- * were claims.
+ * records is pending, and while only the claims' migration is, each is announced and nothing is claimed.
  */
 final readonly class NoShowSettling
 {
@@ -117,7 +116,7 @@ final readonly class NoShowSettling
      * Claim a registration's announcement, inside the transaction that announces it.
      *
      * @param  Registration  $registration  The registration, a no-show that counts.
-     * @return bool Whether it is to be announced now: false where it was before.
+     * @return bool Whether it is to be announced now: false where an earlier run claimed it.
      */
     private function claim(Registration $registration): bool
     {

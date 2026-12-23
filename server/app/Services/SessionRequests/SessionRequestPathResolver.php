@@ -30,9 +30,7 @@ final readonly class SessionRequestPathResolver implements PathRecordResolver
         return $this->reader->find($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

@@ -21,23 +21,22 @@ use App\Support\SessionListings\SessionListingDestination;
 use App\Support\SessionListings\SessionListingView;
 
 /**
- * Sends what one listing of a session needs to its destination, once (EVT-13, EVT-38, SLK-5,
- * INT-11, INT-15, P8): the work of a listing's job.
+ * Sends what one listing of a session needs to its destination, once (EVT-13, EVT-38, SLK-5, INT-11,
+ * INT-15, P8): the work of a listing's job.
  *
  * Under the lock the listing is worked under, held for the session, what is due is worked out afresh
- * ({@see SessionListingRepository}) and one call is made: a post, a change or a cancel. Its idempotency key is the
- * listing's id, its round, the call and the digest of what it says, so a call asked again posts nothing
- * twice, and a job run twice finds nothing due the second time. A publisher is called with the destination's own
- * id for the listing; one whose listing was posted by hand, so it has no id there, waits for a person
- * again. A message transport cannot change what it posted, so each call is a post of its own to the shared
- * destinations an admin set on that post at that transport, with the key as its origin.
- *
- * A destination that cannot take it now (`unavailable`, which a plugin's fault is answered as, or a transport
- * that cannot take the message now) is recorded as failed with its words, and the job is tried again with
- * growing delays; on the job's last try it waits for a person instead, with the words, so nothing is left
- * where no admin looks. Any other refusal, of the plugin or of the registry, says the destination will not take it
- * by program, and the listing waits for a person. A message transport's digest is of its post's own values,
- * so a change its post would not show posts nothing. Nothing here holds the session back.
+ * ({@see SessionListingRepository}) and one call is made: a post, a change or a cancel. Its idempotency key
+ * is the listing's id, its round, the call and the digest of what it says, so a call asked again posts
+ * nothing twice and a job run twice finds nothing due the second time. A publisher is called with the
+ * destination's own id for the listing; one whose listing was posted by hand, and so has no id there, waits
+ * for a person again. A message transport cannot change what it posted, so each call is a post of its own to
+ * the shared destinations an admin set on that post at that transport, with the key as its origin, and its
+ * digest is of its post's own values, so a change its post would not show posts nothing. A destination that
+ * cannot take it now (`unavailable`, which a plugin's fault is answered as, or a transport that cannot take
+ * the message now) is recorded as failed with its words and the job is tried again with growing delays; on
+ * the job's last try the listing waits for a person instead, with the words, so nothing is left where no
+ * admin looks. Any other refusal, of the plugin or of the registry, says the destination will not take it by
+ * program, and the listing waits for a person. Nothing here holds the session back.
  */
 final readonly class SessionListingRun
 {

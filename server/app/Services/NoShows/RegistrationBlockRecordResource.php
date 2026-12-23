@@ -18,7 +18,7 @@ use App\Support\Audit\RecordGone;
  * of a decision's `If-Match` (API-26, API-28, EVT-21): the locks a decision takes, in its order, its
  * person held first, then the block's row ({@see RegistrationBlockDecisions::lock()}), so the check takes them in
  * the order an excuse of one of the person's no-shows takes them when it settles the person's blocks, and what
- * {@see ReadRegistrationBlock} answers. A caller without the read's permission drew no version, and is asked no tag.
+ * the read of a block answers. A caller without the read's permission drew no version, and is asked no tag.
  */
 final readonly class RegistrationBlockRecordResource implements PathRecordResource
 {

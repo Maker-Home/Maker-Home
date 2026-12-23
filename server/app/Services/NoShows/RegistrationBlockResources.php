@@ -141,7 +141,7 @@ final readonly class RegistrationBlockResources
 
     /**
      * What an approval of a waiting block would write now: its days, now, and its end; nothing but now
-     * where its no-show no longer calls for a block.
+     * where its no-show does not call for a block now.
      *
      * @param  ?int  $days  The days its no-show's step gives; null for none.
      * @param  \DateTimeImmutable  $now  The moment now.

@@ -21,9 +21,10 @@ use App\Support\PublicId;
  * `purchase` is the purchase that pays the difference, with its secret, given this once: it is paid as a
  * registration's own purchase is, and the registration takes the new level in the transaction that completes
  * it; or, where the call sent the amount shown, `charge` is the charge of the payer's saved method that
- * pays it, not yet settled, which the client reads until it is, and the registration takes the new level
- * when it succeeds. The same answer is given however often it is asked. It is the registered person's record; what is
- * given back is given only to a caller who may see their money, and to the payer it goes back to (SEC-10).
+ * pays it, still to settle, which the client reads until it is, and the registration takes the new level
+ * when it succeeds. The same answer is given however often it is asked. It is the registered person's
+ * record; what is given back is given only to a caller who may see their money, and to the payer it goes
+ * back to (SEC-10).
  */
 final readonly class RegistrationPricingLevelChange implements BilledRecordResource
 {
@@ -32,7 +33,7 @@ final readonly class RegistrationPricingLevelChange implements BilledRecordResou
      * @param  ?Money  $givenBack  What is given back to the method that paid, tax included; null for nothing.
      * @param  ?Money  $heldAsCredit  What is given back as credit the payer can spend at once, where it could not go back to the method that paid; null for nothing.
      * @param  ?PurchaseStarted  $purchase  The purchase that pays what the new level costs more, with its secret; null where the registration changed at once.
-     * @param  ?PaymentsCharge  $charge  The charge of the payer's saved method that pays what the new level costs more, not yet settled; null where none was ordered.
+     * @param  ?PaymentsCharge  $charge  The charge of the payer's saved method that pays what the new level costs more, still to settle; null where none was ordered.
      * @param  ?PublicId  $payerId  Who pays the registration. Not a field of the answer.
      */
     public function __construct(

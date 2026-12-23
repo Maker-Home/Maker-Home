@@ -23,8 +23,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The confirmation of seats a buyer nobody signed in bought (EVT-4, SEC-14, SEC-32): sent
- * once the purchase is completed, to the email typed, as a notice to that address alone, by the job
- * {@see placed()} pushes. It carries the session's own facts, a link that manages each registration, and one
+ * once the purchase is completed, to the email typed, as a notice to that address alone, by the job pushed
+ * when it is placed. It carries the session's own facts, a link that manages each registration, and one
  * link to the button that proves the address. It carries nothing the person typed: not a name, since the
  * address may be anyone's. It may not be switched off. The links are made here, in the worker, so their
  * secrets are never in the queue. It carries the session pass of each seat priced as a nonmember's, issued

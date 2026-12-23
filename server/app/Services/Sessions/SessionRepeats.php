@@ -25,36 +25,31 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Repeating a session by a recurrence, the calendar standard's rule, as one act (EVT-15): one
- * session for each date the rule gives after the session's start, through its end, at most 366, each an
- * session of its own in the state of the one repeated, each naming the first session of its run, its start, its
- * end and each area's part moved by whole days on the organization's calendar and kept at its time of day there, across a
- * change of the clocks. No seconds are added. The rule's dates are {@see RecurrenceRule}'s to give.
+ * Repeating a session by a recurrence, the calendar standard's rule, as one act (EVT-15): one session for
+ * each date the rule gives after the session's start, through its end, at most 366, each a session of its
+ * own in the state of the one repeated, naming the first session of its run.
  *
- * The rule is kept on the run's first session, as the standard's text from the start of the session
- * repeated. A session in no run becomes the first of its run. The last session of a run that is not canceled
- * may be repeated: its repeats join that run, and the run's rule is replaced by the new one, while the
- * sessions already made keep their dates. A session of a run with a later session that is not canceled is not
- * repeated: a run is changed from its end, as the usual calendars change a series. The run's first session,
- * where the rule is written, is locked first, then the session repeated, then the area; the session's times,
- * place and cancel are read again under those locks, so a repeat that waited on a move follows the times
- * moved, and one that waited on a cancel is refused.
- *
- * Every repeat holds the session's areas, and one clash, with another session or among the repeats,
- * makes none of them, unless the caller says to save the double booking anyway. Each repeat is taught by
- * those who teach the event, of a class those still on its program's list of instructors, so a published
- * class repeats only while one of them is left: a class is never published with nobody teaching it (EVT-18).
- * A repeat's picture, pricing levels and tax classes are its program's, as every session's are (EVT-38,
- * EVT-43, PAY-67), so a repeat copies none of them. Each repeat lists
- * the links the session it copies lists (EVT-11), so a run's links stay within it.
- *
- * A recurrence that never ends keeps its sessions made a number of days ahead of today where the
- * organization is, a setting ({@see SessionSettings::RECURRENCE_DAYS_AHEAD}): a repeat makes those within
- * it, and each day {@see makeAhead()} makes the next, each a copy of the run's last session that is not
- * canceled, as a repeat makes them, and none where a repeat would be refused. Such a run is not repeated
- * again: a cancel of this and following sessions ends its rule first. {@see makeAhead()} locks the run's first
- * session and then the area alone, and reads the session it copies under the first session's lock, which every
- * write of a session of a run takes before the session's own.
+ * Each repeat's start, end and each area's part are moved by whole days on the organization's calendar and
+ * kept at its time of day there across a change of the clocks; no seconds are added, and the rule's dates
+ * are {@see RecurrenceRule}'s to give. The rule is kept on the run's first session, as the standard's text
+ * from the start of the session repeated. A session in no run becomes the first of its run; the last session
+ * of a run that is not canceled may be repeated, its repeats joining that run and the run's rule replaced by
+ * the new one while the sessions already made keep their dates; a session of a run with a later session that
+ * is not canceled is not repeated, since a run is changed from its end, as the usual calendars change a
+ * series. The run's first session, where the rule is written, is locked first, then the session repeated,
+ * then the area, and the session's times, place and cancel are read again under those locks, so a repeat
+ * that waited on a move follows the times moved, and one that waited on a cancel is refused. Every repeat
+ * holds the session's areas, and one clash, with another session or among the repeats, makes none of them,
+ * unless the caller says to save the double booking anyway. Each repeat is taught by those who teach the
+ * event, of a class those still on its program's list of instructors, so a published class repeats only
+ * while one of them is left (EVT-18); a repeat's picture, pricing levels and tax classes are its program's,
+ * as every session's are (EVT-38, EVT-43, PAY-67), so it copies none of them, and it lists the links the
+ * session it copies lists (EVT-11). A recurrence that never ends keeps its sessions made a number of days
+ * ahead of today where the organization is ({@see SessionSettings::RECURRENCE_DAYS_AHEAD}): a repeat makes
+ * those within it, a daily job makes each next one as a copy of the run's last session that is not canceled,
+ * and such a run is not repeated again until a cancel of this and following sessions ends its rule. The job
+ * locks the run's first session and then the area alone, and reads the session it copies under the first
+ * session's lock, which every write of a session of a run takes before the session's own.
  */
 final readonly class SessionRepeats
 {
@@ -370,7 +365,7 @@ final readonly class SessionRepeats
         foreach ($repeats as $times) {
             // Registration closes as long before each repeat as it closes before the session repeated, since
             // the close is a number of hours before the start, and each repeat's registrations open what the
-            // session's open (R412).
+            // session's open (EVT-15).
             $made[] = $this->repository->make($details, $place, $times, $firstOfRun, $published, $access);
         }
         $this->instructors->nameOnNew($made, $teachers);

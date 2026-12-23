@@ -16,8 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The page of its own of Add picture on the person's page of their review (EVT-47), which the
- * card's Add opens in the modal, or as a page of its own with script off: the form of one picture field.
+ * The form that adds a picture to the session review of the person signed in (EVT-47): one picture field,
+ * in the portal's layout, opened in the modal or as a page of its own with script off.
  */
 final readonly class ShowAddSessionReviewPicture
 {

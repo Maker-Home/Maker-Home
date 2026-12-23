@@ -39,27 +39,25 @@ use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answers for tools and areas (ACC-29, ACC-12, R585, D285): the one place a tool's or
- * an area's answer is put together, each fact read once for all the records of an answer, so a page of
- * them costs the same few statements as one, and an area four levels deep the same as one at the top.
- * What an area takes from above, its address and a mark, is read from the areas above it, read in one
- * statement for the whole page.
+ * The answers for tools and areas (ACC-29, ACC-12, API-25): the one place a tool's or an area's answer is put
+ * together, each fact read once for all the records of an answer.
  *
- * A read carries the hardware located at the record, each piece whole as its own read gives it, by name,
- * the most {@see MOST_HARDWARE} that may be located there, and retired pieces left out. It is given only
- * to a caller who may see hardware at that record, and is left out for anyone else. A row of a list never
- * carries it.
- *
- * A read also carries what the record requires ({@see PlaceRequirements}), and a tool's read what the
- * tool is to the caller now, as the one decider answers for them at it with no credential named, so a
- * member sees what it would take to use it (CERT-10, P5), a tool another person holds now asked about as
- * in use. A caller who is no person is given no such answer. Whether a tool is in use, which names nobody,
- * is read for every tool of an answer in one statement (ACC-9). A read carries the line in force for every age band too, as the access decision reads it
+ * A page of them costs the same few statements as one, and an area four levels deep the same as one at the
+ * top. What an area takes from above, its address and a mark, is read from the areas above it, read in one
+ * statement for the whole page. A read carries the hardware located at the record, each piece whole as its
+ * own read gives it, by name, eight at most, the most that may be located there (HW-5), and retired pieces
+ * left out. It is given only to a caller who may see hardware at that record, and is left out for anyone
+ * else. A row of a list never carries it. A read also carries what the record requires
+ * ({@see PlaceRequirements}), and a tool's read what the tool is to the caller now, as the one decider answers
+ * for them at it with no credential named, so a member sees what it would take to use it (CERT-10, P5), a
+ * tool another person holds now asked about as in use. A caller who is no person is given no such answer.
+ * Whether a tool is in use, which names nobody, is read for every tool of an answer in one statement (ACC-9).
+ * A read carries the line in force for every age band too, as the access decision reads it
  * ({@see AccessAgeLines}), so the screen and the decision read one thing (AGE-4). An area's read carries its
  * weekly hours and those of each area above it that has some, the nearest first, read for the whole chain in
  * one statement (ACC-16). An area's read and a tool's carry what a person must have to be there (ACC-30): an
- * area's own list and each area's above; a tool's, which lists none, its area's and each area's above, or for a
- * tool in no area what the areas at the top list.
+ * area's own list and each area's above; a tool's, which lists none, its area's and each area's above, or for
+ * a tool in no area what the areas at the top list.
  */
 final readonly class PlaceResources
 {

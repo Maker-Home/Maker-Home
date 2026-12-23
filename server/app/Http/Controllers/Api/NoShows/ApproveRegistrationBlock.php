@@ -43,7 +43,7 @@ final readonly class ApproveRegistrationBlock
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  RegistrationBlockRecord  $registrationBlockId  The block the path names.
-     * @return RegistrationBlock|Refusal A refusal: `registrationBlockDecided` for one no longer waiting; `unavailable` for a key while the update that keeps it has not run.
+     * @return RegistrationBlock|Refusal A refusal: `registrationBlockDecided` for one that is not pending; `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(Request $request, RegistrationBlockRecord $registrationBlockId): RegistrationBlock|Refusal
     {

@@ -20,24 +20,25 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * One person on the roster of a session (ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
- * person, where it stands and each document the session asks that they have still to sign, with who still signs it, how many guests they
- * bring, the address of the roster's photo of them where it is given, whether they attended and their check-in, the
- * record listSessionCheckIns lists, so the roster is read in one list (POR-12), when the session pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, or of Did not complete
- * with its note and the note of an earlier session of the program they did not complete, which only a caller who
- * reads the roster is given, and
- * what it rests on and what rests on it (CERT-5). An admin who reads the roster is given every
- * person. An instructor of the session is
- * given every person, and only what taking attendance needs: when the registration was made, and what it
- * rests on and what rests on it, are left out. Who let the person in at the door with a walk-in
- * code (EVT-40) is read from the code the registration names, never stored twice, and given to a caller
- * who sees who is registered for the session. Where the link to sign would go, in part, is given
- * to a caller who reads the session's roster (AGR-6). Its money, what of a canceled registration is not
- * refunded yet and the payment it is owed on (EVT-8), is given only to a caller who may see the person's money.
- * Whether the person has completed the session's program (EVT-1) is given only to a caller who may view the
- * holdings of every certification the program grants, a holding limited to the program counting. How many
- * messages there are about each registration, how many of them are unread to the caller, and when the newest was written, by whom and its first line (EVT-46), is given to a caller
- * who may read them, an instructor named on the session among them, and never to a check-in tablet's key.
+ * One person on the roster of a session (ADM-1, EVT-9, EVT-10, EVT-12): the registration, the person, where
+ * it stands and each document the session asks that they have still to sign, with who still signs it, how
+ * many guests they bring, the address of the roster's photo of them where it is given, whether they attended
+ * and their check-in, the record listSessionCheckIns lists, so the roster is read in one list (POR-12), when
+ * the session pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of
+ * completion with what they earned, or of Did not complete with its note and the note of an earlier session
+ * of the program they did not complete, which only a caller who reads the roster is given, and what it rests
+ * on and what rests on it (CERT-5). An admin who reads the roster is given every person. An instructor of
+ * the session is given every person, and only what taking attendance needs: when the registration was made,
+ * and what it rests on and what rests on it, are left out. Who let the person in at the door with a walk-in
+ * code (EVT-40) is read from the code the registration names, never stored twice, and given to a caller who
+ * sees who is registered for the session. Where the link to sign would go, in part, is given to a caller
+ * who reads the session's roster (AGR-6). Its money, what of a canceled registration is not refunded yet and
+ * the payment it is owed on (EVT-8), is given only to a caller who may see the person's money. Whether the
+ * person has completed the session's program (EVT-1) is given only to a caller who may view the holdings of
+ * every certification the program grants, a holding limited to the program counting. How many messages
+ * there are about each registration, how many of them are unread to the caller, and when the newest was
+ * written, by whom and its first line (EVT-46), is given to a caller who may read them, an instructor named
+ * on the session among them, and never to a check-in tablet's key.
  */
 final readonly class Registrant implements ShownForRecord
 {
@@ -66,7 +67,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?RegistrantMoney  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  ?bool  $programCompleted  Whether the person has completed the session's program: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the program counting, and left out for anyone else and for a session of an event or of a program that grants nothing.
      * @param  ?Session  $record  The session, which the fields shown with a permission are asked of; never written in the answer.
-     * @param  ?Reference  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the session offers several (EVT-43).
+     * @param  ?Reference  $pricingLevel  The pricing level they registered as, where the session offers several (EVT-43).
      */
     public function __construct(
         public PublicId $id,
@@ -107,7 +108,7 @@ final readonly class Registrant implements ShownForRecord
     ) {}
 
     /**
-     * The event, whose roster the fields shown with a permission are asked of.
+     * The session, whose roster the fields shown with a permission are asked of.
      */
     #[\Override]
     public function shownFor(): ?Session

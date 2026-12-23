@@ -39,9 +39,7 @@ final class ListInstructorApplicationsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The program whose applications are asked for; null for any.
-     */
+    /** The program whose applications are asked for; null for any. */
     public function programId(): ?string
     {
         $id = $this->validated('programId');
@@ -49,9 +47,7 @@ final class ListInstructorApplicationsRequest extends ApiRequest
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * Only applications of this status; null for any.
-     */
+    /** Only applications of this status; null for any. */
     public function status(): ?InstructorApplicationStatus
     {
         $status = $this->validated('status');

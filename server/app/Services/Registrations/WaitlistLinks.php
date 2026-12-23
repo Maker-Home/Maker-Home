@@ -39,8 +39,6 @@ final readonly class WaitlistLinks
 
     /**
      * The address of the link of a place, made now; null where no first-party frontend is registered.
-     *
-     * @param  SessionWaitlistEntry  $entry  The place.
      */
     public function link(SessionWaitlistEntry $entry): ?string
     {

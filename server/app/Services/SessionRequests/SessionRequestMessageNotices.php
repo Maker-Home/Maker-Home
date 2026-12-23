@@ -57,7 +57,7 @@ final readonly class SessionRequestMessageNotices
     }
 
     /**
-     * Tell the person who suggested the class of a message, as the part's comment says.
+     * Tell the person who suggested the class of a message from a steward or an admin.
      *
      * @param  string  $messageId  The message's public id.
      * @return bool Whether it was handed to the notifier: false for a message gone, and one that tells nobody.

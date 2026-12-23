@@ -26,7 +26,8 @@ use Psr\Log\LoggerInterface;
 final readonly class SessionHolds
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction a hold is let go in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction a hold is let go in. Its default connection
+     *                                                    is asked at each call.
      * @param  Purchases  $purchases  What stands open, a purchase as read, and its cancel.
      * @param  CursorPager  $pager  Pages the list.
      * @param  LoggerInterface  $log  The log.

@@ -8702,7 +8702,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what the form that schedules a session needs, in one read.
+     * Read what scheduling a session needs, in one read.
      *
      * `GET /api/v1/people/{personId}/sessionScheduling`, built in for own.
      *
@@ -8753,7 +8753,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make a session of a program, as a child is made under its parent.
+     * Make a session of a program, as a child is made under its parent, by who calls.
      *
      * `POST /api/v1/programs/{programId}/sessions`, permission events.session.create.
      *
@@ -8881,7 +8881,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Set who teaches a session, called by the Instructors card of a session's admin page when an admin who manages events adds or removes a person.
+     * Set who teaches a session.
      *
      * `PUT /api/v1/sessions/{sessionId}/instructors`, permission events.session.edit.
      *
@@ -9087,7 +9087,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Start over on the practice session, called by the teacher card's Start over and Take the tour on the practice session.
+     * Start over on the practice session.
      *
      * `POST /api/v1/sessions/{sessionId}/reset`, built in for instructor.
      *
@@ -9403,7 +9403,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark a person checked in as having come late or left early, or clear either mark, or say how many of their guests came, from the roster of the teacher card or the roster's page.
+     * Mark a person checked in as having come late or left early, or clear either mark, or say how many of their guests came.
      *
      * `PATCH /api/v1/checkIns/{checkInId}`, permission events.checkIn.edit.
      *
@@ -9426,7 +9426,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove a check-in, which a second tap on a name does.
+     * Remove a check-in.
      *
      * `DELETE /api/v1/checkIns/{checkInId}`, permission events.checkIn.delete.
      *
@@ -9448,7 +9448,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Show code to sign, or Email the link.
+     * Make a signature request for a person who waits at a session's check-in on what it asks to be signed, asking one document.
      *
      * `POST /api/v1/checkIns/{checkInId}/signatureRequests`, permission events.checkInSignatureRequest.create.
      *
@@ -9658,7 +9658,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark a person who came completed or Did not complete, the mark set whole on the roster by an instructor of the session or an admin who takes attendance.
+     * Mark a person who came completed or Did not complete, the mark set whole by an instructor of the session or an admin who takes attendance.
      *
      * `PUT /api/v1/registrations/{registrationId}/completion`, permission events.attendance.edit.
      *
@@ -9681,7 +9681,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Clear a person's mark, completed or Did not complete with its note, which a second tap does, with what it earned.
+     * Clear a person's mark, completed or Did not complete with its note, with what it earned.
      *
      * `DELETE /api/v1/registrations/{registrationId}/completion`, permission events.attendance.edit.
      *
@@ -9722,7 +9722,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark a person a no-show at a session, there and then, from the roster of the teacher card or the roster's page.
+     * Mark a person a no-show at a session, there and then.
      *
      * `PUT /api/v1/registrations/{registrationId}/noShow`, permission events.attendance.edit.
      *
@@ -9779,7 +9779,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Send a new session pass for a registration.
+     * Send a new session pass for a registration, for the person registered or their guardian signed in, and for an admin who manages events, when the pass was lost.
      *
      * `POST /api/v1/registrations/{registrationId}/reissuePass`, permission events.registration.reissuePass.
      *
@@ -9839,7 +9839,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the check-in tablets for a session's page, to point one at the session.
+     * List the check-in tablets that can be pointed at a session.
      *
      * `GET /api/v1/sessions/{sessionId}/checkInTablets`, permission events.checkInTablet.view.
      *
@@ -9903,7 +9903,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a session's check-ins, newest first, for the teacher card and the roster's page, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
+     * List a session's check-ins, newest first, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
      *
      * `GET /api/v1/sessions/{sessionId}/checkIns`, permission events.roster.view.
      *
@@ -9935,7 +9935,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Check a person in at a session, called by the teacher card and the roster's page when an instructor of the session, or an admin who checks people in to every session, taps a name or scans the code a person shows, and by a check-in tablet pointed at the session for a scan or a name found as it is typed.
+     * Check a person in at a session.
      *
      * `POST /api/v1/sessions/{sessionId}/checkIns`, permission events.checkIn.create.
      *
@@ -10069,7 +10069,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Submit a session's attendance, the last act of the teacher card, by an instructor of the session or an admin who takes attendance, from its start.
+     * Submit a session's attendance, by an instructor of the session or an admin who takes attendance, from its start.
      *
      * `POST /api/v1/sessions/{sessionId}/submitAttendance`, permission events.session.submitAttendance.
      *
@@ -10127,7 +10127,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Add a walk-in.
+     * Make a walk-in code for a session one teaches, good for one registration until it runs out, a person and the people they register with them, which a person at the door scans to register and pay on their own phone.
      *
      * `POST /api/v1/sessions/{sessionId}/walkInCodes`, built in for instructor.
      *
@@ -10175,7 +10175,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Sign an agreement through a signature request.
+     * Sign an agreement through a signature request, with the name the person typed once they have read the agreement.
      *
      * `POST /api/v1/signatureRequests/{signatureRequestId}/agreementSignatures`, public.
      *
@@ -10262,7 +10262,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Buy seats at a session, for a person who is not signed in, or for a member who pays with a card that is not saved.
+     * Buy seats at a session.
      *
      * `POST /api/v1/sessions/{sessionId}/purchases`, public.
      *
@@ -10544,7 +10544,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's session requests, newest first.
+     * List a person's session requests, newest first, filtered by program, status, or whether each is a suggestion.
      *
      * `GET /api/v1/people/{personId}/sessionRequests`, permission events.sessionRequest.view.
      *
@@ -10613,7 +10613,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List every session request, newest first.
+     * List every session request, newest first, for an admin who runs events.
      *
      * `GET /api/v1/sessionRequests`, permission events.sessionRequest.view.
      *
@@ -10761,7 +10761,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's offers to teach, newest first.
+     * List a person's offers to teach, newest first, filtered by program, session or status.
      *
      * `GET /api/v1/people/{personId}/teachingOffers`, permission events.teachingOffer.view.
      *
@@ -10830,7 +10830,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List every offer to teach, newest first.
+     * List every offer to teach, newest first, filtered by program, session or status, for an admin who runs events.
      *
      * `GET /api/v1/teachingOffers`, permission events.teachingOffer.view.
      *
@@ -10895,7 +10895,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Accept an offer to teach.
+     * Accept an offer to teach, by an admin who manages events.
      *
      * `POST /api/v1/teachingOffers/{teachingOfferId}/accept`, permission events.teachingOffer.accept.
      *
@@ -10949,7 +10949,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List every instructor application, newest first.
+     * List every instructor application, newest first, filtered by program or status, for an admin who runs events.
      *
      * `GET /api/v1/instructorApplications`, permission events.instructorApplication.view.
      *
@@ -11063,7 +11063,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's instructor applications, newest first.
+     * List a person's instructor applications, newest first, filtered by program or status.
      *
      * `GET /api/v1/people/{personId}/instructorApplications`, permission events.instructorApplication.view.
      *
@@ -11684,7 +11684,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read a picture of a session review, as the file.
+     * Read a picture of a session review, as the file, approved or not.
      *
      * `GET /api/v1/sessionReviewPictures/{sessionReviewPictureId}`, permission events.sessionReviewPicture.view.
      *
@@ -11703,7 +11703,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List session reviews, newest asked first.
+     * List session reviews, newest asked first, for whoever views every review, with who wrote each.
      *
      * `GET /api/v1/sessionReviews`, permission events.sessionReview.view.
      *
@@ -11856,7 +11856,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Approve a picture of a session review for the program's page.
+     * Approve a picture of a session review for the program's page, by an admin.
      *
      * `POST /api/v1/sessionReviews/{sessionReviewId}/pictures/{sessionReviewPictureId}/approve`, permission events.sessionReviewPicture.approve.
      *

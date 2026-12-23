@@ -81,7 +81,7 @@ final readonly class SessionRequestReader
     }
 
     /**
-     * How many open suggestions a person has that are not yet put under a program.
+     * How many open suggestions a person has that are not put under a program.
      *
      * @param  int  $personKey  The person's row key.
      */
@@ -157,8 +157,8 @@ final readonly class SessionRequestReader
     }
 
     /**
-     * The coming sessiones, as a query a list of programs can also ask whether one exists in: published
-     * classes of a program, not canceled and not private, that have not started.
+     * The coming sessions of classes, as a query: published sessions of a program that is a class, not
+     * canceled and not private, that have not started.
      *
      * @return Builder<Session>
      */
@@ -181,8 +181,8 @@ final readonly class SessionRequestReader
     }
 
     /**
-     * The started sessiones, as a query a list of programs can also read the last of: published classes of
-     * a program, not canceled and not private, that have started (EVT-17).
+     * The started sessions of classes, as a query: published sessions of a program that is a class, not
+     * canceled and not private, that have started (EVT-17).
      *
      * @return Builder<Session>
      */

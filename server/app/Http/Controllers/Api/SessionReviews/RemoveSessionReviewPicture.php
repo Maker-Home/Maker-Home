@@ -11,10 +11,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Remove a picture of a session review (EVT-47): its file, then its record, approved or not, so it
- * leaves the program's page at once. The review's own person removes theirs at any time from their registration's
- * page, the link its notice carries while the review is open and unsent, and an admin who removes pictures any
- * picture from the review's page.
+ * Remove a picture of a session review (EVT-47): its file, then its record, approved or not, so it leaves the
+ * program's answer at once. The review's own person removes theirs at any time, the link its notice carries
+ * while the review is open and unsent, and an admin who removes pictures any picture.
  */
 final readonly class RemoveSessionReviewPicture
 {
@@ -28,7 +27,7 @@ final readonly class RemoveSessionReviewPicture
      *
      * @param  SessionReview  $sessionReviewId  The review the path names.
      * @param  SessionReviewPicture  $sessionReviewPictureId  The picture of it the path names.
-     * @return Refusal|null A refusal with code `notFound` where it was removed meanwhile.
+     * @return Refusal|null A refusal with code `notFound` for one removed meanwhile.
      */
     public function __invoke(SessionReview $sessionReviewId, SessionReviewPicture $sessionReviewPictureId): ?Refusal
     {

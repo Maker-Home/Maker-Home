@@ -24,7 +24,7 @@ use App\Support\Notifications\Wording;
 
 /**
  * The notices of an appeal of a no-show (EVT-22, MSG-2): that it was granted, by an excuse
- * of the no-show, so the missed session no longer counts; and that it was declined, without the admin's
+ * of the no-show, so the missed session stops counting; and that it was declined, without the admin's
  * reason. Each goes to the person and, while they are under 18, to each of their guardians of today. Each
  * is sent by a job pushed in the transaction that granted or declined the appeal, checks when it is sent
  * that the appeal still stands so, may not be switched off, as it is about the person's own registering
@@ -83,7 +83,7 @@ final readonly class NoShowAppealNotices
      *
      * @param  string  $key  {@see self::GRANTED} or {@see self::DECLINED}.
      * @param  string  $appealId  The appeal's public id.
-     * @return bool Whether it was handed to the notifier: false for an appeal gone, and one that no longer stands so.
+     * @return bool Whether it was handed to the notifier: false for an appeal gone, and one that does not stand so now.
      *
      * @throws \LogicException For a key that is not one of the two.
      */

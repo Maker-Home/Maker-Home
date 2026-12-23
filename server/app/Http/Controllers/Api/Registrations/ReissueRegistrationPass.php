@@ -20,13 +20,12 @@ use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Send a new session pass for a registration (EVT-33, R57, SEC-36): "Send a new pass" on My
- * registrations, for the person registered or their guardian signed in, and on the session's registrations
- * for an admin who manages events, when the pass was lost. The server keeps a pass only as a fingerprint,
+ * Send a new session pass for a registration (EVT-33, POR-12, SEC-36), for the person registered or their
+ * guardian signed in, and for an admin who manages events, when the pass was lost. The server keeps a pass only as a fingerprint,
  * so it never shows one again: it issues a new pass and sends it to the address the confirmation went to,
  * and the passes issued before stop working as it is issued. The new pass is issued and sent by a job in
  * the worker, so the answer is the registration as it stands when that is ordered. Each call is counted
- * against the limit of mail to that address (R278), and a repeat with the same idempotency key sends
+ * against the limit of mail to that address (SEC-7), and a repeat with the same idempotency key sends
  * nothing more.
  */
 final readonly class ReissueRegistrationPass

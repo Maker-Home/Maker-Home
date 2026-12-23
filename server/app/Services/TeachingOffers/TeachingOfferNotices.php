@@ -21,9 +21,9 @@ use App\Support\Permissions\StartingRoles;
  * want it, and when a session of it is coming with no instructor, and each is posted, with the same facts, to
  * the channels an admin chose (SLK-5, SLK-8), with the link to the Teaching page and no person's name; the
  * events role is told of each new offer; the instructor is told when their offer is accepted, with the
- * class, or declined, with the reason. The
- * notice to the events role of a class still without an instructor close to its start is
- * {@see TeacherNeededWarning}'s. None names a person who asked for a program, or carries a secret.
+ * class, or declined, with the reason. The notice to the events role of a class still without an instructor
+ * close to its start is {@see TeacherNeededWarning}'s. None names a person who asked for a program, or
+ * carries a secret.
  */
 final readonly class TeachingOfferNotices
 {

@@ -18,26 +18,22 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Adds the rows of `scheduled_jobs` to Laravel's schedule, each time the schedule is built: at every
- * tick, and wherever the schedule is listed (OPS-12, D163).
+ * Adds the rows of `scheduled_jobs` to Laravel's schedule each time Laravel builds it: at every tick, and
+ * wherever the schedule is listed (OPS-12).
  *
  * Each row is an event that runs {@see RunScheduledJobCommand} for the row, in a process of its own in the
- * background, on the row's schedule, so that no row's run holds up the tick or the built-in jobs after
- * it. Laravel keeps a run from starting while the one before is still going for one period of the row's
- * schedule, and the runner's own lock beyond that ({@see ScheduledJobRunner}). A one-off row is added only
- * once its time has come; the runner removes it as its run starts. What the command runs
- * is decided there, from the row as it is then, so nothing a row says is trusted here: the one thing taken
- * from a row onto the command line is its public id, and a row whose id is not a public id is left off
- * the schedule with an error in the log, since the command line would pass it to a shell.
- *
- * A run in the background has no terminal, and Laravel throws its output away. Where the log is the
- * container's output, the run's output is appended to the container's own standard error instead
- * ({@see CONTAINER_ERROR_STREAM}), so its log reaches the container's log with every other process's
- * (LOG-7, R209); the service provider decides that, from the log setting. Where the log
- * goes to a file or the system log, the run writes its lines there itself.
- *
- * The events made are remembered for this process, so the listeners and the list of built-in jobs can
- * tell a row's event from a built-in one.
+ * background on the row's schedule, so no row's run holds up the tick or the built-in jobs after it; Laravel
+ * keeps a run from starting while the one before is still going for one period of the row's schedule, and
+ * the runner's own lock beyond that ({@see ScheduledJobRunner}). A one-off row is added only once its time has
+ * come, and the runner removes it as its run starts. Nothing a row says is trusted here: what the command
+ * runs is decided there from the row as it is then, the one thing taken onto the command line is the row's
+ * public id, and a row whose id is not a public id is left off the schedule with an error in the log, since
+ * the command line would pass it to a shell. A run in the background has no terminal and Laravel throws its
+ * output away, so where the log is the container's output the run's output is appended to the container's
+ * own standard error ({@see CONTAINER_ERROR_STREAM}) and reaches the container's log with every other
+ * process's (LOG-7); the service provider decides that from the log setting, and where the log goes to a file
+ * or the system log the run writes its lines there itself. The events made are remembered for this process,
+ * so the listeners and the list of built-in jobs can tell a row's event from a built-in one.
  */
 final class ScheduledJobEvents
 {

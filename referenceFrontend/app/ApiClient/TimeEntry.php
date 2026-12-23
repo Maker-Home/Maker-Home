@@ -20,7 +20,7 @@ final readonly class TimeEntry
      * @param  \DateTimeImmutable  $scheduledStartsAt  The session's scheduled start.
      * @param  \DateTimeImmutable  $scheduledEndsAt  The session's scheduled end.
      * @param  \DateTimeImmutable|null  $startedAt  When they started, by Start session or a correction; null for not recorded, where the scheduled start stands.
-     * @param  \DateTimeImmutable|null  $stoppedAt  When they stopped, as the session's attendance was submitted, or by a correction; null for not recorded, where the scheduled end stands.
+     * @param  \DateTimeImmutable|null  $stoppedAt  When they stopped, by End session, by the submitting of the session's attendance, or by a correction; null for not recorded, where the scheduled end stands.
      * @param  TimeEntryCorrection|null  $correction  The last correction of the times; null where none was made.
      */
     public function __construct(

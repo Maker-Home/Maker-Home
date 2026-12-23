@@ -18,12 +18,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The percent of one instructor of a class (INS-3): what part of the pay that belongs to the
- * class as a whole is theirs. A class's shares are stored together, naming exactly the people who taught
- * it then and totaling 100, and are written through {@see PayArrangements}. They are in force only while
- * they still name exactly the people who teach the class.
+ * The percent of one instructor of a session (INS-3): what part of the pay that belongs to the session as a
+ * whole is theirs.
  *
- * Its public id is for the audit trail alone.
+ * A session's shares are stored together, naming exactly the people who taught it then and totaling 100,
+ * and are written through {@see PayArrangements}. They are in force only while they still name exactly
+ * the people who teach the session. Its public id is for the audit trail alone.
  *
  * @property int $id
  * @property string $public_id

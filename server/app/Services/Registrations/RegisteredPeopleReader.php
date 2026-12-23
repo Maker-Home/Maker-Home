@@ -9,8 +9,8 @@ use App\Models\Registrations\Registration;
 
 /**
  * How many people hold a registration on some sessions (EVT-15): a registration that is not
- * canceled, its person counted once however many of the sessions they hold one on, answered to the events part
- * in one statement however many sets are asked.
+ * canceled, its person counted once however many of the sessions they hold one on, read in one statement
+ * however many sets are asked.
  */
 final readonly class RegisteredPeopleReader implements RegisteredPeople
 {

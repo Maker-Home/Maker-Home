@@ -30,16 +30,15 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's registration for a session (EVT-3, EVT-6, EVT-7, AGE-6; proposals N1 and N4 of
- * the plan): the session, the person, who registered them, the price they were given for the seat, the
- * invoice the seat is on, and, for one an admin made, why and whether it was given at no charge. Its
- * moments are details: made, confirmed, and canceled, with who canceled it, why, and the refund the cancel
- * ordered. Where it stands is worked out from them, never stored, and it takes a seat until it is
- * canceled. Written only through {@see Registrations}.
+ * A person's registration for a session (EVT-3, EVT-6, EVT-7, AGE-6).
  *
- * It belongs to its person, whose relationship to a caller the permission function reads (PRM-15): the
- * person reads it as their own, their guardian as a guardian. It is under its session, so an instructor of
- * the session reaches it through the relationship `instructor`, for what that relationship gives (EVT-11).
+ * The session, the person, who registered them, the price they were given for the seat, the invoice the
+ * seat is on, and, for one an admin made, why and whether it was given at no charge; its moments are
+ * details: made, confirmed, and canceled, with who canceled it, why, and the refund the cancel ordered.
+ * Where it stands is worked out from them, never stored, and it takes a seat until it is canceled. It
+ * belongs to its person, whose relationship to a caller the permission function reads (PRM-15): the person
+ * as their own, their guardian as a guardian; an instructor of its session reaches it through the
+ * relationship `instructor`, for what that gives (EVT-11). Written only through {@see Registrations}.
  *
  * @property int $id
  * @property string $public_id
@@ -71,9 +70,9 @@ use Illuminate\Database\Eloquent\Model;
  *                                          attendance; null for one not marked. It takes effect when
  *                                          attendance is submitted (EVT-10).
  * @property ?bool $certification_on_its_way Whether, when it was confirmed, a certification its class's
- *                                           program requires was not held, where it was not an admin's
- *                                           registration past the requirement: on its way by a seat in
- *                                           an earlier session, or no longer (CERT-5); null until it is
+ *                                           program requires was not held, unless an admin registered
+ *                                           the person past the requirement: on its way by a seat in
+ *                                           an earlier session, or not (CERT-5); null until it is
  *                                           confirmed.
  * @property ?CarbonImmutable $not_completed_at When it was marked Did not complete: the person came and did not
  *                                              finish, and is granted nothing of the program (EVT-10); null for
@@ -89,7 +88,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $full_refund_until The moment its full refund ran to when it was canceled, or the
  *                                               moment of the cancel where it had no end then; written once
  *                                               by the cancel and never changed, and null for one live and
- *                                               for one canceled before it was kept (EVT-7, EVT-8).
+ *                                               for one canceled with none on record (EVT-7, EVT-8).
  * @property ?CarbonImmutable $no_show_acknowledged_at When its person, or their guardian, acknowledged it as
  *                                                     a no-show (EVT-21); null for one not acknowledged.
  * @property ?int $no_show_acknowledged_by_person_id Who acknowledged it; null for one not acknowledged.
@@ -112,10 +111,7 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
     /** The columns that name a person, which a merge moves. */
     public const array PERSON_COLUMNS = ['person_id', 'registered_by_person_id', 'canceled_by_person_id'];
 
-    /**
-     * The columns that name a person of a no-show, which a merge moves once their migration has run,
-     * through the no-shows part's holder.
-     */
+    /** The columns that name a person of a no-show, which a merge moves through the no-shows part's holder. */
     public const array NO_SHOW_PERSON_COLUMNS = ['no_show_acknowledged_by_person_id', 'no_show_excused_by_person_id'];
 
     /**

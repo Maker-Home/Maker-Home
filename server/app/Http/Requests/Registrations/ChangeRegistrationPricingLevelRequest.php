@@ -53,7 +53,7 @@ final class ChangeRegistrationPricingLevelRequest extends ApiRequest
     }
 
     /**
-     * The amount the caller was shown to charge the saved method; null where it was not sent.
+     * The amount the caller was shown to charge the saved method; null where not sent.
      */
     public function expectedTotal(): ?Money
     {

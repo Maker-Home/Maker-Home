@@ -12,9 +12,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Remove a check-in, which a second tap on a name does (EVT-9): the person is no longer
- * checked in, and their mark of completion is cleared. Once
- * attendance is submitted only an admin who manages events removes one.
+ * Remove a check-in (EVT-9): the person is not checked in after it, and their mark of completion is
+ * cleared. Once attendance is submitted only an admin who manages events removes one.
  */
 final readonly class RemoveCheckIn
 {

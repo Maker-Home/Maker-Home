@@ -18,12 +18,13 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A signature request, as the API gives it (AGR-6, MEM-22): where it stands, when it runs
- * out, the agreement it asks, whom it is for, the parts its agreement takes for them and who still signs it, and the session, which a request made for a
- * person at onboarding has none of, or, for one made at a check-in tablet, what the tablet's place still asks. Its secret is given once, by the press that makes it, and never again.
- * How it was sent and to which address in part, who made it, when, and when it was signed are given only to
- * a caller who reads the session's roster or records paper signatures, asked of the session for a check-in's
- * request and of the person for a request made for a person.
+ * A signature request, as the API gives it (AGR-6, MEM-22): where it stands, when it runs out, the
+ * agreement it asks, whom it is for, the parts its agreement takes for them and who still signs it, and the
+ * session, which a request made for a person at onboarding has none of, or, for one made at a check-in
+ * tablet, what the tablet's place still asks. Its secret is given once, by the press that makes it, and
+ * never again. How it was sent and to which address in part, who made it, when, and when it was signed are
+ * given only to a caller who reads the session's roster or records paper signatures, asked of the session
+ * for a check-in's request and of the person for a request made for a person.
  */
 final readonly class SignatureRequest implements ShownForRecord
 {
@@ -46,7 +47,7 @@ final readonly class SignatureRequest implements ShownForRecord
      * @param  ?bool  $addressTyped  Whether the sender typed the address an email went to; false for a code.
      * @param  ?\DateTimeInterface  $signedAt  When the agreement was signed through it; null until it is.
      * @param  ?Reference  $createdByIntegrationKey  The integration key that made it, where a key did; null where a person did.
-     * @param  Session|Person|null  $record  The session, or for a request made for a person the person, which the staff fields are asked of; never written in the answer.
+     * @param  Session|Person|null  $record  The session, or for a request made for a person the person, which the fields shown with a permission are asked of; never written in the answer.
      */
     public function __construct(
         public PublicId $id,

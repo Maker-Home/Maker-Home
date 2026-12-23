@@ -19,24 +19,15 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one writer of the person payments and of their voids (INS-6, P6, P7). The
- * treasurer pays an instructor outside the system and records the payment against the approved lines of
- * earnings it covers; those lines are then paid. Nothing is stored of its amount, which is its lines'
- * total, nor of a line's status.
+ * The one writer of the person payments and of their voids (INS-6, P6, P7).
  *
- * - A payment takes its lines under a lock of their rows, in the order of their row keys, so two payments
- *   of the same lines at once record one, and the other finds them paid. Each line must be the
- *   instructor's, approved, and on no payment that stands, and no reimbursement line voided or that voids
- *   one (PAY-77), since the two net to nothing. The lines are in one currency, and their total
- *   is above nothing: a line below nothing, a correction after a payment, is netted against the others.
- *   Under the lock, a line's payment line names the line of the voided payment before it, where it was
- *   paid before, so the database holds a line of earnings to one payment that stands.
- * - A payment recorded by mistake is voided, once, with a reason, under a lock of its row. It is kept as it
- *   was written, and its lines are owed again.
- *
- * Who did each, a person or an integration key, is written to the pair of columns that keeps it. Each act
- * is audited as every record is. While the migration that adds the tables is pending, nothing is recorded
- * or voided.
+ * Nothing is stored of a payment's amount, which is its lines' total, nor of a line's status. A payment
+ * takes its lines under a lock of their rows, in the order of their row keys, so two payments of the same
+ * lines at once record one and the other finds them paid; a void takes a lock of the payment's row. Under
+ * the lock, a line's payment line names the line of the voided payment before it, for a line paid before,
+ * so the database holds a line of earnings to one payment that stands. Who did each, a person or an
+ * integration key, is written to the pair of columns that keeps it (API-22). Each act is audited as every
+ * record is. While the migration that adds the tables is pending, nothing is recorded or voided.
  */
 final readonly class PersonPayments
 {
@@ -57,7 +48,10 @@ final readonly class PersonPayments
     ) {}
 
     /**
-     * Record a person payment against some of their approved lines.
+     * Record a person payment against some of their approved lines; those lines are then paid. Each line
+     * must be the person's, approved, and on no payment that stands, and no reimbursement line voided or
+     * that voids one (PAY-77), since the two net to nothing. The lines are in one currency, and their total
+     * is above nothing: a line below nothing, a correction after a payment, is netted against the others.
      *
      * @param  Person  $instructor  Whom it was paid to.
      * @param  list<string>  $earningIds  The public ids of the lines it covers, each once.

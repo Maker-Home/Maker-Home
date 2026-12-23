@@ -24,7 +24,7 @@ use App\Support\SessionListings\PreparedListing;
 use App\Support\SessionListings\SessionListingDestination;
 
 /**
- * What a listing of a session says (EVT-13, EVT-38, EVT-2, EVT-28, EVT-29, R421), built
+ * What a listing of a session says (EVT-13, EVT-38, EVT-2, EVT-28, EVT-29), built
  * from what a caller who is nobody is answered of the session, and from nothing else, so nothing of a person
  * goes to any place: the title, the text, the link to the session's page here, its start and end, its place in
  * words and how a person comes, a session for members among them. A run of repeats
@@ -102,7 +102,7 @@ final readonly class SessionListingContent
             array_map(static fn (SessionListingDate $date): array => [$date->startsAt->format(\DATE_ATOM), $date->endsAt->format(\DATE_ATOM)], $dates),
             $place,
             $registration->value,
-            // Left out for none, so the digest of a listing with no picture is what it was before pictures.
+            // Left out for none: a listing with no picture has the digest of its words alone.
             ...($shown === null ? [] : [$shown[0]->public_id]),
         ], \JSON_THROW_ON_ERROR));
 

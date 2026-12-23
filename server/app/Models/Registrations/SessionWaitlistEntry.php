@@ -24,14 +24,14 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A place on a session's waitlist (EVT-31): a person's, or an address's alone for one made
- * without signing in, with the seats it asks, the digest of the caller's address it was made from, the
- * offer of a seat while one stands, how many offers it let run out, and how it ended, by whom, with the
- * purchase it opened. Where it stands and its place in line are worked out when asked, never stored.
- * Written only through {@see Waitlists}.
+ * A place on a session's waitlist (EVT-31).
  *
- * It belongs to its person, where it has one, whose relationship to a caller the permission function
- * reads (PRM-15); a place of an address alone belongs to nobody on record and is reached by its link.
+ * A person's, or an address's alone for one made without signing in, with the seats it asks, the digest of
+ * the caller's address it was made from, the offer of a seat while one stands, how many offers it let run
+ * out, and how it ended, by whom, with the purchase it opened. Where it stands and its place in line are
+ * worked out when asked, never stored. It belongs to its person, where it has one, whose relationship to a
+ * caller the permission function reads (PRM-15); a place of an address alone belongs to nobody on record
+ * and is reached by its link. Written only through {@see Waitlists}.
  *
  * @property int $id
  * @property string $public_id

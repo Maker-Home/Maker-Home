@@ -15,10 +15,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The page of its own of Add picture on the page a review's link opens, in the modal or as a page of its own with
- * script off: the form of one picture field, in the public layout (EVT-47).
- *
- * Its press finds the link's token as the review's page does.
+ * The form that adds a picture to a session review from the page its link opens (EVT-47): one picture
+ * field, in the public layout, opened in the modal or as a page of its own with script off. Its press finds
+ * the link's token as the review's page does.
  */
 final readonly class ShowAddSessionReviewLinkPicture
 {

@@ -8,9 +8,8 @@ use App\Enums\SessionReviews\SessionReviewState;
 use App\Support\PublicId;
 
 /**
- * The session review a registration's person was asked for (EVT-47): its id, which the review's
- * page reads, where it stands, when it closes, and whether its words may be quoted, which its person
- * withdraws from the registration's page.
+ * The session review a registration's person was asked for (EVT-47): its id, where it stands, when it
+ * closes, and whether its words may be quoted, which its person may withdraw.
  */
 final readonly class RegistrationSessionReview
 {

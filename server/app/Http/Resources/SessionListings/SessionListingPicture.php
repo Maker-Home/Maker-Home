@@ -9,9 +9,9 @@ use App\Enums\Contract\StringFormat;
 use App\Support\Contract\Format;
 
 /**
- * The picture a listing that waits to be posted by hand carries, as the API gives it (docs/design.md
- * EVT-38): the URL of it on the frontend, which anyone can read and a person downloads to post, its media
- * type, and its width and height in pixels.
+ * The picture a listing that waits to be posted by hand carries, as the API gives it (EVT-38): the URL of
+ * it on the frontend, which anyone can read and a person downloads to post, its media type, and its width
+ * and height in pixels.
  */
 final readonly class SessionListingPicture
 {

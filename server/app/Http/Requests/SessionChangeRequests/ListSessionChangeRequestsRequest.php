@@ -35,9 +35,7 @@ final class ListSessionChangeRequestsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * Only requests in this state; null for any.
-     */
+    /** Only requests in this state; null for any. */
     public function state(): ?SessionChangeRequestState
     {
         $state = $this->validated('state');

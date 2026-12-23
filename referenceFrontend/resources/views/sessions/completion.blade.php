@@ -1,6 +1,6 @@
 {{--
     Mark completed for a class whose program grants more than one certification
-    (App\Services\Sessions\RosterCompletion, EVT-10, CERT-3), in the layout of the roster it was opened from
+    (EVT-10, CERT-3), in the layout of the roster it was opened from
     ($layout). It is a form's own page (<x-modal-page>): the roster opens it in a modal, and it is a page
     of its own with script off. The person's name ($name) under the title, a box for each certification
     the class grants ($certifications), ticked as $ticked says, or as they were sent where the form was

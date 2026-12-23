@@ -25,9 +25,7 @@ final readonly class SessionReviewPathResolver implements PathRecordResolver
         return SessionReview::query()->where('public_id', $value)->first();
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

@@ -48,9 +48,7 @@ final readonly class SessionReviewPicturePathResolver implements PathRecordResol
         return $resolvedBefore === [] ? $this->pictures->findAlone($value) : null;
     }
 
-    /**
-     * None: it joins its record to the one before it, and is judged as a first record.
-     */
+    /** None: it joins its record to the one before it, and is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

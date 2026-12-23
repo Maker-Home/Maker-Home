@@ -21,16 +21,16 @@ use App\Support\Notifications\Wording;
 use Psr\Log\LoggerInterface;
 
 /**
- * A new session pass sent in place of a lost one (EVT-33, R57, SEC-14, SEC-36): the notice
+ * A new session pass sent in place of a lost one (EVT-33, POR-12, SEC-14, SEC-36): the notice
  * `events.passReissued`, sent by the job the operation that asks for it pushes, to the address the
  * registration's confirmation went to.
  *
  * That is the address typed for a seat bought by a buyer nobody signed in, as a notice to that address
  * alone, so it carries nothing typed; otherwise the person registered, or the guardian who registered
- * them, as the confirmation was. The new pass is issued in the worker, in the transaction that replaces the
- * passes issued before it was asked for, so the old pass stops working as the new one is made, and its
- * text goes into the message and nowhere else. A send tried again issues one more and replaces nothing
- * more, so a pass that was delivered keeps working. The notice checks when it is sent that its reason
+ * them, as the confirmation was. The new pass is issued in the worker, in the transaction that supersedes
+ * the passes issued before it was asked for, so the pass sent before stops working as the new one is made,
+ * and its text goes into the message and nowhere else. A send tried again issues one more and supersedes
+ * nothing more, so a pass that was delivered keeps working. The notice checks when it is sent that its reason
  * still holds: the registration is confirmed, not canceled, and priced as a nonmember's. It may not be
  * switched off, as it is about the person's own registration (NTF-3).
  */
@@ -52,7 +52,7 @@ final readonly class SessionPassNotices
      * @param  Notifier  $notifier  Sends it.
      * @param  RegistrationReader  $reader  The registration as it stands when it is sent.
      * @param  RegistrationNotices  $notices  The session's facts, as every notice of a registration says them.
-     * @param  SessionPasses  $passes  Issues the new pass and replaces the old.
+     * @param  SessionPasses  $passes  Issues the new pass and supersedes those before it.
      * @param  RegistrationLinks  $links  The link of the page that shows it.
      * @param  Purchases  $purchases  Whether a buyer nobody signed in bought the seat.
      * @param  PersonRepository  $people  The address the confirmation went to.
@@ -125,7 +125,7 @@ final readonly class SessionPassNotices
     }
 
     /**
-     * The address a recipient's email goes to, as the count of mail to an address is kept by (R278); null
+     * The address a recipient's email goes to, as the count of mail to an address is kept by (SEC-7); null
      * for a person with none.
      *
      * @param  Recipient  $recipient  The recipient.

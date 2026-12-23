@@ -21,15 +21,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A picture the person took at a class, added to their review of it (EVT-47): the record the
- * picture belongs to, kept through the stored files under the purpose {@see SessionReviewPictures::PURPOSE}. A
- * review has at most five. Its bytes never change under its id: a picture is added and removed, never replaced.
- * It keeps when an admin approved it for the program's page; who added and who approved is the audit trail's.
- * The record is removed only after its file ({@see SessionReviewPictures::remove()}).
+ * A picture the person took at a class, added to their review of it (EVT-47): the record its file belongs
+ * to, with when an admin approved it for the program's page.
  *
- * It is the record of the review's person, so a path that names it reaches only that person, the link of the
- * review it is under, the instructors of the review's program and a holder of the permission for every review's
- * pictures (SEC-10, PRM-15).
+ * Its file is kept through the stored files under the purpose {@see SessionReviewPictures::PURPOSE}, and the
+ * record is removed only after its file. Its bytes never change under its id: a picture is added and removed,
+ * never replaced. Who added and who approved it is the audit trail's. Written only through
+ * {@see SessionReviewPictures}. It is the record of the review's person, so a path that names it reaches only
+ * that person, the link of its review, the instructors of the review's program and a holder of the permission
+ * for every review's pictures (SEC-10, PRM-15).
  *
  * @property int $id
  * @property string $public_id
@@ -76,27 +76,21 @@ final class SessionReviewPicture extends Model implements AuditedRecord, Instruc
         return ['session_review_id' => AuditReference::toRecord(SessionReview::class)];
     }
 
-    /**
-     * The trail names a picture of a review through its review (AUD-7).
-     */
+    /** The trail names a picture of a review through its review (AUD-7). */
     #[\Override]
     public static function auditParent(): string
     {
         return 'session_review_id';
     }
 
-    /**
-     * The person of the review it was added to.
-     */
+    /** The person of the review it was added to. */
     #[\Override]
     public function personKey(): int
     {
         return $this->loadMissing('review')->review->personKey();
     }
 
-    /**
-     * The program of the review's class, whose instructors see its pictures.
-     */
+    /** The program of the review's class, whose instructors see its pictures. */
     #[\Override]
     public function instructedProgramKey(): int
     {

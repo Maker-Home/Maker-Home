@@ -25,27 +25,13 @@ use App\Support\System\SystemSettings;
 
 /**
  * What each instructor of a class earned, worked out from what the class kept when its attendance was
- * submitted ({@see PayAtSubmission}) and from the facts as they stand now (INS-3, INS-4,
- * P6): never from its program or its list of instructors as they stand later. Nothing is stored here, and
- * nothing of the ledger, the registrations or the class times is changed.
+ * submitted ({@see PayAtSubmission}) and from the facts as they stand now (INS-3, INS-4, P6).
  *
- * - None, or nothing set: nothing.
- * - A flat amount: the amount for the class, divided by the percents kept.
- * - By the hour: each instructor's own hours, divided by nothing: the class's scheduled length, its end
- *   less its start, or the hours taught ({@see TaughtTimes}); the amount for each hour times the seconds, over 3600, to the nearest
- *   whole unit, a half up.
- * - By the head: the amount times the people checked in, each once for the class however many
- *   registrations they hold, with the most guests recorded as present with them, divided by the percents
- *   kept.
- * - A percent of the fees: that percent, to the nearest whole unit, a half up, of what the session's seats
- *   were paid less what was given back, before tax, with the materials fees where the terms count them,
- *   divided by the percents kept. A line paid in full keeps its price less what refunds gave back of the
- *   price; a line paid in part keeps what is kept of it, paid less given back, in the share its price
- *   bears to its total with tax, in whole units down.
- *
- * Each division is {@see Allocation::of()}: each instructor their percent of the whole in whole units
- * down, and the units left over one each to the instructors in the order of their row keys, as the
- * percents' leftover points go, so the instructors' figures total exactly what the class earned as a whole.
+ * Never from its program or its list of instructors as they stand later. Nothing is stored here, and
+ * nothing of the ledger, the registrations or the class times is changed. Each division of a whole among
+ * the instructors is {@see Allocation::of()}: each their percent in whole units down, and the units left
+ * over one each in the order of their row keys, as the percents' leftover points go, so the figures total
+ * exactly what the class earned as a whole.
  */
 final readonly class EarningFigures
 {
@@ -106,10 +92,18 @@ final readonly class EarningFigures
     }
 
     /**
-     * One instructor's figure, in minor units, worked from facts of the class and the percents kept: what
-     * the class earned as a whole divided by the percents, or by the hour their own hours undivided. The
+     * One instructor's figure, in minor units, worked from facts of the class and the percents kept. The
      * same facts and percents always give the same figure, so a figure is worked out again from the facts
      * a line keeps.
+     *
+     * - None, or nothing set: nothing.
+     * - A flat amount: the amount for the class, divided by the percents kept.
+     * - By the hour: each instructor's own hours, divided by nothing: the class's scheduled length, its end
+     *   less its start, or the hours taught; the amount for each hour times the seconds, over 3600, to the
+     *   nearest whole unit, a half up.
+     * - By the head: the amount times the head count, divided by the percents kept.
+     * - A percent of the fees: that percent of the fees collected, to the nearest whole unit, a half up,
+     *   divided by the percents kept.
      *
      * @param  EarningDetails  $facts  The facts, the instructor's own hours among them.
      * @param  int  $personKey  The instructor's row key.

@@ -36,28 +36,27 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Reads what the nonmember's side of a session's panel draws for a visitor ({@see NonmemberSide}), from the session
- * as readSession answered it and, where this browser holds seats at the session ({@see HeldPurchases}), from the
- * purchase as readPurchase answers it.
+ * Reads what the nonmember's side of a session's panel draws for a visitor ({@see NonmemberSide}), from
+ * the session as readSession answered it and, where this browser holds seats at the session
+ * ({@see HeldPurchases}), from the purchase as readPurchase answers it. Every fact is the server's. What a
+ * reader cannot see in the code:
  *
- * Every fact is the server's: - The form: what the session asks of a person who registers without signing in,
- * `dateOfBirthAsked`, and whether children may come, which its age lines say: some band under 18 that may come at
- * all. Nothing of a child is drawn until "Add a child" is pressed; the date of birth is then asked of the parent
- * too, since a guardian is an adult. - The held seats: how many, until when (`expiresAt`, in the organization's
- * time), each agreement the purchase asks, for whom and whether it is signed, the total it was priced at, and each
- * line a rule changed with its adjustments, and a donation added. While no payment is under way, the donation line
- * under the code (PAY-18), where a donation is offered, and the discount code, applied or not as
- * `discountCodeApplied` says, with the refusal of its last press beside it; where it is not drawn, or the seats are
- * not held any more, that refusal is drawn at the top of the side. - How it stands: an open purchase whose time is
- * past is one whose payment is still going through; a completed one is the confirmation, and one paid and not given
- * says the server's words, each drawn so for a while and then forgotten ({@see HeldPurchases::stillShown()}); one
- * that ran out or was let go is forgotten and the form drawn again, saying so where it ran out. - The address: the
- * held step shows back the email address typed, where the confirmation goes. - The waiting list: where the
- * session's seats say its waiting list is open (`seats.waitlistOpen`), the form joins it in place of registering
- * (EVT-31). - A session walk-in (EVT-40): for a person an instructor lets in with a code, the form registers
- * whatever the waiting list says, and brings no guest; it offers "Add a child" and its rows as without a code, and
- * the held step shows the total before Pay. Whether there is something to pay is the code's read's own amount
- * ({@see WalkInCodes::amount()}).
+ * - The form asks what the session asks of a person who registers without signing in (`dateOfBirthAsked`),
+ *   and offers "Add a child" where some band of the age lines under 18 may come at all; nothing of a child
+ *   is drawn until it is pressed. Where the session's waiting list is open (`seats.waitlistOpen`), the form
+ *   joins it in place of registering (EVT-31).
+ * - The held step draws the seats, until when (`expiresAt`, in the organization's time), each agreement the
+ *   purchase asks, for whom and whether it is signed, the total it was priced at, each line a rule changed
+ *   with its adjustments, and a donation added. While no payment is under way it offers the discount code
+ *   and, under it, the donation line (PAY-18); the refusal of the last press of either is drawn beside it,
+ *   or at the top of the side where it is not drawn or the seats are not held any more.
+ * - An open purchase whose time is past is one whose payment is still going through; a completed one is
+ *   the confirmation, sent to the address typed, and one paid and not given says the server's words, each
+ *   drawn so for a while and then forgotten ({@see HeldPurchases::stillShown()}); one that ran out or was
+ *   let go is forgotten and the form drawn again, saying so where it ran out.
+ * - A session walk-in (EVT-40) registers whatever the waiting list says and brings no guest; it offers
+ *   "Add a child" as without a code, and the held step shows the total before Pay. Whether there is
+ *   something to pay is the code's read's own amount ({@see WalkInCodes::amount()}).
  */
 final readonly class NonmemberSides
 {

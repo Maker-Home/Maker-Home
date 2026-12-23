@@ -24,9 +24,8 @@ use App\Support\SessionReviews\SessionReviewSettings;
  * review asked, newest first, how many were asked and answered, and, where at least the organization's
  * fewest were answered, the figures of each question and the words written; and the figures of the program
  * over those classes alone, so a class under the fewest tells nothing of who wrote what; and each class's
- * pictures, approved or not, apart from the words. A question is
- * known by its key, with the words it was last asked in. It reads the same few statements however many
- * reviews the program has.
+ * pictures, approved or not, apart from the words. A question is known by its key, with the words it was last
+ * asked in. It reads the same few statements however many reviews the program has.
  */
 final readonly class SessionReviewSummaries
 {
@@ -89,8 +88,8 @@ final readonly class SessionReviewSummaries
     }
 
     /**
-     * The pictures of a session's reviews, approved or not, the newest first, each at the URL of its own read, which names no
-     * review, so a picture tells nothing of which review it came with.
+     * The pictures of a session's reviews, approved or not, the newest first, each at the URL of its own read,
+     * which names no review, so a picture tells nothing of which review it came with.
      *
      * @param  list<SessionReview>  $reviews  The session's reviews.
      * @param  array<int, list<SessionReviewPicture>>  $picturesOf  The pictures of the program's reviews, by review row key.

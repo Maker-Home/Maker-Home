@@ -22,7 +22,7 @@ use App\Support\Sessions\SessionRuleSet;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The registration lines of a person's activity (ADM-2, R525, EVT-7, EVT-9, EVT-10,
+ * The registration lines of a person's activity (ADM-2, EVT-7, EVT-9, EVT-10,
  * EVT-21): each registration of theirs made, canceled and marked completed, each check-in,
  * read from the registrations and check-ins this part keeps, and each no-show, at the end of the class
  * missed, as the no-show ladder works it out from the submitted attendance, the one place that decides

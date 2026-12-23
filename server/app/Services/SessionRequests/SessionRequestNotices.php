@@ -101,7 +101,7 @@ final readonly class SessionRequestNotices
      *
      * @param  string  $key  {@see SCHEDULED} or {@see CLOSED}.
      * @param  string  $requestId  The request's public id.
-     * @return bool Whether it was handed to the notifier: false for a request gone, or no longer ended so.
+     * @return bool Whether it was handed to the notifier: false for a request gone, or one not ended so now.
      *
      * @throws \LogicException For a key that is not one of the two.
      */

@@ -1,14 +1,13 @@
 {{--
-    The card Pictures from the class (EVT-47), which the person's page of their review in the
-    portal and the page its link opens share, the part sessionReviewPictures: the person's grant under the title
-    (App\Support\Portal\SessionReviewPictureWords::grant(), naming $organization), Add picture in its head and each
-    picture of $review as a thumbnail with Remove behind the kit's "are you sure" box, acting in place.
-    Add opens the form's own page ($new) in the modal, a page of its own with script off: its picture field, with
-    Take a picture, draws every picture again before it is sent, so none leaves with its camera's metadata. It is
-    drawn while the review is open to pictures ($open); a sixth is drawn disabled with "Five pictures at most.".
-    $remove gives a picture's Remove its address. A refusal of the card's presses ($refusal) is drawn in it in
-    the server's words. $src gives a thumbnail's address where the reader holds no person's credentials, as the
-    link's reader does; null draws it at the pictures' one address.
+    The card Pictures from the class (EVT-47), the part sessionReviewPictures: the person's grant under the
+    title (naming $organization), Add picture in its head and each picture of $review as a thumbnail with
+    Remove behind the kit's "are you sure" box, acting in place. Add opens the form's own page ($new) in the
+    modal, a page of its own with script off: its picture field, with Take a picture, draws every picture
+    again before it is sent, so none leaves with its camera's metadata. It is drawn while the review is open
+    to pictures ($open); a sixth is drawn disabled with "Five pictures at most.". $remove gives a picture's
+    Remove its address. A refusal of the card's presses ($refusal) is drawn in it in the server's words.
+    $src gives a thumbnail's address where the reader holds no person's credentials, as the link's reader
+    does; null draws it at the pictures' one address.
 --}}
 @use('App\Support\Portal\SessionReviewPictureWords')
 <x-card :title="SessionReviewPictureWords::TITLE" id="sessionReviewPicturesTitle" part="sessionReviewPictures" testid="sessionReviewPictures">

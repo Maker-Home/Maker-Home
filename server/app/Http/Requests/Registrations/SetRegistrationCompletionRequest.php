@@ -98,7 +98,7 @@ final class SetRegistrationCompletionRequest extends ApiRequest
     }
 
     /**
-     * The note, sent with incomplete; empty where it was not sent.
+     * The note, sent with incomplete; empty where not sent.
      */
     public function note(): string
     {

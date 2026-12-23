@@ -31,44 +31,43 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * A program, as the API gives it (EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
- * description and its categories, who can come, whether the agreements of its place are asked, its pricing
- * levels, the length of a session and its seats hold for every session of it, read from here, so a change holds for
- * those on the calendar at once. A price of a level is null where the program gives none, and zero where it is
- * free; the length and the seats are left out where it gives none. What a session's registrations open is taken
- * when the session is made. Its certifications are three lists, each not deleted, by name: what completing a session of
- * it grants, what it refreshes, and what a person must hold before registering for a session of it (CERT-1,
- * CERT-5). An admin who reads or manages every program is given those of each list they may see; a person
- * who reads it as one who can come to it is given every one it grants and requires, as a session of it
- * names them to anyone, and those it refreshes that they may see. Its instructors are the people who hold the certification
- * it names for its teachers (CERT-11), and it needs more of them while few are active (EVT-41), which
- * every reader of the whole answer is given. How many instructors it has is given to a caller who reads the instructors of
- * every program, counting those on its list whom that caller may be shown by name, so it tells of nobody
- * hidden. A program is read by the admins who hold the permission for every
- * program, and by the people who can come to it (EVT-17), who are given its last session, its next session and what it is to
- * them, and not what a session's registrations open or the certification its instructors hold, which an
- * admin who manages every program is given too. Its demand, in numbers, is given to an admin who reads
- * the demand for every program and to a person who teaches it (EVT-20, REP-10). How the instructors of its
- * sessions are paid is given to a caller who sees money (INS-3). Its roster type, the page its sessions'
- * instructors use for each session's people, is given to every reader signed in, with whether any part still declares
- * it: a key that is not declared is kept as stored, and its sessions use the standard roster. Its roster
- * scope, whom those instructors see, and the fields its instructors set are given to every reader signed in too. The permission of a field
- * shown with one is asked of the program itself, which the answers name only to a caller who reads every
- * program, the demand for every program, the instructors of every program or the pay of instructors, or who is on its list of instructors,
- * so for anyone else such a field is left out without asking. Its picture, which every session of it shows
- * as its own, is given to every reader as the URL of its read, and is left out where it has none. The documents it carries, such as a
- * handout of its sessions, are given in its order, those the caller may read, and every one to whoever manages
- * programs (CNT-7, CNT-2). The links it lists of its own are given to whoever manages programs, who sets them,
- * and to nobody else (EVT-11). Which of its lines every session of it sets apart in a tax class of their own is given
- * to a caller who reads the tax table (PAY-67).
+ * A program, as the API gives it (EVT-1, EVT-5, AGE-4): what is taught.
  *
- * A caller nobody signed in, a visitor, reads any program not retired as anyone signed in does, a program for
- * members too, but for what concerns its instructors alone: its roster type, its roster scope and the
- * fields its instructors set are left out (POR-8, EVT-17).
- *
- * A program of type event is given none of what a class alone holds, whoever reads it: its certifications,
- * its instructors and their count, whether it needs more, its roster type and scope, the fields its
- * instructors set, its pay arrangement and its demand are left out (EVT-1).
+ * Its name, its description and its categories, who can come, whether the agreements of its place are asked,
+ * its pricing levels, the length of a session and its seats hold for every session of it, read from here, so a
+ * change holds for those on the calendar at once. A price of a level is null where the program gives none, and
+ * zero where it is free; the length and the seats are left out where it gives none. What a session's
+ * registrations open is taken when the session is made. Its certifications are three lists, each not deleted,
+ * by name: what completing a session of it grants, what it refreshes, and what a person must hold before
+ * registering for a session of it (CERT-1, CERT-5). An admin who reads or manages every program is given those
+ * of each list they may see; a person who reads it as one who can come to it is given every one it grants and
+ * requires, as a session of it names them to anyone, and those it refreshes that they may see. Its instructors
+ * are the people who hold the certification it names for its teachers (CERT-11), and it needs more of them
+ * while few are active (EVT-41), which every reader of the whole answer is given. How many instructors it has
+ * is given to a caller who reads the instructors of every program, counting those on its list whom that caller
+ * may be shown by name, so it tells of nobody hidden. A program is read by the admins who hold the permission
+ * for every program, and by the people who can come to it (EVT-17), who are given its last session, its next
+ * session and what it is to them, and not what a session's registrations open or the certification its
+ * instructors hold, which an admin who manages every program is given too. Its demand, in numbers, is given
+ * to an admin who reads the demand for every program and to a person who teaches it (EVT-20, REP-10). How the
+ * instructors of its sessions are paid is given to a caller who sees money (INS-3). Its roster type, the page
+ * its sessions' instructors use for each session's people, is given to every reader signed in, with whether
+ * any part declares it: a key that is not declared is kept as stored, and its sessions use the standard
+ * roster. Its roster scope, whom those instructors see, and the fields its instructors set are given to every
+ * reader signed in too. The permission of a field shown with one is asked of the program itself, which the
+ * answers name only to a caller who reads every program, the demand for every program, the instructors of
+ * every program or the pay of instructors, or who is on its list of instructors, so for anyone else such a
+ * field is left out without asking. Its picture, which every session of it shows as its own, is given to every
+ * reader as the URL of its read, and is left out where it has none. The documents it carries, such as a
+ * handout of its sessions, are given in its order, those the caller may read, and every one to whoever
+ * manages programs (CNT-7, CNT-2). The links it lists of its own are given to whoever manages programs, who
+ * sets them, and to nobody else (EVT-11). Which of its lines every session of it sets apart in a tax class of
+ * their own is given to a caller who reads the tax table (PAY-67). A caller nobody signed in, a visitor,
+ * reads any program not retired as anyone signed in does, a program for members too, but for what concerns
+ * its instructors alone: its roster type, its roster scope and the fields its instructors set are left out
+ * (POR-8, EVT-17). A program of type event is given none of what a class alone holds, whoever reads it: its
+ * certifications, its instructors and their count, whether it needs more, its roster type and scope, the
+ * fields its instructors set, its pay arrangement and its demand are left out (EVT-1).
  */
 final readonly class Program implements ShownForRecord
 {
@@ -124,9 +123,9 @@ final readonly class Program implements ShownForRecord
      * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelHoursBefore.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; left out where it states none, for the setting sessionCancellationFeePercent.
      * @param  ?int  $registrationClosesHoursBefore  How many hours before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesHoursBefore.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<ProgramInclude>  $includable  Every include this caller may be given for this program, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<ProgramInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<ProgramInclude>  $includable  Every include this caller may be given for this program, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<ProgramInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,

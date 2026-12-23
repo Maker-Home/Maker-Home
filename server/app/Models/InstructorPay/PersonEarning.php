@@ -28,20 +28,20 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A line of what one instructor earned for one class (INS-4, INS-5, P7): a `pay` line,
- * worked out when the session's attendance was submitted, or a `correction`, which names the line it
+ * A line of what one instructor earned for one session (INS-4, INS-5, P7).
+ *
+ * A `pay` line is worked out when the session's attendance is submitted; a `correction` names the line it
  * corrects and says why, worked out again after a fact changed or made by the treasurer. Its amount has
  * its sign. A line the system worked out keeps the facts it was worked from; one made by hand keeps none.
  * Kept as written: a correction is a new line, and a merge of two people moves a column that names a person
- * and changes nothing else. Written only through {@see PersonEarnings}. Its status is worked out from
- * its approval ({@see PersonEarningApproval}).
- *
- * It belongs to its instructor, so a person reaches their own (PRM-15).
+ * and changes nothing else. Written only through {@see PersonEarnings}. Its status is worked out from its
+ * approval ({@see PersonEarningApproval}). It belongs to its instructor, so a person reaches their own
+ * (PRM-15).
  *
  * @property int $id
  * @property string $public_id
  * @property int $person_id The instructor.
- * @property ?int $session_id The class; null only for a reimbursement line whose request names none (INS-4).
+ * @property ?int $session_id The session; null only for a reimbursement line whose request names none (INS-4).
  * @property PersonEarningType $type
  * @property int $amount In minor units, with its sign: a `pay` line is never below nothing.
  * @property string $currency
@@ -55,11 +55,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $terms_hours Which hours were counted; null for any other type.
  * @property ?int $terms_percent The percent of the fees; null for any other type.
  * @property ?bool $terms_materials_fee_counts Whether the materials fee was counted; null for any other type.
- * @property ?int $scheduled_seconds The class's scheduled length: its end less its start.
+ * @property ?int $scheduled_seconds The session's scheduled length: its end less its start.
  * @property ?int $taught_seconds What the instructor taught.
  * @property ?int $head_count The people who came, each once, with their guests.
  * @property ?int $fees_collected The fees collected before tax and after refunds, in minor units.
- * @property ?int $share_percent The instructor's percent of what the class earned.
+ * @property ?int $share_percent The instructor's percent of what the session earned.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -74,7 +74,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     use HasPublicId;
 
     /**
-     * A new line, not yet saved.
+     * A new line, unsaved.
      *
      * @param  Person|int  $person  The instructor, or their row key.
      * @param  ?Session  $session  The class; null only for a reimbursement line of a request that names none.

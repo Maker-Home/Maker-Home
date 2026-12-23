@@ -18,13 +18,13 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Read where a program stands in the list of programs (ADM-1, R526): the programs before and
+ * Read where a program stands in the list of programs (ADM-1): the programs before and
  * after it under the list's own search, filters and order, as listing the programs gives them to the
  * caller, its place and the total, so that a program's page can step through the list it was opened from.
  * Each neighbor is named by its name. The list is worked out afresh and nothing is kept. It is read as the
  * list is: a caller who holds the permission for every program steps through them all, anyone else through
  * the programs they can come to, and a filter the list refuses the caller is refused here the same way and
- * counted the same. A program the list no longer keeps keeps its place by its own values of the order; an
+ * counted the same. A program the list's filters leave out keeps its place by its own values of the order; an
  * instructor's id that names nobody lists nothing.
  */
 final readonly class ReadProgramNeighbors

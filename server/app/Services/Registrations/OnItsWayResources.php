@@ -40,7 +40,8 @@ final readonly class OnItsWayResources
      * them: for a whole page in a fixed number of statements, however many of them rest on another.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, array{restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>}> By the registration's row key, every one given.
+     * @return array<int, array{restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>}> By the
+     *                                                                                                 registration's row key, every one given.
      */
     public function ofEach(array $registrations): array
     {

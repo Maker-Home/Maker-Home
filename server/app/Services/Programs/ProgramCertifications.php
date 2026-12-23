@@ -40,8 +40,8 @@ use Illuminate\Database\Eloquent\Builder;
  * One the program grants or refreshes already is kept when sent again and asks nothing more: only one newly named, or
  * one dropped, asks the permission to manage it. One on the list the caller may not reach is kept as it
  * is, since they never saw it. A program never
- * requires one it grants, and requires eight at most. A certification deleted grants nothing, and is no
- * longer required or answered. Whether a person holds what a program requires is worked out each time
+ * requires one it grants, and requires eight at most. A certification deleted grants nothing, is required
+ * by no program and is answered in no list. Whether a person holds what a program requires is worked out each time
  * from their holdings (P6): a holding current or due for renewal counts, and one expired, lapsed or
  * revoked does not (CERT-6).
  */
@@ -291,7 +291,7 @@ final readonly class ProgramCertifications
      * @param  string  $field  The field that named them.
      * @param  string  $verb  What the program does to them, `grants` or `refreshes`, as a refusal says it.
      * @return array{0: list<int>, 1: list<int>, 2: list<int>}|Refusal The row keys it links from now, those newly
-     *                                                                 named, and those it links no longer; or a refusal
+     *                                                                 named, and those dropped; or a refusal
      *                                                                 as {@see choose()} says.
      */
     private function linked(Caller $caller, ?Program $program, array $ids, string $column, string $field, string $verb): array|Refusal

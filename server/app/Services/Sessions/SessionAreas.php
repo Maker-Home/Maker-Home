@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The areas sessions are held in, as the events part reads them (EVT-25, ACC-29, D305): any
+ * The areas sessions are held in, as the events part reads them (EVT-25, ACC-29): any
  * area, retired or not, found by its public id or its row, with the address in force there, which is its
  * own or the nearest one above that has one, read as the area's own read works it out. Areas are made,
  * changed and retired by the areas part alone; nothing here writes one.

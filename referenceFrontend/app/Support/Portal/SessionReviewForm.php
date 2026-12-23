@@ -77,14 +77,14 @@ final class SessionReviewForm
     }
 
     /**
-     * What the page says under its title: that the review is confidential, and who reads the names, with
-     * the organization called by its own name, which the code never holds.
+     * What the page says under its title: that the review is confidential, and who reads the names, the
+     * organization's admins called by its own name, which the code never holds.
      *
      * @param  string  $organization  What the organization calls itself.
      */
     public static function confidential(string $organization): string
     {
-        return 'Your review is confidential. Your instructor sees your answers without your name, unless you sign your comment yourself. '.$organization.' staff can see who wrote each review so they can follow up.';
+        return 'Your review is confidential. Your instructor sees your answers without your name, unless you sign your comment yourself. '.$organization."'s admins can see who wrote each review so they can follow up.";
     }
 
     /**

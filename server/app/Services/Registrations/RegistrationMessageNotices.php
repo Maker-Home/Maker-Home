@@ -35,8 +35,9 @@ use App\Support\Notifications\Wording;
  * message.
  *
  * Each goes by email and chat direct message, on the channels the recipient chose, and may not be switched
- * off, as it is about a registration (NTF-3). No address or number of either side is ever in a notice. The origin of each is the message's public id, so the messages a message sent
- * are read by it (MSG-8), and the notifier sends nothing twice for it. A reply to either is taken into the
+ * off, as it is about a registration (NTF-3). No address or number of either side is ever in a notice. The
+ * origin of each is the message's public id, so the messages a message sent are read by it (MSG-8), and the
+ * notifier sends nothing twice for it. A reply to either is taken into the
  * thread through a transport that receives replies.
  */
 final readonly class RegistrationMessageNotices
@@ -96,7 +97,8 @@ final readonly class RegistrationMessageNotices
     }
 
     /**
-     * Tell whoever a message tells, as the part's comment says.
+     * Tell whoever a message tells: the instructors of a message from the person's side, the person's side of
+     * one from an instructor, both of an admin's; never the writer.
      *
      * @param  string  $messageId  The message's public id.
      * @return bool Whether it was handed to the notifier: false for a message gone, and one that tells nobody.

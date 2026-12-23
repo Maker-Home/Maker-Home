@@ -40,9 +40,7 @@ final class ChangeSessionRequestRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What changes.
-     */
+    /** What changes. */
     public function change(): SessionRequestChange
     {
         $programId = $this->validated('programId');

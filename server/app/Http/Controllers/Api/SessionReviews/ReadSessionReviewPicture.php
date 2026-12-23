@@ -10,11 +10,11 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 
 /**
- * Read a picture of a session review, as the file (EVT-47, SEC-17, SEC-62): the thumbnail of the
- * review's page for its own person and the link its notice carries, of the admin's review page, and of the
- * instructor's program page, where it stands with its session apart from any review's words. Approved or not. It is
- * read under its own collection, so its address names no review and a picture tells nothing of which review it
- * came with. Its bytes never change under its id.
+ * Read a picture of a session review, as the file (EVT-47, SEC-17, SEC-62), approved or not: by the review's
+ * own person, the link its notice carries, an instructor of the review's program and whoever views every
+ * review's pictures, where it stands with its session apart from any review's words. It is read under its own
+ * collection, so its address names no review and a picture tells
+ * nothing of which review it came with. Its bytes never change under its id.
  */
 final readonly class ReadSessionReviewPicture
 {

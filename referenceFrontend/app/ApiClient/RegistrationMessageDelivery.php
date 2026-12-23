@@ -14,7 +14,7 @@ final readonly class RegistrationMessageDelivery
     /**
      * The fields, as the contract names them.
      *
-     * @param  PersonReference|null  $recipient  Who it went to; null for a person no longer on record.
+     * @param  PersonReference|null  $recipient  Who it went to; null for a person not on record.
      * @param  Channel|string  $channel  The channel it went on.
      * @param  MessageState|string  $state  Where it stands: waiting, sent, delivered, bounced or failed.
      * @param  \DateTimeImmutable|null  $sentAt  When a transport took it; null until one did.

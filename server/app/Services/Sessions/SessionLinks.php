@@ -24,18 +24,18 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The links a session lists of its own (EVT-11, EVT-15, CNT-1): the one writer and reader of
  * {@see SessionLink} rows, and the one place that says who is given them.
  *
- * A session lists links, each a title, a description and a web address, set whole. Whoever manages sessions sets
- * them, and so does an instructor of the session, for that session alone, while their powers over it last, under
- * `events.sessionText.edit`; each session's setting asks that permission of the session itself, so a range of a run is
- * set only where the caller may set every session of it. A canceled session's links stay and are set no more. A
- * setting that changes nothing writes nothing, each row written is in the audit trail, and nothing is announced.
- * A repeat takes the links of the event it copies ({@see carryToRepeats()}); a session started from another takes
- * none, as it takes no instructors; and the links stay when the instructors change, since they are the class's.
- *
- * Who is given them is CNT-1's rule for the people of a class, for one event: a person whose registration for it
- * is confirmed and not canceled, the guardian on record of such a person under 18, the people named to teach it,
- * and a caller who reads every session; once it is canceled, the last alone. Nobody else is, a visitor, a member
- * not registered and every caller with no person among them. Nothing fetches an address.
+ * A session lists links, each a title, a description and a web address, set whole. Whoever manages sessions
+ * sets them, and so does an instructor of the session, for that session alone, while their powers over it
+ * last, under `events.sessionText.edit`; each session's setting asks that permission of the session itself,
+ * so a range of a run is set only where the caller may set every session of it. A canceled session's links
+ * stay and are set no more. A setting that changes nothing writes nothing, each row written is in the audit
+ * trail, and nothing is announced. A repeat takes the links of the event it copies; a session started from
+ * another takes none, as it takes no instructors; and the links stay when the instructors change, since they
+ * are the class's. Who is given them is CNT-1's rule for the people of a class, for one event: a person whose
+ * registration for it is confirmed and not canceled, the guardian on record of such a person under 18, the
+ * people named to teach it, and a caller who reads every session; once it is canceled, the last alone. Nobody
+ * else is, a visitor, a member not registered and every caller with no person among them. Nothing fetches an
+ * address.
  */
 final readonly class SessionLinks
 {

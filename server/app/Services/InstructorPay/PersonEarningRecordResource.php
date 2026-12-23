@@ -17,8 +17,8 @@ use App\Support\Api\ResolvedPath;
  * A person earning as a row of the lists gives it to the caller, built again under its
  * row's lock, for the check of an approval's or a correction's `If-Match`
  * (API-26, PAY-21): its session's row locked `FOR UPDATE` and then its own, the order an approval
- * and a correction take them in, and the row {@see ListPersonPersonEarnings} gives, since a line has no
- * read of one. A caller who may not read the line, as the person's list asks, drew no version, and is asked
+ * and a correction take them in, and the row the person's list of lines gives, since a line has no read
+ * of one. A caller who may not read the line, as the person's list asks, drew no version, and is asked
  * no tag.
  */
 final readonly class PersonEarningRecordResource implements PathRecordResource

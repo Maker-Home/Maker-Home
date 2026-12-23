@@ -22,13 +22,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An instructor application (EVT-41): a person asks to be evaluated to teach a program, with
- * a few words on what they know of it, and how it ended, when, by whom and an admin's reason. Whether it is
- * open is worked out from how it ended, never stored apart. Written only through
- * {@see InstructorApplications}.
+ * An instructor application (EVT-41): a person's ask to be evaluated to teach a program, with what they
+ * know of it and how it ended.
  *
- * It belongs to the person who applied, whose relationship to a caller the permission function reads
- * (PRM-15).
+ * Whether it is open is worked out from how it ended, never stored apart. Written only through
+ * {@see InstructorApplications}. It belongs to the person who applied, whose relationship to a caller the
+ * permission function reads (PRM-15).
  *
  * @property int $id
  * @property string $public_id
@@ -86,9 +85,7 @@ final class InstructorApplication extends Model implements AuditedRecord, Record
         ];
     }
 
-    /**
-     * The person it belongs to: the one who applied.
-     */
+    /** The person it belongs to: the one who applied. */
     #[\Override]
     public function personKey(): int
     {

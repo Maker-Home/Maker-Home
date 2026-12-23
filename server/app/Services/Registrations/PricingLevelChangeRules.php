@@ -104,12 +104,12 @@ final readonly class PricingLevelChangeRules
     }
 
     /**
-     * What a change of a registration to each other level it may take costs or gives back, for the page that
-     * offers the change: each level offered but its own, by its public id. A level sold out is left in, and
-     * its page draws it disabled.
+     * What a change of a registration to each other level it may take costs or gives back: each level offered
+     * but its own, by its public id. A level sold out is left in.
      *
      * @param  Registration  $registration  The registration.
-     * @return array<string, PricingLevelChangeQuote|Refusal> By the level's public id; a refusal where it cannot be priced.
+     * @return array<string, PricingLevelChangeQuote|Refusal> By the level's public id; a refusal where it
+     *                                                        cannot be priced.
      */
     public function quotesOf(Registration $registration): array
     {
@@ -198,7 +198,8 @@ final readonly class PricingLevelChangeRules
      * @param  Session  $session  Its session.
      * @param  SessionRuleSet  $rules  Its session's rules.
      * @param  PricingLevelDetails  $level  The level it changes to.
-     * @param  bool  $paid  Whether the difference was paid already, so what costs more is now paid too and only what costs less is asked.
+     * @param  bool  $paid  Whether the difference was paid already, so what costs more is now paid too and
+     *                      only what costs less is asked.
      * @return PricingLevelChangeQuote|Refusal What the price quote refuses.
      */
     public function quote(Registration $registration, Session $session, SessionRuleSet $rules, PricingLevelDetails $level, bool $paid = false): PricingLevelChangeQuote|Refusal
@@ -217,7 +218,7 @@ final readonly class PricingLevelChangeRules
         [$code, $order] = $this->codeOf($registration);
         $priced = $this->quotes->quote(new PriceRequest($items, $this->today->today(), $payer->public_id, $code, $order));
         if ($priced instanceof Refusal && $code !== null) {
-            // A code that no longer holds prices nothing off: the level is priced as it stands today.
+            // A code that stopped holding prices nothing off: the level is priced as it stands today.
             $priced = $this->quotes->quote(new PriceRequest($items, $this->today->today(), $payer->public_id));
         }
         if ($priced instanceof Refusal) {
@@ -253,7 +254,7 @@ final readonly class PricingLevelChangeRules
             }
         }
         if ($toPay !== []) {
-            // What is paid is what the purchase will be priced at, so the page shows what is charged.
+            // What is paid is what the purchase will be priced at, so what is shown is what is charged.
             $quoted = $this->quotes->quote(new PriceRequest($toPay, $this->today->today(), $payer->public_id));
             if ($quoted instanceof Refusal) {
                 return $quoted;

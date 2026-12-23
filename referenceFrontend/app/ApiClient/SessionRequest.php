@@ -17,7 +17,7 @@ final readonly class SessionRequest
      * @param  string  $id  The request's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference|null  $person  Who asked; left out to a caller not signed in.
-     * @param  Reference|null  $program  The program asked for; null for a suggestion not yet put under a program.
+     * @param  Reference|null  $program  The program asked for; null for a suggestion not put under a program.
      * @param  ProgramSuggestion|null  $suggestion  The program suggested, as the person typed it; null for an ask for a program.
      * @param  list<Weekday|string>  $weekdays  The days that suit, in the order of the week; empty for any.
      * @param  list<TimeOfDay|string>  $timesOfDay  The times that suit, in the order of the day; empty for any.

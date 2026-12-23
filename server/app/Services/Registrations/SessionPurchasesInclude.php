@@ -19,7 +19,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The open purchases of seats at a session, as an include of its read (API-25, R577, EVT-6): the first
+ * The open purchases of seats at a session, as an include of its read (API-25, EVT-6): the first
  * page of listSessionPurchases in its own state, open, fifty to a page, which the list goes on from.
  */
 final readonly class SessionPurchasesInclude implements RecordInclude

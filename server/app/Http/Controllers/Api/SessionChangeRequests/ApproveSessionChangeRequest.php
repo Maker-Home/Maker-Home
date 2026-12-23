@@ -24,8 +24,8 @@ use App\Support\Refusal;
  * made only where the admin says to make it anyway. The admin may give the words everyone registered is
  * told. It is decided by a caller who also holds what the move or the cancel itself asks. An integration key
  * given the permissions approves one, and the request records the key as who decided it, and an approved
- * cancel's registrations, refunds and voids the key as who canceled them (API-22); until the migrations
- * that keep it have run, a key is refused as unavailable.
+ * cancel's registrations, refunds and voids the key as who canceled them (API-22); a key is refused as
+ * unavailable where one of those records cannot record it.
  */
 final readonly class ApproveSessionChangeRequest
 {
@@ -34,7 +34,7 @@ final readonly class ApproveSessionChangeRequest
      * @param  SessionChangeRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who approves it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may make the move or the cancel itself.
-     * @param  KeyColumns  $keyColumns  Whether the records a decision writes keep the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the records a decision writes can record a key.
      */
     public function __construct(
         private SessionChangeRequests $requests,
@@ -50,11 +50,11 @@ final readonly class ApproveSessionChangeRequest
      * @param  DecideSessionChangeRequestRequest  $request  Whether a double booking is made, and the words.
      * @param  SessionChangeRequestRecord  $sessionChangeRequestId  The request the path names.
      * @return SessionChangeRequest|Refusal A refusal: `permissionMissing` for a caller who may not move or
-     *                                      cancel a class; `unavailable` for a key while the update that keeps
-     *                                      it has not run; `changeRequestDecided`; `areaClash`; `sessionEnded`;
+     *                                      cancel a class; `unavailable` for a key a record it would write
+     *                                      cannot record; `changeRequestDecided`; `areaClash`; `sessionEnded`;
      *                                      `sessionCanceled`; `invalidArgument`, `unknownReference` or
-     *                                      `attendanceTaken` for a move the class can no longer take,
-     *                                      each naming no field.
+     *                                      `attendanceTaken` for a move the class cannot take now, each
+     *                                      naming no field.
      */
     public function __invoke(DecideSessionChangeRequestRequest $request, SessionChangeRequestRecord $sessionChangeRequestId): SessionChangeRequest|Refusal
     {

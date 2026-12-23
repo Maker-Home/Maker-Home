@@ -105,8 +105,8 @@ final readonly class NoShowNotices
      * Send the notice of a registration, where it is still a no-show that counts.
      *
      * @param  string  $registrationId  The registration's public id.
-     * @return bool Whether it was handed to the notifier: false for a registration gone, and one that is no
-     *              longer a no-show that counts.
+     * @return bool Whether it was handed to the notifier: false for a registration gone, and one that is not
+     *              a no-show that counts now.
      */
     public function send(string $registrationId): bool
     {

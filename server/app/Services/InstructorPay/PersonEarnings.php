@@ -23,36 +23,18 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one writer of what instructors earned and of the treasurer's approvals (INS-4,
- * INS-5, P7). Lines are only ever added.
+ * The one writer of what instructors earned and of the treasurer's approvals (INS-4, INS-5, P7).
  *
- * - When a session's attendance is submitted, each instructor it kept gets one `pay` line, worked out by
- *   {@see EarningFigures}, inside the submission's own transaction and under its lock of the session's row.
- * - Afterwards, when a fact the figures are worked from changes, the class is worked out again, under the
- *   same lock. For an instructor the treasurer has not set a figure for, where their figure differs from
- *   what their lines total, a `correction` line for the difference is added, naming their `pay` line and
- *   saying in a short reason what changed. For one the treasurer has set, the system adjusts the amount
- *   no more: where a changed fact moves the figure it works out, a `correction` line of nothing is added,
- *   waiting, whose reason says what changed, so it comes before the treasurer again. A second run
- *   adds nothing. A class that has no line yet, as one kept with none set and then set the one time, gets
- *   its `pay` lines then. No line the system works out takes an instructor's total below nothing.
- * - The treasurer approves a line, once: a second approval changes nothing. The treasurer sets the figure
- *   an instructor is to have for a class, with a reason: the class is worked out first, then one
- *   correction line for the difference from what their lines total, of nothing where it is the total,
- *   approved as it is made, with every line of theirs for the class that waits, so the lines approved
- *   come to the figure. An approval and a set both take the session's lock first, so they never write the
- *   same approval. The treasurer approves and sets their own lines as anyone's. An integration key given
- *   the permission approves and sets as the treasurer does, and the approval and the correction name the
- *   key as who did it (API-22): every write of who did it goes through {@see KeyColumns}.
- *
- * - A reimbursement request approved paid out writes one `reimbursement` line owed to its person, naming the
- *   class where the request does, for the amount approved, made and approved by who approved it, under the
- *   class's lock where there is one ({@see reimburse()}); a void of one not paid writes a
- *   second for the negated amount, naming the first and saying why ({@see voidReimbursement()}). A
- *   reimbursement line is not pay: what is worked out, and a figure the treasurer sets, read the `pay` and
- *   `correction` lines alone, so a reimbursement is never corrected away (PAY-76, PAY-77).
- *
- * Each act is audited as every record is. While the migration that adds the tables is pending, nothing is
+ * Lines are only ever added. Every write takes the session's lock first, where the line names one, as the
+ * submission of attendance holds it, so a submission, a working out again, an approval and a set never
+ * write the same line or approval twice. The figures are {@see EarningFigures}'s. What the system works
+ * out, and a figure the treasurer sets, read the `pay` and `correction` lines alone: a `reimbursement`
+ * line is not pay and is never corrected away (PAY-76, PAY-77). No line the system works out takes an
+ * instructor's total below nothing, and once the treasurer has set a figure the system adjusts that
+ * instructor's amount no more: a changed fact comes before the treasurer as a `correction` line of
+ * nothing. The treasurer approves and sets their own lines as anyone's; an integration key given the
+ * permission does the same, and every write of who did it goes through {@see KeyColumns} (API-22). Each
+ * act is audited as every record is. While the migration that adds the tables is pending, nothing is
  * worked out.
  */
 final readonly class PersonEarnings
@@ -231,10 +213,13 @@ final readonly class PersonEarnings
 
     /**
      * Work a class out again, its row locked by the caller, and add each line that brings an instructor's
-     * lines to their figure. For an instructor the treasurer has set a figure for, the line of nothing that
-     * brings it before them again comes only where the figure the system works out now differs from the
-     * one it works out from the facts of their last line worked out. A set works the class out first, so
-     * that line's figure is the one the system stood at when the treasurer last set theirs.
+     * lines to their figure: a `correction` for the difference, naming their `pay` line and saying in a short
+     * reason what changed. A class that has no line yet, as one kept with none set and then set the one
+     * time, gets its `pay` lines. For an instructor the treasurer has set a figure for, the line of nothing
+     * that brings it before them again comes only where the figure the system works out now differs from
+     * the one it works out from the facts of their last line worked out. A set works the class out first,
+     * so that line's figure is the one the system stood at when the treasurer last set theirs. A second
+     * run adds nothing.
      *
      * @param  Session  $session  The class, submitted, its row locked.
      * @return int How many lines were added.

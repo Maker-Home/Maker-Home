@@ -11,7 +11,7 @@ use App\Support\Sessions\SessionAccessInput;
 use Illuminate\Validation\Validator;
 
 /**
- * What a registration lets its holder into, as it is sent (EVT-34, D122, D285): one object
+ * What a registration lets its holder into, as it is sent (EVT-34, ACC-29): one object
  * in one shape on every operation that states it, a session's own and a program's usual arrangement. It is
  * sent whole, so what it holds from then is what was sent. Its words, said once here, are the words of
  * every operation that takes it.

@@ -8,8 +8,8 @@ use App\Http\Requests\ApiRequest;
 use Illuminate\Validation\Validator;
 
 /**
- * Whether and until when a person changes the pricing level of their own registration (docs/design.md
- * EVT-44), as a program sends it for its sessions: a number of hours before the
+ * Whether and until when a person changes the pricing level of their own registration (EVT-44), as a
+ * program sends it for its sessions: a number of hours before the
  * session starts, or null to follow the organization's setting, and whether a change is allowed at all. Their
  * words, said once here, are the words of every operation that takes them.
  */
@@ -62,7 +62,7 @@ final class PricingLevelChangeFields
     }
 
     /**
-     * Whether a change is allowed, as sent; null where it was not sent.
+     * Whether a change is allowed, as sent; null where not sent.
      *
      * @param  array<string, mixed>  $body  The validated input.
      */

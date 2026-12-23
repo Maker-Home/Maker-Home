@@ -76,7 +76,7 @@ final readonly class RegistrationReader
 
     /**
      * The seats the registrations not canceled take of each pricing level at some sessions, as
-     * {@see SeatsTaken()} counts them: each registration and its guests, under the level it names.
+     * {@see SeatsTaken} counts them: each registration and its guests, under the level it names.
      *
      * @param  list<int>  $sessionKeys  The sessions' row keys.
      * @return array<int, array<int, int>> By the sessions' row keys, then by the levels' row keys; a session or a level none takes is left out.

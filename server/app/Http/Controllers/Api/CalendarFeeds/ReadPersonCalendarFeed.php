@@ -18,10 +18,9 @@ use App\Support\Refusal;
  *
  * It holds every session that starts from 30 days back to 366 days ahead that the person holds a
  * registration for that is not canceled, or is named on as an instructor, each once, sessions for members
- * included, at most 1000 sessions: one entry a session, with its title, its times in UTC and its status, and nothing else, so no place and no link. A
- * draft and a private session are in no feed.
- *
- * Anyone may read it with the secret of the address, in the query: the person's id alone is answered as a
+ * included, at most 1000 sessions: one entry a session, with its title, its times in UTC and its status, and
+ * nothing else, so no place and no link. A draft and a private session are in no feed. Anyone may read it
+ * with the secret of the address, in the query: the person's id alone is answered as a
  * person who does not exist, and so is a secret that is wrong or was replaced, which is written as a
  * refused credential against the caller's address; the rate limit step counts the refusal once, as a
  * failure of the class, and holds a caller past the class's failure number before its secret is looked at.

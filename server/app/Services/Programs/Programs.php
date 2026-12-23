@@ -51,30 +51,29 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Programs (EVT-1, EVT-5, AGE-4, PRM-13, R570): the one place a program, its categories and its
- * lines for the age bands are made, changed, retired, found and listed. Who may do which is the permission
- * function's; each change, of a line or a category as of the program, is audited. A program's rules, who can
- * come and whether the agreements of its place are asked, and its name, text and categories are read by every session of it
- * from here, so a change holds for them all from that moment.
+ * Programs (EVT-1, EVT-5, AGE-4, PRM-13): the one place a program, its categories and its lines for the age
+ * bands are made, changed, retired, found and listed.
  *
- * A price of a pricing level, the materials fee, the length or the seats are null where the program gives
- * none, and zero is free: nothing here turns one into the other. Its pricing levels are given whole
- * ({@see PricingLevels}). Every price is in the organization's currency, or the call is refused. A line names its band by the age
- * the band starts at, as the bands are set at the moment it is given ({@see AgeLineCheck}); the lines sent
- * replace the program's whole, and a band left out has no row and reads alone, but for a new program, where
- * a band left out starts from its default line ({@see AgeLineCheck::startingFrom()}). A change takes the program's
- * row for update, so two changes of one program take turns. A program is retired, never deleted, and a
- * retired one is still answered by {@see find()} and {@see getByKeys()}, since a class made from it names it.
- * Nothing here writes an event but the record of a class that is over, before a change. A program's pricing levels, length and seats are every class's of it,
- * read from here at each moment (EVT-1, P6), so a change holds for every session of it at once; what a person
- * has paid, and a purchase already open, keep their own amounts (P7). A price a published session still to
- * come needs is never cleared from a level ({@see change()}). What a session's registrations open (EVT-34) is taken when
- * the class is made: a program made with none sent starts with {@see SessionAccess::starting()}, one sent
- * replaces it whole, and a later change of it changes no class.
- * Its places come here found and reached by the caller; this decides nothing of who may enter.
- * Its roster type is a key some part declares ({@see RosterTypes}); a key that is not declared is refused,
- * and one kept that is no longer declared stays as it is until a change sends another. Its roster scope
- * says whom its instructors see ({@see RosterScope}); who may set which is {@see ProgramCertifications}'s.
+ * Who may do which is the permission function's; each change, of a line or a category as of the program, is
+ * audited. A program's rules, who can come, whether the agreements of its place are asked, its name, text and
+ * categories, its pricing levels, length and seats are every session's of it, read from here at each moment
+ * (P6), so a change holds for them all from that moment; what a person has paid, and a purchase already open,
+ * keep their own amounts (P7). A price of a pricing level, the materials fee, the length or the seats are null
+ * where the program gives none, and zero is free: nothing here turns one into the other. Its pricing levels
+ * are given whole ({@see PricingLevels}). Every price is in the organization's currency, or the call is
+ * refused. A line names its band by the age the band starts at, as the bands are set at the moment it is given
+ * ({@see AgeLineCheck}); the lines sent replace the program's whole, and a band left out has no row and reads
+ * alone, but for a new program, where a band left out starts from its default line. A change takes the
+ * program's row for update, so two changes of one program take turns. A program is retired, never deleted, and
+ * a retired one is still found by its id and by its key, since a session made from it names it. Nothing here
+ * writes a session but the record of one that is over, before a change. A price a published session still to
+ * come needs is never cleared from a level. What a session's registrations open (EVT-34) is taken when the
+ * session is made: a program made with none sent starts with {@see SessionAccess::starting()}, one sent
+ * replaces it whole, and a later change of it changes no session. Its places come here found and reached by
+ * the caller; this decides nothing of who may enter. Its roster type is a key some part declares
+ * ({@see RosterTypes}); a key not declared is refused, and one kept whose declaration is gone stays as it is
+ * until a change sends another. Its roster scope says whom its instructors see ({@see RosterScope}); who may
+ * set which is {@see ProgramCertifications}'s.
  */
 final readonly class Programs implements ProgramRepository
 {
@@ -86,7 +85,7 @@ final readonly class Programs implements ProgramRepository
      * @param  ClockInterface  $clock  The moment a program is retired.
      * @param  CategoryRepository  $categories  The categories a program names.
      * @param  SessionRecords  $records  Records what each session of a program that is over ran at, before a change.
-     * @param  SessionRequestReader  $sessionRequests  The coming sessiones, which a list is filtered by.
+     * @param  SessionRequestReader  $sessionRequests  The coming sessions, which a list is filtered by.
      * @param  Demand  $demand  Whether a program needs a teacher or has unmet demand, which a list is filtered by.
      * @param  InstructorNeeds  $needs  Whether a program needs more instructors, which a list is filtered by.
      * @param  ProgramInstructorCheck  $instructors  The programs a person is on the list of instructors of, which a list is filtered by.
@@ -197,7 +196,7 @@ final readonly class Programs implements ProgramRepository
      *
      * @param  Program  $program  The program, retired or not; it is given the stored values after the change.
      * @param  ProgramChange  $change  What changes.
-     * @param  ?SessionAccess  $access  What a session's registrations open from now, whole, its places found; null where it was not sent.
+     * @param  ?SessionAccess  $access  What a session's registrations open from now, whole, its places found; null where not sent.
      * @return Program|Refusal A refusal: `currencyRefused` naming the price of a level that is in another
      *                         currency than the organization's; `invalidArgument` naming a level's name missing
      *                         where it has several, or given twice; `unknownReference` naming a level's id
@@ -511,10 +510,10 @@ final readonly class Programs implements ProgramRepository
     }
 
     /**
-     * Where a program stands in the list of programs (ADM-1, R526): the programs before and
-     * after it under the list's own filters and order, its place and the total, as {@see listQuery()} lists
-     * them, so nothing is filtered after the rows are read. A program the list no longer keeps, a retired one
-     * among them, keeps its place by its own values of the order.
+     * Where a program stands in the list of programs (ADM-1): the programs before and after it under the
+     * list's own filters and order, its place and the total, as {@see listQuery()} lists them, so nothing is
+     * filtered after the rows are read. A program the list's filters leave out, a retired one among them,
+     * keeps its place by its own values of the order.
      *
      * @param  Program  $program  The program.
      * @param  ?list<ProgramAudience>  $audiences  Only the programs for these audiences; null for every one.

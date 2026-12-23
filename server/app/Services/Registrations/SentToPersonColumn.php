@@ -8,12 +8,11 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a signature request keeps the person its emailed link went to yet
- * (AGR-6, SEC-32), and whether it names its person and its agreement yet (MEM-22), and keeps
- * each answer once it is yes: a migration is never taken back, so a column stays. Until the migration that
- * adds the first has run, a merge moves the maker of a request alone, as it did before, and the email way
- * is not offered. Until the migration that adds the second has run, a check-in's request is made without
- * them and a merge does not move its person.
+ * Whether the database holds the column that keeps the person a signature request's emailed link went to
+ * (AGR-6, SEC-32), and the columns that name its person and its agreement (MEM-22); each answer is kept once
+ * it is yes, since a migration is never taken back and a column stays. Without the first, a merge moves the
+ * maker of a request alone and the email way is not offered. Without the second, a check-in's request is
+ * made without them and a merge does not move its person.
  */
 final class SentToPersonColumn
 {
@@ -24,12 +23,13 @@ final class SentToPersonColumn
     private bool $subjectFound = false;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each
+     *                                                    call.
      */
     public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**
-     * Whether the column is there, asked until it is found.
+     * Whether the column is there, asked of the database until it is found.
      *
      * @throws \LogicException When the connection is not one of Laravel's.
      */
@@ -46,7 +46,7 @@ final class SentToPersonColumn
     }
 
     /**
-     * Whether a request names its person and its agreement yet, asked until the columns are found.
+     * Whether the columns of a request's person and agreement are there, asked of the database until found.
      *
      * @throws \LogicException When the connection is not one of Laravel's.
      */

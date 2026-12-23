@@ -16,7 +16,7 @@ final readonly class NoShowExcuse
 {
     /**
      * @param  string  $reason  Why, in the admin's words.
-     * @param  ?Reference  $excusedBy  The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name, and where a key excused it.
+     * @param  ?Reference  $excusedBy  The admin who excused it; null where they are not on file, where the caller may not see that admin's name, and where a key excused it.
      * @param  ?Reference  $excusedByIntegrationKey  The integration key that excused it, where a key did; null otherwise.
      */
     public function __construct(

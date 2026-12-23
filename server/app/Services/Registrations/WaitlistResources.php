@@ -59,10 +59,9 @@ final readonly class WaitlistResources
     }
 
     /**
-     * The sessions of a person's places not ended that no longer take registrations, for a list in the
+     * The sessions of a person's places not ended that stopped taking registrations, for a list in the
      * state closed.
      *
-     * @param  Person  $person  The person.
      * @return list<int> The sessions' row keys.
      */
     public function closedSessionKeysOf(Person $person): array
@@ -82,7 +81,8 @@ final readonly class WaitlistResources
      * The answers for places, in the order given.
      *
      * @param  list<SessionWaitlistEntry>  $entries  The places.
-     * @param  bool  $whole  Whether past the first fields: false for a caller nobody signed in who has just joined.
+     * @param  bool  $whole  Whether past the first fields: false for a caller nobody signed in who has just
+     *                       joined.
      * @param  bool  $admin  Whether the address and the missed offers are given.
      * @return list<WaitlistEntryResource>
      */
@@ -135,8 +135,6 @@ final readonly class WaitlistResources
      * Where the purchase an accepted place opened stands, as the place gives it: paid once it completed,
      * open while it may still be paid, and ended without the seat where its time ran out, it was canceled,
      * or what it bought could not be given.
-     *
-     * @param  Purchase  $purchase  The purchase.
      */
     private function purchaseState(Purchase $purchase): WaitlistPurchaseState
     {

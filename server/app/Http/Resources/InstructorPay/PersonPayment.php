@@ -14,10 +14,10 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A person payment the treasurer made outside the system, as the API gives it (docs/design.md
- * INS-6): how and when it was paid, the approved lines of earnings it covers in full, and its amount, their
- * total. Who recorded it is a person or an integration key. One recorded by mistake is voided and still
- * given, with its void; its lines are then owed again.
+ * A person payment the treasurer made outside the system, as the API gives it (INS-6): how and when
+ * it was paid, the approved lines of earnings it covers in full, and its amount, their total. Who recorded
+ * it is a person or an integration key. One recorded by mistake is voided and still given, with its void;
+ * its lines are then owed again.
  */
 final readonly class PersonPayment
 {
@@ -33,7 +33,7 @@ final readonly class PersonPayment
      * @param  \DateTimeInterface  $recordedAt  When it was recorded.
      * @param  ?Reference  $recordedBy  The person who recorded it; null to a caller not signed in, and where a key did.
      * @param  ?Reference  $recordedByIntegrationKey  The integration key that recorded it, where a key did; null where a person did.
-     * @param  ?PersonPaymentVoid  $void  Its void, where it was recorded by mistake and voided; null while it stands.
+     * @param  ?PersonPaymentVoid  $void  Its void, for one recorded by mistake and voided; null while it stands.
      */
     public function __construct(
         public PublicId $id,

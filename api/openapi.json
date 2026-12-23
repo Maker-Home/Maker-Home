@@ -61850,7 +61850,7 @@
                     "instructorPay"
                 ],
                 "summary": "List what instructors earned",
-                "description": "Every line, the oldest first, with what it was worked from and whether it waits for approval, for one instructor, one session or one status where asked. The treasurer's page of instructor pay reads it, and the task opens it. Given to a role that sees money; a person reads their own through their own list.",
+                "description": "Every line, the oldest first, with what it was worked from and whether it waits for approval, for one instructor, one session or one status where asked. Given to a role that sees money; a person reads their own through their own list.",
                 "operationId": "listAllPersonEarnings",
                 "x-permission": "money.personEarning.view",
                 "x-rateLimitClass": "admin",
@@ -62714,7 +62714,7 @@
                     "instructorPay"
                 ],
                 "summary": "Read one person payment",
-                "description": "How and when it was paid, the lines it covers in full, its amount, who recorded it, and its void where it was voided. A role that sees money reads any; a person reads their own. One the caller may not reach is refused exactly as one that does not exist is refused them.",
+                "description": "How and when it was paid, the lines it covers in full, its amount, who recorded it, and its void, for one voided. A role that sees money reads any; a person reads their own. One the caller may not reach is refused exactly as one that does not exist is refused them.",
                 "operationId": "readPersonPayment",
                 "x-permission": "money.personPayment.view",
                 "x-builtIn": {
@@ -63106,7 +63106,7 @@
                     "instructorPay"
                 ],
                 "summary": "Correct when an instructor started and stopped a timed session",
-                "description": "An admin who manages money sets both times as they should stand, either not recorded, with a reason, at any time, attendance submitted or not. A session that is not timed is answered as not found. The audit trail keeps the times before and after and the reason. The admin's page of a session's attendance draws it beside the session's times. An integration key given the permission corrects one, and the entry records the key as who corrected it; until the migration that keeps it has run, a key is refused as unavailable.",
+                "description": "An admin who manages money sets both times as they should stand, either not recorded, with a reason, at any time, attendance submitted or not. A session that is not timed is answered as not found. The audit trail keeps the times before and after and the reason. An integration key given the permission corrects one, and the entry records the key as who corrected it; until the migration that keeps it has run, a key is refused as unavailable.",
                 "operationId": "correctTimeEntry",
                 "x-permission": "money.timeEntry.correct",
                 "x-rateLimitClass": "admin",
@@ -66201,7 +66201,7 @@
                     "payArrangements"
                 ],
                 "summary": "Clear a session's own pay arrangement and its shares, so it follows its program's again with equal parts",
-                "description": "The Use the program's of the admin's page. Refused as setting one is. The answer is what is in force then.",
+                "description": "Refused as setting one is. The answer is what is in force then.",
                 "operationId": "clearSessionPayArrangement",
                 "x-permission": "money.payArrangement.delete",
                 "x-rateLimitClass": "admin",
@@ -67884,7 +67884,7 @@
                     "programs"
                 ],
                 "summary": "List a program's instructors",
-                "description": "The people who hold the certification the program names for its teachers, current or due for renewal, by name, a page at a time, each with whether they are active for the program, read for the page in one statement. One whose holding has expired, lapsed or been revoked is on it no more. The Instructors card of the program's admin page reads it. Each teacher is named to every caller who reads the list. Its permission is given by a role alone: a person who reads the program only as one of the people who can come to it is refused the list. A program of type event has no instructors, and is refused.",
+                "description": "The people who hold the certification the program names for its teachers, current or due for renewal, by name, a page at a time, each with whether they are active for the program, read for the page in one statement. One whose holding has expired, lapsed or been revoked is on it no more. Each teacher is named to every caller who reads the list. Its permission is given by a role alone: a person who reads the program only as one of the people who can come to it is refused the list. A program of type event has no instructors, and is refused.",
                 "operationId": "listProgramInstructors",
                 "x-permission": "events.programInstructor.view",
                 "x-rateLimitClass": "admin",
@@ -68016,7 +68016,7 @@
                     "programs"
                 ],
                 "summary": "Add a person to a program's instructors",
-                "description": "An admin who manages the program presses Add an instructor on its page. It grants the person the certification the program names for its teachers, by hand, and makes that certification first where the program names none yet, named \"Instructor: \" and the program's name. The caller must be allowed to grant that certification, and to define one where it is yet to be made. A person added is active for the program at once. A person on the list already is answered as they stand, active or not, and nothing changes. The person is named in the body and asked as a record of the path is, and given only to a caller who may read the person: any other is refused exactly as an id that names nobody is refused them. A retired program takes no new instructor. It asks a recent reauthentication, as any grant does.",
+                "description": "It grants the person the certification the program names for its teachers, by hand, and makes that certification first where the program names none, named \"Instructor: \" and the program's name. The caller must be allowed to grant that certification, and to define one where it is yet to be made. A person added is active for the program at once. A person on the list already is answered as they stand, active or not, and nothing changes. The person is named in the body and asked as a record of the path is, and given only to a caller who may read the person: any other is refused exactly as an id that names nobody is refused them. A retired program takes no new instructor, and a program of type event has none. It asks a recent reauthentication, as any grant does.",
                 "operationId": "addProgramInstructor",
                 "x-permission": "events.programInstructor.create",
                 "x-alsoAsks": [
@@ -68196,7 +68196,7 @@
                     "programs"
                 ],
                 "summary": "Mark an instructor of a program active or not active for it",
-                "description": "Pause my teaching and Resume my teaching on the Teaching page for oneself, and Pause teaching and Resume teaching on the program's admin page for anyone. An instructor marks themselves, while their second factor is live, and an admin who manages events marks anyone on the list. Left out, or as it stands already, nothing changes. It announces nothing and tells nobody. A person the caller may not read is refused exactly as an id that names nobody is refused them; a person not on the list is answered not found.",
+                "description": "An instructor marks themselves, while their second factor is live, and an admin who manages events marks anyone on the list. Left out, or as it stands already, nothing changes. It announces nothing and tells nobody. A person the caller may not read is refused exactly as an id that names nobody is refused them; a person not on the list is answered not found, and a program of type event is refused `notAClass`.",
                 "operationId": "changeProgramInstructor",
                 "x-permission": "events.programInstructor.edit",
                 "x-builtIn": {
@@ -68390,7 +68390,7 @@
                     "programs"
                 ],
                 "summary": "Take a person off a program's instructors",
-                "description": "An admin who manages the program presses Remove on its page. The person's holding of the certification the program names for its teachers ends at once, as a revocation with the reason \"Taken off the program's instructors\". The caller must be allowed to revoke that certification. The person stays on the sessions they are named on. A person not on the list is answered not found. A program of type event has no instructors, and is refused.",
+                "description": "The person's holding of the certification the program names for its teachers ends at once, as a revocation with the reason \"Taken off the program's instructors\". The caller must be allowed to revoke that certification. The person stays on the sessions they are named on. A person not on the list is answered not found. A program of type event has no instructors, and is refused.",
                 "operationId": "removeProgramInstructor",
                 "x-permission": "events.programInstructor.delete",
                 "x-alsoAsks": [
@@ -68692,7 +68692,7 @@
                     "programs"
                 ],
                 "summary": "Read where a program stands in the list of programs",
-                "description": "The programs before and after it under the list's own search, filters and order, as listing the programs gives them to the caller, its place and the total, so that a program's page can step through the list it was opened from. Each neighbor is named by its name. The list is worked out afresh and nothing is kept. It is read as the list is: a caller who holds the permission for every program steps through them all, anyone else through the programs they can come to, and a filter the list refuses the caller is refused here the same way and counted the same. A program the list no longer keeps keeps its place by its own values of the order; an instructor's id that names nobody lists nothing.",
+                "description": "The programs before and after it under the list's own search, filters and order, as listing the programs gives them to the caller, its place and the total, so that a program's page can step through the list it was opened from. Each neighbor is named by its name. The list is worked out afresh and nothing is kept. It is read as the list is: a caller who holds the permission for every program steps through them all, anyone else through the programs they can come to, and a filter the list refuses the caller is refused here the same way and counted the same. A program the list's filters leave out keeps its place by its own values of the order; an instructor's id that names nobody lists nothing.",
                 "operationId": "readProgramNeighbors",
                 "x-permission": "events.program.view",
                 "x-builtIn": {
@@ -69697,7 +69697,7 @@
                 "tags": [
                     "sessions"
                 ],
-                "summary": "Read what the form that schedules a session needs, in one read",
+                "summary": "Read what scheduling a session needs, in one read",
                 "description": "The programs the person is an instructor of and may schedule, not retired, each with its id, its name and its length where it states one, and the areas a session may be held in, not retired. A person on no program's list is given neither. A person reads their own alone: another person's id is answered as an id that names nobody.",
                 "operationId": "readSessionScheduling",
                 "x-builtIn": {
@@ -69922,8 +69922,8 @@
                 "tags": [
                     "sessions"
                 ],
-                "summary": "Make a session of a program, as a child is made under its parent",
-                "description": "It acts by who calls. An admin who may make every session makes a draft, or a private session, which holds its area and is never published: what the call leaves out is filled from a previous session where one is named, else from the program, and is then the session's own. It holds the areas it books, and one at a time another session holds the area is answered as a double booking, naming that session, and saved only where the caller says to save it anyway. Where it is posted when it is published is written with it, or taken from the previous session where none is sent. What its registrations open is sent as a change sends it, each area and tool one the caller may see.\n\nAn instructor on a program's list of instructors schedules a session of it, by its start, its end and its areas alone, within the bounds of EVT-11 and the day's number, and it is published at once with them as its instructor, and the events role told. Any other field asks the events role. The idempotency key is required, so a session sent twice is made once.\n\nIt answers the session as reading it gives it to the caller.",
+                "summary": "Make a session of a program, as a child is made under its parent, by who calls",
+                "description": "An admin who may make every session makes a draft or a private session, and an instructor on the program's list of instructors schedules a published session of it.\n\nAn admin's session is filled, where the call leaves a fact out, from a previous session where one is named, else from the program, and is then the session's own; a private session holds its area and is never published. It holds the areas it books, and one held by another session at the time is answered as a double booking naming that session, saved only where the caller says to save it anyway. Where it is posted when published is written with it, or taken from the previous session where none is sent; what its registrations open is sent as a change sends it, each area and tool one the caller may see. An instructor sends its start, its end and its areas alone, within the bounds of EVT-11 and the day's number, and it is published at once with them as its instructor and the events role told; any other field asks the events role. The idempotency key is required, so a session sent twice is made once. It answers the session as reading it gives it to the caller.",
                 "operationId": "createSession",
                 "x-permission": "events.session.create",
                 "x-builtIn": {
@@ -70123,7 +70123,7 @@
                     "sessions"
                 ],
                 "summary": "List the areas a session can be held in",
-                "description": "For whoever manages events, who need not be able to see areas. A client's form that schedules a session or moves one calls it as the form is drawn, and so does the form of a program suggestion, which names an area, for a member in good standing. Every area that is not retired, in service or not, by name then id, each with its id and its name and nothing else of it: the tree, the marks, the hardware and the stewards stay with the permissions of access.",
+                "description": "For whoever manages events, who need not be able to see areas, and for a member in good standing who suggests a program, which names an area. Every area that is not retired, in service or not, by name then id, each with its id and its name and nothing else of it: the tree, the marks, the hardware and the stewards stay with the permissions of access.",
                 "operationId": "listSessionAreas",
                 "x-permission": "events.sessionArea.view",
                 "x-builtIn": {
@@ -70437,7 +70437,7 @@
                     "sessions"
                 ],
                 "summary": "Change a session",
-                "description": "Its facts, its start, its end, the areas it books and its place, by whoever manages sessions; and its note alone, by an instructor of the session, a session's host among them, while their powers over it last. Only what is sent changes. A published session given another start, end, area or place keeps the move with its reason, which its registrants are told, and a session that holds attendance keeps its start and its end. A published session is never made private, and a canceled one changes no more. A draft given a program, or another program, is refused while anyone named on it is not on that program's list of instructors; the refusal names them only where the caller may see each of their names. A change to a published session announces `session.changed` with the fields that changed. Where it is posted is sent whole and replaces every choice before. With a range, the facts sent are given to this and following sessions or all sessions of its run as one, each changed as one session is, its times and areas moved by its own distance in days from this one, those that have started, are canceled or hold attendance left as they are; where a run is posted is set on its first session alone.\n\nWhat its registrations open, where sent, replaces each session's whole, as a program's does: the areas whose readers it opens and the tools, the window around the session, whether an outside door waits for an instructor and the doors kept unlocked. Each area and tool is one the caller may see, or one already on the session the path names and sent as it stands there; another is refused exactly as one that does not exist is refused the caller, before anything is written. It follows the range as the other facts do, but for a place the caller may not see, which stays on each session as that session holds it, and its change is written apart from theirs, so it is a line of the audit trail of its own. It announces nothing. It stores what was set and decides nothing: whether a reader lets a person in is the access decision's. The facts and the access are one change: a refusal of either changes neither.\n\nIt answers the session as reading it gives it to the caller.",
+                "description": "Its facts, its start, its end, the areas it books, its place and what its registrations open, by whoever manages sessions, and its note alone by an instructor of the session, a session's host among them, while their powers over it last.\n\nOnly what is sent changes, and the facts and the access are one change: a refusal of either changes neither. A published session given another start, end, area or place keeps the move with its reason, which its registrants are told, and announces `session.changed` with the fields that changed; a session that holds attendance keeps its start and its end; a published session is never made private, and a canceled one changes no more. A draft given a program is refused while anyone named on it is not on that program's list of instructors, the refusal naming them only where the caller may see each. Where it is posted and what its registrations open are each sent whole and replace what stood: each area and tool of the access is one the caller may see, or one already on the session sent as it stands there, and any other is refused as one that does not exist is, before anything is written; the access's change is written apart from the facts', so it is a line of the audit trail of its own, and it announces nothing and decides nothing, since whether a reader lets a person in is the access decision's. With a range, the facts are given to this and following sessions or all sessions of its run as one, times and areas moved by each session's distance in days from this one, sessions that have started, are canceled or hold attendance left as they are; where a run is posted is set on its first session alone, and a place the caller may not see stays on each session as that session holds it. It answers the session as reading it gives it to the caller.",
                 "operationId": "changeSession",
                 "x-permission": "events.session.edit",
                 "x-builtIn": {
@@ -70865,7 +70865,7 @@
                 "tags": [
                     "sessions"
                 ],
-                "summary": "Set who teaches a session, called by the Instructors card of a session's admin page when an admin who manages events adds or removes a person",
+                "summary": "Set who teaches a session",
                 "description": "Every instructor of a session of a class, or host of a session of an event, eight at most, sent whole, replacing those it had. A session of a class takes its instructors from its program's list: a person named newly who is not on it is refused, and one named already stays without being asked again. Any person on record can host a session of an event. A person the caller may not see is answered as one not on record, unless they teach the session already. Being an instructor of a session lets that person take its attendance, and reach nothing of another session; a person taken off it reaches it no more at once. A session's page names its instructors to everyone who may read it. Each change is in the audit trail. With a range, the list is set on this and following sessions or all sessions of its run as one, replacing each one's, those that have started, are canceled or hold attendance left as they are; one refusal for any of them sets none.\n\nIt answers the session as reading it gives it to the caller.",
                 "operationId": "setSessionInstructors",
                 "x-permission": "events.session.edit",
@@ -71459,7 +71459,7 @@
                     "sessions"
                 ],
                 "summary": "Read where a session stands in the list of sessions",
-                "description": "The sessions before and after it under the list's own span, states, filters and order, as listing sessions gives them to the caller, its place and the total, so that a session's page can step through the list it was opened from, drafts and private sessions included where the list holds them. Each neighbor is named by its title. The list is worked out afresh and nothing is kept. A session that is no longer in the list keeps its place by its own start.",
+                "description": "The sessions before and after it under the list's own span, states, filters and order, as listing sessions gives them to the caller, its place and the total, so that a client can step through the list a session was opened from, drafts and private sessions included where the list holds them. Each neighbor is named by its title. The list is worked out afresh and nothing is kept. A session that is not in the list now keeps its place by its own start.",
                 "operationId": "readSessionNeighbors",
                 "x-permission": "events.session.view",
                 "x-rateLimitClass": "admin",
@@ -72147,8 +72147,8 @@
                 "tags": [
                     "sessions"
                 ],
-                "summary": "Start over on the practice session, called by the teacher card's Start over and Take the tour on the practice session",
-                "description": "What was pressed on it is forgotten, and with `forTour` the session is set so that every control the card's guided tour lights is on the card at once. It answers the session as readSession gives it. Being the session's instructor alone gives it, and no role does. The practice session is answered by the step that answers it, with the practice answerer. A session on record that the caller teaches is no practice session: it is answered `unknownReference` on its id, a reference to nothing this starts over, and nothing of it changes; any other id is answered as an id that names nothing, by the steps that judge the path.",
+                "summary": "Start over on the practice session",
+                "description": "What was pressed on it is forgotten, and with `forTour` the session is set so that every control the guided tour lights is on at once. It answers the session as readSession gives it. Being the session's instructor alone gives it, and no role does. The practice session is answered by the step that answers it, with the practice answerer. A session on record that the caller teaches is no practice session: it is answered `unknownReference` on its id, a reference to nothing this starts over, and nothing of it changes; any other id is answered as an id that names nothing, by the steps that judge the path.",
                 "operationId": "resetPracticeSession",
                 "x-builtIn": {
                     "for": [
@@ -72404,7 +72404,7 @@
                     "sessionListings"
                 ],
                 "summary": "Set whether a destination posts each type of program by default",
-                "description": "A session of a class and a session of an event, both sent, written whole and audited as whoever set them, a person or an integration key. It holds for every session not yet published where whoever manages it chose nothing for the destination; a session already published keeps its listings as they are. A repeat writes nothing. A plugin that is no destination a session can be posted to now is not found.",
+                "description": "A session of a class and a session of an event, both sent, written whole and audited as whoever set them, a person or an integration key. It holds for every session that is not published where whoever manages it chose nothing for the destination; a session already published keeps its listings as they are. A repeat writes nothing. A plugin that is no destination a session can be posted to now is not found.",
                 "operationId": "setSessionPublisherDefaults",
                 "x-permission": "events.sessionPublisher.edit",
                 "x-rateLimitClass": "admin",
@@ -73266,7 +73266,7 @@
                     "calendarFeeds"
                 ],
                 "summary": "Read the public calendar feed",
-                "description": "The published sessions as an iCalendar file that any calendar program subscribes to and fetches again every hour, of every category or of one. A calendar program reads it at the address a page of the frontend gives.\n\nIt holds every published session that starts from 30 days back to 366 days ahead, at most 1000 sessions, the soonest first, as a visitor's calendar gives them, whoever calls: one entry a session, with its title, its times in UTC, the place, the address of the session's page where a first-party frontend is registered, and its status, cancelled until the session is over. A session for members is given by its title, times and status alone. A draft and a private session are in no feed. Anyone may read it.",
+                "description": "The published sessions as an iCalendar file that any calendar program subscribes to and fetches again every hour, of every category or of one.\n\nIt holds every published session that starts from 30 days back to 366 days ahead, at most 1000 sessions, the soonest first, as a visitor's calendar gives them, whoever calls: one entry a session, with its title, its times in UTC, the place, the address of the session's page where a first-party frontend is registered, and its status, cancelled until the session is over. A session for members is given by its title, times and status alone. A draft and a private session are in no feed. Anyone may read it.",
                 "operationId": "readCalendarFeed",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicReading",
@@ -73368,7 +73368,7 @@
                     "calendarFeeds"
                 ],
                 "summary": "Read a person's private calendar feed",
-                "description": "The sessions they are registered for or teach, as an iCalendar file that their calendar program subscribes to and fetches again every hour, at the secret address the person made.\n\nIt holds every session that starts from 30 days back to 366 days ahead that the person holds a registration for that is not canceled, or is named on as an instructor, each once, sessions for members included, at most 1000 sessions: one entry a session, with its title, its times in UTC and its status, and nothing else, so no place and no link. A draft and a private session are in no feed.\n\nAnyone may read it with the secret of the address, in the query: the person's id alone is answered as a person who does not exist, and so is a secret that is wrong or was replaced, which is written as a refused credential against the caller's address; the rate limit step counts the refusal once, as a failure of the class, and holds a caller past the class's failure number before its secret is looked at.",
+                "description": "The sessions they are registered for or teach, as an iCalendar file that their calendar program subscribes to and fetches again every hour, at the secret address the person made.\n\nIt holds every session that starts from 30 days back to 366 days ahead that the person holds a registration for that is not canceled, or is named on as an instructor, each once, sessions for members included, at most 1000 sessions: one entry a session, with its title, its times in UTC and its status, and nothing else, so no place and no link. A draft and a private session are in no feed. Anyone may read it with the secret of the address, in the query: the person's id alone is answered as a person who does not exist, and so is a secret that is wrong or was replaced, which is written as a refused credential against the caller's address; the rate limit step counts the refusal once, as a failure of the class, and holds a caller past the class's failure number before its secret is looked at.",
                 "operationId": "readPersonCalendarFeed",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicReading",
@@ -73473,7 +73473,7 @@
                     "calendarFeeds"
                 ],
                 "summary": "Make the secret address of one's own calendar feed, behind a recent reauthentication",
-                "description": "The person's calendar page calls it when the person asks for their address.\n\nThe answer carries the address this once and never again: the server keeps a fingerprint of its secret alone, so a lost address is replaced by a new one. A new address stops the one before at once. No idempotency key is taken, since a kept answer would hold the address, and a second press makes one more address, which stops the first. A person's own alone: nobody makes another's, and no key does.",
+                "description": "The answer carries the address this once and never again: the server keeps a fingerprint of its secret alone, so a lost address is replaced by a new one. A new address stops the one before at once. No idempotency key is taken, since a kept answer would hold the address, and a second press makes one more address, which stops the first. A person's own alone: nobody makes another's, and no key does.",
                 "operationId": "makeCalendarFeedUrl",
                 "x-builtIn": {
                     "for": [
@@ -73589,7 +73589,7 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Mark a person checked in as having come late or left early, or clear either mark, or say how many of their guests came, from the roster of the teacher card or the roster's page",
+                "summary": "Mark a person checked in as having come late or left early, or clear either mark, or say how many of their guests came",
                 "description": "Once attendance is submitted only an admin who manages events changes a mark.",
                 "operationId": "changeCheckIn",
                 "x-permission": "events.checkIn.edit",
@@ -73781,8 +73781,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Remove a check-in, which a second tap on a name does",
-                "description": "The person is no longer checked in, and their mark of completion is cleared. Once attendance is submitted only an admin who manages events removes one.",
+                "summary": "Remove a check-in",
+                "description": "The person is not checked in after it, and their mark of completion is cleared. Once attendance is submitted only an admin who manages events removes one.",
                 "operationId": "removeCheckIn",
                 "x-permission": "events.checkIn.delete",
                 "x-builtIn": {
@@ -73963,8 +73963,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Show code to sign, or Email the link",
-                "description": "Make a signature request for a person who waits at a session's check-in on what it asks to be signed, asking one document: the one named, one of the check-in's `toSign`, or where none is named the first of them. A code is shown on the card for the person to scan with their own phone, and its answer carries the code's secret, this once; a new code for the same person ends the one before it. The link is sent by email to the person's address, or to one the instructor typed for this one message, and for a person under 18 to each parent or guardian on record as well; the answer is the last request made. A typed address is counted under the one count every message to a typed address shares. An integration key given the permission makes one, for any session, and a check-in tablet's key for the session it is pointed at, and the request records the key as who made it; it stays open while the key holds the permission at that class. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "summary": "Make a signature request for a person who waits at a session's check-in on what it asks to be signed, asking one document",
+                "description": "The one named, one of the check-in's `toSign`, or where none is named the first of them. A code is for the person to scan with their own phone, and its answer carries the code's secret, this once; a new code for the same person ends the one before it. The link is sent by email to the person's address, or to one the instructor typed for this one message, and for a person under 18 to each parent or guardian on record as well; the answer is the last request made. A typed address is counted under the one count every message to a typed address shares. An integration key given the permission makes one, for any session, and a check-in tablet's key for the session it is pointed at, and the request records the key as who made it; it stays open while the key holds the permission at that class. A key is refused `unavailable` while the request cannot keep it.",
                 "operationId": "createSignatureRequest",
                 "x-permission": "events.checkInSignatureRequest.create",
                 "x-builtIn": {
@@ -74444,7 +74444,7 @@
                     "registrations"
                 ],
                 "summary": "Register for a session",
-                "description": "A person registers themselves, or a guardian registers their child, and may register children of theirs along with them in the same call, each taking a seat. The checks run in this order, and the first that refuses says what is missing and how to get it: that people register for the session here and registration is open; that each person is in the audience of a session for members; each person's age line on the day the session starts, a child whose age comes with a guardian coming with one registered in this call; that nobody is registered already; and the seats. A seat is priced at the member's price for a member in good standing or in grace, and at the nonmember's price otherwise.\n\nWhether anyone registered has signed what the session asks holds nothing back: the agreements its place requires and those its program asks are signed on their own, by the operation that signs an agreement, before or after registering, and the session's answer about the caller names each as still to sign until they have. Where the place lists none, none is asked, and nobody is refused for it.\n\nWhere there is something to pay, one invoice is raised to the caller, with a line for each seat and each materials fee, and its charge to the caller's own saved method is ordered at once: the answer is the registrations, awaiting payment, and the charge, not yet settled, which the client reads until it is. The payment confirms them; a charge that fails cancels them and lets their seats go, and the caller is told. With nothing to pay they are confirmed at once. Nobody else's saved method is charged. Of two people wanting the last seat at once, one is registered and the other is refused that the session is full, before any invoice. It is refused without an `Idempotency-Key`.\n\nA person let in at the door sends the walk-in code the instructor's card showed, and registers themselves and the people they name with it, and no guest: it lifts, for each of them, registration that has closed, a session that has started, a full session, a certification the program requires and a session for members, and nothing else. A code that is wrong, of another session or no longer open is refused as one, and a wrong one is written as a refused credential against the caller's address. The registration is confirmed as any is, once paid. A call with a code carries the amount the person was shown, `expectedTotal`, and a saved method is charged only that: where what the call would charge the person registered, the caller or a child, is not that amount to the minor unit, it is refused `priceChanged` with that total, nothing is charged and the code stays open. Without a code the amount is sent too wherever anything is to pay, as the page that registers a member sends the price quote's `amountDue` for everyone it registers, the children and the guests with them, their credit taken off: the call is held to it the same way, refused `priceChanged` with nothing written where it differs, and refused `invalidArgument`, with nothing written, where it is not sent.\n\nA person's own registration takes a discount code, `code`, and a donation given once, `donation`. The code is applied to every seat and every materials fee of the call by the code's rules, as a purchase's is, and never to the donation, which is one more line on the same invoice, charged with the seats. A code that cannot be used, or that takes nothing off any line of the call, is one answer, `codeRefused`, in the same words, and nothing is written or charged. A code that does not exist, or that the caller may not use today, is also written as a refused credential against the caller's address. Each refusal is counted once, as a failure of its class by the rate limit step; a caller past the class's failure number is answered `overLimit`, with `Retry-After`, before the code is looked at. The code's use is claimed when the charge is ordered, so of two calls wanting its last use one is refused `codeRefused`. A charge that fails frees the use and leaves nothing owed of the donation. The amount sent with a walk-in code is the total with the code and the donation.",
+                "description": "A person's own registration takes a discount code, `code`, and a donation given once, `donation`.\n\nA person registers themselves, or a guardian their child, with children of theirs in the same call, each taking a seat. The checks run in this order, and the first that refuses says what is missing and how to get it: that people register for the session here and registration is open, the audience of a session for members, each person's age line on the day the session starts (a child whose age comes with a guardian coming with one registered in this call), that nobody is registered already, and the seats; of two people wanting the last seat, one is refused that the session is full before any invoice. What the session asks to be signed holds nothing back. A seat is priced at the member's price for a member in good standing or in grace, and at the nonmember's otherwise. Where there is something to pay, one invoice is raised to the caller, with a line for each seat, each materials fee and the donation, and its charge to the caller's own saved method, never anyone else's, is ordered at once: the answer is the registrations, awaiting payment, and the charge, still to settle, which the client reads until it is; the payment confirms them; a charge that fails cancels them, frees a discount code's use, lets their seats go and leaves nothing owed of the donation, and the caller is told; with nothing to pay they are confirmed at once. The amount the caller was shown, `expectedTotal`, the price quote's `amountDue` for everyone registered with their credit taken off, is sent wherever anything is to pay and always with a walk-in code: where what would be charged differs to the minor unit the call is refused `priceChanged` with that total, and where it is not sent `invalidArgument`, nothing written either way. A walk-in code registers the person and the people they name, no guest, and lifts for each of them registration closed, a session started, a full session, a certification required and a session for members; one wrong, of another session or closed is refused `walkInCodeRefused`, and a wrong one is written as a refused credential against the caller's address. A discount code, `code`, is applied to every seat and materials fee by its rules and never to the donation; one that cannot be used or takes nothing off is refused `codeRefused` in one set of words, and one that does not exist or that the caller may not use today is written as a refused credential too; its use is claimed when the charge is ordered, so of two calls wanting its last use one is refused. Each refusal counts once as a failure of its class by the rate limit step, and past the number the caller is answered `overLimit` with `Retry-After` before the code is looked at. It is refused without an `Idempotency-Key`.",
                 "operationId": "registerForSession",
                 "x-builtIn": {
                     "for": [
@@ -75031,7 +75031,7 @@
                     "registrations"
                 ],
                 "summary": "Cancel a registration for a session",
-                "description": "Its seat is let go at once, what is still owed for it is voided, and the share of what was paid that the registration's own terms give now is ordered back to the card it came from, with no reauthentication: everything until its `fullRefundUntil`, which is the session's cancel deadline, or the session's start where the session moved after the seat was taken, and the session's share after it. Where the session is canceled, everything is given back, whoever cancels and whenever. A person cancels their own, their child's, or one they registered and paid for someone else, until the session starts; an admin who manages events cancels any at any time, and gives back the same share, and orders any more as a refund of its own. Where a person's own cancel gives back money that cannot go back to the method that paid (a seat paid in cash or by check, a payment company that can no longer be asked or gives back only the whole), the cancel still goes through, and that money is held as credit the payer can spend at once; so is what a credit spent paid, and a refund ordered by the cancel that fails later. A disputed payment still refuses the cancel. The answer says what is given back, and what is held as credit. A registration canceled already is answered the same way, and nothing more is given back. A registration whose payment is still going through is canceled once the payment company answers. The link that manages one registration, from its confirmation, cancels that one registration as its registrant would.\n\nA registration is linked to the registrations of the same person that rest on it, since they need the certification its session gives, down the chain, and to each earlier one it rests on that nothing else of theirs would still rest on. A cancel of one that others are linked to, by its person or by an admin, is refused with them named, and nothing is canceled, until it is sent again with `cancelLinked`: then they are all canceled together, each given back by its own terms to its own payment, a person's cancel of each as a person's and an admin's as an admin's, and the answer names each registration canceled with what was given back for each. The link that manages one registration cancels that one alone: where any is linked to it, its cancel is refused with them named, `cancelLinked` or not, and the person signs in to cancel them together. Only the linked registrations the caller could cancel directly are taken: whoever registered and paid a seat for someone else cancels that one, and a registration its person made is left exactly as it stands, neither named nor canceled. An admin and a key reach every one.\n\nAn integration key given the permission cancels any registration as an admin does, and the registration, the refund it orders and confirms and the void of what was owed each record the key as who did it. Until the migrations that keep the key have run, a key is refused as unavailable.",
+                "description": "Its seat is let go at once, what is still owed is voided, and the share of what was paid that its terms give now, everything until `fullRefundUntil` and the session's share after it, or everything where the session is canceled, is ordered back to the method that paid with no reauthentication. A person cancels their own, their child's, or one they registered and paid for someone else, until the session starts (`registrationClosed` after); an admin who manages events, and an integration key given the permission, cancels any at any time and orders any more as a refund of its own; the link that manages one registration cancels that one as its registrant would. What cannot go back to the method that paid, what a credit spent paid, and a refund that fails later are held as credit the payer can spend at once; a disputed payment refuses the cancel, and one whose payment is still going through is refused `paymentUnderWay` and canceled once the payment company answers. A cancel of one that other registrations of the person are linked to is refused `cancelsLinked` naming them until sent with `cancelLinked`, which cancels them together, each by its own terms, taking only those the caller could cancel directly; the link's cancel is refused whenever any is linked. The answer names each registration canceled, what is given back for each and what is held as credit; a registration canceled already is answered the same, and nothing more is given back. A key is refused `unavailable` while the records cannot keep it.",
                 "operationId": "cancelRegistration",
                 "x-permission": "events.registration.cancel",
                 "x-builtIn": {
@@ -75277,7 +75277,7 @@
                     "registrations"
                 ],
                 "summary": "Change the pricing level of a registration for a session",
-                "description": "To another level the session offers that is not sold out. A person changes their own, their child's, or one they registered and paid for, until the number of hours before the session starts that the session sets, and not where it sets none; an admin who manages events changes any, and an instructor of the session one of a person on their roster, until the session's attendance is submitted. An integration key given the permission changes any as an admin does.\n\nThe new level is priced as it would be for the person today, the seat and the materials fee each against what the registration's lines of that type stand at, and a discount code the registration was priced with is worked again on the new prices. Where it costs the same, it changes at once. Where it costs less, it changes at once and the difference is given back as a cancel gives back: to the method that paid, and as credit the payer can spend at once where it cannot go back. Where it costs more, nothing changes yet. Where the call sends the amount the caller was shown, `expectedTotal`, the difference is charged to the payer's saved method at once, as a registration is: it is invoiced to the payer, their credit spent on it first, and the answer carries the charge, not yet settled, which the client reads until it is; the registration takes the new level when the charge succeeds, and a charge that fails voids the invoice and leaves the registration at its level. The new level's number is held while the charge is not settled. The payer charges their own method with no reauthentication; anyone else, an admin or an integration key, also holds the permission to charge any invoice and the permission of the session's matter, and has given a recent reauthentication, as an admin's charge of an invoice asks. Where the call sends no amount, the answer is a purchase of the difference, which the registration's payer pays as a registration's own purchase is paid, and the registration takes the new level in the transaction that completes it; the purchase holds a seat of the new level's number while it is open. Nobody ever owes for a change. A change made by an admin or an instructor tells the person, naming who made it. It is refused while a payment for the registration is going through, and without an `Idempotency-Key`.",
+                "description": "To another level the session offers that is not sold out. A person changes their own, their child's, or one they registered and paid for, until the number of hours before the session starts that the session sets, and not where it sets none; an admin who manages events changes any, and an instructor of the session one of a person on their roster, until the session's attendance is submitted. An integration key given the permission changes any as an admin does.\n\nThe new level is priced as it would be for the person today, the seat and the materials fee each against what the registration's lines of that type stand at, and a discount code the registration was priced with is worked again on the new prices. Where it costs the same, it changes at once. Where it costs less, it changes at once and the difference is given back as a cancel gives back: to the method that paid, and as credit the payer can spend at once where it cannot go back. Where it costs more, nothing changes yet. Where the call sends the amount the caller was shown, `expectedTotal`, the difference is charged to the payer's saved method at once, as a registration is: it is invoiced to the payer, their credit spent on it first, and the answer carries the charge, still to settle, which the client reads until it is; the registration takes the new level when the charge succeeds, and a charge that fails voids the invoice and leaves the registration at its level. The new level's number is held while the charge is not settled. The payer charges their own method with no reauthentication; anyone else, an admin or an integration key, also holds the permission to charge any invoice and the permission of the session's matter, and has given a recent reauthentication, as an admin's charge of an invoice asks. Where the call sends no amount, the answer is a purchase of the difference, which the registration's payer pays as a registration's own purchase is paid, and the registration takes the new level in the transaction that completes it; the purchase holds a seat of the new level's number while it is open. Nobody ever owes for a change. A change made by an admin or an instructor tells the person, naming who made it. It is refused while a payment for the registration is going through, and without an `Idempotency-Key`.",
                 "operationId": "changeRegistrationPricingLevel",
                 "x-permission": "events.registration.changePricingLevel",
                 "x-builtIn": {
@@ -75575,8 +75575,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Mark a person who came completed or Did not complete, the mark set whole on the roster by an instructor of the session or an admin who takes attendance",
-                "description": "A registration confirmed and checked in. Did not complete carries a note for whoever teaches them next, and grants nothing; it asks nothing of the certifications. Completed carries the certifications its program grants that the person earned, all of them where none is named. A mark is refused while the person does not meet every requirement of each certification the session's program grants, whatever it names, so the instructor is told at the mark. A person the roster does not give the caller is refused before the body is read. Nobody marks their own but an admin who manages events, and an integration key is refused its maker's on the same terms. A grant a key's mark makes records the key; until the migration that keeps it has run, a key is refused as unavailable. It takes effect when attendance is submitted; one an admin who manages events sets after that takes effect at once, and grants everything earned that the person does not hold. The answer is the person's row of the roster.",
+                "summary": "Mark a person who came completed or Did not complete, the mark set whole by an instructor of the session or an admin who takes attendance",
+                "description": "A registration confirmed and checked in. Did not complete carries a note for whoever teaches them next, and grants nothing; it asks nothing of the certifications. Completed carries the certifications its program grants that the person earned, all of them where none is named. A mark is refused while the person does not meet every requirement of each certification the session's program grants, whatever it names, so the instructor is told at the mark. A person the roster does not give the caller is refused before the body is read. Nobody marks their own but an admin who manages events, and an integration key is refused its maker's on the same terms. A grant a key's mark makes records the key; a key is refused `unavailable` while a grant cannot keep it. It takes effect when attendance is submitted; one an admin who manages events sets after that takes effect at once, and grants everything earned that the person does not hold. The answer is the person's row of the roster.",
                 "operationId": "setRegistrationCompletion",
                 "x-permission": "events.attendance.edit",
                 "x-builtIn": {
@@ -75798,7 +75798,7 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Clear a person's mark, completed or Did not complete with its note, which a second tap does, with what it earned",
+                "summary": "Clear a person's mark, completed or Did not complete with its note, with what it earned",
                 "description": "Nobody clears their own but an admin who manages events. Once attendance is submitted only an admin who manages events clears one, and clearing it then revokes nothing: a certification is revoked as certifications are. The answer is the person's row of the roster.",
                 "operationId": "clearRegistrationCompletion",
                 "x-permission": "events.attendance.edit",
@@ -76014,7 +76014,7 @@
                     "registrations"
                 ],
                 "summary": "Prove the address a registration's confirmation went to",
-                "description": "The page the button in that email opens calls it when the button there is pressed, with the token of that one link, which reaches nothing else. Opening the link changes nothing; this press is the act. For every registration of the same purchase it marks the address proven, and writes nothing typed into any record but the one the purchase made. Where nobody is on file with the address, it becomes the sign-in address of that record (`created`), so they sign in later with a link sent there. Where one record is on file, the registrations are now that record's (`linked`), and the two records stand for an admin to join. Where more than one is, or the buyer's address is no longer the one the purchase was made with, nothing moves (`notLinked`), and in the last case nothing is marked. It signs nobody in, and a second press answers what the first did and does nothing. For a registration an admin made, whose notice carries the same button, it marks that registration's address proven and moves nothing (`notLinked`).",
+                "description": "Called when the button in that email is pressed, with the token of that one link, which reaches nothing else. Opening the link changes nothing; this press is the act. For every registration of the same purchase it marks the address proven, and writes nothing typed into any record but the one the purchase made. Where nobody is on file with the address, it becomes the sign-in address of that record (`created`), so they sign in later with a link sent there. Where one record is on file, the registrations are now that record's (`linked`), and the two records stand for an admin to join. Where more than one is, or the buyer's address differs from the one the purchase was made with, nothing moves (`notLinked`), and in the last case nothing is marked. It signs nobody in, and a second press answers what the first did and does nothing. For a registration an admin made, whose notice carries the same button, it marks that registration's address proven and moves nothing (`notLinked`).",
                 "operationId": "confirmRegistrationAddress",
                 "x-builtIn": {
                     "for": [
@@ -76127,7 +76127,7 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Mark a person a no-show at a session, there and then, from the roster of the teacher card or the roster's page",
+                "summary": "Mark a person a no-show at a session, there and then",
                 "description": "A registration confirmed, at a session whose day has come, where the person is not checked in. The mark changes nothing of whether they attended, and a check-in clears it. A repeat is answered as it stands. Once attendance is submitted only an admin who manages events marks one. The answer is the person's row of the roster.",
                 "operationId": "markRegistrationNoShow",
                 "x-permission": "events.attendance.edit",
@@ -76577,8 +76577,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Send a new session pass for a registration",
-                "description": "\"Send a new pass\" on My registrations, for the person registered or their guardian signed in, and on the session's registrations for an admin who manages events, when the pass was lost. The server keeps a pass only as a fingerprint, so it never shows one again: it issues a new pass and sends it to the address the confirmation went to, and the passes issued before stop working as it is issued. The new pass is issued and sent by a job in the worker, so the answer is the registration as it stands when that is ordered. Each call is counted against the limit of mail to that address, and a repeat with the same idempotency key sends nothing more.",
+                "summary": "Send a new session pass for a registration, for the person registered or their guardian signed in, and for an admin who manages events, when the pass was lost",
+                "description": "The server keeps a pass only as a fingerprint, so it never shows one again: it issues a new pass and sends it to the address the confirmation went to, and the passes issued before stop working as it is issued. The new pass is issued and sent by a job in the worker, so the answer is the registration as it stands when that is ordered. Each call is counted against the limit of mail to that address, and a repeat with the same idempotency key sends nothing more.",
                 "operationId": "reissueRegistrationPass",
                 "x-permission": "events.registration.reissuePass",
                 "x-builtIn": {
@@ -76741,7 +76741,7 @@
                     "registrations"
                 ],
                 "summary": "List a session's access record",
-                "description": "Every check made with start of a session pass of a registration for the session, allowed or refused, an ask left out since it acted on nothing, and every entry that a door was kept unlocked by itself for the session, together, newest first, each the access record's entry as listAccessRecords gives it, with the registration the pass is for. A replaced pass's checks are kept. Whoever sees every registration of sessions reads it, with a recent reauthentication, as the access record is read, with each entry's person as a mention; an unlock entry names no person. The filter by result only narrows the entries the caller reads, since every caller of the list sees each entry's result. The Access log on a session's registrations page reads it when the page opens, and again for allowed or refused alone.",
+                "description": "Every start asked with the session pass of a registration for the session, allowed or refused, an ask left out since it acted on nothing, and every entry that a door was kept unlocked by itself for the session, together, newest first, each the access record's entry as listAccessRecords gives it, with the registration the pass is for. A replaced pass's checks are kept. Whoever sees every registration of sessions reads it, with a recent reauthentication, as the access record is read, with each entry's person as a mention; an unlock entry names no person. The filter by result only narrows the entries the caller reads, since every caller of the list sees each entry's result.",
                 "operationId": "listSessionAccessRecords",
                 "x-permission": "events.registration.view",
                 "x-rateLimitClass": "admin",
@@ -76868,7 +76868,7 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "List the check-in tablets for a session's page, to point one at the session",
+                "summary": "List the check-in tablets that can be pointed at a session",
                 "description": "Every one that is not retired, by name, each with whether it reaches this session now and whether it is idle, and where it is located and where it stands only to a caller who may see hardware. An instructor of the session, and an admin who checks people in to every session, may; the list is asked of the session's hardware, so the key of a tablet pointed at the session is answered as for a session it does not reach. Nothing is said of another session a tablet reaches.",
                 "operationId": "listSessionCheckInTablets",
                 "x-permission": "events.checkInTablet.view",
@@ -76979,7 +76979,7 @@
                     "registrations"
                 ],
                 "summary": "Point a check-in tablet at a session",
-                "description": "From then until the session's window ends, the tablet's key checks people in there, by a scan or a name typed, and makes a signature request at check-in, and reaches nothing else. An instructor of the session points an idle tablet at it from the session's page or the teacher card, and an admin who checks people in to every session at any session; an integration key given the permission may as well, and is recorded as who pointed it. A tablet pointed here already is answered as it stands, and nothing is written. The tablet is named in the body and asked as a record of the path is: one the caller may not reach is refused exactly as an id of none is refused them.",
+                "description": "From then until the session's window ends, the tablet's key checks people in there, by a scan or a name typed, and makes a signature request at check-in, and reaches nothing else. An instructor of the session points an idle tablet at it, and an admin who checks people in to every session at any session; an integration key given the permission may as well, and is recorded as who pointed it. A tablet pointed here already is answered as it stands, and nothing is written. The tablet is named in the body and asked as a record of the path is: one the caller may not reach is refused exactly as an id of none is refused them.",
                 "operationId": "pointCheckInTablet",
                 "x-permission": "events.checkInTablet.create",
                 "x-builtIn": {
@@ -77265,7 +77265,7 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "List a session's check-ins, newest first, for the teacher card and the roster's page, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early",
+                "summary": "List a session's check-ins, newest first, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early",
                 "description": "A caller who reads the roster as an instructor of the session is given every person by name and nothing more of them; anyone else who reads the roster is given every person too, as a reference.",
                 "operationId": "listSessionCheckIns",
                 "x-permission": "events.roster.view",
@@ -77381,8 +77381,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Check a person in at a session, called by the teacher card and the roster's page when an instructor of the session, or an admin who checks people in to every session, taps a name or scans the code a person shows, and by a check-in tablet pointed at the session for a scan or a name found as it is typed",
-                "description": "A member's badge, or the pass of a nonmember's confirmation. The registration must be the session's and confirmed. A check-in is taken without a word from the organization's minutes before the session starts; one earlier is answered `tooEarly`, with the session's time, and taken once it is sent again with `allowEarly`, or, where the organization refuses an early one outright, `registrationNotValid` saying when it can be taken. A person not current in everything the session asks to be signed is marked as arrived, and is checked in the moment they sign; a second check-in of a person waiting checks them in once what is asked no longer holds them, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show is checked in all the same, and the mark is cleared. Once attendance is submitted only an admin who manages events checks anyone in. The check-in records who made it: the person a token names, or a check-in tablet's key, or any key that calls alone, as the key.\n\nA scan is answered as a tap on the person's name is, and the check-in keeps the type of code scanned. A scan takes a badge's code and a session pass and nothing else. It uses a badge's code only where it checks the person in, so the same code scanned twice at once checks in once, and a code whose scan was refused is as it was before it was shown. A code of a person who is not registered for the session is answered `notRegistered`, with whether they could register themselves now; a code that is nobody's, of another type, or does not work now, `credentialNotAccepted` with its reason; a pass of another session, `registrationNotValid` naming that session where the caller may read it; and the badge of a person on the waiting list, `registrationNotValid` saying so where the caller would be named them. Neither of the first two names anyone. A scan names a person only where a tap on their name would. Each refusal is a failure of the check-in class, and past its number every call of the caller, a scan or a tap, is answered `overLimit` with the time to wait until the minute ends, whoever's code it is. Each refused scan writes a log line with its refusal's code, and never anything of the code scanned.",
+                "summary": "Check a person in at a session",
+                "description": "An instructor of the session, or an admin who checks people in to every session, taps a name or scans the code a person shows, and a check-in tablet pointed at the session scans a code or takes a name found as it is typed: a member's badge, or the pass of a nonmember's confirmation. The registration must be the session's and confirmed. A check-in is taken without a word from the organization's minutes before the session starts; one earlier is answered `tooEarly`, with the session's time, and taken once it is sent again with `allowEarly`, or, where the organization refuses an early one outright, `registrationNotValid` saying when it can be taken. A person not current in everything the session asks to be signed is marked as arrived, and is checked in the moment they sign; a second check-in of a person waiting checks them in once nothing asked of them is left to sign, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show is checked in all the same, and the mark is cleared. Once attendance is submitted only an admin who manages events checks anyone in. The check-in records who made it: the person a token names, or a check-in tablet's key, or any key that calls alone, as the key.\n\nA scan is answered as a tap on the person's name is, and the check-in keeps the type of code scanned. A scan takes a badge's code and a session pass and nothing else. It uses a badge's code only where it checks the person in, so the same code scanned twice at once checks in once, and a code whose scan was refused is as it was before it was shown. A code of a person who is not registered for the session is answered `notRegistered`, with whether they could register themselves now; a code that is nobody's, of another type, or does not work now, `credentialNotAccepted` with its reason; a pass of another session, `registrationNotValid` naming that session where the caller may read it; and the badge of a person on the waiting list, `registrationNotValid` saying so where the caller would be named them. Neither of the first two names anyone. A scan names a person only where a tap on their name would. Each refusal is a failure of the check-in class, and past its number every call of the caller, a scan or a tap, is answered `overLimit` with the time to wait until the minute ends, whoever's code it is. Each refused scan writes a log line with its refusal's code, and never anything of the code scanned.",
                 "operationId": "checkInRegistration",
                 "x-permission": "events.checkIn.create",
                 "x-builtIn": {
@@ -77561,7 +77561,7 @@
                     "registrations"
                 ],
                 "summary": "Find a person registered for a session by their name as it is typed at check-in",
-                "description": "At most five confirmed registrations whose person's display name has a word that starts with what was typed, by name, each its id and the name shortened, for a tap that checks the person in. It is how a check-in tablet left at the room finds a name without the roster, and an instructor of the session or an admin who checks people in to every session may use it too. Nothing is listed without a name, and a person the roster does not give the caller is not listed.",
+                "description": "At most five confirmed registrations whose person's display name has a word that starts with what was typed, by name, each its id and the name shortened, for a tap that checks the person in. A check-in tablet pointed at the session, an instructor of the session and an admin who checks people in to every session may use it. Nothing is listed without a name, and a person the roster does not give the caller is not listed.",
                 "operationId": "searchSessionRegistrations",
                 "x-permission": "events.registrationSearch.view",
                 "x-builtIn": {
@@ -77802,7 +77802,7 @@
                     "registrations"
                 ],
                 "summary": "Register a person for a session, as an admin, with a reason kept on the registration",
-                "description": "At no charge, which confirms it at once, or with an invoice raised to the person for the seat and the materials, left for them to pay, which confirms it once paid. Nobody's saved method is charged. The checks of registering are the same as a person's own, in the same order; whether the person has signed what the session asks holds it back in nothing, as for a person's own. It is refused without an `Idempotency-Key`.\n\nAn integration key given the permission registers a person as an admin does, and the registration records the key as who registered it. A key sent beside a person's token registers as that person. Until the migration that keeps the key has run, a key alone is refused as unavailable.",
+                "description": "At no charge, which confirms it at once, or with an invoice raised to the person for the seat and the materials, left for them to pay, which confirms it once paid. Nobody's saved method is charged. The checks of registering are the same as a person's own, in the same order; whether the person has signed what the session asks holds it back in nothing, as for a person's own. It is refused without an `Idempotency-Key`.\n\nAn integration key given the permission registers a person as an admin does, and the registration records the key as who registered it. A key sent beside a person's token registers as that person. A key alone is refused `unavailable` while the registration cannot keep it.",
                 "operationId": "registerPersonForSession",
                 "x-permission": "events.registration.create",
                 "x-rateLimitClass": "admin",
@@ -78151,8 +78151,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Submit a session's attendance, the last act of the teacher card, by an instructor of the session or an admin who takes attendance, from its start",
-                "description": "It closes its attendance: each person marked completed completes it, `registration.completed` is announced, and each certification they earned is granted with the session as its source, and what the session's program refreshes is renewed for those who hold it, due or expired. What a grant refuses for one person stops nothing else. It is refused while a person marked completed does not meet a requirement of a certification the session's program grants, and never because a person is paying for a seat with a walk-in code. From then only an admin who manages events changes a mark. A repeat is answered as it stands and changes nothing. The answer is the session, as reading it gives it to the caller, with when its attendance was submitted, even where the caller's right over the session ended with the submission. An integration key given the permission submits it, and each grant it makes records the key; until the migration that keeps it has run, a key is refused as unavailable.",
+                "summary": "Submit a session's attendance, by an instructor of the session or an admin who takes attendance, from its start",
+                "description": "It closes its attendance: each person marked completed completes it, `registration.completed` is announced, and each certification they earned is granted with the session as its source, and what the session's program refreshes is renewed for those who hold it, due or expired. What a grant refuses for one person stops nothing else. It is refused while a person marked completed does not meet a requirement of a certification the session's program grants, and never because a person is paying for a seat with a walk-in code. From then only an admin who manages events changes a mark. A repeat is answered as it stands and changes nothing. The answer is the session, as reading it gives it to the caller, with when its attendance was submitted, even where the caller's right over the session ended with the submission. An integration key given the permission submits it, and each grant it makes records the key; a key is refused `unavailable` while a grant cannot keep it.",
                 "operationId": "submitSessionAttendance",
                 "x-permission": "events.session.submitAttendance",
                 "x-builtIn": {
@@ -78483,8 +78483,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Add a walk-in",
-                "description": "Make a walk-in code for a session one teaches, good for one registration until it runs out, a person and the people they register with them, which a person at the door scans to register and pay on their own phone. The answer carries the code's secret, this once. A new press ends the caller's earlier code for the session that nobody used.",
+                "summary": "Make a walk-in code for a session one teaches, good for one registration until it runs out, a person and the people they register with them, which a person at the door scans to register and pay on their own phone",
+                "description": "The answer carries the code's secret, this once. A new one ends the caller's earlier code for the session that nobody used.",
                 "operationId": "createWalkInCode",
                 "x-builtIn": {
                     "for": [
@@ -78647,7 +78647,7 @@
                     "registrations"
                 ],
                 "summary": "Read a signature request",
-                "description": "Where it stands, the agreement it asks, whom it is for and who signs, and the session. The page a person opens by scanning the code reads it first.\n\nAnyone may read it with the code's secret, in the query: its id alone is answered as a request that does not exist, and a wrong secret is written as a refused credential against the caller's address, and its refusal counted once, as a failure of the class by the rate limit step. A caller whose token the emailed link was exchanged for reads that one request with no secret, and any other request is answered as one that does not exist, which is not written as a refused credential and is counted once, as a failure of the class by the rate limit step. A caller who reads the session's roster reads it with no secret, and is also given how it was sent, who made it, when, and when it was signed; for a request made for a person at onboarding, so does a caller who records paper signatures for that person. A request made for a person has no session.",
+                "description": "Where it stands, the agreement it asks, whom it is for and who signs, and the session.\n\nAnyone may read it with the code's secret, in the query: its id alone is answered as a request that does not exist, and a wrong secret is written as a refused credential against the caller's address, and its refusal counted once, as a failure of the class by the rate limit step. A caller whose token the emailed link was exchanged for reads that one request with no secret, and any other request is answered as one that does not exist, which is not written as a refused credential and is counted once, as a failure of the class by the rate limit step. A caller who reads the session's roster reads it with no secret, and is also given how it was sent, who made it, when, and when it was signed; for a request made for a person at onboarding, so does a caller who records paper signatures for that person. A request made for a person has no session.",
                 "operationId": "readSignatureRequest",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -78755,8 +78755,8 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Sign an agreement through a signature request",
-                "description": "The page the code opens on the person's own phone calls it once they have read the agreement and typed their name. The signature is one part, recorded as signed at the check-in, or at onboarding for a request made for a person, and naming the request, and is announced as any is, so the person waiting is checked in once they are current. An adult signs their own part. A person under 18 signs their own, and a parent or guardian theirs, each by its own call on the same request, in either order: the guardian's in the name typed, recorded with no guardian on record named, counting while the person is under 18. The request stays open until both are signed.\n\nAnyone may call it with the code's secret, and a caller whose token the emailed link was exchanged for may call it for that one request with no secret; any other request is answered to that token as one that does not exist, which is not written as a refused credential and is counted once, as a failure of the class by the rate limit step. It keeps an idempotency key.",
+                "summary": "Sign an agreement through a signature request, with the name the person typed once they have read the agreement",
+                "description": "The signature is one part, recorded as signed at the check-in, or at onboarding for a request made for a person, and naming the request, and is announced as any is, so the person waiting is checked in once they are current. An adult signs their own part. A person under 18 signs their own, and a parent or guardian theirs, each by its own call on the same request, in either order: the guardian's in the name typed, recorded with no guardian on record named, counting while the person is under 18. The request stays open until both are signed.\n\nAnyone may call it with the code's secret, and a caller whose token the emailed link was exchanged for may call it for that one request with no secret; any other request is answered to that token as one that does not exist, which is not written as a refused credential and is counted once, as a failure of the class by the rate limit step. It keeps an idempotency key.",
                 "operationId": "signSignatureRequestAgreement",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -78914,7 +78914,7 @@
                     "registrations"
                 ],
                 "summary": "Read a walk-in code",
-                "description": "The session it lets a person into, when it runs out and where it stands. The page a person opens by scanning the code reads it first.\n\nAnyone may read it with the code's secret, in the query: its id alone is answered as a code that does not exist, and a wrong secret is written as a refused credential against the caller's address, and its refusal counted once, as a failure of the class by the rate limit step. It names nobody. While the code is the caller's to use, `open`, or being paid for or used by their own purchase or registration, it gives the session whole, a session for members included, as the code lets them in, and what its seat costs them (`price`), so their page shows what they pay before they pay it. A caller who is signed in is told what the code is to them (`yours`), worked out with what it lifts, so their page says what is so before they press.",
+                "description": "The session it lets a person into, when it runs out and where it stands.\n\nAnyone may read it with the code's secret, in the query: its id alone is answered as a code that does not exist, and a wrong secret is written as a refused credential against the caller's address, and its refusal counted once, as a failure of the class by the rate limit step. It names nobody. While the code is the caller's to use, `open`, or being paid for or used by their own purchase or registration, it gives the session whole, a session for members included, as the code lets them in, and what its seat costs them (`price`), so a client can show what they pay before they pay it. A caller who is signed in is told what the code is to them (`yours`), worked out with what it lifts, so a client can say what is so before they register.",
                 "operationId": "readWalkInCode",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicReading",
@@ -79148,8 +79148,8 @@
                 "tags": [
                     "sessionPurchases"
                 ],
-                "summary": "Buy seats at a session, for a person who is not signed in, or for a member who pays with a card that is not saved",
-                "description": "It opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no person, no registration and no invoice: paying the purchase at a checkout, or completing it where there is nothing to pay, does that, with the purchase's own operations.\n\nA caller nobody signed in types a name, an email, and the date of birth where the session asks it, and may register children along with themselves, each a name and a date of birth; a parent who only registers a child says they do not attend. A caller signed in types none of that and names the other people on record they register. The checks of registering run in their order, asked of the people as typed, and the first that refuses says what is missing. Each seat is priced at the member's price for a member in good standing or in grace, and at the nonmember's otherwise, with the materials fee. Of two people wanting the last seat at once, one holds it and the other is refused that the session is full.\n\nOpening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of its owner. A caller not signed in who goes back sends `replacementFor`, the id and the secret of the purchase of seats at this session they started before, and that one is canceled first, so its seats are not counted against the new one; a buyer signed in has their own canceled. Either stays open where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does not exist, and counted against the caller's address.\n\nThe session is judged first, as its read judges it: a caller who does not read every session is refused a draft or a private session naming `events.session.view`, and one who reads every session is answered that a draft or a private session is not found, since no seat of it is sold.\n\nThe email typed is looked up for one thing alone: an address on file for a person blocked from registering is refused in words that give no reason, and an email to it says why and until when. Every other answer is the same whatever is on file. The email typed is counted under the one count every message to a typed address shares, and one address is given only a few free seats at one session in a day.\n\nA person let in at the door sends the walk-in code the instructor's card showed, and buys the seats of the buyer where they attend and of the people they name with it, signed in or not, and no guest: it lifts, for each of them, registration that has closed, a session that has started, a full session, a certification the program requires and a session for members, and the bounds on the seats of one address are not asked. A code that is wrong, of another session or closed is refused as one, and a wrong one is written as a refused credential against the caller's address and counted once, as a failure of the class by the rate limit step. A wrong secret of an earlier purchase named is the same.",
+                "summary": "Buy seats at a session",
+                "description": "For a caller not signed in, or a member paying with a card that is not saved: it opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no person, no registration and no invoice; paying the purchase at a checkout, or completing it with nothing to pay, does that with the purchase's own operations. A caller nobody signed in types a name, an email, the date of birth where the session asks it, and children with theirs, and a parent who only registers a child says they do not attend; a caller signed in types none of that and names the other people on record they register. The checks of registering run in their order, asked of the people as typed, and the first that refuses says what is missing; of two people wanting the last seat, one holds it and the other is refused that the session is full. Each seat is priced at the member's price for a member in good standing or in grace and at the nonmember's otherwise, with the materials fee. The session is judged first, as its read judges it: a draft or a private session is refused `permissionMissing` naming `events.session.view` to a caller who does not read every session, and `notFound` to one who does, since no seat of it is sold. Opening a purchase cancels no other by itself: a caller not signed in sends `replacementFor`, the id and the secret of the purchase of seats at this session they started before, and a buyer signed in has their own, and that one is canceled first so its seats are not counted against the new one, stays open where the new one is refused, and refuses `paymentUnderWay` while its charge is not settled; a wrong secret, or an id of none, is answered `notFound` and counted against the caller's address. The email typed is looked up for one thing alone: an address on file for a person blocked from registering is refused in words that give no reason, and an email to it says why and until when; every other answer is the same whatever is on file. The email is counted under the one count every message to a typed address shares, and one address is given only a few free seats at one session in a day (`overLimit`). A walk-in code buys the seats of the buyer where they attend and of the people they name, no guest, lifts for each of them registration closed, a session started, a full session, a certification required and a session for members, and skips the bounds on the seats of one address; one wrong, of another session or closed is refused `walkInCodeRefused`, and a wrong one is written as a refused credential against the caller's address and counted once as a failure of the class by the rate limit step.",
                 "operationId": "startSessionPurchase",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -79720,7 +79720,7 @@
                     "sessionWaitlistEntries"
                 ],
                 "summary": "Leave a session's waitlist",
-                "description": "The place ends as left. With a seat offered this says no to it, and the seat passes on at once. An admin of events removes a place this way. One ended is answered as it stands.\n\nAn integration key given the permission removes any place as an admin does, and the place records the key as who ended it. Until the migration that keeps the key has run, a key is refused as unavailable. A link's token of an address, which names no person, ends the place in nobody's name, as before.",
+                "description": "The place ends as left. With a seat offered this says no to it, and the seat passes on at once. An admin of events removes a place this way. One ended is answered as it stands.\n\nAn integration key given the permission removes any place as an admin does, and the place records the key as who ended it. A key is refused `unavailable` while the place cannot keep it. A link's token of an address, which names no person, ends the place in nobody's name.",
                 "operationId": "leaveSessionWaitlist",
                 "x-permission": "events.sessionWaitlistEntry.delete",
                 "x-builtIn": {
@@ -80504,7 +80504,7 @@
                     "registrationMessages"
                 ],
                 "summary": "Mark the messages about a registration read",
-                "description": "Every message of its thread written up to now is read by the caller's person, so the roster counts none of them as unread to them. Whoever reads the thread marks it, as an instructor's teacher card does when they open it or reply. It sets a state, so a repeat changes nothing more; an integration key that calls alone has no person, marks nothing and is answered as one that did.",
+                "description": "Every message of its thread written up to now is read by the caller's person, so the roster counts none of them as unread to them. Whoever reads the thread marks it. It sets a state, so a repeat changes nothing more; an integration key that calls alone has no person, marks nothing and is answered as one that did.",
                 "operationId": "markRegistrationMessagesRead",
                 "x-permission": "events.registrationMessage.view",
                 "x-builtIn": {
@@ -80831,8 +80831,8 @@
                 "tags": [
                     "sessionRequests"
                 ],
-                "summary": "List a person's session requests, newest first",
-                "description": "The portal's list of the person's own requests, and a person's page for an admin who runs events.",
+                "summary": "List a person's session requests, newest first, filtered by program, status, or whether each is a suggestion",
+                "description": "For the person themselves, and for an admin who runs events.",
                 "operationId": "listPersonSessionRequests",
                 "x-permission": "events.sessionRequest.view",
                 "x-builtIn": {
@@ -80978,7 +80978,7 @@
                     "sessionRequests"
                 ],
                 "summary": "Ask for a session",
-                "description": "A person signed in asks for a program to be scheduled, or suggests a program that does not exist yet, with the days and times that suit them, from the page of a program or the portal's page of sessions. They are told first when a session of the program is published. Asking is refused while a session of the program is coming, since the person registers for it or joins its waitlist instead. A suggestion goes to the admins who run events.",
+                "description": "A person signed in asks for a program to be scheduled, or suggests a program that does not exist yet, with the days and times that suit them. They are told first when a session of the program is published. Asking is refused while a session of the program is coming, since the person registers for it or joins its waitlist instead. A suggestion goes to the admins who run events.",
                 "operationId": "requestSession",
                 "x-builtIn": {
                     "for": [
@@ -81147,8 +81147,8 @@
                 "tags": [
                     "sessionRequests"
                 ],
-                "summary": "List every session request, newest first",
-                "description": "The admins' list of requests and suggestions, for those who run events. A steward whose holding is limited to an area is given the suggestions that name an area under it, and nothing else. A program named by no program on record lists nothing.",
+                "summary": "List every session request, newest first, for an admin who runs events",
+                "description": "The asks for a program and the suggestions, filtered by program, status, or whether each is a suggestion. A steward whose holding is limited to an area is given the suggestions that name an area under it, and nothing else. A program named by no program on record lists nothing.",
                 "operationId": "listSessionRequests",
                 "x-permission": "events.sessionRequest.view",
                 "x-rateLimitClass": "admin",
@@ -81292,7 +81292,7 @@
                     "sessionRequests"
                 ],
                 "summary": "Change a session request",
-                "description": "Its person, or an admin who runs events, changes the days and times that suit, from the portal's list of requests or the admins' list. An admin who runs events also puts a suggestion under a program, after which it counts as an ask for that program, and changes or clears the area it names; a steward of the suggestion's area does the same, naming only an area of their own.",
+                "description": "Its person, or an admin who runs events, changes the days and times that suit. An admin who runs events also puts a suggestion under a program, after which it counts as an ask for that program, and changes or clears the area it names; a steward of the suggestion's area does the same, naming only an area of their own.",
                 "operationId": "changeSessionRequest",
                 "x-permission": "events.sessionRequest.edit",
                 "x-builtIn": {
@@ -81506,7 +81506,7 @@
                     "sessionRequests"
                 ],
                 "summary": "Withdraw a session request",
-                "description": "Its person withdraws it from the portal's list of requests, and it ends as withdrawn; an admin who runs events closes it from the admins' list with a reason, and its person is told why. One ended already is answered as it stands.\n\nAn integration key given the permission closes any request as an admin does, with a reason its person is told, and the request records the key as who ended it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "Its person withdraws it, and it ends as withdrawn; an admin who runs events closes it with a reason, and its person is told why. One ended already is answered as it stands.\n\nAn integration key given the permission closes any request as an admin does, with a reason its person is told, and the request records the key as who ended it. A key is refused as unavailable where the request cannot record it.",
                 "operationId": "withdrawSessionRequest",
                 "x-permission": "events.sessionRequest.delete",
                 "x-builtIn": {
@@ -81988,8 +81988,8 @@
                 "tags": [
                     "teachingOffers"
                 ],
-                "summary": "List a person's offers to teach, newest first",
-                "description": "The member's list of their own offers, and a person's page for an admin who runs events.",
+                "summary": "List a person's offers to teach, newest first, filtered by program, session or status",
+                "description": "For the person themselves, and for an admin who runs events.",
                 "operationId": "listPersonTeachingOffers",
                 "x-permission": "events.teachingOffer.view",
                 "x-builtIn": {
@@ -82137,7 +82137,7 @@
                     "teachingOffers"
                 ],
                 "summary": "Offer to teach",
-                "description": "One of a program's instructors offers, for themselves, to teach the program while it needs a teacher, with the dates they can, or to teach a session of it that is coming with no instructor, from the member's page of what needs a teacher. The admins who run events are told.",
+                "description": "One of a program's instructors offers, for themselves, to teach the program while it needs a teacher, with the dates they can, or to teach a session of it that is coming with no instructor. The admins who run events are told.",
                 "operationId": "offerToTeach",
                 "x-builtIn": {
                     "for": [
@@ -82306,8 +82306,8 @@
                 "tags": [
                     "teachingOffers"
                 ],
-                "summary": "List every offer to teach, newest first",
-                "description": "The admins' list of offers, for those who run events. A program or a session named by none on record lists nothing.",
+                "summary": "List every offer to teach, newest first, filtered by program, session or status, for an admin who runs events",
+                "description": "A program or a session named by none on record lists nothing.",
                 "operationId": "listTeachingOffers",
                 "x-permission": "events.teachingOffer.view",
                 "x-rateLimitClass": "admin",
@@ -82453,7 +82453,7 @@
                     "teachingOffers"
                 ],
                 "summary": "Withdraw an offer to teach",
-                "description": "Its instructor withdraws their own from their list of offers, and it ends as withdrawn. One ended already is answered as it stands.",
+                "description": "Its instructor withdraws their own, and it ends as withdrawn. One ended already is answered as it stands.",
                 "operationId": "withdrawTeachingOffer",
                 "x-builtIn": {
                     "for": [
@@ -82619,8 +82619,8 @@
                 "tags": [
                     "teachingOffers"
                 ],
-                "summary": "Accept an offer to teach",
-                "description": "An admin who manages events accepts an offer from the admins' list. For a session, the instructor is put on it; for a program, a draft session of the program is made at the start chosen, with the instructor on it, which the admin then publishes. The instructor is told. The answer names the session. It is decided by a caller who also holds what making the session or naming its instructor itself asks. An integration key given the permissions accepts one, and the offer records the key as who ended it; until the migration that keeps it has run, a key is refused as unavailable.",
+                "summary": "Accept an offer to teach, by an admin who manages events",
+                "description": "For a session, the instructor is put on it; for a program, a draft session of the program is made at the start chosen, with the instructor on it, which the admin then publishes. The instructor is told. The answer names the session. It is decided by a caller who also holds what making the session or naming its instructor itself asks. An integration key given the permissions accepts one, and the offer records the key as who ended it; a key is refused as unavailable where the offer cannot record it.",
                 "operationId": "acceptTeachingOffer",
                 "x-permission": "events.teachingOffer.accept",
                 "x-alsoAsks": [
@@ -82846,7 +82846,7 @@
                     "teachingOffers"
                 ],
                 "summary": "Decline an offer to teach",
-                "description": "An admin who decides offers declines one from the admins' list with a reason, and the instructor is told why. An integration key given the permission declines one, and the offer records the key as who ended it; until the migration that keeps it has run, a key is refused as unavailable.",
+                "description": "An admin who decides offers declines one with a reason, and the instructor is told why. An integration key given the permission declines one, and the offer records the key as who ended it; a key is refused as unavailable where the offer cannot record it.",
                 "operationId": "declineTeachingOffer",
                 "x-permission": "events.teachingOffer.decline",
                 "x-rateLimitClass": "admin",
@@ -83039,8 +83039,8 @@
                 "tags": [
                     "instructorApplications"
                 ],
-                "summary": "List every instructor application, newest first",
-                "description": "The admins' tab Applications, for those who run events. A program named by none on record lists nothing.",
+                "summary": "List every instructor application, newest first, filtered by program or status, for an admin who runs events",
+                "description": "A program named by none on record lists nothing.",
                 "operationId": "listInstructorApplications",
                 "x-permission": "events.instructorApplication.view",
                 "x-rateLimitClass": "admin",
@@ -83175,7 +83175,7 @@
                     "instructorApplications"
                 ],
                 "summary": "Withdraw an instructor application",
-                "description": "The person who applied withdraws their own from the Teaching page, and it ends as withdrawn. One ended already is answered as it stands.",
+                "description": "The person who applied withdraws their own, and it ends as withdrawn. One ended already is answered as it stands.",
                 "operationId": "withdrawInstructorApplication",
                 "x-builtIn": {
                     "for": [
@@ -83342,7 +83342,7 @@
                     "instructorApplications"
                 ],
                 "summary": "Accept an instructor application",
-                "description": "An admin who manages events, having evaluated the person as the organization does, accepts it from the tab Applications. The person is certified to teach the program, as Add an instructor certifies them, the certification made first where the program names none, and is active for it at once. The person is told. It is decided by a caller who also manages programs and holds what granting the certification itself asks, and it asks a recent reauthentication, as any grant does. An integration key given the permissions accepts one, and the application and the grant record the key as who did it; until the migrations that keep it have run, a key is refused as unavailable.",
+                "description": "An admin who manages events, having evaluated the person as the organization does, accepts it. The person is certified to teach the program, as adding an instructor to it certifies them, the certification made first where the program names none, and is active for it at once. The person is told. It is decided by a caller who also manages programs and holds what granting the certification itself asks, and it asks a recent reauthentication, as any grant does. An integration key given the permissions accepts one, and the application and the grant record the key as who did it; a key is refused as unavailable where one of those records cannot record it.",
                 "operationId": "acceptInstructorApplication",
                 "x-permission": "events.instructorApplication.accept",
                 "x-alsoAsks": [
@@ -83562,7 +83562,7 @@
                     "instructorApplications"
                 ],
                 "summary": "Decline an instructor application",
-                "description": "An admin who decides applications declines one from the tab Applications with a reason, and the person is told why. An integration key given the permission declines one, and the application records the key as who ended it; until the migration that keeps it has run, a key is refused as unavailable.",
+                "description": "An admin who decides applications declines one with a reason, and the person is told why. An integration key given the permission declines one, and the application records the key as who ended it; a key is refused as unavailable where the application cannot record it.",
                 "operationId": "declineInstructorApplication",
                 "x-permission": "events.instructorApplication.decline",
                 "x-rateLimitClass": "admin",
@@ -83760,8 +83760,8 @@
                 "tags": [
                     "instructorApplications"
                 ],
-                "summary": "List a person's instructor applications, newest first",
-                "description": "The member's own on the Teaching page, and a person's for an admin who runs events.",
+                "summary": "List a person's instructor applications, newest first, filtered by program or status",
+                "description": "For the person themselves, and for an admin who runs events.",
                 "operationId": "listPersonInstructorApplications",
                 "x-permission": "events.instructorApplication.view",
                 "x-builtIn": {
@@ -83898,7 +83898,7 @@
                     "instructorApplications"
                 ],
                 "summary": "Apply to teach a program",
-                "description": "A member, or a person on the list of instructors of a program in use, chooses a program on the Teaching page from \"Interested in teaching a program\", any program not retired, and says in a few words what they know of it. The application waits on the list of instructor applications until an admin who manages events evaluates the person and answers it, and those admins are told of it.",
+                "description": "A member, or a person on the list of instructors of a program in use, names any program not retired and says in a few words what they know of it. The application waits until an admin who manages events evaluates the person and answers it, and those admins are told of it.",
                 "operationId": "applyToTeach",
                 "x-builtIn": {
                     "for": [
@@ -84487,7 +84487,7 @@
                     "sessionChangeRequests"
                 ],
                 "summary": "Approve a request to move or cancel a session",
-                "description": "The move or the cancel is made as an admin's own is, everyone registered is told and refunds are made where owed, and the instructor is told it is done. A move to a time its area is held is answered as a double booking, and made only where the admin says to make it anyway. The admin may give the words everyone registered is told. It is decided by a caller who also holds what the move or the cancel itself asks. An integration key given the permissions approves one, and the request records the key as who decided it, and an approved cancel's registrations, refunds and voids the key as who canceled them; until the migrations that keep it have run, a key is refused as unavailable.",
+                "description": "The move or the cancel is made as an admin's own is, everyone registered is told and refunds are made where owed, and the instructor is told it is done. A move to a time its area is held is answered as a double booking, and made only where the admin says to make it anyway. The admin may give the words everyone registered is told. It is decided by a caller who also holds what the move or the cancel itself asks. An integration key given the permissions approves one, and the request records the key as who decided it, and an approved cancel's registrations, refunds and voids the key as who canceled them; a key is refused as unavailable where one of those records cannot record it.",
                 "operationId": "approveSessionChangeRequest",
                 "x-permission": "events.sessionChangeRequest.approve",
                 "x-alsoAsks": [
@@ -84714,7 +84714,7 @@
                     "sessionChangeRequests"
                 ],
                 "summary": "Decline a request to move or cancel a session, with words the instructor is told",
-                "description": "Nothing of the session changes. It is decided by a caller who also holds what the move or the cancel itself asks. An integration key given the permissions declines one, and the request records the key as who decided it; until the migration that keeps it has run, a key is refused as unavailable.",
+                "description": "Nothing of the session changes. It is decided by a caller who also holds what the move or the cancel itself asks. An integration key given the permissions declines one, and the request records the key as who decided it; a key is refused as unavailable where the request cannot record it.",
                 "operationId": "declineSessionChangeRequest",
                 "x-permission": "events.sessionChangeRequest.decline",
                 "x-alsoAsks": [
@@ -85217,7 +85217,7 @@
                     "sessionChangeRequests"
                 ],
                 "summary": "Read where a request to move or cancel a session stands in the list of its session's requests",
-                "description": "The requests before and after it in the list's own order, the newest first, its place and the total, so that a request's page can step through its session's requests. It stands under the list's own path, beside it, and the list takes no filter, so the read takes no field.\n\nIt is read as the list is, under its permission, from the one query both call with the one sight both ask: an admin who reads every request steps through every one of the session, and an instructor of the session through those they asked alone, so a request another instructor asked is never a neighbor and never counted. The request the path names is answered or refused exactly as reading it is: one another instructor asked, or one of another session, is refused as an id that names nothing is refused. Each neighbor is named by its session's title, as the list's row gives it, and names no person. The list is worked out afresh and nothing is kept.",
+                "description": "The requests before and after it in the list's own order, the newest first, its place and the total, so that a client can step through the session's requests. It stands under the list's own path, beside it, and the list takes no filter, so the read takes no field.\n\nIt is read as the list is, under its permission, from the one query both call with the one sight both ask: an admin who reads every request steps through every one of the session, and an instructor of the session through those they asked alone, so a request another instructor asked is never a neighbor and never counted. The request the path names is answered or refused exactly as reading it is: one another instructor asked, or one of another session, is refused as an id that names nothing is refused. Each neighbor is named by its session's title, as the list's row gives it, and names no person. The list is worked out afresh and nothing is kept.",
                 "operationId": "readSessionChangeRequestNeighbors",
                 "x-permission": "events.sessionChangeRequest.view",
                 "x-builtIn": {
@@ -85642,7 +85642,7 @@
                     "noShows"
                 ],
                 "summary": "List a person's history of no-shows, for the admin who decides their blocks",
-                "description": "Every no-show they have, one that no longer counts among them, the newest session first, each with its session and its day, its place on the ladder now, its excuse and the block it called for. A person the caller may not read is refused exactly as an id that names nobody is refused them.",
+                "description": "Every no-show they have, one that does not count now among them, the newest session first, each with its session and its day, its place on the ladder now, its excuse and the block it called for. A person the caller may not read is refused exactly as an id that names nobody is refused them.",
                 "operationId": "listPersonNoShows",
                 "x-permission": "events.registrationBlock.view",
                 "x-rateLimitClass": "admin",
@@ -87262,7 +87262,7 @@
                     "sessionReviews"
                 ],
                 "summary": "Read an approved picture of a review of a session of a program, as the file",
-                "description": "The gallery of the program's page, for anyone, a visitor too, while the program is not retired; a retired program's for whoever reads every program alone. A picture not approved, one of another program's sessions, and one removed are answered not found, as an id that names none. Its bytes never change under its id.",
+                "description": "For anyone, a visitor too, while the program is not retired; a retired program's for whoever reads every program alone. A picture not approved, one of another program's sessions, and one removed are answered not found, as an id that names none. Its bytes never change under its id.",
                 "operationId": "readProgramReviewPicture",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -87385,7 +87385,7 @@
                     "sessionReviews"
                 ],
                 "summary": "Read what the reviews of a program's sessions say, naming nobody",
-                "description": "The summary on the program's page in the portal for its instructors, and for an admin who views every review. It merges every session's reviews, so it is a read of its own. A session under the organization's fewest answered reviews gives its counts alone.",
+                "description": "For the program's instructors, and for an admin who views every review. It merges every session's reviews, so it is a read of its own. A session under the organization's fewest answered reviews gives its counts alone.",
                 "operationId": "readProgramReviewSummary",
                 "x-permission": "events.sessionReviewSummary.view",
                 "x-builtIn": {
@@ -87498,8 +87498,8 @@
                 "tags": [
                     "sessionReviews"
                 ],
-                "summary": "Read a picture of a session review, as the file",
-                "description": "The thumbnail of the review's page for its own person and the link its notice carries, of the admin's review page, and of the instructor's program page, where it stands with its session apart from any review's words. Approved or not. It is read under its own collection, so its address names no review and a picture tells nothing of which review it came with. Its bytes never change under its id.",
+                "summary": "Read a picture of a session review, as the file, approved or not",
+                "description": "By the review's own person, the link its notice carries, an instructor of the review's program and whoever views every review's pictures, where it stands with its session apart from any review's words. It is read under its own collection, so its address names no review and a picture tells nothing of which review it came with. Its bytes never change under its id.",
                 "operationId": "readSessionReviewPicture",
                 "x-permission": "events.sessionReviewPicture.view",
                 "x-builtIn": {
@@ -87633,8 +87633,8 @@
                 "tags": [
                     "sessionReviews"
                 ],
-                "summary": "List session reviews, newest asked first",
-                "description": "The admins' list of reviews under the admin screens, for whoever views every review, with who wrote each. A session, a program or an instructor named by no record lists nothing.",
+                "summary": "List session reviews, newest asked first, for whoever views every review, with who wrote each",
+                "description": "Filtered by session, program, instructor, state, whether the words may be quoted, the span answered in, and whether a picture waits for approval or is approved. A session, a program or an instructor named by no record lists nothing.",
                 "operationId": "listSessionReviews",
                 "x-permission": "events.sessionReview.view",
                 "x-alsoAsks": [
@@ -87846,7 +87846,7 @@
                     "sessionReviews"
                 ],
                 "summary": "Read one session review, with its questions and answers",
-                "description": "The page that answers it, opened from the link the notice carries or from the person's registration, and an admin who views every review. It is read by the link's token for its one review, by the review's own person, and by the permission to view every review.",
+                "description": "It is read by the link's token for its one review, by the review's own person, and by the permission to view every review.",
                 "operationId": "readSessionReview",
                 "x-permission": "events.sessionReview.view",
                 "x-builtIn": {
@@ -87955,7 +87955,7 @@
                     "sessionReviews"
                 ],
                 "summary": "Change a session review",
-                "description": "Its person withdraws their permission to quote its words, from their registration's page in the portal. `quotable` takes false alone, since the answers are never changed and permission is given only when the review is sent. A review not quotable already is answered unchanged.",
+                "description": "Its person withdraws their permission to quote its words. `quotable` takes false alone, since the answers are never changed and permission is given only when the review is sent. A review not quotable already is answered unchanged.",
                 "operationId": "changeSessionReview",
                 "x-builtIn": {
                     "for": [
@@ -88132,7 +88132,7 @@
                     "sessionReviews"
                 ],
                 "summary": "Add a picture the person took at the session to their review",
-                "description": "The Add picture of the review's page, in the portal while the review is open, answered or not, and through the link its notice carries until it is sent. A review takes five at most. Its type is read from its bytes, whatever it is said to be, and its width and height from its own header; it is never decoded. Adding it lets the organization use it for marketing and promotional purposes in any form once an admin approves it.",
+                "description": "By the review's own person while the review is open, answered or not, and through the link its notice carries until the review is sent. A review takes five at most. Its type is read from its bytes, whatever it is said to be, and its width and height from its own header; it is never decoded. Adding it lets the organization use it for marketing and promotional purposes in any form once an admin approves it.",
                 "operationId": "addSessionReviewPicture",
                 "x-builtIn": {
                     "for": [
@@ -88338,7 +88338,7 @@
                     "sessionReviews"
                 ],
                 "summary": "Remove a picture of a session review",
-                "description": "Its file, then its record, approved or not, so it leaves the program's page at once. The review's own person removes theirs at any time from their registration's page, the link its notice carries while the review is open and unsent, and an admin who removes pictures any picture from the review's page.",
+                "description": "Its file, then its record, approved or not, so it leaves the program's answer at once. The review's own person removes theirs at any time, the link its notice carries while the review is open and unsent, and an admin who removes pictures any picture.",
                 "operationId": "removeSessionReviewPicture",
                 "x-permission": "events.sessionReviewPicture.delete",
                 "x-builtIn": {
@@ -88451,8 +88451,8 @@
                 "tags": [
                     "sessionReviews"
                 ],
-                "summary": "Approve a picture of a session review for the program's page",
-                "description": "The Approve of the admin's review page, from the picture's version. From then the program's page, a visitor's and a member's, shows it among the pictures from its sessions. It announces nothing, and a repeat answers the first approval. Approval is withdrawn by removing the picture. The answer is the picture as it now stands, and nothing of the review.",
+                "summary": "Approve a picture of a session review for the program's page, by an admin",
+                "description": "From then the program's answer, to a visitor and to a member, carries it among the pictures from its sessions. It announces nothing, and a repeat answers the first approval. Approval is withdrawn by removing the picture. The answer is the picture as it now stands, and nothing of the review.",
                 "operationId": "approveSessionReviewPicture",
                 "x-permission": "events.sessionReviewPicture.approve",
                 "x-rateLimitClass": "admin",
@@ -88640,7 +88640,7 @@
                     "sessionReviews"
                 ],
                 "summary": "Answer a session review, once, while it is open",
-                "description": "The Send of the review's page, by the review's own person or the link its notice carries, which the answer spends. Every question is optional, and so is whether the person's words may be quoted. A review is never changed once sent. The answer is the review as it now stands.",
+                "description": "By the review's own person or the link its notice carries, which the answer spends. Every question is optional, and so is whether the person's words may be quoted. A review is never changed once sent. The answer is the review as it now stands.",
                 "operationId": "submitSessionReview",
                 "x-builtIn": {
                     "for": [
@@ -89631,7 +89631,7 @@
                     "timeEntries"
                 ],
                 "summary": "List when each instructor of a session was to start and end it and when they really started and stopped it",
-                "description": "An entry for each instructor, by name, whether or not a time is recorded, and the recorded entry of a person since taken off the session. The teacher card and the admin's page of a session's attendance read it. An instructor who reaches the session only through teaching it is answered their own entries and no other instructor's, since with the session's rate another's times are their pay; a caller who holds the permission for every session, by a role, is answered every instructor's, an instructor of the session or not. A session that is not timed lists nothing: a time recorded for one while it was stays stored, and is shown nowhere. The read of the session gives the first page as its include `timeEntries`.",
+                "description": "An entry for each instructor, by name, whether or not a time is recorded, and the recorded entry of a person since taken off the session. An instructor who reaches the session only through teaching it is answered their own entries and no other instructor's, since with the session's rate another's times are their pay; a caller who holds the permission for every session, by a role, is answered every instructor's, an instructor of the session or not. A session that is not timed lists nothing: a time recorded for one while it was stays stored, and is shown nowhere. The read of the session gives the first page as its include `timeEntries`.",
                 "operationId": "listSessionTimeEntries",
                 "x-permission": "events.timeEntry.view",
                 "x-builtIn": {
@@ -136647,7 +136647,7 @@
                         "type": "string",
                         "pattern": "^[A-Za-z0-9]{8}$",
                         "minLength": 1,
-                        "description": "The program applied for: in use, needing more instructors, and one the person is not an instructor of."
+                        "description": "The program applied for: any class not retired that the person is not an instructor of."
                     },
                     "note": {
                         "type": "string",
@@ -140009,7 +140009,7 @@
                     },
                     "comingSessionCount": {
                         "type": "integer",
-                        "description": "How many coming sessions name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, not yet over, a session by its program's categories."
+                        "description": "How many coming sessions name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, not over, a session by its program's categories."
                     }
                 }
             },
@@ -158618,7 +158618,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name, and where a key excused it.",
+                        "description": "The admin who excused it; null where they are not on file, where the caller may not see that admin's name, and where a key excused it.",
                         "x-references": "person"
                     },
                     "excusedByIntegrationKey": {
@@ -162927,7 +162927,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Its void, where it was recorded by mistake and voided; null while it stands."
+                        "description": "Its void, for one recorded by mistake and voided; null while it stands."
                     }
                 }
             },
@@ -165703,7 +165703,7 @@
                     "soldOut",
                     "amountDue"
                 ],
-                "description": "Another pricing level a registration may change to, with what the change costs or gives back now: the new level priced for its person today, line by line against what the registration's seat and materials fee stand at, tax included, so the page says it before the press.",
+                "description": "Another pricing level a registration may change to, with what the change costs or gives back now: the new level priced for its person today, line by line against what the registration's seat and materials fee stand at, tax included, so a client can say it before the change is asked.",
                 "properties": {
                     "pricingLevelId": {
                         "$ref": "#/components/schemas/id",
@@ -170511,7 +170511,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The pricing level they registered as, which the roster shows, with a count of each level, where the session offers several (EVT-43).",
+                        "description": "The pricing level they registered as, where the session offers several (EVT-43).",
                         "x-references": "pricingLevel"
                     },
                     "messageCount": {
@@ -170952,7 +170952,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The program of its session, by its id and name: given by the list of a person's registrations, as the portal reads it, beside the program's documents and under the same rule; null in every other answer (CNT-7).",
+                        "description": "The program of its session, by its id and name: given by the list of a person's registrations, beside the program's documents and under the same rule; null in every other answer (CNT-7).",
                         "x-references": "program"
                     },
                     "documents": {
@@ -170963,7 +170963,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentSummary"
                         },
-                        "description": "The documents its session's program carries, such as a handout, that the caller may read, in the program's order: given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer (CNT-7)."
+                        "description": "The documents its session's program carries, such as a handout, that the caller may read, in the program's order: given by the list of a person's registrations, and empty where there are none; null in every other answer (CNT-7)."
                     },
                     "toSign": {
                         "type": [
@@ -170983,7 +170983,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionLink"
                         },
-                        "description": "The links its session lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the session's links, as the session's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11)."
+                        "description": "The links its session lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, to a caller given the session's links, as the session's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11)."
                     },
                     "programLinks": {
                         "type": [
@@ -171004,7 +171004,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the session offers several.",
+                        "description": "The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer.",
                         "x-references": "pricingLevel"
                     },
                     "mayChangePricingLevel": {
@@ -171038,7 +171038,7 @@
                         "items": {
                             "type": "string"
                         },
-                        "description": "The ids of the Store items its session lists, in the order they are shown, those the Store does not show among them: its program's for a session (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the session answers them."
+                        "description": "The ids of the Store items its session lists, in the order they are shown, those the Store does not show among them: its program's for a session (EVT-45). Given by the list of a person's registrations, and empty where there are none; null in every other answer. listItems kept to the session answers them."
                     },
                     "materialsFeeKeptFrom": {
                         "type": [
@@ -171072,7 +171072,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
-                        "description": "The areas its session is held in, each by its id and name, in the session's order (POR-15): given by the list of a person's registrations, as the portal reads it, wherever `documents` is given, and empty for a session held at no area or elsewhere; null in every other answer.",
+                        "description": "The areas its session is held in, each by its id and name, in the session's order (POR-15): given by the list of a person's registrations, wherever `documents` is given, and empty for a session held at no area or elsewhere; null in every other answer.",
                         "x-references": "area"
                     },
                     "sessionReview": {
@@ -171092,21 +171092,21 @@
                     },
                     "included": {
                         "$ref": "#/components/schemas/registrationIncluded",
-                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given."
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given."
                     },
                     "includable": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/registrationInclude"
                         },
-                        "description": "Every include this caller may be given for this registration, asked for or not, one that waits among them (R579). Given only by a read that sent `include`."
+                        "description": "Every include this caller may be given for this registration, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/registrationInclude"
                         },
-                        "description": "The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`."
+                        "description": "The includes asked for that are held back until the caller confirms it is them (API-25). Given only by a read that sent `include`."
                     }
                 }
             },
@@ -171134,7 +171134,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When the address was first proven. Null where it was not, as for a buyer whose address is no longer the one the purchase was made with."
+                        "description": "When the address was first proven. Null where it is not proven, as for a buyer whose address differs from the one the purchase was made with."
                     },
                     "account": {
                         "$ref": "#/components/schemas/registrationAccountOutcome",
@@ -171188,14 +171188,14 @@
                             "integer",
                             "null"
                         ],
-                        "description": "That no-show's step on the person's ladder now; null where it no longer counts."
+                        "description": "That no-show's step on the person's ladder now; null where it does not count now."
                     },
                     "days": {
                         "type": [
                             "integer",
                             "null"
                         ],
-                        "description": "How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show no longer calls for a block."
+                        "description": "How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show does not call for a block now."
                     },
                     "startsAt": {
                         "type": [
@@ -171650,7 +171650,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Who it went to; null for a person no longer on record.",
+                        "description": "Who it went to; null for a person not on record.",
                         "x-references": "person"
                     },
                     "channel": {
@@ -171788,7 +171788,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Its appeal and where that stands; null where it was not appealed.",
+                        "description": "Its appeal and where that stands; null where none was made.",
                         "x-shownWith": [
                             "events.registrationBlock.view",
                             "events.registration.mine.acknowledgeNoShow",
@@ -171879,7 +171879,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The charge of the payer's saved method that pays what the new level costs more, not yet settled; null where none was ordered.",
+                        "description": "The charge of the payer's saved method that pays what the new level costs more, still to settle; null where none was ordered.",
                         "x-visibility": "money"
                     }
                 }
@@ -171914,7 +171914,7 @@
                     "closesAt",
                     "quotable"
                 ],
-                "description": "The session review a registration's person was asked for: its id, which the review's page reads, where it stands, when it closes, and whether its words may be quoted, which its person withdraws from the registration's page.",
+                "description": "The session review a registration's person was asked for: its id, where it stands, when it closes, and whether its words may be quoted, which its person may withdraw.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -171966,7 +171966,7 @@
                     "registrations",
                     "charge"
                 ],
-                "description": "What a call to register made, as the API gives it: a registration for each person, the person the call named first, and the charge ordered for their seats, not yet settled, which the client reads until it is; none where there was nothing to pay, or an admin left an invoice to pay.",
+                "description": "What a call to register made, as the API gives it: a registration for each person, the person the call named first, and the charge ordered for their seats, still to settle, which the client reads until it is; none where there was nothing to pay, or an admin left an invoice to pay.",
                 "properties": {
                     "registrations": {
                         "type": "array",
@@ -174611,7 +174611,7 @@
                     "name",
                     "lengthSeconds"
                 ],
-                "description": "A program a person may schedule a session of, as the form that schedules one offers it: its id, its name, and its length.",
+                "description": "A program a person may schedule a session of: its id, its name, and its length.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -176479,7 +176479,7 @@
                     "automatic",
                     "createdAt"
                 ],
-                "description": "A request to move or cancel a session, as the API gives it: the session, who asked, what is asked and why, where it stands, whether it was made at once with no admin deciding it, when it was made, and, once decided, who decided it, when, and an admin's words where it was declined.",
+                "description": "A request to move or cancel a session, as the API gives it: the session, who asked, what is asked and why, where it stands, whether it was made at once with no admin deciding it, when it was made, and, once decided, who decided it, when, and an admin's words for one declined.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -177122,7 +177122,7 @@
                     },
                     "sharesEqual": {
                         "type": "boolean",
-                        "description": "Whether the shares are equal parts, none being stored or those stored no longer naming exactly the people who teach it."
+                        "description": "Whether the shares are equal parts, none being stored or those stored not naming exactly the people who teach it now."
                     }
                 }
             },
@@ -177295,7 +177295,7 @@
                     "sessions",
                     "people"
                 ],
-                "description": "What a cancel or a move of one range of a run would change, as the confirm shows it before the press.",
+                "description": "What a cancel or a move of one range of a run would change, told before it is done.",
                 "properties": {
                     "sessions": {
                         "type": "integer",
@@ -177444,7 +177444,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The program asked for; null for a suggestion not yet put under a program.",
+                        "description": "The program asked for; null for a suggestion not put under a program.",
                         "x-references": "program"
                     },
                     "suggestion": {
@@ -178130,7 +178130,7 @@
                     "programs",
                     "areas"
                 ],
-                "description": "What the form that schedules a session needs, in one read: the programs the person is an instructor of and may schedule, and the areas a session may be held in.",
+                "description": "What scheduling a session needs, in one read: the programs the person is an instructor of and may schedule, and the areas a session may be held in.",
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -180686,7 +180686,7 @@
                     "pdf",
                     "files"
                 ],
-                "description": "The agreement a signature request asks: the document that must be signed, the version to read and sign, its title, and its text, with how the text is drawn, or the PDF it is given as, and the files the version held, so the page that signs it draws the version as it is signed, with its own files.",
+                "description": "The agreement a signature request asks: the document that must be signed, the version to read and sign, its title, and its text, with how the text is drawn, or the PDF it is given as, and the files the version held, so a client draws the version as it is signed, with its own files.",
                 "properties": {
                     "documentId": {
                         "$ref": "#/components/schemas/id",
@@ -182826,7 +182826,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When this instructor really started it, for a session paid by the hours taught; null where it was not recorded, and for any other session. Another instructor's times are never given."
+                        "description": "When this instructor really started it, for a session paid by the hours taught; null for not recorded, and for any other session. Another instructor's times are never given."
                     },
                     "stoppedAt": {
                         "type": [
@@ -182834,7 +182834,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When this instructor really stopped it, for a session paid by the hours taught; null where it was not recorded, and for any other session."
+                        "description": "When this instructor really stopped it, for a session paid by the hours taught; null for not recorded, and for any other session."
                     },
                     "earned": {
                         "type": "array",
@@ -183249,7 +183249,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When they stopped, as the session's attendance was submitted, or by a correction; null for not recorded, where the scheduled end stands."
+                        "description": "When they stopped, by End session, by the submitting of the session's attendance, or by a correction; null for not recorded, where the scheduled end stands."
                     },
                     "correction": {
                         "oneOf": [
@@ -184803,7 +184803,7 @@
                     },
                     "state": {
                         "$ref": "#/components/schemas/waitlistEntryState",
-                        "description": "Where it stands, by the first that fits: accepted or left, as it ended; closed, where the session no longer takes registrations; offered, while its offer's time is ahead; waiting."
+                        "description": "Where it stands, by the first that fits: accepted or left, as it ended; closed, where the session has stopped taking registrations; offered, while its offer's time is ahead; waiting."
                     },
                     "person": {
                         "$ref": "#/components/schemas/personReference",
@@ -185120,7 +185120,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "What keeps them from registering with it now: `walkInCodeRefused` where the code no longer lets them in, or the first check it does not lift that refuses; null where they may."
+                        "description": "What keeps them from registering with it now: `walkInCodeRefused` where the code has stopped letting them in, or the first check it does not lift that refuses; null where they may."
                     },
                     "toSign": {
                         "type": "array",

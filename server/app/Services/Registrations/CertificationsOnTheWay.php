@@ -24,21 +24,15 @@ use App\Support\Registrations\SessionSeat;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * A certification on its way (CERT-5, EVT-7, EVT-12): a certification a class's program
- * requires counts as held by a person who does not hold it where the person holds a registration, not
- * canceled and whether or not it is paid, in an earlier session that can still give it to them: a class of
- * the program that grants it, not canceled, which ends no later than the later session
- * starts, not passed over for attendance, and whose attendance is not submitted: once it is submitted the
- * certification itself answers. A place on a waitlist is no registration, and a child is judged by their
- * own. What a registration rests on, and which registrations are linked to it, is worked out when asked
- * from the records and never stored (P6).
+ * A certification on its way (CERT-5, EVT-7, EVT-12): one a class's program requires that a person does
+ * not hold but an earlier registration of theirs gives, and what rests on it.
  *
- * A later registration rests on an earlier one where a certification it needs, not held, is given by the
- * earlier one; the earlier one it is said to rest on is the one whose session ends first. A registration's
- * linked registrations are those a cancel of it cancels with it: down, every registration of its person
- * that would no longer have what it needs without it, and whatever rests on those in turn; up, each
- * earlier registration it rests on, whose class has not started, that nothing else of the person's would
- * still rest on once those are gone, and in turn what those rest on by the same test.
+ * A registration not canceled, paid or not, in a class of the granting program, not canceled, that ends no
+ * later than the later session starts, not passed over for attendance and whose attendance is not
+ * submitted, gives the certification; once attendance is submitted the certification itself answers. A
+ * place on a waitlist gives nothing, and a child is judged by their own registrations. Everything here is
+ * worked out from the records when asked and never stored (P6), in a fixed number of statements however
+ * many registrations or people are asked about.
  *
  * @phpstan-type Standing array{seats: array<int, SessionSeat>, required: array<int, list<Certification>>, held: list<int>, records: list<HoldingRecord>}
  */
@@ -109,12 +103,13 @@ final readonly class CertificationsOnTheWay
      * What each of some classes' programs requires that each of some people neither holds nor has on its
      * way, as {@see missingForEachOf()} answers it, and of that, the seat of the person's in a class that
      * grants it but meets too late to give it before the session starts, where they hold one (EVT-12): the
-     * one whose session starts first.
+     * one whose session starts first. Both answers are by the person's row key, then by the session's; what
+     * is late then by the certification's row key, left out where none is.
      *
      * @param  list<Session>  $sessions  The later sessions; a session of an event requires nothing.
      * @param  list<Person>  $people  The people.
      * @param  bool  $lock  Whether to take the earlier registrations that give it for share.
-     * @return array{missing: array<int, array<int, list<Certification>>>, late: array<int, array<int, array<int, SessionSeat>>>} Both by the person's row key, then by the session's; what is late then by the certification's row key, left out where none is.
+     * @return array{missing: array<int, array<int, list<Certification>>>, late: array<int, array<int, array<int, SessionSeat>>>}
      */
     public function missingAndLateForEachOf(array $sessions, array $people, bool $lock = false): array
     {
@@ -281,11 +276,12 @@ final readonly class CertificationsOnTheWay
     /**
      * The registrations linked to each of some registrations (CERT-5, EVT-7): those of the same person, not
      * canceled, that a cancel of it cancels with it, the earliest class first. Down, every one that
-     * would no longer have what it needs without it, and whatever rests on those in turn. Up, each earlier
+     * would be left without what it needs, and whatever rests on those in turn. Up, each earlier
      * one it, or one of those, rests on whose class has not started that nothing else of the person's would
      * still rest on once they are gone, and in turn what that rests on by the same test, so a prerequisite
-     * class the person still needs for another class stays, and one they have begun taking is never undone. Only those whoever asks could cancel directly are among them: one they could
-     * not stays, and so does what it rests on. Empty for one canceled, and for one nothing is linked to.
+     * class the person still needs for another class stays, and one they have begun taking is never undone.
+     * Only those whoever asks could cancel directly are among them: one they could not stays, and so does
+     * what it rests on. Empty for one canceled, and for one nothing is linked to.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  ?\Closure(Registration): bool  $authorization  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
@@ -371,10 +367,11 @@ final readonly class CertificationsOnTheWay
      * not canceled that has not started, that need a certification an earlier registration of
      * their person's would have given but for its session's attendance submitted without its person marked as
      * having earned it, and that their person neither holds nor has on its way otherwise. A seat in another
-     * class of the granting program that gives it in time, registered for since, makes it no longer one. Where
-     * several earlier classes were not passed, the one whose attendance was submitted last opens the window.
-     * One whose person took a seat in another such class since, which then went without them, is left out:
-     * it is the task list's ({@see replacedThenGone()}). Read in a fixed number of statements, however many registrations are asked about.
+     * class of the granting program that gives it in time, registered for since, ends it. Where several
+     * earlier classes were not passed, the one whose attendance was submitted last opens the window. One
+     * whose person took a seat in another such class since, which then went without them, is left out
+     * ({@see replacedThenGone()}). Read in a fixed number of statements, however many registrations are
+     * asked about.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, PrerequisiteNotPassed> By the registration's row key; one that is none is left out.
@@ -414,10 +411,10 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * Whether a person took a seat in another session of a granting program after the earlier session's attendance
-     * was submitted, one that would have given what was missed in time, and that seat has since gone without
-     * them, as where its payment did not go through or its session was canceled: such a later registration is no
-     * longer the system's to cancel, but an item of the task list (CERT-5, QUE-3).
+     * Whether a person took a seat in another session of a granting program after the earlier session's
+     * attendance was submitted, one that would have given what was missed in time, and that seat has since
+     * gone without them, as where its payment did not go through or its session was canceled: such a later
+     * registration is not the system's to cancel, but an item of the task list (CERT-5, QUE-3).
      *
      * @param  SessionSeat  $later  The later seat.
      * @param  list<Certification>  $missed  What it missed.
@@ -441,7 +438,7 @@ final readonly class CertificationsOnTheWay
 
     /**
      * Of some confirmed registrations taken without a certification their class's program requires, those
-     * whose person neither holds it nor has it on its way, or no longer has it on its way because the
+     * whose person neither holds it nor has it on its way, or stops having it on its way because the
      * class has started: each with since when, the first of the moment what gave it
      * stopped giving it and the class starting, and never before it was confirmed. A class
      * that has started is judged by the certification as it stood then: one held then,
@@ -541,7 +538,8 @@ final readonly class CertificationsOnTheWay
                 }
             }
         } while ($added);
-        // Up: each earlier seat a gone one rests on, whose class has not started, that nothing left standing would still rest on.
+        // Up: each earlier seat a gone one rests on, whose class has not started, that nothing left standing
+        // would still rest on.
         $now = $this->days->now();
         do {
             $added = false;

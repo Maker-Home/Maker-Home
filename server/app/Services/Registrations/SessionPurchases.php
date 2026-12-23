@@ -45,25 +45,22 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Seats at a session bought as a purchase (EVT-4, EVT-6, SEC-13, R419, R524): by a nonmember
- * who types who they are, by a parent who registers a child, and by a member paying with a card that is
- * not saved. Opening one makes no person, no registration and no invoice: it holds the seats while it is
- * open, and completing it, by its charge or with nothing to pay, places it through
- * {@see SessionPurchaseType}.
+ * Seats at a session bought as a purchase (EVT-3, EVT-4, EVT-6, SEC-13): by a nonmember who types who
+ * they are, by a parent who registers a child, and by a member paying with a card that is not saved.
  *
+ * Opening one makes no person, no registration and no invoice: it holds the seats while it is open, and
+ * completing it, by its charge or with nothing to pay, places it through {@see SessionPurchaseType}.
  * Opening locks the session's row, so of two buyers wanting its last seat one holds it and the other is
  * refused before anything is made. The address a buyer nobody signed in types is looked up once, for a
  * block from registering (EVT-4, EVT-21): an address on file for a person a block holds for is refused in
- * words that give no reason, and an email to that address says why and until when. Every other answer is
- * the same whatever is on file (SEC-16, D214).
- *
- * A person let in at the door opens one with a walk-in code (EVT-40), for themselves where they
- * attend and the people they register with them, as any purchase seats them, and never a guest: under
- * the session's lock, once the caller's earlier purchases there are let go, the code must still be open, and
- * the checks are asked with what it lifts. The bounds on the seats and free seats of one address (SEC-13)
- * are not asked of it, since everyone at the door comes from one address and the code is the bound. The
- * purchase names its code, and runs out or fails as any does, leaving the code open again for what is
- * left of its time.
+ * words that give no reason, and an email to that address says why and until when; every other answer is
+ * the same whatever is on file (SEC-16). A person let in at the door opens one with a walk-in code
+ * (EVT-40), for themselves where they attend and the people they register with them, and never a guest:
+ * under the session's lock, once the caller's earlier purchases there are let go, the code must still be
+ * open, and the checks are asked with what it lifts; the bounds on the seats and free seats of one address
+ * are not asked of it, since everyone at the door comes from one address and the code is the bound; the
+ * purchase names its code, and runs out or fails as any does, leaving the code open again for what is left
+ * of its time.
  */
 final readonly class SessionPurchases
 {
@@ -86,7 +83,8 @@ final readonly class SessionPurchases
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction a purchase is opened in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction a purchase is opened in. Its default
+     *                                                    connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering, and the price each person pays.
      * @param  SessionRepository  $sessions  A session's rules.
      * @param  AgeLineCheck  $ageLines  Whether a session asks a person's age.
@@ -124,18 +122,19 @@ final readonly class SessionPurchases
 
     /**
      * Open a purchase of seats, under the session's lock: first the caller's earlier open purchases there,
-     * refused while one is being paid and, for a buyer signed in or the one replaced, let go; the checks of registering, in
-     * their order, asked of the people as typed or as on record; for a buyer not signed in, the bounds on
+     * refused while one is being paid and, for a buyer signed in or the one the call takes the place of, let
+     * go; the checks of registering, in their order, asked of the people as typed or as on record; for a buyer
+     * not signed in, the bounds on
      * the seats one address holds there; each seat at the member's price for a member in good standing or
      * in grace and the nonmember's otherwise, and the materials fee; the bound on free seats for the
      * caller's address; then the purchase, held for the setting's seconds.
      *
      * @param  SessionPurchaseAsk  $ask  The call.
-     * @return StartedPurchase|Refusal A refusal: `invalidArgument` for no seat asked, or for what the session asks
-     *                                 and was not typed, or for more than the buyer's own seat with an
+     * @return StartedPurchase|Refusal A refusal: `invalidArgument` for no seat asked, or for what the session
+     *                                 asks and was not typed, or for more than the buyer's own seat with an
      *                                 walk-in code; `paymentUnderWay` while a charge for the caller's
      *                                 earlier purchase there is not settled; `walkInCodeRefused` for a code
-     *                                 that no longer lets the buyer in; what {@see RegistrationChecks}
+     *                                 that stopped letting the buyer in; what {@see RegistrationChecks}
      *                                 refuses, in its order, `emailRefused` among it, after which the email
      *                                 to the address is pushed; `overLimit` past the seats one address holds
      *                                 or lets lapse there, past the free seats for one address, or past the
@@ -253,7 +252,7 @@ final readonly class SessionPurchases
         if ($opened instanceof Refusal) {
             return $undo($opened);
         }
-        // The code is written only where one is given, since none exists while its column is pending.
+        // The code is written only where one is given: the column is absent where its database change has not run.
         $sessionPurchase = new SessionPurchase(['purchase_id' => $opened->view->purchase->id, 'session_id' => $session->id, ...($code === null ? [] : ['walk_in_code_id' => $code->id])]);
         $sessionPurchase->save();
         // The seats it holds of each level, the buyer's guests at the buyer's, counted with the level's own (EVT-43).
@@ -277,7 +276,7 @@ final readonly class SessionPurchases
      * The caller's earlier open purchases of seats at the session, under its lock and before its checks: a
      * charge not settled for one refuses, and a buyer signed in has their own canceled, so their earlier
      * hold is not counted against them. A typed buyer's are left as they are, but for the one whose secret
-     * they proved, which is replaced.
+     * they proved, which the new purchase takes the place of.
      *
      * @param  Session  $session  The session, locked.
      * @param  SessionPurchaseAsk  $ask  The call.
@@ -392,7 +391,8 @@ final readonly class SessionPurchases
      * them: each purchase's seats of each level while it is open.
      *
      * @param  list<int>  $sessionKeys  The sessions' row keys.
-     * @return array<int, array<int, int>> By the sessions' row keys, then by the levels' row keys; a session or a level none holds is left out.
+     * @return array<int, array<int, int>> By the sessions' row keys, then by the levels' row keys; a session or a
+     *                                     level none holds is left out.
      */
     public function heldSeatsByLevel(array $sessionKeys): array
     {
@@ -414,8 +414,8 @@ final readonly class SessionPurchases
     }
 
     /**
-     * The open purchases of seats at a session that are some people's or an email's (docs/design.md
-     * EVT-6): those whose buyer on record is one of the people, that name one of them as a child, or that
+     * The open purchases of seats at a session that are some people's or an email's (EVT-6): those whose
+     * buyer on record is one of the people, that name one of them as a child, or that
      * hold the email's digest. Asked under the session's lock, which every path that orders a charge for
      * one takes first, so whether one is being paid holds until the caller's transaction ends.
      *

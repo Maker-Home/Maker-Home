@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The tasks of the list of certifications not earned (QUE-2, QUE-3, CERT-5): each
  * confirmed registration, in a class not canceled, that was taken without a certification its program
- * requires, whose person now neither holds that certification nor has it on its way, or no longer counts
+ * requires, whose person now neither holds that certification nor has it on its way, or stops counting
  * it on its way because the session has started. A class that has started is judged by the
  * certification as it stood when it started, so one held then, or granted since, makes no
  * item when it expires or is revoked afterwards. It is about the person registered, since the first of
@@ -40,7 +40,8 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
 {
     /**
      * @param  CertificationsOnTheWay  $onItsWay  Whether each still has what its program requires on its way.
-     * @param  PrerequisiteWindows  $windows  Whether one whose prerequisite class was not passed is the system's to cancel still.
+     * @param  PrerequisiteWindows  $windows  Whether one whose prerequisite class was not passed is still the
+     *                                        system's to cancel.
      */
     public function __construct(private CertificationsOnTheWay $onItsWay, private PrerequisiteWindows $windows) {}
 

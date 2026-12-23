@@ -3521,7 +3521,7 @@ final class ApiPool
     }
 
     /**
-     * Read what the form that schedules a session needs, in one read.
+     * Read what scheduling a session needs, in one read.
      *
      * `GET /api/v1/people/{personId}/sessionScheduling`, built in for own.
      *
@@ -4001,7 +4001,7 @@ final class ApiPool
     }
 
     /**
-     * List the check-in tablets for a session's page, to point one at the session.
+     * List the check-in tablets that can be pointed at a session.
      *
      * `GET /api/v1/sessions/{sessionId}/checkInTablets`, permission events.checkInTablet.view.
      *
@@ -4015,7 +4015,7 @@ final class ApiPool
     }
 
     /**
-     * List a session's check-ins, newest first, for the teacher card and the roster's page, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
+     * List a session's check-ins, newest first, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
      *
      * `GET /api/v1/sessions/{sessionId}/checkIns`, permission events.roster.view.
      *
@@ -4325,7 +4325,7 @@ final class ApiPool
     }
 
     /**
-     * List a person's session requests, newest first.
+     * List a person's session requests, newest first, filtered by program, status, or whether each is a suggestion.
      *
      * `GET /api/v1/people/{personId}/sessionRequests`, permission events.sessionRequest.view.
      *
@@ -4365,7 +4365,7 @@ final class ApiPool
     }
 
     /**
-     * List every session request, newest first.
+     * List every session request, newest first, for an admin who runs events.
      *
      * `GET /api/v1/sessionRequests`, permission events.sessionRequest.view.
      *
@@ -4432,7 +4432,7 @@ final class ApiPool
     }
 
     /**
-     * List a person's offers to teach, newest first.
+     * List a person's offers to teach, newest first, filtered by program, session or status.
      *
      * `GET /api/v1/people/{personId}/teachingOffers`, permission events.teachingOffer.view.
      *
@@ -4472,7 +4472,7 @@ final class ApiPool
     }
 
     /**
-     * List every offer to teach, newest first.
+     * List every offer to teach, newest first, filtered by program, session or status, for an admin who runs events.
      *
      * `GET /api/v1/teachingOffers`, permission events.teachingOffer.view.
      *
@@ -4511,7 +4511,7 @@ final class ApiPool
     }
 
     /**
-     * List every instructor application, newest first.
+     * List every instructor application, newest first, filtered by program or status, for an admin who runs events.
      *
      * `GET /api/v1/instructorApplications`, permission events.instructorApplication.view.
      *
@@ -4546,7 +4546,7 @@ final class ApiPool
     }
 
     /**
-     * List a person's instructor applications, newest first.
+     * List a person's instructor applications, newest first, filtered by program or status.
      *
      * `GET /api/v1/people/{personId}/instructorApplications`, permission events.instructorApplication.view.
      *
@@ -4814,7 +4814,7 @@ final class ApiPool
     }
 
     /**
-     * Read a picture of a session review, as the file.
+     * Read a picture of a session review, as the file, approved or not.
      *
      * `GET /api/v1/sessionReviewPictures/{sessionReviewPictureId}`, permission events.sessionReviewPicture.view.
      *
@@ -4828,7 +4828,7 @@ final class ApiPool
     }
 
     /**
-     * List session reviews, newest asked first.
+     * List session reviews, newest asked first, for whoever views every review, with who wrote each.
      *
      * `GET /api/v1/sessionReviews`, permission events.sessionReview.view.
      *

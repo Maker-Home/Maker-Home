@@ -18,7 +18,7 @@ final readonly class CategoryHeading
     /**
      * @param  PublicId  $id  The category's id.
      * @param  string  $name  Its name.
-     * @param  int  $comingSessionCount  How many coming sessions name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, not yet over, a session by its program's categories.
+     * @param  int  $comingSessionCount  How many coming sessions name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, not over, a session by its program's categories.
      */
     public function __construct(
         public PublicId $id,
@@ -30,7 +30,7 @@ final readonly class CategoryHeading
      * The heading of a category.
      *
      * @param  CategoryRecord  $category  The category, saved.
-     * @param  int  $comingSessionCount  How many coming events name it.
+     * @param  int  $comingSessionCount  How many coming sessions name it.
      */
     public static function of(CategoryRecord $category, int $comingSessionCount): self
     {

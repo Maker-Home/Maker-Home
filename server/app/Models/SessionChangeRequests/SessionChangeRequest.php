@@ -23,11 +23,11 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A request to move or cancel a class (EVT-11): an instructor's ask of a class they teach,
- * what is asked for a move, why, where it stands, and who decided it and when, with an admin's words where
- * it was declined. Written only through {@see SessionChangeRequests}.
+ * A request to move or cancel a class (EVT-11): an instructor's ask of a class they teach, what is asked,
+ * why, where it stands and who decided it.
  *
- * It is under its class, whose instructors the relationship `instructor` reaches it through (PRM-15).
+ * Written only through {@see SessionChangeRequests}. It is under its class, whose instructors the
+ * relationship `instructor` reaches it through (PRM-15).
  *
  * @property int $id
  * @property string $public_id
@@ -89,18 +89,14 @@ final class SessionChangeRequest extends Model implements AuditedRecord, Instruc
         ];
     }
 
-    /**
-     * The trail names a request to change a session through its session (AUD-7).
-     */
+    /** The trail names a request to change a session through its session (AUD-7). */
     #[\Override]
     public static function auditParent(): string
     {
         return 'session_id';
     }
 
-    /**
-     * The class it is about, whose instructors reach it.
-     */
+    /** The class it is about, whose instructors reach it. */
     #[\Override]
     public function instructedSessionKey(): int
     {

@@ -8,9 +8,9 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a purchase of seats and a registration keep the walk-in code they were
- * made with yet (EVT-40), and keeps the answer once it is yes: a migration is never taken
- * back, so the columns stay. Until the migration that adds them has run, no code exists, so a registration
+ * Asks the database whether a purchase of seats and a registration have the column that keeps the walk-in
+ * code they were made with (EVT-40), and keeps the answer once it is yes: a migration is never taken back,
+ * so the columns stay. While the migration that adds them has not run, no code exists, so a registration
  * and a purchase are written without the column and read as made without a code, and a server whose code
  * is newer than its database keeps registering people.
  */
@@ -20,7 +20,8 @@ final class WalkInCodeColumns
     private bool $found = false;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at
+     *                                                    each call.
      */
     public function __construct(private readonly ConnectionResolverInterface $connections) {}
 

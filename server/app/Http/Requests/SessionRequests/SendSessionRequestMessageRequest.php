@@ -30,9 +30,7 @@ final class SendSessionRequestMessageRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What to say.
-     */
+    /** What to say. */
     public function text(): string
     {
         return (string) $this->validated('text');

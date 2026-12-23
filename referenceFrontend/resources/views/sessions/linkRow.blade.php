@@ -1,13 +1,13 @@
 {{--
-    One link of a session (EVT-11), a row of <x-repeater> in the two forms that set them: the instructor's
-    Links (portal.teaching.links) and the section Links of the admin's session page (admin.events.show). A
-    link the session has is shown as people see it (<x-external-link>), with its description under it where it has one, and Edit, which opens its fields Title, Description and
-    Web address under it (a <details>, which works with script off); a new row, and a row the refusal names, shows its
-    fields open. Web address is a field of plain text, so the server's words on it are what the person
-    reads. Its field Position (data-mh-order-position) sets the order with script off;
-    public/assets/orderRows.js hides it and draws Move up and Move down. $place is the row's place, or
-    App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its values (`title`, `description`, `url`,
-    `position`); $form the form's name, whose refusal of a field of the row is drawn under it ($faults).
+    One link of a session (EVT-11), a row of <x-repeater> in a form that sets them. A link the session has is
+    shown as people see it (<x-external-link>), with its description under it where it has one, and Edit,
+    which opens its fields Title, Description and Web address under it (a <details>, which works with script
+    off); a new row, and a row the refusal names, shows its fields open. Web address is a field of plain
+    text, so the server's words on it are what the person reads. Its field Position (data-mh-order-position)
+    sets the order with script off; public/assets/orderRows.js hides it and draws Move up and Move down.
+    $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its
+    values (`title`, `description`, `url`, `position`); $form the form's name, whose refusal of a field of
+    the row is drawn under it ($faults).
 --}}
 @use('App\Support\Sessions\SessionLinkRows')
 @php

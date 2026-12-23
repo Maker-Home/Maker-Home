@@ -51,22 +51,20 @@ use App\Support\Sessions\PracticeIds;
 use Illuminate\Http\Response;
 
 /**
- * The one place the practice session is answered (EVT-48): each operation the teacher card makes
- * on a class, by its id, with the same inputs as on a real class, the input checked by the operation's own form
- * request first. A read answers what was pressed ({@see PracticeState}) in the real resource classes
- * ({@see PracticeResources}); a write changes what was pressed, under the lock on the person, and answers as the
- * real operation does, with the real refusal for the same state, in the real words. A write runs no service of
- * the system, touches no record, charges nothing, grants nothing, sends nothing and announces nothing. An
- * operation the card does not make on a class is answered null, which the step that answers the practice session
- * answers as an id that names nothing.
+ * The one place the practice session is answered (EVT-48): each operation made on the practice session by
+ * its id, with the same inputs as on a real session, the input checked by the operation's own form request
+ * first.
  *
- * Each press but a code's own moves the class on as nobody scanning a practice code would: a walk-in
- * code open is paid for, then its person, Walk-in Person, is on the roster, and a code made after runs out; a
- * code to sign, or a link sent, is signed, and its person, where they wait, is checked in then.
- *
- * A scan reads no code: each gives the next of the card's answers, then round again: Sample Person checked
- * in, Sample Person already checked in, Person yet to sign arriving and waiting to sign, a pass of another
- * class, a registration canceled, a person not registered with the walk-in offer, and a code not known.
+ * A read answers what was pressed ({@see PracticeState}) in the real resource classes
+ * ({@see PracticeResources}); a write changes what was pressed, under the lock on the person, and answers as
+ * the real operation does, with the real refusal for the same state, in the real words. A write runs no
+ * service of the system, touches no record, charges nothing, grants nothing, sends nothing and announces
+ * nothing. An operation the card does not make on a class is answered null, which the step that answers the
+ * practice session answers as an id that names nothing. Each press but a code's own moves the class on as
+ * nobody scanning a practice code would: a walk-in code open is paid for, then its person, Walk-in Person,
+ * is on the roster, and a code made after runs out; a code to sign, or a link sent, is signed, and its
+ * person, where they wait, is checked in then. A scan reads no code: each gives the next of the card's
+ * answers ({@see SCANS}), then round again.
  */
 final readonly class PracticeAnswerer
 {
@@ -390,7 +388,7 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * A page of a list held whole: every row, with the count where it was asked for.
+     * A page of a list held whole: every row, with the count where asked for.
      *
      * @template T of object
      *
@@ -405,8 +403,8 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * The count a list gives where it was asked for, and whether it stopped at its ceiling: neither where it
-     * was not.
+     * The count a list gives where asked for, and whether it stopped at its ceiling: neither where not
+     * asked for.
      *
      * @param  list<object>  $items  The rows.
      * @param  array<string, mixed>  $input  The query.

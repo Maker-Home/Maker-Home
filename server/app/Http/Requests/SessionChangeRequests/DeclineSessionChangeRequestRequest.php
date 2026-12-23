@@ -30,9 +30,7 @@ final class DeclineSessionChangeRequestRequest extends ApiRequest
         return ['reason' => ['required', 'string', 'min:1', 'max:'.self::REASON_MAX]];
     }
 
-    /**
-     * Why.
-     */
+    /** Why. */
     public function reason(): string
     {
         return (string) $this->validated('reason');

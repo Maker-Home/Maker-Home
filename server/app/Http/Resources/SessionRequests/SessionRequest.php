@@ -24,7 +24,7 @@ final readonly class SessionRequest
     /**
      * @param  PublicId  $id  The request's id.
      * @param  ?Reference  $person  Who asked; left out to a caller not signed in.
-     * @param  ?Reference  $program  The program asked for; null for a suggestion not yet put under a program.
+     * @param  ?Reference  $program  The program asked for; null for a suggestion not put under a program.
      * @param  ?ProgramSuggestion  $suggestion  The program suggested, as the person typed it; null for an ask for a program.
      * @param  list<Weekday>  $weekdays  The days that suit, in the order of the week; empty for any.
      * @param  list<TimeOfDay>  $timesOfDay  The times that suit, in the order of the day; empty for any.

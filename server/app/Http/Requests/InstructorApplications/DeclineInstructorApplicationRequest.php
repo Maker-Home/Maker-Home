@@ -9,9 +9,7 @@ use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
-/**
- * The input of declining an instructor application (EVT-41): why, which the person is told.
- */
+/** The input of declining an instructor application (EVT-41): why, which the person is told. */
 #[Describes('Why it is declined, as the person who applied reads it.', field: 'reason')]
 #[Example(['reason' => 'We need someone who has used the machine for a year.'])]
 final class DeclineInstructorApplicationRequest extends ApiRequest
@@ -27,9 +25,7 @@ final class DeclineInstructorApplicationRequest extends ApiRequest
         return ['reason' => ['required', 'string', 'min:1', 'max:'.SessionFields::REASON_MAX]];
     }
 
-    /**
-     * Why.
-     */
+    /** Why. */
     public function reason(): string
     {
         return (string) $this->validated('reason');

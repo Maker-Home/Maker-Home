@@ -19,7 +19,7 @@ final readonly class WalkInCodeYours
 {
     /**
      * @param  bool  $mayRegister  Whether registering for themselves with the code now would pass every check before the payment.
-     * @param  ?SessionMissing  $missing  What keeps them from registering with it now: `walkInCodeRefused` where the code no longer lets them in, or the first check it does not lift that refuses; null where they may.
+     * @param  ?SessionMissing  $missing  What keeps them from registering with it now: `walkInCodeRefused` where the code has stopped letting them in, or the first check it does not lift that refuses; null where they may.
      * @param  list<SessionToSign>  $toSign  What the session asks the caller to sign that they have not: the agreements its place requires where it asks them, then each agreement its program asks, each by its document, its current version and that version's title. Empty where nothing is left to sign.
      * @param  list<SessionOther>  $others  The other people the caller may register with the code, the people of their household and the children they are guardian of, adults first and then by name, at most 25, each with whether registering them with it now would pass every check asked of them alone, with what the code lifts; empty for a caller who may register nobody else.
      */

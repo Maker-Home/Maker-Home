@@ -38,7 +38,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * a class's arrangement changed once it is canceled. Each act on a class holds the session's lock, as
  * submitting its attendance does, so a change and a submission never cross, and of two sets at once of a
  * class kept with none set one is taken. Nothing is rewritten when an instructor is added or
- * taken off: the shares stored are then no longer in force, and equal parts are. Each change goes through
+ * taken off: the shares stored are then not in force, and equal parts are. Each change goes through
  * the audit path with what stood before.
  */
 final readonly class PayArrangements

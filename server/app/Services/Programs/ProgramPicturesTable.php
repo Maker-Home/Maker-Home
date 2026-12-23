@@ -11,7 +11,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * Asks the database whether `program_pictures` is there yet (EVT-1, EVT-38), and keeps the
  * answer once it is yes: a migration is never taken back, so the table stays. Until the migration that adds
  * it has run, no program has a picture, and so no class shows one, so a server whose code is newer than its
- * database still answers the programs, the calendar and the events an admin reads.
+ * database still answers the programs, the calendar and the sessions an admin reads.
  */
 final class ProgramPicturesTable
 {

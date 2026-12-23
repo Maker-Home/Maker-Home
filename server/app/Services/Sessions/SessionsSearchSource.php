@@ -31,16 +31,14 @@ use App\Support\Sessions\CalendarViewer;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the events part offers search (ADM-13, D212, EVT-2): the group Events.
+ * What the events part offers search (ADM-13, EVT-2): the group Events.
  *
- * A document holds what an event is called and what it is about, as its rules give them, a class's from
- * its program: its title, and its description with the names of its program, its area and its categories.
- * It never holds the online link, a reason or a person.
- *
- * A session is found only by an admin who may see every session, who searches them all, drafts and private
- * ones included. Anyone else is asked nothing here and finds the session's program, whose page lists its
- * coming sessions. The lines are the final check, read through the admins' answer as this caller, where a
- * session canceled or over is past.
+ * A document holds what an event is called and what it is about, as its rules give them, a class's from its
+ * program: its title, and its description with the names of its program, its area and its categories; never
+ * the online link, a reason or a person. A session is found only by an admin who may see every session, who
+ * searches them all, drafts and private ones included; anyone else is asked nothing here and finds the
+ * session's program, whose page lists its coming sessions. The lines are the final check, read through the
+ * admins' answer as this caller, where a session canceled or over is past.
  */
 final readonly class SessionsSearchSource implements SearchSource
 {

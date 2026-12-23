@@ -9,10 +9,8 @@ use App\Models\SessionReviews\SessionReview as SessionReviewRecord;
 use App\Services\SessionReviews\SessionReviewResources;
 
 /**
- * Read one session review (EVT-47), with its questions and answers: the page that answers it,
- * opened from the link the notice carries or from the person's registration, and an admin who views every
- * review. It is read by the link's token for its one review, by the review's own person, and by the
- * permission to view every review.
+ * Read one session review (EVT-47), with its questions and answers. It is read by the link's token for its one
+ * review, by the review's own person, and by the permission to view every review.
  */
 final readonly class ReadSessionReview
 {

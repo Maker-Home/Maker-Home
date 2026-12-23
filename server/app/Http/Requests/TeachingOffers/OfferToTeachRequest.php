@@ -72,9 +72,7 @@ final class OfferToTeachRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What is offered, with the program or the class it names as the step that resolves a call's ids found it.
-     */
+    /** What is offered, with the program or the class it names as the step that resolves a call's ids found it. */
     public function offer(): TeachingOfferInput
     {
         $note = $this->validated('note');

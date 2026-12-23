@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * carries, appeals one no-show that counts, once, while appeals of it are open; and an admin declines one
  * that waits, with a reason. Each is one transaction that takes its locks in the order every write of a
  * registration takes them: the registration's row for update first, then its person held, and for a decline
- * the appeal's row last ({@see lock()}), so two appeals of one no-show, an appeal and an excuse, and a
+ * the appeal's row last, so two appeals of one no-show, an appeal and an excuse, and a
  * decline and an excuse are made one after the other, and the second meets what the first wrote. An
  * appeal that waits lifts nothing: a block that holds keeps holding, and one that waits is still approved
  * or declined. Declining one touches no block, and no money moves. An appeal is announced as
@@ -66,8 +66,8 @@ final readonly class NoShowAppeals
      * @param  Registration  $registration  The registration, a no-show.
      * @param  string  $reason  Why, in the person's words.
      * @return NoShowAppeal|Refusal The appeal made; a refusal with code `notANoShow` for a registration that
-     *                              is not a no-show, `appealClosed` for one appealed already, one that no
-     *                              longer counts and one whose appeals closed, and `unavailable` while
+     *                              is not a no-show, `appealClosed` for one appealed already, one that does
+     *                              not count now and one whose appeals closed, and `unavailable` while
      *                              the migration of the appeals is pending.
      *
      * @throws RecordGone When the person was merged into another.
@@ -113,8 +113,8 @@ final readonly class NoShowAppeals
      * @param  NoShowAppeal  $appeal  The appeal.
      * @param  ActedBy  $by  The admin who declines it, or the integration key.
      * @param  string  $reason  Why.
-     * @return NoShowAppeal|Refusal The appeal as stored now; a refusal with code `appealClosed` for one that no
-     *                              longer waits.
+     * @return NoShowAppeal|Refusal The appeal as stored now; a refusal with code `appealClosed` for one that is
+     *                              not pending.
      *
      * @throws RecordGone When the person was merged into another.
      */
@@ -135,8 +135,7 @@ final readonly class NoShowAppeals
 
     /**
      * Lock an appeal for a decision, inside the transaction: its registration's row first, then its person
-     * held, then the appeal's row, the order an excuse of its no-show takes the same rows in. The check of a
-     * decline's `If-Match` takes them through here ({@see NoShowAppealRecordResource}).
+     * held, then the appeal's row, the order an excuse of its no-show takes the same rows in.
      *
      * @param  NoShowAppeal  $appeal  The appeal.
      * @return array{0: Person, 1: Registration, 2: NoShowAppeal} Its person, its registration and the appeal, as stored now.

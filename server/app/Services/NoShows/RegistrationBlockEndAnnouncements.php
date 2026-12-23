@@ -75,7 +75,7 @@ final readonly class RegistrationBlockEndAnnouncements
      *
      * @param  RegistrationBlock  $block  The block.
      * @param  CarbonImmutable  $now  The moment of the run.
-     * @return bool Whether it was announced now; false where it was before.
+     * @return bool Whether it was announced now; false where an earlier run announced it.
      */
     private function announceOnce(RegistrationBlock $block, CarbonImmutable $now): bool
     {

@@ -14,11 +14,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Ask for a session (EVT-17): a person signed in asks for a program to be scheduled, or
- * suggests a program that does not exist yet, with the days and times that suit them, from the page of a
- * program or the portal's page of sessions. They are told first when a session of the program is published.
- * Asking is refused while a session of the program is coming, since the person registers for it or joins its
- * waitlist instead. A suggestion goes to the admins who run events.
+ * Ask for a session (EVT-17): a person signed in asks for a program to be scheduled, or suggests a program
+ * that does not exist yet, with the days and times that suit them. They are told first when a session of the
+ * program is published. Asking is refused while a session of the program is coming, since the person
+ * registers for it or joins its waitlist instead. A suggestion goes to the admins who run events.
  */
 final readonly class RequestSession
 {

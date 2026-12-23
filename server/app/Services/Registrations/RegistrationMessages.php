@@ -40,27 +40,21 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * The messages about a registration (EVT-46, P6, P12): the one writer and reader of
- * {@see RegistrationMessage}. A registration's messages are its thread, between its person's side (the
- * person, a guardian, whoever registered and paid for them, and the link that manages it) and the
- * instructors named on its class; an admin who manages events writes to both.
+ * The messages about a registration (EVT-46, P6, P12): the one writer and reader of {@see RegistrationMessage}.
  *
- * The person's side writes while the registration is confirmed, its class names an instructor, and the class's
- * time for messages has not passed: the organization's number of days after it ends
- * ({@see SessionInstructors::messagesEndAt()}). An instructor writes and reads by the reach the permission
- * function gives the two message permissions, until that same moment, whatever the session's attendance. A
- * session that names no instructor has nobody to write to, so nobody writes about it. Whether a person may write now, and how many
- * messages a registration has, are worked out when asked and never stored.
- *
- * Two limits hold, on the portal and on a reply alike, counted from the rows written under the lock of the
- * class's event, so two messages at once cannot pass either: a person's number an hour,
- * `rateLimitRegistrationMessagePerHour`, and a class's, all writers together, `sessionMessagesPerSessionPerHour`.
- * A message written by a person is counted at the door as well ({@see MadeLimit}).
- *
- * Who is told is decided when its notice is sent ({@see RegistrationMessageNotices}), by a job pushed in the
- * transaction that wrote the message, so a message rolled back tells nobody. Each notice's origin is the
- * message's public id, so the row answers who wrote each delivery, and the registration whose thread it is
- * of, for the one list of messages ({@see MessageOriginReader}, MSG-8).
+ * A registration's messages are its thread, between its person's side (the person, a guardian, whoever
+ * registered and paid for them, and the link that manages it) and the instructors named on its class; an
+ * admin who manages events writes to both. The person's side writes while the registration is confirmed,
+ * its class names an instructor and the class's time for messages, the organization's number of days after
+ * it ends, has not passed; an instructor writes and reads by the reach the permission function gives the
+ * two message permissions, until that same moment, whatever the session's attendance. Whether a person may
+ * write now, and how many messages a thread has, are worked out when asked and never stored. Two limits
+ * hold, on the portal and on a reply alike, a person's number an hour, `rateLimitRegistrationMessagePerHour`,
+ * and a class's, all writers together, `sessionMessagesPerSessionPerHour`, counted from the rows written
+ * under the lock of the class's event, so two messages at once cannot pass either; a person's message is
+ * counted at the door as well ({@see MadeLimit}). Who is told is decided when a message's notice is sent
+ * ({@see RegistrationMessageNotices}), by a job pushed in the transaction that wrote it, so a message
+ * rolled back tells nobody; each notice's origin is the message's public id (MSG-8).
  */
 final readonly class RegistrationMessages implements MessageOriginReader
 {
@@ -174,9 +168,9 @@ final readonly class RegistrationMessages implements MessageOriginReader
     }
 
     /**
-     * Write the instructor's message to everyone registered into one registration's thread (docs/design.md
-     * EVT-11), inside the caller's transaction, which holds the class's event locked and has found the thread
-     * open ({@see windowsOf()}). It pushes no notice of its own: the message to the class tells the person's
+     * Write the instructor's message to everyone registered into one registration's thread (EVT-11), inside
+     * the caller's transaction, which holds the class's event locked and has found the thread open
+     * ({@see windowsOf()}). It pushes no notice of its own: the message to the class tells the person's
      * side by its own notice, which names this message as its origin, so a reply comes back into the thread. It
      * counts toward neither number in the hour.
      *

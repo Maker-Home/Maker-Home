@@ -22,11 +22,11 @@ use Illuminate\Http\Request;
  * that nothing along the way may keep. It is given to a caller who reads the session's roster, an admin
  * who holds that over the session or an instructor of the session, and only for a registration that is
  * confirmed: one awaiting payment or canceled is not found. An instructor is given every person on the
- * roster, and so is anyone else who reads it, as the roster gives them ({@see RosterAuthorization::shown()}). An instructor is given a student's photos by the person's own reads too
- * (EVT-1). The private photo is given to an instructor of the session and to a caller who sees the
- * person's class `private` ({@see RosterAuthorization::privatePhotosGiven()}); any other reader is given the
- * photo the person gave. A person with
- * no photo given to the caller is not found too, the same in every case.
+ * roster, and so is anyone else who reads it, as the roster gives them ({@see RosterAuthorization::shown()}).
+ * An instructor is given a student's photos by the person's own reads too (EVT-1). The private photo is
+ * given to an instructor of the session and to a caller who sees the person's class `private`
+ * ({@see RosterAuthorization::privatePhotosGiven()}); any other reader is given the photo the person gave. A
+ * person with no photo given to the caller is not found too, the same in every case.
  */
 final readonly class ReadRegistrationPhoto
 {

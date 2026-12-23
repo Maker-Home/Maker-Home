@@ -68,9 +68,7 @@ final class RequestSessionChangeRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What is asked.
-     */
+    /** What is asked. */
     public function ask(): SessionChangeRequestAsk
     {
         $reason = $this->validated('reason');

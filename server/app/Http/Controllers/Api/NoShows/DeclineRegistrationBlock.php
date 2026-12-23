@@ -41,7 +41,7 @@ final readonly class DeclineRegistrationBlock
      *
      * @param  NoShowReasonRequest  $request  Why.
      * @param  RegistrationBlockRecord  $registrationBlockId  The block the path names.
-     * @return RegistrationBlock|Refusal A refusal: `registrationBlockDecided` for one no longer waiting; `unavailable` for a key while the update that keeps it has not run.
+     * @return RegistrationBlock|Refusal A refusal: `registrationBlockDecided` for one that is not pending; `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(NoShowReasonRequest $request, RegistrationBlockRecord $registrationBlockId): RegistrationBlock|Refusal
     {

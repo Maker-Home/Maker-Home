@@ -19,9 +19,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of listing session reviews (EVT-47): only those of one session, of one program's
- * sessions, of the sessions one person teaches, of one state, those whose words may be quoted or those whose
- * may not, those with a picture waiting or approved, and those answered in a range of moments or in the days of a preset; each if wanted, and the page.
+ * The input of listing session reviews (EVT-47): only those of one session, of one program's sessions, of the
+ * sessions one person teaches, of one state, those whose words may be quoted or those whose may not, those
+ * with a picture waiting or approved, and those answered in a range of moments or in the days of a preset;
+ * each if wanted, and the page.
  */
 #[Describes('Only the reviews of this session, by its id.', field: 'sessionId')]
 #[Describes('Only the reviews of this program\'s sessions, by its id.', field: 'programId')]
@@ -79,9 +80,7 @@ final class ListSessionReviewsRequest extends ApiRequest
         return $this->presetCheck();
     }
 
-    /**
-     * The class asked for, by public id; null for any.
-     */
+    /** The class asked for, by public id; null for any. */
     public function sessionId(): ?string
     {
         $value = $this->validated('sessionId');
@@ -89,9 +88,7 @@ final class ListSessionReviewsRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * The program asked for, by public id; null for any.
-     */
+    /** The program asked for, by public id; null for any. */
     public function programId(): ?string
     {
         $value = $this->validated('programId');
@@ -99,9 +96,7 @@ final class ListSessionReviewsRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * The instructor asked for, by public id; null for any.
-     */
+    /** The instructor asked for, by public id; null for any. */
     public function instructorId(): ?string
     {
         $value = $this->validated('instructorId');
@@ -109,9 +104,7 @@ final class ListSessionReviewsRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * Only reviews that stand so; null for any.
-     */
+    /** Only reviews that stand so; null for any. */
     public function state(): ?SessionReviewState
     {
         $value = $this->validated('state');
@@ -119,9 +112,7 @@ final class ListSessionReviewsRequest extends ApiRequest
         return is_string($value) ? SessionReviewState::from($value) : null;
     }
 
-    /**
-     * Only the quotable, only the others, or null for both.
-     */
+    /** Only the quotable, only the others, or null for both. */
     public function quotable(): ?bool
     {
         $value = $this->validated('quotable');
@@ -133,9 +124,7 @@ final class ListSessionReviewsRequest extends ApiRequest
         };
     }
 
-    /**
-     * Only reviews with a picture waiting, or with one approved; null for any.
-     */
+    /** Only reviews with a picture waiting, or with one approved; null for any. */
     public function pictures(): ?SessionReviewPictureStatus
     {
         $value = $this->validated('pictures');

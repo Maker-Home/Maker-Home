@@ -24,30 +24,27 @@ use App\Support\Sessions\SessionAccess;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Change a session (EVT-1, EVT-5, EVT-8, EVT-11, EVT-12, EVT-25, EVT-28, EVT-29): its facts, its
- * start, its end, the areas it books and its place, by whoever manages sessions; and its note alone, by an
- * instructor of the session, a session's host among them, while their powers over it last. Only what is sent
- * changes. A published session given another
- * start, end, area or place keeps the move with its reason, which its registrants are told, and a session
- * that holds attendance keeps its start and its end. A published session is
- * never made private, and a canceled one changes no more. A draft given a program, or another program, is
- * refused while anyone named on it is not on that program's list of instructors (CERT-11); the refusal
- * names them only where the caller may see each of their names (SEC-10). A change to a published session
- * announces `session.changed` with the fields that changed. Where it is posted is sent whole and replaces
- * every choice before (EVT-13, EVT-38). With a range, the facts sent are given to this and following sessions
- * or all sessions of its run as one (EVT-15), each changed as one session is, its times and areas moved by its
- * own distance in days from this one, those that have started, are canceled or hold attendance left as
- * they are; where a run is posted is set on its first session alone.
+ * Change a session (EVT-1, EVT-5, EVT-8, EVT-11, EVT-12, EVT-25, EVT-28, EVT-29): its facts, its start, its
+ * end, the areas it books, its place and what its registrations open (EVT-34, EVT-39, ACC-29), by whoever
+ * manages sessions, and its note alone by an instructor of the session, a session's host among them, while
+ * their powers over it last.
  *
- * What its registrations open (EVT-34, EVT-39, D122, D285), where sent, replaces each session's whole, as a
- * program's does: the areas whose readers it opens and the tools, the window around the session, whether an
- * outside door waits for an instructor and the doors kept unlocked. Each area and tool is one the caller may
- * see, or one already on the session the path names and sent as it stands there; another is refused exactly as one that does not exist is refused the caller, before anything is written. It follows the range as
- * the other facts do, but for a place the caller may not see, which stays on each session as that session holds it, and its change is written apart from theirs, so it is a line of the audit trail of its
- * own. It announces nothing. It stores what was set and decides nothing: whether a reader lets a person in is
- * the access decision's. The facts and the access are one change: a refusal of either changes neither.
- *
- * It answers the session as reading it gives it to the caller.
+ * Only what is sent changes, and the facts and the access are one change: a refusal of either changes
+ * neither. A published session given another start, end, area or place keeps the move with its reason, which
+ * its registrants are told, and announces `session.changed` with the fields that changed; a session that
+ * holds attendance keeps its start and its end; a published session is never made private, and a canceled
+ * one changes no more. A draft given a program is refused while anyone named on it is not on that program's
+ * list of instructors (CERT-11), the refusal naming them only where the caller may see each (SEC-10). Where
+ * it is posted and what its registrations open are each sent whole and replace what stood (EVT-13, EVT-38):
+ * each area and tool of the access is one the caller may see, or one already on the session sent as it stands
+ * there, and any other is refused as one that does not exist is, before anything is written; the access's
+ * change is written apart from the facts', so it is a line of the audit trail of its own, and it announces
+ * nothing and decides nothing, since whether a reader lets a person in is the access decision's.
+ * With a range, the facts are given to this and following sessions or all sessions of its run as one
+ * (EVT-15), times and areas moved by each session's distance in days from this one, sessions that have
+ * started, are canceled or hold attendance left as they are; where a run is posted is set on its first
+ * session alone, and a place the caller may not see stays on each session as that session holds it. It
+ * answers the session as reading it gives it to the caller.
  */
 final readonly class ChangeSession
 {

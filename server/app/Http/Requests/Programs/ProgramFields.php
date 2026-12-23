@@ -30,7 +30,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the input of making and changing a program shares (EVT-1, EVT-5, AGE-4, R570): its
+ * What the input of making and changing a program shares (EVT-1, EVT-5, AGE-4): its
  * name, its description, its categories, who can come, whether the agreements of its place are asked, its pricing levels, its
  * length and seats, what a session's registrations open, its roster type and its roster scope, with the checks the rules
  * cannot state. A
@@ -85,10 +85,10 @@ final class ProgramFields
     /** What the list of the fields instructors may edit says: in the contract. */
     public const string EDITABLE_WORDS = 'The fields of a person its sessions\' instructors may set for their students, whole, in the order they are shown, up to 20; empty for none, which a program starts with. Each is a person\'s own field (`privatePhoto`, `dateOfBirth`, `emergencyContact`) or one of the organization\'s fields (`profileField`, with its `profileFieldKey`). A field named twice is refused with invalidArgument, and one of the organization\'s fields not in use with unknownReference. Each field added asks the caller, for every person, the permission that field\'s own set asks (members.privatePhoto.edit; members.dateOfBirth.edit for the date of birth; members.person.edit for the emergency contact and the organization\'s fields), or it is refused with permissionMissing naming it and nothing is changed. Removing one asks nothing more.';
 
-    /** What the list of the documents it carries says: in the contract. */
     /** What the tick that asks for reviews means, on a create and a change alike (EVT-47). */
     public const string REVIEWS_WORDS = 'Whether each session of the program asks the people checked in at it for a review once its attendance is handed in (EVT-47); null for the setting reviewsAsked. A class\'s alone: sent at all for a program of type event, null included, it is refused with notAClass.';
 
+    /** What the list of the documents it carries says: in the contract. */
     public const string DOCUMENTS_WORDS = 'The documents it carries, whole, in the order they are shown, up to 20: a handout of its sessions, which a person finds on a session\'s page and on their registration. Empty for none, which a program starts with. One document may also go with a certification. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that the program does not carry already, with unknownReference.';
 
     /** What an item's field says. */
@@ -208,7 +208,7 @@ final class ProgramFields
     }
 
     /**
-     * The list of the fields instructors may edit, as validated; null where it was not sent.
+     * The list of the fields instructors may edit, as validated; null where not sent.
      *
      * @param  ApiRequest  $request  The request, validated.
      * @return ?list<EditableFieldItem>
@@ -244,7 +244,7 @@ final class ProgramFields
     }
 
     /**
-     * The roster scope as validated; null where it was not sent.
+     * The roster scope as validated; null where not sent.
      *
      * @param  ApiRequest  $request  The request, validated.
      */
@@ -256,7 +256,7 @@ final class ProgramFields
     }
 
     /**
-     * A list of certifications' public ids as validated; null where it was not sent.
+     * A list of certifications' public ids as validated; null where not sent.
      *
      * @param  ApiRequest  $request  The request, validated.
      * @param  string  $field  The field: what the program grants, or what it requires.
@@ -327,7 +327,7 @@ final class ProgramFields
     }
 
     /**
-     * How a person comes, as sent; null where it was not sent.
+     * How a person comes, as sent; null where not sent.
      *
      * @param  array<string, mixed>  $body  The validated input.
      */

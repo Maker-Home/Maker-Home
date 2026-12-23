@@ -13,13 +13,13 @@ use App\Support\Refusal;
  * The instructor applications' references to people, for a merge (MEM-14): an application
  * names the person who applied and who ended it, and each moves to the person kept. Where both records
  * hold an open application for one program, the later of the two is first ended as withdrawn, so the
- * person kept holds one. While the migration that adds the applications is pending, there is none to move.
+ * person kept holds one. Where the applications cannot be kept, there is none to move.
  */
 final readonly class InstructorApplicationReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  InstructorApplications  $applications  Ends the later of two applications.
-     * @param  InstructorApplicationTables  $tables  Whether the applications are kept yet.
+     * @param  InstructorApplicationTables  $tables  Whether the applications can be kept.
      */
     public function __construct(private InstructorApplications $applications, private InstructorApplicationTables $tables) {}
 

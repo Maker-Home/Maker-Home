@@ -42,9 +42,7 @@ final readonly class SignatureRequestLinks
 
     /**
      * The address of the link of a request, made now; null where no first-party frontend is registered, or the
-     * request no longer stands.
-     *
-     * @param  SignatureRequest  $request  The request.
+     * request has ended.
      */
     public function link(SignatureRequest $request): ?string
     {

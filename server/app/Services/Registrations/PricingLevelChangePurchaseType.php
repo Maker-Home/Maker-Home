@@ -62,7 +62,7 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
      *
      * @param  PurchaseContext  $purchase  The purchase.
      * @return ?Refusal What the one rule refuses; `registrationNotValid` for a registration changed meanwhile;
-     *                  `unknownReference` for a level no longer offered; `pricingLevelSoldOut`.
+     *                  `unknownReference` for a level retired; `pricingLevelSoldOut`.
      */
     #[\Override]
     public function checkAvailable(PurchaseContext $purchase): ?Refusal
@@ -196,7 +196,8 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     }
 
     /**
-     * Whether an admin or an instructor opened it, as the purchase keeps it; false once its details are deleted.
+     * Whether an admin or an instructor opened it, as the purchase keeps it; false once its details are
+     * deleted.
      *
      * @param  PurchaseContext  $purchase  The purchase.
      */

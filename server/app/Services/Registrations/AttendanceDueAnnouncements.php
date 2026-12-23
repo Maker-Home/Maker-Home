@@ -10,7 +10,6 @@ use App\Enums\WorkingTable;
 use App\Models\Sessions\Session;
 use App\Services\Audit\WorkingStore;
 use App\Services\Sessions\SessionDays;
-use App\Support\Registrations\SessionSeat;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,7 +24,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * the session and is written in the transaction that announces the hook, so a run tried again, two runs at
  * once and a run by hand announce each session once. A run reads the sessions due now that have no claim, so
  * one after days of not running announces every session that came due meanwhile, and none twice. Whether
- * attendance is due is never read from the claims: the task list works it out each time ({@see AttendanceDue}).
+ * attendance is due is never read from the claims: it is worked out each time ({@see AttendanceDue}).
  */
 final readonly class AttendanceDueAnnouncements
 {
@@ -76,11 +75,10 @@ final readonly class AttendanceDueAnnouncements
     }
 
     /**
-     * Pass over a session, so its attendance is never due, told of or on the list, as the sessions that had
-     * ended when attendance was first chased were passed over: for a session an import brought that had ended
-     * before the run that first brought it (MIG-23), whose attendance nobody here took. It is written in the
-     * caller's transaction and announces nothing. A session with a claim already, passed over or told of,
-     * keeps it, so a second call writes nothing.
+     * Pass over a session, so its attendance is never due, told of or on the list: for a session an import
+     * brought that had ended before the run that brought it (MIG-23), whose attendance nobody here took. It
+     * is written in the caller's transaction and announces nothing. A session with a claim already, passed
+     * over or told of, keeps it, so a second call writes nothing.
      *
      * @param  Session  $session  The session.
      * @return bool Whether it was passed over now; false where it had a claim already.
@@ -95,9 +93,7 @@ final readonly class AttendanceDueAnnouncements
     }
 
     /**
-     * Which of some sessions were passed over for attendance, in one statement: what a seat in one gives
-     * ({@see SessionSeat}), and whether a registration an import brought to one can be a no-show
-     * ({@see AttendanceReader}).
+     * Which of some sessions were passed over for attendance, in one statement.
      *
      * @param  list<int>  $sessionKeys  The sessions' row keys.
      * @return array<int, true> The row keys of those passed over.
@@ -122,7 +118,7 @@ final readonly class AttendanceDueAnnouncements
      * Claim one session and announce it, once.
      *
      * @param  Session  $session  The session.
-     * @return bool Whether it was announced now; false where it was before.
+     * @return bool Whether it was announced now; false where it already was.
      */
     private function announceOnce(Session $session): bool
     {

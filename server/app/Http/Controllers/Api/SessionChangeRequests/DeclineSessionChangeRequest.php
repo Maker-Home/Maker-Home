@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * Decline a request to move or cancel a session (EVT-11), with words the instructor is told.
  * Nothing of the session changes. It is decided by a caller who also holds what the move or the cancel
  * itself asks. An integration key given the permissions declines one, and the request records the key as
- * who decided it (API-22); until the migration that keeps it has run, a key is refused as unavailable.
+ * who decided it (API-22); a key is refused as unavailable where the request cannot record it.
  */
 final readonly class DeclineSessionChangeRequest
 {
@@ -30,7 +30,7 @@ final readonly class DeclineSessionChangeRequest
      * @param  SessionChangeRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may move or cancel a session.
-     * @param  KeyColumns  $keyColumns  Whether the records a decision writes keep the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the request can record a key.
      */
     public function __construct(
         private SessionChangeRequests $requests,
@@ -47,7 +47,7 @@ final readonly class DeclineSessionChangeRequest
      * @param  SessionChangeRequestRecord  $sessionChangeRequestId  The request the path names.
      * @return SessionChangeRequest|Refusal A refusal: `permissionMissing` for a caller who may not move or
      *                                      cancel a class; `changeRequestDecided`; `unavailable` for a key
-     *                                      while the update that keeps it has not run.
+     *                                      the request cannot record.
      */
     public function __invoke(DeclineSessionChangeRequestRequest $request, SessionChangeRequestRecord $sessionChangeRequestId): SessionChangeRequest|Refusal
     {

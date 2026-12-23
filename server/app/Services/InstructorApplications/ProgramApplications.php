@@ -15,14 +15,14 @@ use App\Support\InstructorApplications\ProgramApplying;
 use App\Support\Refusal;
 
 /**
- * What each of some programs is to the caller's own person as one who may apply to teach it (docs/design.md
- * EVT-41, POR-12): their open instructor application for it, and whether applying would be taken now,
- * decided by the one function applying is decided by ({@see InstructorApplications::applyRefusal()}). A
- * token whose scope applying does not take may not apply. Whether they are a member,
- * on each program's list of instructors, and whether each program needs more instructors, are handed in. A
- * whole page is read in two statements at most: their open applications for the page's programs, and, for
- * a person who is not a member and is on some program's list, whether one of those programs is in use.
- * While the migration that adds the applications is pending, they have none.
+ * What each of some programs is to the caller's own person as one who may apply to teach it (EVT-41,
+ * POR-12): their open instructor application for it, and whether applying would be taken now, decided by
+ * the one function applying is decided by ({@see InstructorApplications::applyRefusal()}). A token whose
+ * scope applying does not take may not apply. Whether they are a member, on each program's list of
+ * instructors, and whether each program needs more instructors, are handed in. A whole page is read in two
+ * statements at most: their open applications for the page's programs, and, for a person who is not a
+ * member and is on some program's list, whether one of those programs is in use. Where the applications
+ * cannot be kept, they have none.
  */
 final readonly class ProgramApplications
 {
@@ -37,7 +37,7 @@ final readonly class ProgramApplications
      * @param  InstructorApplications  $applications  The one decision of applying.
      * @param  InstructorApplicationReader  $reader  The person's open applications.
      * @param  InstructorApplicationResources  $resources  Each open application as its operations give it.
-     * @param  InstructorApplicationTables  $tables  Whether the applications are kept yet.
+     * @param  InstructorApplicationTables  $tables  Whether the applications can be kept.
      * @param  ProgramInstructorList  $instructors  Whether the person is on the list of a program in use.
      */
     public function __construct(

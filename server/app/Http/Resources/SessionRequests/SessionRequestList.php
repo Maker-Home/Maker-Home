@@ -6,9 +6,7 @@ namespace App\Http\Resources\SessionRequests;
 
 use App\Support\Contract\MayBeLeftOut;
 
-/**
- * A page of session requests (EVT-17), newest first.
- */
+/** A page of session requests (EVT-17), newest first. */
 final readonly class SessionRequestList
 {
     /**

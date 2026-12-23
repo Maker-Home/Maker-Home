@@ -9,10 +9,10 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\System\SystemSettings;
 
 /**
- * The organization's calendar, as sessions are placed on it (EVT-2, EVT-15, OPS-9; decision 3
- * of the plan): a session's start and end are moments in UTC, and the day a moment falls on is the
- * organization's, from {@see MembershipDays}. A span of days begins at the first moment of its first day
- * there, and a repeat keeps the time of day there across a change of the clocks.
+ * The organization's calendar, as sessions are placed on it (EVT-2, EVT-15, OPS-9): a session's start
+ * and end are moments in UTC, and the day a moment falls on is the organization's, from
+ * {@see MembershipDays}. A span of days begins at the first moment of its first day there, and a repeat
+ * keeps the time of day there across a change of the clocks.
  */
 final readonly class SessionDays
 {

@@ -1,5 +1,5 @@
 {{--
-    Did not complete, on a roster (App\Services\Sessions\RosterCompletion, EVT-10), in the layout of the roster
+    Did not complete, on a roster (EVT-10), in the layout of the roster
     it was opened from ($layout). It is a form's own page (<x-modal-page>): the person's sheet opens it in
     the modal, and it is a page of its own with script off. The person's name ($name) under the title, the
     note, required, and Save, which sends it to $action as a PUT with the version tag of the person's row of

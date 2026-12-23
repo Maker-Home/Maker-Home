@@ -13,7 +13,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of a program's place in the list of programs (ADM-1, R526): the list's own search,
+ * The input of a program's place in the list of programs (ADM-1): the list's own search,
  * filters and order, each optional, as {@see ProgramListFields} reads them for the list, and no page. The
  * three filters on demand are taken only from a caller who reads the demand for every program, and a person
  * other than the caller's own only from one who sees the instructors of every program, as the list takes them.

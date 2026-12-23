@@ -77,45 +77,24 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Registrations for sessions (EVT-3, EVT-6, EVT-7, AGE-6, PAY-16; proposals N1, N2, N4 to N7
- * of the plan): the one place a registration is made, confirmed, canceled, and undone when its payment
- * did not go through. Who may do each is the permission function's and the operation's; each change is
- * audited.
+ * Registrations for sessions (EVT-3, EVT-6, EVT-7, AGE-6, PAY-16): the one place a registration is made,
+ * confirmed, canceled, and undone when its payment did not go through.
  *
- * Registering locks the session's row, so two calls that want its last seat take turns: the checks of
- * proposal N5 run under that lock, the seat is taken the moment the registration is written, and the
- * invoice is raised and the charge of the registrar's saved method ordered in the same transaction, so of
- * two people wanting the last seat one holds it and the other is refused before any invoice. The ledger's
- * and the charger's payer lock come after, the order every path keeps. One registration for a person and
- * a session that is not canceled is held by the database as well. Before the checks, each open purchase of
- * seats there that would seat a person registered is canceled, after the session and in the order placing
- * locks them, or the call is refused while a charge for one is not settled. Registering with nothing to pay confirms
- * at once; otherwise the payment of every line of a registration confirms it. A charge that fails or is
- * dropped cancels the registrations it was for, frees their seats and voids their lines, and the person
- * is told; a charge not yet settled fails nothing, and its seats stay taken. A cancel gives back what the
- * session's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no admin
- * and no reauthentication. Anything refused part way undoes the whole call ({@see RegistrationRefused}),
- * except a refused refund of the session's own cancel, which undoes the refund alone and leaves the money
- * for the treasurer (EVT-8).
- *
- * A person let in at the door registers with a walk-in code (EVT-40), for themselves and the
- * people they register with them, as any registration seats them, and never with a guest: under the
- * session's lock, once their own open purchases there are let go, the code must still be open, and the
- * checks are asked of each person with what it lifts. Each registration names its code, and is confirmed
- * as any is: at once where nothing is paid, otherwise when its charge is paid. A charge that fails cancels it as any,
- * and the code is open again for what is left of its time.
- *
- * A person's own registration may carry a discount code and a donation (PAY-17, PAY-18). The code is sent
- * with the call's lines to the one price quote, as a purchase's is, so it takes its share off every seat and
- * materials fee by the rule already built, and the donation is one more line after them, which no code takes
- * anything off. The code's use is claimed for the order of the call's first registration whose own lines
- * are charged, or its first where none is ({@see claimingOrderOf()}), in the transaction
- * that orders the charge, after the invoice is raised and before the charge, under the code's lock, so of
- * two calls wanting its last use one is refused `codeRefused` and nothing of it is written or charged. The
- * claim counts while that registration is confirmed or awaits its charge ({@see claimingLive()}): a charge
- * that fails frees the use, and a confirmed registration canceled later keeps it. A registration whose own
- * lines cost nothing is confirmed at once, though a donation beside it is charged; a charge that fails
- * voids what is owed of its donation lines, so nothing is owed.
+ * Who may do each is the permission function's and the operation's; each change is audited. Registering
+ * locks the session's row, so two calls that want its last seat take turns: the checks run under that
+ * lock, the seat is taken the moment the registration is written, and the invoice is raised and the charge
+ * of the registrar's saved method ordered in the same transaction, so of two people wanting the last seat
+ * one holds it and the other is refused before any invoice; the ledger's and the charger's payer lock come
+ * after, the order every path keeps. One registration for a person and a session that is not canceled is
+ * held by the database as well. Before the checks, each open purchase of seats there that would seat a
+ * person registered is canceled, after the session and in the order placing locks them, or the call is
+ * refused while a charge for one is not settled. Registering with nothing to pay confirms at once; otherwise the payment of
+ * every line of a registration confirms it, a charge that fails or is dropped cancels the registrations it
+ * was for, and a charge still unsettled fails nothing, its seats staying taken. A cancel gives back what
+ * the session's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no
+ * admin and no reauthentication. Anything refused part way undoes the whole call
+ * ({@see RegistrationRefused}), except a refused refund of the session's own cancel, which undoes the
+ * refund alone and leaves the money for the treasurer (EVT-8).
  */
 final readonly class Registrations
 {
@@ -150,7 +129,8 @@ final readonly class Registrations
     private const int TITLE_LENGTH = 150;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection
+     *                                                    is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering.
      * @param  RegistrationReader  $reader  The registrations as they stand.
      * @param  SessionRepository  $sessions  A session's rules.
@@ -168,17 +148,20 @@ final readonly class Registrations
      * @param  WaitlistReader  $waitlist  The offer a registrar holds.
      * @param  Waitlists  $waitlists  Ends the place whose offered seat registering takes.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
-     * @param  CertificationsOnTheWay  $onItsWay  What rests on a registration, and whether one is taken with a certification on its way.
+     * @param  CertificationsOnTheWay  $onItsWay  What rests on a registration, and whether one is taken with a
+     *                                            certification on its way.
      * @param  OnItsWayResources  $onItsWayResources  What rests on a registration, as a refusal carries it.
      * @param  WalkInCodes  $walkInCodes  Whether a walk-in code still lets a person in.
-     * @param  RegistrationFullRefundColumn  $fullRefundColumn  Whether a registration keeps the moment its full refund ran to when it was canceled yet.
-     * @param  RefundOrderedByColumn  $orderedByColumn  Whether a refund order may name nobody as its orderer yet.
-     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
+     * @param  RegistrationFullRefundColumn  $fullRefundColumn  Whether the column that keeps the moment a
+     *                                                          registration's full refund ran to is there.
+     * @param  RefundOrderedByColumn  $orderedByColumn  Whether a refund order may name nobody as its orderer.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column where it is there.
      * @param  DiscountRedemptions  $redemptions  Claims the use of a discount code.
      * @param  DonationOffers  $donations  The thing to bill for a donation.
      * @param  ActorContext  $actors  Who acts, since only an import run brings a registration.
      * @param  OwnCancelGiveBacks  $giveBacks  The one rule of what a person's own cancel gives back.
-     * @param  PrerequisiteWindows  $windows  Whether a registration whose prerequisite class was not passed is due to be canceled, asked again under its lock.
+     * @param  PrerequisiteWindows  $windows  Whether a registration whose prerequisite class was not passed is due to
+     *                                        be canceled, asked again under its lock.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -218,11 +201,28 @@ final readonly class Registrations
      * the registrar's saved method; an admin's registration is given at no charge or leaves its invoice to
      * pay, and charges nobody.
      *
+     * A person let in at the door registers with a walk-in code (EVT-40), for themselves and the people
+     * they register with them, and never with a guest: under the session's lock, once their own open
+     * purchases there are let go, the code must still be open, and the checks are asked of each person with
+     * what it lifts; each registration names its code and is confirmed as any is, a charge that fails
+     * cancels it as any, and the code is open again for what is left of its time. A person's own
+     * registration may carry a discount code and a donation (PAY-17, PAY-18): the code goes with the call's
+     * lines to the one price quote, as a purchase's does, and the donation is one more line after them,
+     * which no code takes anything off. The code's use is claimed for the order of the call's first
+     * registration whose own lines are charged, or its first where none is, in the transaction that orders
+     * the charge, after the invoice is raised and before the charge, under the code's lock, so of two calls
+     * wanting its last use one is refused `codeRefused` and nothing of it is written or charged; the claim
+     * counts while that registration is confirmed or awaits its charge, a charge that fails frees the use,
+     * and a confirmed registration canceled later keeps it. A registration whose own lines cost nothing is
+     * confirmed at once, though a donation beside it is charged; a charge that fails voids what is owed of
+     * its donation lines, so nothing is owed.
+     *
      * @param  RegistrationAsk  $ask  The call.
-     * @return RegistrationsMade|Refusal A refusal: `invalidArgument` for a guest with a walk-in code; what {@see RegistrationChecks::firstRefusal()} refuses, in
-     *                                   its order, after `paymentUnderWay` while a charge for an
-     *                                   open purchase of seats for one of the people is not settled and
-     *                                   `walkInCodeRefused` for a code that no longer lets them in;
+     * @return RegistrationsMade|Refusal A refusal: `invalidArgument` for a guest with a walk-in code; what
+     *                                   {@see RegistrationChecks::firstRefusal()} refuses, in its order, after
+     *                                   `paymentUnderWay` while a charge for an open purchase of seats for
+     *                                   one of the people is not settled and `walkInCodeRefused` for a code
+     *                                   that stopped letting them in;
      *                                   what the price quote, the ledger or the charger
      *                                   refuses, `noSavedMethod` among them; `codeRefused` for a
      *                                   discount code that cannot be used, or whose last use another
@@ -271,7 +271,7 @@ final readonly class Registrations
     }
 
     /**
-     * Make a registration a purchase bought, as completing the purchase places it (EVT-4, R524): its seat
+     * Make a registration a purchase bought, as completing the purchase places it (EVT-3, EVT-4): its seat
      * is taken from then on, and it awaits the payment, which confirms it, or is confirmed by
      * {@see confirmPlaced()} where nothing is paid. It is written inside the purchase's transaction, under
      * the session's lock, and charges nobody: the purchase's invoice and charge are its own.
@@ -321,8 +321,8 @@ final readonly class Registrations
     /**
      * Bring a registration an import source holds (MIG-2, MIG-6, MIG-22, MIG-23): a real
      * registration here, given at no charge with its reason ({@see BROUGHT_REASON}), as an admin gives one,
-     * since it was paid or is owed in the old member system and what was paid there is in the ledger
-     * already, brought as that system's invoice and payment. Under the session's lock it writes one row: the
+     * since it was paid or is owed at the source and what was paid there is in the ledger already, brought
+     * as the source's invoice and payment. Under the session's lock it writes one row: the
      * person registered, by themselves, since the source does not say who made it and a registration names
      * one registrar; priced as {@see RegistrationChecks::priceFor()} prices the person, at 0 in the
      * organization's currency, with no invoice; their guests, none below none and at most
@@ -450,7 +450,7 @@ final readonly class Registrations
      * second press leaves the first moment.
      *
      * @param  Registration  $registration  The registration, of a purchase.
-     * @return bool Whether it was marked now; false where it was proven already.
+     * @return bool Whether it was marked now; false for one proven already.
      */
     public function markAddressConfirmed(Registration $registration): bool
     {
@@ -465,8 +465,8 @@ final readonly class Registrations
     }
 
     /**
-     * Make a registration a purchase made the record on file's, once its address is proven (docs/design.md
-     * EVT-4, D214): that record registered it now, and, where it seated the buyer, it seats that record in
+     * Make a registration a purchase made the record on file's, once its address is proven (EVT-4): that
+     * record registered it now, and, where it seated the buyer, it seats that record in
      * the buyer's place. Its price, its invoice and its payment stay as they were.
      *
      * @param  Registration  $registration  The registration, of a purchase.
@@ -485,7 +485,7 @@ final readonly class Registrations
     }
 
     /**
-     * Cancel the registrations a charge was for, where it failed or was dropped: each one not yet confirmed
+     * Cancel the registrations a charge was for, where it failed or was dropped: each one neither confirmed
      * or canceled is canceled now, its seat free at once, what is left of its lines is voided so nothing is
      * owed, and whoever registered is told. What is still owed of a donation line the charge was for is
      * voided too, since a donation's line is for its item and not for a registration. Told by the charge
@@ -537,7 +537,7 @@ final readonly class Registrations
     }
 
     /**
-     * Cancel a registration (EVT-7; proposal N7 of the plan): its seat is free at once, what is still owed
+     * Cancel a registration (EVT-7): its seat is free at once, what is still owed
      * of its lines is voided, and the share of what was paid that the registration's own terms give at this
      * moment ({@see RegistrationTermsReader}), everything where its session is canceled, is ordered back and
      * confirmed, by whoever cancels. A person cancels their own until the session starts; an
@@ -562,13 +562,15 @@ final readonly class Registrations
      * @param  string  $reason  Why, in plain words.
      * @param  bool  $cancelLinked  Whether the cancel also cancels the registrations linked to it.
      * @param  bool  $byLink  Whether it is canceled by the link that manages it, which cancels it alone.
-     * @param  ?\Closure(Registration): bool  $mayCancel  Whether whoever cancels could cancel a linked registration directly; null where they could cancel every one, as an admin can.
+     * @param  ?\Closure(Registration): bool  $mayCancel  Whether whoever cancels could cancel a linked registration
+     *                                                    directly; null where they could cancel every one, as an admin
+     *                                                    can.
      * @return RegistrationCanceled|Refusal A refusal: `registrationClosed` for a person's own cancel once the
      *                                      session has started, of it or of one linked to it; `cancelsLinked`,
      *                                      carrying them, for a cancel of one that others are linked to,
      *                                      without `cancelLinked`, and for a cancel by its link of one that
      *                                      any is linked to; `paymentUnderWay` while a charge for it, or
-     *                                      for one canceled with it, is not yet settled; what the refunds
+     *                                      for one canceled with it, is unsettled; what the refunds
      *                                      part refuses. Nothing is written where it refuses.
      */
     public function cancel(Registration $registration, ActedBy $by, bool $asAdmin, string $reason, bool $cancelLinked = false, bool $byLink = false, ?\Closure $mayCancel = null): RegistrationCanceled|Refusal
@@ -581,7 +583,7 @@ final readonly class Registrations
     }
 
     /**
-     * Cancel a registration because the organization canceled its session (EVT-8; proposal N8 of the plan):
+     * Cancel a registration because the organization canceled its session (EVT-8):
      * everything paid is given back, whatever the deadline, as the terms of a registration of a canceled
      * session say for any cancel of it, and the person is told. It is canceled whatever becomes of its refund:
      * where the refunds part refuses to order or confirm it, the refund alone is undone, the cancel and the
@@ -598,8 +600,8 @@ final readonly class Registrations
      *                       whoever registered it. Then nobody is named as having canceled it, voided what
      *                       was owed or ordered and confirmed its refund.
      * @param  string  $reason  Why the session was canceled, in plain words.
-     * @return RegistrationCanceled|Refusal A refusal: `paymentUnderWay` while a charge for it is not yet
-     *                                      settled, and nothing is written then.
+     * @return RegistrationCanceled|Refusal A refusal: `paymentUnderWay` while a charge for it is unsettled,
+     *                                      and nothing is written then.
      */
     public function cancelForCanceledSession(Registration $registration, ActedBy $by, string $reason): RegistrationCanceled|Refusal
     {
@@ -632,7 +634,7 @@ final readonly class Registrations
      * it, and one canceled already is left as it stands.
      *
      * @param  Registration  $registration  The later registration.
-     * @return RegistrationCanceled|Refusal|null Null where it is no longer due, or is canceled already; a
+     * @return RegistrationCanceled|Refusal|null Null where it is not due now, or is canceled already; a
      *                                           refusal where its cancel or one with it is refused, as
      *                                           `paymentUnderWay` or what the refunds part refuses, a dispute
      *                                           or a payment company that cannot be reached among them, and
@@ -796,7 +798,7 @@ final readonly class Registrations
                 'pricing_level_id' => $levels[$place]->key,
                 'person_id' => $person->id,
                 'registered_by_person_id' => $ask->registrar?->id,
-                // Written only where a key registers, since none does while its column is pending.
+                // Written only where a key registers: the column is absent where its database change has not run.
                 ...($ask->registrarKey === null ? [] : ['registered_by_integration_key_id' => $ask->registrarKey->id]),
                 'price_for' => $for,
                 'price_amount' => $price === null ? 0 : $price->amount,
@@ -805,7 +807,7 @@ final readonly class Registrations
                 'without_charge' => $ask->withoutCharge,
                 'reason' => $ask->adminReason,
                 'guest_count' => $place === 0 ? $ask->guestCount : 0,
-                // Written only where a code is given, since none exists while its column is pending.
+                // Written only where a code is given: the column is absent where its database change has not run.
                 ...($code === null ? [] : ['walk_in_code_id' => $code->id]),
             ]);
             $registration->save();
@@ -969,7 +971,8 @@ final readonly class Registrations
      * @param  ClaimingOrder  $order  The order the use is claimed as ({@see claimingOrderOf()}).
      * @param  list<PricedLine>  $lines  The call's lines, priced.
      *
-     * @throws RegistrationRefused With `codeRefused` where the code can no longer be used, its last use taken by another order meanwhile among the causes.
+     * @throws RegistrationRefused With `codeRefused` where the code cannot be used now, its last use taken by
+     *                             another order meanwhile among the causes.
      */
     private function claimed(RegistrationAsk $ask, Person $payer, ClaimingOrder $order, array $lines): void
     {
@@ -1052,8 +1055,12 @@ final readonly class Registrations
      * @param  ActedBy  $by  Who cancels it; the system where no person stands behind a session's cancel of it.
      * @param  bool  $asAdmin  Whether as an admin.
      * @param  string  $reason  Why.
-     * @param  bool  $tellOfSessionCancel  Whether its person is told, where its session is canceled, as the session's cancel tells everyone registered (EVT-8); false for the session's own cancel of it, which tells them itself.
-     * @param  bool  $whateverTheRefund  Whether it is canceled though the refunds part refuses its refund, as the session's own cancel of it is (EVT-8); false for every other cancel, which that refusal undoes.
+     * @param  bool  $tellOfSessionCancel  Whether its person is told, where its session is canceled, as the session's
+     *                                     cancel tells everyone registered (EVT-8); false for the session's own cancel
+     *                                     of it, which tells them itself.
+     * @param  bool  $whateverTheRefund  Whether it is canceled though the refunds part refuses its refund, as the
+     *                                   session's own cancel of it is (EVT-8); false for every other cancel, which
+     *                                   that refusal undoes.
      *
      * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
      */
@@ -1077,7 +1084,8 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason, $terms);
-        // After the full-refund deadline, a session that keeps the materials fee gives back the seat alone, less the cancellation fee (EVT-7).
+        // After the full-refund deadline, a session that keeps the materials fee gives back the seat alone, less the
+        // cancellation fee (EVT-7).
         $giving = MaterialsFeeKept::at($this->sessions->rulesOf($session), $terms, $now)
             ? array_values(array_filter($lines, static fn (InvoiceLine $line): bool => $line->type !== InvoiceLineType::MaterialsFee))
             : $lines;
@@ -1135,19 +1143,21 @@ final readonly class Registrations
      * cancel takes its locks in the order a single cancel of any of them takes its own, and the set is
      * worked out again under those locks: one that joined it meanwhile, as a sibling class registered on
      * the strength of an earlier seat, refuses the cancel naming the set anew, and one that left it is left
-     * standing. Then the ledger
-     * lock and the row of every payer of every line of them all, in the order of their keys, once, so
+     * standing. Then the ledger lock and the row of every payer of every line of them all, in the order of
+     * their keys, once, so
      * registrations several people paid ask no payer's lock after a later one (the ledger's one order);
      * each cancel then takes them again at no cost. Past the link's refusal, a linked registration whoever
      * cancels could not cancel directly is left out, untouched, and so is what it rests on.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ActedBy  $by  Who cancels it: its person, their guardian, whoever registered and paid it, an admin or an integration key.
+     * @param  ActedBy  $by  Who cancels it: its person, their guardian, whoever registered and paid it, an admin or an
+     *                       integration key.
      * @param  bool  $asAdmin  Whether as an admin, so each is canceled as an admin's cancel.
      * @param  string  $reason  Why: kept on the one asked for; each linked one says what it was canceled with.
      * @param  bool  $cancelLinked  Whether to cancel the registrations linked to it too.
      * @param  bool  $byLink  Whether by the link that manages it, which cancels it alone.
-     * @param  ?\Closure(Registration): bool  $mayCancel  Whether whoever cancels could cancel a linked registration directly; null where they could cancel every one.
+     * @param  ?\Closure(Registration): bool  $mayCancel  Whether whoever cancels could cancel a linked registration
+     *                                                    directly; null where they could cancel every one.
      *
      * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
      */
@@ -1222,7 +1232,8 @@ final readonly class Registrations
      * What a refusal of a cancel that would cancel linked registrations tells its caller: which go with
      * it, and that confirming cancels them all. A person is told of their own; an admin of the person's.
      *
-     * @param  list<array{id: string, sessionId: string, sessionTitle: string, startsOn: string, link: string}>  $linked  The linked registrations, as the refusal carries them; never empty where it is asked.
+     * @param  list<array{id: string, sessionId: string, sessionTitle: string, startsOn: string, link: string}>  $linked
+     *                                                                                                                    The linked registrations, as the refusal carries them; never empty where it is asked.
      * @param  bool  $asAdmin  Whether an admin cancels.
      */
     private static function linkedWords(array $linked, bool $asAdmin): string
@@ -1248,8 +1259,9 @@ final readonly class Registrations
 
     /**
      * Order back the share of what a succeeded charge paid of a registration's lines, and confirm it, both
-     * by the person or the integration key who cancels, or by nobody, the system's own act, where no person stands behind the
-     * cancel (PAY-10, EVT-8). Whatever the refund, the order and its confirmation run in a savepoint of
+     * by the person or the integration key who cancels, or by nobody, the system's own act, where no person
+     * stands behind the cancel (PAY-10, EVT-8). Whatever the refund, the order and its confirmation run in a
+     * savepoint of
      * their own: a refusal of either undoes them alone, is logged at warning, and nothing goes back, so the
      * money stays on the paid line, where the treasurer's list finds it ({@see RefundsNotMade}).
      *
@@ -1288,8 +1300,8 @@ final readonly class Registrations
         if ($total <= 0) {
             return null;
         }
-        // While the migration that lets a refund order name nobody is pending, the person registered stands
-        // for a cancel no person stands behind, as the order's orderer and confirmer.
+        // Where a refund order cannot name nobody, the person registered stands for a cancel no person stands
+        // behind, as the order's orderer and confirmer.
         $orderer = ! $by->isSystem() || $this->orderedByColumn->allowsNull() ? $by : ActedBy::person(Person::query()->whereKey($registration->person_id)->firstOrFail());
         $ordering = fn (): RefundOrder => $this->orderAndConfirm($registration, $payment, new Money($total, $payment->currency), $back, $orderer, $reason);
         if (! $whateverTheRefund) {
@@ -1421,7 +1433,8 @@ final readonly class Registrations
      * @return ?RefundOrder The first refund ordered; null where everything went back as credit, or nothing went back.
      *
      * @throws RegistrationRefused Where the refunds part refuses for a reason that gives no credit, a payment
-     *                             is disputed, or a payer no longer stands, so nothing of the change is written.
+     *                             is disputed, or a payer was merged into another person, so nothing of the
+     *                             change is written.
      */
     public function giveBackPart(Registration $registration, array $amounts, ActedBy $by, string $reason): ?RefundOrder
     {
@@ -1442,7 +1455,8 @@ final readonly class Registrations
      * @param  list<array{lineId: string, amount: int}>  $back  What goes back of each line.
      * @param  ActedBy  $orderer  Who orders and confirms it.
      * @param  string  $reason  Why the registration was canceled.
-     * @param  bool  $creditOnFailure  Whether what it gives back becomes credit the payer can spend where it fails later, as for a person's own cancel.
+     * @param  bool  $creditOnFailure  Whether what it gives back becomes credit the payer can spend where it fails
+     *                                 later, as for a person's own cancel.
      * @param  string  $words  What the refund says first, for the payer.
      *
      * @throws RegistrationRefused Where the refunds part refuses the order or its confirmation.
@@ -1482,7 +1496,7 @@ final readonly class Registrations
      * Write a registration canceled, which frees its seat, and announce it. Beside the moment it was
      * canceled is written, once, the moment its full refund ran to then, or that moment itself where its
      * full refund had no end, so whether it came in time is judged by the terms it was made under whatever
-     * the session does afterwards (EVT-8). Nothing of that is written while its column's migration is pending.
+     * the session does afterwards (EVT-8). Nothing of that is written where its column is absent.
      *
      * @param  Registration  $registration  The registration, its row locked or its charge's.
      * @param  ActedBy  $by  Who canceled it.
@@ -1503,11 +1517,12 @@ final readonly class Registrations
     }
 
     /**
-     * Void what is still owed of a registration's lines, so nobody is chased for a seat they no longer hold.
+     * Void what is still owed of a registration's lines, so nobody is chased for a seat they do not hold.
      *
      * @param  Registration  $registration  The registration, canceled.
      * @param  string  $reason  Why, for the payer.
-     * @param  ActedBy  $by  The admin or the integration key who canceled it; the system for the person's own cancel or the system's.
+     * @param  ActedBy  $by  The admin or the integration key who canceled it; the system for the person's own cancel
+     *                       or the system's.
      */
     private function voidOwed(Registration $registration, string $reason, ActedBy $by): void
     {

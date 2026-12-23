@@ -26,15 +26,15 @@ use Psr\Log\LoggerInterface;
  * The replies people send to a notice of a message about a registration (EVT-46): the core's
  * handler of replies, given to a message transport that declares it receives replies. A reply names the notice
  * it answers by the reply token the notice carried or by the external id its transport answered for it, and is
- * placed in that notice's thread as its recipient's own message, Message the class's notice among them (EVT-11), arrived as a reply, and told as a message
- * from the portal is.
+ * placed in that notice's thread as its recipient's own message, a notice of a message to the whole class among
+ * them (EVT-11), arrived as a reply, and told as a message from the portal is.
  *
  * A reply token or a chat thread is the authority to write as its recipient, so a reply is placed only where
  * it came from the address the notice went to, its recipient may still write about the registration, it is
  * not one a program sent, and the writer is under their limits. Anything else is not placed and is logged as
- * a warning, without its words. Each plugin is given a handler bound to itself ({@see getForPlugin()}), so a reference
- * finds only a message that plugin carried; a reply with nothing to name the notice it answers, such as a chat message
- * sent outside the thread of one, is answered with words the transport may send back where its channel can.
+ * a warning, without its words. Each plugin is given a handler bound to itself, so a reference finds only a
+ * message that plugin carried; a reply with nothing to name the notice it answers, such as a chat message sent
+ * outside the thread of one, is answered with words the transport may send back where its channel can.
  */
 final readonly class RegistrationReplies implements MessageReplies, MessageReplyHandlers
 {
@@ -48,7 +48,8 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
      * @param  MessageRecords  $records  The notice a reply answers.
      * @param  RegistrationMessages  $messages  The thread, and writes the reply into it.
      * @param  SessionInstructors  $instructors  Whether an instructor may still write about the class.
-     * @param  GuardianshipRepository  $guardianships  Whether the recipient is a guardian of today of the person registered.
+     * @param  GuardianshipRepository  $guardianships  Whether the recipient is a guardian of today of the person
+     *                                                 registered.
      * @param  LoggerInterface  $log  The log.
      * @param  ?int  $pluginRecordId  The row key of the plugin that hands replies in to this handler; null for
      *                                the handler no plugin was given, which places nothing.
@@ -128,7 +129,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
     /**
      * What the recipient of a notice writes as now: an instructor still named on the class, for a notice of a
      * message from the person's side; the person, a guardian of today or whoever registered them, for one from
-     * an instructor; null for anyone who may no longer write.
+     * an instructor; null for anyone who may not write now.
      *
      * @param  Message  $notice  The notice the reply answers.
      * @param  Registration  $registration  The registration.

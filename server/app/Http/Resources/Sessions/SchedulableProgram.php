@@ -8,8 +8,7 @@ use App\Support\PublicId;
 use App\Support\Sessions\ProgramDetails;
 
 /**
- * A program a person may schedule a session of, as the form that schedules one offers it (docs/design.md
- * EVT-11, EVT-1): its id, its name, and its length.
+ * A program a person may schedule a session of (EVT-11, EVT-1): its id, its name, and its length.
  */
 final readonly class SchedulableProgram
 {
@@ -25,7 +24,7 @@ final readonly class SchedulableProgram
     ) {}
 
     /**
-     * The program, as the form offers it.
+     * The answer for a program.
      *
      * @param  ProgramDetails  $program  The program.
      *

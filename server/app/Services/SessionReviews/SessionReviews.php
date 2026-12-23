@@ -56,8 +56,8 @@ final readonly class SessionReviews
 
     /**
      * Ask the people checked in at a class for a review, where its program asks for reviews (its own yes or
-     * no, or the organization's setting where it states none) and its attendance was handed in: one review for each registration confirmed and checked in that
-     * has none yet, each asked by the start of the notice's sequence.
+     * no, or the organization's setting where it states none) and its attendance was handed in: one review for
+     * each registration confirmed and checked in that has none, each asked by the start of the notice's sequence.
      *
      * @param  Session  $session  The class.
      * @return int How many reviews it made now.

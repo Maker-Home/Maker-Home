@@ -22,15 +22,16 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The press of the button that proves the address a registration's confirmation went to (docs/design.md
- * EVT-4, EVT-34, D214, SEC-32). For a registration an admin made, which no purchase made, it marks that
- * registration's address proven, once, and moves nothing: the person is on record already, so it answers
- * `notLinked`. For a purchase's confirmation it does so once, for every registration of the same purchase, in one transaction under the lock of
- * the buyer's address as a sign-in address. It proves the address and moves the registrations to the one
- * record on file, and writes nothing typed into that record: what was typed, the children typed, every
- * signature and the payment stay on the record the purchase made, and only an admin's merge joins the two.
+ * The press of the button that proves the address a registration's confirmation went to (EVT-4, EVT-34,
+ * SEC-32). For a registration an admin made, which no purchase made, it marks that registration's address
+ * proven, once, and moves nothing: the person is on record already, so it answers `notLinked`. For a
+ * purchase's confirmation it does so once, for every registration of the same purchase, in one transaction
+ * under the lock of the buyer's address as a sign-in address. It proves the address and moves the
+ * registrations to the one record on file, and writes nothing typed into that record: what was typed, the
+ * children typed, every signature and the payment stay on the record the purchase made, and only an admin's
+ * merge joins the two.
  *
- * Where the buyer's address is no longer the one the purchase was made with, nothing is marked. Otherwise
+ * Where the buyer's address is not the one the purchase was made with, nothing is marked. Otherwise
  * each registration is marked proven, and the one decider of whether the address is on file
  * ({@see AddressOnFile}) is asked, leaving the buyer out: for nobody, the address is confirmed and becomes
  * the buyer's sign-in address; for one record, that record registered each registration now, takes the

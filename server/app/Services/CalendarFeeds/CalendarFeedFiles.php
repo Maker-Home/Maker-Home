@@ -29,20 +29,18 @@ use App\Support\Sessions\CalendarFilter;
 use App\Support\System\SystemSettings;
 
 /**
- * What the calendar feeds hold (EVT-14, API-23, EVT-2, EVT-26, D216): the sessions of the
- * calendar from {@see DAYS_BEFORE} days back to {@see DAYS_AFTER} ahead, days where the organization is, one
- * entry a session that starts in that span, read through the calendar's own list and answers and nothing
- * of the events part's records directly.
+ * What the calendar feeds hold (EVT-14, API-23, EVT-2, EVT-26): the sessions of the calendar from 30 days
+ * back to 366 ahead, days where the organization is, one entry a session that starts in that span, read
+ * through the calendar's own list and answers and nothing of the events part's records directly.
  *
  * The public feed holds the published sessions as a visitor's calendar gives them, filtered by category
  * where asked: each session's title, times, status, place and the address of the session's page, a session
- * for members among them. The private feed holds the sessions the person holds
- * a registration for that is not canceled or is named on as an instructor, each once, for members ones
- * included, by their titles, times and status alone, and nothing that says which are taught. A draft and a private session are in neither, and a canceled session is marked so until it is over,
- * as the calendar lists it.
- *
- * An entry's id is the session's id, so a calendar program updates a session in place on each fetch. Each feed holds at most {@see MOST_EVENTS}
- * sessions, the soonest first, so one call costs a bounded number of pages.
+ * for members among them. The private feed holds the sessions the person holds a registration for that is
+ * not canceled or is named on as an instructor, each once, for members ones included, by their titles, times
+ * and status alone, and nothing that says which are taught. A draft and a private session are in neither,
+ * and a canceled session is marked so until it is over, as the calendar lists it. An entry's id is the
+ * session's id, so a calendar program updates a session in place on each fetch. Each feed holds at most
+ * 1000 sessions, the soonest first, so one call costs a bounded number of pages.
  */
 final readonly class CalendarFeedFiles
 {

@@ -12,7 +12,7 @@ final readonly class ApplyToTeachRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $programId  The program applied for: in use, needing more instructors, and one the person is not an instructor of.
+     * @param  string  $programId  The program applied for: any class not retired that the person is not an instructor of.
      * @param  string  $note  What the person knows of the program, in a few words, for the admins who evaluate them.
      */
     public function __construct(

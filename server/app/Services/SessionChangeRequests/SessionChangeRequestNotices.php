@@ -78,7 +78,7 @@ final readonly class SessionChangeRequestNotices
      *
      * @param  string  $key  {@see APPROVED} or {@see DECLINED}.
      * @param  string  $requestId  The request's public id.
-     * @return bool Whether it was handed to the notifier: false for a request gone, or no longer decided so.
+     * @return bool Whether it was handed to the notifier: false for a request gone, or one not decided so now.
      *
      * @throws \LogicException For a key that is not one of the two.
      */

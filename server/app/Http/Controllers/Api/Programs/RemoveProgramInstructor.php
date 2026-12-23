@@ -14,11 +14,10 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Take a person off a program's instructors (CERT-11, CERT-9): an admin who manages the
- * program presses Remove on its page. The person's holding of the certification the program names for its
- * teachers ends at once, as a revocation with the reason "Taken off the program's instructors". The caller
- * must be allowed to revoke that certification. The person stays on the sessions they are named on. A
- * person not on the list is answered not found. A program of type event has no instructors, and is refused
+ * Take a person off a program's instructors (CERT-11, CERT-9): the person's holding of the certification
+ * the program names for its teachers ends at once, as a revocation with the reason "Taken off the program's
+ * instructors". The caller must be allowed to revoke that certification. The person stays on the sessions
+ * they are named on. A person not on the list is answered not found. A program of type event has no instructors, and is refused
  * (EVT-1).
  */
 final readonly class RemoveProgramInstructor

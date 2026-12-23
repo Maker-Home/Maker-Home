@@ -13,8 +13,7 @@ use Illuminate\Http\Request;
 /**
  * Read a place on a session's waitlist (EVT-31): its person's own, by its link, or any for a
  * role that manages events; one the caller may not reach is refused exactly as an id that names nothing is
- * refused them (SEC-10). Where it stands and its
- * place in line are worked out now.
+ * refused them (SEC-10). Where it stands and its place in line are worked out now.
  */
 final readonly class ReadSessionWaitlistEntry
 {

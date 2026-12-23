@@ -21,8 +21,8 @@ use App\Services\Sessions\SessionRepository;
 use App\Support\Files\PictureUrls;
 
 /**
- * The answers of session reviews (EVT-47): each with its person, its class and program, its
- * state worked out now, its pictures, and, for the read, its questions with their answers, in a fixed number of statements
+ * The answers of session reviews (EVT-47): each with its person, its class and program, its state worked out
+ * now, its pictures, and, for the read, its questions with their answers, in a fixed number of statements
  * however many reviews a page holds.
  */
 final readonly class SessionReviewResources

@@ -52,50 +52,43 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The sessions (EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-25, EVT-26,
- * EVT-28, EVT-29, AGE-4, AGR-4): the one place a session is made, changed, given its times and place,
- * published and canceled, and found. Who may do so is the permission function's; each change is audited.
+ * The sessions (EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-25, EVT-26, EVT-28, EVT-29, AGE-4, AGR-4): the one
+ * place a session is made, changed, given its times and place, published and canceled, and found. Who may do
+ * so is the permission function's; each change is audited.
  *
- * A session is made a draft, or a private session, under its program, which it always names. What the call
- * leaves out is filled from a previous session where one is named. A session's title, text, categories,
- * who can come, whether agreements are asked, its prices, its materials fee, its seats and its picture are
- * its program's and are never written on it: they are read from the program at each moment
+ * A session is made a draft, or a private session, under its program, which it always names, and what the
+ * call leaves out is filled from a previous session where one is named. Its title, text, categories, who can
+ * come, whether agreements are asked, its prices, its materials fee, its seats and its picture are its
+ * program's and are never written on it: they are read from the program at each moment
  * ({@see SessionRules}), so a change on the program holds for every session of it at once, until the session
- * is over or canceled and keeps what it ran at ({@see SessionRecords}), which nothing here changes. A
- * session has one start and one end. A new session sent with no end ends a length after its start: its
- * program's as it is at that moment, else the previous session's. A session's program changes only while it
- * is not published. A new session names no retired area or program; a change keeps one the session names
- * already. A session of a class given another program while anyone named on it is not on that program's
- * list of instructors is refused, so a session's instructors are always from its program's list (CERT-11).
- *
- * What its registrations open (EVT-34) is taken when it is made: a previous session's where one is named, else
- * a class's program's usual arrangement, else what a new arrangement starts with, and a repeat takes its
- * event's (R392, R412). It is then the session's own, changed only by {@see setAccess()}, and a later change
- * on the program changes no session. Its places come here found and reached by the caller; nothing here
- * decides who may enter.
- *
- * A session in areas books its areas, one or more, in order, each held for the whole session or for a part
- * of it ({@see SessionArea}); its calendar place is the first area it books, worked out at each read. Every
- * session that is not canceled holds its areas, each for its part, a draft's and a private session's too (R396). Two sessions in one area at the same time are a
- * double booking, warned of and never refused: a save that would overlap, in an area it names, another
- * session's span in that same area is answered `areaClash`, naming the other session and its time, and saves
- * nothing, unless the caller says to save it anyway, when it is saved as it is and the double booking
- * stands. The check is {@see Spans}, made under a lock on each area's row taken in row-key order, so of
- * two saves at once one waits for the other and then sees it. Two sessions clash only where they name the
- * same area: one in a shop does not hold the building it is in, nor one in the building a shop inside it.
- * Two spans that only touch do not clash, and the spans of one save never clash with each other, so an area
- * named twice on a session, or two overlapping parts, are saved as named. A session online or elsewhere
- * holds no area.
- *
- * Its state is worked out from its moments ({@see Session::state()}). A published session is never taken back
- * or made private: it is canceled, with a reason. A move after publishing keeps its moment and its reason.
- * The hooks `session.published`, `session.changed`, with the fields that changed, and `session.canceled` are
- * announced for a published session alone, in the transaction that made the change.
- *
- * An import run brings a session through {@see bring()} alone (MIG-6): the checks of a new session, and of
- * publishing it where it is brought published, made with its instructors and the import's own published
- * state whether it is over or not. A draft it brought that the source holds registrations for is published
- * by {@see publishBrought()}. Its work is the import's, so nothing is announced for it (MIG-22).
+ * is over or canceled and keeps what it ran at ({@see SessionRecords}), which nothing here changes. A session
+ * has one start and one end; a new session sent with no end ends a length after its start, its program's as
+ * it is at that moment, else the previous session's. Its program changes only while it is not published. A
+ * new session names no retired area or program, and a change keeps one the session names already. A session
+ * of a class given another program while anyone named on it is not on that program's list of instructors is
+ * refused, so a session's instructors are always from its program's list (CERT-11). What its registrations
+ * open (EVT-34) is taken when it is made, a previous session's where one is named, else a class's program's
+ * usual arrangement, else what a new arrangement starts with, and a repeat takes its event's (EVT-1, EVT-15);
+ * it is then the session's own, changed only by setting it whole, and a later change on the program changes
+ * no session. Its places come here found and reached by the caller; nothing here decides who may enter. A
+ * session in areas books its areas, one or more, in order, each held for the whole session or for a part of
+ * it ({@see SessionArea}), and its calendar place is the first area it books, worked out at each read; every
+ * session that is not canceled holds its areas, a draft's and a private session's too (EVT-25). Two sessions
+ * in one area at the same time are a double booking, warned of and never refused: a save that would overlap
+ * another session's span in an area it names is answered `areaClash`, naming the other session and its time,
+ * and saves nothing, unless the caller says to save it anyway. The check is {@see Spans}, made under a lock
+ * on each area's row taken in row-key order, so of two saves at once one waits for the other and then sees
+ * it; two sessions clash only where they name the same area, so one in a shop does not hold the building it
+ * is in, nor one in the building a shop inside it; two spans that only touch do not clash, and the spans of
+ * one save never clash with each other, so an area named twice on a session, or two overlapping parts, are
+ * saved as named. A session online or elsewhere holds no area. Its state is worked out from its moments
+ * ({@see Session::state()}); a published session is never taken back or made private but canceled, with a
+ * reason, and a move after publishing keeps its moment and its reason. The hooks `session.published`,
+ * `session.changed`, with the fields that changed, and `session.canceled` are announced for a published
+ * session alone, in the transaction that made the change. An import run alone brings a session (MIG-6),
+ * with its instructors and the import's own published state whether it is over or not, and publishes a draft
+ * it brought that the source holds registrations for; its work is the import's, so nothing is announced for
+ * it (MIG-22).
  */
 final readonly class SessionRepository
 {
@@ -1156,7 +1149,7 @@ final readonly class SessionRepository
     }
 
     /**
-     * The facts a new session started from a previous one takes (R412): everything of the previous session's
+     * The facts a new session started from a previous one takes (EVT-15): everything of the previous session's
      * own but its note, which is for that one session, and how its waiting list works, which a new session
      * takes from the organization's default unless it is sent (EVT-31).
      *
@@ -1337,7 +1330,7 @@ final readonly class SessionRepository
     }
 
     /**
-     * The areas a previous session books, each for the whole of a new session's span (EVT-25, R412).
+     * The areas a previous session books, each for the whole of a new session's span (EVT-25, EVT-15).
      *
      * @param  TimeSpan  $span  The new session's start and end.
      * @param  Session  $from  The previous session.

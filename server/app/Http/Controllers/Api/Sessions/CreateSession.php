@@ -28,22 +28,20 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Make a session of a program (EVT-1, EVT-5, EVT-11, EVT-12, EVT-15, EVT-25, EVT-26, EVT-28,
- * EVT-29), as a child is made under its parent. It acts by who calls. An admin who may make every session
- * makes a draft, or a private session, which holds its area and is never published: what the call leaves
- * out is filled from a previous session where one is named, else from the program, and is then the
- * session's own. It holds the areas it books, and one at a time another session holds the area is answered
- * as a double booking, naming that session, and saved only where the caller says to save it anyway. Where it
- * is posted when it is published is written with it, or taken from the previous session where none is sent
- * (EVT-13, EVT-38). What its registrations open is sent as a change sends it (EVT-34), each area and tool one
- * the caller may see.
+ * Make a session of a program (EVT-1, EVT-5, EVT-11, EVT-12, EVT-15, EVT-25, EVT-26, EVT-28, EVT-29), as a
+ * child is made under its parent, by who calls: an admin who may make every session makes a draft or a
+ * private session, and an instructor on the program's list of instructors schedules a published session of it.
  *
- * An instructor on a program's list of instructors schedules a session of it, by its start, its end and its
- * areas alone, within the bounds of EVT-11 and the day's number, and it is published at once with them as
- * its instructor, and the events role told ({@see SessionScheduling}). Any other field asks the events role.
- * The idempotency key is required, so a session sent twice is made once.
- *
- * It answers the session as reading it gives it to the caller.
+ * An admin's session is filled, where the call leaves a fact out, from a previous session where one is named,
+ * else from the program, and is then the session's own; a private session holds its area and is never
+ * published. It holds the areas it books, and one held by another session at the time is answered as a
+ * double booking naming that session, saved only where the caller says to save it anyway. Where it is posted
+ * when published is written with it, or taken from the previous session where none is sent (EVT-13, EVT-38);
+ * what its registrations open is sent as a change sends it (EVT-34), each area and tool one the caller may
+ * see. An instructor sends its start, its end and its areas alone, within the bounds of EVT-11 and the day's
+ * number, and it is published at once with them as its instructor and the events role told; any other field
+ * asks the events role. The idempotency key is required, so a session sent twice is made once. It answers
+ * the session as reading it gives it to the caller.
  */
 final readonly class CreateSession
 {

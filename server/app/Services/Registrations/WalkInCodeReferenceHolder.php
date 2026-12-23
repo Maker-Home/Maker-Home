@@ -17,8 +17,6 @@ final readonly class WalkInCodeReferenceHolder implements PersonReferenceHolder
 {
     /**
      * A merge is never refused for a code.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -28,8 +26,6 @@ final readonly class WalkInCodeReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move each column that names the person merged.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

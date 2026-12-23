@@ -69,9 +69,7 @@ final class AcceptTeachingOfferRequest extends ApiRequest
         ];
     }
 
-    /**
-     * How the offer is accepted.
-     */
+    /** How the offer is accepted. */
     public function acceptance(): TeachingOfferAcceptance
     {
         $moment = fn (string $field): ?\DateTimeImmutable => is_string($this->validated($field)) ? CarbonImmutable::parse((string) $this->validated($field))->utc()->toDateTimeImmutable() : null;

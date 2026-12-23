@@ -14,11 +14,11 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a session's check-ins, newest first (EVT-9, POR-12), for the teacher card and the
- * roster's page, each with who, how many guests they bring, when
- * they arrived and were checked in, what they have left to sign and whether they came late or left early. A caller who
- * reads the roster as an instructor of the session is given every person by name and nothing more of them;
- * anyone else who reads the roster is given every person too, as a reference ({@see RosterAuthorization::shown()}).
+ * List a session's check-ins, newest first (EVT-9, POR-12), each with who, how many guests they bring,
+ * when they arrived and were checked in, what they have left to sign and whether they came late or left
+ * early. A caller who reads the roster as an instructor of the session is given every person by name and
+ * nothing more of them; anyone else who reads the roster is given every person too, as a reference
+ * ({@see RosterAuthorization::shown()}).
  */
 final readonly class ListSessionCheckIns
 {

@@ -22,18 +22,16 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The pictures a person took at a class, added to their review of it (EVT-47, SEC-17): kept,
- * approved, removed and given through the stored files as an item's pictures are, under the purpose
- * {@see PURPOSE}, whose files belong to their {@see SessionReviewPicture} record. A picture's type is decided from
- * its bytes, and its width and height are read from its own header ({@see PictureMeasure}); it is never
- * decoded, so it is kept as it was sent. The kit's picture field makes a larger one smaller before it is sent.
+ * The pictures a person took at a class, added to their review of it (EVT-47, SEC-17): the one writer and
+ * reader of {@see SessionReviewPicture}, which keeps, approves, removes and gives each through the stored files.
  *
- * A review has at most {@see MOST} pictures, added one at a time while it is open, answered or not. Adding
- * takes the review's row for update, so the count that guards the limit cannot be raced. A picture removed
- * loses its file first and then its record, since a record that holds a file is never deleted. An admin's
- * approval sets the moment once; a repeat answers the first. The order is the newest first.
- *
- * A picture is not kept encrypted: it is bound for the program's public page once approved, as an item's is.
+ * A picture's file is kept under the purpose {@see PURPOSE}, not encrypted, since it is bound for the program's
+ * public page once approved. Its type is decided from its bytes and its width and height are read from its own
+ * header ({@see PictureMeasure}); it is never decoded, so it is kept as it was sent. A review has at most
+ * {@see MOST} pictures, added one at a time while it is open, answered or not; adding takes the review's row
+ * for update, so the count that guards the limit cannot be raced. A picture removed loses its file first and
+ * then its record, since a record that holds a file is never deleted. An admin's approval sets the moment
+ * once; a repeat answers the first. The order is the newest first.
  */
 final readonly class SessionReviewPictures
 {
@@ -68,17 +66,13 @@ final readonly class SessionReviewPictures
         private ClockInterface $clock,
     ) {}
 
-    /**
-     * The purpose a picture is kept under, which the part declares once: no person's class and no encryption.
-     */
+    /** The purpose a picture is kept under: no person's class and no encryption. */
     public static function purpose(): FilePurpose
     {
         return new FilePurpose(self::PURPOSE, SessionReviewPicture::class, [StoredFileType::Png, StoredFileType::Jpeg, StoredFileType::Webp], self::MAX_BYTES, false);
     }
 
-    /**
-     * The largest picture taken, in bytes: what an operation reads of a body, and no more.
-     */
+    /** The largest picture taken, in bytes: what an operation reads of a body, and no more. */
     public function largestBytes(): int
     {
         return $this->files->largestBytes(self::PURPOSE);
@@ -158,7 +152,7 @@ final readonly class SessionReviewPictures
      * Approve a picture for the program's page: the moment is set once, and a repeat leaves it as it is.
      *
      * @param  SessionReviewPicture  $picture  The picture.
-     * @return SessionReviewPicture|null The picture as it now stands; null where it was removed meanwhile.
+     * @return SessionReviewPicture|null The picture as it now stands; null for one removed meanwhile.
      */
     public function approve(SessionReviewPicture $picture): ?SessionReviewPicture
     {

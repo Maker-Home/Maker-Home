@@ -16,10 +16,10 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Decline an instructor application (EVT-41): an admin who decides applications declines
- * one from the tab Applications with a reason, and the person is told why. An integration key given the
- * permission declines one, and the application records the key as who ended it (API-22); until the
- * migration that keeps it has run, a key is refused as unavailable.
+ * Decline an instructor application (EVT-41): an admin who decides applications declines one with a reason,
+ * and the person is told why. An integration key given the permission declines one, and the application
+ * records the key as who ended it (API-22); a key is refused as unavailable where the application cannot
+ * record it.
  */
 final readonly class DeclineInstructorApplication
 {
@@ -27,7 +27,7 @@ final readonly class DeclineInstructorApplication
      * @param  InstructorApplications  $applications  Declines it.
      * @param  InstructorApplicationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
-     * @param  KeyColumns  $keyColumns  Whether the application keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the application can record a key.
      */
     public function __construct(
         private InstructorApplications $applications,
@@ -42,8 +42,7 @@ final readonly class DeclineInstructorApplication
      * @param  DeclineInstructorApplicationRequest  $request  Why.
      * @param  InstructorApplicationRecord  $instructorApplicationId  The application the path names.
      * @return InstructorApplication|Refusal A refusal: `applicationEnded` for an application ended
-     *                                       already; `unavailable` for a key while the update that keeps
-     *                                       it has not run.
+     *                                       already; `unavailable` for a key the application cannot record.
      */
     public function __invoke(DeclineInstructorApplicationRequest $request, InstructorApplicationRecord $instructorApplicationId): InstructorApplication|Refusal
     {

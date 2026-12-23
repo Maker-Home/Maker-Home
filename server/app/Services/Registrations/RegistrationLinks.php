@@ -18,20 +18,18 @@ use App\Support\Registrations\SessionPassText;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The two single-purpose links of a registration (EVT-4, EVT-34, SEC-32): the link that
- * manages one a purchase made, which reads and cancels that one registration, and the link that proves
- * the address its confirmation went to, which reads nothing. Each is issued for the registration and goes
- * to whoever registered it, or, for one an admin made, to the person registered, whom its notice is sent
- * to. Each works until its session ends, a canceled registration's too, which it reads as canceled
- * and cancels no more. Neither signs anybody in.
+ * The two single-purpose links of a registration (EVT-4, EVT-34, SEC-32), the link that manages one a
+ * purchase made, which reads and cancels that registration alone, and the link that proves the address its
+ * confirmation went to, which reads nothing, and the address of the page that shows a session pass (EVT-33).
  *
- * Each opens a page of the frontend, at a fixed path under the frontend's address, with the secret in its
- * query and never its path (LOG-3). Opening it changes nothing: what it does is a press on that page. A
- * link is made only in the worker that sends the message it is in, and its secret goes into that message
- * and nowhere else (R42).
- *
- * It also makes the address of the page that shows a session pass (EVT-33), which is no single-purpose link:
- * the pass itself is the part after `#`, and the page reaches the server with nothing of it.
+ * Each link is issued for the registration and goes to whoever registered it, or, for one an admin made,
+ * to the person registered, whom its notice is sent to. Each works until its session ends, a canceled
+ * registration's too, which it reads as canceled and cancels no more; neither signs anybody in. Each opens
+ * a page of the frontend at a fixed path under the frontend's address, with the secret in its query and
+ * never its path (LOG-3); opening it changes nothing, since what it does is a press on that page. A link
+ * is made only in the worker that sends the message it is in, and its secret goes into that message and
+ * nowhere else (MSG-8). The pass page's address is no single-purpose link: the pass is the part after `#`,
+ * and the page reaches the server with nothing of it.
  */
 final readonly class RegistrationLinks
 {
@@ -59,7 +57,7 @@ final readonly class RegistrationLinks
 
     /**
      * The address of a link that manages a registration, made now; null where no first-party frontend
-     * is registered, or the registration no longer stands.
+     * is registered, or the registration is one no link is issued for.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -70,7 +68,7 @@ final readonly class RegistrationLinks
 
     /**
      * The address of a link that proves the address of a registration's confirmation, made now; null where
-     * no first-party frontend is registered, or the registration no longer stands.
+     * no first-party frontend is registered, or the registration is one no link is issued for.
      *
      * @param  Registration  $registration  The registration.
      */

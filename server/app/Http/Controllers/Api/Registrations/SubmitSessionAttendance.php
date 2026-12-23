@@ -16,18 +16,17 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Submit a session's attendance (EVT-10, CERT-3, POR-12), the last act of the teacher card,
- * by an instructor of the session or an admin who takes attendance, from its start. It
- * closes its attendance: each person marked completed completes it, `registration.completed` is
- * announced, and each certification they earned is granted with the session as its source, and what the
- * session's program refreshes is renewed for those who hold it, due or expired. What a grant refuses for one
- * person stops nothing else. It is refused while a person marked completed does not meet a requirement of a
- * certification the session's program grants (CERT-15), and never because a person is
- * paying for a seat with a walk-in code (EVT-40). From then only an admin who manages events changes a
- * mark. A repeat is answered as it stands and changes nothing. The answer is the session, as reading it gives it to the caller, with when its
- * attendance was submitted, even where the caller's right over the session ended with the submission.
- * An integration key given the permission submits it, and each grant it makes records the key (API-22);
- * until the migration that keeps it has run, a key is refused as unavailable.
+ * Submit a session's attendance (EVT-10, CERT-3, POR-12), by an instructor of the session or an admin who
+ * takes attendance, from its start. It closes its attendance: each person marked completed completes it,
+ * `registration.completed` is announced, and each certification they earned is granted with the session as
+ * its source, and what the session's program refreshes is renewed for those who hold it, due or expired.
+ * What a grant refuses for one person stops nothing else. It is refused while a person marked completed
+ * does not meet a requirement of a certification the session's program grants (CERT-15), and never because
+ * a person is paying for a seat with a walk-in code (EVT-40). From then only an admin who manages events
+ * changes a mark. A repeat is answered as it stands and changes nothing. The answer is the session, as
+ * reading it gives it to the caller, with when its attendance was submitted, even where the caller's right
+ * over the session ended with the submission. An integration key given the permission submits it, and each
+ * grant it makes records the key (API-22); a key is refused `unavailable` while a grant cannot keep it.
  */
 final readonly class SubmitSessionAttendance
 {
@@ -35,7 +34,7 @@ final readonly class SubmitSessionAttendance
      * @param  AttendanceSubmissions  $submissions  Submits it.
      * @param  SessionReadResources  $resources  The answer, as reading the session gives it to the caller.
      * @param  ActedByCaller  $actors  Who submits it: the caller's person, or an integration key.
-     * @param  KeyColumns  $keyColumns  Whether a grant keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether a grant can keep the key.
      */
     public function __construct(
         private AttendanceSubmissions $submissions,
@@ -51,8 +50,8 @@ final readonly class SubmitSessionAttendance
      * @param  Session  $sessionId  The class the path names.
      * @return SessionResource|Refusal A refusal: `sessionCanceled`; `sessionNotStarted`;
      *                                 `requirementsNotMet` naming each registration marked completed whose
-     *                                 person lacks a requirement; `unavailable` for a key while
-     *                                 the update that keeps it has not run.
+     *                                 person lacks a requirement; `unavailable` for a key a grant cannot
+     *                                 keep.
      */
     public function __invoke(Request $request, Session $sessionId): SessionResource|Refusal
     {

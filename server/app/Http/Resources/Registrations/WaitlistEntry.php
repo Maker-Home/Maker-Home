@@ -26,7 +26,7 @@ final readonly class WaitlistEntry
      * @param  PublicId  $id  The place's id.
      * @param  Reference  $session  The session.
      * @param  int  $quantity  The seats wanted, 1 to 9.
-     * @param  WaitlistEntryState  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the session no longer takes registrations; offered, while its offer's time is ahead; waiting.
+     * @param  WaitlistEntryState  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the session has stopped taking registrations; offered, while its offer's time is ahead; waiting.
      * @param  ?Reference  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
      * @param  ?int  $position  Its place among the places waiting or offered, by joining; left out for one ended.
      * @param  ?\DateTimeInterface  $offerExpiresAt  Until when a seat is held for it; left out where none is offered.

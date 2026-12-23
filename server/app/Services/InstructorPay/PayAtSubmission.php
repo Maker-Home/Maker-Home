@@ -19,8 +19,9 @@ use App\Services\Programs\ClassOnly;
  * on ({@see PayArrangementReader}). With none set it keeps that none was set, and the percents in force
  * all the same, the equal parts of who teaches it then: the class may then be set once
  * ({@see PayArrangements::setForSession()}), which writes its terms into what it keeps, and may state the
- * percents of the people kept in place of the equal parts. While the migration that adds what is kept is pending, nothing is kept and attendance is
- * submitted as before. A session of an event keeps nothing, since pay is a class's (EVT-1, INS-3).
+ * percents of the people kept in place of the equal parts. While the migration that adds what is kept is
+ * pending, nothing is kept and attendance is submitted all the same. A session of an event keeps nothing,
+ * since pay is a class's (EVT-1, INS-3).
  */
 final readonly class PayAtSubmission implements SessionEnding
 {
@@ -45,7 +46,7 @@ final readonly class PayAtSubmission implements SessionEnding
         if (! $this->tables->keptAreThere() || ClassOnly::ofSession($session) !== null || SubmittedPayArrangement::query()->where('session_id', $session->id)->exists()) {
             return;
         }
-        // Read as a class not yet kept: what stands at this moment.
+        // Read as a class that kept nothing: what stands at this moment.
         [$terms, $fromProgram, $shares, $equal] = $this->reader->inForceOfSessions([$session])[$session->id];
         $kept = new SubmittedPayArrangement(['session_id' => $session->id, 'from_program' => $fromProgram, 'shares_equal' => $equal]);
         if ($terms !== null) {

@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One person who teaches an event: an instructor of a class, or a host of another event (docs/design.md
- * EVT-11). A person is named once on each, and a session names eight at most. Written only through
+ * One person who teaches an event: an instructor of a class, or a host of another event (EVT-11). A
+ * person is named once on each, and a session names eight at most. Written only through
  * {@see SessionInstructors}.
  *
  * @property int $id

@@ -27,8 +27,7 @@ use App\Support\Refusal;
  * once the operation's transaction has ended, so its rollback does not take the count. A caller who holds
  * the permission for every program is shown them all, and so is a caller nobody signed in, a visitor, who is
  * shown every program not retired for the public Classes page (POR-8); anyone else the programs of the
- * audiences the permission function answers they are in ({@see listedAudiences()}). Anyone reads any program
- * not retired by its id ({@see readsProgram()}).
+ * audiences the permission function answers they are in. Anyone reads any program not retired by its id.
  */
 final readonly class ProgramListVisibility
 {

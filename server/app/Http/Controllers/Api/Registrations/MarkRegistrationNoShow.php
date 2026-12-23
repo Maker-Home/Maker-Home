@@ -16,9 +16,9 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Mark a person a no-show at a session, there and then (EVT-9), from the roster of the
- * teacher card or the roster's page: a registration confirmed, at a session whose day has come, where the
- * person is not checked in. The mark changes nothing of whether they attended, and a check-in clears it. A repeat is answered as it stands. Once attendance is submitted only
+ * Mark a person a no-show at a session, there and then (EVT-9): a registration confirmed, at a session
+ * whose day has come, where the person is not checked in. The mark changes nothing of whether they
+ * attended, and a check-in clears it. A repeat is answered as it stands. Once attendance is submitted only
  * an admin who manages events marks one. The answer is the person's row of the roster.
  */
 final readonly class MarkRegistrationNoShow

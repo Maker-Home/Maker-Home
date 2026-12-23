@@ -19,22 +19,19 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A program's picture (EVT-1, EVT-38, SEC-17), which every session of the program shows as its
- * own: kept, replaced, removed and given through the stored files exactly as an event's picture is, under
- * the purpose {@see PURPOSE}, whose file belongs to its {@see ProgramPicture} record, with the event's
- * picture's types and limits, these. A picture's type is decided from its
- * bytes, and its width and height are read from its own header ({@see PictureMeasure}); it is not decoded,
- * so it is kept as it was sent.
+ * A program's picture (EVT-1, EVT-38, SEC-17), which every session of the program shows as its own.
  *
- * A program has at most one. A picture set in place of another is a new record with a new id, and the
- * earlier record loses its file and then goes, in the same change, so a picture's bytes never change under
- * its id. Every change takes the program's row for update, as a change of the program does. A retired
- * program's picture is still set and removed, as a retired program is still changed. A change announces
+ * It is kept, replaced, removed and given through the stored files under the purpose `programPicture`, whose
+ * file belongs to its {@see ProgramPicture} record, with the types and limits of a session's picture; its type
+ * is decided from its bytes and its width and height read from its own header ({@see PictureMeasure}), and it
+ * is not decoded, so it is kept as it was sent. A program has at most one. A picture set in place of another
+ * is a new record with a new id, and the earlier record loses its file and then goes, in the same change, so a
+ * picture's bytes never change under its id. Every change takes the program's row for update, as a change of
+ * the program does, and a retired program's picture is still set and removed. A change announces
  * `session.changed` with the field `picture` to each session of the program still shown
- * ({@see ProgramSessionChanges}).
- *
- * A picture is not personal data: its purpose names no class of a person and is not kept encrypted. Until
- * the migration that adds its table has run ({@see ProgramPicturesTable}), no program has one.
+ * ({@see ProgramSessionChanges}). A picture is not personal data: its purpose names no class of a person and
+ * is not kept encrypted. Until the migration that adds its table has run ({@see ProgramPicturesTable}), no
+ * program has one.
  */
 final readonly class ProgramPictures
 {
@@ -75,7 +72,7 @@ final readonly class ProgramPictures
 
     /**
      * The purpose a picture is kept under, which the part declares once: no person's, so no class and no
-     * encryption, with the types and the largest size of an event's picture.
+     * encryption, with the types and the largest size of a session's picture.
      */
     public static function purpose(): FilePurpose
     {
@@ -114,7 +111,7 @@ final readonly class ProgramPictures
             return $this->connections->connection()->transaction(function () use ($program, $picture, $measured): array {
                 $locked = self::lock($program);
                 $earlier = $this->recordOf($locked);
-                // A picture not measured is empty or too large, which the stored files refuse below.
+                // A picture not measured is empty or too large, which the stored files refuse.
                 [$width, $height] = $measured ?? [1, 1];
                 $record = new ProgramPicture(['program_id' => $locked->id, 'width' => $width, 'height' => $height]);
                 $record->save();

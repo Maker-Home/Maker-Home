@@ -17,10 +17,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A session's walk-in codes as an include of its read (API-25, R577, EVT-40, POR-12): the first
- * page of its codes, newest first, ten to a page, each with where it stands, who made it and the registrations
- * made with it once used, which listWalkInCodes goes on from. Both build their page here, so a page and its
- * cursor are the same wherever they are read. Never a code's secret.
+ * A session's walk-in codes as an include of its read (API-25, EVT-40, POR-12): the first page of its
+ * codes, newest first, ten to a page, each with where it stands, who made it and the registrations made with
+ * it once used, which listWalkInCodes goes on from. Both build their page here, so a page and its cursor are
+ * the same wherever they are read. Never a code's secret.
  */
 final readonly class WalkInCodesInclude implements RecordInclude
 {
@@ -41,8 +41,10 @@ final readonly class WalkInCodesInclude implements RecordInclude
      *
      * @param  Session  $session  The session.
      * @param  PageRequest  $page  The page asked for.
-     * @param  Caller  $caller  Who is calling, who is given the people registered with a code the roster gives them.
-     * @return WalkInCodeList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @param  Caller  $caller  Who is calling, who is given the people registered with a code the roster gives
+     *                          them.
+     * @return WalkInCodeList|Refusal A refusal with code `invalidArgument` for a cursor this list did not
+     *                                give.
      */
     public function page(Session $session, PageRequest $page, Caller $caller): WalkInCodeList|Refusal
     {

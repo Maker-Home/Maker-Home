@@ -23,13 +23,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An offer to teach (EVT-18): one of a program's instructors offers to teach the program,
- * which people asked for and has no class coming, with the starts they can teach, or to teach a class of
- * it that is coming with no instructor; with a note, and how it ended, when, by whom and an admin's reason.
- * An offer for a program names the class made of it once it is accepted. Whether it is open is worked out
- * from how it ended, never stored apart. Written only through {@see TeachingOffers}.
+ * An offer to teach (EVT-18): one of a program's instructors offers to teach the program, with the starts
+ * they can, or a class of it that has no instructor, with a note and how it ended.
  *
- * It belongs to its instructor, whose relationship to a caller the permission function reads (PRM-15).
+ * An offer for a program names the class made of it once it is accepted. Whether it is open is worked out
+ * from how it ended, never stored apart. Written only through {@see TeachingOffers}. It belongs to its
+ * instructor, whose relationship to a caller the permission function reads (PRM-15).
  *
  * @property int $id
  * @property string $public_id
@@ -90,18 +89,14 @@ final class TeachingOffer extends Model implements AuditedRecord, RecordOfPerson
         ];
     }
 
-    /**
-     * The person it belongs to: its instructor.
-     */
+    /** The person it belongs to: its instructor. */
     #[\Override]
     public function personKey(): int
     {
         return $this->person_id;
     }
 
-    /**
-     * Whether it is an offer to teach a program, and not a session of it.
-     */
+    /** Whether it is an offer to teach a program, and not a session of it. */
     public function forProgram(): bool
     {
         return $this->starts !== '';

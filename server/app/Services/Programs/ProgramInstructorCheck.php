@@ -15,16 +15,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Who is on a program's list of instructors, as the events part asks it when a session's instructors are set,
- * the permission function asks it for the relationship `programInstructor`, and the read of who is calling
- * and the form that schedules a class ask which programs a person teaches (CERT-11, EVT-11):
- * a person who holds the certification the program names for its teachers, current or due for renewal, read
- * from their holdings each time (CERT-6, P6). Of them, those with a row in `program_active_instructors`
- * are active, and are the ones told that the program needs a teacher; how many are active is the one rule
- * a program needs more instructors by (EVT-41). The list of programs is narrowed to those a person is on the
- * list of, and a program's answer reads whether the caller is on its list and active. It asks nothing
- * of a caller, so the permission function, which asks the events part who teaches, is not among what it
- * needs.
+ * Who is on a program's list of instructors (CERT-11, EVT-11): a person who holds the certification the
+ * program names for its teachers, current or due for renewal, read from their holdings each time (CERT-6,
+ * P6). Of them, those with a row in `program_active_instructors` are active, and are the ones told that the
+ * program needs a teacher; how many are active is the one rule a program needs more instructors by (EVT-41).
+ * It asks nothing of a caller and needs nothing of the permission function, which itself asks who teaches.
  */
 final readonly class ProgramInstructorCheck implements ProgramInstructorList
 {

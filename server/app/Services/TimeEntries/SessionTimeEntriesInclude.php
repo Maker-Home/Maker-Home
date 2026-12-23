@@ -20,8 +20,8 @@ use App\Support\Refusal;
 
 /**
  * When each instructor of a session was to start and end it, and when they did, as an include of its read
- * (API-25, R577, INS-1, INS-2, POR-12): the first page of its entries, by name, ten to a page,
- * which listSessionTimeEntries goes on from. Both build their page here, so a page and its cursor are the same
+ * (API-25, INS-1, INS-2, POR-12): the first page of its entries, by name, ten to a page, which the list
+ * of them goes on from. The page and its cursor are built as the list builds them, so they are the same
  * wherever they are read. An instructor who reaches the session only through teaching it is given their own
  * entry alone (INS-7), and a session that is not timed gives none.
  */
@@ -113,7 +113,7 @@ final readonly class SessionTimeEntriesInclude implements RecordInclude
 
     /**
      * Whether the session is timed; whose entries the caller is given, by the relationship and by a role; the
-     * session's instructors, its stored entries, the people they name who no longer teach it and those who
+     * session's instructors, its stored entries, the people they name who do not teach it now and those who
      * corrected one; and the integration keys that corrected one. Two more count the list's total.
      */
     #[\Override]

@@ -26,7 +26,7 @@ final readonly class PersonPayment
      * @param  \DateTimeImmutable  $recordedAt  When it was recorded.
      * @param  PersonReference|null  $recordedBy  The person who recorded it; null to a caller not signed in, and where a key did.
      * @param  Reference|null  $recordedByIntegrationKey  The integration key that recorded it, where a key did; null where a person did.
-     * @param  PersonPaymentVoid|null  $void  Its void, where it was recorded by mistake and voided; null while it stands.
+     * @param  PersonPaymentVoid|null  $void  Its void, for one recorded by mistake and voided; null while it stands.
      */
     public function __construct(
         public string $id,

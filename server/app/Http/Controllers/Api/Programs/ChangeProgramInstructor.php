@@ -14,13 +14,11 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Mark an instructor of a program active or not active for it (CERT-11): Pause my teaching
- * and Resume my teaching on the Teaching page for oneself, and Pause teaching and Resume teaching on the
- * program's admin page for anyone. An
- * instructor marks themselves, while their second factor is live, and an admin who manages events marks
- * anyone on the list. Left out, or as it stands already, nothing changes. It announces nothing and tells
- * nobody. A person the caller may not read is refused exactly as an id that names nobody is
- * refused them (SEC-10); a person not on the list is answered not found.
+ * Mark an instructor of a program active or not active for it (CERT-11). An instructor marks themselves,
+ * while their second factor is live, and an admin who manages events marks anyone on the list. Left out, or
+ * as it stands already, nothing changes. It announces nothing and tells nobody. A person the caller may not
+ * read is refused exactly as an id that names nobody is refused them (SEC-10); a person not on the list is
+ * answered not found, and a program of type event is refused `notAClass` (EVT-1).
  */
 final readonly class ChangeProgramInstructor
 {

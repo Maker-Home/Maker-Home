@@ -11,8 +11,8 @@ use App\Services\TeachingOffers\TeachingOfferLists;
 use App\Support\Refusal;
 
 /**
- * List a person's offers to teach (EVT-18), newest first: the member's list of their own
- * offers, and a person's page for an admin who runs events.
+ * List a person's offers to teach (EVT-18), newest first, filtered by program, session or status: for the
+ * person themselves, and for an admin who runs events.
  */
 final readonly class ListPersonTeachingOffers
 {

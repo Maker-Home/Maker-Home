@@ -66,7 +66,8 @@ final readonly class WaitlistNotices
      * @param  Notifier  $notifier  Sends them.
      * @param  WaitlistReader  $reader  The place as it stands when the notice is sent.
      * @param  WaitlistLinks  $links  Makes the link.
-     * @param  RegistrationNotices  $registrationNotices  The session's facts, as every notice of a registration says them.
+     * @param  RegistrationNotices  $registrationNotices  The session's facts, as every notice of a registration
+     *                                                    says them.
      * @param  SessionDays  $days  The organization's time of a moment.
      * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
@@ -102,8 +103,9 @@ final readonly class WaitlistNotices
      * @param  string  $entryId  The place's public id.
      * @param  ?string  $cause  The moment the offer it is about runs out, or the moment the place was told of
      *                          the seat that opened; null for the joining.
-     * @return bool Whether it was handed to the notifier: false for a place gone or ended, an offer no longer
-     *              live, an opening the place is no longer told of, or no first-party frontend for its link.
+     * @return bool Whether it was handed to the notifier: false for a place gone or ended, an offer not live,
+     *              an opening other than the one the place is told of, or no first-party frontend for its
+     *              link.
      *
      * @throws \LogicException For a key that is not one of the five.
      */

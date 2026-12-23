@@ -14,9 +14,9 @@ use Psr\Clock\ClockInterface;
 /**
  * Announces a change of what a program's classes show of it (EVT-1, EVT-13, EVT-38): its
  * name, its description or its picture, which every session of it shows as its own. Each session of the program
- * that is published, not canceled and not yet ended is announced `session.changed` once, naming
- * the fields as an event's change names them (`title`, `description`, `picture`), so each place it is
- * posted takes the change as it takes any change of the event. A class that is over or canceled, and a
+ * that is published, not canceled and not ended is announced `session.changed` once, naming the fields as a
+ * session's own change names them (`title`, `description`, `picture`), so each place it is posted takes the
+ * change as it takes any change of the session. A session that is over or canceled, and a
  * draft, is announced nothing. A change of these is no move, so nobody registered is told. It is called
  * inside the change, so a change undone announces nothing.
  */

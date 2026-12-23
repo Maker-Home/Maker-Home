@@ -18,30 +18,29 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The session passes (EVT-33, EVT-35, SEC-36, D303): the one place they are issued and
- * replaced, and where a registration's passes, whose a scanned pass is and the registration of a pass
- * are read.
+ * The session passes (EVT-33, EVT-35, SEC-36): the one place they are issued and superseded, and where a
+ * registration's passes, whose a scanned pass is and the registration of a pass are read.
  *
- * A pass is issued only for a registration priced as a nonmember's: a member shows their own badge. Its
- * text is made from 256 bits of the system's random source in the worker that sends the message it goes
- * in, and handed back once, to be put in that message; the record keeps its fingerprint alone, under a
- * unique index. A send tried again issues one more, and the one issued before keeps working, so a retry
- * never stops a pass that was delivered. Sending a new pass replaces those issued before it was asked
- * for, in the transaction that issues it, and a replaced pass is never brought back. Whether a pass lets
- * anyone in is worked out from its registration at the moment it is shown, never kept here. The log names
- * a pass by its id and never by its text.
- *
- * A development environment issues its sample pass with a text it already names ({@see issueKnown()});
- * that is refused in production, where a pass's text comes only from the random source.
+ * A pass is issued only for a registration priced as a nonmember's: a member shows their own badge
+ * (EVT-36). Its text is made from 256 bits of the system's random source in the worker that sends the
+ * message it goes in, and handed back once, to be put in that message; the record keeps its fingerprint
+ * alone, under a unique index. A send tried again issues one more, and the one issued before keeps
+ * working, so a retry never stops a pass that was delivered; a new pass asked for supersedes those issued
+ * before it was asked for, in the transaction that issues it, and a superseded pass is never brought back.
+ * Whether a pass lets anyone in is worked out from its registration at the moment it is shown, never kept
+ * here. The log names a pass by its id and never by its text. A development environment issues its sample
+ * pass with a text it names; production refuses that, so there a pass's text comes only from the random
+ * source.
  */
 final readonly class SessionPasses
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is
+     *                                                    asked at each call.
      * @param  RandomSource  $random  Makes each pass's text.
      * @param  ClockInterface  $clock  The time now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the pass production refuses.
-     * @param  LoggerInterface  $log  Says that a pass was issued or replaced, by its id.
+     * @param  LoggerInterface  $log  Says that a pass was issued or superseded, by its id.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -52,7 +51,7 @@ final readonly class SessionPasses
     ) {}
 
     /**
-     * Whether a registration is given a pass: it is priced as a nonmember's (D303).
+     * Whether a registration is given a pass: it is priced as a nonmember's (EVT-33, EVT-36).
      *
      * @param  Registration  $registration  The registration.
      */
@@ -127,7 +126,7 @@ final readonly class SessionPasses
     }
 
     /**
-     * The row key of the last pass issued for a registration that still works, which a new pass replaces
+     * The row key of the last pass issued for a registration that still works, which a new pass supersedes
      * with every one before it; null where none works.
      *
      * @param  Registration  $registration  The registration.
@@ -161,7 +160,7 @@ final readonly class SessionPasses
     }
 
     /**
-     * The pass a text is, replaced or not, as the samples ask so as not to issue one twice.
+     * The pass a text is, superseded or not, as the samples ask so as not to issue one twice.
      *
      * @param  SessionPassText  $text  The text.
      */
@@ -174,7 +173,7 @@ final readonly class SessionPasses
      * Whose a scanned text is as a session pass that works: the pass's row key and the public id of the
      * person its registration is for, whatever state the registration is in (SEC-10, SEC-36). Every text
      * costs one read by its fingerprint, whatever its shape, so a text of another shape, a pass never
-     * issued and a replaced pass are told apart by nothing.
+     * issued and a superseded pass are told apart by nothing.
      *
      * @param  string  $presented  The text as it was scanned, a secret.
      * @return ?array{sessionPassKey: int, personId: PublicId} Null for any text that is no pass that works.
@@ -195,8 +194,8 @@ final readonly class SessionPasses
     }
 
     /**
-     * The registration a session pass is for, replaced or not and whatever state the registration is in, as
-     * the roster asks of a pass shown to it (R57).
+     * The registration a session pass is for, superseded or not and whatever state the registration is in,
+     * as the roster asks of a pass shown to it (POR-12).
      *
      * @param  int  $sessionPassKey  The pass's row key, as its resolver answered it.
      * @return ?Registration Null where no pass has that key.

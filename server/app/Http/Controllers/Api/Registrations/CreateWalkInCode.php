@@ -18,11 +18,10 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Add a walk-in: make a walk-in code for a session one teaches (EVT-40), good for one
- * registration until it runs out, a person and the people they register with them, which a person at
- * the door scans to register and pay on their own phone. The
- * answer carries the code's secret, this once. A new press ends the caller's earlier code for the session
- * that nobody used.
+ * Make a walk-in code for a session one teaches (EVT-40), good for one registration until it runs out, a
+ * person and the people they register with them, which a person at the door scans to register and pay on
+ * their own phone. The answer carries the code's secret, this once. A new one ends the caller's earlier
+ * code for the session that nobody used.
  */
 final readonly class CreateWalkInCode
 {
@@ -56,7 +55,8 @@ final readonly class CreateWalkInCode
         }
         $made = $this->codes->make($sessionId, $by);
         if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsWalkInCodeMineCreate) {
-            // A person taken off the session since the permission step: refused at the records, and counted as that step counts it.
+            // A person taken off the session after the permission step: refused at the records, and counted as
+            // that step counts it.
             return RecordPermissions::notPermitted($request, Permission::EventsWalkInCodeMineCreate);
         }
 

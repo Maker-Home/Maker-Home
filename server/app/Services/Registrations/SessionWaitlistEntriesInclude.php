@@ -17,8 +17,8 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The places on a session's waitlist, as an include of its read (API-25, R577, EVT-31): the first page
- * of listSessionWaitlistEntries, by joining, in every state, a hundred to a page, which the list goes on from.
+ * The places on a session's waitlist, as an include of its read (API-25, EVT-31): the first page of
+ * listSessionWaitlistEntries, by joining, in every state, a hundred to a page, which the list goes on from.
  */
 final readonly class SessionWaitlistEntriesInclude implements RecordInclude
 {
@@ -86,7 +86,8 @@ final readonly class SessionWaitlistEntriesInclude implements RecordInclude
     }
 
     /**
-     * Whether the session takes registrations; the places, their people, their seats asked and their offers. Two more count the list's total.
+     * Whether the session takes registrations; the places, their people, their seats asked and their offers.
+     * Two more count the list's total.
      */
     #[\Override]
     public function statements(): int

@@ -12,9 +12,8 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The pages of instructor applications the two lists answer (EVT-41): a person's, and
- * everyone's, with the program a filter names found by its id, one named by nothing on record listing
- * nothing.
+ * The pages of instructor applications (EVT-41): a person's, and everyone's, with the program a filter names
+ * found by its id, one named by nothing on record listing nothing.
  */
 final readonly class InstructorApplicationLists
 {

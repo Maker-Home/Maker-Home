@@ -21,14 +21,14 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A payment the treasurer made to an instructor outside the system (INS-6, P6, P7): how it
- * was paid, its reference, the day and a note, and who recorded it, a person or an integration key. The
- * approved lines of earnings it covers are its lines ({@see PersonPaymentLine}), and its amount is their
- * total, never stored. A payment recorded by mistake is voided by a record of its own
- * ({@see PersonPaymentVoid}), and is kept. Kept as written; a merge moves a column that names a person.
- * Written only through {@see PersonPayments}.
+ * A payment the treasurer made to an instructor outside the system (INS-6, P6, P7).
  *
- * It belongs to its instructor, so a person reaches their own (PRM-15).
+ * It keeps how it was paid, its reference, the day and a note, and who recorded it, a person or an
+ * integration key. The approved lines of earnings it covers are its lines ({@see PersonPaymentLine}), and
+ * its amount is their total, never stored. A payment recorded by mistake is voided by a record of its own
+ * ({@see PersonPaymentVoid}), and is kept. Kept as written; a merge moves a column that names a person.
+ * Written only through {@see PersonPayments}. It belongs to its instructor, so a person reaches their own
+ * (PRM-15).
  *
  * @property int $id
  * @property string $public_id

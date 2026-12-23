@@ -8,10 +8,10 @@ use App\Models\Registrations\Registration;
 use Psr\Log\LoggerInterface;
 
 /**
- * The sentence with the link of a session pass that a registration's confirmation carries (docs/design.md
- * EVT-33, SEC-36, R42): "Your pass for the day:" and the link of the page that shows it, one for each seat
- * priced as a nonmember's. Several seats are labeled by their place, as their links that manage them are,
- * and a member's seat has none, since a member shows their badge (D303).
+ * The sentence with the link of a session pass that a registration's confirmation carries (EVT-33, SEC-36,
+ * MSG-8): "Your pass for the day:" and the link of the page that shows it, one for each seat priced as a
+ * nonmember's. Several seats are labeled by their place, as their links that manage them are, and a member's
+ * seat has none, since a member shows their badge (EVT-36).
  *
  * Each pass is issued here, in the worker that sends the message, and its text goes into the sentence and
  * nowhere else: the sentence is a secret value of its notice. Where no first-party frontend is registered, no link

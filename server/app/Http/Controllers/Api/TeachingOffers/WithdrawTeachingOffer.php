@@ -15,8 +15,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Withdraw an offer to teach (EVT-18): its instructor withdraws their own from their list of
- * offers, and it ends as withdrawn. One ended already is answered as it stands.
+ * Withdraw an offer to teach (EVT-18): its instructor withdraws their own, and it ends as withdrawn. One
+ * ended already is answered as it stands.
  */
 final readonly class WithdrawTeachingOffer
 {

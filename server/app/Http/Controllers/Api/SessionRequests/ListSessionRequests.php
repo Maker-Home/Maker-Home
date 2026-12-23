@@ -15,10 +15,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List every session request (EVT-17), newest first: the admins' list of requests and
- * suggestions, for those who run events. A steward whose holding is limited to an area is given the
- * suggestions that name an area under it, and nothing else (PRM-5). A program named by no program on record
- * lists nothing.
+ * List every session request (EVT-17), newest first, for an admin who runs events: the asks for a program
+ * and the suggestions, filtered by program, status, or whether each is a suggestion. A steward whose holding
+ * is limited to an area is given the suggestions that name an area under it, and nothing else (PRM-5). A
+ * program named by no program on record lists nothing.
  */
 final readonly class ListSessionRequests
 {

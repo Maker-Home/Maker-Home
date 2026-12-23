@@ -44,9 +44,7 @@ final class ChangeSessionReviewRequest extends ApiRequest
         ];
     }
 
-    /**
-     * Whether the permission to quote is withdrawn.
-     */
+    /** Whether the permission to quote is withdrawn. */
     public function withdrawsQuote(): bool
     {
         return $this->validated('quotable') === false;

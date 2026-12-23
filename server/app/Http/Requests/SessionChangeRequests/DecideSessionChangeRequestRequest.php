@@ -30,9 +30,7 @@ final class DecideSessionChangeRequestRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What everyone registered is told; null for the reason the instructor gave.
-     */
+    /** What everyone registered is told; null for the reason the instructor gave. */
     public function reason(): ?string
     {
         $reason = $this->validated('reason');
@@ -40,9 +38,7 @@ final class DecideSessionChangeRequestRequest extends ApiRequest
         return is_string($reason) ? $reason : null;
     }
 
-    /**
-     * Whether a double booking is made.
-     */
+    /** Whether a double booking is made. */
     public function allowDoubleBooking(): bool
     {
         return SessionFields::allowDoubleBooking($this);

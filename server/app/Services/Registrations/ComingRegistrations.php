@@ -11,9 +11,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The coming registrations (ADM-1): a registration that is not canceled, for an
- * session that is not canceled, that has not ended. This is the one place that says what
- * a coming registration is: the list of people keeps to those who have, or have not, one by it.
+ * The coming registrations (ADM-1): a registration that is not canceled, for a session that is not
+ * canceled, that has not ended. This is the one place that says what a coming registration is.
  */
 final readonly class ComingRegistrations
 {

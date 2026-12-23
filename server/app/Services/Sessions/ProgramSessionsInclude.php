@@ -21,14 +21,14 @@ use App\Support\Refusal;
 use App\Support\Sessions\CalendarFilter;
 
 /**
- * A program's coming classes as an include of its read (API-25, R577, EVT-1): the first page of its
+ * A program's coming classes as an include of its read (API-25, EVT-1): the first page of its
  * events from today on, in every state, the soonest first, twenty to a page, which listProgramSessions goes on from.
  * Both build their page here, so a page and its cursor are the same wherever they are read. Each class is
  * answered as the calendar answers it to a caller who reads every session.
  */
 final readonly class ProgramSessionsInclude implements RecordInclude
 {
-    /** How many classes the include holds, as the program's page shows its coming sessiones. */
+    /** How many classes the include holds: a page of them. */
     public const int SIZE = 20;
 
     /** The most statements a page is read in, its total included. */
@@ -144,7 +144,7 @@ final readonly class ProgramSessionsInclude implements RecordInclude
     }
 
     /**
-     * 20, as the page that draws them shows a page of them.
+     * Twenty, a page of them.
      */
     #[\Override]
     public function size(): int

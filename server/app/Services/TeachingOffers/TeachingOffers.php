@@ -45,12 +45,12 @@ use Psr\Log\LoggerInterface;
  * held for an instructor and a program, and one for an instructor and a class, under the instructor's lock
  * and by the database. An admin who manages events accepts it: for a class, the instructor is added to the
  * class's instructors through {@see SessionInstructors::add()}, under the session's lock and with every bound
- * it has; for a program, a
- * draft class of the program is made at the start chosen through {@see SessionRepository::create()}, as an admin's
- * making of a class is, a double booking of its area refused as for anyone until it is allowed, and the
- * instructor is named on it. A refusal part way undoes the whole acceptance. An admin declines it with a
- * reason ({@see self::decline()}); its instructor alone withdraws it ({@see self::withdraw()}). Each is announced, and the instructor is told of an acceptance and
- * of a refusal by those hooks. Nothing here names a person who asked for the program.
+ * it has; for a program, a draft class of the program is made at the start chosen through
+ * {@see SessionRepository::create()}, as an admin's making of a class is, a double booking of its area
+ * refused as for anyone until it is allowed, and the instructor is named on it. A refusal part way undoes
+ * the whole acceptance. An admin declines it with a reason; its instructor alone withdraws it. Each is
+ * announced, and the instructor is told of an acceptance and of a decline by those hooks. Nothing here names
+ * a person who asked for the program.
  */
 final readonly class TeachingOffers
 {
@@ -74,7 +74,7 @@ final readonly class TeachingOffers
      * @param  SessionDays  $days  The time now.
      * @param  NamedLock  $locks  The lock of one instructor's offers.
      * @param  LoggerInterface  $log  The log.
-     * @param  KeyColumns  $keyColumns  Writes who ended it, the integration key's column once it is there.
+     * @param  KeyColumns  $keyColumns  Writes who ended it, a person or an integration key.
      * @param  ProgramRepository  $programs  The program a session of an offer for a program is made under.
      */
     public function __construct(

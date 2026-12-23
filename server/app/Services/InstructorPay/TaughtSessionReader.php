@@ -132,10 +132,10 @@ final readonly class TaughtSessionReader
     }
 
     /**
-     * This person's own times at the timed sessiones, in one statement: never another instructor's.
+     * This person's own times at the timed sessions, in one statement: never another instructor's.
      *
      * @param  Person  $person  The instructor.
-     * @param  list<int>  $sessionKeys  The timed sessiones' row keys.
+     * @param  list<int>  $sessionKeys  The timed sessions' row keys.
      * @return array<int, TimeEntry> By the session's row key.
      */
     private function ownEntries(Person $person, array $sessionKeys): array

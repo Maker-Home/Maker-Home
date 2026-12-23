@@ -17,11 +17,11 @@ use App\Support\Sessions\GuestRule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of taking a seat offered to a place on a session's waitlist (EVT-31, EVT-4), as
- * buying seats takes it: for a place of a person, whether they attend and the other people on record they register; for a
- * place made without signing in, a name, and a date of birth where the session asks it, with each child
- * registered along. The address is the place's own, so no email is sent. Which of
- * these the session asks, and whether the caller may send them, is the operation's to answer.
+ * The input of taking a seat offered to a place on a session's waitlist (EVT-31, EVT-4), as buying seats
+ * takes it: for a place of a person, whether they attend and the other people on record they register; for
+ * a place made without signing in, a name, and a date of birth where the session asks it, with each child
+ * registered along. The address is the place's own, so no email is sent. Which of these the session asks,
+ * and whether the caller may send them, is the operation's to answer.
  */
 #[Describes('The buyer\'s name, as they would have it on record. Sent for a place made without signing in, and refused for a person\'s.', field: 'name')]
 #[Describes('The buyer\'s day of birth, no later than today: asked where the session says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused for a person\'s place.', field: 'dateOfBirth', checkedBeyondRules: true)]

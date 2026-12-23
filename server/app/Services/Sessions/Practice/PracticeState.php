@@ -24,7 +24,7 @@ use Illuminate\Contracts\Cache\Repository;
  * text (`program`), the messages sent (`messages`), the reimbursement requests (`reimbursements`) and the links
  * sent by email in the last hour (`emails`), as {@see PracticeAnswerer}
  * and {@see PracticeResources} read it. Each list keeps its newest entries alone, and the whole a most number of
- * bytes ({@see self::bounded()}), so a day of presses never grows it past what the card can show.
+ * bytes, so a day of presses never grows it past what the card can show.
  */
 final readonly class PracticeState
 {

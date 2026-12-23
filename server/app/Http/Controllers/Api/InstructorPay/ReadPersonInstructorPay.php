@@ -14,7 +14,7 @@ use App\Services\InstructorPay\PersonInstructorPayReader;
  * treasurer's approval, what is approved and not paid yet, and what was paid in a calendar year, this year
  * by default, each added up for each currency. A person reads their own; a role that sees money reads
  * anyone's. A person the caller may not be given is refused exactly as an id that names nobody is refused
- * them (SEC-10, R129).
+ * them (SEC-10).
  */
 final readonly class ReadPersonInstructorPay
 {

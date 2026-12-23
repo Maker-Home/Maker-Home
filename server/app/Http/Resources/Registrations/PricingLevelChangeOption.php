@@ -10,7 +10,8 @@ use App\Support\PublicId;
 /**
  * Another pricing level a registration may change to, with what the change costs or gives back now
  * (EVT-44): the new level priced for its person today, line by line against what the
- * registration's seat and materials fee stand at, tax included, so the page says it before the press.
+ * registration's seat and materials fee stand at, tax included, so a client can say it before the change is
+ * asked.
  */
 final readonly class PricingLevelChangeOption
 {

@@ -46,7 +46,7 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class SessionRequests
 {
-    /** The most suggestions one person has open and not yet put under a program. */
+    /** The most suggestions one person has open and not put under a program. */
     public const int MOST_OPEN_SUGGESTIONS = 5;
 
     /** The lock of one person's requests, before the person's row key. */
@@ -57,14 +57,14 @@ final readonly class SessionRequests
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  SessionRequestReader  $reader  The requests and the coming sessiones.
+     * @param  SessionRequestReader  $reader  The requests and the coming sessions.
      * @param  Programs  $programs  Finds a program by its id.
      * @param  HookAnnouncer  $hooks  Announces each request made, scheduled and closed.
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  SettingsReader  $settings  Who may ask.
      * @param  SessionDays  $days  The time now.
      * @param  NamedLock  $locks  The lock of one person's requests.
-     * @param  KeyColumns  $keyColumns  Writes who ended a request, the integration key's column once it is there.
+     * @param  KeyColumns  $keyColumns  Writes who ended a request, a person or an integration key.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -468,7 +468,7 @@ final readonly class SessionRequests
     }
 
     /**
-     * The public id of a request's program; null for a suggestion not yet put under one.
+     * The public id of a request's program; null for a suggestion not put under one.
      *
      * @param  SessionRequest  $request  The request.
      */
@@ -482,17 +482,13 @@ final readonly class SessionRequests
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * The refusal of a program not found or retired.
-     */
+    /** The refusal of a program not found or retired. */
     private static function unknownProgram(): Refusal
     {
         return ResolveInputIds::unknown('programId');
     }
 
-    /**
-     * The refusal of a second open request for one program.
-     */
+    /** The refusal of a second open request for one program. */
     private static function alreadyRequested(): Refusal
     {
         return new Refusal(RefusalCode::AlreadyRequested, 'You\'re already interested in this class. You\'ll be told if it is scheduled.', 'The person has an open request for the program.', ['programId' => 'You\'re already interested.']);

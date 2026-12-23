@@ -22,14 +22,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * How the instructors of one class were paid when its attendance was submitted (INS-3,
- * INS-4): the terms in force at that moment, none where none was set, whether they were its program's, and
- * whether its shares were equal parts. One for a class at most, written by {@see PayAtSubmission} and kept
- * as written (P7): the class answers it from then on, whatever its program or its instructors later say. One
- * kept with none set has its terms written once afterwards, by the one set such a class is given
- * ({@see fillOnce()}); from then on it too is never changed.
+ * How the instructors of one session were paid when its attendance was submitted (INS-3, INS-4).
  *
- * Its public id is for the audit trail alone: the API names it by its class.
+ * It keeps the terms in force at that moment, none where none was set, whether they were its program's,
+ * and whether its shares were equal parts. One for a session at most, written by {@see PayAtSubmission} and
+ * kept as written (P7): the session answers it from then on, whatever its program or its instructors later
+ * say. One kept with none set has its terms written once afterwards, by the one set such a session is given;
+ * from then on it too is never changed. Its public id is for the audit trail alone: the API names it by
+ * its session.
  *
  * @property int $id
  * @property string $public_id

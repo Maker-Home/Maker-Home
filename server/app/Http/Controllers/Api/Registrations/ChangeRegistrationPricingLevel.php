@@ -45,7 +45,7 @@ use App\Support\Refusal;
  * and as credit the payer can spend at once where it cannot go back. Where it costs more, nothing changes
  * yet. Where the call sends the amount the caller was shown, `expectedTotal`, the difference is charged to
  * the payer's saved method at once, as a registration is (EVT-3): it is invoiced to the payer, their credit
- * spent on it first, and the answer carries the charge, not yet settled, which the client reads until it is;
+ * spent on it first, and the answer carries the charge, still to settle, which the client reads until it is;
  * the registration takes the new level when the charge succeeds, and a charge that fails voids the invoice
  * and leaves the registration at its level. The new level's number is held while the charge is not settled.
  * The payer charges their own method with no reauthentication; anyone else, an admin or an integration key,
@@ -137,7 +137,7 @@ final readonly class ChangeRegistrationPricingLevel
 
     /**
      * Whether the caller may charge the registration's payer's saved method (PAY-19): a personal token its
-     * person narrowed only where it was given money's changing (API-18); the payer themselves, with no more
+     * person narrowed, only where its narrowing gives money's changing (API-18); the payer themselves, with no more
      * asked; anyone else only where they hold the permission to charge any invoice and the permission of the
      * class's matter, each for every record, and have given a recent reauthentication.
      *

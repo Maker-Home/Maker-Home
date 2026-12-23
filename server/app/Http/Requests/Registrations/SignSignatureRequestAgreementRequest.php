@@ -69,7 +69,7 @@ final class SignSignatureRequestAgreementRequest extends ApiRequest
     }
 
     /**
-     * Whose part is signed; null where it was not said.
+     * Whose part is signed; null where none was said.
      */
     public function signer(): ?AgreementSigner
     {

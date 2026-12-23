@@ -26,12 +26,12 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notice of a closure to instructors (EVT-27, NTF-1, D107). A closure tells no member by
+ * The notice of a closure to instructors (EVT-27, NTF-1, EVT-11). A closure tells no member by
  * a notice of its own: the announcement posted with it does (MSG-12).
  *
  * The instructors of each event the board asked are told by a job pushed in the transaction that declared
  * it, naming the class, its day, the period and the reason, with the session's page on the member's side,
- * where they ask for it to be canceled; an admin decides (D107). It is sent once for its cause, and cannot
+ * where they ask for it to be canceled; an admin decides (EVT-11). It is sent once for its cause, and cannot
  * be switched off.
  */
 final readonly class ClosureNotices

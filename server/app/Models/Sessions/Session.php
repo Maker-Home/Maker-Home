@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A session: one dated sitting of a program (EVT-1, EVT-5, EVT-8, EVT-12, EVT-26, EVT-28,
- * EVT-29, R570): the {@see Program} it is of, which it always names, whether it is private, its start and
+ * EVT-29): the {@see Program} it is of, which it always names, whether it is private, its start and
  * its end, its place, whose areas are its {@see SessionArea} rows, its terms, a note, and
  * the moments it was published, moved and canceled. Its title, text, who can come, how a person comes, seats and pricing levels
  * are its program's, read from the program ({@see SessionRules}), the one reader of them, until it is over or
@@ -67,7 +67,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $registration_closes_hours_before How many hours before it starts registration closes; null for the setting sessionRegistrationClosesHoursBefore.
  * @property int $access_starts_before_seconds How long before it starts its registrations open its places (EVT-34).
  * @property int $access_ends_after_seconds How long after it ends they stop.
- * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the session (D122).
+ * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the session (EVT-34).
  * @property ?CarbonImmutable $attendance_submitted_at When its attendance was submitted, which grants what its completions earned (EVT-10); null until then.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

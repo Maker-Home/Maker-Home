@@ -19,7 +19,7 @@ final readonly class RegistrationNoShow
      * @param  \DateTimeImmutable|null  $acknowledgedAt  When its person, or their guardian, acknowledged it as a warning (acknowledgeNoShow); null for one not acknowledged.
      * @param  \DateTimeImmutable|null  $excusedAt  When an admin excused it, so it counts for nothing; null for one not excused.
      * @param  \DateTimeImmutable|null  $appealUntil  When appeals of it close (appealNoShow), the start of a day where the organization is, the moment itself counting as closed; null where it does not count.
-     * @param  RegistrationNoShowAppeal|null  $appeal  Its appeal and where that stands; null where it was not appealed.
+     * @param  RegistrationNoShowAppeal|null  $appeal  Its appeal and where that stands; null where none was made.
      */
     public function __construct(
         public ?bool $counts,

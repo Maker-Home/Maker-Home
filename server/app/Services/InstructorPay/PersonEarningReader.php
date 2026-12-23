@@ -232,9 +232,9 @@ final readonly class PersonEarningReader
     }
 
     /**
-     * The lines on file at a moment of one status as it stood then, the oldest first (docs/design.md
-     * REP-2): a line counts from when it was made, an approval from when it was given, and a payment from
-     * the day it was paid and only once it was recorded, until a void recorded by then.
+     * The lines on file at a moment of one status as it stood then, the oldest first (REP-2): a line
+     * counts from when it was made, an approval from when it was given, and a payment from the day it was
+     * paid and only once it was recorded, until a void recorded by then.
      *
      * @param  PersonEarningStatus  $status  The status.
      * @param  \DateTimeImmutable  $at  The moment.

@@ -17,10 +17,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * How the instructors of one class are paid, in place of what its program says (INS-3). One
- * for a class at most; written through {@see PayArrangements}.
+ * How the instructors of one session are paid, in place of what its program says (INS-3).
  *
- * Its public id is for the audit trail alone: the API names it by its class.
+ * One for a session at most; written through {@see PayArrangements}. Its public id is for the audit trail
+ * alone: the API names it by its session.
  *
  * @property int $id
  * @property string $public_id

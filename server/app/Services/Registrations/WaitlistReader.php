@@ -43,8 +43,6 @@ final readonly class WaitlistReader
 
     /**
      * A place by its public id; null for none.
-     *
-     * @param  string  $publicId  Its public id.
      */
     public function find(string $publicId): ?SessionWaitlistEntry
     {
@@ -53,8 +51,6 @@ final readonly class WaitlistReader
 
     /**
      * The session of a place.
-     *
-     * @param  SessionWaitlistEntry  $entry  The place.
      */
     public function sessionOf(SessionWaitlistEntry $entry): Session
     {
@@ -63,8 +59,6 @@ final readonly class WaitlistReader
 
     /**
      * The person of a place; null for one made without signing in.
-     *
-     * @param  SessionWaitlistEntry  $entry  The place.
      */
     public function personOf(SessionWaitlistEntry $entry): ?Person
     {
@@ -73,9 +67,8 @@ final readonly class WaitlistReader
 
     /**
      * Where a place stands, by the first that fits: accepted or left, as it ended; closed, where its session
-     * no longer takes registrations; offered, while its offer's time is ahead; waiting.
+     * stopped taking registrations; offered, while its offer's time is ahead; waiting.
      *
-     * @param  SessionWaitlistEntry  $entry  The place.
      * @param  bool  $sessionOpen  Whether its session takes registrations now.
      */
     public function stateOf(SessionWaitlistEntry $entry, bool $sessionOpen): WaitlistEntryState
@@ -91,8 +84,6 @@ final readonly class WaitlistReader
 
     /**
      * Whether a place holds an offer whose time is ahead.
-     *
-     * @param  SessionWaitlistEntry  $entry  The place.
      */
     public function offerLive(SessionWaitlistEntry $entry): bool
     {
@@ -103,7 +94,8 @@ final readonly class WaitlistReader
      * The places not ended at some sessions, in order of joining, each among those of its session.
      *
      * @param  list<int>  $sessionKeys  The sessions' row keys.
-     * @return array<int, list<SessionWaitlistEntry>> By the sessions' row keys; a session with none is left out.
+     * @return array<int, list<SessionWaitlistEntry>> By the sessions' row keys; a session with none is left
+     *                                                out.
      */
     public function standingAt(array $sessionKeys): array
     {
@@ -219,9 +211,9 @@ final readonly class WaitlistReader
      * The seats the live offers of a session's places hold that are not shared, leaving one place out; of
      * one pricing level's list where one is given (EVT-31).
      *
-     * @param  Session  $session  The session.
      * @param  ?SessionWaitlistEntry  $except  A place left out; null for none.
-     * @param  ?int  $levelKey  The row key of the level whose list is counted; null for every place of the session.
+     * @param  ?int  $levelKey  The row key of the level whose list is counted; null for every place of the
+     *                          session.
      */
     public function offeredSeats(Session $session, ?SessionWaitlistEntry $except = null, ?int $levelKey = null): int
     {
@@ -233,9 +225,6 @@ final readonly class WaitlistReader
 
     /**
      * The place not ended a person holds at a session; null for none.
-     *
-     * @param  Session  $session  The session.
-     * @param  Person  $person  The person.
      */
     public function standingOf(Session $session, Person $person): ?SessionWaitlistEntry
     {
@@ -247,8 +236,8 @@ final readonly class WaitlistReader
      * statement for them all: a person holds at most one such place at a session.
      *
      * @param  list<int>  $sessionKeys  The sessions' row keys.
-     * @param  Person  $person  The person.
-     * @return array<int, SessionWaitlistEntry> By the session's row key; a session where they hold none is left out.
+     * @return array<int, SessionWaitlistEntry> By the session's row key; a session where they hold none is
+     *                                          left out.
      */
     public function standingOfEach(array $sessionKeys, Person $person): array
     {
@@ -267,7 +256,6 @@ final readonly class WaitlistReader
      * The place not ended an address alone holds at a session, made without signing in; null for none, and
      * for no address.
      *
-     * @param  Session  $session  The session.
      * @param  ?string  $email  The address as typed; null for none.
      */
     public function standingOfAddress(Session $session, ?string $email): ?SessionWaitlistEntry
@@ -281,9 +269,6 @@ final readonly class WaitlistReader
 
     /**
      * The place a person holds at a session with an offer whose time is ahead; null for none.
-     *
-     * @param  Session  $session  The session.
-     * @param  Person  $person  The person.
      */
     public function liveOfferOf(Session $session, Person $person): ?SessionWaitlistEntry
     {
@@ -298,9 +283,9 @@ final readonly class WaitlistReader
      * @param  ?Session  $session  The session; null for a person's.
      * @param  ?Person  $person  The person; null for a session's.
      * @param  ?WaitlistEntryState  $state  Only places in this state; null for all.
-     * @param  list<int>  $closedSessionKeys  The sessions of the list that no longer take registrations.
-     * @param  PageRequest  $page  The page.
-     * @return Page<SessionWaitlistEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @param  list<int>  $closedSessionKeys  The sessions of the list that stopped taking registrations.
+     * @return Page<SessionWaitlistEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list
+     *                                            did not give.
      */
     public function page(?Session $session, ?Person $person, ?WaitlistEntryState $state, array $closedSessionKeys, PageRequest $page): Page|Refusal
     {

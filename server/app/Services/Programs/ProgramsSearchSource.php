@@ -25,7 +25,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * What the programs part offers search (ADM-13, D212, EVT-17): the group Programs. A document
+ * What the programs part offers search (ADM-13, EVT-17): the group Programs. A document
  * holds a program's name and description, searched, and its type and whether it is retired, which an ask is
  * kept to.
  *

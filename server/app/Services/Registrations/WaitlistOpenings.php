@@ -20,11 +20,10 @@ use App\Support\Sessions\WaitlistSettings;
 
 /**
  * A seat open at a session whose waiting list tells everyone, or at one of its pricing levels where it waits
- * by level (EVT-31, EVT-43): for the setting's
- * minutes after it opened it is for the people waiting alone, never past the session's start,
- * and with nobody waiting there is no such time. The moment it opened is the first moment a place waiting
- * was told of it, which the places keep, since nothing else on record says when a seat came free; before
- * anyone is told, the seat opened now. It writes nothing.
+ * by level (EVT-31, EVT-43): for the setting's minutes after it opened it is for the people waiting alone,
+ * never past the session's start, and with nobody waiting there is no such time. The moment it opened is
+ * the first moment a place waiting was told of it, which the places keep, since nothing else on record says
+ * when a seat came free; before anyone is told, the seat opened now. It writes nothing.
  */
 final readonly class WaitlistOpenings
 {
@@ -49,7 +48,6 @@ final readonly class WaitlistOpenings
      * The seats free at a session, or of one of its pricing levels where it limits its seats by them, every
      * counter of the seats taken counted; null where it has no limit, or the level no number.
      *
-     * @param  Session  $session  The session.
      * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the session's one list.
      */
     public function free(Session $session, ?PricingLevelDetails $level = null): ?int
@@ -66,7 +64,6 @@ final readonly class WaitlistOpenings
      * Until when the seats open at a session are for its people waiting alone; null where they are open to
      * anyone, or where none is open, nobody waits, or its waiting list offers in turn.
      *
-     * @param  Session  $session  The session.
      * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the session's one list.
      */
     public function reservedUntil(Session $session, ?PricingLevelDetails $level = null): ?\DateTimeImmutable
@@ -130,7 +127,8 @@ final readonly class WaitlistOpenings
      *
      * @param  Session  $session  The session, locked.
      * @param  bool  $waiting  Whether the one who takes it holds a place waiting on its list.
-     * @param  ?PricingLevelDetails  $level  The level whose list the seat is for; null for the session's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list the seat is for; null for the session's one
+     *                                       list.
      * @return ?Refusal `sessionFull`, saying until when the seat is for the waiting list.
      */
     public function refusal(Session $session, bool $waiting, ?PricingLevelDetails $level = null): ?Refusal

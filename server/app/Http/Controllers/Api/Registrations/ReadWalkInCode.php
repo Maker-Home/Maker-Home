@@ -15,17 +15,16 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read a walk-in code (EVT-40): the session it lets a person into, when it runs out and
- * where it stands. The page a person opens by scanning the code reads it first.
+ * Read a walk-in code (EVT-40): the session it lets a person into, when it runs out and where it stands.
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a code that does not
  * exist, and a wrong secret is written as a refused credential against the caller's address, and its
- * refusal counted once, as a failure of the class by the rate limit step. It names
- * nobody. While the code is the caller's to use, `open`, or being paid for or used by their own purchase
- * or registration, it gives the session whole, a session for members included, as the code lets them in, and
- * what its seat costs them (`price`), so their page shows what they pay before they pay it. A caller who is
- * signed in is told what the code is to them (`yours`), worked out with what it lifts, so their page says
- * what is so before they press.
+ * refusal counted once, as a failure of the class by the rate limit step. It names nobody. While the code
+ * is the caller's to use, `open`, or being paid for or used by their own purchase or registration, it gives
+ * the session whole, a session for members included, as the code lets them in, and what its seat costs them
+ * (`price`), so a client can show what they pay before they pay it. A caller who is signed in is told what
+ * the code is to them (`yours`), worked out with what it lifts, so a client can say what is so before they
+ * register.
  */
 final readonly class ReadWalkInCode
 {

@@ -17,7 +17,7 @@ use App\Support\Sessions\SessionsForMembers;
 
 /**
  * Whether a caller of the calendar is in the audience of the sessions for members (EVT-2,
- * PRM-11; decisions 12 to 14 of the plan): one ask of the permission function for the call, through the
+ * PRM-11): one ask of the permission function for the call, through the
  * relationship `audience` by the key `events.session.mine.view`, as a page's audience is asked. Nothing here
  * works out who is a member or reads a token's scope: a token whose scope reaches nobody else, and a
  * link's token that names no person, are answered as the permission function answers them, which is as a

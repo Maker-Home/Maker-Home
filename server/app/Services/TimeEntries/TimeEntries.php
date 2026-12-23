@@ -22,17 +22,16 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * When each instructor really started and stopped a class (INS-1, INS-2, POR-12): the one
- * writer of {@see TimeEntry} rows. Only a class that is timed, paid by the hours really taught
- * ({@see TimedSessions}), has its times taken. Start session records the server's own moment, never one a
- * caller sends, once: a repeat changes nothing. Submitting the session's attendance records its moment as the
- * stop of each instructor who started it and has none ({@see self::ending()}); End session records one
- * instructor's stop at any time before that. Start session is taken from the organization's minutes before
- * the session starts, or earlier where the instructor confirms it ({@see EarlyStarts}); End session, and the
- * stops submitting records, from the start of the session's day where the organization is. Either is taken
- * until the session's attendance is submitted, and not more than {@see self::HOURS_AFTER_START} hours after
- * its scheduled start (EVT-11's bound). A correction sets both times as they should stand, with a reason,
- * at any time. A row is made at the first press or correction, and never before; who taught a class and its
- * scheduled times are not stored.
+ * writer of {@see TimeEntry} rows. Only a class that is timed, paid by the hours really taught, has its
+ * times taken. Start session records the server's own moment, never one a caller sends, once: a repeat
+ * changes nothing. Submitting the session's attendance records its moment as the stop of each instructor who
+ * started it and has none; End session records one instructor's stop at any time before that. Start session
+ * is taken from the organization's minutes before the session starts, or earlier where the instructor
+ * confirms it; End session, and the stops submitting records, from the start of the session's day where the
+ * organization is. Either is taken until the session's attendance is submitted, and not more than twelve
+ * hours after its scheduled start, the most a session runs (EVT-11). A correction sets both times as they
+ * should stand, with a reason, at any time. A row is made at the first press or correction, and never
+ * before; who taught a class and its scheduled times are not stored.
  *
  * Each act holds the session's lock, as submitting its attendance does, so a press and a submission never
  * cross, and the same press sent twice at once records one moment.

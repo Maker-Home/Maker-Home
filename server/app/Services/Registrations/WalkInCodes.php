@@ -43,22 +43,20 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Session walk-in codes (EVT-40): the one place a code is made, and where each code stands,
- * worked out each time and never stored ({@see statusesOf()}).
+ * Session walk-in codes (EVT-40): the one place a code is made, and where each code stands, worked out
+ * each time and never stored.
  *
  * An instructor's press makes a code for a session they teach, good for one registration until it runs
  * out: a person and the people they register with them, at most the seats any one registration takes. Its
- * secret, 256 random bits, is shown once, in the answer of the press alone, and kept only as a fingerprint,
- * as a purchase's is: its id alone is no credential. A new press ends the instructor's earlier code for the
- * session that nobody used, by the rule of where a code stands, with nothing stored. The codes one person
- * makes are counted by the rate limit class `walkInCode`, a code made and never a refused call
- * ({@see MadeLimit}).
- *
- * A person registers with a code by sending its id and its secret ({@see sent()}). Both ways of registering
- * ask whether it works for the session under the session's row lock, after the caller's own earlier purchase
- * with it is let go ({@see refusalAt()}), so of two people at once one has its seat and the other is
- * refused. The check before a purchase that holds one is paid asks whether it still lifts what it lifts
- * ({@see lifts()}).
+ * secret, 256 random bits, is shown once, in the answer of the press alone, and kept only as a
+ * fingerprint, as a purchase's is: its id alone is no credential. A new press ends the instructor's
+ * earlier code for the session that nobody used, by the rule of where a code stands, with nothing stored.
+ * The codes one person makes are counted by the rate limit class `walkInCode`, a code made and never a
+ * refused call ({@see MadeLimit}). A person registers with a code by sending its id and its secret; both
+ * ways of registering ask whether it works for the session under the session's row lock, after the
+ * caller's own earlier purchase with it is let go, so of two people at once one has its seat and the other
+ * is refused, and the check before a purchase that holds one is paid asks whether it still lifts what it
+ * lifts.
  */
 final readonly class WalkInCodes
 {
@@ -66,7 +64,8 @@ final readonly class WalkInCodes
     public const int SECRET_BYTES = 32;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction a code is made in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction a code is made in. Its default connection
+     *                                                    is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the session, asked again under the session's lock.
      * @param  SuspensionRepository  $suspensions  Whether its maker is suspended.
      * @param  Purchases  $purchases  Where a purchase that names a code stands.
@@ -77,7 +76,8 @@ final readonly class WalkInCodes
      * @param  SessionDays  $days  The moment now.
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
-     * @param  WalkInCodeColumns  $columns  Whether a purchase and a registration name their code yet.
+     * @param  WalkInCodeColumns  $columns  Whether a purchase and a registration have the column that names their
+     *                                      code.
      * @param  SessionRules  $rules  How a person comes to the session, its program's.
      */
     public function __construct(
@@ -98,8 +98,6 @@ final readonly class WalkInCodes
 
     /**
      * The fingerprint a code's secret is kept as.
-     *
-     * @param  string  $secret  The secret.
      */
     public static function fingerprint(#[\SensitiveParameter] string $secret): string
     {
@@ -108,8 +106,6 @@ final readonly class WalkInCodes
 
     /**
      * A code by its public id; null for none.
-     *
-     * @param  string  $publicId  Its public id.
      */
     public function find(string $publicId): ?WalkInCode
     {
@@ -122,8 +118,8 @@ final readonly class WalkInCodes
      *
      * @param  Session  $session  The session, which the person teaches.
      * @param  Person  $by  The instructor who pressed.
-     * @return MadeWalkInCode|Refusal A refusal: `permissionMissing` at the records for a person who no
-     *                                longer teaches it, as the permission step answers one, which the
+     * @return MadeWalkInCode|Refusal A refusal: `permissionMissing` at the records for a person who does
+     *                                not teach it now, as the permission step answers one, which the
      *                                operation marks; `sessionCanceled`;
      *                                `registrationNotHere` for a session that is private or not
      *                                registered for here; `attendanceSubmitted`.
@@ -219,7 +215,6 @@ final readonly class WalkInCodes
      * suspended, by the same rule as where the code stands ({@see makersWhoLetIn()}). Whether the code has
      * run out is not asked: the purchase holds its seat for its own time.
      *
-     * @param  WalkInCode  $code  The code.
      * @param  Session  $session  The session of the purchase.
      */
     public function lifts(WalkInCode $code, Session $session): bool
@@ -233,7 +228,6 @@ final readonly class WalkInCodes
      * Whether a code would let a person in if they pressed now, as their read of it asks: it is `open`, or
      * is `paying` only by their own open purchases, which registering lets go first.
      *
-     * @param  WalkInCode  $code  The code.
      * @param  Person  $person  The person signed in.
      */
     public function worksFor(WalkInCode $code, Person $person): bool
@@ -268,9 +262,8 @@ final readonly class WalkInCodes
     /**
      * One page of a session's codes, newest first.
      *
-     * @param  Session  $session  The session.
-     * @param  PageRequest  $page  The page.
-     * @return Page<WalkInCode>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<WalkInCode>|Refusal A refusal with code `invalidArgument` for a cursor this list did not
+     *                                  give.
      */
     public function page(Session $session, PageRequest $page): Page|Refusal
     {
@@ -293,7 +286,8 @@ final readonly class WalkInCodes
      * - `ended`: otherwise.
      *
      * @param  list<WalkInCode>  $codes  The codes.
-     * @param  ?int  $lettingGo  The row key of a person whose own open purchases are not counted, as registering lets them go first; null for none.
+     * @param  ?int  $lettingGo  The row key of a person whose own open purchases are not counted, as registering
+     *                           lets them go first; null for none.
      * @return array<int, WalkInCodeState> By the codes' row keys.
      */
     public function statusesOf(array $codes, ?int $lettingGo = null): array
@@ -392,8 +386,6 @@ final readonly class WalkInCodes
 
     /**
      * Why no code is made for a session, locked; null where one is.
-     *
-     * @param  Session  $session  The session.
      */
     private function refusalOf(Session $session): ?Refusal
     {

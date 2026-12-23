@@ -12,9 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one place where it is worked out whether a program or a class needs a teacher (EVT-18,
- * W-51, P6), so an offer, the lists' filters, the queue and the job that announces it all ask the same
- * rule, and nothing of it is stored.
+ * The one place where it is worked out whether a program or a class needs a teacher (EVT-18, W-51, P6), so
+ * every part that asks it asks the same rule, and nothing of it is stored.
  *
  * A program needs a teacher while it is not retired, the people who want it are at or over the threshold
  * and no session of it is coming, as {@see Demand} decides it. A class needs a teacher while it is a
@@ -25,7 +24,7 @@ final readonly class TeacherNeeds
 {
     /**
      * @param  Demand  $demand  Whether a program needs a teacher.
-     * @param  SessionRequestReader  $sessionRequests  The coming sessiones.
+     * @param  SessionRequestReader  $sessionRequests  The coming sessions.
      */
     public function __construct(
         private Demand $demand,

@@ -16,21 +16,18 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A program's list of instructors (CERT-11, EVT-11): the people who hold the certification
- * the program names for its teachers, current or due for renewal, worked out each time from their holdings
- * and kept in no list of its own (P6). Adding a person grants it by hand, and taking one off revokes it,
- * each through the certifications part's own grant and revocation ({@see CertificationRepository}), which asks
- * of the caller what granting and revoking ask.
+ * A program's list of instructors (CERT-11, EVT-11): the people who hold the certification the program names
+ * for its teachers, current or due for renewal.
  *
- * The certification is made with the first instructor added, named "Instructor: " and the program's name,
- * and is an ordinary certification from then on. The program's row is taken for update before it is read,
- * so two additions at once take turns and the certification is made once. A person taken off the list
- * stays on the classes they are named on. A retired program takes nobody new, and a person is still taken
- * off it. Who is on the list is answered to the events part by {@see ProgramInstructorCheck}.
- *
- * Of the people on the list, those chosen are active for the program ({@see ProgramActiveInstructors}): a
- * person added is active at once, one taken off is active no more, and in between the instructor or an
- * admin marks them active or not active.
+ * The list is worked out each time from their holdings and kept in no list of its own (P6): adding a person
+ * grants the certification by hand, and taking one off revokes it, each through the certifications part's own
+ * grant and revocation ({@see CertificationRepository}), which asks of the caller what granting and revoking
+ * ask. The certification is made with the first instructor added, named "Instructor: " and the program's
+ * name, and is an ordinary certification from then on; the program's row is taken for update before it is
+ * read, so two additions at once take turns and the certification is made once. A person taken off the list
+ * stays on the sessions they are named on. A retired program takes nobody new, and a person is still taken off
+ * it. Of the people on the list, those with a row of {@see ProgramActiveInstructors} are active: a person
+ * added is active at once, one taken off is active no more, and in between they are marked active or not.
  */
 final readonly class ProgramInstructors
 {
@@ -117,7 +114,8 @@ final readonly class ProgramInstructors
      * @param  Person  $person  Who is added.
      * @return true|Refusal A refusal with code `permissionMissing` or `secondFactorNeeded` for a caller who
      *                      may not grant it or define it; `unknownReference` naming `programId` for a
-     *                      retired program; `notAClass` for a session, which has no list of instructors; `notFound` where the certification it names is deleted; or
+     *                      retired program; `notAClass` for a program of type event, which has no list of instructors;
+     *                      `notFound` where the certification it names is deleted; or
      *                      what the grant refuses:
      *                      `renewalMethodNotAllowed`, or for an instructor
      *                      certification that carries permissions `ownRecord` or `permissionNotHeld`,
@@ -130,7 +128,8 @@ final readonly class ProgramInstructors
             if ($locked->retired_at !== null) {
                 return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', 'programId names a retired program, which takes no new instructor.', ['programId' => 'No program in use has that id.']);
             }
-            // A session has no list of instructors: its sessions' hosts are anyone on the roll (EVT-1, EVT-11).
+            // A program of type event has no list of instructors: its sessions' hosts are anyone on the roll
+            // (EVT-1, EVT-11).
             $notAClass = ClassOnly::ofProgram($locked);
             if ($notAClass !== null) {
                 return $notAClass;

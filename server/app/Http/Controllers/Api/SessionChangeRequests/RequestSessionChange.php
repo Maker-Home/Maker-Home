@@ -45,16 +45,18 @@ final readonly class RequestSessionChange
      *
      * @param  RequestSessionChangeRequest  $request  What is asked, and why.
      * @param  Session  $sessionId  The class the path names.
-     * @return SessionChangeRequest|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
-     *                                                      `permissionMissing` for a person taken off
-     *                                                      the class meanwhile; `changeRequestPending`, carrying the request waiting;
-     *                                                      `sessionCanceled`; `sessionEnded`; `invalidArgument` for a move that
-     *                                                      changes nothing, times at fault or a reason left out where
-     *                                                      one is needed; `unknownReference` for an area not on
-     *                                                      record; `areaClash` for a move made at once into an area held then,
-     *                                                      naming the other event where the caller may read it;
-     *                                                      `overLimit` with `Retry-After` for a change made at once past
-     *                                                      the classes the caller schedules in a day.
+     * @return SessionChangeRequest|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is neither a
+     *                                                      person signed in nor a key on record; `permissionMissing`
+     *                                                      for a person taken off the class meanwhile;
+     *                                                      `changeRequestPending`, carrying the request waiting;
+     *                                                      `sessionCanceled`; `sessionEnded`; `invalidArgument` for
+     *                                                      a move that changes nothing, times at fault or a reason
+     *                                                      left out where one is needed; `unknownReference` for an
+     *                                                      area not on record; `areaClash` for a move made at once
+     *                                                      into an area held then, naming the other event where the
+     *                                                      caller may read it; `overLimit` with `Retry-After` for a
+     *                                                      change made at once past the classes the caller
+     *                                                      schedules in a day.
      */
     public function __invoke(RequestSessionChangeRequest $request, Session $sessionId): SessionChangeRequest|Refusal|RefusalResponse
     {

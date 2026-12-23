@@ -43,9 +43,11 @@ use Psr\Log\LoggerInterface;
  * Requests to move or cancel a class (EVT-11): the one place a request is made, withdrawn,
  * approved and declined. An instructor asks, saying what is wanted and why; one request of a class waits
  * at a time. While nobody is signed up for the class, the instructor's move or cancel is made at once and
- * no admin decides it, unless the session has started; each made at once counts toward the classes the person schedules in a day. Otherwise an admin approves it, and the move or the cancel is then made by the same code an admin's own
- * move or cancel runs ({@see SessionRepository}), with everyone registered told and refunds where owed, in the one
- * transaction that marks the request approved; or declines it with words of their own. The instructor is
+ * no admin decides it, unless the session has started; each made at once counts toward the classes the
+ * person schedules in a day. Otherwise an admin approves it, and the move or the cancel is then made by the
+ * same code an admin's own move or cancel runs ({@see SessionRepository}), with everyone registered told and
+ * refunds where owed, in the one transaction that marks the request approved; or declines it with words of
+ * their own. The instructor is
  * told either way. Each act runs with the class locked first and then the request, the order a move or a
  * cancel of the class takes, so a request decided twice at once is decided once.
  *
@@ -70,7 +72,7 @@ final readonly class SessionChangeRequests
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  LoggerInterface  $log  The log.
      * @param  MadeLimit  $made  Asks and counts each change made at once against the classes the person schedules in a day.
-     * @param  KeyColumns  $keyColumns  Writes who decided it, the integration key's column once it is there.
+     * @param  KeyColumns  $keyColumns  Writes who decided it, a person or an integration key.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -100,7 +102,7 @@ final readonly class SessionChangeRequests
      * @param  SessionChangeRequestAsk  $ask  What they ask, and why.
      * @param  ?\Closure(): bool  $readsEverySession  Whether the person may read every session, asked only of a double booking with a session they may not otherwise read, whose title is then named; null to name every session.
      * @return SessionChangeRequest|Refusal|RefusalResponse A refusal: `permissionMissing` at the records for a
-     *                                                      person who no longer teaches it, as the permission
+     *                                                      person who does not teach it now, as the permission
      *                                                      step answers one, which the operation marks;
      *                                                      `changeRequestPending`, carrying the request
      *                                                      waiting, while somebody is signed up; `sessionCanceled`;
@@ -451,7 +453,7 @@ final readonly class SessionChangeRequests
 
     /**
      * The refusal of a second request while one waits, carrying the one waiting by its id and type: the one
-     * sentence, which the practice session answers too (EVT-48).
+     * sentence wherever it is answered (EVT-48).
      *
      * @param  string  $id  The id of the request waiting.
      * @param  SessionChangeRequestType  $type  What it asks.
@@ -461,9 +463,7 @@ final readonly class SessionChangeRequests
         return new Refusal(RefusalCode::ChangeRequestPending, 'This class has a request waiting for an admin already. Withdraw it first, or wait for the answer.', 'One request of a class waits at a time.', changeRequest: ['id' => $id, 'type' => $type->value]);
     }
 
-    /**
-     * The refusal of a request that is no longer waiting.
-     */
+    /** The refusal of a request that is not waiting. */
     private static function decided(): Refusal
     {
         return new Refusal(RefusalCode::ChangeRequestDecided, 'This request was decided or withdrawn already.', 'The request is not pending.');

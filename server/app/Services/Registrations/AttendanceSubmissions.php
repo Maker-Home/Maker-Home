@@ -27,24 +27,23 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Submitting a session's attendance (EVT-10, CERT-3, POR-12): one act, from its start, that
- * stores its moment on the event and, in the same transaction, gives effect to each
- * completion marked on a registration confirmed and checked in ({@see Completions::takeEffect()}).
- * Each later registration that rested on the class and needs a certification its person was not marked as
- * having earned there is told of its window to register for another class, by a job pushed in the same
- * transaction, and the job that cancels those with no window is pushed beside it (CERT-5), and so is the settling
- * of each no-show's ladder (EVT-21). A repeat changes
- * nothing. Attendance is not submitted while a person marked completed does not meet a requirement of a
- * certification the class's program grants, as when a requirement was added after the mark: the refusal names each such registration the caller is given, as the roster
- * gives them, and nothing is submitted, so nobody is completed without what they earned (CERT-15). A
- * person paying for a seat with a walk-in code holds nothing up (EVT-40): their checkout is not
- * finished afterwards, and a charge ordered before that settles afterwards confirms a seat that is no
- * no-show ({@see AttendanceReader}).
- * Submitting ends the class: what is recorded of that is the class times' own, asked in the same
- * transaction ({@see SessionEnding}), and a submission that is refused records none of it. It announces
+ * Submitting a session's attendance (EVT-10, CERT-3, POR-12): one act, from its start, that stores its
+ * moment on the event and, in the same transaction, gives effect to each completion marked on a registration
+ * confirmed and checked in ({@see Completions::takeEffect()}). Each later registration that rested on the
+ * class and needs a certification its person was not marked as having earned there is told of its window to
+ * register for another class, by a job pushed in the same transaction, and the job that cancels those with
+ * no window is pushed beside it (CERT-5), and so is the settling of each no-show's ladder (EVT-21). A repeat
+ * changes nothing. Attendance is not submitted while a person marked completed does not meet a requirement
+ * of a certification the class's program grants, as when a requirement was added after the mark: the
+ * refusal names each such registration the caller is given, as the roster gives them, and nothing is
+ * submitted, so nobody is completed without what they earned (CERT-15). A person paying for a seat with a
+ * walk-in code holds nothing up (EVT-40): their checkout is not finished afterwards, and a charge ordered
+ * before that settles afterwards confirms a seat that is no no-show ({@see AttendanceReader}). Submitting
+ * ends the class: what is recorded of that is the class times' own, asked in the same transaction
+ * ({@see SessionEnding}), and a submission that is refused records none of it. It announces
  * `session.attendanceSubmitted` in the same transaction, once, since a repeat changes nothing (EVT-47). The
- * session's row is taken for update, so two at once submit once, and a mark, which takes it
- * for share, waits for the submission or the submission for it.
+ * session's row is taken for update, so two at once submit once, and a mark, which takes it for share,
+ * waits for the submission or the submission for it.
  */
 final readonly class AttendanceSubmissions
 {

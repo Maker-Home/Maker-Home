@@ -163,7 +163,7 @@ final readonly class SessionListingRepository
      * and once it is published the default in force now is written, so a later change of the default leaves
      * it as it is. Before publishing a row is written only for a destination given a choice. Once published, a
      * destination switched back on whose listing was canceled there is posted afresh: its round is raised and
-     * what was posted is forgotten. A destination switched off is canceled where it was posted, by its job.
+     * what was posted is forgotten. A destination switched off is canceled where posted, by its job.
      *
      * @param  Session  $session  The session, the first of its run, locked by the caller.
      * @param  array<int, ?bool>  $choices  What is chosen for each destination, by its plugin's row key; null to follow its default.
@@ -339,7 +339,7 @@ final readonly class SessionListingRepository
     /**
      * Record that the destination now says what the listing says, after a call that went through: a post, with
      * the destination's id for it and its address there, a change, or a cancel. The system posted it, so it names
-     * nobody, and it no longer waits for a person. The row is read again under its lock first: where a
+     * nobody, and it waits for no person. The row is read again under its lock first: where a
      * person or a key marked it posted while the call was out, their marking stands, and only what the
      * destination answered for a post is kept beside it.
      *

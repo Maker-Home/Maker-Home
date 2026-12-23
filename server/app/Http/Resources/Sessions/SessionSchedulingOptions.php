@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * What the form that schedules a session needs, in one read (EVT-11, POR-12, EVT-25): the
+ * What scheduling a session needs, in one read (EVT-11, POR-12, EVT-25): the
  * programs the person is an instructor of and may schedule, and the areas a session may be held in. A person
  * on no program's list is given neither.
  */

@@ -50,47 +50,23 @@ use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of registrations for events (MSG-2, EVT-3, EVT-29): a registration
- * confirmed, which says when and where, and for an online event carries its link, which nobody but the
- * people registered and the admins is given; and a registration canceled because its payment did not go
- * through; and a registration that rested on an earlier session whose attendance was submitted without its
- * person's completion, which says until when they have to register for another session of the granting program,
- * with the classes open to take, and that the registration is canceled then otherwise; and such a
- * registration the system canceled, which says why and what its cancellation policy gave back (CERT-5).
- * Each goes to the person registered, or to the guardian who registered them, but the last two, which go
- * to the person it is about and, while they are under 18, to each of their guardians of today, as a notice
- * about a person turning an age goes, never to whoever made the registration because they made it. Each is sent by a
- * job the part pushes in the transaction that caused it, so a change rolled back tells nobody, and checks
- * when it is sent that its reason still holds. Neither may be switched off, as each is about the person's
- * own registration (NTF-3). The notifier sends nothing twice for one cause.
+ * The notices of registrations for events (MSG-2, EVT-3, EVT-29): confirmed, canceled for a payment that
+ * did not go through, moved, canceled with its session, the class it needed first not passed (CERT-5), the
+ * pricing level changed or its change failed (EVT-44), and what is still to sign (AGR-5, NTF-4).
  *
- * The confirmation names, one line each with a link to its page, the documents the class's program carries
- * that the person registered reads (CNT-7), and nothing where it carries none.
- *
- * The confirmation of a seat priced as a nonmember's carries its session pass (EVT-33), issued in the worker
- * that sends it, as a secret value: a send tried again issues one more, and the one sent before keeps
- * working. The confirmation of a registration an admin made carries the link to the button that proves
- * the address it went to, as a purchase's confirmation does (EVT-4, EVT-34), made in the worker too. A
- * wording that leaves either out still carries it, at its end.
- *
- * The confirmation also says what is still to sign before the class (AGR-5, NTF-4), as the one decider,
- * {@see RegistrationChecks::toSign()}, names it for the person registered when the notice is sent: one line
- * each with the link to sign it, drawn for a recipient who can sign it. The person registered is given
- * their own signing page, and a guardian of today of a person under 18 the child's; anyone else who
- * registered them is given no lines, so nobody is told what another adult has or has not signed. Where
- * nothing is left, or the recipient is given no lines, the confirmation reads as it did before the lines
- * were added, with no paragraph in their place. A wording that leaves the lines out still carries them, at
- * its end. Where the confirmation went to such a registrant and anything is left, and while the setting
- * `sessionSignRemindersEnabled` is on, `events.stillToSign` goes from the same job to the person registered,
- * or, while they are under 18, to each of their guardians of today, with their own links.
- *
- * A set time before a class, the setting `sessionSignReminderSeconds` before it starts, a
- * person registered who still has something to sign is reminded of it, `events.signReminder`, by the job
- * the registrations part schedules ({@see SignReminders}), while the setting `sessionSignRemindersEnabled` is
- * on: the person themself with their own links, or, while they are under 18, each of their guardians of
- * today with the child's page, and nobody else. What is left is read again when it is sent, and nothing
- * goes where nothing is left. It goes once for a registration and the start of its session, and may
- * not be switched off, as the confirmation may not (NTF-3).
+ * Each is sent by a job pushed in the transaction that caused it, so a change rolled back tells nobody, and
+ * checks when it is sent that its reason still holds; the notifier sends nothing twice for one cause. None
+ * may be switched off, as each is about the person's own registration (NTF-3). A notice goes to the person
+ * registered, or to whoever registered them, and an adult registered by someone else is sent the
+ * confirmation too, with their own links; a failed change goes to its payer; the two about a class not
+ * passed go to the person and, while they are under 18, to each of their guardians of today, never to
+ * whoever registered them because they did. The confirmation carries, as secret values made in the worker
+ * that sends it, a nonmember's session pass (EVT-33), a send tried again issuing one more while the one
+ * sent before keeps working, and, for a registration an admin made, the link that proves its address
+ * (EVT-4, EVT-34); it names the documents the class's program carries (CNT-7) and what is still to sign,
+ * drawn for a recipient who can sign it alone, so nobody is told what another adult has or has not signed;
+ * a wording that leaves any of these out still carries it, at its end. The link of an online event is
+ * given to nobody but the people registered and the admins.
  */
 final readonly class RegistrationNotices
 {
@@ -278,8 +254,8 @@ final readonly class RegistrationNotices
      *                       confirmation, and `events.signReminder` from {@see sendSignReminder()}.
      * @param  string  $registrationId  The registration's public id.
      * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
-     * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
-     *              longer stands as the notice says.
+     * @return bool Whether it was handed to the notifier: false for a registration gone, and one that does
+     *              not stand as the notice says.
      *
      * @throws \LogicException For a key that is not one of them.
      */
@@ -369,7 +345,7 @@ final readonly class RegistrationNotices
             $given = $secrets;
             if ($key === self::REGISTERED) {
                 // What is still to sign is drawn for each recipient who can sign it, and opens a paragraph
-                // of its own only where there are some lines, so the wording reads as before where there are none.
+                // of its own only where there are lines, so a confirmation with none carries no empty paragraph.
                 $lines = $this->toSignLines($session, $person, $left, $each, $guardians);
                 $named[self::TO_SIGN] = $lines === '' ? '' : self::TO_SIGN_PARAGRAPH.$lines;
                 $named[self::REGISTERED_BY] = $adultByAnother && $each->id === $person->id ? $to->display_name.' registered you. ' : '';
@@ -394,7 +370,7 @@ final readonly class RegistrationNotices
      * only where the session is moved to a new start. Which registrations are due is {@see SignReminders}'s.
      *
      * @param  string  $registrationId  The registration's public id.
-     * @return bool Whether it was handed to the notifier: false for a registration gone or canceled, one of an
+     * @return bool Whether it was handed to the notifier: false for a registration gone or canceled, one of a
      *              session canceled or started, and one whose person has nothing left to sign.
      *
      * @throws MessageNotYetSent When a transport could not take it now: the next run hands it over again.

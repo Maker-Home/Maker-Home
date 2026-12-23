@@ -27,9 +27,7 @@ final class WithdrawSessionRequestRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The reason; null where none was sent.
-     */
+    /** The reason; null where none was sent. */
     public function reason(): ?string
     {
         $reason = $this->validated('reason');

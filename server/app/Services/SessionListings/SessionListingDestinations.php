@@ -61,7 +61,7 @@ final readonly class SessionListingDestinations
 
     /**
      * The place of a listing, by its plugin's row key, whatever the plugin's state; null where its folder
-     * is gone or it is no longer a publisher or a transport.
+     * is gone or it is not a publisher or a transport now.
      *
      * @param  int  $recordId  The plugin's row key.
      */

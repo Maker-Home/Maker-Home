@@ -41,9 +41,7 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
         return $items;
     }
 
-    /**
-     * How many items are in the task list.
-     */
+    /** How many items are in the task list. */
     #[\Override]
     public function count(): int
     {

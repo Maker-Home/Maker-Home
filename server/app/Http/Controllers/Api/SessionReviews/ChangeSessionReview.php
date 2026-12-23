@@ -11,9 +11,9 @@ use App\Services\SessionReviews\SessionReviewResources;
 use App\Services\SessionReviews\SessionReviews;
 
 /**
- * Change a session review (EVT-47): its person withdraws their permission to quote its words, from
- * their registration's page in the portal. `quotable` takes false alone, since the answers are never changed
- * and permission is given only when the review is sent. A review not quotable already is answered unchanged.
+ * Change a session review (EVT-47): its person withdraws their permission to quote its words. `quotable`
+ * takes false alone, since the answers are never changed and permission is given only when the review is
+ * sent. A review not quotable already is answered unchanged.
  */
 final readonly class ChangeSessionReview
 {

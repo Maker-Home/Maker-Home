@@ -19,9 +19,9 @@ use App\Support\Refusal;
 /**
  * Point a check-in tablet at a session (HW-11): from then until the session's window ends, the
  * tablet's key checks people in there, by a scan or a name typed, and makes a signature request at check-in,
- * and reaches nothing else. An instructor of the session points an idle tablet at it from the session's page or
- * the teacher card, and an admin who checks people in to every session at any session; an integration key given
- * the permission may as well, and is recorded as who pointed it. A tablet pointed here already is answered
+ * and reaches nothing else. An instructor of the session points an idle tablet at it, and an admin who
+ * checks people in to every session at any session; an integration key given the permission may as well,
+ * and is recorded as who pointed it. A tablet pointed here already is answered
  * as it stands, and nothing is written. The tablet is named in the body and asked as a record of the path is:
  * one the caller may not reach is refused exactly as an id of none is refused them (SEC-10).
  */
@@ -43,10 +43,11 @@ final readonly class PointCheckInTablet
      *
      * @param  PointCheckInTabletRequest  $request  The tablet.
      * @param  Session  $sessionId  The class the path names.
-     * @return CheckInTablet|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
-     *                               `permissionMissing` for a tablet the caller may not reach, and
-     *                               for an id of none to a caller who may not reach every piece; `notFound`
-     *                               for an id of none to one who may, and for a tablet retired by now; `sessionCanceled`;
+     * @return CheckInTablet|Refusal A refusal: `noCredential` for a caller who is neither a person signed in
+     *                               nor a key on record; `permissionMissing` for a tablet the caller may not
+     *                               reach, and for an id of none to a caller who may not reach every piece;
+     *                               `notFound` for an id of none to one who may, and for a tablet retired by
+     *                               now; `sessionCanceled`;
      *                               `sessionEnded` once the class's window has closed; `takenByAnother` for a
      *                               tablet that reaches another class now.
      */

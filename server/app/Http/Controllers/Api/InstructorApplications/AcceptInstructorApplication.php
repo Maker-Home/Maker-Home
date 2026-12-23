@@ -18,14 +18,13 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Accept an instructor application (EVT-41, CERT-11): an admin who manages events, having
- * evaluated the person as the organization does, accepts it from the tab Applications. The person is
- * certified to teach the program, as Add an instructor certifies them, the certification made first where
- * the program names none, and is active for it at once. The person is told. It is decided by a caller who
- * also manages programs and holds what granting the certification itself asks, and it asks a recent
- * reauthentication, as any grant does. An integration key given the permissions accepts one, and the
- * application and the grant record the key as who did it (API-22); until the migrations that keep it have
- * run, a key is refused as unavailable.
+ * Accept an instructor application (EVT-41, CERT-11): an admin who manages events, having evaluated the
+ * person as the organization does, accepts it. The person is certified to teach the program, as adding an
+ * instructor to it certifies them, the certification made first where the program names none, and is
+ * active for it at once. The person is told. It is decided by a caller who also manages programs and holds
+ * what granting the certification itself asks, and it asks a recent reauthentication, as any grant does. An
+ * integration key given the permissions accepts one, and the application and the grant record the key as
+ * who did it (API-22); a key is refused as unavailable where one of those records cannot record it.
  */
 final readonly class AcceptInstructorApplication
 {
@@ -34,7 +33,7 @@ final readonly class AcceptInstructorApplication
      * @param  InstructorApplicationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may manage programs itself.
-     * @param  KeyColumns  $keyColumns  Whether the records an acceptance writes keep the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the records an acceptance writes can record a key.
      */
     public function __construct(
         private InstructorApplications $applications,
@@ -56,8 +55,7 @@ final readonly class AcceptInstructorApplication
      *                                       `requirementsNotMet`,
      *                                       `renewalMethodNotAllowed`, `ownRecord` or `permissionNotHeld`
      *                                       where the grant is refused, the application staying open;
-     *                                       `unavailable` for a key while the update that keeps it has
-     *                                       not run.
+     *                                       `unavailable` for a key a record it would write cannot record.
      */
     public function __invoke(AcceptInstructorApplicationRequest $request, InstructorApplicationRecord $instructorApplicationId): InstructorApplication|Refusal
     {

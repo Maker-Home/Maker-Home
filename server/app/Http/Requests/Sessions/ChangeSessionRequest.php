@@ -119,7 +119,7 @@ final class ChangeSessionRequest extends ApiRequest
     }
 
     /**
-     * What its registrations open, as sent; null where it was not sent.
+     * What its registrations open, as sent; null where not sent.
      */
     public function access(): ?SessionAccessInput
     {
@@ -127,7 +127,7 @@ final class ChangeSessionRequest extends ApiRequest
     }
 
     /**
-     * Its times, place and reason, each null where it was not sent.
+     * Its times, place and reason, each null where not sent.
      */
     public function schedule(): SessionSchedule
     {

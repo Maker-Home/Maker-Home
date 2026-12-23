@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * The notice to the events role of a class an instructor scheduled (EVT-11, NTF-5): the
  * instructor by name, the class by its title, its day and time, when it ends, its area, and the address of the
  * class's admin page. It goes to the holders of the events role as a notice to a role goes
- * ({@see NotificationRoles}, R211): to every holder but the instructor, then to the other system admins
+ * ({@see NotificationRoles}): to every holder but the instructor, then to the other system admins
  * where none of them can be reached. It is no notice to the instructor. It is sent by a job pushed in the
  * transaction that scheduled the class, so a class rolled back tells nobody, and only while the class is
  * still published: one canceled since tells nobody. Each holder is told once for one class.
@@ -101,7 +101,7 @@ final readonly class SessionScheduledNotice
      *
      * @param  string  $sessionId  The session's public id.
      * @param  string  $instructorId  The public id of the instructor who scheduled it, who is not told.
-     * @return bool Whether it was handed to the notifier: false for a class gone, or no longer published.
+     * @return bool Whether it was handed to the notifier: false for a class gone, or not published now.
      *
      * @throws MessageNotYetSent When a holder could not be handed it now: the others were, and a call again
      *                           hands it to that one.

@@ -59,7 +59,8 @@ final readonly class SignReminders
     /**
      * Remind each registration due, once.
      *
-     * @return int How many registrations were handed to the notifier in this run, those handed before among them.
+     * @return int How many registrations were handed to the notifier in this run, those handed before among
+     *             them.
      */
     public function remind(): int
     {

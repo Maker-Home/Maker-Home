@@ -19,8 +19,8 @@ final readonly class RegistrationBlock
      * @param  PersonReference  $person  Who it blocks.
      * @param  RegistrationBlockStatus|string  $status  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
      * @param  RegistrationBlockRegistration  $registration  The no-show that called for it.
-     * @param  int|null  $noShowCount  That no-show's step on the person's ladder now; null where it no longer counts.
-     * @param  int|null  $days  How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show no longer calls for a block.
+     * @param  int|null  $noShowCount  That no-show's step on the person's ladder now; null where it does not count now.
+     * @param  int|null  $days  How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show does not call for a block now.
      * @param  \DateTimeImmutable|null  $startsAt  When it starts: while it waits, now; once approved, when it was approved; null where declined or withdrawn.
      * @param  \DateTimeImmutable|null  $endsAt  When it ends, the start of a day where the organization is, the moment itself counting as over: while it waits, what an approval would write now; once approved, what was written, or when an admin ended it early; null where declined or withdrawn.
      * @param  PersonReference|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it. Left out for a caller who may not see that admin's name, as who registered a registration is.

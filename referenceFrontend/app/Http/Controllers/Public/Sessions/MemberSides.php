@@ -56,64 +56,23 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Reads what the member's side of a session's panel draws for the person signed in ({@see MemberSide}), from the
- * session as readSession answered it and from what the server answers beside it.
+ * Reads what the member's side of a session's panel draws for the person signed in ({@see MemberSide}).
  *
- * Every fact is the server's: - What the session is to them: `yours`: registered, how it stands and whether they
- * may cancel it now; free to register; or what is missing, in the words registering would refuse with. - The amount
- * on the button: quotePrice, for the seat and for the materials fee where each is more than nothing, priced
- * together, since one invoice holds both lines: what the card is charged, its `amountDue`, with "Credit" and "You
- * pay" under the price where the quote says some of the person's credit comes off (PAY-32). The form carries that
- * amount back ({@see MemberSide::SHOWN_FIELD}), and the press that registers the person alone sends it as
- * `expectedTotal`, so the saved card is charged only that. - A discount code and a donation (PAY-17, PAY-18): where
- * there is something to pay and no session walk-in code, the code applied and the donation chosen on this panel
- * ({@see PanelChoices}) are quoted with the seats, the code as the quote's `code` and the donation as one more
- * item, and the side draws the quote's lines and total. Where the quote now refuses a code kept (`codeRefused`,
- * `overLimit`), the code is forgotten and the server's words drawn under its field; where it refuses with a
- * donation kept, the donation is forgotten and the words drawn under the line; either way the side is quoted again
- * without it. The donations offered are those the Donate page lists, given once ({@see DonationLine}). - The saved
- * card: listPersonPaymentMethods, the one their payments are charged to; beside it, or alone where they have none,
- * another card, typed at the checkout (EVT-3). - A seat held for another card: where the last press paid with a
- * card that is not saved ({@see HeldPurchases}), the purchase is read once: its payment still going through, the
- * side says so and checks again; paid, it says they are registered; not given, the server's words. - What is to
- * sign: each agreement the server names as still to sign, `yours.toSign` in its order, by its document id and the
- * number of its current version, which is the one they sign now, and by its title ({@see
- * SessionDocumentsToSign::of()}): the side offers to sign each now, on its own page, which comes back here, or to
- * register and sign later. It never holds the button back, and once they have signed the side says nothing of it.
- * Registered, the confirmation reminds them, and after it the side says "Still to sign:" with each, while anything
- * is left. - The charge of the last press: where the press that registered left its charge still being settled
- * ({@see ChargeWait}), it is read once: still not settled, the side says so and checks again; settled, the side
- * says what came of it, registered or the card not charged, and forgets it. - Who is attending (EVT-3, EVT-12,
- * AGE-6): wherever the server names other people the person may register (`yours.others`, or the code's read's),
- * "Me" first and ticked, then each of them in the server's order, adults first: a child with "Under 18", or "Under
- * 18. Comes with a guardian." where the session takes them only with one (`guardianNeeded`, which keeps the tick);
- * anyone else the server says cannot be registered now drawn disabled with its words, never left out. Under the
- * list, where it holds another adult and the session asks something to be signed, that each adult signs their own.
- * - The waiting list: `yours.waitlistEntry` and the session's `seats` (EVT-31): a place with a seat offered, a
- * place still waiting, or, where everyone waiting is told and the server says they may register, the seat open to
- * them. Where they hold no place, the server says registering is refused as full, and its waiting list is open,
- * they may join it; any other thing missing is said as it is. - A missed class (EVT-21, EVT-22):
- * `yours.registration.noShow`, the registration's own no-show: "No-show" or "Excused", Appeal while it may be
- * appealed and no appeal is on file, or the appeal's status. - A block (EVT-21): where what is missing is
- * `registrationBlocked`, from the session's `yours` or the code's read's, the side draws "Register" disabled with
- * the server's words under it. A walk-in code never lifts a block. - A session walk-in (EVT-40): for a person an
- * instructor lets in with a code, whether they may register, what is missing and the agreements still to sign are
- * the code's read's `yours`, which counts what the code lifts; nothing of the waiting list, the discount code, the
- * donation or guests is drawn. Where the session takes a child and their record names children, the side is the one
- * that registers without a code: who is coming, the person ticked and each child a tick, and the amount on the
- * button quotePrice's for whoever is ticked, carried back with whom it is for, as without a code; where the quote
- * is refused, as for a class already over, no amount is drawn, the saved card is not offered, and the press goes to
- * the checkout, which shows its own total. Anyone else registers alone: the amount on the button is the code's
- * read's own `price`, the seat and the materials fee together ({@see WalkInCodes::amount()}), with no quote, and
- * the form carries it back, so the press charges the saved card only an amount this page showed ({@see
- * RegisterForSession}). Where the read gives the session and no amount that can be shown, no amount is drawn, the
- * saved card is not offered, and the press goes to the checkout, which shows its own total; where it gives no
- * session, the side says it cannot tell now. - The ways to pay (PAY-4): where the side registers with something to
- * pay, the plugins offered for the checkout the session says a purchase of its seats asks, drawn while "Another
- * card" is chosen, and in "Take the seat" where a seat is offered that costs the person something ({@see
- * SessionPaymentChoice}). - Nothing is read that the side does not draw: a person registered is asked for no card,
- * and a session with nothing to pay for no quote. Cancel carries the version tag of the registration as `yours`
- * gives it, with no read of its own; Leave the waiting list carries the place's, as `yours` answers it.
+ * Every fact is the server's, from the session as readSession answered it and from what the server answers
+ * beside it, and nothing is read that the side does not draw: a person registered is asked for no card, a
+ * session with nothing to pay for no quote, and a seat held for a card that is not saved
+ * ({@see HeldPurchases}) or the charge of the last press ({@see ChargeWait}) once, said as still settling
+ * until it is settled and then forgotten. The amount on the button is quotePrice's `amountDue` for the seat
+ * and the materials fee together, since one invoice holds both lines (PAY-32), or a session walk-in code's
+ * own `price` with no quote (EVT-40); the form carries it back ({@see MemberSide::SHOWN_FIELD}) so the
+ * saved card is charged only an amount this page showed, and where no amount can be shown none is drawn,
+ * the saved card is not offered, and the press goes to the checkout. A discount code or a donation the
+ * quote refuses is forgotten, with the server's words under its field, and the side is quoted again
+ * without it (PAY-17, PAY-18); where neither is drawn, neither is kept, so a press never sends a choice not
+ * shown. What is still to sign never holds the button back (AGR-5). A walk-in code never lifts a block
+ * (EVT-21). Who may attend (EVT-3, EVT-12, AGE-6), the waiting list (EVT-31) and a missed class (EVT-21,
+ * EVT-22) are drawn as `yours` answers them, and Cancel and Leave the waiting list carry the version tags
+ * it gives, with no read of their own (EVT-3, PAY-4).
  */
 final readonly class MemberSides
 {
@@ -223,7 +182,6 @@ final readonly class MemberSides
         if ($code !== null ? $walkIn === null : ($yours === null || $terms === null)) {
             return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
         }
-        // Each of what is left to sign is offered, in the server's order.
         $toSign = $this->toSign->of($session, $walkIn !== null ? $walkIn->toSign : $yours->toSign);
         if ($terms !== null && $registration !== null) {
             $paying = $registration->state === RegistrationState::AwaitingPayment;
@@ -262,7 +220,8 @@ final readonly class MemberSides
                     adultsSign: self::adultsSign($session, $walkIn->others), levelsSent: $request->old(PricingLevelChoices::OF_FIELD));
             }
             if ($amount === null && $code->session !== null) {
-                // The price cannot be said: no amount and no saved card, so the press goes to the checkout, which shows its own total.
+                // The price cannot be said: no amount and no saved card, so the press goes to the checkout,
+                // which shows its own total.
                 return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, button: 'Register and pay', toSign: $toSign, paid: true, payChoice: $this->payChoice($session, true));
             }
             if ($amount === null) {
@@ -316,8 +275,10 @@ final readonly class MemberSides
      * @param  ?ShownRefusal  $refusal  The refusal of the last press.
      * @param  ?string  $done  What the last press did.
      * @param  bool  $paid  Whether registering has something to pay.
-     * @param  list<array{documentId: string, title: string, href: string}>  $toSign  Each agreement still to sign, with the page that signs it ({@see SessionDocumentsToSign::of()}); empty for none offered.
-     * @param  list<array{id: string, name: string, own: bool, disabled: bool, words: ?string}>  $who  Who may attend ({@see who()}); empty for the person alone.
+     * @param  list<array{documentId: string, title: string, href: string}>  $toSign  Each agreement still to sign,
+     *                                                                                with the page that signs it; empty for none offered.
+     * @param  list<array{id: string, name: string, own: bool, disabled: bool, words: ?string}>  $who  Who may attend;
+     *                                                                                                 empty for the person alone.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list whose seat is open to them; null for none.
      * @param  ?Money  $walkInAmount  For a person let in with a session walk-in code, what registering charges
      *                                their card as the code's read says, in place of a quote; null otherwise.
@@ -386,7 +347,8 @@ final readonly class MemberSides
             );
         }
         if ($choices === null) {
-            // Neither the code nor the donation is drawn, so neither is kept: a press never sends a choice the person was not shown.
+            // Neither the code nor the donation is drawn, so neither is kept: a press never sends a choice the
+            // person was not shown.
             $this->choices->forget($session->id);
         }
         // A discount that applies by itself, as for a person with an affiliation, is named where no code is kept, and the
@@ -466,9 +428,9 @@ final readonly class MemberSides
 
     /**
      * How the seat this browser holds at the session stands, where the person paid with a card that is not
-     * saved: a charge for it still to settle, which holds the panel to saying so with no button; its time
+     * saved: a charge for it still unsettled, which holds the panel to saying so with no button; its time
      * past with its payment still going through; paid; or, where it ran out, was let go or the server does
-     * not know it any more, nothing, and it is forgotten. A seat still held within its time is kept, and is never
+     * not know it, nothing, and it is forgotten. A seat still held within its time is kept, and is never
      * paid by a later press, which opens a purchase of its own. One paid, or paid and not given with the
      * server's words, is drawn so for a while from its first such draw and then forgotten
      * ({@see HeldPurchases::stillShown()}).
@@ -516,7 +478,7 @@ final readonly class MemberSides
      * The state of a side that may not register: {@see MemberSide::BLOCKED} where what is missing is a
      * block from registering, {@see MemberSide::REFUSED} where it is who the person is, a certification
      * the class's program requires, their age or a session for members, so Register is drawn disabled with
-     * the server's words (`codingStandards.md`, Pages), and {@see MemberSide::MISSING} for anything else.
+     * the server's words, and {@see MemberSide::MISSING} for anything else.
      *
      * @param  ?SessionMissing  $missing  What is missing, as the server answers it; null where it says nothing.
      */
@@ -675,10 +637,10 @@ final readonly class MemberSides
      * @param  ?array{priceId: string, amount: ?int, currency: ?string}  $donation  The donation chosen on the panel; null for none.
      * @param  array<array-key, mixed>|string|null  $levelsSent  What the last press chose of each person's pricing level, by key; null for none.
      * @return array{words: string, due: ?Money, credit: ?array{0: string, 1: string}, quote: ?PricingQuoteWithCredit}|ShownRefusal
-     *                                                                                                                              What the button says ("$60", or "Free"), the amount the card is charged, which the
-     *                                                                                                                              form carries back, null where nothing was quoted, the credit that comes off and
-     *                                                                                                                              what is paid, in words, null where none comes off, and the quote itself; the
-     *                                                                                                                              server's refusal where it would not quote.
+     *                                                                                                                              What the button says ("$60", or "Free"), the amount the card is charged, which the form
+     *                                                                                                                              carries back, null where nothing was quoted, the credit that comes off and what is paid,
+     *                                                                                                                              in words, null where none comes off, and the quote itself; the server's refusal where it
+     *                                                                                                                              would not quote.
      */
     private function quoted(Session $session, ?array $people = null, ?string $code = null, ?array $donation = null, mixed $levelsSent = null): array|ShownRefusal
     {

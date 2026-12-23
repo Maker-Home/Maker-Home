@@ -14,7 +14,7 @@ final readonly class RegistrationAddressConfirmation
     /**
      * The fields, as the contract names them.
      *
-     * @param  \DateTimeImmutable|null  $confirmedAt  When the address was first proven. Null where it was not, as for a buyer whose address is no longer the one the purchase was made with.
+     * @param  \DateTimeImmutable|null  $confirmedAt  When the address was first proven. Null where it is not proven, as for a buyer whose address differs from the one the purchase was made with.
      * @param  RegistrationAccountOutcome|string  $account  What was done with the account: the address is now the sign-in address of the record the purchase made, the registrations are now the one record on file's, or nothing moved.
      */
     public function __construct(

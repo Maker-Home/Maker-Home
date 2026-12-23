@@ -19,8 +19,8 @@ use App\Support\Sessions\PracticeIds;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The permission function as the answer writer asks it of the practice session's records (docs/design.md
- * EVT-48), for a caller given the practice session ({@see PracticeAuthorization}): a record of the practice session is
+ * The permission function as the answer writer asks it of the practice session's records (EVT-48), for a
+ * caller given the practice session ({@see PracticeAuthorization}): a record of the practice session is
  * reached by a permission that the relationship `instructor`, or `programInstructor` for its program, gives, as a
  * class the caller teaches is; a made-up person of it is seen as a student is, by name and profile; and every
  * other question is the permission function's own. So a field an instructor of a real class is shown is shown

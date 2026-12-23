@@ -25,8 +25,8 @@ use App\Support\Notifications\Recipient;
  * of its roster on the member's side, where the attendance is submitted. The notice is sent after the
  * hook, so the session is read as it stands now: nobody is told of a session gone, canceled, or whose
  * attendance was submitted since. An instructor whose reach over the session has ended, the organization's
- * days after it ended (EVT-11), is told no more, since they can no longer submit it; the list of
- * the events role keeps the task. A session nobody teaches tells nobody.
+ * days after it ended (EVT-11), is not told, since they cannot submit it; the events role's task list
+ * keeps the task. A session nobody teaches tells nobody.
  */
 final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
 {

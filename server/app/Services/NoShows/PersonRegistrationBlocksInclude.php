@@ -19,10 +19,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's registration blocks, as an include of their read (API-25, R577, EVT-21): the first page of
- * the list of blocks with the person as its filter, of every status, fifty to a page, which listRegistrationBlocks goes
- * on from with the same filter. The page is read as the list reads it, so a page and its cursor are the same
- * wherever they are read.
+ * A person's registration blocks, as an include of their read (API-25, EVT-21): the first page of the
+ * list of blocks with the person as its filter, of every status, fifty to a page, which the list of blocks
+ * goes on from with the same filter. The page is read as the list reads it, so a page and its cursor are the
+ * same wherever they are read.
  */
 final readonly class PersonRegistrationBlocksInclude implements KeptByFilter, RecordInclude
 {

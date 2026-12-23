@@ -29,7 +29,7 @@ final readonly class RegistrationNoShow implements ShownForRecord
      * @param  ?\DateTimeInterface  $acknowledgedAt  When its person, or their guardian, acknowledged it as a warning (acknowledgeNoShow); null for one not acknowledged.
      * @param  ?\DateTimeInterface  $excusedAt  When an admin excused it, so it counts for nothing; null for one not excused.
      * @param  ?\DateTimeInterface  $appealUntil  When appeals of it close (appealNoShow), the start of a day where the organization is, the moment itself counting as closed; null where it does not count.
-     * @param  ?RegistrationNoShowAppeal  $appeal  Its appeal and where that stands; null where it was not appealed.
+     * @param  ?RegistrationNoShowAppeal  $appeal  Its appeal and where that stands; null where none was made.
      * @param  ?Registration  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
@@ -43,8 +43,7 @@ final readonly class RegistrationNoShow implements ShownForRecord
     ) {}
 
     /**
-     * A no-show's place on the ladder as the API gives it; not counted where the ladder has none for it,
-     * as while the migration of the no-shows' records is pending.
+     * A no-show's place on the ladder as the API gives it; not counted where the ladder has none for it.
      *
      * @param  Registration  $registration  The registration, a no-show.
      * @param  ?NoShow  $noShow  Its place on the ladder; null for none.

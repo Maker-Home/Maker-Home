@@ -65,9 +65,10 @@ use App\Support\Sessions\SessionRuleSet;
 use Carbon\CarbonImmutable;
 
 /**
- * The answers of the registrations part (EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with
- * its session and people, when its session pass was last issued, and whether it may be canceled now, by the rule the cancel keeps, what a call to register made with its charge, a cancel with what it gives back, and
- * who is registered for a session with what is left for them to sign.
+ * The answers of the registrations part (EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with its
+ * session and people, when its session pass was last issued, and whether it may be canceled now, by the rule
+ * the cancel keeps, what a call to register made with its charge, a cancel with what it gives back, and who
+ * is registered for a session with what is left for them to sign.
  */
 final readonly class RegistrationResources
 {
@@ -77,15 +78,17 @@ final readonly class RegistrationResources
      * @param  SessionRules  $rules  Each session's title, a class's its program's name.
      * @param  PricingLevels  $levels  The pricing level each registration names.
      * @param  SessionRepository  $sessions  Whether each session is over.
-     * @param  RegistrationTermsReader  $terms  The terms that hold for each registration, which say until when a person cancels it.
+     * @param  RegistrationTermsReader  $terms  The terms that hold for each registration, which say until when a
+     *                                          person cancels it.
      * @param  MembershipDays  $days  Now.
      * @param  SessionPasses  $passes  When each registration's working session pass was issued.
      * @param  PersonPhotoFiles  $photos  Which people registered have a photo the roster shows.
      * @param  AttendanceReader  $attendance  Whether each attended, and its no-show marks.
      * @param  Completions  $completions  What each earned.
      * @param  ClassCertifications  $certifications  The names of what was earned.
-     * @param  OnItsWayResources  $onItsWay  What each registration rests on, and which are linked to it, as the API gives them.
-     * @param  WalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their walk-in code yet.
+     * @param  OnItsWayResources  $onItsWay  What each registration rests on, and which are linked to it, as the API
+     *                                       gives them.
+     * @param  WalkInCodeColumns  $walkInColumns  Whether the columns that name a walk-in code are there.
      * @param  RegistrationNoShows  $noShows  Where each no-show stands on the ladder and for an appeal.
      * @param  EmailHints  $hints  Where a link to sign what the session asks would go, in part.
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its session.
@@ -96,10 +99,13 @@ final readonly class RegistrationResources
      * @param  AttachedDocumentResources  $documents  The documents each class's program carries.
      * @param  SessionLinks  $links  The links each session lists of its own, and who is given them.
      * @param  ProgramLinks  $programLinks  The links each session's program lists of its own.
-     * @param  RecordAuthorization  $authorization  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
-     * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
+     * @param  RecordAuthorization  $authorization  Whether the caller reads a registration only as the person who
+     *                                              registered it, or as an instructor of its class.
+     * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and
+     *                                            what a change costs.
      * @param  ListedItems  $items  The Store items each session lists.
-     * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its session's instructors now, and how many messages each has.
+     * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its session's instructors
+     *                                          now, and how many messages each has.
      * @param  PictureUrls  $addresses  The address of each roster photo.
      * @param  RegistrationSessionReviews  $reviews  The session review each registration was asked for.
      * @param  AreaRepository  $areas  The names of the areas each session is held in.
@@ -270,7 +276,8 @@ final readonly class RegistrationResources
         $programs = $presentedTo === null ? [] : self::programsOf($sets);
         // The areas each class is held in, given where its documents are, read for the page at once (POR-15).
         $areas = $presentedTo === null ? [] : $this->areasHeld(array_values($sessions->all()));
-        // The links each session lists of its own, by the one rule of who is given them (EVT-11), read for the page at once.
+        // The links each session lists of its own, by the one rule of who is given them (EVT-11), read for the page at
+        // once.
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, array_values($sessions->all()));
         $links = $this->links->of($linked);
         // Its program's links are given by the same rule, read through the program for the page at once.
@@ -361,7 +368,8 @@ final readonly class RegistrationResources
      * session names them, in two statements however many sessions there are.
      *
      * @param  list<Session>  $sessions  The sessions.
-     * @return array<int, list<Reference>> By the sessions' row keys; a session held at no area, or elsewhere, is left out.
+     * @return array<int, list<Reference>> By the sessions' row keys; a session held at no area, or elsewhere, is left
+     *                                     out.
      */
     private function areasHeld(array $sessions): array
     {
@@ -411,17 +419,18 @@ final readonly class RegistrationResources
 
     /**
      * What each registration's person has still to sign for its session, as the one decider gives it
-     * ({@see RegistrationChecks::toSignOfEach()}), told only to a caller who may read that person's agreements,
-     * as the read of a person's agreements decides it (`members.agreementSignature.view`: the person, their guardian, and
-     * a role that holds it): what a person has and has not signed is theirs. Empty for a registration canceled or
-     * whose session has ended. Each person is asked once, the permission and what is left alike, so a person's list
-     * costs the same whatever the number of their registrations.
+     * ({@see RegistrationChecks::toSignOfEach()}), told only to a caller who may read that person's
+     * agreements, as the read of a person's agreements decides it (`members.agreementSignature.view`: the
+     * person, their guardian, and a role that holds it): what a person has and has not signed is theirs.
+     * Empty for a registration canceled or whose session has ended. Each person is asked once, the permission
+     * and what is left alike, so a person's list costs the same whatever the number of their registrations.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  array<int, Session>  $sessions  Their sessions, by their row keys.
      * @param  array<int, Person>  $people  The people they name, by their row keys.
      * @param  Caller  $caller  Who reads them.
-     * @return array<int, list<array{documentId: string, versionNumber: int, title: string}>> By the registrations' row keys; none for one whose person's agreements the caller may not read.
+     * @return array<int, list<array{documentId: string, versionNumber: int, title: string}>> By the registrations' row
+     *                                                                                        keys; none for one whose person's agreements the caller may not read.
      */
     private function toSignOf(array $registrations, array $sessions, array $people, Caller $caller): array
     {
@@ -467,7 +476,8 @@ final readonly class RegistrationResources
      * a read of the cancel agree, and money that went back after all is never shown as held too.
      *
      * @param  RegistrationCanceled  $canceled  The cancel.
-     * @param  bool  $byLink  Whether the caller holds the token of the link that manages it, as {@see registrations()} takes it.
+     * @param  bool  $byLink  Whether the caller holds the token of the link that manages it, as {@see registrations()}
+     *                        takes it.
      */
     public function canceled(RegistrationCanceled $canceled, bool $byLink = false): RegistrationCancellation
     {
@@ -513,7 +523,8 @@ final readonly class RegistrationResources
      * credit that names one of its lines as given back of it. Read in two statements however many there are.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, array{amount: int, payers: list<int>}> By the registration's row key; one with no credit is left out.
+     * @return array<int, array{amount: int, payers: list<int>}> By the registration's row key; one with no credit is
+     *                                                           left out.
      */
     private function heldAsCredit(array $registrations): array
     {
@@ -544,11 +555,13 @@ final readonly class RegistrationResources
 
     /**
      * The roster of an event, in the order given: who is registered, with what is left for them to sign of
-     * what it asks, the address of the roster's photo of them where it is given (only for a registration confirmed, of a person
-     * with a photo they gave or a private photo the caller is given, {@see RosterAuthorization::privatePhotosGiven()}), whether they attended and their
-     * check-in, as the class's check-ins list it, read in one statement more, when the session pass that works was last issued (EVT-33), their no-show marks, and their mark of
-     * completion; and, to an admin who reads it whole, what each
-     * registration rests on and which registrations are linked to it (CERT-5), and who let its person in with a walk-in code (EVT-40); and where the
+     * what it asks, the address of the roster's photo of them where it is given (only for a registration
+     * confirmed, of a person with a photo they gave or a private photo the caller is given,
+     * {@see RosterAuthorization::privatePhotosGiven()}), whether they attended and their check-in, as the
+     * class's check-ins list it, read in one statement more, when the session pass that works was last issued
+     * (EVT-33), their no-show marks, and their mark of completion; and, to an admin who reads it whole, what
+     * each registration rests on and which registrations are linked to it (CERT-5), and who let its person in
+     * with a walk-in code (EVT-40); and where the
      * link to sign what is left would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
      * who may see a person's money, what of a canceled registration is not refunded yet and the payment it
      * is owed on (EVT-8); and, to a caller who may view the holdings of every certification the class's
@@ -559,7 +572,8 @@ final readonly class RegistrationResources
      * @param  list<Registration>  $registrations  Its registrations.
      * @param  bool  $whole  Whether the caller reads the roster whole, as an admin; false for an instructor,
      *                       who is not given when each was made.
-     * @param  ?Caller  $caller  Who is calling, who is given whether each completed the program where they may be; null for nobody, who is given none.
+     * @param  ?Caller  $caller  Who is calling, who is given whether each completed the program where they may be;
+     *                           null for nobody, who is given none.
      * @return list<Registrant>
      */
     public function registrants(Session $session, array $registrations, bool $whole = true, ?Caller $caller = null): array
@@ -571,7 +585,8 @@ final readonly class RegistrationResources
         $confirmedPeople = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)));
         $privateKeptAt = $this->photos->getPrivatePhotosUpdatedAt($confirmedPeople);
         $privatePhotos = $caller === null ? [] : $this->rosterAuthorization->privatePhotosGiven($caller, $session, array_values(array_intersect_key($people, $privateKeptAt)));
-        // When the picture the roster gives was kept: the private photo where it is given, else the one the person gave.
+        // When the picture the roster gives was kept: the private photo where it is given, else the one the person
+        // gave.
         $withPhoto = array_intersect_key($privateKeptAt, $privatePhotos) + array_map(static fn (GivenPhoto $photo): \DateTimeImmutable => $photo->keptAt, $this->photos->getGivenPhotos($confirmedPeople));
 
         $attended = $this->attendance->of($registrations);
@@ -801,8 +816,8 @@ final readonly class RegistrationResources
 
     /**
      * How many of a registration's guests came, as a check-in answers it: none while it waits to sign, and
-     * never more than the registration now brings. Where the check-in does not keep the number yet, its
-     * column's migration pending, every guest the registration brings came.
+     * never more than the registration now brings. Where the check-in keeps no number, every guest the
+     * registration brings came.
      *
      * @param  CheckIn  $checkIn  The check-in.
      * @param  Registration  $registration  Its registration.
@@ -819,7 +834,7 @@ final readonly class RegistrationResources
 
     /**
      * The public ids of the integration keys that registered some registrations or excused their no-shows,
-     * read in one statement, and none where no key did. A registration read before a column was there names no key.
+     * read in one statement, and none where no key did.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, Reference> By the key's row key.

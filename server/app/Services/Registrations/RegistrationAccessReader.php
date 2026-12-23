@@ -212,7 +212,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
      * at least that, or where the ledger's reader finds it paid in full and then given back whole with a
      * void among what gave it back, as a void that returns the money as credit does
      * ({@see LedgerReader::givenBackWhole()}). A registration is refunded where a line of it went back and
-     * nothing paid is left on any. A refund confirmed and not yet settled, or one that failed, is not on the
+     * nothing paid is left on any. A refund confirmed and unsettled, or one that failed, is not on the
      * ledger, so it counts for nothing; a line never paid (free, priced at nothing, or waived) never went
      * back. Read in two statements however many there are, and in a fixed number more where a line among
      * them was voided with nothing paid left on it.

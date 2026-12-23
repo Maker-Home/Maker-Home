@@ -13,10 +13,11 @@ use App\Services\Registrations\WaitlistReader;
  * moves or cancels it themselves and when they ask. Somebody is signed up while the class has a
  * registration that is not canceled, confirmed or awaiting payment; a place on its waiting list that has
  * not ended; or a seat at it held by a purchase that is open, paid for yet or not: a purchase being typed,
- * a checkout begun, a charge that failed while the seat is still held, a free seat not yet completed, and
- * a seat taken from the waiting list by opening a purchase. Each is asked of the part that works it out
- * already, the held seats as the seats taken count them, so once a hold runs out it counts no more. Asked under the session's lock, the lock that registering, joining the
- * waiting list and starting a purchase each take first, it holds until the caller's transaction ends.
+ * a checkout begun, a charge that failed while the seat is still held, a free seat not completed, and a seat
+ * taken from the waiting list by opening a purchase. Each is asked of the part that works it out already,
+ * the held seats as the seats taken count them, so once a hold runs out it counts no more. Asked under the
+ * session's lock, the lock that registering, joining the waiting list and starting a purchase each take
+ * first, it holds until the caller's transaction ends.
  */
 final readonly class SessionSignUps
 {

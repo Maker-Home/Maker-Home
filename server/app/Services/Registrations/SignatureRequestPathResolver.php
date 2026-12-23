@@ -13,9 +13,7 @@ use App\Models\Registrations\SignatureRequest;
  */
 final readonly class SignatureRequestPathResolver implements PathRecordResolver
 {
-    /**
-     * @param  SignatureRequests  $requests  The requests.
-     */
+    /** @param  SignatureRequests  $requests  The requests an id is looked up in. */
     public function __construct(private SignatureRequests $requests) {}
 
     /**

@@ -35,44 +35,34 @@ use App\Support\Refusal;
 use App\Support\Registrations\SessionPurchaseAsk;
 
 /**
- * Buy seats at a session (EVT-4, EVT-6, AGE-6), for a person who is not signed in, or for a member who
- * pays with a card that is not saved. It opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no
- * person, no registration and no invoice: paying the purchase at a checkout, or completing it where there
- * is nothing to pay, does that, with the purchase's own operations.
+ * Buy seats at a session (EVT-3, EVT-4, EVT-6, AGE-6, SEC-13, EVT-40).
  *
- * A caller nobody signed in types a name, an email, and the date of birth where the session asks it, and
- * may register children along with themselves, each a name and a date of birth;
- * a parent who only registers a child says they do not attend. A caller signed in types none of that and
- * names the other people on record they register. The checks of registering run in their order, asked of the people as
- * typed, and the first that refuses says what is missing. Each seat is priced at the member's price for a
- * member in good standing or in grace, and at the nonmember's otherwise, with the materials fee. Of two
- * people wanting the last seat at once, one holds it and the other is refused that the session is full.
- *
- * Opening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of
- * its owner (SEC-13). A caller not signed in who goes back sends `replacementFor`, the id and the secret
- * of the purchase of seats at this session they started before, and that one is canceled first, so its
- * seats are not counted against the new one; a buyer signed in has their own canceled. Either stays open
- * where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong
- * secret is answered as a purchase that does not exist, and counted against the caller's address.
- *
- * The session is judged first, as its read judges it: a caller who does not read every session is refused a
- * draft or a private session naming `events.session.view`, and one who
- * reads every session is answered that a draft or a private session is not found, since no seat of it is sold.
- *
- * The email typed is looked up for one thing alone: an address on file for a person blocked from
- * registering is refused in words that give no reason, and an email to it says why and until when
- * (EVT-4, EVT-21). Every other answer is the same whatever is on file. The email typed is counted under
- * the one count every message to a typed address shares, and one address is given only a few free seats
- * at one session in a day.
- *
- * A person let in at the door sends the walk-in code the instructor's card showed (EVT-40), and buys
- * the seats of the buyer where they attend and of the people they name with it, signed in or not, and
- * no guest: it lifts, for each of them, registration that has closed, a session that has started, a full
- * session, a certification the program requires and a session for members, and the bounds on the seats of one
- * address are not asked. A code that is wrong, of another session or closed is
- * refused as one, and a wrong one is written as a refused credential against the caller's address and
- * counted once, as a failure of the class by the rate limit step. A wrong secret of an earlier purchase
- * named is the same.
+ * For a caller not signed in, or a member paying with a card that is not saved: it opens a purchase that
+ * holds the seats for a few minutes, with the secret that reaches it, and makes no person, no registration
+ * and no invoice; paying the purchase at a checkout, or completing it with nothing to pay, does that with
+ * the purchase's own operations. A caller nobody signed in types a name, an email, the date of birth where
+ * the session asks it, and children with theirs, and a parent who only registers a child says they do not
+ * attend; a caller signed in types none of that and names the other people on record they register. The
+ * checks of registering run in their order, asked of the people as typed, and the first that refuses says
+ * what is missing; of two people wanting the last seat, one holds it and the other is refused that the
+ * session is full. Each seat is priced at the member's price for a member in good standing or in grace and
+ * at the nonmember's otherwise, with the materials fee. The session is judged first, as its read judges it:
+ * a draft or a private session is refused `permissionMissing` naming `events.session.view` to a caller who
+ * does not read every session, and `notFound` to one who does, since no seat of it is sold. Opening a
+ * purchase cancels no other by itself (SEC-13): a caller not signed in sends `replacementFor`, the id and
+ * the secret of the purchase of seats at this session they started before, and a buyer signed in has their
+ * own, and that one is canceled first so its seats are not counted against the new one, stays open where
+ * the new one is refused, and refuses `paymentUnderWay` while its charge is not settled; a wrong secret, or
+ * an id of none, is answered `notFound` and counted against the caller's address. The email typed is looked
+ * up for one thing alone: an address on file for a person blocked from registering is refused in words that
+ * give no reason, and an email to it says why and until when (EVT-4, EVT-21); every other answer is the same
+ * whatever is on file. The email is counted under the one count every message to a typed address shares,
+ * and one address is given only a few free seats at one session in a day (`overLimit`). A walk-in code
+ * (EVT-40) buys the seats of the buyer where they attend and of the people they name, no guest, lifts for
+ * each of them registration closed, a session started, a full session, a certification required and a
+ * session for members, and skips the bounds on the seats of one address; one wrong, of another session or
+ * closed is refused `walkInCodeRefused`, and a wrong one is written as a refused credential against the
+ * caller's address and counted once as a failure of the class by the rate limit step.
  */
 final readonly class StartSessionPurchase
 {
@@ -106,18 +96,19 @@ final readonly class StartSessionPurchase
      *
      * @param  StartSessionPurchaseRequest  $request  Who buys, and for whom.
      * @param  Session  $sessionId  The session the path names.
-     * @return PurchaseStarted|Refusal A refusal: `permissionMissing` naming `events.session.view` for a draft or a
-     *                                 private session, to a caller who does not read every session, and
-     *                                 `notFound` for it to one who does;
-     *                                 `unknownReference` for a child the caller may not register; `invalidArgument` for what a caller
-     *                                 signed in sends that is on record, or what one nobody signed in
-     *                                 leaves out, or an earlier purchase of another session; `notFound` too
-     *                                 for an earlier purchase named with a secret not its own;
-     *                                 `paymentUnderWay` while an earlier purchase's charge is not settled; `overLimit` past the count of the email typed, the free
-     *                                 seats for one address or the open purchases; `registrationNotHere`,
-     *                                 `sessionCanceled`, `sessionEnded`, `registrationClosed`,
-     *                                 `audienceExcludes`, `ageLineExcludes`, `guardianNeeded`, `certificationRequired`,
-     *                                 `alreadyRegistered` for a signed-in caller's own people, `sessionFull`,
+     * @return PurchaseStarted|Refusal A refusal: `permissionMissing` naming `events.session.view` for a draft
+     *                                 or a private session, to a caller who does not read every session, and
+     *                                 `notFound` for it to one who does; `unknownReference` for a child the
+     *                                 caller may not register; `invalidArgument` for what a caller signed in
+     *                                 sends that is on record, or what one nobody signed in leaves out, or
+     *                                 an earlier purchase of another session; `notFound` too for an earlier
+     *                                 purchase named with a secret not its own; `paymentUnderWay` while an
+     *                                 earlier purchase's charge is not settled; `overLimit` past the count
+     *                                 of the email typed, the free seats for one address or the open
+     *                                 purchases; `registrationNotHere`, `sessionCanceled`, `sessionEnded`,
+     *                                 `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
+     *                                 `guardianNeeded`, `certificationRequired`, `alreadyRegistered` for a
+     *                                 signed-in caller's own people, `sessionFull`,
      *                                 `walkInCodeRefused` for a walk-in code that does not let the
      *                                 buyer in, `priceUnavailable` and `currencyRefused`.
      */
@@ -129,7 +120,8 @@ final readonly class StartSessionPurchase
         }
         $signedIn = $caller->signedInPersonId();
         $buyer = $signedIn === null ? null : $this->people->find($signedIn->value);
-        // A caller signed in sends nothing of who they are, and one not signed in names nobody on record: the input step refused both.
+        // A caller signed in sends nothing of who they are, and one not signed in names nobody on record: the
+        // input step refused both.
         $attendees = [];
         foreach (array_keys($buyer === null ? [] : $request->attendeeIds()) as $place) {
             $attendee = InputRecords::of($request)->one("attendeeIds.{$place}", Person::class);

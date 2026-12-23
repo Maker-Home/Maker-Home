@@ -35,13 +35,12 @@ use App\Support\Sessions\SessionAccessInput;
  * nothing of how it is opened. Sent again, it must be on the record the path names and say what that
  * record says of it: a tool's wait for an instructor, an area's door kept unlocked or not and for how long.
  * Any difference is refused as a place newly named is. Left out, it is kept all the same; and on each session
- * of a range it stays on the sessions it was on, with what each says of it, and reaches no other
- * ({@see keep()}). The window and whether an outside door waits for an instructor are the arrangement's
- * own, but they change how every place on it opens: while the record holds a place the caller may not
- * see, a change of either is refused as a change of that place is, and sent unchanged they pass. The
- * session's own times are not held by this. A door kept unlocked
- * is kept no longer than the setting `doorUnlockMaxSeconds` says at the save (EVT-39). And the answer of a
- * stored arrangement, each place by its summary, by name.
+ * of a range it stays on the sessions it was on, with what each says of it, and reaches no other. The
+ * window and whether an outside door waits for an instructor are the arrangement's own, but they change how
+ * every place on it opens: while the record holds a place the caller may not see, a change of either is
+ * refused as a change of that place is, and sent unchanged they pass. The session's own times are not held
+ * by this. A door kept unlocked is kept at most as long as the setting `doorUnlockMaxSeconds` says at the
+ * save (EVT-39). And the answer of a stored arrangement, each place by its summary, by name.
  */
 final readonly class SessionAccessPlaces
 {

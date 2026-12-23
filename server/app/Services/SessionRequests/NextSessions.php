@@ -10,8 +10,7 @@ use App\Models\Programs\Program;
 /**
  * The next session of each of some programs, a class or an event (EVT-17, EVT-20, CERT-8): its
  * coming session that starts first ({@see SessionRequestReader::comingSessionsOf()}), by its id, its program's
- * name and its start. A program's answer and a certification's refresher both give it so, read for a whole list
- * in two statements whatever its length.
+ * name and its start, read for a whole list in two statements whatever its length.
  */
 final readonly class NextSessions
 {

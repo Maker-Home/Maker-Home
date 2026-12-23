@@ -11,10 +11,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `GET /sessions`: the old address of the calendar's own page. The home has the calendar at its centre and
- * covers classes and events, so this address leads there: to the member's home for a person signed in,
- * and to the visitor's home for anyone else, with what the address asked of the calendar (a view, a month,
- * a filter) kept, and nothing else of it.
+ * `GET /sessions`: leads to the home, which holds the calendar of classes and events: the member's home for
+ * a person signed in, the visitor's home for anyone else, with what the address asked of the calendar (a
+ * view, a month, a filter) kept, and nothing else of it.
  */
 final readonly class RedirectToHome
 {

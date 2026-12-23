@@ -14,8 +14,8 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one writer of the tax class the lines of every session of a program are set apart in (docs/design.md
- * PAY-67, PAY-72, EVT-1, EVT-43): the seat (`classSeat`) and the materials fee (`materialsFee`) of each of
+ * The one writer of the tax class the lines of every session of a program are set apart in (PAY-67,
+ * PAY-72, EVT-1, EVT-43): the seat (`classSeat`) and the materials fee (`materialsFee`) of each of
  * its pricing levels, kept on the level as its prices are, each through the tax table's one function for
  * setting a thing apart ({@see TaxTable::setApart()}), so a taxed class takes somebody's advice, which the
  * level's row keeps beside the key, and its audit entry carries both. Who acted is the audit entry's.

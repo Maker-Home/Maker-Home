@@ -18,8 +18,8 @@ use App\Support\Api\Caller;
  * confirmation, reads that one registration whole but for who registered it, and so does the link that
  * appeals its no-show, which reads no step of the ladder (SEC-32, EVT-22).
  *
- * A caller names in `include` what to give beside the registration (API-25, R577, R579): its messages (EVT-46),
- * the first page of their own list, which goes on from the page's `nextCursor`. The answer then carries
+ * A caller names in `include` what to give beside the registration (API-25): its messages (EVT-46), the
+ * first page of their own list, which goes on from the page's `nextCursor`. The answer then carries
  * `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the
  * call is never refused for it. Without `include` the registration alone is answered.
  */

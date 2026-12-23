@@ -17,10 +17,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A session's signature requests as an include of its read (API-25, R577, AGR-6, POR-12): the
- * first page of the requests made at its check-ins, newest first, fifty to a page, each with where it stands,
- * whom it is for and who made it, which listSessionSignatureRequests goes on from. Both build their page here,
- * so a page and its cursor are the same wherever they are read. Never a code's secret.
+ * A session's signature requests as an include of its read (API-25, AGR-6, POR-12): the first page of
+ * the requests made at its check-ins, newest first, fifty to a page, each with where it stands, whom it is
+ * for and who made it, which listSessionSignatureRequests goes on from. Both build their page here, so a
+ * page and its cursor are the same wherever they are read. Never a code's secret.
  */
 final readonly class SessionSignatureRequestsInclude implements RecordInclude
 {
@@ -36,9 +36,9 @@ final readonly class SessionSignatureRequestsInclude implements RecordInclude
     /**
      * One page of the session's requests, newest first.
      *
-     * @param  Session  $session  The session.
      * @param  PageRequest  $page  The page asked for.
-     * @return SignatureRequestList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return SignatureRequestList|Refusal A refusal with code `invalidArgument` for a cursor this list did
+     *                                      not give.
      */
     public function page(Session $session, PageRequest $page): SignatureRequestList|Refusal
     {
@@ -100,9 +100,9 @@ final readonly class SessionSignatureRequestsInclude implements RecordInclude
     }
 
     /**
-     * The most statements that read the page, whatever the number of requests, as the person's own include of
-     * them states it: the requests, where each stands, the people, the agreements and the makers, and for the
-     * answers what each names. Two more count the list's total.
+     * The most statements that read the page, whatever the number of requests, as the person's own include
+     * of them states it: the requests, where each stands, the people, the agreements and the makers, and for
+     * the answers what each names. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int

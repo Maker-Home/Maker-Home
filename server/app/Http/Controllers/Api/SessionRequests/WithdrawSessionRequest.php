@@ -16,13 +16,12 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Withdraw a session request (EVT-17): its person withdraws it from the portal's list of
- * requests, and it ends as withdrawn; an admin who runs events closes it from the admins' list with a
- * reason, and its person is told why. One ended already is answered as it stands.
+ * Withdraw a session request (EVT-17): its person withdraws it, and it ends as withdrawn; an admin who runs
+ * events closes it with a reason, and its person is told why. One ended already is answered as it stands.
  *
  * An integration key given the permission closes any request as an admin does, with a reason its person is
- * told, and the request records the key as who ended it (API-22). Until the migration that keeps the key
- * has run, a key is refused as unavailable.
+ * told, and the request records the key as who ended it (API-22). A key is refused as unavailable where the
+ * request cannot record it.
  */
 final readonly class WithdrawSessionRequest
 {
@@ -30,7 +29,7 @@ final readonly class WithdrawSessionRequest
      * @param  SessionRequests  $requests  Withdraws it.
      * @param  SessionRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who withdraws it: the person signed in, or an integration key.
-     * @param  KeyColumns  $keyColumns  Whether the request keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the request can record a key.
      */
     public function __construct(
         private SessionRequests $requests,
@@ -46,7 +45,7 @@ final readonly class WithdrawSessionRequest
      * @param  SessionRequestRecord  $sessionRequestId  The request the path names.
      * @return SessionRequest|Refusal A refusal with code `invalidArgument` for an admin or a key that gives no
      *                                reason, or a person who gives one for their own request; `unavailable`
-     *                                for a key while the update that keeps it has not run.
+     *                                for a key the request cannot record.
      */
     public function __invoke(WithdrawSessionRequestRequest $request, SessionRequestRecord $sessionRequestId): SessionRequest|Refusal
     {

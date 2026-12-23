@@ -30,8 +30,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * ends, and two that end together are ordered by the registration's key. Step 1 is the
  * warning; step 2 and later call for a block of the days the setting gives that step.
  *
- * Settling a person makes or withdraws their waiting block: a pending block whose no-show no longer calls
- * for one is withdrawn, and where none then waits, the no-show that calls for one and has none, its class
+ * Settling a person makes or withdraws their waiting block: a pending block whose no-show does not call
+ * for one now is withdrawn, and where none then waits, the no-show that calls for one and has none, its class
  * ended first, gets one, pending, where its session ended inside the window's days before now: an older one
  * still counts toward a later one's step and never gets a block of its own, so a setting changed or an
  * excuse cleared never proposes a block for a class missed long ago. One waits at a time. The ladder writes a block only as pending or

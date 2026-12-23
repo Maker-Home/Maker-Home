@@ -126,7 +126,7 @@ final readonly class AgeLineCheck
 
     /**
      * The line of every band as the bands are set now, youngest first: a band with no line reads alone,
-     * and a line for an age that no longer starts a band is not among them.
+     * and a line for an age that starts no band now is not among them.
      *
      * @param  AgeLines  $lines  The lines as recorded.
      * @return list<array{band: AgeBand, line: AgeLine}>

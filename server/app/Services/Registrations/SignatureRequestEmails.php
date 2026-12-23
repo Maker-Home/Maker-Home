@@ -34,34 +34,23 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Email the link (AGR-6, AGR-8, SEC-14, SEC-32): signature requests sent by email for a
- * person who waits to sign at a session's check-in, each a link to sign on their own phone.
+ * Email the link (AGR-6, AGR-8, SEC-14, SEC-32): signature requests sent by email, for a person who waits
+ * to sign at a session's check-in and for a person to sign one agreement at onboarding, each a link to
+ * sign on their own phone.
  *
- * One press makes one request for each address the link goes to, under the session's lock, as a code is
- * made: for a person under 18, first one to each parent or guardian on record who has an email address;
- * then one to the address the instructor typed, or where none was typed to the address the person's own
- * messages go to, where there is one. A typed address is used for that one message, changes nothing on
- * the person's record and names nobody. An address already sent to by the same press is not sent to twice.
- *
- * Sending is limited for each person and each class, counted from the requests stored, as free seats are:
- * for one check-in, the person is sent at most {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON}
- * requests, a typed address counted as theirs, and each parent or guardian on record at most as many, a
- * guardian past it left out of the press; a class is sent at most
- * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR} in an hour, this press's among
- * them. The counts are taken holding the session's row for update, as a session's seats are counted, so two
- * presses of one class are counted one after the other and cannot be raced.
- *
- * At onboarding one press makes one request for a person to sign one agreement, with no check-in: to the
- * address typed, or else to the address the person's own messages go to. Holding the person's row and the
- * maker's for update, the lower key first, the person is sent at most
- * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON} links for that agreement in 24 hours, a
- * typed address counted as theirs, and the maker sends at most
- * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR} such links in an hour.
- *
- * Until the migration that keeps whom a link went to has run, the email way is answered as not offered.
- *
- * Each request runs out with the link type's lifetime. After the commit one job for each request makes its
- * link and sends the notice, unless the request no longer stands; the job carries the request's id alone.
+ * One press makes one request for each address the link goes to, under the session's lock as a code is
+ * made, or, at onboarding, holding the person's row and the maker's for update, the lower key first: for a
+ * person under 18 first each parent or guardian on record with an email address, then the address typed,
+ * or where none was typed the address the person's own messages go to; an address is sent to once by one
+ * press, and a typed address is used for that one message, changes nothing on the person's record and
+ * names nobody. Sending is limited for each person, each class and each maker,
+ * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON},
+ * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR} and
+ * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR}, counted from the requests
+ * stored under those locks, as free seats are, so two presses are counted one after the other and cannot
+ * be raced. Each request runs out with the link type's lifetime. After the commit one job for each request
+ * makes its link and sends the notice, unless the request has ended; the job carries the request's id
+ * alone.
  */
 final readonly class SignatureRequestEmails
 {
@@ -72,7 +61,8 @@ final readonly class SignatureRequestEmails
     private const int DAY = 86_400;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction the requests are made in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction the requests are made in. Its default
+     *                                                    connection is asked at each call.
      * @param  SignatureRequests  $requests  The check that the person still waits, under the session's lock.
      * @param  PersonRepository  $people  The address each person's messages go to.
      * @param  GuardianshipRepository  $guardianships  The parents and guardians on record of a person under 18.
@@ -81,7 +71,7 @@ final readonly class SignatureRequestEmails
      * @param  SessionDays  $days  The moment now, and the organization's time of a moment.
      * @param  Dispatcher  $jobs  Pushes the jobs that send the links.
      * @param  LoggerInterface  $log  The log.
-     * @param  SentToPersonColumn  $sentToPerson  Whether a request keeps whom its link went to yet.
+     * @param  SentToPersonColumn  $sentToPerson  Whether a request has the column that keeps whom its link went to.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
@@ -104,7 +94,8 @@ final readonly class SignatureRequestEmails
      * @param  CheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $typed  The address the instructor typed in place of the person's own; null for none.
-     * @param  ?string  $documentId  The id of the document the request asks; null for the first of what the session asks that is still to sign.
+     * @param  ?string  $documentId  The id of the document the request asks; null for the first of what the
+     *                               session asks that is still to sign.
      * @return SignatureRequest|Refusal|RefusalResponse The last request made. A refusal as
      *                                                  {@see SignatureRequests::waitingUnderLock()} gives
      *                                                  one; `emailNeeded`, naming `email`, where no request
@@ -123,7 +114,8 @@ final readonly class SignatureRequestEmails
         }
 
         return $this->connections->connection()->transaction(function () use ($checkIn, $by, $typed, $documentId): SignatureRequest|Refusal|RefusalResponse {
-            // The session's row for update, as a session's seats are counted under, so that two presses of one class count one after the other.
+            // The session's row for update, as a session's seats are counted under, so that two presses of one
+            // class count one after the other.
             Session::query()->whereKey($checkIn->instructedSessionKey())->lockForUpdate()->firstOrFail();
             $waiting = $this->requests->waitingUnderLock($checkIn, $by, $documentId);
             if ($waiting instanceof Refusal) {
@@ -186,7 +178,8 @@ final readonly class SignatureRequestEmails
         }
 
         return $this->connections->connection()->transaction(function () use ($person, $agreement, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
-            // The person's row and the maker's for update, the lower key first, so that both counts are taken one press after the other.
+            // The person's row and the maker's for update, the lower key first, so that both counts are taken
+            // one press after the other.
             $refused = $this->requests->personUnderLock($person, $agreement, $by);
             if ($refused !== null) {
                 return $refused;
@@ -225,8 +218,6 @@ final readonly class SignatureRequestEmails
      * this one, past the person's number; or the maker's links for people in the last hour, with this one,
      * past the maker's number. Null within both.
      *
-     * @param  Person  $person  The person.
-     * @param  Document  $agreement  The agreement.
      * @param  ActedBy  $by  The maker: an admin, or an integration key.
      * @return Refusal|RefusalResponse|null The refusal `overLimit`, the maker's with `Retry-After`.
      */
@@ -246,7 +237,8 @@ final readonly class SignatureRequestEmails
         if (count($inTheHour) + 1 <= $perMaker) {
             return null;
         }
-        // Room is made as the oldest of the hour's links age out of it: as many as this press passes the limit by.
+        // Room is made as the oldest of the hour's links age out of it: as many as this press passes the limit
+        // by.
         $oldest = $inTheHour[min(count($inTheHour) + 1 - $perMaker, count($inTheHour)) - 1] ?? null;
         $until = $oldest === null ? $now->addSeconds(self::HOUR) : $oldest->addSeconds(self::HOUR);
         $time = $this->days->local($until)->format('g:i a');
@@ -272,7 +264,8 @@ final readonly class SignatureRequestEmails
      *
      * @param  Person  $person  The person who waits.
      * @param  ?string  $typed  The address typed; null for none.
-     * @return list<array{0: ?Person, 1: string}> The person each goes to, null for a typed address, and the address.
+     * @return list<array{0: ?Person, 1: string}> The person each goes to, null for a typed address, and the
+     *                                            address.
      */
     private function targets(Person $person, ?string $typed): array
     {
@@ -315,7 +308,8 @@ final readonly class SignatureRequestEmails
      *
      * @param  WaitingCheckIn  $waiting  The check-in, locked.
      * @param  list<array{0: ?Person, 1: string}>  $targets  Whom this press would send to.
-     * @return non-empty-list<array{0: ?Person, 1: string}>|Refusal|RefusalResponse Whom it sends to; or the refusal `overLimit`.
+     * @return non-empty-list<array{0: ?Person, 1: string}>|Refusal|RefusalResponse Whom it sends to; or the
+     *                                                                              refusal `overLimit`.
      */
     private function withinLimits(WaitingCheckIn $waiting, array $targets): array|Refusal|RefusalResponse
     {
@@ -357,7 +351,8 @@ final readonly class SignatureRequestEmails
         if (count($inTheHour) + count($targets) <= $perSession) {
             return $targets;
         }
-        // Room is made as the oldest of the hour's requests age out of it: as many as this press passes the limit by.
+        // Room is made as the oldest of the hour's requests age out of it: as many as this press passes the
+        // limit by.
         $freed = count($inTheHour) + count($targets) - $perSession;
         $oldest = $inTheHour[min($freed, count($inTheHour)) - 1] ?? null;
         $until = $oldest === null ? $now->addSeconds(self::HOUR) : $oldest->addSeconds(self::HOUR);
@@ -366,8 +361,8 @@ final readonly class SignatureRequestEmails
     }
 
     /**
-     * The refusal of a link to sign sent by email once the person of a check-in was sent their number of them:
-     * the one sentence, which the practice session answers too (EVT-48).
+     * The refusal of a link to sign sent by email once the person of a check-in was sent their number of
+     * them: the one sentence, which the practice session answers too (EVT-48).
      *
      * @param  string  $name  The person's name, as the roster gives it.
      */
@@ -377,8 +372,8 @@ final readonly class SignatureRequestEmails
     }
 
     /**
-     * The refusal of a link to sign sent by email once the class was sent its number of them in an hour, with the
-     * seconds to wait: the one sentence, which the practice session answers too (EVT-48).
+     * The refusal of a link to sign sent by email once the class was sent its number of them in an hour, with
+     * the seconds to wait: the one sentence, which the practice session answers too (EVT-48).
      *
      * @param  \DateTimeImmutable  $until  When a link may be sent again, where the organization is.
      * @param  int  $seconds  How long until then, at least one.

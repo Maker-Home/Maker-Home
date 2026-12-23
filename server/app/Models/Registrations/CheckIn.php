@@ -23,18 +23,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A registration checked in at its session (EVT-9, AGR-6): when the person
- * arrived, and when they were checked in, whether they came late or left early, and the type of code
- * scanned to check them in, where one was, and how many of the guests the registration brings came
- * with them, and who made it: a person, or an integration key that called alone, set by the call that made
- * the row or checked it in. A person with something the session asks still to sign has arrived and is not
- * checked in until they sign; such a row is no check-in for attendance, and their signing keeps who made
- * it. One for a registration.
- * Written only through {@see CheckIns}.
+ * A registration checked in at its session (EVT-9, AGR-6).
  *
- * The people who teach its session reach it as they reach the session (PRM-15). It belongs to the person
- * registered, so a caller who may not see that person is answered as for a check-in that does not exist
- * (SEC-10).
+ * One for a registration, with when the person arrived and was checked in, whether they came late or left
+ * early, the type of code scanned where one was, how many of the registration's guests came, and who made
+ * it, a person or an integration key that called alone. A person with something still to sign has arrived
+ * and is not checked in until they sign; such a row is no check-in for attendance, and their signing keeps
+ * who made it. It belongs to the person registered, so a caller who may not see that person is answered as
+ * for a check-in that does not exist (SEC-10), and the people who teach its session reach it as they reach
+ * the session (PRM-15). Written only through {@see CheckIns}.
  *
  * @property int $id
  * @property string $public_id
@@ -45,7 +42,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $left_early Whether they left before the session ended.
  * @property ?AccessCredentialType $credential_type The type of code scanned to check them in; null for a tap on their name.
  * @property int $guests_present How many of the registration's guests came with them, 0 to 8; it starts as every guest the registration brings.
- * @property ?int $checked_in_by_person_id The person who checked them in; null for a key's check-in, and for a row made before who was kept.
+ * @property ?int $checked_in_by_person_id The person who checked them in; null for a key's check-in, or where nobody is on record.
  * @property ?int $checked_in_by_integration_key_id The integration key that checked them in, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

@@ -12,10 +12,9 @@ use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Refusal;
 
 /**
- * Offer to teach (EVT-18, W-51): one of a program's instructors offers, for themselves, to
- * teach the program while it needs a teacher, with the dates they can, or to teach a session of it that is
- * coming with no instructor, from the member's page of what needs a teacher. The admins who run events are
- * told.
+ * Offer to teach (EVT-18, W-51): one of a program's instructors offers, for themselves, to teach the program
+ * while it needs a teacher, with the dates they can, or to teach a session of it that is coming with no
+ * instructor. The admins who run events are told.
  */
 final readonly class OfferToTeach
 {

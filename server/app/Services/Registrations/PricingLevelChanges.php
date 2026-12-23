@@ -55,33 +55,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Changing the pricing level of a registration (EVT-44): the one rule of who may change it
- * and until when, what a change costs or gives back, and the change itself.
+ * Changing the pricing level of a registration (EVT-44): who may change it and until when, what a change
+ * costs or gives back, and the change itself.
  *
- * A person changes their own registration, their child's, or one they registered and paid for, until the
- * number of hours before the session starts that the session sets, and never where it sets none. An
- * admin who manages events, and an instructor of the class for a person on their roster, change it until
- * the session's attendance is submitted. Either way the registration stands, its session is not canceled, the
- * session offers several levels, the new level is offered and is not sold out, and no payment for the
- * registration is going through.
- *
- * The new level is priced as it would be for the person today, and the discount code the registration was
- * priced with is worked again on the new prices (PAY-17). Its seat and its materials fee are each set
- * against what the registration's lines of that type stand at, tax included. Where nothing costs more, the
- * level changes at once and what costs less goes back as a person's own cancel gives back a part: to the
- * method that paid, and as credit the payer can spend at once where it cannot go back. Where anything costs
- * more, nothing changes yet. Where the caller sends the amount they were shown, the difference is charged
- * to the payer's saved method at once, as a registration is: an invoice of the difference is raised to the
- * payer, their credit is spent on it first, and the rest is charged; the new level's number is held while
- * the charge is not settled, the registration takes the new level in the transaction that pays the invoice
- * ({@see recordPaid()}), and a charge that fails voids the invoice and lets the held number go
- * ({@see chargeEnded()}). Otherwise a purchase of its own type is opened for the difference, payable by its
- * buyer, the registration's payer, which holds a seat of the new level's number while it is open; the
- * registration takes the new level in the transaction that completes the purchase
- * ({@see PricingLevelChangePurchaseType}). Either way what costs less is given back then. Nobody ever owes
- * for a change.
- *
- * A change made by an admin or an instructor tells the person, naming who made it.
+ * Every change runs in one transaction under the session's lock and then the registration's, the order
+ * every path that takes a seat keeps. The new level is priced as it would be for the person today, the
+ * discount code the registration was priced with worked again (PAY-17), against what its lines of each
+ * type stand at, tax included. What costs less goes back as a person's own cancel gives back a part: to
+ * the method that paid, and as credit the payer can spend at once where it cannot. What costs more is
+ * charged to the payer's saved method where the caller sends the amount shown, and otherwise bought as a
+ * purchase of its own type ({@see PricingLevelChangePurchaseType}); either way the new level's seat is
+ * held while the charge or the purchase is unsettled, the registration takes the level in the transaction
+ * that pays, and nobody ever owes for a change. A change by an admin or an instructor tells the person,
+ * naming who made it.
  */
 final readonly class PricingLevelChanges
 {
@@ -153,7 +139,8 @@ final readonly class PricingLevelChanges
      * @param  bool  $byStaff  Whether it is changed as an admin or an instructor.
      * @param  ?Person  $starter  The person who changes it; null for a key alone.
      * @param  string  $callerAddress  The caller's address, which a purchase is counted by.
-     * @param  ?Money  $expected  The amount the caller was shown to charge the payer's saved method, their credit taken off; null to open a purchase of the difference instead.
+     * @param  ?Money  $expected  The amount the caller was shown to charge the payer's saved method, their
+     *                            credit taken off; null to open a purchase of the difference instead.
      * @return PricingLevelChanged|Refusal A refusal of {@see decide()}; `unknownReference` naming
      *                                     `pricingLevelId` for a level the session does not offer; `invalidArgument`
      *                                     naming it for the level it holds; `pricingLevelSoldOut`;
@@ -216,7 +203,7 @@ final readonly class PricingLevelChanges
 
     /**
      * Take the new level a paid purchase of a change bought, in the transaction that completes it, and give
-     * back what costs less, priced again now. Asked by {@see PricingLevelChangePurchaseType::afterPlaced()}.
+     * back what costs less, priced again now.
      *
      * @param  PricingLevelChangePurchase  $change  The change the purchase paid for.
      * @param  ?Person  $changedBy  Who opened the purchase; null for a key alone.
@@ -231,13 +218,13 @@ final readonly class PricingLevelChanges
 
     /**
      * Take the new level of a change paid with the saved method, once every line of its invoice is paid in
-     * full, inside the payment's transaction, or the invoice's where the payer's credit paid it: asked by the
-     * handler of a registration's paid line ({@see RegistrationPaidLines}). A line of no such change, and a
-     * change taken already, are left as they are. It writes, pushes and refuses nothing.
+     * full, inside the payment's transaction, or the invoice's where the payer's credit paid it. A line of no
+     * such change, and a change taken already, are left as they are. It writes, pushes and refuses nothing.
      *
      * @param  PaidLine  $paid  The line paid in full.
      *
-     * @throws RegistrationRefused Where the refunds part refuses what costs less, so the ledger keeps the payment as it does for any handler that throws.
+     * @throws RegistrationRefused Where the refunds part refuses what costs less, so the ledger keeps the
+     *                             payment as it does for any handler that throws.
      */
     public function recordPaid(PaidLine $paid): void
     {
@@ -266,8 +253,8 @@ final readonly class PricingLevelChanges
      * dropped, the invoice of the difference is voided whole, so nothing is owed, the registration keeps
      * its level, and the payer is told why, by a job pushed in this transaction, so a change rolled back
      * tells nobody; the seat of the new level it held is let go with the charge's state. A charge that
-     * succeeded is followed by the handler of its lines ({@see recordPaid()}). Told by the charge worker
-     * inside the transaction that records the outcome.
+     * succeeded is followed by the handler of its lines ({@see recordPaid()}). It runs inside the
+     * transaction that records the charge's outcome.
      *
      * @param  Charge  $charge  The charge, settled.
      */
@@ -355,7 +342,8 @@ final readonly class PricingLevelChanges
      * Worked out when asked and never stored.
      *
      * @param  list<int>  $sessionKeys  The sessions' row keys.
-     * @return array<int, array<int, int>> By the sessions' row keys, then by the levels' row keys; a session or a level none holds is left out.
+     * @return array<int, array<int, int>> By the sessions' row keys, then by the levels' row keys; a session
+     *                                     or a level none holds is left out.
      */
     public function heldSeatsByLevel(array $sessionKeys): array
     {
@@ -462,7 +450,8 @@ final readonly class PricingLevelChanges
             'by_staff' => $byStaff,
         ]);
         $change->save();
-        // The payer's credit is spent on it first; where it pays the invoice whole, the level is taken by the handler of its lines.
+        // The payer's credit is spent on it first; where it pays the invoice whole, the level is taken by the
+        // handler of its lines.
         $spent = $credit > 0 ? $this->ledger->spendCredit($invoice, $credit) : 0;
         if ($spent instanceof Refusal) {
             throw new RegistrationRefused($spent);

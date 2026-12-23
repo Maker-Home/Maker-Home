@@ -31,7 +31,7 @@ final class AgreementsAskedFields
     }
 
     /**
-     * The on/off as sent; null where it was not sent.
+     * The on/off as sent; null where not sent.
      *
      * @param  array<string, mixed>  $body  The validated input.
      */

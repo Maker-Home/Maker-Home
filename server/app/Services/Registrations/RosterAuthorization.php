@@ -21,20 +21,19 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * How far a caller reads a session's roster and changes its marks (EVT-9, EVT-11, PRM-15,
- * R129), as the permission function answers it. Whose people a caller is given is decided here alone
- * ({@see shown()}): every person registered, to whoever reads the roster by its own permission, which the step
- * for records asked of the session; a person registered is a mention, which hides no row. The roster's lists, the answers of a check-in and of each mark, and the
- * roster's photo all ask it, and so does the repeat of a check-in kept for its idempotency key
- * ({@see isStillGranted()}). A caller who holds the permission to see who is registered for every session
- * reads each row whole; an instructor only what taking attendance needs. A caller who manages sessions
- * changes any mark after attendance is submitted.
+ * How far a caller reads a session's roster and changes its marks (EVT-9, EVT-11, PRM-15, SEC-10), as the
+ * permission function answers it. Whose people a caller is given is decided here alone: every person
+ * registered, to whoever reads the roster by its own permission, which the step for records asked of the
+ * session; a person registered is a mention, which hides no row. A caller who holds the permission to see who
+ * is registered for every session reads each row whole; an instructor only what taking attendance needs. A
+ * caller who manages sessions changes any mark after attendance is submitted.
  */
 final readonly class RosterAuthorization implements PersonAuthorization
 {
     /**
      * @param  Authorizer  $permissions  The permission function.
-     * @param  RecordAuthorization  $authorization  Whether the caller reaches the session through the relationship `instructor`.
+     * @param  RecordAuthorization  $authorization  Whether the caller reaches the session through the relationship
+     *                                              `instructor`.
      * @param  BatchVisibility  $many  Which classes of each person the caller sees, for many people at once.
      */
     public function __construct(

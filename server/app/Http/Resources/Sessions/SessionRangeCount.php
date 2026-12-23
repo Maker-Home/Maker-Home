@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Sessions;
 
 /**
- * What a cancel or a move of one range of a run would change (EVT-15), as the confirm shows it
- * before the press.
+ * What a cancel or a move of one range of a run would change (EVT-15), told before it is done.
  */
 final readonly class SessionRangeCount
 {

@@ -8,8 +8,8 @@ use App\Contracts\PathRecordResolver;
 use App\Models\SessionChangeRequests\SessionChangeRequest;
 
 /**
- * Resolves `sessionChangeRequestId` in a path to its request to move or cancel a class (docs/design.md
- * SEC-10): one the caller may not reach is then answered as one that names nothing.
+ * Resolves `sessionChangeRequestId` in a path to its request to move or cancel a class (SEC-10): one the
+ * caller may not reach is then answered as one that names nothing.
  */
 final readonly class SessionChangeRequestPathResolver implements PathRecordResolver
 {
@@ -30,9 +30,7 @@ final readonly class SessionChangeRequestPathResolver implements PathRecordResol
         return $this->reader->find($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

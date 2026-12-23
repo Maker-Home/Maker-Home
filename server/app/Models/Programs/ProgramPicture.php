@@ -18,11 +18,11 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The picture of a program (EVT-1, EVT-38, SEC-17): the record the picture belongs to, kept
- * through the stored files under the purpose {@see ProgramPictures::PURPOSE}, and shown for every class of
+ * through the stored files under the purpose {@see ProgramPictures::PURPOSE}, and shown for every session of
  * the program. A program has at most one. Its bytes never change under its id: a picture set in place of
  * another is a new record, and the earlier one is removed, its file first ({@see ProgramPictures::set()}).
- * It is no person's, and is given to whoever may read the program, and at a class's address to whoever may
- * read the class whole.
+ * It is no person's, and is given to whoever may read the program, and at a session's address to whoever
+ * may read the session whole.
  *
  * @property int $id
  * @property string $public_id

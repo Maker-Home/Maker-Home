@@ -18,13 +18,12 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Accept an offer to teach (EVT-18, W-51 step 4): an admin who manages events accepts an
- * offer from the admins' list. For a session, the instructor is put on it; for a program, a draft session of the
- * program is made at the start chosen, with the instructor on it, which the admin then publishes. The
- * instructor is told. The answer names the session. It is decided by a caller who also holds what making
- * the session or naming its instructor itself asks. An integration key given the permissions accepts one,
- * and the offer records the key as who ended it (API-22); until the migration that keeps it has run, a key
- * is refused as unavailable.
+ * Accept an offer to teach (EVT-18, W-51), by an admin who manages events. For a session, the instructor is
+ * put on it; for a program, a draft session of the program is made at the start chosen, with the instructor
+ * on it, which the admin then publishes. The instructor is told. The answer names the session. It is decided
+ * by a caller who also holds what making the session or naming its instructor itself asks. An integration
+ * key given the permissions accepts one, and the offer records the key as who ended it (API-22); a key is
+ * refused as unavailable where the offer cannot record it.
  */
 final readonly class AcceptTeachingOffer
 {
@@ -33,7 +32,7 @@ final readonly class AcceptTeachingOffer
      * @param  TeachingOfferResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may manage events itself.
-     * @param  KeyColumns  $keyColumns  Whether the offer keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the offer can record a key.
      */
     public function __construct(
         private TeachingOffers $offers,
@@ -56,7 +55,7 @@ final readonly class AcceptTeachingOffer
      *                               at a time the area is held, unless a double booking is allowed;
      *                               `notProgramInstructor` for an instructor taken off the program's list
      *                               since; `sessionCanceled` for a class canceled since; `unavailable`
-     *                               for a key while the update that keeps it has not run.
+     *                               for a key the offer cannot record.
      */
     public function __invoke(AcceptTeachingOfferRequest $request, TeachingOfferRecord $teachingOfferId): TeachingOffer|Refusal
     {

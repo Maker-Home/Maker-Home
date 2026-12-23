@@ -32,18 +32,20 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The check-ins and the no-shows of a class (EVT-9, AGR-6): the one writer of
- * {@see CheckIn} and {@see NoShow} rows. A registration confirmed for the session is checked in once, from the organization's minutes before it starts, or earlier where the
- * caller confirms it ({@see EarlyStarts}); a person not current in everything the session asks to be signed,
- * the agreements its place requires and each its program asks ({@see RegistrationChecks::askedOf()}), is
- * marked as arrived, and is checked in the moment the last of them is current, or at a second check-in
- * once what the session asks no longer holds them. Whether they came late or left early is a
- * mark of the check-in, and so is how many of the registration's guests came: a guest is never checked in
- * alone, and a check-in starts with every guest the registration brings. A check-in records who made it, a
- * person or an integration key that called alone, written by the call that makes the row and by a second
- * check-in that checks in a person who waited; a check-in their signing completes keeps who made the row. A person not come is marked a no-show, and a check-in clears the mark, so the two are never both there. Removing a registration's last check-in clears its
- * mark of completion, which needs one for as long as it stands. Every change takes its rows in one order:
- * the session's row for share, then the registration's for update, then the check-in's, so two at once take
+ * The check-ins and the no-shows of a class (EVT-9, AGR-6): the one writer of {@see CheckIn} and
+ * {@see NoShow} rows. A registration confirmed for the session is checked in once, from the organization's
+ * minutes before it starts, or earlier where the caller confirms it ({@see EarlyStarts}); a person not
+ * current in everything the session asks to be signed, the agreements its place requires and each its
+ * program asks ({@see RegistrationChecks::askedOf()}), is marked as arrived, and is checked in the moment
+ * the last of them is current, or at a second check-in once what the session asks stops holding them.
+ * Whether they came late or left early is a mark of the check-in, and so is how many of the registration's
+ * guests came: a guest is never checked in alone, and a check-in starts with every guest the registration
+ * brings. A check-in records who made it, a person or an integration key that called alone, written by the
+ * call that makes the row and by a second check-in that checks in a person who waited; a check-in their
+ * signing completes keeps who made the row. A person not come is marked a no-show, and a check-in clears
+ * the mark, so the two are never both there. Removing a registration's last check-in clears its mark of
+ * completion, which needs one for as long as it stands. Every change takes its rows in one order: the
+ * session's row for share, then the registration's for update, then the check-in's, so two at once take
  * turns, a change and the submission of attendance, which takes the session's row for update, never pass
  * each other, and each reads whether attendance is submitted once it holds the session's row. Once it is
  * submitted only an admin who manages sessions changes any of them, and a check-in made or removed then
@@ -52,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class CheckIns
 {
-    /** The words of a check-in or a mark of a registration that was canceled, which the practice session answers too (EVT-48). */
+    /** The words of a check-in or a mark of a registration that was canceled, the same wherever answered (EVT-48). */
     public const string CANCELED = 'That registration was canceled.';
 
     /**
@@ -215,7 +217,7 @@ final readonly class CheckIns
     /**
      * Remove a check-in, which a second tap does. Each signature request made for it ends in the same
      * transaction (AGR-6): it is kept, through the audit path, run out now where it had not,
-     * and no longer names the check-in, so a code or a link already sent no longer works. The requests are
+     * and stops naming the check-in, so a code or a link already sent stops working. The requests are
      * taken first, in the order a signature through one takes its rows: the request, then the session and the
      * registration.
      *
@@ -308,9 +310,10 @@ final readonly class CheckIns
     /**
      * Check in each of a person's rows that waited on what its session asks to be signed, now that they are
      * current in every one of it: the agreements part's signing, heard through its hook. Each keeps who made
-     * the row as who checked them in. A row of a session canceled or whose attendance is
-     * submitted, and a row of a registration not confirmed, is left as it is. Each is announced. The rows are taken in the order every change keeps: the sessions
-     * for share, then the registrations, then the check-ins, each by its key.
+     * the row as who checked them in. A row of a session canceled or whose attendance is submitted, and a
+     * row of a registration not confirmed, is left as it is. Each is announced. The rows are taken in the
+     * order every change keeps: the sessions for share, then the registrations, then the check-ins, each by
+     * its key.
      *
      * @param  Person  $person  The person who signed.
      * @return int How many rows were checked in.
@@ -404,8 +407,8 @@ final readonly class CheckIns
     }
 
     /**
-     * The refusal of a mark once the session's attendance is submitted, to a caller who does not manage events: the
-     * one sentence, which the practice session answers too (EVT-48).
+     * The refusal of a mark once the session's attendance is submitted, to a caller who does not manage
+     * events: the one sentence, wherever it is answered (EVT-48).
      */
     public static function submitted(): Refusal
     {
@@ -474,10 +477,11 @@ final readonly class CheckIns
 
     /**
      * The refusal of a second check-in of a person, by the time they were checked in, where the
-     * organization is, or as arrived and waiting to sign: the one sentence, which the practice session answers too
-     * (EVT-48). The answer carries the check-in beside it.
+     * organization is, or as arrived and waiting to sign: the one sentence, wherever it is answered (EVT-48).
+     * The answer carries the check-in beside it.
      *
-     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in, where the organization is; null for a person who arrived and waits to sign.
+     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in, where the organization is; null for
+     *                                            a person who arrived and waits to sign.
      */
     public static function already(?\DateTimeImmutable $checkedInAt): Refusal
     {

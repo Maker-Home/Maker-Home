@@ -17,11 +17,11 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A session review, as the API gives it (EVT-47): who wrote it, the session and its program, where
- * it stands, when it was asked, when it closes and when it was answered, its questions as they were asked
- * with the answers, whether the person lets the organization quote their words, and the pictures they added. It is read by the person
- * it is for, by the link that asks for it, and by an admin who views every review; an instructor reads no
- * review, only the summary of their program, which names nobody.
+ * A session review, as the API gives it (EVT-47): who wrote it, the session and its program, where it stands,
+ * when it was asked, when it closes and when it was answered, its questions as they were asked with the
+ * answers, whether the person lets the organization quote their words, and the pictures they added. It is
+ * read by the person it is for, by the link that asks for it, and by an admin who views every review; an
+ * instructor reads no review, only the summary of their program, which names nobody.
  */
 final readonly class SessionReview implements ShownForRecord
 {
@@ -57,9 +57,7 @@ final readonly class SessionReview implements ShownForRecord
         private ?SessionReviewRecord $record = null,
     ) {}
 
-    /**
-     * The review its pictures' permission is asked of: its own person and its link reach them through it.
-     */
+    /** The review its pictures' permission is asked of: its own person and its link reach them through it. */
     #[\Override]
     public function shownFor(): ?SessionReviewRecord
     {

@@ -25,10 +25,11 @@ use App\Support\Sessions\GuestRule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of buying seats at a session (EVT-4, AGE-6). A caller nobody signed
- * in types who they are: a name, an email, and a date of birth where the session asks it, with each child they register along with themselves. A caller signed in types none of it,
- * since it is on record, and names the other people on record they register by id. Which of these the session asks, and
- * whether the caller may send them, is the operation's to answer.
+ * The input of buying seats at a session (EVT-3, EVT-4, AGE-6). A caller nobody signed in types who they
+ * are: a name, an email, and a date of birth where the session asks it, with each child they register along
+ * with themselves. A caller signed in types none of it, since it is on record, and names the other people on
+ * record they register by id. Which of these the session asks, and whether the caller may send them, is the
+ * operation's to answer.
  */
 #[Describes('The buyer\'s name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.', field: 'name')]
 #[Describes('The address the confirmation and every later message go to. Sent by a caller nobody signed in, and refused from one signed in.', field: 'email')]
@@ -88,10 +89,10 @@ final class StartSessionPurchaseRequest extends ApiRequest
     }
 
     /**
-     * The checks that no day of birth is after today, and that each child is under 18 on it; and that a caller signed
-     * in sends nothing of who they are, which is on record, while a caller not signed in names nobody on record. The
-     * last two are asked of the input, before any id it names is looked for, so a person named and an id of none are
-     * refused alike.
+     * The checks that no day of birth is after today, and that each child is under 18 on it; and that a
+     * caller signed in sends nothing of who they are, which is on record, while a caller not signed in names
+     * nobody on record. The last two are asked of the input, before any id it names is looked for, so a person
+     * named and an id of none are refused alike.
      *
      * @param  PersonAges  $ages  Today, as ages count it.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.

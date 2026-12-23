@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class TeachingOffersTaskList implements TaskListReader
 {
     /**
-     * @param  TeachingOfferTables  $tables  Whether the offers are kept yet.
+     * @param  TeachingOfferTables  $tables  Whether the offers can be kept.
      */
     public function __construct(private TeachingOfferTables $tables) {}
 
@@ -41,9 +41,7 @@ final readonly class TeachingOffersTaskList implements TaskListReader
         return $this->tables->areThere() ? $this->getDetails(array_values($this->open()->orderBy('id')->get()->all())) : [];
     }
 
-    /**
-     * How many offers are open.
-     */
+    /** How many offers are open. */
     #[\Override]
     public function count(): int
     {

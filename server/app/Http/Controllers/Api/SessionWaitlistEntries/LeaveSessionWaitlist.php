@@ -22,9 +22,8 @@ use Illuminate\Http\Request;
  * answered as it stands.
  *
  * An integration key given the permission removes any place as an admin does, and the place records the
- * key as who ended it (API-22). Until the migration that keeps the key has run, a key is refused as
- * unavailable. A link's token of an address, which names no person, ends the place in nobody's name, as
- * before.
+ * key as who ended it (API-22). A key is refused `unavailable` while the place cannot keep it. A link's
+ * token of an address, which names no person, ends the place in nobody's name.
  */
 final readonly class LeaveSessionWaitlist
 {
@@ -32,7 +31,7 @@ final readonly class LeaveSessionWaitlist
      * @param  Waitlists  $waitlists  Leaves it.
      * @param  WaitlistResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who leaves it: the caller's person, or an integration key.
-     * @param  KeyColumns  $keyColumns  Whether the place keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the place can keep the key.
      */
     public function __construct(
         private Waitlists $waitlists,
@@ -46,7 +45,7 @@ final readonly class LeaveSessionWaitlist
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  SessionWaitlistEntry  $sessionWaitlistEntryId  The place the path names.
-     * @return WaitlistEntry|Refusal A refusal with code `unavailable` for a key while the update that keeps it has not run.
+     * @return WaitlistEntry|Refusal A refusal with code `unavailable` for a key the place cannot keep.
      */
     public function __invoke(Request $request, SessionWaitlistEntry $sessionWaitlistEntryId): WaitlistEntry|Refusal
     {

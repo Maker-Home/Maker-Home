@@ -11,10 +11,9 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the areas a session can be held in (EVT-25, R410, PRM-3): for whoever manages events,
- * who need not be able to see areas. A client's form that schedules a session or moves one calls it as the
- * form is drawn, and so does the form of a program suggestion, which names an area, for a member in good
- * standing (EVT-17). Every area that is not retired, in service or not, by name then id, each with its id and
+ * List the areas a session can be held in (EVT-25, PRM-2, PRM-3): for whoever manages events,
+ * who need not be able to see areas, and for a member in good standing who suggests a program, which names an
+ * area (EVT-17). Every area that is not retired, in service or not, by name then id, each with its id and
  * its name and nothing else of it: the tree, the marks, the hardware and the stewards stay with the
  * permissions of access.
  */

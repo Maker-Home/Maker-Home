@@ -169,7 +169,7 @@ final readonly class SessionResources
      * @param  ?Caller  $asking  The call, which says whether the person may take each session's attendance; null to answer that they may not.
      * @param  bool  $submitted  Whether the caller has just submitted the events' attendance, and so is told when, even where their right over the session ended with it.
      * @param  bool  $audienceLifted  Whether a walk-in code lifts the audience for this read (EVT-40), so each session is answered at the price the caller would pay and with no picture, whose bytes such a reader is not given.
-     * @param  bool  $everySession  Whether the caller reads every session ({@see ProgramAudiences::readsEverySession()}), and so is answered each session with the facts that manage it (ADM-1, EVT-26): where each is posted where it was read by its id.
+     * @param  bool  $everySession  Whether the caller reads every session ({@see ProgramAudiences::readsEverySession()}), and so is answered each session with the facts that manage it (ADM-1, EVT-26): where each is posted where read by its id.
      * @param  bool  $withOthers  Whether what each session is to the caller also names the other people they may register (EVT-3): for the read of one session alone.
      * @param  bool  $withItems  Whether each session gives the Store items it lists (EVT-45), as the list kept to the caller's own sessions gives them; a read by id gives them either way.
      * @return list<SessionResource> In the order given.
@@ -187,7 +187,7 @@ final readonly class SessionResources
     /**
      * When each of some sessions closed to its instructors, for a caller named as one of them (EVT-11): an
      * session that would count for them, published or private, not canceled and registered for here, that
-     * has ended and whose attendance is not submitted, and whose relationship `instructor` no longer holds
+     * has ended and whose attendance is not submitted, and whose relationship `instructor` does not hold now
      * for them, which is then because the organization's days have passed since it ended
      * ({@see SessionInstructors::getAuthorizationEndsAt()}). Nothing asked where they are named on none.
      *
@@ -231,7 +231,7 @@ final readonly class SessionResources
 
     /**
      * Why each of some sessions is closed to its instructors, for a caller named as one of them who may not
-     * take its attendance (EVT-11), in the one sentence a page shows in place of the controls of taking it: a
+     * take its attendance (EVT-11), in one sentence a client shows in place of the controls of taking it: a
      * draft, which no instructor reaches until it is published, or one closed since the organization's days
      * after it ended passed ({@see self::teachingClosed()}). Nothing for a session canceled, one not
      * registered for here, or one whose attendance is submitted, nor for a session the caller may take the
@@ -280,7 +280,7 @@ final readonly class SessionResources
      * @param  bool  $withPictures  Whether each session's picture is given; false for a read whose reader is not given its bytes.
      * @param  ?Caller  $presentedTo  Who is calling, who is presented the documents of each class's program they may read; null for none.
      * @param  array<int, ManagedSessionDetails>  $managed  The facts that manage each session, by its row key, for a caller who reads every session; none for any other.
-     * @param  ?bool  $everySession  Whether the caller reads every session, where it was asked already; null to ask it where the links need it.
+     * @param  ?bool  $everySession  Whether the caller reads every session, where asked already; null to ask it where the links need it.
      * @param  bool  $withOthers  Whether each names the other people the caller may register.
      * @param  bool  $withItems  Whether each gives the Store items it lists, read for the page at once; left out otherwise.
      * @return list<SessionResource> In the order given.
@@ -472,8 +472,8 @@ final readonly class SessionResources
     }
 
     /**
-     * What the admins who run sessions are told of each session beside what the calendar answers (docs/design.md
-     * ADM-1, EVT-26, EVT-29, CERT-11, INS-3, PAY-67), read for the page at once, in a number of statements
+     * What the admins who run sessions are told of each session beside what the calendar answers (ADM-1,
+     * EVT-26, EVT-29, CERT-11, INS-3, PAY-67), read for the page at once, in a number of statements
      * that does not grow with it.
      *
      * @param  list<Session>  $sessions  The sessions.
@@ -783,7 +783,7 @@ final readonly class SessionResources
     }
 
     /**
-     * What a session asks of a person who comes, in the server's words (decision 19 of the plan): each age
+     * What a session asks of a person who comes, in the server's words: each age
      * line as a short mark ({@see AgeWords}), and the agreements it asks to be signed as one sentence that
      * names them, left out where it asks none.
      *

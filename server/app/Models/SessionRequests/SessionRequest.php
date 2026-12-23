@@ -29,19 +29,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A session request (EVT-17): a person's ask for a program to be scheduled, or a suggestion of
- * a class that does not exist yet, with the days and times that suit them, and how it ended, when, by
- * whom, with an admin's reason and the class whose publishing ended it. Whether it is open is worked out
- * from how it ended, never stored apart. Written only through {@see SessionRequests}.
+ * A session request (EVT-17): a person's ask for a program to be scheduled, or a suggestion of a class that
+ * does not exist yet, with the days and times that suit them and how it ended.
  *
- * It belongs to its person, whose relationship to a caller the permission function reads (PRM-15). A
- * suggestion may name the area it belongs to, and is then under that area for a holding limited to an area
- * (PRM-5): the area's stewards reach it. One that names no area is under no limit.
+ * Whether it is open is worked out from how it ended, never stored apart. Written only through
+ * {@see SessionRequests}. It belongs to its person, whose relationship to a caller the permission function
+ * reads (PRM-15). A suggestion that names an area is under that area for a holding limited to an area
+ * (PRM-5), so the area's stewards reach it; one that names no area is under no limit.
  *
  * @property int $id
  * @property string $public_id
  * @property int $person_id
- * @property ?int $program_id The program asked for; null for a suggestion not yet put under one.
+ * @property ?int $program_id The program asked for; null for a suggestion not put under one.
  * @property ?string $suggested_name The name of a class suggested, as the person typed it; null for an ask for a program.
  * @property ?string $suggested_description What the class suggested would teach, as the person typed it; null exactly where the name is.
  * @property ?int $area_id The area a suggestion names, whose stewards are told of it; null for none, and for an ask for a program.
@@ -103,9 +102,7 @@ final class SessionRequest extends Model implements AuditedRecord, LimitedRecord
         ];
     }
 
-    /**
-     * The area a suggestion names; null for none.
-     */
+    /** The area a suggestion names; null for none. */
     #[\Override]
     public function limitArea(): ?Area
     {
@@ -122,9 +119,7 @@ final class SessionRequest extends Model implements AuditedRecord, LimitedRecord
         return $this->belongsTo(Area::class, 'area_id');
     }
 
-    /**
-     * The person it belongs to.
-     */
+    /** The person it belongs to. */
     #[\Override]
     public function personKey(): int
     {

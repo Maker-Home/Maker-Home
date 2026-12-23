@@ -16,14 +16,12 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The forms of a roster's marks of completion, for any page that takes attendance (EVT-10, CERT-3): Did
- * not complete, with its note, and Mark completed for a class whose program grants more than one
- * certification.
- *
- * Each is a form's own page, which the roster opens in its modal, naming the person. Mark completed has a
- * box for each certification the class grants, every one ticked to start with, and sends the ones ticked
- * with the version tag of the person's row of the roster. A refused form is drawn again with the server's
- * words and the boxes as they were sent.
+ * The forms of a roster's marks of completion, for any page that takes attendance: Did not complete, with
+ * its note, and Mark completed for a class whose program grants more than one certification (EVT-10,
+ * CERT-3). Each is a form's own page, which the roster opens in its modal, naming the person and sending
+ * with the version tag of the person's row of the roster ({@see RecordTags}); Mark completed has a box for
+ * each certification the class grants, every one ticked to start with, and sends the ones ticked. A
+ * refused form is drawn again with the server's words and what was sent.
  */
 final readonly class RosterCompletion
 {

@@ -26,36 +26,30 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * A cancel, a move, a change of facts or a setting of instructors or links of several sessions of a run as one act
- * (EVT-15, EVT-8, EVT-1, EVT-11), each session changed by the rules of one session: this session, this
- * and following sessions, or all sessions, the usual calendars' three choices. The run is the sessions that name
- * its first session, and that session. A session that keeps a recurrence is a run though no other session is made
- * yet, as one that never ends may be, so a cancel of this and following sessions can end its rule.
+ * A cancel, a move, a change of facts or a setting of instructors or links of several sessions of a run as
+ * one act (EVT-15, EVT-8, EVT-1, EVT-11), each session changed by the rules of one session: this session,
+ * this and following sessions, or all sessions, the usual calendars' three choices.
  *
- * This and following sessions are the session named and every session of its run that starts after the named
- * session starts; all sessions are every session of the run. From either, a session that
- * has started, is canceled or holds attendance is left as it is, the session named included. A range of more
- * than {@see MOST_EVENTS} sessions is refused. Each session of the range is canceled or moved by the rules of one
- * session ({@see SessionRepository::cancel()}, {@see SessionRepository::change()}, {@see SessionRepository::schedule()}), so each announces its own hook, and what
- * follows from that hook, every registration canceled and refunded or each person told and keeping the seat,
- * is that hook's, carried out after the commit by the worker. Nothing here moves money or sends a notice.
- *
- * The range is one change: the first refusal of any of its sessions undoes every session changed before it, and
- * is the answer. Locks are taken in one order: the run's first session and then the session named, which the
- * version check of the call locks before the code runs ({@see SessionRecordResource}), the order every write
- * that takes two sessions of one run takes them in; then, in one statement, the other sessions of the range,
- * lower key first, and any session a repeat added to the run while that statement waited, whose keys are
- * higher; then, for a move, the area. Each session's own act locks its row again, which it holds already.
- * A range named from a session it leaves as it is changes nothing and is refused: a move is measured from
- * the session named, so the others would be moved again at each send.
- *
- * A cancel past the session named ends the run's recurrence ({@see RecurrenceRule::endingOn()}): this and
- * following sessions on the day before the named session, all sessions on the day before the first session of the
- * run that has not started, or on the day of its latest session where none is left; written only where it is
- * earlier than the end the rule has. A move of this and following sessions or of all sessions that moves the
- * sessions to other days starts the rule again from the sessions the choice moved, as the usual calendars
- * make them a series of their own ({@see RecurrenceRule::movedTo()}): the rule then gives the days they fall
- * on after the move, and a move to days its patterns cannot say is refused whole.
+ * The run is the sessions that name its first session, and that session; a session that keeps a recurrence
+ * is a run though no other session is made yet, as one that never ends may be, so a cancel of this and
+ * following sessions can end its rule. This and following sessions are the session named and every session
+ * of its run that starts after it; all sessions are every session of the run; from either, a session that
+ * has started, is canceled or holds attendance is left as it is, the session named included, and a range of
+ * more than {@see MOST_EVENTS} sessions is refused. Each session is canceled, moved or set by the rules of
+ * one session ({@see SessionRepository}, {@see SessionInstructors}, {@see SessionLinks}), so each announces
+ * its own hook, and what follows from it, every registration canceled and refunded or each person told and
+ * keeping the seat, is that hook's, carried out after the commit by the worker: nothing here moves money or
+ * sends a notice. The range is one change, the first refusal of any of its sessions undoing every session
+ * changed before it and being the answer. Locks are taken in one order: the run's first session and then
+ * the session named, which the version check of the call locks before the code runs
+ * ({@see SessionRecordResource}), the order every write that takes two sessions of one run takes them in;
+ * then, in one statement, the other sessions of the range, lower key first, and any session a repeat added
+ * to the run while that statement waited, whose keys are higher; then, for a move, the area. A range named
+ * from a session it leaves as it is changes nothing and is refused, since a move is measured from the
+ * session named. A cancel past the session named ends the run's recurrence ({@see RecurrenceRule::endingOn()}),
+ * written only where that is earlier than the end the rule has; a move that moves the sessions to other days
+ * starts the rule again from the sessions the choice moved ({@see RecurrenceRule::movedTo()}), as the usual
+ * calendars make them a series of their own, and a move to days its patterns cannot say is refused whole.
  */
 final readonly class SessionRanges
 {
@@ -331,8 +325,8 @@ final readonly class SessionRanges
     }
 
     /**
-     * What a cancel or a move of each session would change for each of the three choices, for the confirm the
-     * screens show before the press, read for them all in a number of statements that does not grow with them.
+     * What a cancel or a move of each session would change for each of the three choices, told before it is
+     * done, read for them all in a number of statements that does not grow with them.
      *
      * @param  list<Session>  $sessions  The sessions.
      * @return array<int, SessionRangeCounts> By the sessions' row keys.
@@ -511,8 +505,10 @@ final readonly class SessionRanges
     }
 
     /**
-     * End the run's recurrence where a cancel past the session named ends it, only where that is earlier than
-     * the end it has.
+     * End the run's recurrence where a cancel past the session named ends it: this and following sessions on
+     * the day before the named session, all sessions on the day before the first session of the run that has
+     * not started, or on the day of its latest session where none is left; written only where that is earlier
+     * than the end the rule has.
      *
      * @param  Session  $session  The session named.
      * @param  SessionRange  $range  This and following sessions, or all sessions.

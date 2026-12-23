@@ -224,7 +224,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
 
     /**
      * What each instructor was owed for each class at the query's moment, as pay and as reimbursements, in
-     * each currency, where it is not nothing. A reimbursement line that names no class is not counted here yet
+     * each currency, where it is not nothing. A reimbursement line that names no class is not counted here
      * (PAY-79).
      *
      * @param  ReportQuery  $query  The day.

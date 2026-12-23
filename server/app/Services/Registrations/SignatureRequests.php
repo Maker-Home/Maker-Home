@@ -59,22 +59,20 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Signature requests (AGR-6, MEM-22): the one place a request is made and signed through,
- * and where each stands, worked out each time and never stored ({@see statusesOf()}).
+ * Signature requests (AGR-6, MEM-22): the one place a request is made and signed through, and where each
+ * stands, worked out each time and never stored.
  *
- * An instructor's press, an admin's who checks people in to any class, or a key's that holds the class's
- * check-in, a check-in tablet's among them, makes a request for one person who waits at a session's check-in,
- * asking one document they still sign: an agreement its place requires, or one the class's program asks (CNT-7). At onboarding, an admin who records paper signatures by a
- * role makes one for a person to sign one agreement, with no check-in: a request made for a person, signed
- * at the place `onboarding`. A check-in tablet, pointed at a class or not, makes one too, with no check-in, from a
- * badge or a session pass shown to it ({@see HardwareSignatureRequests}): a request made for a person, which keeps
- * the type of credential shown and is signed at the place `checkInTablet`. A code's secret, 256 random bits, is shown once, in the
- * answer of the press alone, and kept only as a fingerprint, as a walk-in code's is: its id alone
- * is no credential. A new code for the same check-in ends the one before it, by the rule of where a
- * request stands, with nothing stored.
- *
- * Signing locks the request, asks that it is `open`, and records one part of the signature through the
- * agreements part's one path, naming the request, in one transaction: of two at once one signs and the
+ * A request is made for one person to sign one document they still sign, an agreement its place requires
+ * or one the class's program asks (CNT-7): at a session's check-in, by an instructor's press, an admin's
+ * who checks people in to any class, or a key's that holds the class's check-in; at onboarding, by an
+ * admin who records paper signatures by a role, with no check-in, signed at the place `onboarding`; or at
+ * a check-in tablet, pointed at a class or not, from a badge or a session pass shown to it
+ * ({@see HardwareSignatureRequests}), with no check-in, keeping the type of credential shown and signed at
+ * the place `checkInTablet`. A code's secret, 256 random bits, is shown once, in the answer of the press
+ * alone, and kept only as a fingerprint, as a walk-in code's is: its id alone is no credential. A new code
+ * for the same check-in ends the one before it, by the rule of where a request stands, with nothing
+ * stored. Signing locks the request, asks that it is `open`, and records one part of the signature through
+ * the agreements part's one path, naming the request, in one transaction: of two at once one signs and the
  * other is refused or waits its turn. A person under 18 is current once both their own part and a parent's
  * or guardian's are signed (AGR-8), so one request takes the two, one after the other, and stays `open`
  * until its person is current. Each signature is announced as every signature is, and the check-in
@@ -86,7 +84,8 @@ final readonly class SignatureRequests
     public const int SECRET_BYTES = 32;
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction a request is made and signed in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction a request is made and signed in. Its
+     *                                                    default connection is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the class.
      * @param  RoleGrantReader  $grants  Whether its maker checks people in to every class by a role.
      * @param  SuspensionRepository  $suspensions  Whether its maker is suspended.
@@ -99,13 +98,15 @@ final readonly class SignatureRequests
      * @param  SessionDays  $days  The moment now.
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
-     * @param  Minors  $minors  Whether the person is under 18, so a parent or guardian signs too, and whether any age is on record.
+     * @param  Minors  $minors  Whether the person is under 18, so a parent or guardian signs too, and whether any
+     *                          age is on record.
      * @param  ScopeSubjectResolver  $subjects  The request a link's token was issued for.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
-     * @param  SentToPersonColumn  $columns  Whether a request names its person and agreement yet.
+     * @param  SentToPersonColumn  $columns  Whether a request names its person and agreement.
      * @param  Authorizer  $permissions  Whether a key that made a request still may let a person sign.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
-     * @param  KeyOperationAuthorization  $keysMay  Whether each of the keys that made some requests still may let a person sign, asked at once.
+     * @param  KeyOperationAuthorization  $keysMay  Whether each of the keys that made some requests still may let
+     *                                              a person sign, asked at once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -132,8 +133,6 @@ final readonly class SignatureRequests
 
     /**
      * The fingerprint a code's secret is kept as.
-     *
-     * @param  string  $secret  The secret.
      */
     public static function fingerprint(#[\SensitiveParameter] string $secret): string
     {
@@ -142,8 +141,6 @@ final readonly class SignatureRequests
 
     /**
      * A request by its public id; null for none.
-     *
-     * @param  string  $publicId  Its public id.
      */
     public function find(string $publicId): ?SignatureRequest
     {
@@ -152,8 +149,6 @@ final readonly class SignatureRequests
 
     /**
      * The class a request is for: the event of its check-in; null for a request made for a person.
-     *
-     * @param  SignatureRequest  $request  The request.
      */
     public function sessionOf(SignatureRequest $request): ?Session
     {
@@ -167,7 +162,6 @@ final readonly class SignatureRequests
     /**
      * The person a request made for a person asks to sign, and the agreement: null for a check-in's.
      *
-     * @param  SignatureRequest  $request  The request.
      * @return ?array{person: Person, agreement: Document}
      */
     public function subjectOf(SignatureRequest $request): ?array
@@ -202,7 +196,8 @@ final readonly class SignatureRequests
      *
      * @param  CheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
-     * @param  ?string  $documentId  The id of the document the request asks, one still to sign; null for the first that is.
+     * @param  ?string  $documentId  The id of the document the request asks, one still to sign; null for the
+     *                               first that is.
      * @return MadeSignatureRequest|Refusal A refusal as {@see waitingUnderLock()} gives one.
      */
     public function makeCode(CheckIn $checkIn, ActedBy $by, ?string $documentId = null): MadeSignatureRequest|Refusal
@@ -243,9 +238,10 @@ final readonly class SignatureRequests
      *
      * @param  CheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
-     * @param  ?string  $documentId  The id of the document the request asks; null to take the first the check-in waits on.
+     * @param  ?string  $documentId  The id of the document the request asks; null to take the first the check-in
+     *                               waits on.
      * @return WaitingCheckIn|Refusal A refusal: `permissionMissing` at the records naming
-     *                                `events.checkInSignatureRequest.create` for a maker who no longer may, as
+     *                                `events.checkInSignatureRequest.create` for a maker who may not now, as
      *                                the permission step answers one, which the operation marks; `notFound`
      *                                for a check-in gone; `sessionCanceled`; `attendanceSubmitted`;
      *                                `registrationNotValid` for a registration not confirmed;
@@ -339,8 +335,8 @@ final readonly class SignatureRequests
      * @param  AccessCredentialType  $type  The type of credential shown, a badge or a session pass.
      * @param  ActedBy  $by  The tablet's key.
      * @return MadeSignatureRequest|Refusal A refusal: `permissionMissing` at the records naming
-     *                                      `events.signatureRequest.create` for a key that no longer holds it, as
-     *                                      the permission step answers one, which the operation marks;
+     *                                      `events.signatureRequest.create` for a key that does not hold it
+     *                                      now, as the permission step answers one, which the operation marks;
      *                                      `notFound` for a person merged away meanwhile.
      */
     public function makeHardwareCode(Person $person, Document $agreement, AccessCredentialType $type, ActedBy $by): MadeSignatureRequest|Refusal
@@ -384,10 +380,9 @@ final readonly class SignatureRequests
      * @param  Document  $agreement  The agreement to sign.
      * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @return ?Refusal `permissionMissing` at the records naming `members.signatureRequest.create` for a
-     *                  maker suspended or no longer holding it by a role, or a key that no longer holds it, as
+     *                  maker suspended or not holding it by a role now, or a key that does not hold it now, as
      *                  the permission step answers one, which the operation marks; `notFound` for a person
-     *                  merged away;
-     *                  `alreadySigned` for a person current in it; `ageNeeded` for a person with no age
+     *                  merged away; `alreadySigned` for a person current in it; `ageNeeded` for a person with no age
      *                  on record, neither a date of birth nor an age saved, so it is not known whether a
      *                  parent or guardian signs with them. A person under 18 is asked for, and signs with
      *                  a parent or guardian on the same request.
@@ -422,8 +417,8 @@ final readonly class SignatureRequests
     /**
      * Whether a secret is a code's own: true, or the refusal `notFound`, exactly as for a request that does
      * not exist, once the wrong secret is written as a refused credential against the caller's address; the
-     * rate limit step counts the refusal once, as a failure of the operation's class. A request with no code, an email's, has no secret
-     * of its own here, so every secret sent for it is wrong.
+     * rate limit step counts the refusal once, as a failure of the operation's class. A request with no code,
+     * an email's, has no secret of its own here, so every secret sent for it is wrong.
      *
      * @param  SignatureRequest  $request  The request its path names.
      * @param  string  $secret  The secret sent.
@@ -443,9 +438,9 @@ final readonly class SignatureRequests
      * Whether a caller who sent no secret holds the emailed link of this very request (SEC-32): true where
      * the caller's token carries the scope `signatureRequestLink` and was issued for this request; the
      * refusal `notFound`, exactly as for a request that does not exist, written as no refused credential and
-     * counted by the rate limit step as a failure of the class, for a token
-     * of that scope issued for another request or whose link no longer works; null for a caller whose token
-     * carries no such scope, whom the operation asks its own way.
+     * counted by the rate limit step as a failure of the class, for a token of that scope issued for another
+     * request or whose link stopped working; null for a caller whose token carries no such scope, whom the
+     * operation asks its own way.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  SignatureRequest  $request  The request its path names.
@@ -462,14 +457,13 @@ final readonly class SignatureRequests
 
     /**
      * Sign one part of the document a request asks through it, its secret proven, in one transaction: the
-     * request locked, asked to be `open`, and the part recorded for its person at the check-in, naming the request.
-     * A code a check-in tablet's key made signs at the tablet, with the type of credential its check-in
-     * was made by and who had pointed the tablet at the class, each copied now and never again; nothing
-     * the caller sends sets either, and neither refuses anything.
-     * The name is taken as typed. For a person under 18 the caller says whose part it is: their own, or a
-     * parent's or guardian's, which is recorded as by a guardian not on record. An adult signs their own.
+     * request locked, asked to be `open`, and the part recorded for its person at the check-in, naming the
+     * request. A code a check-in tablet's key made signs at the tablet, with the type of credential its
+     * check-in was made by and who had pointed the tablet at the class, each copied now and never again;
+     * nothing the caller sends sets either, and neither refuses anything. The name is taken as typed. For a
+     * person under 18 the caller says whose part it is: their own, or a parent's or guardian's, which is
+     * recorded as by a guardian not on record. An adult signs their own.
      *
-     * @param  SignatureRequest  $request  The request.
      * @param  string  $documentId  The id of the document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The version read and signed.
      * @param  string  $nameAsSigned  The name as typed.
@@ -538,7 +532,8 @@ final readonly class SignatureRequests
      * @param  DocumentVersion  $version  The version signed.
      * @param  Person  $person  The person the request is for.
      * @param  string  $nameAsSigned  The name as typed.
-     * @param  AgreementSigningPlace  $place  Where it is signed: at a check-in, at a check-in tablet, or at onboarding.
+     * @param  AgreementSigningPlace  $place  Where it is signed: at a check-in, at a check-in tablet, or at
+     *                                        onboarding.
      * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
      * @param  ?AccessCredentialType  $credentialType  At a check-in tablet, the type of credential the
      *                                                 check-in was made by; null where none was shown,
@@ -644,9 +639,8 @@ final readonly class SignatureRequests
     /**
      * One page of a session's requests, newest first.
      *
-     * @param  Session  $session  The session.
-     * @param  PageRequest  $page  The page.
-     * @return Page<SignatureRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<SignatureRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did
+     *                                        not give.
      */
     public function page(Session $session, PageRequest $page): Page|Refusal
     {
@@ -662,9 +656,8 @@ final readonly class SignatureRequests
     /**
      * One page of the requests made for a person, never a class's, newest first.
      *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page.
-     * @return Page<SignatureRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<SignatureRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did
+     *                                        not give.
      */
     public function pageOfPerson(Person $person, PageRequest $page): Page|Refusal
     {
@@ -718,10 +711,10 @@ final readonly class SignatureRequests
      *
      * - `signed`: a signature names it that made its person current;
      * - `open`: it has not run out; its person is not merged away, and not current in its agreement; its
-     *   maker is not suspended and holds `members.signatureRequest.create` by a role now, or, made by a key, the
-     *   key holds it now; one made at a check-in tablet is open instead while the tablet's key holds
-     *   `events.signatureRequest.create` now, never by `members.signatureRequest.create`; and, for a code, it is
-     *   the newest code for that person and agreement among the requests made for a person, those of both
+     *   maker is not suspended and holds `members.signatureRequest.create` by a role now, or, made by a key,
+     *   the key holds it now; one made at a check-in tablet is open instead while the tablet's key holds
+     *   `events.signatureRequest.create` now, never by `members.signatureRequest.create`; and, for a code, it
+     *   is the newest code for that person and agreement among the requests made for a person, those of both
      *   places together, so a scan at a tablet ends an admin's code from onboarding for the same agreement,
      *   and the reverse;
      * - `ended`: otherwise. No day rule.
@@ -755,7 +748,8 @@ final readonly class SignatureRequests
         $newestSigned = $this->signaturesOf($requests);
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->person_id, $requests))))->get()->keyBy('id')->all();
         $agreements = Document::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->document_id, $requests))))->get()->keyBy('id')->all();
-        // Asked once for each person, of every agreement their requests ask, now and when each was signed through: a person's page is one person.
+        // Asked once for each person, of every agreement their requests ask, now and when each was signed
+        // through: a person's page is one person.
         $current = [];
         $whenSigned = [];
         foreach ($people as $person) {
@@ -1002,7 +996,6 @@ final readonly class SignatureRequests
      * permission function answers it, in two statements and the reads of what they hold, however many.
      *
      * @param  list<int>  $keyKeys  The keys' row keys.
-     * @param  Permission  $permission  The permission.
      * @return array<int, true> By the keys' row keys.
      */
     private function keysWhoMay(array $keyKeys, Permission $permission): array
@@ -1024,9 +1017,9 @@ final readonly class SignatureRequests
 
     /**
      * The integration keys that still may let a person sign at a check-in of a class: each live, and
-     * holding `events.checkInSignatureRequest.create` at that class as its permissions and its maker give it now, which a
-     * general key holds at every class and a check-in tablet's key only at the class its hardware reaches
-     * now (HW-11), asked once for each key and class.
+     * holding `events.checkInSignatureRequest.create` at that class as its permissions and its maker give it
+     * now, which a general key holds at every class and a check-in tablet's key only at the class its
+     * hardware reaches now (HW-11), asked once for each key and class.
      *
      * @param  list<array{0: int, 1: int}>  $pairs  Each key's row key and the class's.
      * @param  array<int, Session>  $sessions  The classes, by their row keys.
@@ -1049,7 +1042,7 @@ final readonly class SignatureRequests
 
     /**
      * The current version of the document each of some check-ins' requests asks, read in two statements; a
-     * request whose document is no longer one that must be signed, or is retired, is left out, so it asks
+     * request whose document is not one that must be signed now, or is retired, is left out, so it asks
      * nothing and reads ended.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each a check-in's.
@@ -1074,9 +1067,9 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Which of some check-ins' requests still have their check-in waiting on the document they ask: not checked
-     * in, the document still among what the class asks to be signed ({@see RegistrationChecks::askedOf()}), and
-     * its person not current in it, every person's parts read in one reading for them all.
+     * Which of some check-ins' requests still have their check-in waiting on the document they ask: not
+     * checked in, the document still among what the class asks to be signed, and its person not current in
+     * it, every person's parts read in one reading for them all.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each a check-in's.
      * @param  array<int, CheckIn>  $checkIns  Their check-ins, by their row keys.
@@ -1125,8 +1118,8 @@ final readonly class SignatureRequests
     }
 
     /**
-     * The refusal of a signature request once the session's attendance is submitted: the one sentence, which the
-     * practice session answers too (EVT-48).
+     * The refusal of a signature request once the session's attendance is submitted: the one sentence, which
+     * the practice session answers too (EVT-48).
      */
     public static function submittedRefusal(): Refusal
     {

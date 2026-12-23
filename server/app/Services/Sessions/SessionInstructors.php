@@ -27,12 +27,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 /**
  * Who teaches each session (EVT-11, POR-12, CERT-11): the one writer and reader of
  * {@see SessionInstructor} rows. An admin who manages sessions sets them whole, eight at most, and an accepted
- * offer to teach adds one person ({@see self::add()}), each read under the session's lock. A class's
+ * offer to teach adds one person, each read under the session's lock. A class's
  * instructors come from its program's list: a person named newly who is not on it is refused, and one named
  * already stays without being asked again, so a person taken off the program's list stays on the classes
  * they teach. A session of an event takes any person on record. Whether a person teaches now, and so
- * whether the relationship `instructor` holds, is worked out when it is asked, by one rule
- * ({@see self::counted()}), and stored nowhere.
+ * whether the relationship `instructor` holds, is worked out when it is asked, by one rule, and stored
+ * nowhere.
  */
 final readonly class SessionInstructors implements Teaching
 {
@@ -359,7 +359,7 @@ final readonly class SessionInstructors implements Teaching
      * The classes a person teaches now, as {@see self::counted()} states them, of one program or of any.
      *
      * @param  int  $personKey  The person's row key.
-     * @param  ?int  $programKey  Only the sessiones of this program; null for the classes of any program.
+     * @param  ?int  $programKey  Only the sessions of this program; null for the classes of any program.
      */
     #[\Override]
     public function queryClassesTaughtNow(int $personKey, ?int $programKey = null): QueryBuilder

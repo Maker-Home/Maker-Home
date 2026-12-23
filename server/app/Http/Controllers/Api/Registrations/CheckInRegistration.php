@@ -25,18 +25,19 @@ use App\Support\Registrations\ScannedRegistration;
 use Psr\Log\LoggerInterface;
 
 /**
- * Check a person in at a session (EVT-9, AGR-6, POR-12, HW-11), called by the
- * teacher card and the roster's page when an instructor of the session, or an admin who checks people in to
- * every session, taps a name or scans the code a person shows, and by a check-in tablet pointed at the session
- * for a scan or a name found as it is typed: a member's badge, or the pass of a nonmember's confirmation. The
- * registration must be the session's and confirmed. A check-in is taken without a word from the organization's
- * minutes before the session starts; one earlier is answered `tooEarly`, with the session's time, and taken once it is sent again with `allowEarly`, or, where the organization
- * refuses an early one outright, `registrationNotValid` saying when it can be taken (EVT-9). A
- * person not current in everything the session asks to be signed is marked as arrived, and is checked in the
- * moment they sign; a second check-in of a person waiting checks them in once what is asked no longer holds
- * them, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show is checked in all the same, and the mark is cleared.
- * Once attendance is submitted only an admin who manages events checks anyone in. The check-in records who
- * made it: the person a token names, or a check-in tablet's key, or any key that calls alone, as the key.
+ * Check a person in at a session (EVT-9, AGR-6, POR-12, HW-11): an instructor of the session, or an admin
+ * who checks people in to every session, taps a name or scans the code a person shows, and a check-in
+ * tablet pointed at the session scans a code or takes a name found as it is typed: a member's badge, or the
+ * pass of a nonmember's confirmation. The registration must be the session's and confirmed. A check-in is
+ * taken without a word from the organization's minutes before the session starts; one earlier is answered
+ * `tooEarly`, with the session's time, and taken once it is sent again with `allowEarly`, or, where the
+ * organization refuses an early one outright, `registrationNotValid` saying when it can be taken (EVT-9).
+ * A person not current in everything the session asks to be signed is marked as arrived, and is checked in
+ * the moment they sign; a second check-in of a person waiting checks them in once nothing asked of them is
+ * left to sign, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show is checked in all
+ * the same, and the mark is cleared. Once attendance is submitted only an admin who manages events checks
+ * anyone in. The check-in records who made it: the person a token names, or a check-in tablet's key, or any
+ * key that calls alone, as the key.
  *
  * A scan is answered as a tap on the person's name is, and the check-in keeps the type of code scanned. A
  * scan takes a badge's code and a session pass and nothing else. It uses a badge's code only where it checks
@@ -48,7 +49,8 @@ use Psr\Log\LoggerInterface;
  * waiting list, `registrationNotValid` saying so where the caller would be named them. Neither of the
  * first two names anyone. A scan names a person only where a tap on their name would. Each refusal is
  * a failure of the check-in class, and past its number every call of the caller, a scan or a tap, is
- * answered `overLimit` with the time to wait until the minute ends, whoever's code it is. Each refused scan writes a log line with its refusal's code, and never anything of the code scanned.
+ * answered `overLimit` with the time to wait until the minute ends, whoever's code it is. Each refused scan
+ * writes a log line with its refusal's code, and never anything of the code scanned.
  */
 final readonly class CheckInRegistration
 {
@@ -138,12 +140,12 @@ final readonly class CheckInRegistration
      * @param  Caller  $caller  Who is calling.
      * @param  Session  $session  The class the path names.
      * @return Registration|Refusal A refusal with code `unknownReference` for a registration not on record,
-     *                              or one whose person the caller is not given (R129).
+     *                              or one whose person the caller is not given (SEC-10).
      */
     private function tapped(CheckInRegistrationRequest $request, Caller $caller, Session $session): Registration|Refusal
     {
         $registration = $this->registrations->find((string) $request->registrationId());
-        // A person the caller is not given is answered as a registration not on record (R129).
+        // A person the caller is not given is answered as a registration not on record (SEC-10).
         if ($registration === null || $this->authorization->shown($caller, $session, [$registration]) === []) {
             return SessionRepository::unknown('registrationId', 'It names no registration on record.');
         }

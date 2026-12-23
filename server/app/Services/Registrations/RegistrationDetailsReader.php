@@ -22,12 +22,12 @@ use Psr\Clock\ClockInterface;
  * What sessions are to one person, as the calendar asks it (EVT-3, EVT-12, POR-8): the
  * registration they hold for each that was not canceled, or else whether the checks of registering would
  * pass for them alone now, and the first that would refuse; and, either way, what the session asks that they
- * have still to sign, which holds nothing back (R574, CNT-7), read once for every session asked of. A
+ * have still to sign, which holds nothing back (EVT-12, CNT-7), read once for every session asked of. A
  * registration held is given as its own read gives it to the caller ({@see RegistrationResources::reads()}), with
  * the read's tag (API-26): whether they may cancel it themselves now is the session's terms' own answer, the one
  * canceling keeps to (EVT-7), and what it rests on and what rests on it (CERT-5) and where it stands as a
- * no-show (EVT-21, EVT-22) are the read's. Every registration held on a page is built together, so a page of the
- * calendar costs as much for one as for many. It asks the same checks registering asks, so the calendar and
+ * no-show (EVT-21, EVT-22) are the read's. Every registration held on a page is read together, so a page of
+ * the calendar costs as much for one as for many. It asks the same checks registering asks, so the calendar and
  * registering never disagree, outside any lock: a seat taken a moment later is refused at registering. Where a
  * purchase of seats they bought there is being paid, they may not register, and are told to wait for it. It
  * writes nothing.
@@ -64,7 +64,7 @@ final readonly class RegistrationDetailsReader implements RegistrationDetails
      *
      * @param  Person  $person  The person.
      * @param  list<Session>  $sessions  The sessions.
-     * @param  Caller  $caller  The call, for which each registration held is built as its read builds it.
+     * @param  Caller  $caller  The call, for which each registration held is given as its read gives it.
      * @return array<int, RegistrationDetail> By the sessions' row keys.
      */
     #[\Override]

@@ -37,8 +37,8 @@ final readonly class AppealNoShow
      * @param  AppealNoShowRequest  $request  Why, and the caller.
      * @param  RegistrationRecord  $registrationId  The registration the path names.
      * @return NoShowAppeal|Refusal A refusal with code `notANoShow` for a registration that is not a no-show,
-     *                              `appealClosed` for one appealed already, one that no longer counts and one
-     *                              whose appeals closed, and `unavailable` while appeals cannot be kept yet.
+     *                              `appealClosed` for one appealed already, one that does not count now and
+     *                              one whose appeals closed, and `unavailable` while appeals cannot be kept yet.
      */
     public function __invoke(AppealNoShowRequest $request, RegistrationRecord $registrationId): NoShowAppeal|Refusal
     {

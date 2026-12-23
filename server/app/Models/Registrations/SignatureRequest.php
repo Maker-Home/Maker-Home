@@ -28,12 +28,12 @@ use Illuminate\Database\Eloquent\Model;
  * own phone, made by a press: the instructor's, for a person waiting to sign at a session's check-in,
  * or that of an admin who brings a person on at onboarding, for a request made for the person, with no
  * check-in; or a scan at a check-in tablet, pointed at a class or not, also made for the person with no
- * check-in, which keeps the type of credential shown. It names the person and the agreement, the waiting check-in where there is one, how
- * it reaches the person, who made it, the fingerprint of a code's secret, the address an email went to,
- * whether it was typed and the person it belongs to, and when it runs out. A code's secret is shown once
- * and never kept; an email's link keeps its own. Where it stands is worked out each time
- * ({@see SignatureRequests::statusesOf()}), never stored. One signature spends it. Written only through
- * {@see SignatureRequests} and {@see SignatureRequestEmails}.
+ * check-in, which keeps the type of credential shown. It names the person and the agreement, the waiting
+ * check-in where there is one, how it reaches the person, who made it, the fingerprint of a code's secret,
+ * the address an email went to, whether it was typed and the person it belongs to, and when it runs out. A
+ * code's secret is shown once and never kept; an email's link keeps its own. Where it stands is worked out
+ * each time ({@see SignatureRequests::statusesOf()}), never stored. One signature spends it. Written only
+ * through {@see SignatureRequests} and {@see SignatureRequestEmails}.
  *
  * @property int $id
  * @property string $public_id
@@ -79,8 +79,7 @@ final class SignatureRequest extends Model implements AuditedRecord
             'check_in_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'document_id' => AuditClass::Ordinary,
-            // The old reference, kept empty for new requests until the cleanup of the migration that moved
-            // agreements into the documents drops it; nothing writes it.
+            // A column of the table that nothing writes; the trail classes every column it has.
             'agreement_id' => AuditClass::Ordinary,
             'delivery' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,

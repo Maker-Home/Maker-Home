@@ -15,11 +15,10 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Sign an agreement through a signature request (AGR-2, AGR-6, AGR-8, MEM-22): the page the
- * code opens on the person's own phone calls it once they have read the agreement and typed their name. The
- * signature is one part, recorded as signed at the check-in, or at onboarding for a request made for a
- * person, and naming the request, and is announced as any is, so the person waiting is checked in once
- * they are current. An adult signs their own part. A person under 18 signs their own, and a parent or
+ * Sign an agreement through a signature request (AGR-2, AGR-6, AGR-8, MEM-22), with the name the person
+ * typed once they have read the agreement. The signature is one part, recorded as signed at the check-in,
+ * or at onboarding for a request made for a person, and naming the request, and is announced as any is, so
+ * the person waiting is checked in once they are current. An adult signs their own part. A person under 18 signs their own, and a parent or
  * guardian theirs, each by its own call on the same request, in either order: the guardian's in the name
  * typed, recorded with no guardian on record named, counting while the person is under 18. The request
  * stays open until both are signed.

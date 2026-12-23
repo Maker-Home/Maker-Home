@@ -10,9 +10,9 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A picture the person took at a session, added to their review of it, as the API gives it (docs/design.md
- * EVT-47, SEC-17): the URL of its read, with its id, its width and height, as its header gave them, and when an
- * admin approved it for the program's page. Its bytes never change under its id. It names nobody.
+ * A picture the person took at a session, added to their review of it, as the API gives it (EVT-47, SEC-17):
+ * the URL of its read, with its id, its width and height, as its header gave them, and when an admin approved
+ * it for the program's page. Its bytes never change under its id. It names nobody.
  */
 final readonly class SessionReviewPicture
 {

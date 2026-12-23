@@ -9,8 +9,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\Programs\EditableFieldItem;
 
 /**
- * One field a program lets its instructors set for its students, as the API gives it (docs/design.md
- * EVT-1, MEM-13).
+ * One field a program lets its instructors set for its students, as the API gives it (EVT-1, MEM-13).
  */
 final readonly class EditableField
 {

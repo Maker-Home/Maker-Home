@@ -25,7 +25,7 @@ use App\Support\Refusal;
 
 /**
  * A person's history of no-shows, as the admin who decides their blocks reads it (EVT-21):
- * every no-show they have, one that no longer counts among them, the newest class first by the day it
+ * every no-show they have, one that does not count now among them, the newest class first by the day it
  * ended where the organization is, then the newest registration first. Each is given with its place on the
  * ladder now, its excuse and the block it called for. A page is read in a fixed number of statements,
  * whatever its size.

@@ -21,7 +21,6 @@ use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
 use App\Support\Audit\AuditReference;
 use App\Support\PublicId;
-use App\Support\Sessions\RosterTypes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -29,19 +28,16 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A program: what the calendar offers, of one of two types, a class or an event, and what every session of it
- * shares (EVT-1, EVT-5, R570). Its type is set when it is made and never changes; the
- * instructors, the certifications and the reviews of a program are a class's alone. What it
- * is: its name and its description in Markdown (CNT-7), with its categories as {@see ProgramCategory} rows.
- * Its rules, which every session of it follows from the moment they change: who it is for and, as
- * {@see ProgramAgeLine} rows, the line for each age band, which together are who can come. And what every session of it holds, read from here at each moment, each null
- * where it gives none: the length of a class and the number of seats. What a session of it costs is its
- * {@see PricingLevel} rows, which every session of it reads (EVT-43). A class takes, when it
- * is made, what its registrations open (EVT-34), which is always given: the window around each class, whether an outside
- * door waits, and the places of {@see ProgramAccessArea} and {@see ProgramAccessTool} rows. It names the
- * roster type its classes' instructors use, a key of {@see RosterTypes}, and its roster scope, whom they
- * see ({@see RosterScope}). It is retired,
- * never deleted. A program's name is data, never code. Made and changed only through {@see Programs}, and the
- * certification its teachers hold named only by {@see ProgramInstructors}.
+ * shares (EVT-1, EVT-5).
+ *
+ * Its type is set when it is made and never changes; the instructors, the certifications and the reviews of a
+ * program are a class's alone. Every session of it reads its rules, prices, length and seats from here at each
+ * moment, so a change holds for them all from that moment; its categories are {@see ProgramCategory} rows, who
+ * can come its audience with {@see ProgramAgeLine} rows, what a session costs its {@see PricingLevel} rows
+ * (EVT-43), and the places its registrations open {@see ProgramAccessArea} and {@see ProgramAccessTool} rows,
+ * which a session copies when it is made (EVT-34). It is retired, never deleted. A program's name is data,
+ * never code. Made and changed only through {@see Programs}, and the certification its teachers hold named
+ * only by {@see ProgramInstructors}.
  *
  * @property int $id
  * @property string $public_id
@@ -63,9 +59,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
  * @property int $access_starts_before_seconds How long before a session starts its registrations open its places, as a usual arrangement (EVT-34).
  * @property int $access_ends_after_seconds How long after it ends they stop, as a usual arrangement.
- * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class, as a usual arrangement (D122).
+ * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class, as a usual arrangement (EVT-34).
  * @property ?int $instructor_certification_id The certification its teachers hold, made with its first instructor; null until then (CERT-11).
- * @property ?string $roster_type The key of the roster type its classes' instructors use, kept as stored though no part declares it any more; null only on a program read while the migration that adds it is pending.
+ * @property ?string $roster_type The key of the roster type its classes' instructors use, kept as stored whether or not a part declares it; null only on a program read while the migration that adds it is pending.
  * @property ?RosterScope $roster_scope Whom its instructors see; null only on a program read while the migration that adds it is pending.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

@@ -10,9 +10,9 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * An approved picture of a review of a session of a program, as the program's answer gives it (docs/design.md
- * EVT-47, POR-8, SEC-17): the URL of its public read, with its id, its width and height, as its header gave
- * them, and the session it was taken at. It names nobody and tells nothing of the review it came with.
+ * An approved picture of a review of a session of a program, as the program's answer gives it (EVT-47, POR-8,
+ * SEC-17): the URL of its public read, with its id, its width and height, as its header gave them, and the
+ * session it was taken at. It names nobody and tells nothing of the review it came with.
  */
 final readonly class ProgramReviewPicture
 {

@@ -175,7 +175,7 @@ final class SessionFields
     }
 
     /**
-     * Where the session is posted, as validated; null where it was not sent.
+     * Where the session is posted, as validated; null where not sent.
      *
      * @param  ApiRequest  $request  The request, validated.
      * @return ?list<ListingChoice>
@@ -353,7 +353,7 @@ final class SessionFields
     }
 
     /**
-     * The times and place sent, as validated, each null where it was not sent, with the reason.
+     * The times and place sent, as validated, each null where not sent, with the reason.
      *
      * @param  ApiRequest  $request  The request, validated.
      */

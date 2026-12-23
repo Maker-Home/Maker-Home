@@ -49,7 +49,8 @@ use Psr\Log\LoggerInterface;
 final readonly class Waitlists
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
+     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default
+     *                                                    connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of joining, as registering asks them.
      * @param  WaitlistReader  $reader  Where each place stands.
      * @param  SeatsTaken  $seats  The seats taken but the waitlist's.
@@ -63,7 +64,8 @@ final readonly class Waitlists
      * @param  LoggerInterface  $log  The log.
      * @param  WaitlistModes  $modes  The way each session's waiting list works.
      * @param  WaitlistOpenings  $openings  The seats free at a session.
-     * @param  AfterTransactions  $after  Pushes the email to an address refused once the call's transaction has ended.
+     * @param  AfterTransactions  $after  Pushes the email to an address refused once the call's transaction has
+     *                                    ended.
      * @param  KeyColumns  $keyColumns  Writes who ended a place, the integration key's column once it is there.
      */
     public function __construct(
@@ -92,18 +94,18 @@ final readonly class Waitlists
      * on file. A caller's address holds a bounded number of places not ended at one session. A place of an
      * address is sent its notice, once.
      *
-     * @param  Session  $session  The session.
      * @param  ?Person  $person  Who joins; null for a caller nobody signed in, who sends an email.
      * @param  ?string  $email  The email typed by a caller nobody signed in; null for a person.
      * @param  int  $quantity  The seats wanted, 1 to 9.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
-     * @param  ?string  $levelId  The pricing level waited for, where the session limits its seats by its levels (EVT-31); null otherwise.
-     * @return SessionWaitlistEntry|Refusal A refusal: `invalidArgument` naming `pricingLevelId` where the session waits
-     *                                      by level and none is named; `unknownReference` naming it for a level
-     *                                      it does not offer; `sessionNotFull` for a level with no number; what
-     *                                      {@see RegistrationChecks::joinRefusal()} refuses, `emailRefused`
-     *                                      among it, after which the email to the address is pushed;
-     *                                      `overLimit` past the places one address holds there.
+     * @param  ?string  $levelId  The pricing level waited for, where the session limits its seats by its levels
+     *                            (EVT-31); null otherwise.
+     * @return SessionWaitlistEntry|Refusal A refusal: `invalidArgument` naming `pricingLevelId` where the
+     *                                      session waits by level and none is named; `unknownReference` naming
+     *                                      it for a level it does not offer; `sessionNotFull` for a level with
+     *                                      no number; what {@see RegistrationChecks::joinRefusal()} refuses,
+     *                                      `emailRefused` among it, after which the email to the address is
+     *                                      pushed; `overLimit` past the places one address holds there.
      */
     public function join(Session $session, ?Person $person, ?string $email, int $quantity, string $callerAddress, ?string $levelId = null): SessionWaitlistEntry|Refusal
     {
@@ -136,7 +138,6 @@ final readonly class Waitlists
     /**
      * Joining, inside its transaction.
      *
-     * @param  Session  $session  The session.
      * @param  ?Person  $person  Who joins; null for a caller nobody signed in.
      * @param  ?string  $address  The address typed, in lower case; null for a person.
      * @param  int  $quantity  The seats wanted.
@@ -200,11 +201,10 @@ final readonly class Waitlists
     /**
      * Leave a waitlist, under the session's lock: the place ends as left. With a live offer this declines the
      * seat, and it is offered on in the same transaction from the place after it, or, where everyone waiting
-     * is told, told to the places waiting. One ended is answered as
-     * it stands.
+     * is told, told to the places waiting. One ended is answered as it stands.
      *
-     * @param  SessionWaitlistEntry  $entry  The place.
-     * @param  ActedBy  $by  Who leaves it, the admin or the integration key that removes it, or nobody for a link's token of an address.
+     * @param  ActedBy  $by  Who leaves it, the admin or the integration key that removes it, or nobody for a
+     *                       link's token of an address.
      */
     public function leave(SessionWaitlistEntry $entry, ActedBy $by): SessionWaitlistEntry
     {
@@ -215,8 +215,8 @@ final readonly class Waitlists
                 return $locked;
             }
             $declines = $this->reader->offerLive($locked);
-            // Question 1 of the design, as recommended: saying no to an offered seat is leaving the list.
-            // The place ends as left, and the seat passes on at once.
+            // Saying no to an offered seat is leaving the list: the place ends as left, and the seat passes on
+            // at once (EVT-31).
             $this->end($locked, WaitlistEntryEnd::Left, $by);
             if ($declines) {
                 $this->offer($session, $locked);
@@ -231,12 +231,13 @@ final readonly class Waitlists
      * End, as accepted, the place a person holds at a session with a live offer, or, where everyone waiting is
      * told, the place they hold waiting, where they took the seat by registering or by a purchase of their
      * own; or any place the person holds, where an admin or a key registers them: inside that act's
-     * transaction, under the session's lock.
-     * Taking the seat ends the place whether or not the purchase is then paid (question 2 of the design,
-     * as recommended): a purchase that runs out leaves the person off the list, and the seat goes on.
+     * transaction, under the session's lock. Taking the seat ends the place whether or not the purchase is
+     * then paid: a purchase that runs out leaves the person off the list, and the seat goes on.
      *
-     * @param  SessionWaitlistEntry  $entry  The place, its offer live unless an admin or a key registers its person.
-     * @param  ActedBy  $by  Who took the seat, the admin or the integration key that registered the person, or the system for a link's token of an address.
+     * @param  SessionWaitlistEntry  $entry  The place, its offer live unless an admin or a key registers its
+     *                                       person.
+     * @param  ActedBy  $by  Who took the seat, the admin or the integration key that registered the person, or
+     *                       the system for a link's token of an address.
      * @param  ?int  $purchaseKey  The purchase opened for the seat; null for a registration made at once.
      */
     public function accepted(SessionWaitlistEntry $entry, ActedBy $by, ?int $purchaseKey): void
@@ -378,14 +379,12 @@ final readonly class Waitlists
     }
 
     /**
-     * One run of the job for one session, in a transaction of its own under the session's lock: each offer whose
-     * time has passed is cleared, counted as missed and told, and the seat is offered from the place after
-     * it; each shared offer that no longer fits is cleared and told, and is not counted; the routine then
-     * runs from the top, and, where everyone waiting is told, the places waiting are told of a seat open
-     * ({@see tell()}); and each live offer that is not shared, within the reminder's seconds of its end
-     * and not yet reminded, is marked and sent its reminder. Nothing it does decides what is live or free.
-     *
-     * @param  Session  $session  The session.
+     * One run of the job for one session, in a transaction of its own under the session's lock: each offer
+     * whose time has passed is cleared, counted as missed and told, and the seat is offered from the place
+     * after it; each shared offer that stopped fitting is cleared and told, and is not counted; the routine
+     * then runs from the top, and, where everyone waiting is told, the places waiting are told of a seat open
+     * ({@see tell()}); and each live offer that is not shared, within the reminder's seconds of its end and
+     * unreminded, is marked and sent its reminder. Nothing it does decides what is live or free.
      */
     public function run(Session $session): void
     {
@@ -491,7 +490,8 @@ final readonly class Waitlists
      *
      * @param  Session  $session  The session, locked.
      * @param  ?SessionWaitlistEntry  $standing  The place the taker held waiting; null for none.
-     * @param  ActedBy  $by  Who took the seats: a person, the admin or the integration key that registered them, or the system for a buyer typed.
+     * @param  ActedBy  $by  Who took the seats: a person, the admin or the integration key that registered them,
+     *                       or the system for a buyer typed.
      * @param  ?int  $purchaseKey  The purchase opened for the seats; null for a registration made at once.
      */
     public function taken(Session $session, ?SessionWaitlistEntry $standing, ActedBy $by, ?int $purchaseKey): void
@@ -526,7 +526,7 @@ final readonly class Waitlists
     }
 
     /**
-     * Clear an offer that ran out or no longer fits, and tell the place it passed; it keeps its place.
+     * Clear an offer that ran out or stopped fitting, and tell the place it passed; it keeps its place.
      *
      * @param  SessionWaitlistEntry  $entry  The place, locked.
      * @param  bool  $missed  Whether it counts as an offer the place let run out.

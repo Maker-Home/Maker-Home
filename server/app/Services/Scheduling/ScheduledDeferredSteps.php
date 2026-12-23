@@ -24,20 +24,17 @@ use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
 
 /**
- * Puts a migration's deferred steps on their way as a one-off scheduled job that the scheduler's next
- * tick runs in the background (OPS-11, OPS-12, D162): the scheduling part's binding of
- * {@see DeferredStepScheduler}, in place of the database part's own, which runs them at once.
+ * Puts a migration's deferred steps on their way as a one-off scheduled job that the scheduler's next tick
+ * runs in the background (OPS-11, OPS-12): the scheduling part's binding of {@see DeferredStepScheduler}, in
+ * place of the database part's own, which runs them at once.
  *
- * The scheduler's process knows only the application's own migrations folder. A migration whose file is
- * anywhere else, in a folder `--path` gave the command that asks, would be unknown to it: its steps are
- * not left to the scheduler but run now, in the process that asked, as the database part's own binding
- * runs them ({@see ForegroundStepScheduler}), and the lines say so.
- *
- * A migration whose steps already wait on a one-off row asking the same is not given a second one: the
- * row there is the one the tick runs, so an upgrade run again before the tick schedules nothing twice.
- *
- * The row is the system scheduling for itself, so it names nobody. It is written as the actor already
- * acting, when there is one, and otherwise as the system, caused by the migration: `mh db upgrade` and
+ * The scheduler's process knows only the application's own migrations folder, so the steps of a migration
+ * whose file is anywhere else, in a folder `--path` gave the command that asks, run now in the process that
+ * asked, as the database part's own binding runs them ({@see ForegroundStepScheduler}), and the lines say so.
+ * A migration whose steps already wait on a one-off row asking the same is not given a second one, since the
+ * row there is the one the tick runs, so an upgrade run again before the tick schedules nothing twice. The
+ * row is the system scheduling for itself and names nobody: it is written as the actor already acting, when
+ * there is one, and otherwise as the system, caused by the migration, since `mh db upgrade` and
  * `mh db redefer` are run on the server for no one person.
  */
 final readonly class ScheduledDeferredSteps implements DeferredStepScheduler

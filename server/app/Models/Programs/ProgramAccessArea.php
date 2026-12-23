@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One area that a program names as a usual arrangement (EVT-34, R392): a session of it takes
- * the area, whose readers its registrations open, when the class is made. An area is named once on each.
+ * One area that a program names as a usual arrangement (EVT-34): a session of it takes the area, whose
+ * readers its registrations open, when the session is made. An area is named once on each.
  * Written only through {@see Programs}.
  *
  * @property int $id

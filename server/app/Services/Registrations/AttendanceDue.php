@@ -19,9 +19,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * at least the organization's number of days ago, and whose attendance is not submitted.
  * It is due from the moment that number of days after it ended, on the organization's
  * calendar. It is worked out each time it is asked, and is due again the moment any of that holds again.
- * A session that had already ended when attendance was first chased was passed over, by a row of
- * `attendance_due_announcements` that says so, and is never due. Nothing is submitted for the session, and
- * nothing an instructor may do ends here.
+ * A session a row of `attendance_due_announcements` marks passed over is never due. Nothing is submitted
+ * for the session, and nothing an instructor may do ends here.
  */
 final readonly class AttendanceDue
 {

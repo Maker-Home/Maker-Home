@@ -14,9 +14,9 @@ use App\Models\Files\StoredFile;
 use App\Support\PublicId;
 
 /**
- * The agreement a signature request asks (AGR-6, CNT-7): the document that must be signed, the
- * version to read and sign, its title, and its text, with how the text is drawn, or the PDF it is given as, and the
- * files the version held, so the page that signs it draws the version as it is signed, with its own files (CNT-4).
+ * The agreement a signature request asks (AGR-6, CNT-7): the document that must be signed, the version to
+ * read and sign, its title, and its text, with how the text is drawn, or the PDF it is given as, and the
+ * files the version held, so a client draws the version as it is signed, with its own files (CNT-4).
  */
 final readonly class SignatureRequestAgreement
 {

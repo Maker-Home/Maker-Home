@@ -15,8 +15,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Withdraw an instructor application (EVT-41): the person who applied withdraws their own
- * from the Teaching page, and it ends as withdrawn. One ended already is answered as it stands.
+ * Withdraw an instructor application (EVT-41): the person who applied withdraws their own, and it ends as
+ * withdrawn. One ended already is answered as it stands.
  */
 final readonly class WithdrawInstructorApplication
 {

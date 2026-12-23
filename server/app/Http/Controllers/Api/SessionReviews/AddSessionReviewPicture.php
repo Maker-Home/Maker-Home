@@ -13,11 +13,11 @@ use App\Support\Files\PictureUrls;
 use App\Support\Refusal;
 
 /**
- * Add a picture the person took at the session to their review (EVT-47, SEC-17): the Add picture
- * of the review's page, in the portal while the review is open, answered or not, and through the link its
- * notice carries until it is sent. A review takes five at most. Its type is read from its bytes, whatever it is
- * said to be, and its width and height from its own header; it is never decoded. Adding it lets the
- * organization use it for marketing and promotional purposes in any form once an admin approves it.
+ * Add a picture the person took at the session to their review (EVT-47, SEC-17): by the review's own person
+ * while the review is open, answered or not, and through the link its notice carries until the review is
+ * sent. A review takes five at most. Its type is read from its bytes, whatever it is said to be, and its
+ * width and height from its own header; it is never decoded. Adding it lets the organization use it for
+ * marketing and promotional purposes in any form once an admin approves it.
  */
 final readonly class AddSessionReviewPicture
 {

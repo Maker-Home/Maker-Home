@@ -23,8 +23,6 @@ final readonly class WaitlistReferenceHolder implements PersonReferenceHolder
 
     /**
      * A merge is never refused for a place on a waitlist.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -34,8 +32,6 @@ final readonly class WaitlistReferenceHolder implements PersonReferenceHolder
 
     /**
      * End the later of two places at one session, then move each column that names the person merged.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

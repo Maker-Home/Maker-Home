@@ -8,7 +8,7 @@ use App\Enums\Sessions\AgeLine;
 use App\Support\People\AgeBand;
 
 /**
- * The line for one age band in who can come, as the API gives it (AGE-2, AGE-4, R570): the
+ * The line for one age band in who can come, as the API gives it (AGE-2, AGE-4): the
  * band as the bands are set now, from the age it starts at up to, but not including, the age it ends at,
  * and what a person of it may do. A band with no line of its own reads alone.
  */

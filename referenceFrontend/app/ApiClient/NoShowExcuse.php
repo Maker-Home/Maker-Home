@@ -15,7 +15,7 @@ final readonly class NoShowExcuse
      * The fields, as the contract names them.
      *
      * @param  string  $reason  Why, in the admin's words.
-     * @param  PersonReference|null  $excusedBy  The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name, and where a key excused it.
+     * @param  PersonReference|null  $excusedBy  The admin who excused it; null where they are not on file, where the caller may not see that admin's name, and where a key excused it.
      * @param  Reference|null  $excusedByIntegrationKey  The integration key that excused it, where a key did; null otherwise.
      */
     public function __construct(

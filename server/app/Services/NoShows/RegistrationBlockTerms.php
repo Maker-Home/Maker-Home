@@ -27,7 +27,7 @@ final readonly class RegistrationBlockTerms
     /**
      * The days a block runs for a no-show at a step; null for a step that calls for no block.
      *
-     * @param  ?int  $step  The no-show's step; null for one that no longer counts.
+     * @param  ?int  $step  The no-show's step; null for one that does not count.
      */
     public function daysOf(?int $step): ?int
     {

@@ -45,12 +45,7 @@ final readonly class ProgramSuggestionReceivers implements NotificationReceivers
         private RecordNames $names,
     ) {}
 
-    /**
-     * The events role's holders and the area's stewards, each with the area named.
-     *
-     * @param  NotificationEntry  $entry  The notification.
-     * @param  HookAnnouncement  $hook  The hook.
-     */
+    /** The events role's holders and the area's stewards, each with the area named. */
     #[\Override]
     public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {

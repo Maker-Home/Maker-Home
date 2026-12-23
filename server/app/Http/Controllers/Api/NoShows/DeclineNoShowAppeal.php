@@ -41,7 +41,7 @@ final readonly class DeclineNoShowAppeal
      *
      * @param  NoShowReasonRequest  $request  Why.
      * @param  NoShowAppealRecord  $noShowAppealId  The appeal the path names.
-     * @return NoShowAppeal|Refusal A refusal: `appealClosed` for one no longer waiting; `unavailable` for a key while the update that keeps it has not run.
+     * @return NoShowAppeal|Refusal A refusal: `appealClosed` for one that is not pending; `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(NoShowReasonRequest $request, NoShowAppealRecord $noShowAppealId): NoShowAppeal|Refusal
     {

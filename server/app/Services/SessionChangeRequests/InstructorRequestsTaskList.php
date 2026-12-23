@@ -34,9 +34,7 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
         return $this->getDetails(array_values($this->reader->pending()->get()->all()));
     }
 
-    /**
-     * How many requests wait.
-     */
+    /** How many requests wait. */
     #[\Override]
     public function count(): int
     {

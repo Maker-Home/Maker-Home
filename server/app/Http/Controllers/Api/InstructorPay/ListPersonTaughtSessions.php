@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * or not, the latest first, with its scheduled times, their own times for a session paid by the hours taught and no
  * other instructor's, and what their lines for it come to. These are pay details: a person reads their own,
  * and a role that sees money reads anyone's. A person the caller may not be given is refused exactly as an
- * id that names nobody is refused them (SEC-10, R129).
+ * id that names nobody is refused them (SEC-10).
  */
 final readonly class ListPersonTaughtSessions
 {

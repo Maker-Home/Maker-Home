@@ -26,20 +26,18 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Runs one row of `scheduled_jobs` now, in this process: what the scheduler's event for the row runs
- * (OPS-12, D134, AUD-4).
+ * (OPS-12, AUD-4).
  *
- * The row is read as it is now, and its job is made only through {@see SchedulableJobs}: a key that names
- * no schedulable job, or arguments that are not what the job declares, is refused and the run recorded
- * as failed, whatever the row says, so a row written around the service can never run anything else.
- * The run is the system's doing at the request of the person who scheduled the row: the actor is a job,
- * for that person, caused by the row, set for the whole run. Its run row is written here, with this
- * process's id.
- *
- * One process runs a row at a time: the run holds the session lock `scheduledJob:<id>` for its whole
- * length, which ends with its process however that ends, and a run that finds it taken is recorded as
- * skipped and does nothing. A one-off row is removed as its run starts, in a transaction of its own, so a
- * process that dies part way never leaves it to run again; its run row, and a migration's step records,
- * keep what happened. A one-off row a person removed before its run starts does not run.
+ * The row is read as it is now, and its job is made only through {@see SchedulableJobs}: a key that names no
+ * schedulable job, or arguments that are not what the job declares, is refused and the run recorded as
+ * failed, whatever the row says, so a row written around the service can never run anything else. The run
+ * is the system's doing at the request of the person who scheduled the row: the actor is a job, for that
+ * person, caused by the row, set for the whole run, and its run row is written here with this process's id.
+ * One process runs a row at a time: the run holds the session lock `scheduledJob:<id>` for its whole length,
+ * which ends with its process however that ends, and a run that finds it taken is recorded as skipped and
+ * does nothing. A one-off row is removed as its run starts, in a transaction of its own, so a process that
+ * dies part way never leaves it to run again, its run row and a migration's step records keeping what
+ * happened; a one-off row a person removed before its run starts does not run.
  */
 final readonly class ScheduledJobRunner
 {

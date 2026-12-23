@@ -20,19 +20,18 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Mark a person who came completed or Did not complete (EVT-10, CERT-3), the mark set whole
- * on the roster by an instructor of the session or an admin who takes attendance: a registration confirmed
- * and checked in. Did not complete carries a note for whoever teaches them next, and grants
- * nothing; it asks nothing of the certifications. Completed carries the
- * certifications its program grants that the person earned, all of them where none is named. A mark is
- * refused while the person does not meet every requirement of each certification the session's program grants,
- * whatever it names (CERT-15, EVT-10), so the instructor is told at the mark. A person the
- * roster does not give the caller is refused before the body is read. Nobody marks
- * their own but an admin who manages events, and an integration key is refused its maker's on the same
- * terms. A grant a key's mark makes records the key (API-22); until the migration that keeps it has run,
- * a key is refused as unavailable. It takes effect when attendance is submitted; one an admin
- * who manages events sets after that takes effect at once, and grants everything earned that the person
- * does not hold. The answer is the person's row of the roster.
+ * Mark a person who came completed or Did not complete (EVT-10, CERT-3), the mark set whole by an
+ * instructor of the session or an admin who takes attendance: a registration confirmed and checked in. Did
+ * not complete carries a note for whoever teaches them next, and grants nothing; it asks nothing of the
+ * certifications. Completed carries the certifications its program grants that the person earned, all of
+ * them where none is named. A mark is refused while the person does not meet every requirement of each
+ * certification the session's program grants, whatever it names (CERT-15, EVT-10), so the instructor is
+ * told at the mark. A person the roster does not give the caller is refused before the body is read.
+ * Nobody marks their own but an admin who manages events, and an integration key is refused its maker's on
+ * the same terms. A grant a key's mark makes records the key (API-22); a key is refused `unavailable` while
+ * a grant cannot keep it. It takes effect when attendance is submitted; one an admin who manages events
+ * sets after that takes effect at once, and grants everything earned that the person does not hold. The
+ * answer is the person's row of the roster.
  */
 final readonly class SetRegistrationCompletion
 {
@@ -42,7 +41,7 @@ final readonly class SetRegistrationCompletion
      * @param  CheckIns  $checkIns  The session of the registration.
      * @param  RosterAuthorization  $authorization  Whether the caller manages events, and reads the roster whole.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
-     * @param  KeyColumns  $keyColumns  Whether a grant keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether a grant can keep the key.
      */
     public function __construct(
         private Completions $completions,
@@ -63,8 +62,8 @@ final readonly class SetRegistrationCompletion
      *                            `notCheckedIn`; for completed, `unknownReference` naming the certification and
      *                            `requirementsNotMet` naming each certification the program grants whose
      *                            requirements the person does not meet, with what is missing;
-     *                            `notAClass` for a session of an event; `unavailable` for a key while the
-     *                            update that keeps it has not run.
+     *                            `notAClass` for a session of an event; `unavailable` for a key a grant
+     *                            cannot keep.
      */
     public function __invoke(SetRegistrationCompletionRequest $request, Registration $registrationId): Registrant|Refusal
     {
@@ -82,7 +81,7 @@ final readonly class SetRegistrationCompletion
         if ($withheld !== null) {
             return $withheld;
         }
-        // A session of an event has no Mark completed: a session grants nothing (EVT-1).
+        // A session of an event grants nothing, so it takes no mark of completion (EVT-1).
         $notAClass = ClassOnly::ofSession($session);
         if ($notAClass !== null) {
             return $notAClass;

@@ -23,10 +23,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A message about a registration, between its person's side and the instructors of its class (docs/design.md
- * EVT-46): who wrote it, what they were to the registration then, how it arrived, and its words. The
- * registration's messages are its thread, read newest first; there is no record of a thread. Kept as it was
- * written. Written only through {@see RegistrationMessages}.
+ * A message about a registration, between its person's side and the instructors of its class (EVT-46):
+ * who wrote it, what they were to the registration then, how it arrived, and its words. The registration's
+ * messages are its thread, read newest first; there is no record of a thread. Kept as it was written.
+ * Written only through {@see RegistrationMessages}.
  *
  * @property int $id
  * @property string $public_id

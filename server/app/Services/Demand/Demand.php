@@ -22,26 +22,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one place where the demand for a program is worked out (EVT-18, EVT-20, REP-10,
- * CERT-8, P6): written once as SQL, so a page of programs, the list's filters and the task list all ask the
- * same rule, and nothing of it is stored.
+ * The one place where the demand for a program is worked out (EVT-18, EVT-20, REP-10, CERT-8, P6): written
+ * once as SQL, so a page of programs, the list's filters and the task list all ask the same rule, and nothing
+ * of it is stored.
  *
- * A coming session is the one {@see SessionRequestReader::comingClasses()} gives a program's next class by.
+ * A coming session is the one {@see SessionRequestReader::comingClasses()} gives a program's next session by.
  * The people who want a program are each person with an open request for it and, while no session of it is
  * coming and the setting `demandCountsExpiring` is on, each holder due for renewal or expired, as
- * {@see CertificationStatuses} decides it today, in a certification not deleted that the program
- * refreshes; a person counts once. It needs a teacher while
- * they are at or over the threshold and no class is coming. Its last sessiones that have started are its
- * published classes, not canceled and not private, that have started, the latest first, as many as the
- * setting says; one began with a place still on the waiting list where a place joined by its start had
- * not ended by then. It has unmet demand where as many of them
- * as the other setting says began so. The same rule is asked of a moment before now ({@see unmetAt()}):
- * the classes published, not canceled and started by then.
- *
- * Its open offers to teach are the offers for the program itself, and not for a session of it, that are not
- * accepted, declined or withdrawn (EVT-18).
- *
- * A page of programs is read in one statement, whatever the requests, the classes and the holders.
+ * {@see CertificationStatuses} decides it today, in a certification not deleted that the program refreshes; a
+ * person counts once. It needs a teacher while they are at or over the threshold and no session is coming.
+ * Its last sessions that have started are its published sessions, not canceled and not private, that have
+ * started, the latest first, as many as the setting says; one began with a place still on the waiting list
+ * where a place joined by its start had not ended by then. It has unmet demand where as many of them as the
+ * other setting says began so. The same rule is asked of a moment before now: the sessions published, not
+ * canceled and started by then. Its open offers to teach are the offers for the program itself, and not for
+ * a session of it, that are not accepted, declined or withdrawn (EVT-18). A page of programs is read in one
+ * statement, whatever the requests, the sessions and the holders.
  */
 final readonly class Demand
 {
@@ -49,7 +45,7 @@ final readonly class Demand
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
-     * @param  SessionRequestReader  $sessionRequests  The coming sessiones.
+     * @param  SessionRequestReader  $sessionRequests  The coming sessions.
      * @param  CertificationStatuses  $statuses  The rule of a holding due for renewal or expired, as a condition of a query.
      * @param  CertificationHoldings  $holdings  The day today, as the certifications count it.
      * @param  SessionDays  $days  The time now.
@@ -120,7 +116,7 @@ final readonly class Demand
 
     /**
      * Whether each of some programs, or every one, had unmet demand at a moment (REP-10), by the same
-     * rule a program's demand gives now: of its last sessiones that had started by then, as many as the
+     * rule a program's demand gives now: of its last sessions that had started by then, as many as the
      * setting says, how many began with a place still waiting, and whether that is as many as the other
      * setting says. The settings are read as they stand. In one statement.
      *
@@ -318,7 +314,7 @@ final readonly class Demand
     }
 
     /**
-     * The coming sessiones of the program of the row.
+     * The coming sessions of the program of the row.
      */
     private function coming(): QueryBuilder
     {
@@ -326,7 +322,7 @@ final readonly class Demand
     }
 
     /**
-     * Of the last sessiones of the program of the row that had started by a moment, how many are looked at,
+     * Of the last sessions of the program of the row that had started by a moment, how many are looked at,
      * how many began with a place still on the waiting list, and when the last began: the classes
      * published by then, not canceled by then and not private, that had started by then.
      * A class published, canceled or started after the moment is as it was then.

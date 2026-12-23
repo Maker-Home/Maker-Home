@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Sessions;
 
 /**
- * Whether a person's cancel after the full-refund deadline keeps the materials fee whole (docs/design.md
- * EVT-7), as a program sends it for its sessions. Its words, said once here, are
+ * Whether a person's cancel after the full-refund deadline keeps the materials fee whole (EVT-7), as a
+ * program sends it for its sessions. Its words, said once here, are
  * the words of every operation that takes it.
  */
 final class KeepsMaterialsFeeFields
@@ -38,7 +38,7 @@ final class KeepsMaterialsFeeFields
     }
 
     /**
-     * The value as sent; null for the setting, and where it was not sent.
+     * The value as sent; null for the setting, and where not sent.
      *
      * @param  array<string, mixed>  $body  The validated input.
      */

@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Requests to move or cancel a class as they stand (EVT-11): one by its id, the one each of
- * some classes has waiting, the pages of a list, newest first, and one request's place in its class's list. It writes nothing.
+ * Requests to move or cancel a class as they stand (EVT-11): one by its id, the one each of some classes has
+ * waiting, the pages of a list, newest first, and one request's place in its class's list. It writes nothing.
  */
 final readonly class SessionChangeRequestReader
 {

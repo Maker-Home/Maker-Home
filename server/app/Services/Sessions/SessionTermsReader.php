@@ -12,8 +12,8 @@ use App\Support\Sessions\SessionTermsSettings;
 use App\Support\Sessions\TermsInForce;
 
 /**
- * The one reader of a session's terms for registering and canceling (EVT-3, EVT-7, EVT-8;
- * proposals N3 and N8 of the plan): the hours of its full refund, the cancellation fee after them and the hours
+ * The one reader of a session's terms for registering and canceling (EVT-3, EVT-7, EVT-8): the
+ * hours of its full refund, the cancellation fee after them and the hours
  * before it starts at which registration closes, as the session states them, or the settings' where it
  * states none; and the moment registration closes, worked out from those hours and its start, so a session
  * moved moves it with it. Those are the session's own terms, which a move changes nothing of. A registration whose seat was taken before the

@@ -18,10 +18,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's history of no-shows as an include of their read (API-25, R577, EVT-21): the first
- * page of the list of every no-show they have, the newest class first, at the list's own default size, which
- * listPersonNoShows goes on from. Both read their page here, so a page and its cursor are the same wherever
- * they are read.
+ * A person's history of no-shows as an include of their read (API-25, EVT-21): the first page of the
+ * list of every no-show they have, the newest class first, at the list's own default size, which the list
+ * goes on from. The page is read as the list reads it, so a page and its cursor are the same wherever they
+ * are read.
  */
 final readonly class PersonNoShowsInclude implements RecordInclude
 {

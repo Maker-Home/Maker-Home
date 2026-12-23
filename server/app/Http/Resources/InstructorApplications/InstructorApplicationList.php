@@ -6,9 +6,7 @@ namespace App\Http\Resources\InstructorApplications;
 
 use App\Support\Contract\MayBeLeftOut;
 
-/**
- * A page of instructor applications (EVT-41), newest first.
- */
+/** A page of instructor applications (EVT-41), newest first. */
 final readonly class InstructorApplicationList
 {
     /**

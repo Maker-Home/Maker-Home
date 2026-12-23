@@ -71,9 +71,7 @@ final class SessionReviewQuestion extends Model implements AuditedRecord
         return ['session_review_id' => AuditReference::toRecord(SessionReview::class)];
     }
 
-    /**
-     * The trail names an answer of a review through its review (AUD-7).
-     */
+    /** The trail names an answer of a review through its review (AUD-7). */
     #[\Override]
     public static function auditParent(): string
     {

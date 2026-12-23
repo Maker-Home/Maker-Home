@@ -24,21 +24,18 @@ use App\Support\Api\RecordShapes;
 use App\Support\Api\ResolvedPath;
 
 /**
- * A registration in every shape it is given to clients, built again under its rows' locks, for the check of a
- * write's `If-Match` (API-26, EVT-3, EVT-10, EVT-21): a write takes the tag of any of them the
- * caller is given. Its session is held first, shared, as the writes of a registration hold it, and then the
- * registration's row is locked. Its shapes, in the order they are tried, each with the mark its tag carries
- * where it is given, `r` for a read and for an item of a list of its own class, `l` for a row of a page:
+ * A registration in every shape it is given to clients, built again under its rows' locks for the check of
+ * a write's `If-Match` (API-26, EVT-3, EVT-10, EVT-21): a write takes the tag of any of them the caller is
+ * given.
  *
- * 1. its read, as {@see ReadRegistration} answers it, and its item of its person's registrations, as
- *    {@see ListPersonRegistrations} gives it, each `r`, each to a caller the read or the list gives it;
- * 2. its item of its session's roster, as {@see ListSessionRegistrations} gives it, `r`: to a caller who holds the
- *    roster's permission for the event, and whom the roster gives the person registered, as an instructor of the
- *    class who is not given the read;
- * 3. its row of its person's history of no-shows, a page, as {@see ListPersonNoShows} gives it, `l`, to a caller
- *    the list gives that person, where it is a no-show.
- *
- * A caller given none of them drew no version and is asked no tag.
+ * Its session is held first, shared, as the writes of a registration hold it, and then the registration's
+ * row is locked. The shapes, in the order they are tried, are its read and its item of its person's
+ * registrations, each to a caller the read or the list gives it; its item of its session's roster, to a
+ * caller who holds the roster's permission for the event and whom the roster gives the person registered,
+ * as an instructor of the class who is not given the read; and its row of its person's history of
+ * no-shows, where it is a no-show, to a caller the list gives that person. The first three carry the mark
+ * `r`, as a read and an item of a list of its own class, and the last `l`, as a row of a page. A caller
+ * given none of them drew no version and is asked no tag.
  */
 final readonly class RegistrationRecordResource implements ShapedPathRecordResource
 {
@@ -47,8 +44,10 @@ final readonly class RegistrationRecordResource implements ShapedPathRecordResou
 
     /**
      * @param  RegistrationResources  $resources  The read's answer, the person's list's rows and the roster's rows.
-     * @param  ReadPermission  $reads  Whether the caller holds the permission each read or list declares for its record.
-     * @param  RosterAuthorization  $authorization  Whether the roster gives the caller the person registered, and how much of them.
+     * @param  ReadPermission  $reads  Whether the caller holds the permission each read or list declares for its
+     *                                 record.
+     * @param  RosterAuthorization  $authorization  Whether the roster gives the caller the person registered, and how
+     *                                              much of them.
      * @param  PersonNoShowHistory  $noShows  The rows of a person's history of no-shows.
      * @param  PersonReads  $people  Whether the caller may address the person a list of a person names.
      */

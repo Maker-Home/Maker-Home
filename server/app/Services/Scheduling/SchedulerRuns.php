@@ -21,17 +21,16 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The scheduler's row for every run, `scheduler_runs` (OPS-12, D163): the one place they
- * are written, read and purged.
+ * The scheduler's row for every run, `scheduler_runs` (OPS-12): the one place they are written, read and
+ * purged.
  *
  * A run starts as `running` with this process's host and id and ends as `succeeded` or `failed`, with the
  * error when it failed; a run that could not start because its run before was still going is one row,
- * `skipped`. A row left `running` by a process that died is ended as `failed` by the watch on stuck runs
- * once it is past its limit ({@see StuckSchedulerRuns}). An error is kept as its writer described it, so no row value reaches it.
- *
- * Every run's start is also a log line at debug and its end one at info with its state, so the log
- * shows every scheduled job as it shows every request (LOG-1); a failure's error is in the row, and its
- * runner logs it.
+ * `skipped`. A row left `running` by a process that died is ended as `failed` by the watch on stuck runs once
+ * it is past its limit ({@see StuckSchedulerRuns}). An error is kept as its writer described it, so no row
+ * value reaches it. Every run's start is also a log line at debug and its end one at info with its state, so
+ * the log shows every scheduled job as it shows every request (LOG-1); a failure's error is in the row, and
+ * its runner logs it.
  */
 final readonly class SchedulerRuns
 {

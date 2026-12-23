@@ -20,8 +20,8 @@ use App\Support\Refusal;
  * List a program's instructors (CERT-11): the people who hold the certification the program
  * names for its teachers, current or due for renewal, by name, a page at a time, each with whether they
  * are active for the program, read for the page in one statement. One whose holding has
- * expired, lapsed or been revoked is on it no more. The Instructors card of the program's admin page reads
- * it. Each teacher is named to every caller who reads the list. Its permission is given by a role alone: a
+ * expired, lapsed or been revoked is on it no more. Each teacher is named to every caller who reads the
+ * list. Its permission is given by a role alone: a
  * person who reads the program only as one of the people who can come to it (EVT-17) is refused the list.
  * A program of type event has no instructors, and is refused (EVT-1).
  */

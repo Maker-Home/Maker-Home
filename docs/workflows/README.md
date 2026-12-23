@@ -6,7 +6,7 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`, `migration.md`, `members.md`, `payments.md`. Every other workflow is in `../workflows.md` until its area moves.
+The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`, `migration.md`, `members.md`, `payments.md`, `events.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
@@ -80,40 +80,44 @@ The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `ce
 | [W-38](certifications.md#w-38-revoking-a-certification) | Revoking a certification | Board, shop steward |
 | [W-132](certifications.md#w-132-setting-up-a-trained-orientation-instructor) | Setting up a trained orientation instructor | System admin, membership, instructor |
 | **Events and classes** |  |  |
-| W-39 | Scheduling a session of a class or an event | Events, instructor |
-| W-40 | A member registers | Member |
-| W-41 | A nonmember registers and pays | Nonmember |
-| W-42 | Refused for a missing requirement | Member, nonmember |
-| W-125 | Signing up for two sessions in order | Member, nonmember |
-| W-126 | An instructor asks for a session to be moved or canceled | Instructor, admins |
-| W-127 | A walk-in: an instructor lets a person in at the door | Instructor, member, nonmember |
-| W-43 | A full session and its waitlist | Member, nonmember |
-| W-134 | Changing the pricing level | Member, nonmember, admin, instructor |
-| W-136 | A person messages their instructor | Member, nonmember, instructor |
-| W-44 | Canceling a registration | Member, nonmember |
-| W-92 | The instructor opens the room and the machine for a session | Instructor |
-| W-93 | A nonmember gets in with the code from their confirmation | Nonmember |
-| W-94 | An instructor edits the description and picture of their class | Instructor |
-| W-45 | Check-in on the day | Instructor, attendees |
-| W-46 | After a session: completion and attendance | Instructor |
-| W-143 | A person reviews a session they came to | Member, nonmember, instructor, admin |
-| W-95 | An instructor runs a session from their phone | Instructor |
-| W-96 | What an instructor earned is worked out | System, treasurer |
-| W-97 | The treasurer reviews and pays instructors | Treasurer |
-| W-98 | An instructor checks what they taught and were paid | Instructor |
-| W-144 | A person asks for a reimbursement | Member, volunteer, instructor |
-| W-146 | The treasurer answers a reimbursement request and pays it back | Treasurer |
-| W-147 | An approved reimbursement is voided | Treasurer |
-| W-47 | A no-show | System, board |
-| W-48 | Appealing a no-show | Member, board |
-| W-49 | The hackerspace moves or cancels a session | Events, instructor |
-| W-50 | Asking for a session | Member, nonmember |
-| W-51 | A class needs a teacher | Events, instructors |
-| W-131 | A member applies to teach a class | Member, events |
-| W-52 | Proposing a new class (*Next*) | Member |
-| W-53 | Open Make Night | Visitors, admin |
-| W-54 | Booking an area for a private session | Events |
-| W-55 | Declaring a closure | Board |
+| [W-39](events.md#w-39-scheduling-a-session-of-a-class-or-an-event) | Scheduling a session of a class or an event | Events, instructor |
+| [W-40](events.md#w-40-a-member-registers) | A member registers | Member |
+| [W-41](events.md#w-41-a-nonmember-registers-and-pays) | A nonmember registers and pays | Nonmember |
+| [W-42](events.md#w-42-refused-for-a-missing-requirement) | Refused for a missing requirement | Member, nonmember |
+| [W-125](events.md#w-125-signing-up-for-two-sessions-in-order) | Signing up for two sessions in order | Member, nonmember |
+| [W-126](events.md#w-126-an-instructor-asks-for-a-session-to-be-moved-or-canceled) | An instructor asks for a session to be moved or canceled | Instructor, admins |
+| [W-127](events.md#w-127-a-walk-in-an-instructor-lets-a-person-in-at-the-door) | A walk-in: an instructor lets a person in at the door | Instructor, member, nonmember |
+| [W-43](events.md#w-43-a-full-session-and-its-waitlist) | A full session and its waitlist | Member, nonmember |
+| [W-134](events.md#w-134-changing-the-pricing-level) | Changing the pricing level | Member, nonmember, admin, instructor |
+| [W-136](events.md#w-136-a-person-messages-their-instructor) | A person messages their instructor | Member, nonmember, instructor |
+| [W-44](events.md#w-44-canceling-a-registration) | Canceling a registration | Member, nonmember |
+| [W-92](events.md#w-92-the-instructor-opens-the-room-and-the-machine-for-a-session) | The instructor opens the room and the machine for a session | Instructor |
+| [W-93](events.md#w-93-a-nonmember-gets-in-with-the-code-from-their-confirmation) | A nonmember gets in with the code from their confirmation | Nonmember |
+| [W-94](events.md#w-94-an-instructor-edits-the-description-and-picture-of-their-class) | An instructor edits the description and picture of their class | Instructor |
+| [W-45](events.md#w-45-check-in-on-the-day) | Check-in on the day | Instructor, attendees |
+| [W-46](events.md#w-46-after-a-session-completion-and-attendance) | After a session: completion and attendance | Instructor |
+| [W-143](events.md#w-143-a-person-reviews-a-session-they-came-to) | A person reviews a session they came to | Member, nonmember, instructor, admin |
+| [W-95](events.md#w-95-an-instructor-runs-a-session-from-their-phone) | An instructor runs a session from their phone | Instructor |
+| [W-96](events.md#w-96-what-an-instructor-earned-is-worked-out) | What an instructor earned is worked out | System, treasurer |
+| [W-97](events.md#w-97-the-treasurer-reviews-and-pays-instructors) | The treasurer reviews and pays instructors | Treasurer |
+| [W-98](events.md#w-98-an-instructor-checks-what-they-taught-and-were-paid) | An instructor checks what they taught and were paid | Instructor |
+| [W-144](events.md#w-144-a-person-asks-for-a-reimbursement) | A person asks for a reimbursement | Member, volunteer, instructor |
+| [W-146](events.md#w-146-the-treasurer-answers-a-reimbursement-request-and-pays-it-back) | The treasurer answers a reimbursement request and pays it back | Treasurer |
+| [W-147](events.md#w-147-an-approved-reimbursement-is-voided) | An approved reimbursement is voided | Treasurer |
+| [W-148](events.md#w-148-connecting-the-books) | Connecting the books | System admin, treasurer |
+| [W-149](events.md#w-149-mapping-the-accounts) | Mapping the accounts | Treasurer |
+| [W-150](events.md#w-150-a-posting-fails-and-is-retried) | A posting fails, and is retried | Treasurer |
+| [W-151](events.md#w-151-year-end) | Year end | Treasurer |
+| [W-47](events.md#w-47-a-no-show) | A no-show | System, board |
+| [W-48](events.md#w-48-appealing-a-no-show) | Appealing a no-show | Member, board |
+| [W-49](events.md#w-49-the-hackerspace-moves-or-cancels-a-session) | The hackerspace moves or cancels a session | Events, instructor |
+| [W-50](events.md#w-50-asking-for-a-session) | Asking for a session | Member, nonmember |
+| [W-51](events.md#w-51-a-class-needs-a-teacher) | A class needs a teacher | Events, instructors |
+| [W-131](events.md#w-131-a-member-applies-to-teach-a-class) | A member applies to teach a class | Member, events |
+| [W-52](events.md#w-52-proposing-a-new-class-next) | Proposing a new class (*Next*) | Member |
+| [W-53](events.md#w-53-open-make-night) | Open Make Night | Visitors, admin |
+| [W-54](events.md#w-54-booking-an-area-for-a-private-session) | Booking an area for a private session | Events |
+| [W-55](events.md#w-55-declaring-a-closure) | Declaring a closure | Board |
 | **Messages** |  |  |
 | [W-56](messages.md#w-56-sending-a-broadcast) | Sending a broadcast | Communications |
 | [W-57](messages.md#w-57-joining-and-leaving-a-mailing-list) | Joining and leaving a mailing list | Anyone |

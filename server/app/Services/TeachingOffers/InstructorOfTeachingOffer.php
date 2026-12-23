@@ -22,7 +22,7 @@ use App\Support\Notifications\Recipient;
  * Who is told that their offer to teach was accepted or declined (EVT-18, NTF-1): the
  * instructor of the offer the hook `teachingOffer.accepted` or `teachingOffer.declined` names, by the
  * channels they chose, with the program's name and, for an acceptance, the class and its first start, or,
- * for a refusal, the admin's reason. Nobody is told where the offer no longer ended as the hook says.
+ * for a decline, the admin's reason. Nobody is told where the offer is not ended as the hook says now.
  */
 final readonly class InstructorOfTeachingOffer implements NotificationReceivers
 {

@@ -13,9 +13,7 @@ use App\Models\Registrations\WalkInCode;
  */
 final readonly class WalkInCodePathResolver implements PathRecordResolver
 {
-    /**
-     * @param  WalkInCodes  $codes  The codes.
-     */
+    /** @param  WalkInCodes  $codes  The codes an id is looked up in. */
     public function __construct(private WalkInCodes $codes) {}
 
     /**

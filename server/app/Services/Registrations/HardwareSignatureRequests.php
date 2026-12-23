@@ -32,29 +32,22 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A signature request made at a check-in tablet from a badge or a session pass shown to it (docs/design.md
- * HW-11, HW-12, AGR-6, ACC-30), or at a wall display whose screen is Sign an agreement, which is read here
- * as a tablet is (HW-14): the person scans, and is asked to sign, whole and on its own page, the first
- * agreement the tablet's place requires that they are not current in. Whether the tablet is pointed at a
- * class does not matter. Nothing is recorded but the request, and the signature once it is given: no visit,
- * no access record, nobody made, and nothing of the credential but its type.
+ * A signature request made at a check-in tablet, or at a wall display whose screen is Sign an agreement,
+ * read here as a tablet (HW-11, HW-12, HW-14, AGR-6, ACC-30): the person scans a badge or a session pass
+ * and is asked to sign, whole and on its own page, the first agreement the tablet's place requires that
+ * they are not current in.
  *
- * The place is the area the tablet is located at, or the area of the tool it is located at, as a wall display
- * may be, with every area above it ({@see Area::chain()}), after the agreements required for entering the building and using tools; a tablet located nowhere asks those and what every area at the top lists ({@see PlaceAgreementsReader::agreementsAt()}). It is read
- * when it is asked, never stored.
- *
- * A scan takes a badge and a session pass, of those the tablet's record reads, and never an access card,
- * whatever the record says (ACC-24): a credential of any other type is answered as a code that belongs to
- * nobody. A pass is taken only while it works (EVT-35): its registration confirmed and not refunded, its
- * class neither canceled nor over, as the access check reads it; any other pass is answered as nobody's too. A badge names its person, and a pass the person of its registration.
- *
- * The text goes to {@see CredentialScan} alone, inside the operation's transaction, which claims a badge's
- * code. Every refusal here is of a type that fails, so the check-in class's failure limit counts it, and
- * rolls the transaction back: a badge's code is used only where a request is made, and a person with nothing
- * left to sign leaves it unused. The one decider of entry ({@see AccessDecision}) is not asked, since this
- * says who signs and never whether they may come in. Each refused scan writes one warning with its refusal's
- * code and reason. Nothing of the text or of the person is kept, logged or put in a refusal, and a refusal
- * names nobody.
+ * The place is the area the tablet is located at, or its tool's, with every area above it, after the
+ * agreements for entering the building and using tools; a tablet located nowhere asks those and what every
+ * area at the top lists, and whether it is pointed at a class does not matter. It takes a badge and a pass
+ * that works (EVT-35) and never an access card, whatever its record reads (ACC-24): anything else is a code
+ * that belongs to nobody. The text goes to {@see CredentialScan} alone, inside the operation's transaction,
+ * which claims a badge's code; every refusal is of a type that fails, so the check-in class's failure limit
+ * counts it and the transaction rolls back, and a badge's code is used only where a request is made. The
+ * one decider of entry ({@see AccessDecision}) is not asked: this says who signs, never whether they may
+ * come in. Nothing is recorded but the request and the signature once given, nothing of the credential but
+ * its type; each refused scan writes one warning with its refusal's code and reason, and nothing of the
+ * text or the person is kept, logged or put in a refusal.
  */
 final readonly class HardwareSignatureRequests
 {
@@ -139,7 +132,8 @@ final readonly class HardwareSignatureRequests
      * for a tablet located nowhere, which asks what every area at the top lists.
      *
      * @param  list<int>  $keyKeys  The keys' row keys.
-     * @return array<int, AreaChain> By the keys' row keys; a key that is gone, or names no piece on file, is left out.
+     * @return array<int, AreaChain> By the keys' row keys; a key that is gone, or names no piece on file, is
+     *                               left out.
      */
     public function chainsOfKeys(array $keyKeys): array
     {
@@ -170,8 +164,8 @@ final readonly class HardwareSignatureRequests
 
     /**
      * The person of the registration a pass is for, while the pass works as EVT-35 has it and the access
-     * check reads it ({@see AccessRegistrations::findBySessionPass()}): the registration confirmed and not refunded,
-     * its class neither canceled nor over; null otherwise.
+     * check reads it ({@see AccessRegistrations::findBySessionPass()}): the registration confirmed and not
+     * refunded, its class neither canceled nor over; null otherwise.
      *
      * @param  ?int  $sessionPassKey  The pass's row key, as its resolver answered it.
      *
@@ -194,8 +188,9 @@ final readonly class HardwareSignatureRequests
     }
 
     /**
-     * The first agreement the tablet's place requires, in the place's order, asked of the person, that they are
-     * not current in now, by the agreements part's one rule; null where they are current in all asked of them.
+     * The first agreement the tablet's place requires, in the place's order, asked of the person, that they
+     * are not current in now, by the agreements part's one rule; null where they are current in all asked of
+     * them.
      *
      * @param  Hardware  $tablet  The tablet.
      * @param  Person  $person  The person.

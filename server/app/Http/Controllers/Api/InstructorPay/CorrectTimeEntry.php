@@ -20,9 +20,8 @@ use App\Support\Refusal;
 /**
  * Correct when an instructor started and stopped a timed session (INS-2): an
  * admin who manages money sets both times as they should stand, either not recorded, with a reason, at any
- * time, attendance submitted or not. A session that is not timed is answered as not found. The audit trail keeps the times before and after and the reason. The admin's
- * page of a session's attendance draws it beside the session's times. An integration key given the
- * permission corrects one, and the entry records the key as who corrected it (API-22); until the migration
+ * time, attendance submitted or not. A session that is not timed is answered as not found. The audit trail
+ * keeps the times before and after and the reason. An integration key given the permission corrects one, and the entry records the key as who corrected it (API-22); until the migration
  * that keeps it has run, a key is refused as unavailable.
  */
 final readonly class CorrectTimeEntry

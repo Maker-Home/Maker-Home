@@ -39,7 +39,9 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `workflows/messages.md` | The Messages workflows step by step. Read to check that a requirement is complete |
 | `requirements/migration.md` | The requirements of leaving Wild Apricot: the import and its checks, billing changing hands, what each system is in charge of while both run, the inventory of the account and the legacy PayPal subscribers, one row an id. Read to check a rule by its id |
 | `requirements/members.md` | The requirements of people and memberships: joining, households, status, the names and the profile, the identity check, onboarding, agreements and the liability waiver, the website directory, age, referrals and violations, one row an id. Read to check a rule by its id |
-| `workflows/README.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
+| `requirements/events.md` | The requirements of events, classes and sessions, instructors' time and pay, and online classes, one row an id. Read to check a rule by its id |
+| `reference/programsAndSessions.md` | How a program and its sessions work: registration and the nonmember checkout, check-in, no-shows, instructors' pay, closures and publishing to other calendars. Read to learn the mechanism |
+| `workflows/README.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md`, `workflows/events.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -63,9 +65,9 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `CERT-` | Certifications | `requirements/certifications.md` |
 | `ACC-` | Access to tools and areas | `requirements/access.md` |
 | `HW-` | Hardware | `requirements/access.md` |
-| `EVT-` | Events and classes | `design.md` sections 11.1 to 11.7; EVT-42 (Future) is in `futureIdeas.md` |
-| `INS-` | Instructors' time and pay | `design.md` section 11.8 |
-| `ONL-` | Online classes | `design.md` section 11.9 |
+| `EVT-` | Events and classes | `requirements/events.md`; EVT-42 (Future) is in `futureIdeas.md` |
+| `INS-` | Instructors' time and pay | `requirements/events.md` |
+| `ONL-` | Online classes (Next) | `requirements/events.md` |
 | `POR-` | The member portal and the public pages | `requirements/portal.md` |
 | `CNT-` | Documents and files | `requirements/portal.md` |
 | `ADM-` | Admin screens | `requirements/admin.md` |
@@ -88,4 +90,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the moved workflows in `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the moved workflows in `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md`, `workflows/events.md`, and the index, `workflows/README.md` |

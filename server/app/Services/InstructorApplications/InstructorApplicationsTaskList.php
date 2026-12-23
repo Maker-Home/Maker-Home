@@ -19,12 +19,12 @@ use Illuminate\Database\Eloquent\Builder;
  * application, about its person, since it was made, oldest first, with the program's name. It leaves by
  * itself when it is accepted, declined or withdrawn; nothing is stored to say it is in the task list. A page
  * is read in three statements however many applications it holds: the applications, their people and
- * their programs' names. While the migration that adds the applications is pending, it is empty.
+ * their programs' names. Where the applications cannot be kept, it is empty.
  */
 final readonly class InstructorApplicationsTaskList implements TaskListReader
 {
     /**
-     * @param  InstructorApplicationTables  $tables  Whether the applications are kept yet.
+     * @param  InstructorApplicationTables  $tables  Whether the applications can be kept.
      */
     public function __construct(private InstructorApplicationTables $tables) {}
 
@@ -39,9 +39,7 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
         return $this->tables->areThere() ? $this->getDetails(array_values($this->open()->orderBy('id')->get()->all())) : [];
     }
 
-    /**
-     * How many applications are open.
-     */
+    /** How many applications are open. */
     #[\Override]
     public function count(): int
     {

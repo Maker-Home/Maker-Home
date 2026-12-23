@@ -22,14 +22,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The percent of one instructor of a class in force when its attendance was submitted (docs/design.md
- * INS-3, INS-4), stored or an equal part. Written by {@see PayAtSubmission}, one for each person who
- * taught the class then, in the class's order, and kept as written (P7). Where the class kept none set, the
- * one set it is given afterwards may put the percents it states in place of the equal parts, once
- * ({@see replaceOnce()}). A merge moves it to the person kept and changes nothing else, so two shares of one
- * person of a class are read as one, added together.
+ * The percent of one instructor of a session in force when its attendance was submitted (INS-3, INS-4),
+ * stored or an equal part.
  *
- * Its public id is for the audit trail alone.
+ * Written by {@see PayAtSubmission}, one for each person who taught the session then, in the session's order,
+ * and kept as written (P7). Where the session kept none set, the one set it is given afterwards may put the
+ * percents it states in place of the equal parts, once. A merge moves it to the person kept and changes
+ * nothing else, so two shares of one person of a session are read as one, added together. Its public id is
+ * for the audit trail alone.
  *
  * @property int $id
  * @property string $public_id

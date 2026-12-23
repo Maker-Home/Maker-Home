@@ -36,9 +36,9 @@ use Psr\Clock\ClockInterface;
  * The answers of signature requests (AGR-6, MEM-22), for one or a page in a fixed number of
  * statements for each event and each agreement: where each stands, the agreement it asks, whom it is for,
  * the parts its agreement takes for them and who still signs it, and the class with what it still asks the
- * person to sign, with the fields the staff are given beside them. A
- * request made for a person has no class and asks its own agreement; one made at a check-in tablet gives
- * what the tablet's place still asks, read now in a fixed number of statements for a page.
+ * person to sign, with the fields an admin is given beside them. A request made for a person has no class
+ * and asks its own agreement; one made at a check-in tablet gives what the tablet's place still asks, read
+ * now in a fixed number of statements for a page.
  */
 final readonly class SignatureRequestResources
 {
@@ -74,7 +74,6 @@ final readonly class SignatureRequestResources
     /**
      * The answer of one request: with its secret for the press that made it, and without one otherwise.
      *
-     * @param  SignatureRequest  $request  The request.
      * @param  ?string  $secret  Its secret, given by the press that made it alone; null for every other answer.
      */
     public function one(SignatureRequest $request, #[\SensitiveParameter] ?string $secret = null): SignatureRequestResource
@@ -86,7 +85,8 @@ final readonly class SignatureRequestResources
      * The answers of some requests, in the order given.
      *
      * @param  list<SignatureRequest>  $requests  The requests.
-     * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null otherwise.
+     * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null
+     *                           otherwise.
      * @return list<SignatureRequestResource>
      */
     public function of(array $requests, #[\SensitiveParameter] ?string $secret = null): array
@@ -109,7 +109,8 @@ final readonly class SignatureRequestResources
      * @param  list<SignatureRequest>  $requests  The requests.
      * @param  array<int, SignatureRequestStatus>  $statuses  Where each stands.
      * @param  array<int, AgreementSignature>  $signatures  The signatures given through them.
-     * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null otherwise.
+     * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null
+     *                           otherwise.
      * @return array<int, SignatureRequestResource>
      */
     private function forPeople(array $requests, array $statuses, array $signatures, #[\SensitiveParameter] ?string $secret): array
@@ -167,7 +168,8 @@ final readonly class SignatureRequestResources
      * @param  list<SignatureRequest>  $requests  The requests.
      * @param  array<int, SignatureRequestStatus>  $statuses  Where each stands.
      * @param  array<int, AgreementSignature>  $signatures  The signatures given through them.
-     * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null otherwise.
+     * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null
+     *                           otherwise.
      * @return array<int, SignatureRequestResource>
      */
     private function ofCheckIns(array $requests, array $statuses, array $signatures, #[\SensitiveParameter] ?string $secret): array
@@ -245,9 +247,9 @@ final readonly class SignatureRequestResources
     /**
      * What the place of the check-in tablet each of some requests made for a person was made at still asks
      * its person to sign now, for those made at a tablet, read in a fixed number of statements however many:
-     * the place of the tablet the request's key stands for, each agreement it requires that is asked of the person
-     * (AGR-4) and they are not current in, in the place's order, with who still signs it, as a session's check-in gives it. A request
-     * whose key or tablet is gone asks nothing.
+     * the place of the tablet the request's key stands for, each agreement it requires that is asked of the
+     * person (AGR-4) and they are not current in, in the place's order, with who still signs it, as a
+     * session's check-in gives it. A request whose key or tablet is gone asks nothing.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each made for a person.
      * @param  array<int, Person>  $people  Their people, by their row keys.
@@ -323,8 +325,10 @@ final readonly class SignatureRequestResources
      * signs, read once for them all: the person first, then a parent or guardian; who still signs is empty
      * once they are current, and both are empty where the request asks no agreement.
      *
-     * @param  array<int, array{0: Person, 1: ?Document}>  $asked  Each request's person and agreement, by the requests' places in the list.
-     * @return array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}> By the same places.
+     * @param  array<int, array{0: Person, 1: ?Document}>  $asked  Each request's person and agreement, by the
+     *                                                             requests' places in the list.
+     * @return array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}> By the same
+     *                                                                                               places.
      */
     private function partsOf(array $asked): array
     {

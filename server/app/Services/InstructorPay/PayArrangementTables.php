@@ -11,8 +11,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * Asks the database whether the pay arrangements' tables are there yet (INS-3), and keeps
  * the answer once it is yes: a migration is never taken back, so the tables stay. The three are made by
  * one migration, so the last of them made answers for all. Until it has run, a program and a class are
- * read as before, with no arrangement set and equal shares, so a server whose code is newer than its
- * database still answers them. The two tables of what a class keeps when its attendance is submitted are
+ * read with no arrangement set and equal shares, so a server whose code is newer than its database still
+ * answers them. The two tables of what a class keeps when its attendance is submitted are
  * asked about apart, as a later migration makes them: until it has run, a submission keeps nothing and a
  * class submitted is read as one submitted before it. The two tables of what each instructor earned are
  * asked about apart too, as a third migration makes them: until it has run, attendance is submitted and

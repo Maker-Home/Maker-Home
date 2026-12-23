@@ -98,7 +98,7 @@ final readonly class SessionMessageNotices
     }
 
     /**
-     * Tell each person a message to the class told, as the part's comment says. A person gone since, a
+     * Tell each person a message to the class told. A person gone since, a
      * registration gone or a session gone tells nobody of it.
      *
      * @param  string  $sessionId  The session's public id.

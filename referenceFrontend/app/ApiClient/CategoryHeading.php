@@ -17,7 +17,7 @@ final readonly class CategoryHeading
      * @param  string  $id  The category's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name.
-     * @param  int  $comingSessionCount  How many coming sessions name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, not yet over, a session by its program's categories.
+     * @param  int  $comingSessionCount  How many coming sessions name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, not over, a session by its program's categories.
      */
     public function __construct(
         public string $id,

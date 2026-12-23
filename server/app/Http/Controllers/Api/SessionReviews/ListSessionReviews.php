@@ -19,9 +19,10 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List session reviews (EVT-47), newest asked first: the admins' list of reviews under the admin
- * screens, for whoever views every review, with who wrote each. A session, a program or an instructor named by
- * no record lists nothing.
+ * List session reviews (EVT-47), newest asked first, for whoever views every review, with who wrote each:
+ * filtered by session, program, instructor, state, whether the words may be quoted, the span answered in, and
+ * whether a picture waits for approval or is approved. A session, a program or an instructor named by no
+ * record lists nothing.
  */
 final readonly class ListSessionReviews
 {

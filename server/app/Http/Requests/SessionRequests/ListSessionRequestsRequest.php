@@ -43,9 +43,7 @@ final class ListSessionRequestsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The program whose requests are asked for; null for any.
-     */
+    /** The program whose requests are asked for; null for any. */
     public function programId(): ?string
     {
         $id = $this->validated('programId');
@@ -53,9 +51,7 @@ final class ListSessionRequestsRequest extends ApiRequest
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * Only requests of this status; null for any.
-     */
+    /** Only requests of this status; null for any. */
     public function status(): ?SessionRequestStatus
     {
         $status = $this->validated('status');
@@ -63,9 +59,7 @@ final class ListSessionRequestsRequest extends ApiRequest
         return is_string($status) ? SessionRequestStatus::from($status) : null;
     }
 
-    /**
-     * Only suggestions, or only asks for a program; null for both.
-     */
+    /** Only suggestions, or only asks for a program; null for both. */
     public function suggestion(): ?bool
     {
         $value = $this->validated('suggestion');

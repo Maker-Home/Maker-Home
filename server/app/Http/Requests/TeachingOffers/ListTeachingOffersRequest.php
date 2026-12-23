@@ -43,9 +43,7 @@ final class ListTeachingOffersRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The program whose offers are asked for; null for any.
-     */
+    /** The program whose offers are asked for; null for any. */
     public function programId(): ?string
     {
         $id = $this->validated('programId');
@@ -53,9 +51,7 @@ final class ListTeachingOffersRequest extends ApiRequest
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * The class whose offers are asked for; null for any.
-     */
+    /** The class whose offers are asked for; null for any. */
     public function sessionId(): ?string
     {
         $id = $this->validated('sessionId');
@@ -63,9 +59,7 @@ final class ListTeachingOffersRequest extends ApiRequest
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * Only offers of this status; null for any.
-     */
+    /** Only offers of this status; null for any. */
     public function status(): ?TeachingOfferStatus
     {
         $status = $this->validated('status');

@@ -26,26 +26,18 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An admin's decisions on a block from registering for missed classes (EVT-21): approving
- * it, declining it, and ending one that holds before it runs out. Each is one transaction: the person held
- * first, then the block's row for update, so two decisions of one block, or of one person's blocks, are
- * made one after the other and the second meets what the first wrote. Nothing here touches the
- * registrations the person holds.
+ * An admin's decisions on a block from registering for missed classes (EVT-21): approving it, declining
+ * it, and ending one that holds before it runs out.
  *
- * Approving settles the person's ladder first ({@see NoShowLadder::settle()}), so a block whose no-show was
- * excused or checked in since, or stopped counting when a setting or the session's seat limit changed, is
- * withdrawn and not approved. The approval is then refused, which rolls back the call and that withdrawal
- * with it, so the settling is pushed as a job that outlasts the rollback ({@see RollbackProofWrites}): the
- * withdrawal stands, the block leaves the list, and the refusal is told once and truthfully. It writes the days the ladder gives the
- * no-show's step now, starts now and ends at the start of the organization's day that many days after
- * today; the person is told and `registrationBlock.approved` announced; and the ladder is settled again, so
- * the next no-show that calls for a block may wait. Declining writes the reason, tells nobody and settles
- * again. Ending sets the end to now, with who and why, and marks the end as announced, as lifting a
- * suspension does; the person is told and `registrationBlock.ended` announced.
- *
- * The person held before the block's row is the order the settling of the person's ladder takes them in, so a
- * decision and an excuse of one of the person's no-shows, at once, are made one after the other. The check of a
- * decision's `If-Match` takes them through {@see lock()} ({@see RegistrationBlockRecordResource}).
+ * Each is one transaction that holds the person first, then the block's row for update, the order the
+ * settling of the person's ladder takes them in, so two decisions of one block or of one person's blocks,
+ * and a decision and an excuse of one of the person's no-shows, are made one after the other and the
+ * second meets what the first wrote. Nothing here touches the registrations the person holds. An approval
+ * settles the ladder first ({@see NoShowLadder::settle()}), and where that withdraws the block the approval
+ * is refused; the refusal rolls back the withdrawal with the call, so the settling is pushed again as a job
+ * that outlasts the rollback ({@see RollbackProofWrites}), the withdrawal stands, the block leaves the list
+ * and the refusal is told once and truthfully. An approval announces `registrationBlock.approved` and an
+ * end `registrationBlock.ended`; a decline tells nobody.
  */
 final readonly class RegistrationBlockDecisions
 {
@@ -71,11 +63,15 @@ final readonly class RegistrationBlockDecisions
     ) {}
 
     /**
-     * Approve a block that waits.
+     * Approve a block that waits: it gets the days the ladder gives its no-show's step now, starts now and
+     * ends at the start of the organization's day that many days after today; the person is told, and the
+     * ladder is settled again, so the next no-show that calls for a block may wait. A block whose no-show was
+     * excused or checked in since, or stopped counting when a setting or the session's seat limit changed,
+     * is withdrawn and not approved.
      *
      * @param  RegistrationBlock  $block  The block.
      * @param  ActedBy  $by  The admin who approves it, or the integration key.
-     * @return RegistrationBlock|Refusal A refusal with code `registrationBlockDecided` for one no longer waiting.
+     * @return RegistrationBlock|Refusal A refusal with code `registrationBlockDecided` for one that is not pending.
      *
      * @throws RecordGone When the person was merged into another.
      */
@@ -115,12 +111,12 @@ final readonly class RegistrationBlockDecisions
     }
 
     /**
-     * Decline a block that waits, with the admin's words. Nobody is told.
+     * Decline a block that waits, with the admin's words. Nobody is told, and the ladder is settled again.
      *
      * @param  RegistrationBlock  $block  The block.
      * @param  ActedBy  $by  The admin who declines it, or the integration key.
      * @param  string  $reason  Why.
-     * @return RegistrationBlock|Refusal A refusal with code `registrationBlockDecided` for one no longer waiting.
+     * @return RegistrationBlock|Refusal A refusal with code `registrationBlockDecided` for one that is not pending.
      *
      * @throws RecordGone When the person was merged into another.
      */
@@ -145,7 +141,8 @@ final readonly class RegistrationBlockDecisions
     }
 
     /**
-     * End a block that holds now, before it runs out.
+     * End a block that holds now, before it runs out: its end is set to now, with who and why, and marked as
+     * announced, as lifting a suspension does; the person is told.
      *
      * @param  RegistrationBlock  $block  The block.
      * @param  ActedBy  $by  The admin who ends it, or the integration key.
@@ -201,8 +198,7 @@ final readonly class RegistrationBlockDecisions
 
     /**
      * Lock a block for a decision, inside the transaction: its person held first, then the block's row, the
-     * order the settling of the person's ladder takes the same rows in. The check of a decision's `If-Match`
-     * takes them through here ({@see RegistrationBlockRecordResource}).
+     * order the settling of the person's ladder takes the same rows in.
      *
      * @param  RegistrationBlock  $block  The block.
      * @return array{0: Person, 1: RegistrationBlock} Its person, and the block as stored now.
@@ -228,7 +224,7 @@ final readonly class RegistrationBlockDecisions
     }
 
     /**
-     * The refusal of deciding a block that no longer waits.
+     * The refusal of deciding a block that is not pending.
      */
     private static function decided(): Refusal
     {

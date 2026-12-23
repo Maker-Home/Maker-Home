@@ -36,7 +36,7 @@ final readonly class SessionRecurrence
      * The answer for a kept rule.
      *
      * @param  ?string  $text  The rule, as the run's first event keeps it; null for none.
-     * @return ?self Null for an event of no run, or of a run made before its rule was kept.
+     * @return ?self Null for a session of no run, or of a run whose first session keeps no rule.
      */
     public static function ofText(?string $text): ?self
     {

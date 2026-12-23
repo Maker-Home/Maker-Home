@@ -56,7 +56,7 @@ trait ProgramListFields
     }
 
     /**
-     * Only the programs with a class coming, or only those with none; null for both.
+     * Only the programs with a session coming, or only those with none; null for both.
      */
     public function scheduled(): ?bool
     {

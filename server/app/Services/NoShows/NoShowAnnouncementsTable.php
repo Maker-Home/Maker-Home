@@ -11,8 +11,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Asks the database whether the claims of the no-shows announced are there yet (EVT-21), and
  * keeps the answer once it is yes: a migration is never taken back, so the table stays. Until the migration
- * that makes it has run, settling announces each no-show that counts as it did before there were claims,
- * so a server whose code is newer than its database keeps settling.
+ * that makes it has run, settling announces each no-show that counts and claims nothing, so a server whose
+ * code is newer than its database keeps settling.
  */
 final class NoShowAnnouncementsTable
 {
