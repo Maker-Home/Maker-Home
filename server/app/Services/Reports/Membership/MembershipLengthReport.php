@@ -23,18 +23,15 @@ use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 
 /**
- * How long members stay, on a day (REP-4, REP-1, MEM-6): each member on the day, counted by
- * how long they have been a member without a break up to it, in six bands, by the plan of the membership
- * their standing comes from. A member is who the one place the reports count members says
- * ({@see MemberCounts}), in good standing or in grace, so the members of every band add up to the members
- * Joins and departures gives at the end of that day. Since when each has been a member is read from the
- * periods on record ({@see ContinuousStatus::memberSince()}): a day in grace keeps the run, so a payment
- * that failed and was recovered in grace costs nothing, and a lapse, an end or a suspension breaks it.
- * Every band is a row of each plan counted, even at none.
- *
- * A row names nobody, and yet tells of everyone's memberships, so it is given only to a caller who lists
- * every membership ({@see WholeReport}). It is heavy: it reads every person's standing and every member's history of periods.
- * It stores nothing.
+ * How long members stay, on a day (REP-4, REP-1, MEM-6): each member on the day, counted by how long they have
+ * been a member without a break up to it, in six bands, by the plan of the membership their standing comes from. A
+ * member is who the one place the reports count members says ({@see MemberCounts}), in good standing or in grace,
+ * so the members of every band add up to the members Joins and departures gives at the end of that day. Since when
+ * each has been a member is read from the periods on record ({@see ContinuousStatus::memberSince()}): a day in
+ * grace keeps the run, so a payment that failed and was recovered in grace costs nothing, and a lapse, an end or a
+ * suspension breaks it. Every band is a row of each plan counted, even at none. A row names nobody, and yet tells
+ * of everyone's memberships, so it is given only to a caller who lists every membership ({@see WholeReport}). It
+ * is heavy: it reads every person's standing and every member's history of periods. It stores nothing.
  */
 final readonly class MembershipLengthReport implements WholeReport
 {

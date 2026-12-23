@@ -1,8 +1,6 @@
 {{--
-    Under one holding of a role in the report of who has which role (admin.roles.holdings): each
-    certification its role needs that the holder lacks now, and where one is due for renewal the day it
-    stops (App\Support\Admin\Roles\RoleGrantNeeds), every word from the server's answer. Included with
-    $holding.
+    Under one holding of a role: each certification its role needs that the holder lacks now, and the day the
+    role stops where one is due for renewal (PRM-7), every word from the server's answer.
 --}}
 @use('App\Support\Admin\Roles\RoleGrantNeeds')
 @foreach (RoleGrantNeeds::outOfDate($holding) as $line)

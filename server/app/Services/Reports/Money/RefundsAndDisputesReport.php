@@ -30,17 +30,15 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Refunds and disputes (REP-4, REP-1, PAY-10, D310): every refund given back in a period,
- * on the day it went back ({@see LedgerPeriods::refunds()}), with the dispute it answers where it answers
- * one; then every dispute still open at the period's end that no refund answers. It needs the permission
- * that lists the payments and names each payer, so it holds personal data. A row tells what its payer
- * paid and was given back, which is of the class `money` (SEC-10).
- *
- * What was given back of a sale read in from a register (PAY-61) is a refund of its own among the rest, on
- * the day it went back ({@see LedgerPeriods::externalSales()}), of the type "Refund at a register", or
- * "Refund of an invoice paid elsewhere" for one paid on the payment company's own invoice (PAY-64), with
- * the place the sale was taken as its reason and no payment or reference of the system's. It is about the
- * member the sale belongs to, or about nobody, and asks the permission that reads those sales.
+ * Refunds and disputes (REP-4, REP-1, PAY-10): every refund given back in a period, on the day it went back
+ * ({@see LedgerPeriods::refunds()}), with the dispute it answers where it answers one; then every dispute still
+ * open at the period's end that no refund answers. It needs the permission that lists the payments and names each
+ * payer, so it holds personal data. A row tells what its payer paid and was given back, which is of the class
+ * `money` (SEC-10). What was given back of a sale read in from a register (PAY-61) is a refund of its own among
+ * the rest, on the day it went back ({@see LedgerPeriods::externalSales()}), of the type "Refund at a register",
+ * or "Refund of an invoice paid elsewhere" for one paid on the payment company's own invoice (PAY-64), with the
+ * place the sale was taken as its reason and no payment or reference of the system's. It is about the member the
+ * sale belongs to, or about nobody, and asks the permission that reads those sales.
  */
 final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPermissionReport
 {

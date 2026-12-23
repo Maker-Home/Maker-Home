@@ -12,8 +12,8 @@ use App\Support\PublicId;
 use App\Support\Tasks\FirstTermDetails;
 
 /**
- * The membership a task of the list Members without access yet is about, as the API gives it (docs/design.md
- * MEM-24, QUE-3): its plan, the program its holder has not completed, and the day its first term started at
+ * The membership a task of the list Members without access yet is about, as the API gives it (MEM-24,
+ * QUE-3): its plan, the program its holder has not completed, and the day its first term started at
  * the limit on the first term's start.
  */
 final readonly class TaskFirstTerm

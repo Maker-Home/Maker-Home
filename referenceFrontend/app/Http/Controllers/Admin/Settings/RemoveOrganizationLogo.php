@@ -30,11 +30,7 @@ final readonly class RemoveOrganizationLogo
         private UrlGenerator $urls,
     ) {}
 
-    /**
-     * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     */
+    /** Send it. */
     public function __invoke(Request $request): RedirectResponse
     {
         $back = $this->urls->route('admin.settings');

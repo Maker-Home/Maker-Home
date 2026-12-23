@@ -34,23 +34,20 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The accounting file (PAY-15, PAY-69, REP-1, D310): one row for each amount of a payment,
- * a refund, a payout of credit or a move of credit over a period, the very amounts income by type adds up
- * ({@see LedgerPeriods::movements()}), so its rows of an account and a month add up to that row of
- * income by type. Each names its day, its payer, how it was paid and through which payment company, the
- * system's reference and the payment company's, its invoice, its account and its words. It names no
- * account of the books: a done run is given as a file, and the treasurer maps the columns in the accounting package's own import. It needs
- * the permission to export the accounts and names each payer, so it holds personal data. The payer's
- * legal name is the one its payment keeps, or for an amount of no payment its invoice, as each was made
- * (MEM-13), where that was written for the row's payer; any other amount, a payout of credit or a credit
- * given among them, names the payer's legal name as it is now.
- *
- * The sales read in from a register (PAY-61, PAY-63) are counted with the rest: a row for each amount of a
- * sale and of what was given back of one, as for a payment, with the payment company (its plugin's name),
- * the company's id for the sale, its place as its words, and no invoice, no way of paying and no
- * reference of the system's; its payer is the member the sale belongs to, by their legal name as it is
- * now, or nobody, and then the row is about nobody. Such a row asks the permission that reads those sales
- * ({@see MoneyReportWords::shownWith()}).
+ * The accounting file (PAY-15, PAY-69, REP-1): one row for each amount of a payment, a refund, a payout of credit
+ * or a move of credit over a period, the very amounts income by type adds up ({@see LedgerPeriods::movements()}),
+ * so its rows of an account and a month add up to that row of income by type. Each names its day, its payer, how
+ * it was paid and through which payment company, the system's reference and the payment company's, its invoice,
+ * its account and its words. It names no account of the books: a done run is given as a file, and the treasurer
+ * maps the columns in the accounting package's own import. It needs the permission to export the accounts and
+ * names each payer, so it holds personal data. The payer's legal name is the one its payment keeps, or for an
+ * amount of no payment its invoice, as each was made (MEM-13), where that was written for the row's payer; any
+ * other amount, a payout of credit or a credit given among them, names the payer's legal name as it is now. The
+ * sales read in from a register (PAY-61, PAY-63) are counted with the rest: a row for each amount of a sale and of
+ * what was given back of one, as for a payment, with the payment company (its plugin's name), the company's id for
+ * the sale, its place as its words, and no invoice, no way of paying and no reference of the system's; its payer
+ * is the member the sale belongs to, by their legal name as it is now, or nobody, and then the row is about
+ * nobody. Such a row asks the permission that reads those sales ({@see MoneyReportWords::shownWith()}).
  */
 final readonly class AccountingExportReport implements DownloadableReport, RowPermissionReport
 {
@@ -295,7 +292,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
 
     /**
      * The row of an amount of a sale read in, or of what was given back of one: about its member, or about
-     * nobody where it belongs to nobody or its member is no longer on file.
+     * nobody where it belongs to nobody or its member is not on file.
      *
      * @param  LedgerMovement  $movement  The amount.
      * @param  ExternalSale  $sale  The sale it is of.
@@ -321,7 +318,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
 
     /**
      * The payer's legal name an amount gives: the one its payment keeps, or, for an amount of no payment,
-     * the one the invoice it is of keeps; each only where it was written for the row's payer. Otherwise,
+     * the one the invoice it is of keeps; each only if written for the row's payer. Otherwise,
      * and for an amount of neither, the payer's legal name as it is now.
      *
      * @param  ?Payment  $payment  The payment it is of; null for none.
@@ -340,7 +337,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     }
 
     /**
-     * The payment company's own id for what an amount is of: for a refund, the refund's where it was
+     * The payment company's own id for what an amount is of: for a refund, the refund's for one
      * ordered here, or the dispute's it answers; for a payment, the charge's.
      *
      * @param  ?Payment  $payment  The payment it is of; null for none.

@@ -1,5 +1,5 @@
 {{--
-    The search a line of pills adds from (App\Http\Controllers\Admin\Picks\PickSearch): $title ("Add a
+    The search a line of pills adds from: $title ("Add a
     certification"), the kit's combobox Name ($source, the page's own route), and the things found
     ($found, each its id, name and type's words or null), up to 20, as the combobox's rows. Each row
     carries its id, name and type, which the line's combobox reads into its list and adds as a pill, and

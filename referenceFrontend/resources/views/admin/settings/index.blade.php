@@ -1,21 +1,11 @@
 {{--
-    The system's settings (App\Http\Controllers\Admin\Settings\ListSettings), under the organization's
-    name, time zone and currency: every setting on the page, under the kit's filter box (<x-filter-box>),
-    which keeps the settings whose name or key holds every word typed, then a card for each group ($groups),
-    headed with the admin menu's name for it. Each setting is read by its name in words, with its line under
-    it where it has one (App\Support\Admin\SettingWords), and its value with its unit, or the name of the
-    plugin or destination its value names ($row['shownAs']), and the name opens the setting's own page with
-    the list's address ($from), so the page steps through the list. A setting the search sent drops is drawn
-    hidden, and a group with none left. On a phone each row is a block.
-
-    The card The organization ends with its logo, drawn small from its public address, or a line that
-    the header shows the name, and the form that uploads one (App\Http\Controllers\Admin\Settings\SetOrganizationLogo):
-    a plain file field, never the kit's picture field, so the file is sent as chosen and a clear
-    background stays clear, with its limits under it, and Remove behind its "are you sure" where there is
-    one. Upload and Remove act in place: they redraw the card and the header's brand (siteBrand), with a
-    refusal of the file in the API's words inside the card. Each is drawn disabled, with the kit's
-    sentence, where the person may not make its call, and the field inside a fieldset disabled without
-    $mayUploadLogo.
+    The Settings page for an admin (OPS-9, OPS-16): the organization's name, time zone, currency and logo
+    ($organization), with the form that uploads a logo and Remove behind its confirm, drawn disabled without
+    $mayUploadLogo; then every setting in a card for each group ($groups) under the kit's filter box, a
+    setting the search ($search) drops drawn hidden, each name opening the setting's page with the list's
+    address ($from). The file field is a plain one, never the kit's picture field, so the file is sent as
+    chosen and a clear background stays clear. $listRefusal and $faults are the API's refusals, shown in
+    their place.
 --}}
 @use('App\Http\Controllers\Admin\Settings\SetOrganizationLogo')
 @php

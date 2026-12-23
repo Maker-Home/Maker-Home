@@ -11,19 +11,19 @@ use App\Support\Reports\ReportParameter;
 use Closure;
 
 /**
- * The catalogue of reports (REP-3, REP-4): each part adds its definitions from its own
- * service provider, as a closure that makes the definition when the catalogue is first read, so that
- * adding one builds nothing at boot. It holds only what was added.
+ * The catalogue of reports (REP-3, REP-4): each part adds its definitions from its own service provider, as a
+ * closure that makes the definition when the catalogue is first read, so that adding one builds nothing at
+ * boot.
  *
- * A definition is checked as it is first read: a key no other report has, columns and parameters each
- * with a key of their own, a report with a column of a person's field, a parameter that filters on one
- * or a past day that tells one marked as holding personal data, and periods compared only by a report of
- * a period. That its rows name nobody is held when it is run ({@see ReportEngine::work()}). One that fails is a mistake in its part's code,
- * and reading the catalogue throws.
+ * It holds only what was added. A definition is checked as it is first read: a key no other report has,
+ * columns and parameters each with a key of their own, a report with a column of a person's field, a
+ * parameter that filters on one or a past day that tells one marked as holding personal data, and periods
+ * compared only by a report of a period. That its rows name nobody is held when it is run. One that fails is
+ * a mistake in its part's code, and reading the catalogue throws.
  */
 final class ReportDefinitions
 {
-    /** @var list<Closure(): ReportDefinition> What was added, not yet made. */
+    /** @var list<Closure(): ReportDefinition> The definitions added, each made when the catalogue is first read. */
     private array $added = [];
 
     /** @var ?array<string, ReportDefinition> The definitions by key, once made. */
@@ -67,11 +67,7 @@ final class ReportDefinitions
         return $this->made = $made;
     }
 
-    /**
-     * The definition a key names; null for none.
-     *
-     * @param  string  $key  Its key.
-     */
+    /** The definition a key names; null for none. */
     public function find(string $key): ?ReportDefinition
     {
         return $this->all()[$key] ?? null;
@@ -79,8 +75,6 @@ final class ReportDefinitions
 
     /**
      * Check one definition.
-     *
-     * @param  ReportDefinition  $definition  The definition.
      *
      * @throws \LogicException Where it fails.
      */

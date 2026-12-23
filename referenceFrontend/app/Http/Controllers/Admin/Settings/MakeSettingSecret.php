@@ -18,15 +18,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/settings/{settingKey}/secret`: Make secret in More on a setting's page ({@see ShowSetting}), which
- * saves the value typed into its confirm as the setting's value and keeps it secret from then on (setSetting
- * with `secret`, OPS-16, SEC-4), asking for a reauthentication each time (SEC-59). It is offered
- * behind a confirm on text that is not secret and not kept by key, and goes with the setting's version tag the
- * confirm was drawn with ({@see RecordTags}). The value is sent as text, each line ended by a line feed alone
- * ({@see ChangeSetting::valueOf()}). What was typed is put back into no form, after a refusal or after the
- * dialog that confirms it is you, whose fields wait encrypted. It leads back to the setting's page, keeping
- * where it was opened from, as the query carries it or, after the dialog, as the confirm's form carries it
- * ({@see OpenedFrom::keptOrSent()}), and a refusal is the page's notice.
+ * `POST /admin/settings/{settingKey}/secret`: Make secret in More on a setting's page, which saves the value
+ * typed into its confirm as the setting's value and keeps it secret from then on (setSetting with `secret`,
+ * OPS-16, SEC-4), asking for a reauthentication each time (SEC-59). It is offered behind a confirm on text
+ * that is not secret and not kept by key, and goes with the setting's version tag the confirm was drawn
+ * with. The value is sent as text, each line ended by a line feed alone. What was typed is put back into no
+ * form, after a refusal or after the dialog that confirms it is you, whose fields wait encrypted. It leads
+ * back to the setting's page, keeping the place it was opened from, as the query carries it or, after the
+ * dialog, as the confirm's form carries it, and a refusal is the page's notice.
  */
 final readonly class MakeSettingSecret
 {
@@ -44,10 +43,7 @@ final readonly class MakeSettingSecret
     ) {}
 
     /**
-     * Keep it secret.
-     *
-     * @param  Request  $request  The confirmed form: `value`, with its forgery token and the setting's version tag.
-     * @param  string  $settingKey  The setting's key, from the path.
+     * Keep it secret, from the confirmed form: `value`, with its forgery token and the setting's version tag.
      */
     public function __invoke(Request $request, string $settingKey): RedirectResponse
     {
@@ -59,13 +55,7 @@ final readonly class MakeSettingSecret
         return $this->responses->settle($outcome, $request, 'setSetting', ['settingKey' => $settingKey], [], $page, $page);
     }
 
-    /**
-     * Make the call.
-     *
-     * @param  string  $settingKey  The setting's key.
-     * @param  string  $text  The value typed.
-     * @param  string  $etag  The setting's version tag the form sent.
-     */
+    /** Make the call. */
     private function makeSecret(string $settingKey, string $text, string $etag): string|ShownRefusal
     {
         $value = ChangeSetting::valueOf(SettingType::Text, $text);

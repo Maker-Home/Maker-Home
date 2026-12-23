@@ -1,12 +1,8 @@
 {{--
-    The reports sent on a schedule (App\Http\Controllers\Admin\Reports\ListReportSchedules, REP-5), the
-    oldest first, paged by the API's cursor. Each row names its report from $reports, its saved view from
-    the person's own views ($views), how often, the role ($roles) or the chat channel at its transport
-    ($transports) it goes to, who made it ($me is the person signed in; another maker links to their page
-    where $makerLinks gives one; a maker no longer on file is said so), and its status: Active, or not sending because its maker can no longer send it. What a list could
-    not be read for is named as the page cannot name it. New schedule leads to a new schedule's page, and
-    is drawn disabled for a person who may not call createReportSchedule. Delete asks first, and redraws
-    the list in place, with its refusal inside it.
+    The reports sent on a schedule (REP-5), the oldest first, a page at a time: each with its report, its saved
+    view, how often, the role or the chat channel it goes to, who made it and whether it still sends. What a
+    list could not be read for is named as the page cannot name it, and Delete asks first and redraws the
+    list in place.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportWords')
 @use('App\Support\Api\ShownRefusal')

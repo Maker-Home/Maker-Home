@@ -11,11 +11,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /development/calls/{callId}`: one call the development bar lists, opened (docs/design.md section
- * 5.4): its request and its response, each with its headers and its body, as they were kept, masked.
- * With script off a line of the bar opens it as a page; with script public/assets/modal.js shows the
- * same page in the modal. It is served on any site (routes/web/devBar.php). A call that
- * this browser's session does not keep, or whose time has run out, is not found, in a plain sentence.
+ * `GET /development/calls/{callId}`: one call the development bar lists, opened (API-9): its request and
+ * its response, each with its headers and its body, as they were kept, masked. With script off a line of
+ * the bar opens it as a page; with script the same page is shown in the modal. It is served on any site. A
+ * call that this browser's session does not keep, or whose time has run out, is not found, in a plain
+ * sentence.
  * It calls nothing of its own, and keeps nothing of the calls its page's shell makes (the organization,
  * for a signed-in person's Feedback button), so opening a call never pushes an older one out. The answer
  * is never stored.
@@ -33,12 +33,7 @@ final readonly class ShowApiCall
         private ApiCallLog $log,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request.
-     * @param  string  $callId  The call's id.
-     */
+    /** The page. */
     public function __invoke(Request $request, string $callId): Response
     {
         $this->log->stopKeeping();

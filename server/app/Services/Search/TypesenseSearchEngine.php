@@ -26,28 +26,23 @@ use App\Support\Search\SearchWeight;
 use App\Support\Search\SearchWriteResult;
 
 /**
- * Search through Typesense (ADM-13, D212, D261), the search engine the system runs beside
- * the server on its own network, reached only through {@see OwnServiceHttp}, at the host and port of the
+ * Search through Typesense (ADM-13, ADM-14, ADM-15), the search engine the system runs beside the server on
+ * its own network, reached only through the server's own-service HTTP client, at the host and port of the
  * server's environment, with the key from there, which is the engine's own.
  *
  * A collection is kept at the engine under the name `mh_` and the core's name, so the system's own
- * collections are told apart from anything else the engine holds. Its fields are the declared
- * ones, each optional, and it carries the digest of the declaration in its metadata, so fitting it again
- * tells a collection that holds the declared fields from one that holds others. Every document carries
- * the digest written with it in a field the engine keeps and does not index, `mh_digest`, which no
- * declared field can be named, since a declared name holds no underscore.
- *
- * It writes with the engine's import call, replacing each document whole, with values of another type
- * than their field's refused rather than changed, and reads each line's result; it removes with a
- * filter on ids; it lists what is held with the export call, sorted here into the byte order of the ids;
- * it counts what a collection holds from the engine's record of the collection; and it finds with one multi-search, the words of each ask in the body of the call, apart from its
- * conditions ({@see TypesenseFilter}), every word needed, a word's beginning found, and typing mistakes
- * forgiven only in a field that says so, so never in an id. From a hit it takes the id and the words
- * that matched, and nothing else; it never answers the engine's count. The minus the engine reads before
- * a word as an exclusion is taken off, since words that are only exclusions the engine answers as its ask
- * for everything; and words that hold no letter or digit find nothing, so no ask becomes that ask.
- *
- * A refusal or a fault carries no key and nothing a document holds.
+ * collections are told apart from anything else the engine holds. Its fields are the declared ones, each
+ * optional, and it carries the digest of the declaration in its metadata, so fitting it again tells a
+ * collection that holds the declared fields from one that holds others. Every document carries the digest
+ * written with it in a field the engine keeps and does not index, `mh_digest`, which no declared field can
+ * be named, since a declared name holds no underscore. A write replaces each document whole, with values of
+ * another type than their field's refused rather than changed; a listing is sorted here into the byte order
+ * of the ids; a search sends the words of each ask apart from its conditions, every word needed, a word's
+ * beginning found, and typing mistakes forgiven only in a field that says so, so never in an id. From a hit
+ * it takes the id and the words that matched, and nothing else, and it never answers the engine's count.
+ * The minus the engine reads before a word as an exclusion is taken off, since words that are only
+ * exclusions the engine answers as its ask for everything, and words that hold no letter or digit find
+ * nothing, so no ask becomes that ask. A refusal or a fault carries no key and nothing a document holds.
  */
 final readonly class TypesenseSearchEngine implements SearchEngine
 {
@@ -254,7 +249,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * the ids, a page at a time. The engine exports in an order of its own, so each page reads the
      * whole export; at the size the system's collections have that is a few megabytes at most. The export is
      * read a line at a time, and only the ids after the one given are kept, so a page holds no more than
-     * the export's text and its own ids; a catch-up asks a whole window as one page ({@see SearchCopy}).
+     * the export's text and its own ids; a catch-up asks a whole window as one page.
      *
      * @param  SearchCollection  $collection  The collection.
      * @param  ?string  $after  The last id of the page before.

@@ -47,11 +47,7 @@ final readonly class SetOrganizationLogo
         private FileUploads $uploads,
     ) {}
 
-    /**
-     * Send it.
-     *
-     * @param  Request  $request  The form, with the logo.
-     */
+    /** Send it. */
     public function __invoke(Request $request): RedirectResponse
     {
         $back = $this->urls->route('admin.settings');

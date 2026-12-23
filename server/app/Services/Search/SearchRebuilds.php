@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Orders the search copy rebuilt from the records, for an admin (ADM-13, R602): one job is
+ * Orders the search copy rebuilt from the records, for an admin (ADM-13, ADM-15): one job is
  * pushed, {@see RebuildSearch}, and a worker does the rebuild under the claim on the copy, as
  * `mh search rebuild` does it. The order is answered at once.
  *

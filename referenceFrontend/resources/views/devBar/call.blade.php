@@ -1,15 +1,9 @@
 {{--
-    One call the development bar lists, opened (D275, R665; App\Http\Controllers\DevBar\ShowApiCall).
-    With script off a line of the bar opens it as this page; with script public/assets/modal.js shows the
-    element marked data-mh-modal-body in the modal, over the page it was opened from. It has two parts,
-    Request and Response: first the line a developer expects (the method and the address with its query;
-    the status and the time taken), then the headers as a list, then the body, a JSON body indented. The
-    headers that carry a credential, and the values of the fields that hold one, were masked before the
-    call was kept. Every value is written with {{ }}, so a body that holds markup or a script is shown as
-    text. Each body has a Copy button, drawn hidden, which public/assets/devBar.js shows and works: with
-    script off there is none to press. It is the read-only form of a form's own page (<x-modal-page read-only>),
-    so Close takes the place of Cancel and nothing is sent. It passes the system's own name to the layout, so opening a call
-    makes no call of its own, and what the shell calls is not kept beside it to push an older one out.
+    One call the development bar lists ($call), opened as a page or in the modal, for a developer (API-9):
+    its request and its response, each with its line, its headers and its body, as they were kept, masked.
+    Every value is drawn as text, so a body that holds markup or a script is shown as text. It passes the
+    system's own name to the layout, so opening a call makes no call of its own, and what the shell calls
+    is not kept beside it to push an older one out.
 --}}
 @php
     $statusText = \Symfony\Component\HttpFoundation\Response::$statusTexts[$call->status] ?? '';

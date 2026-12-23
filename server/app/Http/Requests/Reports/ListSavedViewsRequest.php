@@ -12,8 +12,8 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of listing the saved views a caller is given (REP-3, ADM-1): the report and
- * whether only the caller's own, each optional, and the page.
+ * The input of listing the saved views a caller is given (REP-3, ADM-1): the report and whether only the
+ * caller's own, each optional, and the page.
  */
 #[Describes('Only the views of the report of this key. A key of no report answers an empty page.', field: 'reportKey')]
 #[Filter('reportKey')]
@@ -37,9 +37,7 @@ final class ListSavedViewsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The report asked for, by key; null for every report.
-     */
+    /** The report asked for, by key; null for every report. */
     public function reportKey(): ?string
     {
         $key = $this->validated('reportKey');
@@ -47,9 +45,7 @@ final class ListSavedViewsRequest extends ApiRequest
         return is_string($key) ? $key : null;
     }
 
-    /**
-     * Whether only the caller's own views are asked for.
-     */
+    /** Whether only the caller's own views are asked for. */
     public function mine(): bool
     {
         return $this->has('mine') && $this->boolean('mine');

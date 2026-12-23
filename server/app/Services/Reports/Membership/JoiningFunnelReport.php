@@ -30,24 +30,23 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The joining funnel, over a period (REP-4, MEM-5, MEM-22, MIG-24, REP-1, REP-9): of the
- * people first granted the tour's certification on a day of the period, how many had reached each step of
- * joining by the moment the run is for, whatever the order they reached it in. The steps are the tour; the
- * paperwork, a signature of every agreement a door at the top asks, those required for entering the building
- * and using tools and those the areas at the top list, each any version, as they stand when the report is run
- * ({@see ReportAgreements::askedAtTheTop()}); the payment,
- * a paid period begun of a membership that covers them, as holder or in a household, read from the
- * membership's facts ({@see MembershipStatuses::getDetailsByMembership()}); the orientation's certification granted; and
- * a first visit, an entry as Entries by day and hour counts one ({@see AccessEntriesByHourReport}). The
- * design names no record of which certification is the tour and which the orientation, so a run names
- * them, as the one-off grant of the starting certifications does; with no orientation named, its row's
- * cells are empty, and so are the paperwork's where a door at the top asks no agreement. It is compared with the period before.
- *
- * A row names nobody and yet tells of everyone's memberships, so it is given only to a caller who lists
- * every membership ({@see WholeReport}). The row of a first visit is read from the access record, so it asks
- * the permission that reads that record besides ({@see RowPermissionReport}), as the reports of entries do:
- * a reader who does not hold it for every record, a steward kept to some areas among them, is not given
- * that row. A run reads a fixed few statements, however many people it counts. It stores nothing.
+ * The joining funnel, over a period (REP-4, MEM-5, MEM-22, MIG-24, REP-1, REP-9): of the people first granted the
+ * tour's certification on a day of the period, how many had reached each step of joining by the moment the run is
+ * for, whatever the order they reached it in. The steps are the tour; the paperwork, a signature of every
+ * agreement a door at the top asks, those required for entering the building and using tools and those the areas
+ * at the top list, each any version, as they stand when the report is run
+ * ({@see ReportAgreements::askedAtTheTop()}); the payment, a paid period begun of a membership that covers them,
+ * as holder or in a household, read from the membership's facts
+ * ({@see MembershipStatuses::getDetailsByMembership()}); the orientation's certification granted; and a first
+ * visit, an entry as Entries by day and hour counts one ({@see AccessEntriesByHourReport}). No record says which
+ * certification is the tour and which the orientation, so a run names them, as the one-off grant of the starting
+ * certifications does; with no orientation named, its row's cells are empty, and so are the paperwork's where a
+ * door at the top asks no agreement. It is compared with the period before. A row names nobody and yet tells of
+ * everyone's memberships, so it is given only to a caller who lists every membership ({@see WholeReport}). The row
+ * of a first visit is read from the access record, so it asks the permission that reads that record besides
+ * ({@see RowPermissionReport}), as the reports of entries do: a reader who does not hold it for every record, a
+ * steward kept to some areas among them, is not given that row. A run reads a fixed few statements, however many
+ * people it counts. It stores nothing.
  */
 final readonly class JoiningFunnelReport implements RowPermissionReport, WholeReport
 {

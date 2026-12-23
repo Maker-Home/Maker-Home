@@ -6803,7 +6803,7 @@ final class ApiPool
     }
 
     /**
-     * List the metrics the caller may be given, each worked out now.
+     * List the metrics the caller may be given, each worked out now, by key or all of them.
      *
      * `GET /api/v1/metrics`, permission reports.metric.view.
      *
@@ -8388,7 +8388,7 @@ final class ApiPool
     }
 
     /**
-     * List one group's lines of a search.
+     * List one group's lines of a search, from the `nextCursor` a group of `listSearchGroups` gave, or from none for its first page.
      *
      * `GET /api/v1/searchGroups/{searchGroupKey}/results`, permission system.search.view.
      *

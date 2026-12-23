@@ -14,11 +14,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reports/{reportKey}/saved-views/{savedViewId}/edit`: the form that updates a saved view
- * (ADM-1, REP-3), a form's own page that the report's page opens in a modal. Its address
- * carries the group and the parameters the report's page was showing, the view's own or a run's asked
- * from it, which the form keeps and lists; the name is the view's, to keep or change. The API has no read
- * of one view, so the view is found among the caller's views of the report.
+ * `GET /admin/reports/{reportKey}/saved-views/{savedViewId}/edit`: the form that updates a saved view (ADM-1,
+ * REP-3), a page of its own that opens in a modal where script is on. Its address carries the group and the
+ * parameters the report's page was showing, the view's own or a run's asked from it, which the form keeps
+ * and lists; the name is the view's, to keep or change. The API has no read of one view, so the view is
+ * found among the caller's views of the report.
  */
 final readonly class ShowChangeSavedView
 {

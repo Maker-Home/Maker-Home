@@ -1,8 +1,7 @@
 {{--
-    The form that saves a view of a report (App\Http\Controllers\Admin\Reports\ShowSaveView, ADM-1, REP-3):
-    a form's own page (<x-modal-page>), which the report's page opens in a modal. It takes a name, and
-    keeps the group and the parameters the report's page was showing (admin.reports.viewKeeps).
-    $idempotencyKey is the key the form sends, so a second press saves no second view.
+    The form that saves a view of a report (ADM-1, REP-3), a page of its own that the report's page opens in a
+    modal. It takes a name and keeps the group and the parameters the report's page was showing, with the
+    idempotency key the page drew, so a second press saves no second view.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @php($form = \App\Http\Controllers\Admin\Reports\CreateSavedView::FORM)

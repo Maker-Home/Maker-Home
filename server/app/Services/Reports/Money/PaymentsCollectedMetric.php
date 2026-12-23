@@ -14,7 +14,7 @@ use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 
 /**
- * The money collected this month (REP-1, REP-4, QUE-1, PAY-41, D310, P6): what was received
+ * The money collected this month (REP-1, REP-4, QUE-1, PAY-41, P6): what was received
  * over the calendar month of today, in the organization's days, less what was refunded and what credit was
  * paid out over it, each counted on the day the money moved, as the ledger read over a period sums them
  * ({@see LedgerPeriods::totalsByMonth()}): the ledger's payments alone. Income by type gives the same net

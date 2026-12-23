@@ -19,25 +19,20 @@ use Illuminate\Contracts\Cache\Repository as Cache;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps the engine's copy of what can be searched in step with the records (ADM-13,
- * D212): the copy is never the record, and every document is asked of its source as it should be now.
+ * Keeps the engine's copy of what can be searched in step with the records (ADM-13, ADM-15): the copy is
+ * never the record, and every document is asked of its source as it should be now.
  *
- * Three ways in. {@see keep()} writes the documents of some records and removes those that should have
- * none, as the job that follows a change does: run twice it leaves what one run would. {@see catchUp()}
- * makes each collection fit its declared fields, which empties one whose fields changed, then compares
- * every id and digest the engine holds with the source's, writes what is missing or different and removes
- * what has no record, so it converges an outage, an import, a lost job and a new version's fields.
- * {@see rebuild()} does the same and writes every document whatever its digest. A catch-up and a rebuild
- * hold a claim while they work, so a second run ends at once. {@see compare()} compares and writes
- * nothing.
- *
- * Each group is walked in windows of ids in their byte order, the source's ids and the engine's side by
- * side, so no run holds more than a window of either. A catch-up works one window of each group and keeps
- * where it stopped, so a backlog is worked off over several runs and no run grows with it; the next run
- * goes on from there, and one that reaches the end starts again from the first id. A rebuild and a
- * comparison walk every window.
- *
- * Where search is not set up nothing is kept: the catch-up fills the copy once it is.
+ * A write of some records' documents run twice leaves what one run would. A catch-up makes each collection
+ * fit its declared fields, which empties one whose fields changed, then compares every id and digest the
+ * engine holds with the source's, writes what is missing or different and removes what has no record, so it
+ * converges an outage, an import, a lost job and a new version's fields; a rebuild does the same and writes
+ * every document whatever its digest. A catch-up and a rebuild hold a claim while they work, so a second
+ * run ends at once. Each group is walked in windows of ids in their byte order, the source's ids and the
+ * engine's side by side, so no run holds more than a window of either. A catch-up works one window of each
+ * group and keeps where it stopped, so a backlog is worked off over several runs and no run grows with it;
+ * the next run goes on from there, and one that reaches the end starts again from the first id. A rebuild
+ * and a comparison walk every window. Where search is not set up nothing is kept: the catch-up fills the
+ * copy once it is.
  */
 final readonly class SearchCopy
 {
@@ -80,7 +75,7 @@ final readonly class SearchCopy
 
     /**
      * Write the documents of some records of one group as they should be now, and remove the documents of
-     * those that should have none. A collection not yet fitted is fitted first.
+     * those that should have none. A collection not fitted is fitted first.
      *
      * @param  SearchGroup  $group  The group.
      * @param  list<string>  $ids  The records' public ids.
@@ -160,7 +155,7 @@ final readonly class SearchCopy
     }
 
     /**
-     * Compare each group's copy with its records, writing nothing. A collection not yet fitted holds nothing.
+     * Compare each group's copy with its records, writing nothing. A collection not fitted holds nothing.
      *
      * @return list<SearchCopyResult>|Refusal A refusal with code `unavailable` when search is not set up or
      *                                        the engine cannot answer.

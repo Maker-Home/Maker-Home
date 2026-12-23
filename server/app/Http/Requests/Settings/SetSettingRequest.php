@@ -45,8 +45,8 @@ final class SetSettingRequest extends ApiRequest
     }
 
     /**
-     * The new value, as the body sent it, with objects kept apart from lists ({@see SettingValues::tree()}),
-     * so an empty object or one keyed by numbers is the object it is (OPS-16). Read after validation,
+     * The new value, as the body sent it, with objects kept apart from lists, so an empty object or one
+     * keyed by numbers is the object it is (OPS-16). Read after validation,
      * which has refused a body that is not a JSON object with this field.
      *
      * @return string|int|float|bool|array<array-key, mixed>|\stdClass|null
@@ -63,9 +63,7 @@ final class SetSettingRequest extends ApiRequest
         return is_string($value) || is_int($value) || is_float($value) || is_bool($value) || is_array($value) || $value instanceof \stdClass ? $value : null;
     }
 
-    /**
-     * Whether the caller asks for the value to be kept encrypted.
-     */
+    /** Whether the caller asks for the value to be kept encrypted. */
     public function keepSecret(): bool
     {
         return $this->validated(self::SECRET) === true;
@@ -85,7 +83,6 @@ final class SetSettingRequest extends ApiRequest
     /**
      * Whether an input key is one the rules declare; everything inside the value is the value's own.
      *
-     * @param  string  $inputKey  The key, in dot form.
      * @param  array<array-key, string>  $allowedKeys  The rules' keys.
      */
     #[\Override]

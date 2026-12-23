@@ -23,22 +23,19 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The time each tool was out of service, over a period (REP-4, ACC-12): for each tool not
- * retired by the period's end, the hours in the period during which it, its area or an area above it was
- * marked out of service, and how many of those marks began in the period. A tool is out of service while
- * a mark stands on it or on any area up its tree, so marks that overlap are counted once.
- *
- * When a mark began and ended is read from the audit trail, the one record of each change of when a tool
- * or an area was marked ({@see AuditReader::changesWithLastBefore()}): a mark made before the period and
- * still standing at its start counts from the start, and a mark still standing at the period's end, or at
- * the run's moment where the period ends today, counts to it. The tools' areas and the tree above them
- * are read as they stand now, so a tool moved, or an area moved, is counted under where it is now. A row
- * is about a tool and names nobody, so it holds no personal data. A run costs four statements however
- * many tools there are: the tools, the areas, and the changes of each type of record. It stores nothing.
- *
- * A steward may hold the permission that views tools for their own areas alone; a row of another area
- * would tell them what their permission does not, so the report is run only by a caller who holds it for
- * every record ({@see WholeReport}), as the tools' list as a report is.
+ * The time each tool was out of service, over a period (REP-4, ACC-12): for each tool not retired by the period's
+ * end, the hours in the period during which it, its area or an area above it was marked out of service, and how
+ * many of those marks began in the period. A tool is out of service while a mark stands on it or on any area up
+ * its tree, so marks that overlap are counted once. When a mark began and ended is read from the audit trail, the
+ * one record of each change of when a tool or an area was marked ({@see AuditReader::changesWithLastBefore()}): a
+ * mark made before the period and still standing at its start counts from the start, and a mark still standing at
+ * the period's end, or at the run's moment where the period ends today, counts to it. The tools' areas and the
+ * tree above them are read as they stand now, so a tool moved, or an area moved, is counted under where it is now.
+ * A row is about a tool and names nobody, so it holds no personal data. A run costs four statements however many
+ * tools there are: the tools, the areas, and the changes of each type of record. It stores nothing. A steward may
+ * hold the permission that views tools for their own areas alone; a row of another area would tell them what their
+ * permission does not, so the report is run only by a caller who holds it for every record ({@see WholeReport}),
+ * as the tools' list as a report is.
  */
 final readonly class ToolTimeOutOfServiceReport implements WholeReport
 {

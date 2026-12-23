@@ -14,8 +14,8 @@ use Illuminate\Http\Response;
 /**
  * `GET|POST /admin/picks/global-admins`: the system admins whose name holds the words searched for, for the line
  * of pills of who has command-line access to the server (PRM-8): every holder of the global
- * admin permission, read as the card reads them ({@see GlobalAdminHolders}), searched by name here, since the
- * list takes no words ({@see PickSearch}). Nobody else is offered.
+ * admin permission, read as the card reads them, searched by name here, since the list takes no words.
+ * Nobody else is offered.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchGlobalAdmins

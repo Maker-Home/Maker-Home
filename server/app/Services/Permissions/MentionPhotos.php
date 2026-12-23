@@ -16,7 +16,6 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
-use App\Support\Api\ResponseWriter;
 use App\Support\Api\TokenChoice;
 use App\Support\Api\VisibleClasses;
 use App\Support\Contract\References;
@@ -27,15 +26,12 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The picture beside each person an answer mentions (MEM-13, SEC-10, API-5): the address of
  * `readPersonPhoto` for that person, `photoUrl` of the contract's `personReference`, given to exactly the
- * callers that read gives the picture to ({@see self::picturesGiven()}). It is null where the person has no picture, and left out for any other caller, who
- * is still given the name. The answer writer reads it for the whole answer before writing it
- * ({@see ResponseWriter}): what the caller sees of every person mentioned, the students among them and their
- * pictures, each in a fixed number of statements however many people the answer mentions, so a list stays
- * level as its rows grow. A mention stamps no role as used and counts no person answered.
- *
- * What is read is kept for the caller until it is forgotten. What the caller sees of a person the request worked
- * out already is taken from {@see VisibleClasses}, and what is read here is not kept there, so the answer's own
- * questions are asked as they were.
+ * callers that read gives the picture to, null where the person has no picture, and left out for any other
+ * caller, who is still given the name. It is read for a whole answer at once, what the caller sees of every
+ * person mentioned, the students among them and their pictures, in a fixed number of statements however many
+ * people the answer mentions, and kept for the caller until it is forgotten. A mention stamps no role as used
+ * and counts no person answered, and what is read here is not kept as what the caller sees of a person
+ * ({@see VisibleClasses}), so the answer's own questions are answered as they would be without it.
  */
 final class MentionPhotos
 {

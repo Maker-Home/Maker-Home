@@ -25,8 +25,6 @@ final readonly class ChangeSetting
     /**
      * Change it.
      *
-     * @param  ChangeSettingRequest  $request  The parts to change.
-     * @param  SettingDeclaration  $settingKey  The setting the path named.
      * @return Setting|Refusal A refusal with code `notStructured` for a setting that is a single value, or
      *                         `invalidArgument` naming `patch` when the setting does not take the result.
      *

@@ -13,9 +13,9 @@ use App\Support\Api\ResolvedPath;
 use App\Support\SettingDeclaration;
 
 /**
- * A setting as its read gives it, built again under the locks its writers take ({@see SettingsStore}), for the
- * check of a write's `If-Match` (API-26, OPS-9): what {@see ReadSetting} answers, and nothing to a
- * caller without the permission the read declares ({@see ReadPermission}), who so drew no version.
+ * A setting as its read gives it, built again under the locks its writers take, for the check of a write's
+ * `If-Match` (API-26, OPS-16): nothing to a caller without the permission the read declares, who so drew no
+ * version.
  */
 final readonly class SettingRecordResource implements PathRecordResource
 {
@@ -31,12 +31,7 @@ final readonly class SettingRecordResource implements PathRecordResource
         private ReadPermission $reads,
     ) {}
 
-    /**
-     * Take the setting's locks, and answer it as its read would; nothing where the read would refuse the caller.
-     *
-     * @param  ResolvedPath  $path  The path's records, the setting's declaration among them.
-     * @param  Caller  $caller  Who is calling.
-     */
+    /** Take the setting's locks, and answer it as its read would; nothing where the read would refuse the caller. */
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?Setting
     {

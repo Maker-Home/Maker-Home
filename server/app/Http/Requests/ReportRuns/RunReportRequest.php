@@ -12,10 +12,11 @@ use App\Support\Contract\NotARecord;
 use App\Support\Reports\ReportRunInput;
 
 /**
- * The input of running a report (REP-2, REP-3, REP-9): the day of a report of one day, or
- * the first and last day of a report of a period, whether to set the period just before beside it, a
- * column to group the rows by, the report's own parameters, and the order of a list's report. Each is
- * checked against the report.
+ * The input of running a report (REP-2, REP-3, REP-9): the day of a report of one day, or the first and last
+ * day of a report of a period, whether to set the period just before beside it, a column to group the rows
+ * by, the report's own parameters, and the order of a list's report.
+ *
+ * Each is checked against the report.
  */
 #[Describes('The day a report of one day is run for, in the organization\'s time zone, not after today; left out, today. A report of a period refuses it.', field: 'on')]
 #[Describes('The first day of a report of a period, both days counted. A report of one day refuses it.', field: 'from')]
@@ -47,9 +48,7 @@ final class RunReportRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What the run is asked for.
-     */
+    /** What the run is asked for. */
     public function runInput(): ReportRunInput
     {
         $text = function (string $field): ?string {

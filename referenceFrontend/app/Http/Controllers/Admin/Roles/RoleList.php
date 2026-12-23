@@ -34,9 +34,7 @@ final readonly class RoleList implements NeighborsRead
         private ApiPool $pool,
     ) {}
 
-    /**
-     * The list's declaration, which AdminRolesServiceProvider registers.
-     */
+    /** The list's declaration. */
     public static function declaration(): ListDeclaration
     {
         return new ListDeclaration(

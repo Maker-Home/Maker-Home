@@ -16,26 +16,19 @@ use App\Support\Tasks\TaskNoteView;
 use App\Support\Tasks\TaskState;
 
 /**
- * One task of a task list, as the API gives it (QUE-2, SEC-10, R106): the record its fact is
- * about, the person where it is about one, since when the fact has held, who it is assigned to while the
- * assignment counts, and its notes. Its id is the record's id within its task list, but on a task list that counts
- * repeats, where the task is the group of the occurrences of one fault: there its id is the group's, the
- * same at every read, its record is the newest occurrence, and it says what the fault is, how many
- * occurrences it counts, when the newest was, and who last resolved it where it came back. A task about a
- * person is given only to a caller who may see what it tells of them, so the person is always shown; who it
- * is assigned to and who wrote each note are named only to a caller signed in or an integration key. What leads to where the task is
- * worked is given as far as the caller may see it (W-62): a task of security events gives its counts,
- * what they were counted against only to a caller who may see what is limited; a plugin's fault names
- * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
- * watch's to a caller who may see backups. A task of the task list of offers to teach says what the offer is for, and one of the
- * task list of instructor applications names the program applied for. A payment's task of the task list of payments
- * with no member whose refund for a canceled session was not made says what is owed back and why. A task of
- * the task list of instructor pay says what the line of earnings is: its session, its amount and its status. A
- * task of the task list Reimbursements says what the request is: its session where it names one, the amount,
- * what it was for and whether it waits or is owed. A task of the list Accounting postings says the type and the id of the
- * record its posting posts. An
- * task of the task list of listings to post says which session, at which place, and what is due there. A task
- * of the task list out of step with the source says what the source should show of the membership.
+ * One task of a task list, as the API gives it (QUE-2, SEC-10): the record its fact is about, the person
+ * where it is about one, since when the fact has held, who it is assigned to while the assignment counts,
+ * its notes, and what its own task list tells of it.
+ *
+ * Its id is the record's id within its task list, but on a task list that counts repeats, where the task is
+ * the group of the occurrences of one fault, its id is the group's, the same at every read, its record is
+ * the newest occurrence, and it says what the fault is, how many occurrences it counts, when the newest was,
+ * and who last resolved it where it came back. A task about a person is given only to a caller who may see
+ * what it tells of them, so the person is always shown; who it is assigned to and who wrote each note are
+ * named only to a caller signed in or an integration key. What leads to where the task is worked is given
+ * as far as the caller may see it (W-62): what a security event's counts were counted against only to a
+ * caller who may see what is limited, a plugin's fault's plugin to one who may see plugins, and whether a
+ * line of the log is the backup watch's to one who may see backups.
  */
 final readonly class Task
 {
@@ -61,7 +54,7 @@ final readonly class Task
      * @param  ?string  $title  For a task of a task list that counts repeats, what the fault or the event is, from its newest occurrence; null for any other task. Derived.
      * @param  ?int  $count  For a task of a task list that counts repeats, how many occurrences it counts: those since its last resolution, and within the age; null for any other task. Derived.
      * @param  ?\DateTimeInterface  $lastSeenAt  For a task of a task list that counts repeats, when its newest occurrence was; its first is `since`; null for any other task. Derived.
-     * @param  ?TaskResolution  $lastResolution  For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other task. Derived.
+     * @param  ?TaskResolution  $lastResolution  For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null for one never resolved, and for any other task. Derived.
      * @param  ?string  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
      * @param  ?TaskFirstTerm  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the program not completed and the day the term started (MEM-24); null for any other task. Derived.
      * @param  ?TaskViolationReview  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.

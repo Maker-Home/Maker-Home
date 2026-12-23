@@ -12,10 +12,11 @@ use App\Support\Reports\KeptReportRun;
 use App\Support\Reports\RunRead;
 
 /**
- * One run of a report (REP-2, REP-8): what it was asked for, how far it has come, and,
- * once done, its result as the caller may see it. A light report's run is done when it is answered; a
- * heavy one's is read again until it is. It is the caller's own: anyone else is answered as for a run
- * that does not exist. It is kept a short time.
+ * One run of a report (REP-2, REP-8): what it was asked for, how far it has come, and, once done, its result
+ * as the caller may see it.
+ *
+ * A light report's run is done when it is answered; a heavy one's is read again until it is. It is the
+ * caller's own: anyone else is answered as for a run that does not exist. It is kept a short time.
  */
 final readonly class ReportRun
 {
@@ -51,7 +52,6 @@ final readonly class ReportRun
     /**
      * The answer for a run.
      *
-     * @param  KeptReportRun  $run  The run.
      * @param  ?ReportResult  $result  Its result as the caller sees it; null while not done.
      */
     public static function of(KeptReportRun $run, ?ReportResult $result): self

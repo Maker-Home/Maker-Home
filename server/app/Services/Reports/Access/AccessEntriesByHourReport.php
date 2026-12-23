@@ -19,18 +19,15 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The entries by day of the week and hour of the day, over a period (REP-4, ACC-13,
- * REP-9): for each day and hour with an entry, in the organization's time zone, how many entries there
- * were and how many people made them. An entry is what the card use report counts as one, an allowed
- * check at a tool or an area; a refused check, and a check made where the hardware was at no tool or
- * area, is not. It may be kept to one area, the areas inside it and their tools, as the tree stands now
- * ({@see AccessAreaFilter}). It is compared with the period before. A row is about an hour of the week
- * and names nobody, so it holds no personal data; it is read from the access record alone, in one
- * statement through the record's index on the moment of each check, and stores nothing.
- *
- * A steward may hold the record's permission for their own areas alone; a count over every area would
- * tell them what their permission does not, so the report is run only by a caller who holds it for every
- * record ({@see WholeReport}).
+ * The entries by day of the week and hour of the day, over a period (REP-4, ACC-13, REP-9): for each day and hour
+ * with an entry, in the organization's time zone, how many entries there were and how many people made them. An
+ * entry is what the card use report counts as one, an allowed check at a tool or an area; a refused check, and a
+ * check made where the hardware was at no tool or area, is not. It may be kept to one area, the areas inside it
+ * and their tools, as the tree stands now ({@see AccessAreaFilter}). It is compared with the period before. A row
+ * is about an hour of the week and names nobody, so it holds no personal data; it is read from the access record
+ * alone, in one statement through the record's index on the moment of each check, and stores nothing. A steward
+ * may hold the record's permission for their own areas alone; a count over every area would tell them what their
+ * permission does not, so the report is run only by a caller who holds it for every record ({@see WholeReport}).
  */
 final readonly class AccessEntriesByHourReport implements WholeReport
 {

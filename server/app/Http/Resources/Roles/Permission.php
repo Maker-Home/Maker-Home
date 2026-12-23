@@ -30,10 +30,10 @@ final readonly class Permission
      * @param  ?string  $column  The cell of its row it is drawn in: view, create, edit or delete.
      * @param  ?string  $tick  The extra tick of its row it is drawn on, where it is drawn on one.
      * @param  ?bool  $builtIn  True for a permission the code gives and no admin does; left out otherwise.
-     * @param  ?list<BuiltInPermissionHolder>  $builtInFor  Whom a built-in permission is built in for, any one of whom holds it.
+     * @param  ?list<BuiltInPermissionHolder>  $builtInFor  Whom a built-in permission belongs to by design, any one of whom holds it.
      * @param  ?bool  $grantedInGoodStanding  True where good standing gives it; left out otherwise.
      * @param  ?list<HoldingLimitType>  $mayBeLimitedTo  The types of record a holding of it may be limited to (PRM-5).
-     * @param  ?list<Relationship>  $relationshipsUnder18  Of the relationships a built-in permission is built in for, those
+     * @param  ?list<Relationship>  $relationshipsUnder18  Of the relationships a built-in permission belongs to by design, those
      *                                                     that hold only while a person is under 18. Each ends by itself
      *                                                     on the eighteenth birthday where a date of birth is on record.
      */

@@ -22,17 +22,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/people/{personId}`: the roles one person holds, with what each is limited to, its end
- * and the way to change it ({@see ShowChangeRoleGrant}, in a modal) or end it; what the person may do and which role gives each; and the way to give them a role,
- * whose form is a page of its own ({@see ShowGiveRole}) shown in a modal (PRM-4, PRM-6,
- * PRM-5, PRM-7, PRM-8). A holding's limit is named from the areas, programs or mailing lists the page reads,
- * each only where a holding is limited to one of its type ({@see RoleLimitChoices::readForGrants()}). The roles held now are the person's own record's, which carries them whole; what they
- * may do is drawn whole in the permissions component, read only, filled where all under a cell or tick is
- * held and half filled where some is, with no Advanced, and at the right of each opened permission where
- * it comes from: "From Treasurer", a certification with until when and where it gives it, "Member" where
- * good standing gives it, and "In the Wood shop" where only a limited holding gives it. An answer
- * the page cannot read is shown as the refusal `unexpected`, never as an error page. Giving, changing
- * and ending a role are offered to a holder of the global admin permission alone, which each asks (PRM-7).
+ * `GET /admin/roles/people/{personId}`: the roles one person holds, with what each is limited to and its end,
+ * what the person may do and where each permission comes from, and the ways to give, change and end a role
+ * (PRM-4, PRM-5, PRM-6, PRM-7, PRM-8). The roles held are the person's own record's, which carries them whole;
+ * what they may do is read only, and names its source: a role, a certification with until when and where it
+ * gives it, good standing, or a limited holding alone. Giving, changing and ending a role are offered to a
+ * holder of the global admin permission alone, which each asks (PRM-7). An answer the page cannot read is
+ * shown as the refusal `unexpected`, never as an error page.
  */
 final readonly class ShowPersonRoles
 {
@@ -86,7 +82,6 @@ final readonly class ShowPersonRoles
         if ($person instanceof Refusal) {
             return $this->responses->refusedPage($person, 'readPerson', 'A person\'s roles');
         }
-        // Once the person is given: what they hold and the catalogue, together.
         $this->catalogue->askGranted($personId);
         $this->catalogue->askAll();
         $permissions = $this->catalogue->listGranted($personId);
@@ -117,9 +112,8 @@ final readonly class ShowPersonRoles
     }
 
     /**
-     * Where a person holds one permission from, as the right of an opened permission says it: "From
-     * Treasurer, Board member", then each certification with until when it counts and where it gives it,
-     * "Member" where good standing gives it, and, where only a limited holding gives it, "In the Wood shop".
+     * Where a person holds one permission from, in the words the page shows: the roles, then each certification
+     * with until when it counts and where it gives it, good standing, and the limited holdings alone.
      *
      * @param  PersonPermission  $permission  What they hold, with its sources.
      * @param  LimitChoices  $limits  The records the holdings are limited to, by which each is named.

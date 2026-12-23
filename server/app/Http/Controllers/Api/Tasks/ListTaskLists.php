@@ -19,15 +19,15 @@ use App\Support\Refusal;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * List the caller's task lists, with a count on each and when its oldest task began (QUE-1,
- * QUE-3, D155, R106): the home of a role, which draws a card for each task list that holds something. A task list
- * is listed when the permission function says the caller reaches it, which it does through a role the task list
- * is given to, or where the caller may read the task lists' settings (`system.taskList.view`, asked without stamping
- * a role's use), so a manager is given every task list with its settings; any other task list is left out, as though
- * it did not exist. Each count, and the oldest, is of the tasks the caller is given, and each row says whether it is
- * the caller's own (`yours`), which a role's home draws alone. Each row carries a task list's roles and where it posts
- * only to a caller who may read the task lists' settings, as readTaskList gives them. The task lists are in the catalogue's order, held
- * whole and paged by the shared pager; the catalogue holds fewer than a page of the default size, so one page holds them all.
+ * List the caller's task lists, with a count on each and when its oldest task began (QUE-1, QUE-3).
+ *
+ * A task list is listed when the caller reaches it through a role it is given to, or where the caller may
+ * read the task lists' settings (`system.taskList.view`, asked without stamping a role's use), so an admin
+ * with that permission is given every task list; any other task list is left out, as though it did not
+ * exist. Each count, and the oldest, is of the tasks the caller is given (QUE-2), and each row says whether
+ * the task list is the caller's own (`yours`). A row carries the task list's roles and where it posts only
+ * to a caller who may read the task lists' settings, as readTaskList gives them. The task lists are in the
+ * catalogue's order; the catalogue holds fewer than a page of the default size, so one page holds them all.
  */
 final readonly class ListTaskLists
 {
@@ -57,7 +57,6 @@ final readonly class ListTaskLists
     public function __invoke(PagedListRequest $request): TaskListList|Refusal
     {
         $caller = Caller::of($request);
-        // Each task list the caller works through a role, and each one whose settings they may read, with which is theirs.
         $yours = [];
         $taskLists = [];
         foreach ($this->settings->all() as $taskList) {

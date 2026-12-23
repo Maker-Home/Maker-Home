@@ -21,18 +21,16 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * How many holdings of each certification stand in each state on a day (REP-4, REP-2,
- * CERT-6): for every certification on file by the day's end and not deleted by then, how many are
- * current, due for renewal, expired, lapsed and revoked. Each holding on file by the moment stands as its
- * last grant made by then gives it, revoked where it was revoked by then, worked out by the one rule of
- * standing ({@see CertificationStatuses::getStatus()}), so a past day reads what stood then. The holdings
- * are counted in one statement by certification, revocation and the first day of their period, and the
- * rule is asked once for each such group, never once for each holding.
- *
- * A row is about a certification and names nobody, so the report holds no personal data. An area's
- * steward or an instructor may hold the permission that views holdings for the certifications of their own
- * areas or programs alone, and a count of everyone's would tell them more than that; so the report is run
- * only by a caller who holds it for every record ({@see WholeReport}). It stores nothing.
+ * How many holdings of each certification stand in each state on a day (REP-4, REP-2, CERT-6): for every
+ * certification on file by the day's end and not deleted by then, how many are current, due for renewal, expired,
+ * lapsed and revoked. Each holding on file by the moment stands as its last grant made by then gives it, revoked
+ * if a revocation stood by then, worked out by the one rule of standing
+ * ({@see CertificationStatuses::getStatus()}), so a past day reads what stood then. The holdings are counted in
+ * one statement by certification, revocation and the first day of their period, and the rule is asked once for
+ * each such group, never once for each holding. A row is about a certification and names nobody, so the report
+ * holds no personal data. An area's steward or an instructor may hold the permission that views holdings for the
+ * certifications of their own areas or programs alone, and a count of everyone's would tell them more than that;
+ * so the report is run only by a caller who holds it for every record ({@see WholeReport}). It stores nothing.
  */
 final readonly class CertificationHoldersReport implements WholeReport
 {

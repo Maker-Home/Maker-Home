@@ -46,12 +46,7 @@ final readonly class Metric
         #[Derived] public bool $valueIsMore,
     ) {}
 
-    /**
-     * The answer for a metric worked out now.
-     *
-     * @param  MetricDefinition  $definition  What it is.
-     * @param  MetricValue  $value  Its number.
-     */
+    /** The answer for a metric worked out now. */
     public static function of(MetricDefinition $definition, MetricValue $value): self
     {
         return new self(

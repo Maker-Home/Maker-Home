@@ -20,10 +20,9 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/search-engine/rebuilds`: rebuild the search copy from the records (startSearchRebuild,
- * R602), of the type the form names in `group`, or of every type where it names none; a
- * type it does not know is refused here and rebuilds nothing. The
- * API answers at once and the rebuild runs afterwards; a refusal, search not set up or a run already at
- * work, is shown in the API's words.
+ * ADM-15), of the type the form names in `group`, or of every type where it names none; a type it does
+ * not know is refused here and rebuilds nothing. The API answers at once and the rebuild runs afterwards;
+ * a refusal, search not set up or a run already at work, is shown in the API's words.
  */
 final readonly class RebuildSearchCopy implements ProvenAction
 {
@@ -40,11 +39,7 @@ final readonly class RebuildSearchCopy implements ProvenAction
         private UrlGenerator $urls,
     ) {}
 
-    /**
-     * Rebuild.
-     *
-     * @param  Request  $request  The form, which is offered again after a reauthentication.
-     */
+    /** Rebuild, from the form, which is offered again after a reauthentication. */
     public function __invoke(Request $request): RedirectResponse
     {
         $page = $this->urls->route('admin.searchEngine');

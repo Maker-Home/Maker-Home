@@ -20,12 +20,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One time a report's rows left the system (REP-7): the report and the run, the
- * path, the person or the key it was for, to whom it went, how many rows and how many people they held.
- * A schedule's sending names the schedule and its day, and its maker as the person. The file of a
- * download is kept with it a short time (the purpose `reportExport`). It is written once,
- * when the rows leave, and is changed only by a merge moving the person it names. Written only through
- * {@see ReportExports}.
+ * One time a report's rows left the system (REP-7): the report and the run, the path, the person or the key
+ * it was for, to whom it went, how many rows and how many people they held.
+ *
+ * A schedule's sending names the schedule and its day, and its maker as the person. The file of a download is
+ * kept with it a short time (the purpose `reportExport`). It is written once, when the rows leave, and is
+ * changed only by a merge moving the person it names. Written only through {@see ReportExports}.
  *
  * @property int $id
  * @property string $public_id

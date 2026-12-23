@@ -88,155 +88,35 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one permission function (PRM-11, PRM-14, PRM-15, SEC-10, SEC-11, API-24): "may this
- * caller do this, to this record?", answered from the person's roles and the certifications of theirs that
- * count now, their relationship to the record, and the credential they came with. Laravel's gate hands every question to it (see the permissions
- * part's service provider); nothing else answers one.
+ * The one answer to "may this caller do this, to this record?" (PRM-11, PRM-14, PRM-15, SEC-10, SEC-11,
+ * API-24): from the person's roles and the certifications of theirs that count now, their relationship to
+ * the record, their standing and the credential they came with, and nothing is allowed that none of them
+ * gives (PRM-1).
  *
- * - A person's roles and certifications give what {@see RoleGrantReader} says: the permissions each holds,
- *   one by one, all their sources together, a role or a certification (PRM-1, PRM-4). A source is
- *   read through one path, and every rule below holds for a certification's permissions as for a role's.
- *   They count only for a token whose scope carries roles, a personal token among them, since it carries
- *   everything (API-18, API-24). They count only while the role's powers are live ({@see RolePowers},
- *   SEC-2, SEC-21); where only a role or a certification would have given a permission and its powers are
- *   not live, the answer is `secondFactorNeeded`.
- * - A person who holds the global admin permission holds every permission a role can give, at every
- *   record, since a role that carries it gives them all (D295). That
- *   is the one place the rule is written: it reaches this function through {@see RoleGrantReader}, as any
- *   role's grants do, so the second factor, a token's scope, a holding's limit and every refusal that is
- *   not a missing permission apply to it as to any other role.
- * - A relationship to the record gives what the permission's catalogue row names (PRM-15), read from
- *   the people part's records when asked ({@see PersonRelationships}): own, payer, another adult of the
- *   household, a person on it under 18, a guardian of a person under 18 and that
- *   person to their guardian, which end on the eighteenth birthday by themselves. A household is the
- *   account of the people on it: it is reached as payer or as another adult of it, and as one's own by
- *   each person on it, so a person under 18 on it reads who is on it and who pays (D187), while what
- *   else the account holds is reached only through payer and another adult. A guardian of one of its
- *   people who is not on it does not reach it. A record of one person ({@see RecordOfPerson}) is
- *   reached through the relationship to that person; a record given to roles ({@see RoleAuthorizedRecord})
- *   through holding one of them (`taskListRole`). A record that tells something of a person
- *   ({@see PersonDisclosure}), such as a task list's item about them, is reached only by a caller who may see
- *   all it tells on that person (R106), and is otherwise refused at the records naming what they do not see. A record its maker shares
- *   ({@see SharedRecord}), such as a saved view, is reached as one person's record all the same; a caller
- *   who does not reach it but holds the permission it is shared with for every record, as a list of
- *   such records asks it, is refused with the shared record's own words, since it is no secret to them, and anyone
- *   else is refused at the records. A token whose scope reaches nobody else reaches through `own` alone: a
- *   household only as the own account of its payer or of one of its adults, and no other person's record
- *   through it. A personal token reaches as its person does (API-18).
- * - A holding that carries a limit (PRM-5), a role's limited holding or a certification whose permissions
- *   reach its area or its program, gives each permission of its source that may be limited to the limit's
- *   type only on a record under that limit ({@see LimitedRecord}), never for every record, and only while
- *   the role's powers are live, and nothing else of its source: it never counts as the role held, so a
- *   record given to the role is not reached through it, and a certification never does. The record is asked once with every
- *   limit the caller holds the permission under, so two limits together can cover it; a record no limit
- *   covers is refused at the records, as an id of no record is.
- * - A permission marked as held in good standing (DIR-2) is held by every person whose standing is good
- *   or in grace now ({@see MembershipStatuses}), with a token that carries the person's roles, a personal
- *   token's among them: never by a key alone or a link's. It needs no role, and so no second factor.
- * - `audience` reaches a record that is for a set of people ({@see AudienceRecord}) for a caller in the
- *   set ({@see PeopleSets}); a caller outside it is refused with `audienceExcludes`, which names the set,
- *   since such a record is not a person's and its being there is no secret (CNT-2). A record for every
- *   person signed in, as a program for everyone is (EVT-17), is reached by every caller with a person, since
- *   it asks nothing of whom the person is; a record for a set is never reached by a token whose scope
- *   reaches nobody else.
- * - `instructor` reaches a record of a session the caller teaches ({@see InstructedRecord}), and nothing of
- *   another event, another session of the same program included (EVT-11). Who teaches it is read each time,
- *   so a person taken off a class reaches it no more at once. It holds only while the caller's roles'
- *   powers are live and with a token that carries their roles, a personal token's among them (SEC-2); while the
- *   powers are not live the answer is `secondFactorNeeded`.
- * - `programInstructor` reaches a program ({@see InstructedProgramRecord}) whose list of instructors the caller
- *   is on ({@see ProgramInstructorList}), and nothing of another program or of a session of it (EVT-11,
- *   CERT-11). Who is on the list is read each time, so a person taken off it, or whose holding ended,
- *   reaches it no more at once. It holds as `instructor` holds: only while the roles' powers are live and
- *   with a token that carries the person's roles; while they are not live the answer is
- *   `secondFactorNeeded`.
- * - `student` reaches a person who is a student of the caller's person through a program, as the programs
- *   part answers it ({@see ProgramStudents}) and nothing else does: registered for a session of it the caller
- *   teaches now, or a member in good standing who has not completed a program whose roster scope says so and
- *   on whose list of instructors the caller is (EVT-1). It shows their name and nothing else of their
- *   classes, and reaches only the list of people and the read of a person. It holds as `instructor`
- *   holds: only while the roles' powers are live and with a token that reaches other people, a personal
- *   token's among them; while they are not live the answer is `secondFactorNeeded`.
- * - A program's fields (`members.programField.edit`) are given only within a program: held within one, it
- *   reaches the holder's students through that program, while the holder is on its list of instructors,
- *   and only the fields that program lists, as {@see getProgramFieldAccess()} answers, the one decider every use asks.
- *   The private photo's own set, `members.privatePhoto.edit`, is given by it for one person, a student
- *   whose program lists the photo, and nothing else of a role's permissions is. Held with no program limit,
- *   or by a key, it gives nothing. Whoever sets a field a program may list for every person by that
- *   field's own set (`members.dateOfBirth.edit`, `members.person.edit`, `members.privatePhoto.edit`), a key
- *   among them, reaches every person by it, and a program's list then gives them the items whose own set
- *   they hold, as {@see getSettableAccess()} answers: nobody sets through a program what they could not set
- *   without it, their own record and a key's maker's included. A set through the program by such a field
- *   notes the program and stamps that set's holdings ({@see getTakenAccess()}).
- * - A yes given through a holding limited to a program, and a person read as the caller's student, note the
- *   program ({@see RequestAuthorization}), and every change the request then writes names it.
- * - `agreementManager` reaches a record that must be signed ({@see AgreementManagedRecord}), a document that is
- *   an agreement, for a caller who holds the permission to manage agreements for every record, a key's grant
- *   among them, and for nobody else: the permission given through it, held by a role or a key, gives nothing
- *   there, and is refused naming the permission to manage agreements, or the second factor where only the
- *   roles' powers are missing (CNT-7, AGR-1). Any other record is reached by the permission held for every
- *   record, as though no relationship gave it, and the operation's own step lets past only a caller who holds
- *   the one or the other.
- * - `certificationSteward` reaches a record its certifications' stewards write ({@see CertificationStewardedRecord}),
- *   a document that goes with certifications, need not be signed and is not in the menu, for a caller who holds
- *   the permission to manage certifications for every one of them, as this function answers it for each, a
- *   role's limited holding or a certification that carries it within its area or its program among them, and so
- *   only while the roles' powers are live (CNT-7, PRM-5). A document that also goes with another area's
- *   certification is the admins' alone. The operation's own step lets past a caller who holds that permission
- *   by any source, so the record is asked; a caller who holds it limited, with powers not live, is asked the
- *   second factor.
- * - `scopeSubject` reaches the one record a link's or a hand-over's token was issued for
- *   ({@see ScopeSubjectResolver}), and a record under it: one that says so ({@see ScopedRecord}), or one the
- *   subject's own part says is ({@see RecordsUnderSubjects}). Such a token reaches nothing else, not even
- *   its person's own records, and with no subject it reaches nothing. Of a person's fields it sees what
- *   the subject's own person sees of their own record, the classes `own` shows, and only of that person:
- *   the subject's person is the subject where it is a person, or the person a record of one person
- *   belongs to; of anyone else, and with no subject, it sees nothing. Which scopes are such is the
- *   catalogue's fact ({@see TokenScope::issuedForOneRecord()}).
- * - A token that names no person, such as a link issued for an address, holds no roles and no key's
- *   grants, even with a key sent beside it: it reaches through `scopeSubject` alone. Whether a token came
- *   is read from the caller's scopes, which a token always carries, and never from whether it names a
- *   person.
- * - A key that calls alone holds what it was given ({@see KeyPermissions}) of the permissions a role can
- *   give, money included: no permission is for a person only (PRM-14). The key of hardware pointed at an
- *   event, a check-in tablet's, holds each permission an instructor of a class holds over it only at the
- *   session its hardware reaches now, its registrations and their check-ins, as an instructor of that one
- *   class reaches them, and for no other record and no path that names none ({@see isPointedAt()}, HW-11);
- *   while it reaches none it holds those nowhere. Every other permission it was given it holds for every
- *   record, as any key does. A key given the global admin
- *   permission holds every permission a role can give, as its maker does (PRM-3, PRM-12), but those of a
- *   fixed shape's own: it never states a caller's address or passes on a sign-in, which only a frontend's
- *   key does (SEC-54). A permission no role gives no key holds. A key that comes beside a person's token calls for that person, who is asked
- *   about.
- * - Age, in this phase, takes away through the relationships alone: a guardian's reach and another
- *   adult's view of a household's account follow from recorded dates of birth (AGE-7, PRM-15). It gives
- *   and takes nothing at the level of the account (AGE-3, PRM-9). The age lines of tools, areas and
- *   programs, and an exception to one for one person (PRM-10, PRM-13), come with those records in a
- *   later phase, and are answered here then.
- *
- * Nothing is allowed by default (PRM-1): a permission no role, certification, relationship or key gives is
- * refused.
- *
- * A record is never answered as not found here (SEC-10): a caller the function does not give a record is
- * refused at the records ({@see StandardRefusals::recordRefused()}), naming the key {@see RecordPermissions}
- * works out from the keys asked and what the caller holds, never from the record, so a record not reached
- * and an id of none are refused alike. The refusals that stand beside it are the second factor where the
- * caller's roles would give the key, those asked of a caller for a record their own relationship or limit
- * reaches (teaching the class, a student, a shared task list role, a record inside the limit), an audience's
- * refusal, and the shared record's own words.
- *
- * Each yes that a role or a certification gives stamps when that holding was last used ({@see GrantUses}, PRM-8), at most
- * once an hour for a holding; the stamp is written beside the answer and never read by it. Asking which
- * classes of a person's fields a caller may see is not a use and stamps nothing: a role is stamped for
- * showing fields only once the answer writer says a field of another person's record left in an answer
- * by a class the role gave ({@see FieldsShownByRole}).
+ * A permission for every record is answered from roles, certifications and a key's grant alone, a permission
+ * for one's own record from the relationships its catalogue row names alone, and a holding that carries a
+ * limit (PRM-5) gives only on a record under it, never for every record, and never counts as the role held.
+ * The global admin permission is one more permission a role gives (PRM-3), so the second factor, a token's
+ * scope, a limit and every refusal that is not a missing permission hold for it as for any other. A role's or
+ * a certification's permissions count only with a token whose scope carries roles and only while the role's
+ * powers are live, else the answer is `secondFactorNeeded` (SEC-2, SEC-21, API-18); a token issued for one
+ * record reaches that record and what is under it and nothing else, and a token that names no person holds no
+ * roles and no key's grants. A key that calls alone holds what it was given, money included; the key of
+ * hardware pointed at an event holds an instructor's permissions at the session it reaches and nowhere else
+ * (HW-11), and a key given the global admin permission holds every permission a role can give but those of a
+ * frontend's key's own shape (PRM-12, SEC-54). A record not reached and an id of no record are refused alike,
+ * at the records, naming a key worked out from what was asked and what the caller holds and never from the
+ * record; the only refusals beside that are the second factor, those asked of a caller for a record their own
+ * relationship or limit reaches, an audience's, which names the set because such a record is no person's
+ * (CNT-2), and a shared record's own words. A permission marked as held in good standing is held by every
+ * person whose standing is good or in grace now, with no role and so no second factor (DIR-2). Each yes a
+ * role or a certification gives stamps the holding's last use, at most once an hour, written beside the
+ * answer and never read by it (PRM-8); asking what may be shown or done is no use and stamps nothing.
  */
 final readonly class PermissionFunction implements Authorizer, BatchVisibility, FieldsShownByRole, KeyOperationAuthorization, LimitedAuthorization, ListAuthorization, PathPersonIds, PeopleAuthorization, ProgramFieldDecider, RecordAuthorization, StatusPermissions, StudentAuthorization, TaughtRecords
 {
     /** The words of the refusal to change a record shared with the caller to read, which only its maker changes. */
     private const string SHARED_NOT_CHANGED = 'Only the person who saved this can change it. You can save a copy of your own.';
-
-    /** The keys of the messages about a registration, whose relationship `instructor` has a reach of its own (EVT-46). */
 
     /** The words of the second factor asked of an instructor to reach the people of the classes they teach. */
     private const string SECOND_FACTOR_FOR_STUDENTS = 'Verify with your second factor to see the people of the classes you teach, or set one up on the security page if you have none.';
@@ -253,7 +133,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  MembershipStatuses  $statuses  Whether a person is in good standing, for a permission held so.
      * @param  PeopleSets  $sets  Whether a person is in the set a record is for.
      * @param  ScopeSubjectResolver  $subjects  The record a scoped token was issued for.
-     * @param  RecordsUnderSubjects  $underSubjects  What a later part says is under one of its subjects.
+     * @param  RecordsUnderSubjects  $underSubjects  What a subject's own part says is under it.
      * @param  ClockInterface  $clock  The time now, for standing and sets.
      * @param  RecordNames  $names  The name of the plan or role a set names, for a refusal that names the set.
      * @param  Teaching  $teaching  Whether the caller teaches the session a record is, or is under.
@@ -342,7 +222,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * own refusal, then the missing permission. Between two refusals of one rank the first stands, but for a
      * record where the later, the mine key's, is the shared record's refusal: it comes before the every-record
      * key's; and before any record, where the later is the second factor asked of an instructor for their
-     * students: it comes before the role's own, as it did when one key was asked. Any other refusal of the mine
+     * students: it comes before the role's own, as for one key asked. Any other refusal of the mine
      * key never stands over the every-record key's, so a refusal never names a key only a relationship gives.
      * For a record, a missing permission is then made once for the keys together ({@see self::atRecords()}), so
      * which key's it was does not matter there.
@@ -386,8 +266,8 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     /**
      * Whether the caller may use an operation that requires one key, before any record is named. An every-record
      * key is given by roles, certifications, a key's grant and good standing's mark, and never a relationship; a
-     * mine key by the relationships its operations name, by good standing or by being signed in where it is built
-     * in for them, and never a role.
+     * mine key by the relationships its operations name, by good standing or by being signed in where it belongs
+     * to them by design, and never a role.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
@@ -677,7 +557,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * must be signed is reached by a caller who holds the permission to manage agreements for every record, as
      * that permission answers them, the second factor asked where their roles' powers are not live, and the
      * permission itself held by a role gives it nothing there; any other record is reached by the permission
-     * held for every record, as before the relationship was listed, and by its certifications' stewards where
+     * held for every record, as though no relationship gave it, and by its certifications' stewards where
      * the permission is given through `certificationSteward` too ({@see writtenByStewards()}). Null where the
      * permission is not given through `agreementManager`.
      *
@@ -1103,7 +983,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
                 InstructorEditableField::PrivatePhoto => null,
                 InstructorEditableField::DateOfBirth => VisibilityClass::Private,
                 InstructorEditableField::EmergencyContact => VisibilityClass::Profile,
-                // A field no longer in use is given to nobody.
+                // A retired field is given to nobody.
                 InstructorEditableField::ProfileField => $classes[(string) $item->profileFieldKey] ?? false,
             };
             if (($held[$item->field->ownSetPermission()->value] ?? false) && $class !== false && ($class === null || in_array($class, $seen, true))) {
@@ -1280,7 +1160,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     /**
      * The visibility classes of one person's fields the caller would see were their role's powers live:
      * the step for records asks it where the answer is that the second factor is needed, so a caller
-     * whose roles would not show the person either is answered as for an id that names nobody (R129).
+     * whose roles would not show the person either is answered as for an id that names nobody (PRM-15).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The person the fields belong to.
@@ -1599,7 +1479,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * it for every record, as {@see checkAllRecords()} answers and stamps; otherwise, with a token and
      * the roles' powers live, the ids each limit names, and for a program's limit the students of that
      * program, only while the caller is on its list of instructors now, as one read for each such program
-     * (PRM-5); and the caller's own rows where the mine twin is built in for its holder. Nothing beyond what
+     * (PRM-5); and the caller's own rows where the mine twin belongs to its holder by design. Nothing beyond what
      * {@see checkAllRecords()} stamps is stamped, since a list asks no record.
      *
      * @param  Caller  $caller  Who is calling.
@@ -2480,7 +2360,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     }
 
     /**
-     * The answer to a caller outside the set of people a record is for, naming the set (CNT-2, R168): the
+     * The answer to a caller outside the set of people a record is for, naming the set (CNT-2): the
      * set and the plan or role it names in a field of their own, and the message names that plan or role
      * by its name where its part names it.
      *

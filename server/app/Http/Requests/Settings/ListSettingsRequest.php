@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 
 /**
  * The input of listing the system settings (OPS-16, API-5): only some settings, by their keys, if
- * wanted, and the page. A page that shows a few settings reads them in one call this way.
+ * wanted, and the page, so a caller that needs a few settings reads them in one call.
  */
 #[Describes(self::KEY_WORDS, field: 'key')]
 #[Filter('key')]

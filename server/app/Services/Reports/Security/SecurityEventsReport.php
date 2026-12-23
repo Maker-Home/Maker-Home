@@ -21,18 +21,17 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The refusals and limits counted over a period (REP-4, SEC-7, SEC-28, REP-9): for each
- * type of security event, and for a limit each rate limit class, the refusals counted and the sources
- * they came from. It answers the rate limit hits (over a limit, a failure limit reached), the refused
- * sign-ins (a wrong password, by the caller's address and for one sign-in address) and the permission
- * refusals in one report, with the other types beside them.
+ * The refusals and limits counted over a period (REP-4, SEC-7, SEC-28, REP-9): for each type of security
+ * event, and for a limit each rate limit class, the refusals counted and the sources they came from.
  *
- * A security event is one source's refusals of one type in one window, counted as they happen
- * ({@see SecurityEvents}); one whose last count fell in the period is counted in it whole. The sessions are
- * kept for the days the setting `securityEventKeepDays` gives after they were last counted, so a period
- * older than that counts what is left. A row is about a type and names no subject, so it holds no
- * personal data; it is read in one statement and stores nothing. It is compared with the period before.
- * It is run only by a caller who holds the permission that views the limits for every record
+ * It answers the rate limit hits (over a limit, a failure limit reached), the refused sign-ins (a wrong
+ * password, by the caller's address and for one sign-in address) and the permission refusals in one report,
+ * with the other types beside them. A security event is one source's refusals of one type in one window,
+ * counted as they happen ({@see SecurityEvents}); one whose last count fell in the period is counted in it
+ * whole. The sessions are kept for the days the setting `securityEventKeepDays` gives after they were last
+ * counted, so a period older than that counts what is left. A row is about a type and names no subject, so it
+ * holds no personal data; it is read in one statement and stores nothing. It is compared with the period
+ * before. It is run only by a caller who holds the permission that views the limits for every record
  * ({@see WholeReport}).
  */
 final readonly class SecurityEventsReport implements WholeReport
@@ -46,27 +45,21 @@ final readonly class SecurityEventsReport implements WholeReport
         private SecurityEvents $events,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'securityEvents';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Refusals and limits';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -116,18 +109,14 @@ final readonly class SecurityEventsReport implements WholeReport
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * It is compared with the period before.
-     */
+    /** It is compared with the period before. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -145,36 +134,28 @@ final readonly class SecurityEventsReport implements WholeReport
         return [Permission::SystemSecurityEventView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells nothing of a person.
-     */
+    /** A past day tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -184,7 +165,6 @@ final readonly class SecurityEventsReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -218,11 +198,7 @@ final readonly class SecurityEventsReport implements WholeReport
         return $rows;
     }
 
-    /**
-     * A type in words.
-     *
-     * @param  SecurityEventType  $type  The type.
-     */
+    /** A type in words. */
     private static function words(SecurityEventType $type): string
     {
         return match ($type) {

@@ -1,9 +1,7 @@
 {{--
-    A task list's words for a value the API sends as a key, until the API gives each a name of its own:
-    $of says which list ('event', a type of security alert; 'record', a type of record a task is about, which
-    heads a task with no title of its own and, for a fault, says in its details what type of record it is;
-    'per', what a limit counts by) and $value is the value, a case of the client's enum or the text a
-    newer server sent, which reads as its key in words.
+    A task list's words for a value the API sends as a key: $of says which list ('event', a type of security
+    alert; 'record', a type of record a task is about; 'per', what a limit counts by) and $value the value, a
+    case of the client's enum or the text a newer server sent, which reads as its key in words.
 --}}
 @php
     $wordValue = $value instanceof \BackedEnum ? (string) $value->value : (string) $value;

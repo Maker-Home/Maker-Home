@@ -16,14 +16,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/search-engine`: how search stands (readSearchState, ADM-13, R602): working,
- * not working or not set up, and for each type of record how many there are beside how many the search
- * copy holds. A person who may rebuild the copy is offered a rebuild of each type and of all of them, each
- * behind an "are you sure". Nothing of the copy itself is shown (ADM-14).
+ * `GET /admin/search-engine`: how search stands (readSearchState, ADM-13, ADM-15): working, not working
+ * or not set up, and for each type of record how many there are beside how many the search copy holds.
  *
- * Each rebuild acts in place (public/assets/parts.js) and redraws how search stands with its table
- * ({@see INDEX}). What it started is said as the notice; a refusal of a type's Rebuild is drawn beside
- * it, and a refusal of Rebuild all at the top of that part.
+ * A person who may rebuild the copy is offered a rebuild of each type and of all of them, each behind a
+ * confirm. Nothing of the copy itself is shown (ADM-14). Each rebuild acts in place and redraws how search
+ * stands with its table. What it started is said as the notice; a refusal of a type's Rebuild is drawn
+ * beside it, and a refusal of Rebuild all at the top of that part.
  */
 final readonly class ShowSearchEngine
 {
@@ -48,11 +47,7 @@ final readonly class ShowSearchEngine
         private AdminFeedback $feedback,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with what a refused rebuild kept.
-     */
+    /** The page, with what a refused rebuild kept read from the request. */
     public function __invoke(Request $request): Response
     {
         $this->access->token();

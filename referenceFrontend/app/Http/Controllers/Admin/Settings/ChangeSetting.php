@@ -27,43 +27,29 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/settings/{settingKey}`: the Save of a setting's page, which is its form ({@see ShowSetting};
- * OPS-16, SEC-4, SEC-59). The form has two groups, and Save sends each only where something
- * was typed for it, in this one order, each call with the version tag the call before it answered
- * ({@see SeveralCallSave}), each asking for a reauthentication each time:
+ * `PATCH /admin/settings/{settingKey}`: the Save of a setting's page, which is its form (OPS-16, SEC-4,
+ * SEC-59).
  *
- * 1. The whole value (setSetting), sent as the type the setting is declared with, which its page put in the
- *    form: a whole number goes as a number, a yes or no as true or false, and a structured value as the JSON
- *    typed, objects kept apart from lists, so a list stays a list and `{}` an object. A whole number or a yes
- *    or no that does not read as one goes as the text typed, and the API says what is wrong with it; JSON that
- *    does not read is not sent. A whole number longer than PHP holds exactly (more than 18 digits) goes as the
- *    text typed too, never as the largest number. A value that is not secret is sent only where it differs
- *    from what the form was drawn with (the hidden field {@see DRAWN_VALUE}). Save never makes a value a
- *    secret: Make secret is a form of its own, behind its confirm ({@see MakeSettingSecret}), so no field or
- *    button of this form sends `secret`. A secret's field is always drawn empty, so a secret's field left
- *    empty keeps the value stored: nothing is sent, and the form says to type the new value. Clearing a
- *    secret text is its own tick, which sends the empty text; the field is never read as a clearing
- *    (SEC-4).
- *    A setting whose value is a list of objects of named text fields ({@see SettingRows}) is sent from its
- *    rows instead, in the order of their positions, a row left empty left out; a press of the rows' Add or
- *    Remove with script off saves nothing and draws the form again with one row more or one row less. A
- *    setting whose value is a list of plain values ({@see SettingItems}), whose type of value the form
- *    carries (`itemType`), is sent from its rows the same way, in the order they stand, a whole number as a
- *    number.
- * 2. The entries to change of a structured setting, in place (changeSetting): a JSON object typed, a part set
- *    to null removing it, sent as typed, objects kept apart from lists, so a part set to `{}` stays an object
- *    and an object keyed by numbers is not made a list. The server checks the result against the setting's own
- *    definition. What is not a JSON object with a part in it is not sent; a field left empty sends nothing.
- *
- * A group drawn disabled posts nothing and is not read. A form sent with nothing changed calls nothing. A
- * refusal with nothing saved yet comes back to the page in the server's words, with what was typed but a
- * secret's value, or, for a reauthentication, as its dialog, whose one answer sends the form again whole; one
- * after the whole value saved comes back with the refusal at its field and the line that the other changes
- * were saved ({@see SeveralCallSave::refusedAfterSaving()}), for a secret with nothing typed put back. What
- * was typed for a secret is never put back into the form, not even by the dialog's Cancel. Each answer leads
- * back to the setting's page, keeping where it was opened from, as the query carries it or, after the dialog,
- * as the form carries it ({@see OpenedFrom::keptOrSent()}), and acts in place, redrawing its head and its
- * form ({@see ShowSetting::DETAILS}).
+ * The form has two groups, the whole value (setSetting) and the entries to change of a structured setting
+ * (changeSetting), and Save sends each only where something was typed for it, in that order, each call with
+ * the version tag the call before it answered and each asking a reauthentication. The whole value goes as
+ * the type the setting is declared with, which the page put in the form, objects kept apart from lists; a
+ * whole number or a yes or no that does not read as one, and a whole number of more than 18 digits, go as
+ * the text typed, so the API says what is wrong, and JSON that does not read is not sent. A value that is
+ * not secret is sent only where it differs from what the form was drawn with (`drawnValue`). Save never
+ * makes a value a secret, so no field of this form sends `secret`; a secret's field is always drawn empty,
+ * and left empty keeps the value stored, and clearing a secret text is its own tick, since the field is
+ * never read as a clearing (SEC-4). A setting drawn as rows, of objects of named text fields or of plain
+ * values (`itemType`), is sent from its rows in their order, a row left empty left out, and a press of Add
+ * or Remove with script off saves nothing and draws the form again with one row more or less. The entries
+ * are a JSON object typed, a part set to null removing it; what is not a JSON object with a part in it is
+ * not sent. A group drawn disabled posts nothing, and a form with nothing changed calls nothing. A refusal
+ * with nothing saved comes back to the page in the server's words, with what was typed but a secret's
+ * value, or, for a reauthentication, as its dialog, whose one answer sends the form again whole; one after
+ * the whole value saved comes back with the refusal at its field and the line that the other changes were
+ * saved. What was typed for a secret is never put back, not even by the dialog's Cancel. Each answer leads
+ * back to the setting's page, keeping the place it was opened from, and acts in place, redrawing its head and
+ * its form.
  */
 final readonly class ChangeSetting
 {
@@ -177,11 +163,7 @@ final readonly class ChangeSetting
         };
     }
 
-    /**
-     * Whether what was typed into the whole value's field is a secret: the setting is one now.
-     *
-     * @param  Request  $request  The form.
-     */
+    /** Whether what was typed into the whole value's field is a secret: the setting is one now. */
     private static function secretTyped(Request $request): bool
     {
         return $request->input('wasSecret') === '1';
@@ -191,7 +173,6 @@ final readonly class ChangeSetting
      * What is put back into the form after a refusal: the type, the value typed where it is no secret, the
      * entries typed, and the version tag the form was sent with.
      *
-     * @param  Request  $request  The form.
      * @param  bool  $secret  Whether the value typed is a secret, which is never put back.
      * @return array<string, mixed>
      */
@@ -222,9 +203,6 @@ final readonly class ChangeSetting
      * The whole value to send: null where the group was not sent, the form drawing it disabled or not at all,
      * and where a value that is no secret is the one the form was drawn with; a refusal the form shows, marking
      * the field, for a secret left empty with no tick to clear it and for a structured value that is not JSON.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $settingKey  The setting's key, which names a setting drawn as rows ({@see SettingRows}).
      */
     private static function valueToSet(Request $request, string $settingKey): SetSettingRequest|ShownRefusal|null
     {
@@ -268,11 +246,8 @@ final readonly class ChangeSetting
     }
 
     /**
-     * The whole value of a setting drawn as rows ({@see SettingRows}): the rows sent, as the list of objects
-     * the setting holds, and null where it is the value the form was drawn with.
-     *
-     * @param  Request  $request  The form.
-     * @param  SettingRows  $shape  The setting's rows.
+     * The whole value of a setting drawn as rows: the rows sent, as the list of objects the setting holds,
+     * and null where it is the value the form was drawn with.
      */
     private static function rowsToSet(Request $request, SettingRows $shape): ?SetSettingRequest
     {
@@ -282,7 +257,6 @@ final readonly class ChangeSetting
     /**
      * The whole value of a list drawn as rows, null where it is the value the form was drawn with.
      *
-     * @param  Request  $request  The form.
      * @param  list<\stdClass|string|int>  $value  The list the rows make.
      */
     private static function listToSet(Request $request, array $value): ?SetSettingRequest
@@ -299,8 +273,6 @@ final readonly class ChangeSetting
      * The entries to change: null where the group was not sent, the form drawing it disabled or not at all,
      * and where nothing was typed; a refusal the form shows, marking the field, for what is not a JSON object
      * with a part in it.
-     *
-     * @param  Request  $request  The form.
      */
     private static function patchToSend(Request $request): \stdClass|ShownRefusal|null
     {
@@ -322,15 +294,11 @@ final readonly class ChangeSetting
 
     /**
      * Where a call is refused: back to the page with the line that the other changes were saved where an
-     * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), where a secret was typed with nothing
-     * typed put back, so the form is drawn from the setting as it now stands, with its new tag; and otherwise through the dialog that confirms it is you where the call asks one, or back to the page with
-     * the refusal and what was typed but a secret's value. Where a secret was typed, the dialog's Cancel puts
-     * nothing back.
+     * earlier call saved, where a secret was typed with nothing typed put back, so the form is drawn from the
+     * setting as it now stands, with its new tag; and otherwise through the dialog that confirms it is you
+     * where the call asks one, or back to the page with the refusal and what was typed but a secret's value.
+     * Where a secret was typed, the dialog's Cancel puts nothing back.
      *
-     * @param  Request  $request  The form's request.
-     * @param  SeveralCallSave  $save  The calls made so far.
-     * @param  Refusal  $refused  The refusal.
-     * @param  string  $operation  The operation refused.
      * @param  string  $page  The setting's page.
      * @param  array<string, string>  $for  The setting, for the dialog that confirms it is you.
      * @param  array<string, mixed>  $typed  What is put back into the form.
@@ -355,11 +323,7 @@ final readonly class ChangeSetting
         return $this->outcome->refusedShown($request, $trip, self::FORM, $page, $typed);
     }
 
-    /**
-     * The version tag an answer carries, or its refusal.
-     *
-     * @param  Setting|Refusal  $result  The API's answer.
-     */
+    /** The version tag an answer carries, or its refusal. */
     private static function tagOf(Setting|Refusal $result): Refusal|string
     {
         return $result instanceof Refusal ? $result : $result->etag;

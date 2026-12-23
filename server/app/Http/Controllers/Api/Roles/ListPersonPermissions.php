@@ -24,16 +24,15 @@ use App\Support\Permissions\PersonGrants;
 use App\Support\Refusal;
 
 /**
- * List what a person may do through their roles, their certifications and their standing (docs/design.md
- * PRM-3, PRM-5, PRM-8, PRM-11, DIR-2): each permission their roles or their certifications give now, in
+ * List what a person may do through their roles, their certifications and their standing (PRM-3, PRM-5,
+ * PRM-8, PRM-11, DIR-2): each permission their roles or their certifications give now, in
  * the catalogue's order, with the roles and the certifications that give it, a certification with where it
  * gives it, until when it counts and its last use, and, for one that only limited holdings give, the
  * records it is limited to; and each permission they
  * hold by being in good standing or in grace, marked so, with no roles where no role gives it, as the
- * permission function answers ({@see StatusPermissions}). A person reads their own, which is how a
- * screen decides what to show. What a relationship to a record gives is not listed: it is
- * answered for each record by the permission function. The list is about the person, so a person whose
- * name the caller may not see is refused, by the API layer (R129).
+ * permission function answers ({@see StatusPermissions}). A person reads their own. What a relationship
+ * to a record gives is not listed: it is answered for each record by the permission function. The list is
+ * about the person, so a person the caller may not read is answered as an id that names nobody (PRM-15).
  */
 final readonly class ListPersonPermissions
 {

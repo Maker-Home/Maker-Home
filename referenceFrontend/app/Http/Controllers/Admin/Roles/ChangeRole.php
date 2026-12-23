@@ -30,32 +30,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `PATCH /admin/roles/{roleId}`: the Save of a role's page, which is its form (PRM-3, PRM-7, W-88,
- * D317), and the Save of the review that page's Save leads to. A change of a role reaches everyone who holds it,
- * so nothing is saved from the page itself.
+ * `PATCH /admin/roles/{roleId}`: the Save of a role's page, which draws a review of the change before anything
+ * is saved, since a change of a role reaches everyone who holds it (PRM-3, PRM-7, W-88).
  *
- * - Where nothing was typed otherwise than the page drew it (its name, its permissions, and what it needs where
- *   the ticks were drawn, each against the hidden fields the page drew), nothing is called: "Nothing was
- *   changed.". A form drawn disabled posts none of its fields, so it changes nothing.
- * - Where something changed, the answer is the review ({@see review()}): the role as it is stored beside the
- *   change, the name, the permissions gained and lost by area, row and single permission in the catalogue's
- *   words, and who the change reaches, the first page of the role's holders; where the ticks of what it needs
- *   were drawn, what it needs now and after, by the certifications' names, and who would stop now, as the server
- *   previews it (previewRoleNeeds). The review carries the whole form as typed, and its Save sends it here again,
- *   marked {@see REVIEWED}: one changeRole call, with the name, the single permissions ticked and what it needs
- *   where the ticks were drawn, as they were typed, and the tag the page was drawn with. Its Go back without
- *   saving ({@see BACK}) draws the page again with what was typed, and saves nothing.
- *
- * changeRole asks the person to confirm it is them: its refusal draws the kit's dialog over the role's page,
- * whose address the review is answered at; its Cancel draws the page with what was typed, and its answer sends
- * the kept form once. A press of a pill's remove mark or of the add control of Needs, sent with script off,
- * saves nothing and draws the page again or opens the search ({@see FormOutcome::rowsChanged()}). A press of a person known not to be allowed to change roles is refused before the review
- * is drawn and before anything is sent ({@see FormOutcome::notPermitted()}), and only where the token was read.
- * A refusal, the preview's or the change's, comes back to the page, at its field where it names one, with what
- * was typed. The server decides what a role may hold: a permission no role can be given, the last system admin,
- * a person raising their own role, All permissions beside another (PRM-7); the page shows its refusal in its
- * words. Every address it leads to keeps where the page was opened from, from the query or, after the dialog,
- * from the form.
+ * Where nothing differs from what the page drew, nothing is called; a form drawn disabled posts no field, so
+ * it changes nothing. The review shows the role as stored beside the change, the permissions gained and lost,
+ * what it needs now and after with who would stop now (previewRoleNeeds), and who the change reaches. Its Save
+ * sends the whole form again marked reviewed, as one changeRole call with the tag the page was drawn with;
+ * its Go back saves nothing. changeRole asks the person to confirm it is them. A person known not to be
+ * allowed to change roles is refused before the review is drawn and before anything is sent. The server
+ * decides what a role may hold (PRM-7), and a refusal, the preview's or the change's, comes back to the page
+ * in its words, at its field where it names one, with what was typed. Every address it leads to keeps the
+ * place the page was opened from.
  */
 final readonly class ChangeRole
 {
@@ -112,7 +98,6 @@ final readonly class ChangeRole
 
             return $this->outcome->shownAgain($request, self::FORM, $page);
         }
-        // A press of a line of pills with script off draws the page again, or opens its search, saving nothing.
         $pills = $this->outcome->rowsChanged($request, self::FORM, $page);
         if ($pills !== null) {
             return $pills;
@@ -173,13 +158,8 @@ final readonly class ChangeRole
     }
 
     /**
-     * The review a Save leads to, before anything is saved (PRM-7, W-88 step 4): the role as it is stored beside
-     * the change the form sends, the name, and the permissions gained and lost, and who the change reaches, the
-     * first page of the role's holders, saying when more hold it. Where the form drew what the role needs, what
-     * it needs now and after, by the certifications' names, and who would stop now (previewRoleNeeds), whose names
-     * it says: "{n} holders would stop now: {names}.", and nothing where none would. Its one form carries the
-     * whole of the page's form as typed, back to the page's own address. A refusal of the preview goes back to the
-     * page in the server's words with what was typed. An answer the page cannot read is shown as the refusal
+     * The review a Save leads to, before anything is saved (PRM-7, W-88). A refusal of the preview goes back to
+     * the page in the server's words with what was typed; an answer the page cannot read is shown as the refusal
      * `unexpected`.
      *
      * @param  Request  $request  The page's form.
@@ -232,10 +212,9 @@ final readonly class ChangeRole
             'holders' => $holders,
             'needsNow' => array_map(static fn (NeededCertification $one): string => $one->name, $role->needsCertifications),
             'needsAfter' => $needsSent instanceof Omitted ? null : array_values(array_intersect_key($needsNames, array_flip($needsSent))),
-            // Compared by the certifications' ids, as sets, so an order or a name drawn otherwise is no change.
+            // Compared by the certifications' ids, as sets: an order or a name drawn otherwise is no change.
             'needsChanged' => ! $needsSent instanceof Omitted && self::differ($needsSent, array_map(static fn (NeededCertification $one): string => $one->certificationId, $role->needsCertifications)),
             'stopping' => $stopping,
-            // The form alone: the place the page was opened from stays in the action's own query too.
             'typed' => array_diff_key($request->request->all(), array_flip(['_token', '_method', self::REVIEWED, self::BACK])),
             'action' => $page,
         ])->render());

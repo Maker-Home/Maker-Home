@@ -34,32 +34,21 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tasks of a task list with what people left on them (QUE-2, P6): the one place a task list's
- * tasks are listed, counted and found, assigned, resolved and noted.
+ * The tasks of a task list with what people left on them (QUE-2, P6): the one writer of a task list's
+ * assignments, resolutions and notes.
  *
- * A task is what the task list's reader says now and is never stored; nobody ticks one off where its fact can
- * change. The task list's own records are the notes, the assignments and the resolutions, each kept by the
- * task list, the type of record the task's fact is about and the task's reference: the record's id, or on a
- * task list that counts repeats the fingerprint its occurrences share ({@see TaskDetails::reference()}). An
- * assignment counts only while both of these hold, read when the task is read: its task is in the task list and
- * was assigned since the task's fact began; and its assignee still holds one of the task list's roles and is not
- * suspended. So it falls away by itself when the task leaves and when its assignee can no longer work the
- * task list, and a task whose assignment does not count is unassigned for everyone. Nothing removes the row
- * but an unassignment. Two writes of one task at once meet at a lock named for the task, inside the
- * operation's transaction, which the check of either's `If-Match` takes too, so the second is refused as
- * changed since it was read.
- *
- * Only a task list declared resolvable, whose tasks have no fact that changes, takes a resolution: one record,
- * kept as written, that covers every occurrence of the task so far; the reader works out from it whether an
- * task is in the task list ({@see FaultGroups}).
- *
- * A caller is given only the tasks {@see VisibleTasks::itemsGiven()} says they may see (R106): the others
- * are in neither their list nor their count. The tasks are in the order their facts began, the oldest
- * first, or the newest first where asked, and paged by the shared pager. A reader that reads a page in the
- * database ({@see PagedTaskListReader}) gives its query, and that page alone is read where nothing else filters
- * the list and it is in its own order; any other list is the reader's whole answer, filtered here and held
- * whole. Assignments and notes are read for the tasks found: those of the page shown, and those of every
- * task only where the list is filtered by its assignee.
+ * A task is what the task list's reader says now and is never stored. The task list's own records are keyed by
+ * the task list, the type of record the task's fact is about and the task's reference: the record's id, or on
+ * a task list that counts repeats the fingerprint its occurrences share. An assignment counts only while both
+ * of these hold, read when the task is read: it was made since the task's fact began, and its assignee still
+ * holds one of the task list's roles whole and is not suspended; one that does not count is unassigned for
+ * everyone, and nothing removes the row but an unassignment. Only a task list declared resolvable takes a
+ * resolution, one record kept as written that covers every occurrence so far. Two writes of one task at once
+ * meet at a lock named for the task, inside the operation's transaction, which the check of either's `If-Match`
+ * takes too, so the second is refused as changed since it was read. A caller is given only the tasks they may
+ * see (QUE-2): the others are in neither their list nor their count. A reader that pages itself in the
+ * database is read one page at a time where nothing filters the list and it is in its own order; any other
+ * list is read whole and filtered here.
  */
 final readonly class Tasks
 {
@@ -164,7 +153,6 @@ final readonly class Tasks
     {
         $reader = $taskList->declaration->reader();
         if ($reader instanceof PagedTaskListReader && $given === null && $assignee === null && ! $newestFirst) {
-            // The reader pages itself: one page is read in the database.
             /** @var EloquentBuilder<Model>|QueryBuilder $ordered The pager takes any model's query. */
             $ordered = $reader->getOrderedQuery();
             $paged = $this->pager->page($ordered, $page);
@@ -174,7 +162,6 @@ final readonly class Tasks
 
             return $paged->withItems($this->states($taskList, $reader->getTasksFromRows($paged->items)));
         }
-        // The whole task list as this caller is given it under the filter, in order, then the page.
         $details = $this->getDetails($taskList);
         if ($newestFirst) {
             $details = array_reverse($details);

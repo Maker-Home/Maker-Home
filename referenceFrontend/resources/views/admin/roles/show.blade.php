@@ -1,28 +1,10 @@
 {{--
-    A role's page, which is its form (App\Http\Controllers\Admin\Roles\ShowRole, PRM-3, PRM-7, PRM-8, ADM-1, D317).
-
-    Under its head (<x-record-head>, the part #roleHead), which stays in view: the way back and stepping ($steps),
-    the role's name; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with
-    $saveWhyOff where the person may not change roles; and More, which holds Delete, behind its box, which says
-    what deleting does, carries the role's version tag as the page read it (App\Support\Admin\RecordTags), says it
-    may ask to confirm it is you, and is sent as a page of its own, since it goes on to where the page was opened
-    from, or to the roles; it is drawn disabled with the kit's words for a person who may not delete roles. The
-    head links to the two sections, Details and Holders. Every address of the page that comes back to it keeps
-    where it was opened from ($kept).
-
-    The part #roleFields holds the form (#roleForm, PATCH to the page's own address), with $etag, its refusal,
-    the place it was opened from as a hidden field, so it survives the dialog that confirms it is you, and in
-    hidden fields the name, the permissions and what the role needs as drawn, so a form sent unchanged sends
-    nothing. Its one section, Details, holds the role's fields (admin.roles.fields): its name, its permissions in
-    the permissions component ($grid, with Advanced and the other roles that hold each, $chips), and what it
-    needs ($needChoices), then when it was made and last changed, as text. They are open where $fieldsOpen, and
-    drawn in a disabled fieldset with the kit's words otherwise. The section is marked so that a Save where it holds a change sends the form as a page, and its
-    answer is the review (admin.roles.review), before anything is saved. After a refusal what was typed is put
-    back and each field the API names is marked.
-
-    After the form, the section Holders: the first of who holds the role ($holders), each a link to their roles,
-    with when it ends and when it was last used, and their total, with See all in the card's head, which leads
-    to Who has which role kept to the role. The page loads public/assets/recordHead.js and permissions.js.
+    A role's page, which is its form (PRM-3, PRM-7, PRM-8, ADM-1, `reference/architecture.md`): under its head,
+    the section Details with the role's fields, open where $fieldsOpen and in a disabled fieldset with the kit's
+    words otherwise, then the section Holders with the first of who holds the role. Hidden fields carry the
+    name, the permissions and the needs as drawn, so a form sent unchanged sends nothing, and the place the page
+    was opened from, so it survives the dialog that confirms it is you; a Save that holds a change is sent as a
+    page and answered by the review before anything is saved.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\Roles\ChangeRole')

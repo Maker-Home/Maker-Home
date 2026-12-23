@@ -22,20 +22,19 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * How the subscribed mailing lists grew over a period (REP-4, MSG-3, MSG-5): for each
- * subscribed list not retired by the period's end, and each month the period touches, the addresses on
- * it at the end of the month's last day in the period, the addresses that subscribed in that part of the
- * month, and the unsubscribes that took an address off it then, one from every list included. Whether an
- * address is on a list at a moment is the one rule of the lists, asked of it
- * ({@see ListSubscriptions::subscribedAt()}), and what changed in a month is read beside it
- * ({@see ListSubscriptions::changesBetween()}): two statements a month for every list together.
+ * How the subscribed mailing lists grew over a period (REP-4, MSG-3, MSG-5): for each subscribed list not
+ * retired by the period's end, and each month the period touches, the addresses on it at the end of the
+ * month's last day in the period, the addresses that subscribed in that part of the month, and the
+ * unsubscribes that took an address off it then, one from every list included.
  *
- * A computed list follows the roll, whose own reports give its past, so it is not here. The do-not-send
- * list keeps no past and is not taken out: an address on it is counted on a list it is subscribed to,
- * though no email goes to it. A row is about a list and names no address, so it holds no personal data,
- * and it stores nothing. A holding of the lists' permission can be limited to some lists; a row of
- * another list would tell more than that, so it is run only by a caller who holds it for every record
- * ({@see WholeReport}).
+ * Whether an address is on a list at a moment is the one rule of the lists, asked of it
+ * ({@see ListSubscriptions::subscribedAt()}), and what changed in a month is read beside it
+ * ({@see ListSubscriptions::changesBetween()}): two statements a month for every list together. A computed
+ * list follows the roll, whose own reports give its past, so it is not here. The do-not-send list keeps no
+ * past and is not taken out: an address on it is counted on a list it is subscribed to, though no email goes
+ * to it. A row is about a list and names no address, so it holds no personal data, and it stores nothing. A
+ * holding of the lists' permission can be limited to some lists; a row of another list would tell more than
+ * that, so it is run only by a caller who holds it for every record ({@see WholeReport}).
  */
 final readonly class ListSizesReport implements WholeReport
 {
@@ -48,27 +47,21 @@ final readonly class ListSizesReport implements WholeReport
         private MembershipDays $days,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'listSizes';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Mailing list sizes';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -120,18 +113,14 @@ final readonly class ListSizesReport implements WholeReport
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -149,36 +138,28 @@ final readonly class ListSizesReport implements WholeReport
         return [Permission::MessagesMailingListView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells nothing of a person.
-     */
+    /** A past day tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -188,7 +169,6 @@ final readonly class ListSizesReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -252,7 +232,6 @@ final readonly class ListSizesReport implements WholeReport
     /**
      * The part of each month the period touches, as its first and its last day, `Y-m-d`, in order.
      *
-     * @param  ReportQuery  $query  The days.
      * @return list<array{string, string}>
      */
     private function months(ReportQuery $query): array

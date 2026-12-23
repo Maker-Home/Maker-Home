@@ -21,20 +21,18 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The access checks refused, by reason, over a period (REP-4, ACC-3, ACC-13, REP-9): for
- * each reason a check was refused for in the period, how many were, the most first. A reason is named by
- * the words a reader shows for it ({@see AccessWords}), and where the reader words one reason more than
- * one way by what else the check found, by each of those ways. It may be kept to one area, the areas
- * inside it and their tools, as the tree stands now ({@see AccessAreaFilter}); not kept to one, it counts
- * every refused check, a check made where the reader was at no tool or area among them. It is compared
- * with the period before. A row is about a reason and names nobody, so it holds no personal data, and no
- * row holds what was scanned, which the record does not keep. A scan that ended a session at a tool is
- * recorded not allowed, but refuses nobody, and is not counted. It is read from the access record alone,
- * in one statement through the record's index on the moment of each check, and stores nothing.
- *
- * A steward may hold the record's permission for their own areas alone; a count over every area would
- * tell them what their permission does not, so the report is run only by a caller who holds it for every
- * record ({@see WholeReport}).
+ * The access checks refused, by reason, over a period (REP-4, ACC-3, ACC-13, REP-9): for each reason a check was
+ * refused for in the period, how many were, the most first. A reason is named by the words a reader shows for it
+ * ({@see AccessWords}), and where the reader words one reason more than one way by what else the check found, by
+ * each of those ways. It may be kept to one area, the areas inside it and their tools, as the tree stands now
+ * ({@see AccessAreaFilter}); not kept to one, it counts every refused check, a check made where the reader was at
+ * no tool or area among them. It is compared with the period before. A row is about a reason and names nobody, so
+ * it holds no personal data, and no row holds what was scanned, which the record does not keep. A scan that ended
+ * a session at a tool is recorded not allowed, but refuses nobody, and is not counted. It is read from the access
+ * record alone, in one statement through the record's index on the moment of each check, and stores nothing. A
+ * steward may hold the record's permission for their own areas alone; a count over every area would tell them what
+ * their permission does not, so the report is run only by a caller who holds it for every record
+ * ({@see WholeReport}).
  */
 final readonly class AccessRefusalsReport implements WholeReport
 {

@@ -1,5 +1,5 @@
 {{--
-    Find a person, for a list's filter of a person (App\Http\Controllers\Admin\Lists\FindListPerson, ADM-1):
+    Find a person, for a list's filter of a person (ADM-1):
     a search of the roll, which the filter's pill on the list's bar opens in a modal. The box is the kit's
     combobox, Name or email, whose source is this page with the list's address ($from) and the filter's
     field ($field): as a person types it asks the page by POST and shows the rows it draws under the box.

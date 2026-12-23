@@ -16,13 +16,11 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\SystemWords;
 
 /**
- * The migrations of the System status page as they declare themselves (ADM-17,
- * listMigrations): whether a migration has applied or waits, and how its deferred steps stand, each in
- * the words its rows read ({@see SystemWords}), both shown from the start. It has no search, no orders,
- * no report and no stepping, since the operation takes no search or order and the server has no report
- * of it and no read of a migration's neighbors. Its built-in views are each status, Applied and
- * Waiting, and Steps failed. It asks the API for a page of the list with the query as the list's reader
- * kept it.
+ * The migrations of the System status page as they declare themselves (ADM-17, listMigrations): whether
+ * a migration has applied or waits, and how its deferred steps stand, both shown from the start. It has
+ * no search, no orders, no report and no stepping, since the operation takes no search or order and the
+ * server has no report of it and no read of a migration's neighbors. Its built-in views are each status,
+ * Applied and Waiting, and Steps failed.
  */
 final readonly class MigrationList
 {
@@ -45,9 +43,7 @@ final readonly class MigrationList
         private ApiPool $pool,
     ) {}
 
-    /**
-     * The list's declaration, which AdminSystemStatusServiceProvider registers.
-     */
+    /** The list's declaration, as it is registered. */
     public static function declaration(): ListDeclaration
     {
         $states = [];
@@ -73,11 +69,7 @@ final readonly class MigrationList
         );
     }
 
-    /**
-     * A page of the list.
-     *
-     * @param  ListQuery  $query  The list's query, its page included.
-     */
+    /** A page of the list, at the page and under the filters the query names. */
     public function page(ListQuery $query): Migrations|Refusal
     {
         return $this->pool->listMigrations(

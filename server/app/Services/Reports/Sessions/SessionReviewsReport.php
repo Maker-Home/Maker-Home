@@ -25,15 +25,15 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the reviews of each class say (EVT-47, REP-4, REP-9): a row for each class whose
- * reviews were asked in the period, as its attendance was handed in, by the moment the run is for. It gives
- * the class, its day, its program and its instructors as every class page shows them, how many were checked
- * in, asked and answered by then, and for each question of the organization's questions as they stand now
- * the mean of a scale to one decimal or the share of Yes as a whole percent, of the answers given by then. It
- * may be narrowed to a program or an instructor, grouped by either, and set beside the period before.
+ * What the reviews of each class say (EVT-47, REP-4, REP-9): a row for each class whose reviews were asked in
+ * the period, as its attendance was handed in, by the moment the run is for.
  *
- * A row is about a class and names nobody but its instructors, whom every class page names, so it holds no
- * personal data. A run reads the same few statements however many classes the period holds.
+ * It gives the class, its day, its program and its instructors as every class page shows them, how many were
+ * checked in, asked and answered by then, and for each question of the organization's questions as they stand
+ * now the mean of a scale to one decimal or the share of Yes as a whole percent, of the answers given by
+ * then. It may be narrowed to a program or an instructor, grouped by either, and set beside the period
+ * before. A row is about a class and names nobody but its instructors, whom every class page names, so it
+ * holds no personal data. A run reads the same few statements however many classes the period holds.
  */
 final readonly class SessionReviewsReport implements ReportDefinition
 {
@@ -80,27 +80,21 @@ final readonly class SessionReviewsReport implements ReportDefinition
         private SettingsReader $settings,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'sessionReviews';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Reviews';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -167,18 +161,14 @@ final readonly class SessionReviewsReport implements ReportDefinition
         return $columns;
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * A run may set the period before beside its own.
-     */
+    /** A run may set the period before beside its own. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -196,36 +186,28 @@ final readonly class SessionReviewsReport implements ReportDefinition
         return [Permission::EventsSessionReviewView];
     }
 
-    /**
-     * It holds no personal data: an instructor's name is on every class page, and no row names who wrote.
-     */
+    /** It holds no personal data: an instructor's name is on every class page, and no row names who wrote. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person.
-     */
+    /** No row is about a person. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past period tells nothing of a person.
-     */
+    /** A past period tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -310,11 +292,7 @@ final readonly class SessionReviewsReport implements ReportDefinition
         return $rows;
     }
 
-    /**
-     * The key of the column of a question.
-     *
-     * @param  string  $key  The question's key.
-     */
+    /** The key of the column of a question. */
     public static function columnOf(string $key): string
     {
         return 'answer'.ucfirst($key);

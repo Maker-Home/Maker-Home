@@ -16,7 +16,7 @@ use App\Support\Search\SearchResultId;
  * result before it and the result after it, so that a record's page opened from a search can step
  * through the search as through a list. The lines are exactly those `listSearchResults` would give the
  * caller for the same words, to the best 250 documents, and the neighbors are found among them, so they
- * never tell of a record the caller may not be given. A result no longer among the lines keeps the place
+ * never tell of a record the caller may not be given. A result that is not among the lines keeps the place
  * its link carried. A search answers no count, so there is neither a place nor a total.
  *
  * A group not asked for this caller is refused, naming the group's every-record key, before anything is

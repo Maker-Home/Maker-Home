@@ -20,8 +20,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET|POST /admin/picks/programs`: the rows of the field Program of the New session page (docs/design.md
- * EVT-1, W-39 step 1; section 3.5 of the shape): the programs not retired whose name holds the words typed,
+ * `GET|POST /admin/picks/programs`: the rows of the field Program of the New session page (EVT-1, W-39
+ * step 1): the programs not retired whose name holds the words typed,
  * by name (listPrograms), each with its type and its next session, and New program… always the last row,
  * which unfolds the fields of a new program of type Event on the same page. It is the source of the kit's
  * combobox (<x-combobox>, `value`), which moves the rows into its list as a person types. With script off it

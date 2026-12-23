@@ -1,11 +1,8 @@
 {{--
-    The "are you sure" of task list settings that give it to no role (App\Http\Controllers\Admin\TaskLists\ChangeTaskList,
-    QUE-3, D155): it names the task list and says nobody will then see its tasks, since its work comes by a
-    task list's role alone. $taskList is the task list; $mode and $destinations the posting that is sent with it; $sent
-    the form as it was sent, as hidden fields that send it again with the confirm, and $etag the version
-    tag it was sent with (App\Support\Admin\RecordTags). It is a form's own
-    page (<x-modal-page>), so a form sent from the modal of the task list's settings is answered with it in
-    the same modal, and with script off it is a page of its own.
+    The confirm of task list settings that give it to no role (QUE-3): it names the task list and says nobody
+    will then see its tasks, since a task list's work comes by its roles alone. It carries the form as it was
+    sent, as hidden fields that send it again with the confirm, and is a page of its own that opens in the
+    settings' modal where script is on.
 --}}
 @use('App\Http\Controllers\Admin\TaskLists\ChangeTaskList')
 @use('App\Support\Admin\Words')

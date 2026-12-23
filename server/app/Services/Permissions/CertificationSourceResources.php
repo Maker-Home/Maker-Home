@@ -40,7 +40,7 @@ final readonly class CertificationSourceResources
      *
      * @param  array<TKey, list<CertificationGrantSource>>  $rows  Each row's certifications.
      * @param  Caller  $caller  Who is answered.
-     * @return array<TKey, list<PermissionCertification>> Each row's answers, in its order; a holding no longer there is left out.
+     * @return array<TKey, list<PermissionCertification>> Each row's answers, in its order; a holding that does not count now is left out.
      */
     public function of(array $rows, Caller $caller): array
     {

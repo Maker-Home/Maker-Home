@@ -20,12 +20,13 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A note a person wrote on a task (QUE-2), kept by the task list and the record the
- * task's fact is about, so it is shown again if the same record comes back into the task list. Its text may
- * say something about a person, so the trail keeps it apart as sensitive. Made only through
- * {@see Tasks}; a note is never changed. A migration written before the table had this name writes
- * through this model on a fresh install, so it asks which name its table has until it finds this one
- * ({@see getTable()}).
+ * A note a person wrote on a task (QUE-2), kept by the task list and the record the task's fact is about,
+ * so it is shown again if the same record comes back into the task list.
+ *
+ * Its text may say something about a person, so the trail keeps it apart as sensitive. Made only through
+ * {@see Tasks}; a note is never changed. A migration that writes through this model runs before the one
+ * that gives the table its name, so on a fresh install it asks which name its table has until it finds this
+ * one.
  *
  * @property int $id
  * @property string $public_id
@@ -41,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['task_list_key', 'record_type', 'record_reference', 'person_id', 'text'])]
 final class TaskNote extends Model implements AuditedRecord
 {
-    /** The name the table had before it was renamed. */
+    /** The name the table has in the migrations before the one that names it. */
     private const string EARLIER_TABLE = 'queue_item_notes';
 
     /** @var array<string, true> The databases the table has been found under its name in, which each is asked until it is. */
@@ -52,7 +53,7 @@ final class TaskNote extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * The table's name: its own once the migration that renames it has run, and the earlier one before.
+     * The table's name: its own once the migration that names it has run, and until then the earlier one.
      */
     #[\Override]
     public function getTable(): string

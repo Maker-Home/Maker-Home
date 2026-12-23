@@ -33,26 +33,23 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The access record, declared as a report (REP-3, ADM-1, ACC-13), so it can be saved as a
- * view, exported and sent on a schedule: every check on file by the end of a day, newest first, under the
- * filters of the list `listAccessRecords` by the same names. It reads its rows through the list's own
- * query ({@see AccessRecords::listQuery()}), each value checked by the list's own rules. It needs the
- * permission that reads the access record, and holds personal data.
+ * The access record, declared as a report (REP-3, ADM-1, ACC-13), so it can be saved as a view, exported and
+ * sent on a schedule: every check on file by the end of a day, newest first, under the filters of the list
+ * `listAccessRecords` by the same names.
  *
- * It lists the checks made with start alone, since an ask acted on nothing (ACC-14), unless the filter
- * `action` asks for the asks, where the list without that filter gives both.
- *
- * A row with a person is that person's, of the class `name`, and is given only to a caller who may see
- * their name; a row with no person names nobody. The tool, the area and the hardware are each given only
- * to a reader who holds the permission that views them, as the list gives them, and are empty for anyone
- * else ({@see ReportColumn::$shownWith}). The tool and the area are where the hardware was located at the
- * check, the hardware is the piece whose key asked, each by its name now. No row holds what was scanned:
- * the record keeps only the type of credential.
- *
- * An area's steward may hold the permission for their own areas alone, and the list gives them the
- * checks of those areas alone. The engine checks a row by its person and not by its area, and a row with
- * no person is given to anyone who may run the report, so the report is never given a narrower list: it
- * is run only by a caller who holds the permission for every record ({@see WholeReport}).
+ * It reads its rows through the list's own query ({@see AccessRecords::listQuery()}), each value checked by
+ * the list's own rules. It needs the permission that reads the access record, and holds personal data. It
+ * lists the checks made with start alone, since an ask acted on nothing (ACC-14), unless the filter `action`
+ * asks for the asks, where the list without that filter gives both. A row with a person is that person's, of
+ * the class `name`, and is given only to a caller who may see their name; a row with no person names nobody.
+ * The tool, the area and the hardware are each given only to a reader who holds the permission that views
+ * them, as the list gives them, and are empty for anyone else ({@see ReportColumn::$shownWith}). The tool and
+ * the area are where the hardware was located at the check, the hardware is the piece whose key asked, each
+ * by its name now. No row holds what was scanned: the record keeps only the type of credential. An area's
+ * steward may hold the permission for their own areas alone, and the list gives them the checks of those
+ * areas alone. The engine checks a row by its person and not by its area, and a row with no person is given
+ * to anyone who may run the report, so the report is never given a narrower list: it is run only by a caller
+ * who holds the permission for every record ({@see WholeReport}).
  */
 final readonly class AccessRecordListReport implements ListReport, WholeReport
 {
@@ -76,27 +73,21 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
         private ListFilters $filters,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'accessRecordList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Access records';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -160,18 +151,14 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -189,9 +176,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
         return [Permission::AccessAccessRecordView];
     }
 
-    /**
-     * It holds personal data: who checked in where and when.
-     */
+    /** It holds personal data: who checked in where and when. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -209,27 +194,21 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
         return [];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its person was checked, which the list gives only beside their name.
-     */
+    /** A row tells that its person was checked, which the list gives only beside their name. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells nothing the checks do not.
-     */
+    /** A past day tells nothing the checks do not. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -239,7 +218,6 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -305,7 +283,6 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
     /**
      * The piece of hardware whose key asked for a check; null for none.
      *
-     * @param  AccessRecord  $record  The check.
      * @param  array<int, IntegrationKey>  $keys  The batch's keys, by row key.
      * @param  array<int, Hardware>  $pieces  The batch's hardware, by row key.
      */

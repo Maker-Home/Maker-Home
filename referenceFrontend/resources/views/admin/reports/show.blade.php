@@ -1,28 +1,8 @@
 {{--
-    A report's page (App\Http\Controllers\Admin\Reports\ShowReport, REP-1, REP-2, REP-3, REP-8, REP-9,
-    ADM-1), drawn from what the report says of itself, for every report of the catalogue alike.
-
-    The header leads with the actions: Saved views, which opens
-    the list of their views of it in a modal, and New view, whose form keeps the group and the parameters
-    shown now; with a view open ($view), Edit view and Delete view; and Export, only on a report given
-    as a file (the voting roll and the accounting export, each read into another system), for a run that
-    is done and whole, drawn disabled where the person may not export personal data
-    (exportPersonalReportRun). A run cut short says to narrow it instead. Edit view's save
-    redraws the head, the view's name and the form in place (ShowReport::VIEW); Saved views, New view,
-    Delete view, Export and Run each lead to another address, so each is marked a page (data-mh-page).
-
-    Then the form, filled from $choices (the run shown, the view open, or nothing; what was typed after a
-    refusal): On for a report of one day, From and To for a report of a period, and for a report of the
-    state when it is run ($readsNow) a hint line in their place that says it takes no day; each of its own
-    parameters, a choice where it lists choices; Group by, over its columns that are not added up; Compare
-    with the previous period where it compares periods; and Run. Beside it, Definitions: how each thing it
-    shows is counted.
-
-    Below, the run the address names ($run): its rows, a Total row, and the previous period's totals where
-    asked. A run still being worked says Running, with a link to this page; the run is then a part of the
-    page that public/assets/parts.js reads again by itself after $checkAgainSeconds, a set number of times
-    for the run, and draws in place once it is done, with the head from the same answer, so Export stands
-    there once the run is done. A run that failed says so.
+    A report's page, drawn from what the report says of itself for every report of the catalogue alike (REP-1,
+    REP-2, REP-3, REP-8, REP-9, ADM-1): its views and Export in the header, its definitions beside the form
+    that runs it, and below them the run the address names. A run still being worked is read again by the
+    page by itself, with the head from the same answer, so Export stands there once the run is done.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportChoices')
 @use('App\Http\Controllers\Admin\Reports\ReportWords')

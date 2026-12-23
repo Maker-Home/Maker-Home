@@ -24,20 +24,20 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of certification holdings, declared as a report (REP-3, ADM-1, CERT-6,
- * CERT-13), so it can be saved as a view, exported and sent on a schedule: every holding on file by the
- * end of a day, revoked ones included, by the holder's name, under the filters of the list
- * `listCertificationHoldings` by the same names. It reads its rows through the list's own query
- * ({@see CertificationHoldings::listQuery()}), each value checked by the list's own rules, and each
- * holding stands on the run's day as the list works it out, from its last grant and its revocation as
- * they are on file now. It needs the permission that views holdings, and holds personal data: a row is
- * its holder's, and is kept only for a caller who may see the holder's name, as the list keeps it.
+ * The list of certification holdings, declared as a report (REP-3, ADM-1, CERT-6, CERT-13), so it can be
+ * saved as a view, exported and sent on a schedule: every holding on file by the end of a day, revoked ones
+ * included, by the holder's name, under the filters of the list `listCertificationHoldings` by the same
+ * names.
  *
- * An area's steward or an instructor may hold the permission for the certifications of their own areas or
- * programs alone, and the list gives them those holdings alone; the engine's check of each row asks of the
- * holder, not of the certification, so it would not keep them to those. A person who holds it for their own
- * holdings and their household's alone is refused the list. So the report is run only by a caller who holds
- * the permission for every record ({@see WholeReport}), and is never given a narrower list.
+ * It reads its rows through the list's own query ({@see CertificationHoldings::listQuery()}), each value
+ * checked by the list's own rules, and each holding stands on the run's day as the list works it out, from
+ * its last grant and its revocation as they are on file now. It needs the permission that views holdings, and
+ * holds personal data: a row is its holder's, and is kept only for a caller who may see the holder's name, as
+ * the list keeps it. An area's steward or an instructor may hold the permission for the certifications of
+ * their own areas or programs alone, and the list gives them those holdings alone; the engine's check of each
+ * row asks of the holder, not of the certification, so it would not keep them to those. A person who holds it
+ * for their own holdings and their household's alone is refused the list. So the report is run only by a
+ * caller who holds the permission for every record ({@see WholeReport}), and is never given a narrower list.
  */
 final readonly class CertificationHoldingListReport implements ListReport, WholeReport
 {
@@ -57,27 +57,21 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
         private CertificationSources $sources,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'certificationHoldingList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Certification holdings';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -130,18 +124,14 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -159,9 +149,7 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
         return [Permission::CertificationsCertificationHoldingView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -179,27 +167,21 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
         return [];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells no more of its holder than their name, which the list asks alone.
-     */
+    /** A row tells no more of its holder than their name, which the list asks alone. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells when each holding was first granted, which the list shows already.
-     */
+    /** A past day tells when each holding was first granted, which the list shows already. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -209,7 +191,6 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -269,11 +250,7 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
         return $rows;
     }
 
-    /**
-     * A moment as a cell writes it, in UTC.
-     *
-     * @param  \DateTimeInterface  $moment  The moment.
-     */
+    /** A moment as a cell writes it, in UTC. */
     private static function moment(\DateTimeInterface $moment): string
     {
         return \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z');

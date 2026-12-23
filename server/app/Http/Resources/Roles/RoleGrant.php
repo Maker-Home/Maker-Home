@@ -28,8 +28,8 @@ use App\Support\PublicId;
  * person is (SEC-10): to a person signed in and an integration key, and null for a caller not signed in. Where an integration key gave it, the
  * key is named to a caller who may see integration keys, so a key's holding never reads as the command
  * line's. What it lacks of the certifications its role needs, and when one due for renewal stops, are
- * worked out at each read (PRM-7). A holding limited to a type of record
- * the catalogue no longer holds gives nothing, and answers no limit.
+ * worked out at each read (PRM-7). A holding limited to a type of record the catalogue does not hold gives
+ * nothing, and answers no limit.
  */
 final readonly class RoleGrant implements PersonRecordResource
 {
@@ -42,7 +42,7 @@ final readonly class RoleGrant implements PersonRecordResource
      *                                        mention of the person who gave it.
      * @param  ?Reference  $grantedByIntegrationKey  The integration key that gave it, where a key did; null where a person or the command line did.
      * @param  \DateTimeInterface  $grantedAt  When it was given.
-     * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
+     * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it is given for a time.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
      * @param  ?RoleGrantLimit  $limit  The one record the holding is limited to; null for a holding with no limit.
      * @param  RoleGrantStatus  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).

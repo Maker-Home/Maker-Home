@@ -22,10 +22,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/search` and `GET /portal/search`, and the same by POST: the results page of the search box (docs/design.md
- * D212, listSearchGroups). It holds the box at full width, and under it the groups that have lines,
- * under their headings in the server's fixed order, each cut to its own limit with past lines last
- * ({@see ResultsGroup}), each line a link to its record's own page in the same area where the frontend
+ * `GET /admin/search` and `GET /portal/search`, and the same by POST: the results page of the search box
+ * (ADM-13, listSearchGroups). It holds the box at full width, and under it the groups that have lines,
+ * under their headings in the server's fixed order, each cut to its own limit with past lines last,
+ * each line a link to its record's own page in the same area where the frontend
  * has one, and a last line, "See all", where the group has more than is drawn. Then
  * "Go to", the area's own menu entries that the words match, which works when the server's search does
  * not. The member's area asks for the member's groups alone.
@@ -35,7 +35,7 @@ use Illuminate\Http\Response;
  * box; a GET reads the words from the address, which a person may keep or share. With
  * nothing typed nothing is asked; with too little typed the page says so and asks nothing. A refusal is
  * drawn in the page in the server's words, so "not set up" and "not working" each say what is so, and
- * every other part of the page works ({@see statusOf()}).
+ * every other part of the page works.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class ShowSearchResults
@@ -54,10 +54,9 @@ final readonly class ShowSearchResults
     ) {}
 
     /**
-     * The page.
+     * The page, with the words read from the request's query, or from its body for a POST.
      *
-     * @param  Request  $request  The request, with the words in its query, or in its body for a POST.
-     * @param  string  $searchArea  The area, a value of {@see SearchArea}, which the route gives.
+     * @param  string  $searchArea  The area's value, which the route gives.
      */
     public function __invoke(Request $request, string $searchArea): Response
     {
@@ -95,8 +94,6 @@ final readonly class ShowSearchResults
      * will not search for, are states of the page, which is drawn whole and works, so they are answered
      * as a page, as the box's script reads it while a person types; any other refusal is answered as every
      * screen answers it.
-     *
-     * @param  ?ShownRefusal  $refusal  The server's refusal, or null where it answered.
      */
     public static function statusOf(?ShownRefusal $refusal): int
     {

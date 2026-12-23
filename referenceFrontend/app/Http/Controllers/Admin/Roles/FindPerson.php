@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/people`, and the same by POST, which its box, the kit's combobox, asks as a person types: find the person to give a role to, by the words of their name or email
- * address (`listPeople`, PRM-7), ten at a time. A search the API refuses is shown under
- * the search box, which stays, under the status that fits the refusal.
+ * `GET /admin/roles/people`, and the same by POST as the combobox asks as a person types: find the person to
+ * give a role to, by the words of their name or email address (`listPeople`, PRM-7), ten at a time. A search
+ * the API refuses is shown under the search box, which stays, under the status that fits the refusal.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindPerson

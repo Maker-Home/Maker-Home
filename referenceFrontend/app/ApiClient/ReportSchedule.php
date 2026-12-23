@@ -22,9 +22,9 @@ final readonly class ReportSchedule
      * @param  ReportScheduleFrequency|string  $frequency  How often.
      * @param  string|null  $roleId  The role whose holders it goes to; null for a destination.
      * @param  TransportDestination|null  $destination  The destination it is posted to; null for a role.
-     * @param  string|null  $madeBy  The person who made it; null where they are no longer on file, or an integration key made it.
+     * @param  string|null  $madeBy  The person who made it; null where they are gone from file, or an integration key made it.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
-     * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is suspended, or no longer holds what sending it needs: the permission to manage schedules, the report's own and, for a report that holds personal data sent to a role, the permission to export it. Such a schedule sends nothing until it is removed or its maker holds them again. A schedule an integration key made has outlived it once the key is revoked, past its end, or no longer holds those. Derived.
+     * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is gone from file, is suspended, or has lost what sending it needs: the permission to manage schedules, the report's own and, for a report that holds personal data sent to a role, the permission to export it. Such a schedule sends nothing until it is removed or its maker holds them again. A schedule an integration key made has outlived it once the key is revoked, past its end, or has lost those. Derived.
      * @param  Reference|null  $madeByIntegrationKey  The integration key that made it, where a key did; null where a person did.
      */
     public function __construct(

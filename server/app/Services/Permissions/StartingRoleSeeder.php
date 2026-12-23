@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Makes the starting roles (PRM-3) as ordinary roles through {@see RoleService}, audited
- * as the system's doing at install, each with the key it is found by afterwards (R108).
+ * as the system's doing at install, each with the key it is found by afterwards.
  *
  * They are made after every migration has run, by the permissions part's listener for the end of a run
  * of migrations, and not by a migration: so they are made with the schema as it is now, whatever later
@@ -69,9 +69,8 @@ final readonly class StartingRoleSeeder
     }
 
     /**
-     * What the migration that once made the starting roles calls: it makes none and says so in the log,
-     * now that they are made after every migration ({@see makeIfNone()}). An applied migration is never
-     * edited, so it keeps its call.
+     * Make no role, and log that the starting roles are made once every migration has run ({@see makeIfNone()}):
+     * an applied migration calls it, and an applied migration is never edited.
      *
      * @return int How many roles were made: none.
      */

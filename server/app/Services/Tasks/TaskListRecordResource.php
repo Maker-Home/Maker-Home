@@ -13,10 +13,11 @@ use App\Support\Api\ResolvedPath;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * A task list as its read gives it to the caller, built again under its record's lock, for the check of a change
- * of its settings' `If-Match` (API-26, QUE-3): its record locked as the change locks it, and
- * what {@see ReadTaskList} answers of the task list as it then stands. A caller without the read's permission drew no
- * version, and is asked no tag.
+ * A task list as its read gives it to the caller, built again under its record's lock, for the check of a
+ * change of its settings' `If-Match` (API-26, QUE-3).
+ *
+ * Its record is locked as the change locks it, and the task list is given as its read answers it as it then
+ * stands. A caller without the read's permission drew no version, and is asked no tag.
  */
 final readonly class TaskListRecordResource implements PathRecordResource
 {

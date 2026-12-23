@@ -17,7 +17,7 @@ final readonly class ListNeighbors
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  ListNeighbor|null  $previous  The record just before it that is in the list now; null at the start.
      * @param  ListNeighbor|null  $next  The record just after it that is in the list now; null at the end.
-     * @param  int|null  $place  Its place in the list, from 1; null where it is no longer in the list, where it stands past the count's limit of 10,000, or where the count was stopped for its time.
+     * @param  int|null  $place  Its place in the list, from 1; null where it is not in the list now, where it stands past the count's limit of 10,000, or where the count was stopped for its time.
      * @param  int|null  $totalSize  How many records the list holds, counted to 10,000 and no further; null where the count was stopped for its time, and in a search's results.
      * @param  bool  $totalSizeIsMore  Whether the list holds more than 10,000 records, so the total is that limit.
      * @param  bool  $inList  Whether the record is in the list now. A record worked out of its list keeps its place by its own values of the order, and its neighbors are those in the list now.

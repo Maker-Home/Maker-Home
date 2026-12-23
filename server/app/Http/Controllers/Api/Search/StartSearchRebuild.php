@@ -10,8 +10,8 @@ use App\Services\Search\SearchRebuilds;
 use App\Support\Refusal;
 
 /**
- * Order the search copy rebuilt from the records (ADM-13, R602): an admin's page of search
- * calls it when the admin rebuilds one group or all of them. It answers at once with what was ordered, and
+ * Order the search copy rebuilt from the records, one group or all of them (ADM-13, ADM-15). It answers at
+ * once with what was ordered, and
  * a worker writes every document of the group again and removes what has no record; readSearchState says
  * while it runs. It writes no record. Where search is not set up it is refused, and so it is while another
  * run brings the copy in step, a rebuild or the hourly catch-up.

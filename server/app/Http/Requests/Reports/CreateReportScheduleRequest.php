@@ -16,9 +16,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of scheduling a report (REP-5, SLK-10): the report, or a saved view of it,
- * how often, and where it goes: a role, whose holders are worked out each time it is sent, or a shared
- * destination, one and not both.
+ * The input of scheduling a report (REP-5, SLK-10): the report, or a saved view of it, how often, and where
+ * it goes: a role, whose holders are worked out each time it is sent, or a shared destination, one and not
+ * both.
  */
 #[Describes('The key of the report it sends, one the caller may run.', field: 'reportKey')]
 #[Describes('A saved view of the report that is the caller\'s own, whose parameters and group are copied onto the schedule when it is made, so a later change or removal of the view changes nothing it sends; left out, the report with none.', field: 'savedViewId')]
@@ -62,17 +62,13 @@ final class CreateReportScheduleRequest extends ApiRequest
         }];
     }
 
-    /**
-     * The report's key.
-     */
+    /** The report's key. */
     public function reportKey(): string
     {
         return (string) $this->validated('reportKey');
     }
 
-    /**
-     * The saved view's id; null for none.
-     */
+    /** The saved view's id; null for none. */
     public function savedViewId(): ?string
     {
         $id = $this->validated('savedViewId');
@@ -80,17 +76,13 @@ final class CreateReportScheduleRequest extends ApiRequest
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * How often.
-     */
+    /** How often. */
     public function frequency(): ReportScheduleFrequency
     {
         return ReportScheduleFrequency::from((string) $this->validated('frequency'));
     }
 
-    /**
-     * The role's id; null for a destination.
-     */
+    /** The role's id; null for a destination. */
     public function roleId(): ?string
     {
         $id = $this->validated('roleId');

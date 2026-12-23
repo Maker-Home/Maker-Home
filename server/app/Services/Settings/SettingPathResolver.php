@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 
 /**
  * Resolves `settingKey` in a path (OPS-16, SEC-10): a declared setting, by its name. A
- * name no part declares is not found, whether or not a value was once stored under it.
+ * name no part declares is not found, whatever the table holds under it.
  */
 final readonly class SettingPathResolver implements PathRecordResolver
 {
@@ -18,21 +18,14 @@ final readonly class SettingPathResolver implements PathRecordResolver
      */
     public function __construct(private SettingsStore $settings) {}
 
-    /**
-     * The setting a key names.
-     *
-     * @param  string  $value  The path segment.
-     * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
-     */
+    /** The setting a key names; nothing comes before it in a path. */
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?SettingDeclaration
     {
         return $this->settings->declared($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: a setting is a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

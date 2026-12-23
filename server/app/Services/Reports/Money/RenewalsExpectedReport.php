@@ -22,19 +22,17 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The renewals expected in the coming weeks (REP-4, REP-1, PAY-33): for each payer and
- * day from today to the last day of the weeks asked, what falls due at its list price as things stand
- * now, whether any of it renews by invoice, and why a held renewal is held. Every figure is the billing
- * schedule's own reading, the one the list of renewals expected gives ({@see BillingAccounts::expectedRenewals()}):
- * nothing is worked out here a second time, and a held renewal is listed on its day and left out of the
- * total as the list leaves it out, as is a renewal a free month covers (PAY-73). It reads the present, so
- * it takes no day ({@see ReportPeriodType::Now}).
- *
- * It asks the permission of the list it reads, and names each payer, so it holds personal data. A row
- * tells what its payer will be asked to pay, which is of the class `money` (SEC-10). The billing schedule
- * is read for every payer at once, but a holding of an item with numbered units is still asked of its
- * included units one by one, so the cost grows with those holdings: it is heavy and runs in the
- * background. A run reads the renewals once for its rows and its totals. It writes nothing.
+ * The renewals expected in the coming weeks (REP-4, REP-1, PAY-33): for each payer and day from today to the last
+ * day of the weeks asked, what falls due at its list price as things stand now, whether any of it renews by
+ * invoice, and why a held renewal is held. Every figure is the billing schedule's own reading, the one the list of
+ * renewals expected gives ({@see BillingAccounts::expectedRenewals()}): nothing is worked out here a second time,
+ * and a held renewal is listed on its day and left out of the total as the list leaves it out, as is a renewal a
+ * free month covers (PAY-73). It reads the present, so it takes no day ({@see ReportPeriodType::Now}). It asks the
+ * permission of the list it reads, and names each payer, so it holds personal data. A row tells what its payer
+ * will be asked to pay, which is of the class `money` (SEC-10). The billing schedule is read for every payer at
+ * once, but a holding of an item with numbered units is still asked of its included units one by one, so the cost
+ * grows with those holdings: it is heavy and runs in the background. A run reads the renewals once for its rows
+ * and its totals. It writes nothing.
  */
 final readonly class RenewalsExpectedReport implements ReportDefinition
 {

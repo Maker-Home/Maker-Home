@@ -19,13 +19,15 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The programs not taught for a while, on a day (REP-4, REP-1, REP-2): each program on file
- * and not retired by the moment the run is for whose last session started more than the days
- * asked before it, or that has never had one, with the day its last session started, how many classes it
- * ever had, and its open requests then. A class counts as the demand by program counts one: published, not
- * private and not canceled by then, it started by then. A request is open from when it was
- * made until it ended, as the demand for a program counts it. A row is about a program and names nobody, so
- * the report holds no personal data. It is read in one statement.
+ * The programs not taught for a while, on a day (REP-4, REP-1, REP-2): each program on file and not retired
+ * by the moment the run is for whose last session started more than the days asked before it, or that has
+ * never had one, with the day its last session started, how many classes it ever had, and its open requests
+ * then.
+ *
+ * A class counts as the demand by program counts one: published, not private and not canceled by then, it
+ * started by then. A request is open from when it was made until it ended, as the demand for a program counts
+ * it. A row is about a program and names nobody, so the report holds no personal data. It is read in one
+ * statement.
  */
 final readonly class ProgramsNotTaughtReport implements ReportDefinition
 {
@@ -71,27 +73,21 @@ final readonly class ProgramsNotTaughtReport implements ReportDefinition
         private ConnectionResolverInterface $connections,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'programsNotTaught';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Programs not taught for a while';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -143,18 +139,14 @@ final readonly class ProgramsNotTaughtReport implements ReportDefinition
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -172,36 +164,28 @@ final readonly class ProgramsNotTaughtReport implements ReportDefinition
         return [Permission::EventsSessionView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells nothing of a person.
-     */
+    /** A past day tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -211,7 +195,6 @@ final readonly class ProgramsNotTaughtReport implements ReportDefinition
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]

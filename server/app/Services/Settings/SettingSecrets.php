@@ -9,8 +9,8 @@ use App\Models\Settings\Setting;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The secret settings as a re-encryptable store (SEC-64): each one is named by its
- * setting's name and encrypted again through {@see SettingsStore}, under the setting's lock.
+ * The secret settings as a re-encryptable store (SEC-64): each one is named by its setting's name and
+ * encrypted again under the setting's lock.
  */
 final readonly class SettingSecrets implements ReencryptableStore
 {
@@ -21,9 +21,7 @@ final readonly class SettingSecrets implements ReencryptableStore
         private SettingsStore $settings,
     ) {}
 
-    /**
-     * What the store holds.
-     */
+    /** What the store holds. */
     #[\Override]
     public function name(): string
     {
@@ -55,9 +53,7 @@ final readonly class SettingSecrets implements ReencryptableStore
         return ['settings.encrypted_value'];
     }
 
-    /**
-     * It can.
-     */
+    /** It can. */
     #[\Override]
     public function canReencrypt(): bool
     {
@@ -66,8 +62,6 @@ final readonly class SettingSecrets implements ReencryptableStore
 
     /**
      * Encrypt one secret setting again.
-     *
-     * @param  StoredSecret  $secret  A setting {@see listUnderOldKeys()} named.
      *
      * @throws \RuntimeException When another writer holds it past the wait, or it does not decrypt.
      */

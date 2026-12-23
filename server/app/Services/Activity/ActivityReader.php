@@ -24,26 +24,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A person's activity, one list in time order (ADM-2, R525, P6): the lines of every
- * source in {@see ActivitySources} merged when asked, from records the parts already keep. Nothing is
- * stored.
+ * A person's activity, one list in time order (ADM-2, P6): the lines of every source merged when asked,
+ * from records the parts already keep, and nothing stored.
  *
- * Each type has its own gate. A source is asked only where the caller holds its permission for this
- * person; otherwise it gives no line and its type is not offered. A source that asks a reauthentication is asked
- * only once the caller has given a recent one, which this class asks the verifier itself, once a call
- * and only where such a type is asked for; without it the type is offered, gives no line and is named
- * as waiting.
- *
- * The list is paged by the shared pager of merged sources ({@see MergedPager}), which owns the cursor,
- * each source's bound, the merge and the cut. The order is the moment, newest first, then the type, in
- * the order of its cases, then each source's own order, its line's record the key. Every type is named
- * to the pager, a type not asked giving nothing, so a cursor at a line of any type is read as it was
- * given.
- *
- * A source reads and never writes, and that is held: each is asked under a transaction of this class's
- * own, a savepoint inside the caller's, which is rolled back whatever it answers. One that throws is
- * left out, logged at error with its type and the class of what it threw and never its message (LOG-3),
- * and the caller's transaction stays usable for the others.
+ * A source is asked only where the caller holds its permission for this person; otherwise it gives no
+ * line and its type is not offered. A source that asks a reauthentication is asked only once the caller
+ * has given a recent one, asked of the verifier once a call and only where such a type is asked for;
+ * without it the type is offered, gives no line and is named as waiting. The order is the moment, newest
+ * first, then the type, in the order of its cases, then each source's own order, its line's record the
+ * key; every type is named to the pager, a type not asked giving nothing, so a cursor at a line of any
+ * type is read as it was given. A source reads and never writes, and that is held: each is asked under a
+ * savepoint inside the caller's transaction, rolled back whatever it answers. One that throws is left
+ * out, logged at error with its type and the class of what it threw and never its message (LOG-3), and
+ * the caller's transaction stays usable for the others.
  */
 final readonly class ActivityReader
 {
@@ -140,7 +133,6 @@ final readonly class ActivityReader
      * counts nothing, as it gives nothing, and its fault is logged.
      *
      * @param  list<ActivitySource>  $asked  The sources asked.
-     * @param  Person  $person  The person.
      * @return ?int Null where the database stopped a count for its time.
      */
     private function total(array $asked, Person $person): ?int
@@ -169,10 +161,6 @@ final readonly class ActivityReader
      * A source's lines, asked under a savepoint that is rolled back whatever it answers, and held to the
      * limit; none where it threw, its fault logged. The pager holds them to the bound.
      *
-     * @param  ActivitySource  $source  The source.
-     * @param  Person  $person  The person.
-     * @param  MergedBound  $bound  Where its lines begin.
-     * @param  int  $limit  The most lines.
      * @return list<ActivityLine>
      */
     private function linesOf(ActivitySource $source, Person $person, MergedBound $bound, int $limit): array
@@ -192,11 +180,7 @@ final readonly class ActivityReader
         return array_slice($lines, 0, $limit);
     }
 
-    /**
-     * Roll back every level above the one the call found, so nothing a source wrote is kept.
-     *
-     * @param  int  $level  The level of transactions the call found.
-     */
+    /** Roll back every level above the one the call found, so nothing a source wrote is kept. */
     private function rollBackTo(int $level): void
     {
         while ($this->connections->connection()->transactionLevel() > $level) {

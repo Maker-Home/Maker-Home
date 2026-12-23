@@ -28,7 +28,7 @@ use App\Support\Tasks\TaskDetails;
  * The tasks of the list Members without access yet (QUE-3, MEM-24): each person whose membership's
  * first term waited for the program its plan names and started at the limit on the first term's start, as a
  * correction recorded by `limitReached` says, who has not completed that program since, counting now. They leave
- * the list when they complete it, when the membership ends (its own standing is no longer good or in grace), and
+ * the list when they complete it, when the membership ends (its own standing is neither good nor in grace), and
  * when they are merged into another record. The fact holds since the moment the correction was recorded, and
  * the task names the day the term started. A person is one task, by their oldest such membership.
  *

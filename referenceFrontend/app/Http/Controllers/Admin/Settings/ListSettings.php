@@ -27,19 +27,19 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/settings`: every setting of the system on one page (listSettings, read page after page,
- * OPS-9, OPS-16), under what the organization calls itself and how it counts time and
- * money (readOrganization), with its logo and the form that sets or removes it (OPS-9,
- * {@see SetOrganizationLogo}), drawn disabled for a person who may not change the settings.
+ * OPS-9, OPS-16), under what the organization calls itself and how it counts time and money
+ * (readOrganization), with its logo and the form that sets or removes it, drawn disabled for a person who
+ * may not change the settings.
  *
  * The settings stand in groups, the groups of the admin menu, in the menu's order, each a card headed with
- * the group's name, its settings in the order of their names in words ({@see SettingWords::menuGroup()}).
+ * the group's name, its settings in the order of their names in words.
  * A search over them, the kit's filter box, keeps those whose name or key holds every word typed, as the
  * person types; the search sent with script off (`search`) draws hidden every setting it drops, and every
  * group with none left. A secret shows only whether it is set. A setting whose value is a plugin's id shows
  * the plugin's name, read once for the page (listPlugins), and one whose value is a destination shows the
  * destination's name beside its id where its transport lists it (listDestinations); either shows the id
  * alone where the person may not read the name. Each setting opens its own page, where it is changed, with
- * the list's address ({@see SettingList}), so the page steps through the list.
+ * the list's address, so the page steps through the list.
  */
 final readonly class ListSettings
 {
@@ -74,11 +74,7 @@ final readonly class ListSettings
     /** The most pages read: a thousand settings. */
     private const int MOST_PAGES = 5;
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with the search sent with script off in its query.
-     */
+    /** The page, with the search sent with script off read from the request's query. */
     public function __invoke(Request $request): Response
     {
         $declared = $this->lists->named(SettingList::ROUTE, SettingList::OPERATION);
@@ -106,7 +102,7 @@ final readonly class ListSettings
     }
 
     /**
-     * Every setting, page after page, up to {@see MOST_PAGES} pages.
+     * Every setting, page after page, up to MOST_PAGES pages.
      *
      * @return list<Setting>|Refusal The refusal of the first page that is refused.
      */

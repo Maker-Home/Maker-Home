@@ -1,15 +1,12 @@
 {{--
-    The admin's home in four bands (App\Http\Controllers\Admin\Home\ShowHome, QUE-1, D262): the head,
-    with the day and how many things need attention; the shortcuts ($shortcuts), every one registered, a
-    link each, drawn disabled where the person may not make the call its page reads by (`operation`), one to a form opening it
-    in a modal (`modal`), as the form's own list does, the band not drawn where
-    none is registered; under the heading Needs Attention a card for each thing that waits for a person
-    ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
-    ($tiles, App\Support\Admin\Home\HomeTile), a progress element under one that counts a part of a whole,
-    not drawn where there is none; and What's new ($whatsNew), a card for each day, titled as the admin's pages
-    write a day, holding each change as a line with its prefix as a badge, the cards in one box that scrolls inside itself (App\Support\Admin\Home\ChangelogEntry), not
-    drawn where there is none. $taskListsRefusal and $numbersRefusal are the API's refusals, shown in their
-    band; a refusal for want of a permission is none, and draws no band.
+    The admin's home in four bands (QUE-1): the head, with the day and how many things need attention; the
+    shortcuts ($shortcuts), each drawn disabled where the person may not make the call its page reads by
+    (`operation`), one to a form opening it in a modal (`modal`); under the heading Needs Attention a card
+    for each thing that waits for a person ($cards); the numbers to watch ($tiles), a progress element under
+    one that counts a part of a whole; and What's new ($whatsNew), a card for each day with each change as a
+    line and its prefix as a badge, in one box that scrolls inside itself. A band with nothing in it is not
+    drawn. $taskListsRefusal and $numbersRefusal are the API's refusals, shown in their band; a refusal for
+    want of a permission is none, and draws no band.
 --}}
 @php
     $need = count($cards);

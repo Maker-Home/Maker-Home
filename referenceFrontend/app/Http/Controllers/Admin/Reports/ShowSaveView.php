@@ -14,10 +14,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reports/{reportKey}/saved-views/new`: the form that saves a view of a report (docs/design.md
- * ADM-1, REP-3), a form's own page that the report's page opens in a modal. Its address carries the group
- * and the parameters the report's page was showing ({@see ReportChoices::query()}), which the form keeps
- * and lists, so the person names what they see. It reads the report, to say each in its words.
+ * `GET /admin/reports/{reportKey}/saved-views/new`: the form that saves a view of a report (ADM-1, REP-3), a
+ * page of its own that opens in a modal where script is on. Its address carries the group and the parameters
+ * the report's page was showing, which the form keeps and lists in the report's words, so the person names
+ * what they see.
  */
 final readonly class ShowSaveView
 {

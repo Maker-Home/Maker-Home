@@ -16,9 +16,9 @@ use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportSort;
 
 /**
- * A report of the catalogue (REP-1, REP-4): what it shows, the written definition of each
- * thing it counts, its parameters and columns, the orders a list's report is run in, what it is run
- * for, whether a run of it is given as a file, and what running it needs, each parameter and order with the permissions it asks.
+ * A report of the catalogue (REP-1, REP-4): what it shows, the written definition of each thing it counts,
+ * its parameters and columns, the orders a list's report is run in, what it is run for, whether a run of it
+ * is given as a file, and what running it needs, each parameter and order with the permissions it asks.
  */
 final readonly class Report
 {
@@ -66,11 +66,7 @@ final readonly class Report
         public ?VisibilityClass $pastDayClass,
     ) {}
 
-    /**
-     * The answer for a definition.
-     *
-     * @param  ReportDefinition  $definition  The definition.
-     */
+    /** The answer for a definition. */
     public static function of(ReportDefinition $definition): self
     {
         return new self(

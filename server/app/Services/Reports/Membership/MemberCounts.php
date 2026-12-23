@@ -13,18 +13,15 @@ use App\Support\Reports\MemberTally;
 use Carbon\CarbonImmutable;
 
 /**
- * The one place the reports count members (REP-4, REP-1, MEM-6): who is a member at a
- * moment, and who joined and who departed between two moments, so that the board summary and every report
- * of membership give the same figures for the same moments. A member is a person on file, not merged into
- * another, whose standing is good or grace, as the one decider of standing gives it
- * ({@see MembershipStatuses}). A join is a person who was not a member at one moment and is at the next;
- * a departure is one who was and is not. A person who joined and departed between the two is in neither
- * count, so the members at the first moment, with the joins and less the departures, are the members at
- * the second.
- *
- * Every person is read a batch at a time, and each batch's standings once at each moment asked, so what a
- * count costs grows with the batches and the moments and never with each person's history. Nothing is
- * stored.
+ * The one place the reports count members (REP-4, REP-1, MEM-6): who is a member at a moment, and who joined and
+ * who departed between two moments, so that the board summary and every report of membership give the same figures
+ * for the same moments. A member is a person on file, not merged into another, whose standing is good or grace, as
+ * the one decider of standing gives it ({@see MembershipStatuses}). A join is a person who was not a member at one
+ * moment and is at the next; a departure is one who was and is not. A person who joined and departed between the
+ * two is in neither count, so the members at the first moment, with the joins and less the departures, are the
+ * members at the second. Every person is read a batch at a time, and each batch's standings once at each moment
+ * asked, so what a count costs grows with the batches and the moments and never with each person's history.
+ * Nothing is stored.
  */
 final readonly class MemberCounts
 {

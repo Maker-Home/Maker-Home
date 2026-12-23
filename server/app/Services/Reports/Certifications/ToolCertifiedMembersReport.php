@@ -23,20 +23,17 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * How many members are certified for each tool now (REP-4, ACC-2 step 7, CERT-2, CERT-6,
- * P5): for every tool not retired, how many people with a membership in good standing or grace lack none
- * of the certifications the access check asks at that tool, as the access check would answer at the
- * moment the report is run. Whether a person lacks one is the access decision's own rule, asked of it
- * ({@see AccessDecision::certifiedAt()}), with what each tool asks read as the check reads it. The
- * decision is made for now, so the report takes no day ({@see ReportPeriodType::Now}). It is the
- * certification step alone: a person counted here may still be refused at the tool for an agreement not signed, an
- * age line, or the tool being out of service.
- *
- * Each tool's asks are read once; the people are read a batch at a time, each batch's standings and
- * holdings read together. A row is about a tool and names nobody, so the report holds no personal data;
- * it asks the permission that views holdings for every record ({@see WholeReport}), since a count over
- * everyone's holdings tells a steward or an instructor limited to their own more than that. It stores
- * nothing.
+ * How many members are certified for each tool now (REP-4, ACC-2 step 7, CERT-2, CERT-6, P5): for every tool not
+ * retired, how many people with a membership in good standing or grace lack none of the certifications the access
+ * check asks at that tool, as the access check would answer at the moment the report is run. Whether a person
+ * lacks one is the access decision's own rule, asked of it ({@see AccessDecision::certifiedAt()}), with what each
+ * tool asks read as the check reads it. The decision is made at the moment of the run, so the report takes no day
+ * ({@see ReportPeriodType::Now}). It is the certification step alone: a person counted here may still be refused
+ * at the tool for an agreement not signed, an age line, or the tool being out of service. Each tool's asks are
+ * read once; the people are read a batch at a time, each batch's standings and holdings read together. A row is
+ * about a tool and names nobody, so the report holds no personal data; it asks the permission that views holdings
+ * for every record ({@see WholeReport}), since a count over everyone's holdings tells a steward or an instructor
+ * limited to their own more than that. It stores nothing.
  */
 final readonly class ToolCertifiedMembersReport implements WholeReport
 {

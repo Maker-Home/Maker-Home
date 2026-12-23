@@ -23,7 +23,6 @@ final readonly class ListReportSchedules
     /**
      * One page of them.
      *
-     * @param  PagedListRequest  $request  The page.
      * @return ReportScheduleList|Refusal `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): ReportScheduleList|Refusal

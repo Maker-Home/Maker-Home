@@ -1,6 +1,5 @@
 {{--
-    The admin area's results page of the search box (App\Http\Controllers\Search\ShowSearchResults,
-    search.page), in the admin layout.
+    The admin area's results page of the search box, in the admin layout (ADM-13).
 --}}
 <x-layouts.admin title="Search">
     @include('search.page')

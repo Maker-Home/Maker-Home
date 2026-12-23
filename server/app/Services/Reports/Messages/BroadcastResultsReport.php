@@ -21,17 +21,18 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What came of the broadcasts sent lately (REP-4, MSG-4, MSG-8): for each broadcast whose send
- * started in the days asked, and each channel it went by, its recipients and how many of them are
- * waiting, were sent, delivered, bounced, complained of or failed, and for email the addresses that
- * unsubscribed from a link it carried. Every count is the broadcast's own results, read by
- * {@see BroadcastResults::of()} and never a second way, in its fixed number of statements for every broadcast.
+ * What came of the broadcasts sent lately (REP-4, MSG-4, MSG-8): for each broadcast whose send started in the
+ * days asked, and each channel it went by, its recipients and how many of them are waiting, were sent,
+ * delivered, bounced, complained of or failed, and for email the addresses that unsubscribed from a link it
+ * carried.
  *
- * A message keeps only its latest state, so a bounce reported later changes an earlier count: the report
- * shows the results as they stand when it is run ({@see ReportPeriodType::Now}). A row is about a broadcast
- * and names nobody, so it holds no personal data, and it stores nothing. A holding of the broadcasts'
- * permission can be limited to some mailing lists; a row of a broadcast to another list would tell more than
- * that, so it is run only by a caller who holds it for every record ({@see WholeReport}).
+ * Every count is the broadcast's own results, read by {@see BroadcastResults::of()} and never a second way,
+ * in its fixed number of statements for every broadcast. A message keeps only its latest state, so a bounce
+ * reported later changes an earlier count: the report shows the results as they stand when it is run
+ * ({@see ReportPeriodType::Now}). A row is about a broadcast and names nobody, so it holds no personal data,
+ * and it stores nothing. A holding of the broadcasts' permission can be limited to some mailing lists; a row
+ * of a broadcast to another list would tell more than that, so it is run only by a caller who holds it for
+ * every record ({@see WholeReport}).
  */
 final readonly class BroadcastResultsReport implements WholeReport
 {
@@ -50,27 +51,21 @@ final readonly class BroadcastResultsReport implements WholeReport
         private MembershipDays $days,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'broadcastResults';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Broadcast results';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -137,18 +132,14 @@ final readonly class BroadcastResultsReport implements WholeReport
         ];
     }
 
-    /**
-     * It shows the results as they stand when it is run.
-     */
+    /** It shows the results as they stand when it is run. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Now;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -166,36 +157,28 @@ final readonly class BroadcastResultsReport implements WholeReport
         return [Permission::MessagesBroadcastView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * It is never run for a past day.
-     */
+    /** It is never run for a past day. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -205,7 +188,6 @@ final readonly class BroadcastResultsReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -260,11 +242,7 @@ final readonly class BroadcastResultsReport implements WholeReport
         return $rows;
     }
 
-    /**
-     * A channel in words.
-     *
-     * @param  BroadcastChannel  $channel  The channel.
-     */
+    /** A channel in words. */
     private static function words(BroadcastChannel $channel): string
     {
         return match ($channel) {

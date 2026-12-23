@@ -19,21 +19,21 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Give a person a role (PRM-4, PRM-6, PRM-7, D127, D141). Only a holder of the global
- * admin permission gives a role, and can give any role, as the permission function answers. It takes
- * effect at once and is announced (`role.granted`), and giving a role that makes the person a system
- * admin is told to the board afterwards. Nobody gives themselves a role. The role's powers count only once its holder has set up a second
- * factor (SEC-2). A role the person
- * holds already, under the same limit and with the end asked for, is answered as the holding they have;
- * with another end it is refused, and its end is changed by changeRoleGrant. A holding may be limited to
- * one record (PRM-5): the role's permissions that may be limited to the record's type are then given on
- * that record alone, and its others are not given at all. A role that gives nothing that may be limited to
- * the type is refused a limit of it. One person may hold one role under several limits. A person the caller may not read is not
- * found, by the API layer, before the input or the reauthentication is looked at (R129).
+ * Give a person a role (PRM-4, PRM-6, PRM-7): only a holder of the global admin permission gives a role,
+ * and can give any role, as the permission function answers.
  *
- * An integration key given the global admin permission gives a role as a person does, and the holding
- * records the key as who gave it (API-22). A key never gives its maker a role. Until the migration that
- * keeps the key has run, a key is refused as unavailable.
+ * It takes effect at once and is announced (`role.granted`), and giving a role that makes the person a
+ * system admin is told to the board afterwards. Nobody gives themselves a role, and a key never gives its
+ * maker one. The role's powers count only once its holder has set up a second factor (SEC-2). A role the
+ * person holds already, under the same limit and with the end asked for, is answered as the holding they
+ * have; with another end it is refused, and its end is changed by changeRoleGrant. A holding may be limited
+ * to one record (PRM-5): the role's permissions that may be limited to the record's type are then given on
+ * that record alone, and its others are not given at all; a role that gives nothing that may be limited to
+ * the type is refused a limit of it, and one person may hold one role under several limits. A person the
+ * caller may not read is answered as an id that names nobody, before the input or the reauthentication is
+ * looked at (PRM-15). An integration key given the global admin permission gives a role as a person does,
+ * and the holding records the key as who gave it (API-22); until the migration that keeps the key has run,
+ * a key is refused as unavailable.
  */
 final readonly class GrantRole
 {

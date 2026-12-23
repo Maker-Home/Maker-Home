@@ -21,7 +21,6 @@ final readonly class ReportSchedulePathResolver implements PathRecordResolver
     /**
      * The schedule an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]
@@ -30,9 +29,7 @@ final readonly class ReportSchedulePathResolver implements PathRecordResolver
         return PublicId::isWellFormed($value) ? $this->schedules->find($value) : null;
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

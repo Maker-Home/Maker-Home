@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of listing a person's activity (ADM-2, R525, API-5): the types to show, each
+ * The input of listing a person's activity (ADM-2, API-5): the types to show, each
  * optional, and the page, of 50 lines at most.
  */
 #[Describes('Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.', field: 'types')]
@@ -59,9 +59,7 @@ final class ListPersonActivityRequest extends ApiRequest
         return array_values(array_filter(ActivityType::cases(), static fn (ActivityType $type): bool => in_array($type->value, $named, true)));
     }
 
-    /**
-     * The `nextCursor` of the page before; null for the first page.
-     */
+    /** The `nextCursor` of the page before; null for the first page. */
     public function cursor(): ?string
     {
         $cursor = $this->validated('cursor');
@@ -69,9 +67,7 @@ final class ListPersonActivityRequest extends ApiRequest
         return is_string($cursor) ? $cursor : null;
     }
 
-    /**
-     * How many lines at most.
-     */
+    /** How many lines at most. */
     public function limit(): int
     {
         $limit = $this->validated('limit');
@@ -79,9 +75,7 @@ final class ListPersonActivityRequest extends ApiRequest
         return is_numeric($limit) ? (int) $limit : (int) InputDefault::of(self::class, 'limit');
     }
 
-    /**
-     * Whether the page carries the list's total.
-     */
+    /** Whether the page carries the list's total. */
     public function returnTotalSize(): bool
     {
         $total = $this->validated('returnTotalSize');

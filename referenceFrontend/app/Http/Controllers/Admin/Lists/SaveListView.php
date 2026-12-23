@@ -20,8 +20,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/list-views`: saves a list's filters and order as a new view of its report (docs/design.md
- * ADM-1, REP-3), by `createSavedView`, with its name, whether it is shared, the list's filters as the
+ * `POST /admin/list-views`: saves a list's filters and order as a new view of its report (ADM-1, REP-3),
+ * by `createSavedView`, with its name, whether it is shared, the list's filters as the
  * report's parameters and its order, read from the list's address by its reader, and the form's
  * idempotency key, so a second press saves no second view. The browser goes back to the list at the same
  * address with the new view's id in place of any open view's, so the Views button names the new view and

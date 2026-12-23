@@ -1,11 +1,8 @@
 {{--
-    The roles (App\Http\Controllers\Admin\Roles\ListRoles), a page at a time: each with a count for each
-    area of the permissions it holds there of those a role can be given, "65 of 71" ($grid), and the badge
-    All for a role with All permissions. Each role's name leads to its page carrying the list's address ($from),
-    so the page steps through the list. The table cannot stack on a phone, since each row reads across the areas, so it scrolls sideways
-    in its own box with the role's name kept in view, and never pushes the page sideways. New role opens
-    its form in a modal, whose save leads to the new role's page; it and Give a role are drawn disabled where the person may not change roles
-    ($mayChange).
+    The roles, a page at a time (PRM-3, ADM-1): each with a count for each area of the permissions it holds
+    there of those a role can be given, and the badge All, its name leading to its page with the list's
+    address so the page steps through the list. The table scrolls sideways in its own box, since each row
+    reads across the areas and cannot stack on a phone.
 --}}
 @use('App\Support\Admin\Roles\RoleForm')
 @php

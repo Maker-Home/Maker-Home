@@ -8,11 +8,13 @@ use App\Enums\Reports\ReportScheduleFrequency;
 use Carbon\CarbonImmutable;
 
 /**
- * The days a report schedule is due (REP-5), decided here and nowhere else: every day after
- * the day it was made; weekly on the weekday it was made; monthly on the day of the month it was made,
- * or the month's last day where the month has fewer. A day it is due is sent for the period from the
- * day it was due before, by the same rule, to the day before, so the periods of its sendings follow one
- * another with no gap and no overlap. Every day is `Y-m-d`, in the organization's time zone.
+ * The days a report schedule is due (REP-5), decided here and nowhere else: every day after the day it was
+ * made; weekly on the weekday it was made; monthly on the day of the month it was made, or the month's last
+ * day where the month has fewer.
+ *
+ * A day it is due is sent for the period from the day it was due before, by the same rule, to the day before,
+ * so the periods of its sendings follow one another with no gap and no overlap. Every day is `Y-m-d`, in the
+ * organization's time zone.
  */
 final class ScheduleDays
 {

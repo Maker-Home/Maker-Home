@@ -8,8 +8,9 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\Reports\ReportDefinition;
 
 /**
- * Resolves `reportKey` in a path (REP-4): a report of the catalogue, by its key. A key of
- * the wrong shape, or one the catalogue does not hold, is not found.
+ * Resolves `reportKey` in a path (REP-4): a report of the catalogue, by its key.
+ *
+ * A key of the wrong shape, or one the catalogue does not hold, is not found.
  */
 final readonly class ReportKeyPathResolver implements PathRecordResolver
 {
@@ -27,7 +28,6 @@ final readonly class ReportKeyPathResolver implements PathRecordResolver
     /**
      * The report a key names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]
@@ -36,9 +36,7 @@ final readonly class ReportKeyPathResolver implements PathRecordResolver
         return preg_match('/'.self::KEY_PATTERN.'/', $value) === 1 ? $this->definitions->find($value) : null;
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

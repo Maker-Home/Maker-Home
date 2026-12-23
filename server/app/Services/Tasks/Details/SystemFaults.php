@@ -32,37 +32,25 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tasks of the system faults task list (QUE-2, QUE-3, LOG-5, OPS-36, R40, R107), read from
- * what each part already records. Each task is the group of the occurrences of one fault, by the
- * fingerprint they share ({@see FaultFingerprints}), folded by {@see FaultGroups}: it counts them since the
- * last resolution, names its newest as its record and says what the fault is, its title. Where a fault has
- * a fact that changes, an occurrence counts while the fact holds:
+ * The tasks of the system faults task list (QUE-2, QUE-3, LOG-5, OPS-36), read from what each part already
+ * records: each task is the group of the occurrences of one fault, by the fingerprint they share, counted
+ * since the last resolution, named by its newest occurrence and titled by what the fault is.
  *
- * - a job that failed for good, while its row is in Laravel's `failed_jobs`: it leaves when it is tried
- *   again; the jobs of one name that failed with one first line of failure are one task;
- * - a job a worker holds longer than the setting allows, while it is held ({@see StuckJobWatch::stuck()}),
- *   one task each;
- * - a delivery of a hook that failed and can still be replayed, as the hooks part answers it: it leaves
- *   when it is replayed, and when its subscription is removed; the deliveries to one subscription whose
- *   last answer had one status are one task;
- * - a backup gone stale, while {@see BackupStatus} says it is, as the newest line its watch logged about
- *   that staleness, which the watch logs again when the stored log holds none;
- * - a plugin in a state it is handed in that does not fit, or whose folder is not found, so is handed to
- *   nothing, while the registry says so, as the newest line reported about it ({@see UnfitPluginReports}),
- *   one task a plugin however often it is looked for.
- *
- * A plugin's fault and a line of the stored log at error have no fact that changes afterwards, so each task
- * of them leaves when a person resolves it, or by age, once its newest occurrence is older than the hours a
- * setting gives (R40); a fault that keeps happening stays. A plugin's faults of one type are one task, which
- * names its plugin. The lines of one fingerprint, kept with each line when it is written, are one task, and
- * the log lists them by it, so the task leads to the errors it is about. A run of a scheduled job that
- * failed is its error line: the one Laravel's handler writes for a built-in job that threw, the one the
- * scheduler's record writes for a command that ended with an error, or the runner's for a job a person
- * scheduled. A line that reports a fault this task list shows by its own record names that fault, so the
- * fault shows once: the error a plugin's fault logs ({@see PluginFaults::LOGGED_FAULT_ID}), and the lines
- * that carry {@see SHOWN_AS}, the report of each failed try of a queued job among them, whose task is the
- * job once it fails for good. A line that carries {@see NOT_AN_ITEM}, a task list's own post refused, is no
- * task at all.
+ * Where a fault has a fact that changes, an occurrence counts while the fact holds: a job that failed for
+ * good while its row is in Laravel's `failed_jobs`, the jobs of one name with one first line of failure
+ * being one task; a job a worker holds longer than the setting allows, one task each; a delivery of a hook
+ * that failed and can still be replayed, the deliveries to one subscription whose last answer had one
+ * status being one task; a backup gone stale, as the newest line its watch logged about that staleness,
+ * which the watch logs again when the stored log holds none; and a plugin in use that does not fit, or
+ * whose folder is not found, as the newest line reported about it, one task a plugin. A plugin's fault and
+ * a line of the stored log at error have no fact that changes afterwards, so each task of them leaves when
+ * a person resolves it, or by age once its newest occurrence is older than the hours a setting gives, and a
+ * fault that keeps happening stays (QUE-2). A plugin's faults of one type are one task, which names its
+ * plugin. The lines of one fingerprint, kept with each line when it is written, are one task, so the task
+ * leads to the errors it is about; a scheduled job's failed run is its error line. A line that reports a
+ * fault this task list shows by its own record, the error a plugin's fault logs and a line that carries
+ * `SHOWN_AS`, names that fault, so the fault shows once; a line that carries `NOT_AN_ITEM`, a task list's
+ * own post refused, is no task at all.
  */
 final readonly class SystemFaults implements TaskListReader
 {

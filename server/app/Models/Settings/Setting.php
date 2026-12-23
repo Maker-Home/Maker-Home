@@ -9,7 +9,6 @@ use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Services\Settings\SettingsStore;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,10 +16,9 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One stored setting (OPS-16): the value a declared setting has been given, as JSON text,
- * or, for a secret, the same JSON encrypted through the keyring. Exactly one of the two columns holds
- * it, and a row that holds an encrypted value keeps holding one on every later write (SEC-4). Written
- * only through {@see SettingsStore}.
+ * One stored setting (OPS-16): the value a declared setting is given, as JSON text, or, for a secret, the
+ * same JSON encrypted through the keyring. Exactly one of the two columns holds it, and a row that holds
+ * an encrypted value keeps holding one on every write (SEC-4). The settings store is its one writer.
  *
  * @property int $id
  * @property string $public_id
@@ -46,9 +44,7 @@ final class Setting extends Model implements AuditedRecord, Referable
     /** The column that names a setting in every entry of the trail, as the trail names it. */
     public const string NAMING_FIELD = 'name';
 
-    /**
-     * The format the model writes its moments in.
-     */
+    /** The format the model writes its moments in. */
     #[\Override]
     public function getDateFormat(): string
     {
@@ -85,9 +81,7 @@ final class Setting extends Model implements AuditedRecord, Referable
         return [self::NAMING_FIELD];
     }
 
-    /**
-     * Whether the stored value is encrypted.
-     */
+    /** Whether the stored value is encrypted. */
     public function isEncrypted(): bool
     {
         return $this->encrypted_value !== null;
@@ -107,18 +101,14 @@ final class Setting extends Model implements AuditedRecord, Referable
         ];
     }
 
-    /**
-     * The record's public id, as a reference names it.
-     */
+    /** The record's public id, as a reference names it. */
     #[\Override]
     public function referenceId(): PublicId
     {
         return $this->publicId();
     }
 
-    /**
-     * The name a reference gives it: its name, as it is declared.
-     */
+    /** The name a reference gives it: its name, as it is declared. */
     #[\Override]
     public function referenceName(): string
     {

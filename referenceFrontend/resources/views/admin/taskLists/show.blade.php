@@ -1,36 +1,8 @@
 {{--
-    A task list's tasks (App\Http\Controllers\Admin\TaskLists\ShowTaskList, QUE-2) as one kit table (<x-table>), the
-    same for every task list, which stacks each row into a block on a phone. Its columns: Task, what the task is
-    about, the person's link where it is about one and otherwise its title, which leads to where it is fixed
-    ($links, by task, null where it leads nowhere the person may go), with under it, muted, the line the task list
-    adds (the class and its first day, what the source should show, the refund owed, a person's points with the
-    threshold they reach and their newest violation's type and day, and so on); Details, the
-    facts the task list gives beside it: for a security event its limit and what it was counted against as far as
-    the API gives them to the person, for a fault the type of its record and, where it came back after a
-    resolution, the mark Came back with when and by whom it was last resolved, and for a task about a person
-    that leads on to a second record, the link to it; Waiting since, or, on a task list that counts repeats
-    ($resolvable), Count, which leads to the system log filtered by the task's fingerprint for a task of
-    logged errors, First seen and Last seen; Assignee, the person and since when, Unassigned, or Someone you
-    may not see; Notes, their count, or Add note, which opens the task's notes in the kit's modal
-    (App\Http\Controllers\Admin\TaskLists\ShowTaskNotes); and the row's actions: a payment's Refund and
-    Record a refund made outside (App\Http\Controllers\Admin\Money\Payments\RefundOfItem), each drawn disabled
-    where the person may not make the call its form makes; Resolve, on a task list that counts repeats alone;
-    and More, the kit's dropdown: Assign to me, Assign to… (the kit's search of the roll in a modal,
-    App\Http\Controllers\Admin\TaskLists\FindTaskAssignee, drawn disabled for a person who may not list
-    people), Unassign, drawn disabled with a few words where nobody is assigned, and Add note.
-
-    Over the tasks stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\TaskLists\TasksList): the Assignee pill (Any, Me, Unassigned, Find a
-    person…), sent by its Apply, then Sort, the oldest first or the newest first, which redraw the bar and the
-    tasks in place, the address following. List settings opens the task list's settings in a modal, and is drawn
-    disabled where the person may not change them. The form of a row's acts carries the task's version tag
-    and the assignee, the order and the page of the list it was sent from, and an answer about a task no
-    longer on this page is shown at the top of the tasks.
-
-    Every form of a row acts in place (public/assets/parts.js) and redraws the tasks with their pager
-    (\App\Http\Controllers\Admin\TaskLists\ShowTaskList::ITEMS), and so does a save of List settings, of a note or of a refund recorded outside, in its
-    modal. A refusal is drawn in its row, beside its form. A refund ordered from a task leads on to the
-    order's page, where it is confirmed.
+    A task list's tasks as one table, the same for every task list (QUE-2): what each task is about and where
+    it is fixed, its details, since when or its count, its assignee, its notes and its acts, with the list's
+    bar over them. Every act of a row redraws the tasks in place and draws its refusal in its row; an answer
+    about a task gone from this page is shown at the top of the tasks.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Support\Admin\TaskListWords')

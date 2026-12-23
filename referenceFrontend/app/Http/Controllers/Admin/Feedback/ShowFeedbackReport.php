@@ -24,13 +24,13 @@ use Illuminate\Routing\Router;
  * typed, who sent it and when it arrived, the page it was sent from, a link only where that is a page of this
  * frontend's admin area or portal, the browser, the errors and the requests the page had, the pages a
  * recording went through, and the screenshot and the recording to look at and play, each read through this
- * frontend ({@see ShowFeedbackFile}). Every text is drawn as text. Where Save would stand, a new report offers
- * Declined and Done, a closed one Reopen, each acting at the first press, and More holds Delete, behind "are
- * you sure"; each is drawn disabled for a person who may not make its call. A press redraws the report's head
- * and summary in place ({@see self::PARTS}); Delete goes on to where the page was opened from. Opened from the
- * list of feedback reports, whose address its link carries ({@see FeedbackList}), it steps through the list
- * under the list's filters (readFeedbackReportNeighbors). Opened from another page of the admin screens, Back
- * alone leads there, its address kept ({@see OpenedFrom}); opened any other way, Back alone leads to Feedback.
+ * frontend. Every text is drawn as text. Where Save would stand, a new report offers Declined and Done, a
+ * closed one Reopen, each acting at the first press, and More holds Delete, behind a confirm; each is drawn
+ * disabled for a person who may not make its call. A press redraws the report's head and summary in place;
+ * Delete goes on to where the page was opened from. Opened from the list of feedback reports, whose address
+ * its link carries, it steps through the list under the list's filters (readFeedbackReportNeighbors). Opened
+ * from another page of the admin screens, Back alone leads there, its address kept; opened any other way,
+ * Back alone leads to Feedback.
  */
 final readonly class ShowFeedbackReport
 {
@@ -43,7 +43,7 @@ final readonly class ShowFeedbackReport
     /** The form of Delete. */
     public const string DELETE_FORM = 'deleteReport';
 
-    /** The parts a press redraws (public/assets/parts.js): the head, then the summary. */
+    /** The parts a press redraws: the head, then the summary. */
     public const string PARTS = 'reportHead reportSummary';
 
     /**
@@ -67,12 +67,7 @@ final readonly class ShowFeedbackReport
         private Factory $views,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with the address it was opened from in `from`.
-     * @param  string  $feedbackReportId  The report's id, from the path.
-     */
+    /** The page, with the address it was opened from read from the request's `from`. */
     public function __invoke(Request $request, string $feedbackReportId): Response|RedirectResponse
     {
         $opened = OpenedFrom::redirect($request);

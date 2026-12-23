@@ -1,10 +1,8 @@
 {{--
-    A task's notes (App\Http\Controllers\Admin\TaskLists\ShowTaskNotes, QUE-2), the form's own page
-    (<x-modal-page>) that a row's count of notes and its Add note open in the kit's modal over the task list: the
-    notes, oldest first, each with who wrote it where the API names them and when, and under them Add a note,
-    sent with the idempotency key the page drew (App\Support\Admin\IdempotencyKeys) and the list's assignee,
-    order and cursor ($kept), so the task list comes back as it was. Add closes the modal and redraws the tasks
-    with their counts; a refused note is drawn again here in the API's words.
+    A task's notes, oldest first, each with who wrote it where the API names them, and under them the form that
+    adds one (QUE-2), a page of its own that opens in a modal over the task list. The form carries the
+    idempotency key the page drew and the list's address, so a second press adds no second note and the task
+    list comes back as it was.
 --}}
 @use('App\Http\Controllers\Admin\TaskLists\TaskForm')
 @use('App\Http\Controllers\Admin\TaskLists\ShowTaskNotes')

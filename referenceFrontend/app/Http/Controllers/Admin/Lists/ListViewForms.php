@@ -17,9 +17,9 @@ use Illuminate\Http\Response;
 /**
  * What the forms of a list's saved views share (ADM-1, REP-3): Save view, Save as new
  * view, Share or Unshare, and Delete in the Views menu of a list's bar. Each carries the list's address
- * as it stands, its path and query without the page, in one field ({@see ListUrl::FIELD}), read here
- * by the registered lists, so only a list of this site with a report is ever a form's list; its filters and order are read
- * from it by the list's own reader, and the browser goes back to it after.
+ * as it stands, its path and query without the page, in one field, read here by the registered lists, so
+ * only a list of this site with a report is ever a form's list; its filters and order are read from it by
+ * the list's own reader, and the browser goes back to it after.
  */
 final readonly class ListViewForms
 {
@@ -47,10 +47,9 @@ final readonly class ListViewForms
     ) {}
 
     /**
-     * The list a page or form names, in its query or its form, where it is a registered list with a report: its
-     * route's one list with a report ({@see ListRegistry::add()}).
+     * The list a page or form names, in its query or its form, where it is a registered list with a report:
+     * its route's one list with a report.
      *
-     * @param  Request  $request  The request.
      * @return ?ListUrl Null for anything else.
      */
     public function listOf(Request $request): ?ListUrl
@@ -67,9 +66,7 @@ final readonly class ListViewForms
 
     /**
      * The list's address as the browser goes back to it: the page left out, so the list opens at its start,
-     * and the open view's id or key kept where the address names one ({@see ListDeclaration::VIEW}).
-     *
-     * @param  ListUrl  $list  The list.
+     * and the open view's id or key kept where the address names one.
      */
     public function back(ListUrl $list): string
     {
@@ -81,7 +78,6 @@ final readonly class ListViewForms
      * of the one the address names: the view just saved, or none for the view just deleted. A list on a
      * record's page keeps the record in its path.
      *
-     * @param  ListUrl  $list  The list.
      * @param  ?string  $view  The open view's id or key; null for none.
      */
     public function backWith(ListUrl $list, ?string $view): string
@@ -89,11 +85,7 @@ final readonly class ListViewForms
         return $this->urls->route($list->list->routeName, [...$list->routeParameters, ...$list->query->withoutPage(), ...($view === null ? [] : [ListDeclaration::VIEW => $view])]);
     }
 
-    /**
-     * The open view the list's address names, where it has the shape of a view's id or key.
-     *
-     * @param  ListUrl  $list  The list.
-     */
+    /** The open view the list's address names, where it has the shape of a view's id or key. */
     public function viewOf(ListUrl $list): ?string
     {
         parse_str((string) parse_url($list->url, PHP_URL_QUERY), $query);
@@ -102,11 +94,7 @@ final readonly class ListViewForms
         return is_string($view) && preg_match(self::VIEW, $view) === 1 ? $view : null;
     }
 
-    /**
-     * The page for an address that names no list that keeps views.
-     *
-     * @param  string  $title  The page's title.
-     */
+    /** The page for an address that names no list that keeps views. */
     public function noList(string $title): Response
     {
         return $this->responses->shownRefusedPage(new ShownRefusal('notFound', self::NO_LIST), $title);

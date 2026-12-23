@@ -20,7 +20,7 @@ use App\Support\Tasks\TaskState;
  * List the tasks of a task list (QUE-2, P6): each is there because of a fact, and leaves when
  * the fact changes, or, on the two task lists whose tasks have no such fact, when a person resolves it. The
  * oldest first, or the newest first where asked, a page at a time, only those assigned to one person or to
- * nobody if asked, and only those the caller is given (R106).
+ * nobody if asked, and only those the caller is given.
  */
 final readonly class ListTasks
 {

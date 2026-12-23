@@ -14,15 +14,14 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /dev-bar`: keep whether the signed-in person has the development bar drawn at the foot of each page
- * (docs/design.md section 5.4, API-27). The Development bar of Preferences sends it as a form: `devBar`,
- * `on` or `off`. It keeps the choice in this browser's cookie and in the frontend's app data for the person
- * ({@see DevBarChoice::choose()}), and sends the browser back to the page the form was sent from, read
- * from the Referer where it is an address of this frontend, with its query ({@see RefererPage}), which is
- * then drawn with the bar or without it. With script off that is Preferences' own page, loaded again; with
- * script the choice acts in place: that page is read and its row and the bar's part drawn again
- * (public/assets/parts.js), or, in the modal, Preferences is drawn again in it and the bar on the page under
- * it once it closes (public/assets/modal.js). A word that is neither is refused and keeps
- * nothing; a form sent from anywhere else, or with no Referer, sends the browser to the home page. A server
+ * (API-9, API-27). The Development bar of Preferences sends it as a form: `devBar`, `on` or `off`. It keeps
+ * the choice in this browser's cookie and in the frontend's app data for the person, and sends the browser
+ * back to the page the form was sent from, read from the Referer where it is an address of this frontend,
+ * with its query, which is then drawn with the bar or without it. With script off that is Preferences' own
+ * page, loaded again; with script the choice acts in place: that page is read and its row and the bar's
+ * part drawn again, or, in the modal, Preferences is drawn again in it and the bar on the page under it
+ * once it closes. A word that is neither is refused and keeps nothing; a form sent from anywhere else, or
+ * with no Referer, sends the browser to the home page. A server
  * that does not keep the person's choice does not stop the page: the cookie still holds it.
  */
 final readonly class ChooseDevBar
@@ -39,11 +38,7 @@ final readonly class ChooseDevBar
         private FormOutcome $outcome,
     ) {}
 
-    /**
-     * Keep the choice and go back.
-     *
-     * @param  Request  $request  The form.
-     */
+    /** Keep the choice and go back. */
     public function __invoke(Request $request): RedirectResponse|Response
     {
         $word = $request->input(self::FIELD);

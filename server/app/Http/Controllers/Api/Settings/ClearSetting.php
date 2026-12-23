@@ -12,11 +12,10 @@ use App\Support\SettingDeclaration;
 /**
  * Put a system setting back to its default. Its stored value is removed through the audit path, and the
  * setting then reads its declared default, a secret only where its declaration makes it one
- * (OPS-16, R133). A setting with nothing stored is answered the same, and nothing is written.
- * It asks a standing reauthentication, as every change to a setting does. A setting kept by key is never
- * removed whole, which would leave it empty between two steps and take back a change made meanwhile
- * (R244): it is emptied in place with changeSetting. The setting is answered as its read now gives it, with
- * its new tag (API-26).
+ * (OPS-16). A setting with nothing stored is answered the same, and nothing is written. It asks a standing
+ * reauthentication, as every change to a setting does. A setting kept by key is never removed whole, which
+ * would leave it empty between two steps and take back a change made meanwhile: it is emptied in place
+ * with changeSetting. The setting is answered as its read now gives it, with its new tag (API-26).
  */
 final readonly class ClearSetting
 {
@@ -28,7 +27,6 @@ final readonly class ClearSetting
     /**
      * Put it back.
      *
-     * @param  SettingDeclaration  $settingKey  The setting the path named.
      * @return Setting|Refusal The setting as it now reads; a refusal with code `keyedSetting` for a setting kept by key, or
      *                         `invalidArgument` naming `value` where the setting's check refuses its default now.
      *

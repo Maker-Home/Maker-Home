@@ -35,26 +35,23 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin`: the admin's home, in four bands (QUE-1, D262, R582). Under the head,
- * which says the day and how many things need attention, come the shortcuts, every one registered
- * ({@see HomeShortcuts}): a link each, drawn disabled where the person may not make the call its page
- * reads by, as the read of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading
- * Needs Attention, a card for each thing that waits for a person and nothing for what does not: the
- * organization's details nobody has set, for a person who may see the settings, as readOrganization
- * answers them; then each task list given to a role the person holds that has items now (listTaskLists, its rows
- * marked `yours`, read as
- * one page of the largest size), in the list's order, with when its oldest began. With no card the band
- * is not drawn, and the head says nothing needs attention. Last the numbers to watch, a tile for each
- * metric listMetrics gives of the tiles whose operations the person may call ({@see HomeNumbers}). Then
- * What's new: the changes of the last days marked as news, a heading for each day, read from the band's
- * one file ({@see Changelog}), and not drawn where it holds none.
+ * `GET /admin`: the admin's home, in four bands (QUE-1).
  *
- * So the page makes four calls at most, and none for What's new: the frame's reads of who is calling and of the organization, the
- * task lists and the metrics, and the metrics are not asked where the person may see none. A refusal for
- * want of a permission draws no band; any other is shown in its band in the API's words, and a refusal of
- * the task lists answers the page with that refusal's status ({@see AdminResponses::statusOf()}). A task list key
- * this frontend's client does not know, which a newer server may list, is a card that leads nowhere,
- * since its page cannot be opened here.
+ * Under the head, which says the day and how many things need attention, come the shortcuts, every one
+ * registered, each drawn disabled where the person may not make the call its page reads by, as the read of
+ * who is calling answers. Then, under the heading Needs Attention, a card for each thing that waits for a
+ * person and nothing for what does not: the organization's details nobody has set, for a person who may
+ * see the settings, as readOrganization answers them, then each task list of the person's that has items
+ * now (listTaskLists, its rows marked `yours`, read as one page of the largest size), in the list's order,
+ * with when its oldest began; with no card the band is not drawn, and the head says nothing needs
+ * attention. Then the numbers to watch, a tile for each metric listMetrics gives of the tiles whose
+ * operations the person may call, and last What's new, the changes of the last days marked as news, a
+ * heading for each day, read from one file and not drawn where it holds none. The page makes four calls at
+ * most, and none for What's new: the frame's reads of who is calling and of the organization, the task
+ * lists and the metrics, and the metrics are not asked where the person may see none. A refusal for want
+ * of a permission draws no band; any other is shown in its band in the API's words, and a refusal of the
+ * task lists answers the page with that refusal's status. A task list key this frontend's client does not
+ * know, which a newer server may list, is a card that leads nowhere, since its page cannot be opened here.
  */
 final readonly class ShowHome
 {
@@ -92,9 +89,7 @@ final readonly class ShowHome
         private Factory $views,
     ) {}
 
-    /**
-     * The page.
-     */
+    /** The page. */
     public function __invoke(): Response
     {
         $mayCall = fn (string $operationId): bool => $this->person->mayCall($operationId);
@@ -120,9 +115,7 @@ final readonly class ShowHome
         ])->render(), $taskListsRefusal === null ? 200 : AdminResponses::statusOf($taskListsRefusal));
     }
 
-    /**
-     * The card of the organization's details nobody has set, for a person who may see the settings.
-     */
+    /** The card of the organization's details nobody has set, for a person who may see the settings. */
     private function setUpCard(): ?HomeCard
     {
         $organization = $this->organization->organization();
@@ -153,7 +146,6 @@ final readonly class ShowHome
     /**
      * A card for each task list of the person's that holds something, in the list's order.
      *
-     * @param  \DateTimeImmutable  $now  The time now.
      * @param  PendingCall<TaskListList>  $asked  The task lists, asked.
      * @return array{0: list<HomeCard>, 1: ?ShownRefusal} The cards, and the refusal to show in the band;
      *                                                    none where the person works no task list.
@@ -178,12 +170,7 @@ final readonly class ShowHome
         return [$cards, null];
     }
 
-    /**
-     * The card of one task list that holds something.
-     *
-     * @param  TaskListSummary  $taskList  The task list, as listTaskLists answers it.
-     * @param  \DateTimeImmutable  $now  The time now.
-     */
+    /** The card of one task list that holds something. */
     private function cardOf(TaskListSummary $taskList, \DateTimeImmutable $now): HomeCard
     {
         $key = $taskList->key instanceof TaskListKey ? $taskList->key->value : $taskList->key;
@@ -256,7 +243,6 @@ final readonly class ShowHome
      * nothing.
      *
      * @param  list<HomeNumber>  $numbers  The tiles the person may be shown.
-     * @param  MetricList  $metrics  What listMetrics gave.
      * @return list<HomeTile>
      */
     private function tilesOf(array $numbers, MetricList $metrics): array

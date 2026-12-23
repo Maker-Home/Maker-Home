@@ -25,23 +25,19 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The households, on a day (MEM-2, AGE-9, PRM-15, REP-2): a row for each person with a
- * place in a household on the day, its payer among them, with the household, named by its payer, whether
- * the person is its payer, the plan of the membership that covers the household that day, and whether a
- * date of birth is on record for the person. Kept to the people with none on record, it is the list of
- * the people on a household's account with no date of birth on record (PRM-15).
- *
- * The membership that covers a household on the day is, of the household's memberships made by the
- * run's moment, the best that stands good or in grace on that day by its own facts, the newest of equals,
- * as the voting roll reads who is covered ({@see ContinuousStatus::coveredOn()});
- * the plan it was on that day is named as it is now. Who pays a household is recorded as it is now, and so
- * is said as it is now.
- *
- * It holds personal data. Its permission and the class a row tells are the list of memberships', by that
- * list's own code ({@see MembershipListReport}): a person's household is a fact of their account. Whether a
- * date of birth is on record is of the class of a date of birth, so its cells are empty for a reader who
- * does not see that class, and the run kept to those with none is refused to a reader who does not see it
- * for everyone. A run reads a fixed few statements, however many households there are.
+ * The households, on a day (MEM-2, AGE-9, PRM-15, REP-2): a row for each person with a place in a household on the
+ * day, its payer among them, with the household, named by its payer, whether the person is its payer, the plan of
+ * the membership that covers the household that day, and whether a date of birth is on record for the person. Kept
+ * to the people with none on record, it is the list of the people on a household's account with no date of birth
+ * on record (PRM-15). The membership that covers a household on the day is, of the household's memberships made by
+ * the run's moment, the best that stands good or in grace on that day by its own facts, the newest of equals, as
+ * the voting roll reads who is covered ({@see ContinuousStatus::coveredOn()}); the plan it was on that day is
+ * named as it is now. Who pays a household is recorded as it is now, and so is said as it is now. It holds
+ * personal data. Its permission and the class a row tells are the list of memberships', by that list's own code
+ * ({@see MembershipListReport}): a person's household is a fact of their account. Whether a date of birth is on
+ * record is of the class of a date of birth, so its cells are empty for a reader who does not see that class, and
+ * the run kept to those with none is refused to a reader who does not see it for everyone. A run reads a fixed few
+ * statements, however many households there are.
  */
 final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
 {

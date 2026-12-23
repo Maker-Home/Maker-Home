@@ -44,9 +44,7 @@ final readonly class ReadPaymentSettings
         private ImportedPaymentsPlugins $imported,
     ) {}
 
-    /**
-     * The payment settings.
-     */
+    /** The payment settings. */
     public function __invoke(): PaymentsSettings
     {
         $uses = $this->store->view($this->declared(PaymentsSettingNames::PLUGIN_USES));
@@ -99,7 +97,6 @@ final readonly class ReadPaymentSettings
     /**
      * A structured setting's value as read.
      *
-     * @param  SettingView  $view  The setting.
      * @return array<array-key, mixed>|\stdClass
      */
     private static function valueOf(SettingView $view): array|\stdClass
@@ -108,9 +105,7 @@ final readonly class ReadPaymentSettings
     }
 
     /**
-     * A setting this page reads, which its part declares.
-     *
-     * @param  string  $name  The setting's name.
+     * A setting this read takes, which its part declares.
      *
      * @throws \LogicException When it is not declared.
      */

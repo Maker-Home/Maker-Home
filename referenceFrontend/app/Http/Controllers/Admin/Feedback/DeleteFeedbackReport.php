@@ -16,8 +16,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/feedback/reports/{feedbackReportId}`: Delete on a feedback report's page (docs/design.md
- * ADM-19, deleteFeedbackReport), in More after "are you sure": the report and its screenshot and recording
+ * `DELETE /admin/feedback/reports/{feedbackReportId}`: Delete on a feedback report's page (ADM-19,
+ * deleteFeedbackReport), in More behind a confirm: the report and its screenshot and recording
  * are gone. On to the page the report's page was opened from, where it is believed, and to the list
  * otherwise; a refusal goes back to the report's page in the API's words, keeping that place.
  */
@@ -35,12 +35,7 @@ final readonly class DeleteFeedbackReport
         private FormOutcome $outcome,
     ) {}
 
-    /**
-     * Send it.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $feedbackReportId  The report's id, from the path.
-     */
+    /** Send it. */
     public function __invoke(Request $request, string $feedbackReportId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.feedback.show', ['feedbackReportId' => $feedbackReportId, ...OpenedFrom::kept($request)]);

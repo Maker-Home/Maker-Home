@@ -26,20 +26,17 @@ use App\Support\Settings\SettingView;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one place a setting is stored, and where an admin reads what is stored now (OPS-9,
- * OPS-16, SEC-4, SEC-64).
+ * The one writer of `settings`, and where an admin reads what is stored now (OPS-9, OPS-16, SEC-4, SEC-64).
  *
- * Every write goes through the audit path ({@see Setting}) in the caller's transaction, under a named
- * lock on the setting, and reads the row fresh inside it, so two writers of one setting go one after
- * the other and neither works from what it read before. A setting whose check reads what another writer
- * changes takes that writer's lock first, before its check ({@see SettingChecks::lockFirst()}). A value is checked against its declaration's
- * type and the part's own check before it is stored. A secret is encrypted: one declared secret, one the
- * writer asks to keep secret, and one already stored encrypted, which stays encrypted on every later
- * write. A structured setting is changed in place by {@see patch()}, which applies the change to the
- * value as stored now, never to a copy a process read earlier.
- *
- * What it answers is read from the table at the moment asked, not from the process's snapshot
- * ({@see StoredSettings}), so an admin sees the value just written.
+ * Every write goes through the audit path in the caller's transaction, under a named lock on the setting,
+ * and reads the row fresh inside it, so two writers of one setting go one after the other and neither works
+ * from what it read before. A setting whose check reads what another writer changes takes that writer's
+ * lock first, before its check. A value is checked against its declaration's type and the part's own check
+ * before it is stored. A secret is encrypted: one declared secret, one the writer asks to keep secret, and
+ * one already stored encrypted, which stays encrypted on every write. A structured setting is changed in
+ * place, the change applied to the value as stored now and never to a copy a process read earlier. What it
+ * answers is read from the table at the moment asked, not from the process's snapshot, so an admin sees the
+ * value just written.
  */
 final readonly class SettingsStore
 {
@@ -62,11 +59,7 @@ final readonly class SettingsStore
         private SettingsReader $settings,
     ) {}
 
-    /**
-     * A declared setting by name.
-     *
-     * @param  string  $name  The name, as a path gave it.
-     */
+    /** A declared setting by name. */
     public function declared(string $name): ?SettingDeclaration
     {
         return $this->declarations->find($name);
@@ -74,8 +67,6 @@ final readonly class SettingsStore
 
     /**
      * One setting as stored now.
-     *
-     * @param  SettingDeclaration  $declaration  The setting.
      *
      * @throws \RuntimeException When its stored secret does not decrypt, which never matters here: a
      *                           secret's value is not shown.
@@ -88,8 +79,6 @@ final readonly class SettingsStore
     /**
      * One setting as stored now, read under the locks a writer of it takes, in their order, held until the
      * caller's transaction ends: what a write's `If-Match` is compared with (API-26).
-     *
-     * @param  SettingDeclaration  $declaration  The setting.
      *
      * @throws \RuntimeException When a lock is held past its wait, or its stored secret does not decrypt.
      */
@@ -123,12 +112,10 @@ final readonly class SettingsStore
     }
 
     /**
-     * Where a setting stands in the list of every declared setting, in the list's own name order, as
-     * {@see self::page()} pages it: the settings on either side, its place and the total, worked out from the same
-     * list by the pager's function for a list held whole. Nothing is read from the table: a neighbor is named
-     * by its name alone.
+     * Where a setting stands in the list of every declared setting, in the list's own name order: the
+     * settings on either side, its place and the total, worked out from the same list by the pager's function
+     * for a list held whole. Nothing is read from the table: a neighbor is named by its name alone.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
      * @param  ?list<string>  $keys  Only the settings of these keys, as the list's filter keeps them; null for every one.
      * @return Neighbors<SettingDeclaration>
      */
@@ -172,8 +159,7 @@ final readonly class SettingsStore
     /**
      * Replace a setting's value. The caller is inside a transaction, with its actor set.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
-     * @param  string|int|float|bool|array<array-key, mixed>|\stdClass|null  $value  The new value, as sent: a JSON tree, an object as a `\stdClass` ({@see SettingValues::tree()}), so an empty object or one keyed by numbers is stored as the object it is.
+     * @param  string|int|float|bool|array<array-key, mixed>|\stdClass|null  $value  The new value, as sent: a JSON tree, an object as a `\stdClass`, so an empty object or one keyed by numbers is stored as the object it is.
      * @param  bool  $keepSecret  Whether the writer asks for it to be stored encrypted.
      * @return SettingView|Refusal A refusal with code `invalidArgument` naming `value` when the value is not of the setting's type or its part's check refuses it.
      *
@@ -201,8 +187,7 @@ final readonly class SettingsStore
      * Change a structured setting in place: the patch is applied to the value as stored now, read under
      * the lock in the caller's transaction. The caller is inside a transaction, with its actor set.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
-     * @param  \stdClass  $patch  The parts to change, as a JSON tree ({@see SettingValues::tree()}); a part set to null is removed.
+     * @param  \stdClass  $patch  The parts to change, as a JSON tree; a part set to null is removed.
      * @return SettingView|Refusal A refusal with code `notStructured` for a setting that is not structured,
      *                             or `invalidArgument` naming `patch` when the part's check refuses the result.
      *
@@ -221,13 +206,12 @@ final readonly class SettingsStore
      * Change a structured setting in place by what it holds now: the change is worked out from the value
      * as stored now, read under the lock in the caller's transaction and decrypted where it is a secret,
      * so whether and how to change it is never decided from a value read before, nor from a process's
-     * snapshot (R244). The lock its part says a writer takes before the check is taken first, as
-     * {@see set()} and {@see unset()} take it. The caller is inside a transaction, with its actor set.
+     * snapshot (OPS-16). The lock its part says a writer takes before the check is taken first, as every
+     * writer takes it. The caller is inside a transaction, with its actor set.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
-     * @param  \Closure(string|int|bool|array<array-key, mixed>|\stdClass): ?\stdClass  $changeOf  Given the value as stored now, or its default where none is, as a JSON tree (a setting kept by key always an object), the patch to apply, as {@see patch()} takes one; null to write nothing.
-     * @return SettingView|Refusal|null Null where the change was none and nothing is written; otherwise as
-     *                                  {@see patch()} answers.
+     * @param  \Closure(string|int|bool|array<array-key, mixed>|\stdClass): ?\stdClass  $changeOf  Given the value as stored now, or its default where none is, as a JSON tree (a setting kept by key always an object), the patch to apply; null to write nothing.
+     * @return SettingView|Refusal|null Null where the change was none and nothing is written; otherwise a
+     *                                  refusal with code `notStructured` or `invalidArgument` naming `patch`, or the setting as stored.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait, or its stored secret
      *                           does not decrypt.
@@ -265,7 +249,6 @@ final readonly class SettingsStore
      * JSON tree (a setting kept by key always an object): for a part's own decision about it, read from
      * the table and not from the process's snapshot. Never for an answer, since a secret's value is in it.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
      * @return string|int|bool|array<array-key, mixed>|\stdClass
      *
      * @throws \RuntimeException When its stored secret does not decrypt with the keys this process holds.
@@ -278,14 +261,12 @@ final readonly class SettingsStore
     }
 
     /**
-     * Put a setting back to its default (OPS-16, R133): its stored value is removed through
-     * the audit path, read under the lock in the caller's transaction, so it then reads its declared
-     * default and is a secret only where its declaration makes it one. The default is held to the
-     * setting's check first, under the same lock, as {@see set()} holds a value sent, and refused with the
-     * same words. A setting kept by key is never removed whole ({@see refusalToReplace()}). The caller is
-     * inside a transaction, with its actor set.
+     * Put a setting back to its default (OPS-16): its stored value is removed through the audit path, read
+     * under the lock in the caller's transaction, so it then reads its declared default and is a secret only
+     * where its declaration makes it one. The default is held to the setting's check first, under the same
+     * lock, as a value sent is, and refused with the same words. A setting kept by key is never removed
+     * whole. The caller is inside a transaction, with its actor set.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
      * @return bool|Refusal Whether a stored value was removed, false when none was stored and nothing is
      *                      written; a refusal with code `keyedSetting` for a setting kept by key, or
      *                      `invalidArgument` naming `value` for a default its check refuses now.
@@ -315,11 +296,10 @@ final readonly class SettingsStore
     }
 
     /**
-     * Whether a setting may be replaced or removed whole (R244, R291): one kept by key, one entry at a
-     * time, never is, since a value read before another admin's change would take that change back, and
-     * removing it would leave it empty between two steps. It is changed in place with {@see patch()}.
+     * Whether a setting may be replaced or removed whole (OPS-16): one kept by key, one entry at a time,
+     * never is, since a value read before another admin's change would take that change back, and removing
+     * it would leave it empty between two steps. It is changed in place.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
      * @return ?Refusal A refusal with code `keyedSetting` for a setting kept by key; null for any other.
      */
     public function refusalToReplace(SettingDeclaration $declaration): ?Refusal
@@ -375,11 +355,7 @@ final readonly class SettingsStore
         return true;
     }
 
-    /**
-     * The refusal of a value that is not of the setting's declared type.
-     *
-     * @param  SettingDeclaration  $declaration  The setting.
-     */
+    /** The refusal of a value that is not of the setting's declared type. */
     private function notOfType(SettingDeclaration $declaration): Refusal
     {
         return StandardRefusals::invalidArgument(['value' => match ($declaration->type) {
@@ -393,8 +369,7 @@ final readonly class SettingsStore
     /**
      * Take the setting's lock and read its row fresh, locked for the rest of the transaction.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
-     * @return ?Setting Null when no value has been stored.
+     * @return ?Setting Null when no value is stored.
      *
      * @throws \RuntimeException When another writer holds it past the wait.
      */
@@ -410,8 +385,6 @@ final readonly class SettingsStore
      * expected, and the one who holds it holds it for one short transaction, so the other waits as long as
      * a request may run: a request is stopped by its own time limit before the wait ends.
      *
-     * @param  string  $name  The setting's name.
-     *
      * @throws \RuntimeException When another writer holds it past the wait, which only a writer stuck for
      *                           longer than a request may run makes.
      * @throws \LogicException When no transaction is open.
@@ -425,10 +398,8 @@ final readonly class SettingsStore
     }
 
     /**
-     * Take the lock its part says a writer of the setting takes before the value is checked
-     * ({@see SettingChecks::lockFirst()}), until the caller's transaction ends; none for most settings.
-     *
-     * @param  string  $name  The setting's name.
+     * Take the lock its part says a writer of the setting takes before the value is checked, until the
+     * caller's transaction ends; none for most settings.
      *
      * @throws \RuntimeException When another holds it past the wait.
      * @throws \LogicException When no transaction is open.
@@ -448,7 +419,6 @@ final readonly class SettingsStore
     /**
      * Write a value through the audit path, encrypted where it must be.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
      * @param  ?Setting  $row  Its row, read under the lock; null to make one.
      * @param  string  $json  A value that passed its checks, as JSON text.
      * @param  bool  $keepSecret  Whether the writer asks for it to be stored encrypted.
@@ -471,8 +441,6 @@ final readonly class SettingsStore
     /**
      * A row's value as JSON text, decrypted where it is a secret.
      *
-     * @param  Setting  $row  The row.
-     *
      * @throws \RuntimeException When a secret does not decrypt with the keys this process holds.
      */
     private function storedJson(Setting $row): string
@@ -483,12 +451,10 @@ final readonly class SettingsStore
     }
 
     /**
-     * A value of a setting kept by key as the object it always is (R291): one sent or stored as a list,
-     * which can only be empty, since its check refuses any other, is that object with nobody in it. So
-     * a keyed setting is written and answered as `{}` and never `[]`, the empty list stored before the
-     * setting was kept by key included. Any other setting's value is as it is.
+     * A value of a setting kept by key as the object it always is (OPS-16): one sent or stored as a list,
+     * which can only be empty, since its check refuses any other, is that object with nobody in it. So a
+     * keyed setting is written and answered as `{}` and never `[]`. Any other setting's value is as it is.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
      * @param  string|int|bool|array<array-key, mixed>|\stdClass  $value  The value, as a JSON tree.
      * @return string|int|bool|array<array-key, mixed>|\stdClass
      */
@@ -501,7 +467,6 @@ final readonly class SettingsStore
      * A setting as an admin is shown it: its value and its declared default as JSON trees, objects kept
      * apart from lists, and no value of a secret and no default of a declared secret.
      *
-     * @param  SettingDeclaration  $declaration  The setting.
      * @param  ?Setting  $row  Its stored row, if it has one.
      *
      * @throws \UnexpectedValueException When the stored text is not a setting's value.

@@ -19,11 +19,7 @@ final readonly class ReadSetting
      */
     public function __construct(private SettingsStore $settings) {}
 
-    /**
-     * The setting.
-     *
-     * @param  SettingDeclaration  $settingKey  The setting the path named.
-     */
+    /** The setting. */
     public function __invoke(SettingDeclaration $settingKey): Setting
     {
         return Setting::of($this->settings->view($settingKey));

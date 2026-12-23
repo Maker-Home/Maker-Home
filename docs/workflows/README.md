@@ -6,7 +6,7 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The Access workflows are in `access.md`, the Store's in `store.md` and the Sign-in, website directory and pages workflows in `portal.md`. Every other workflow is in `../workflows.md` until its area moves.
+The Access workflows are in `access.md`, the Store's in `store.md`, the Sign-in, website directory and pages workflows in `portal.md` and the Admins workflows in `admin.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
@@ -135,25 +135,25 @@ The Access workflows are in `access.md`, the Store's in `store.md` and the Sign-
 | [W-81](portal.md#w-81-the-website-directory-being-listed-and-finding-someone) | The website directory: being listed, and finding someone | Member |
 | [W-82](portal.md#w-82-publishing-a-members-only-document) | Publishing a members-only document | Admins |
 | **Admins** |  |  |
-| W-62 | An admin sits down to work | Any admin role |
-| W-63 | The monthly board summary | Board |
-| W-64 | The voting roll | Board |
-| W-113 | The first system admin, and restoring access | System admin |
-| W-114 | The nightly backup, and testing a restore | System, system admin |
-| W-65 | Giving a person a role | System admin |
-| W-88 | Changing what a role or an age band may do | System admin |
-| W-76 | Someone shows up on the night and fills in their own details (*Future*) | Admin, person |
-| W-83 | Who is behind on what | Membership, treasurer |
-| W-66 | Adding a plugin | Volunteer developer, system admin |
-| W-67 | Telling an outside system when something happens | System admin |
-| W-68 | A person asks to be forgotten | Person, system admin |
-| W-69 | Someone is testing stolen cards on the checkout | System, system admin |
-| W-70 | A reader is stolen or a key leaks | System admin |
-| W-112 | Someone tries codes at a reader | System, admins |
-| W-115 | Something has gone wrong: the one-step responses | System admin |
-| W-121 | An admin checks how search stands and rebuilds its copy | System admin |
-| W-99 | A request from outside the building | Member, admin |
-| W-106 | The treasurer sets what is taxed | Treasurer |
+| [W-62](admin.md#w-62-an-admin-sits-down-to-work) | An admin sits down to work | Any admin role |
+| [W-63](admin.md#w-63-the-monthly-board-summary) | The monthly board summary | Board |
+| [W-64](admin.md#w-64-the-voting-roll) | The voting roll | Board |
+| [W-113](admin.md#w-113-the-first-system-admin-and-restoring-access) | The first system admin, and restoring access | System admin |
+| [W-114](admin.md#w-114-the-nightly-backup-and-testing-a-restore) | The nightly backup, and testing a restore | System, system admin |
+| [W-65](admin.md#w-65-giving-a-person-a-role) | Giving a person a role | System admin |
+| [W-88](admin.md#w-88-changing-what-a-role-or-an-age-band-may-do) | Changing what a role or an age band may do | System admin |
+| [W-76](admin.md#w-76-someone-shows-up-on-the-night-and-fills-in-their-own-details-future) | Someone shows up on the night and fills in their own details (*Future*) | Admin, person |
+| [W-83](admin.md#w-83-who-is-behind-on-what) | Who is behind on what | Membership, treasurer |
+| [W-66](admin.md#w-66-adding-a-plugin) | Adding a plugin | Volunteer developer, system admin |
+| [W-67](admin.md#w-67-telling-an-outside-system-when-something-happens) | Telling an outside system when something happens | System admin |
+| [W-68](admin.md#w-68-a-person-asks-to-be-forgotten) | A person asks to be forgotten | Person, system admin |
+| [W-69](admin.md#w-69-someone-is-testing-stolen-cards-on-the-checkout) | Someone is testing stolen cards on the checkout | System, system admin |
+| [W-70](admin.md#w-70-a-reader-is-stolen-or-a-key-leaks) | A reader is stolen or a key leaks | System admin |
+| [W-112](admin.md#w-112-someone-tries-codes-at-a-reader) | Someone tries codes at a reader | System, admins |
+| [W-115](admin.md#w-115-something-has-gone-wrong-the-one-step-responses) | Something has gone wrong: the one-step responses | System admin |
+| [W-121](admin.md#w-121-an-admin-checks-how-search-stands-and-rebuilds-its-copy) | An admin checks how search stands and rebuilds its copy | System admin |
+| [W-99](admin.md#w-99-a-request-from-outside-the-building) | A request from outside the building | Member, admin |
+| [W-106](admin.md#w-106-the-treasurer-sets-what-is-taxed) | The treasurer sets what is taxed | Treasurer |
 | **Leaving Wild Apricot** |  |  |
 | W-85 | Taking an inventory of what is in Wild Apricot | System admin |
 | W-104 | Confirming the PayPal fields and replacing the legacy program | System admin, treasurer |

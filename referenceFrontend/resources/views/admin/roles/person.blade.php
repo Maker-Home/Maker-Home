@@ -1,15 +1,9 @@
 {{--
-    One person's roles (App\Http\Controllers\Admin\Roles\ShowPersonRoles): each holding with what it is
-    limited to (admin.roles.holdingLimit, named from $limits) and its end, changed on its own form in a modal
-    (admin.roles.change) or ended behind an "are you sure" box; what the person may do and which roles
-    and certifications give it; and Give a role, which leads the page and opens its form in a modal (admin.roles.give).
-    Giving, changing and ending are drawn disabled where the person may not change roles ($mayChange). What
-    they hold ($given) is drawn in the permissions component ($grid), read only, with where each comes from
-    at its right ($sources). Giving,
-    changing and ending redraw the roles held and the permissions in place (ShowPersonRoles::HELD,
-    public/assets/parts.js), each with its box where it has one and the dialog that confirms it is you. A
-    refused End it is drawn under its holding ($faults), or by the page's notice where the holding is no
-    longer on the page (every-refusal).
+    One person's roles (PRM-4, PRM-5, PRM-6, PRM-7, PRM-8): each holding with its limit and its end, with Edit
+    and End it; what the person may do, read only, with where each permission comes from; and Give a role.
+    Giving, changing and ending redraw the roles held and the permissions in place and are drawn disabled where
+    the person may not change roles; a refused End it is drawn under its holding, or by the page's notice where
+    the holding is gone from the page.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-notices.from every-refusal />

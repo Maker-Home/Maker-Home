@@ -15,9 +15,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/reports/{reportKey}/saved-views/{savedViewId}`: deletes a saved view (docs/design.md
- * ADM-1), by `removeSavedView`, from behind the box that asks first. A schedule made from it goes on
- * sending what it copied. The browser goes to the report with no view.
+ * `DELETE /admin/reports/{reportKey}/saved-views/{savedViewId}`: deletes a saved view (ADM-1, REP-3), by
+ * `removeSavedView`, from behind the box that asks first. A schedule made from it goes on sending what it
+ * copied. The browser goes to the report with no view.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RemoveSavedView

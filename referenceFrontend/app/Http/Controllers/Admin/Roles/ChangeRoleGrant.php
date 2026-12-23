@@ -23,14 +23,11 @@ use Illuminate\Http\Request;
  * until it is ended, and the one area, program or mailing list it is limited to, or that it has no limit
  * (`changeRoleGrant`, PRM-5, PRM-6, PRM-7), which asks for a reauthentication each time.
  *
- * The form is a page of its own ({@see ShowChangeRoleGrant}), which the person's roles open in a modal. It
- * sends the end it showed beside the field, so an end sent back unchanged is kept as it was, also in the
- * hour the clocks repeat (App\Services\Admin\OrganizationTime::fromFieldKeeping()); the limit it was drawn
- * with ({@see LimitChoice::SHOWN}), so the limit is sent only where the choice differs from it, and
- * Everything then sends none, and a request with no choice as text sends no limit either; and the holding's version tag it was drawn with ({@see RecordTags}). A
- * choice that is not one and an end that is not a moment are refused before the API is asked. A refusal
- * goes back to the form's own page, so the modal draws it again with what was chosen; a change that was
- * made goes on to the person's roles, which say so.
+ * The form sends the end it showed beside the field, so an end sent back unchanged is kept as it was, also in
+ * the hour the clocks repeat; the limit it was drawn with, so the limit is sent only where the choice differs
+ * from it, and a request with no choice sends none; and the holding's version tag. A choice that is not one
+ * and an end that is not a moment are refused before the API is asked. A refusal goes back to the form's own
+ * page with what was chosen; a change that was made goes on to the person's roles.
  */
 final readonly class ChangeRoleGrant
 {

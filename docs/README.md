@@ -25,7 +25,9 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `reference/accessDecision.md` | How the access decision works: the one decider and its steps, the credentials, the badge, the access check, tool sessions, and a reader an admin can build. Read to learn the mechanism |
 | `reference/hardware.md` | How hardware works: one thing with types, set-up and the key, the heartbeat and the hook, releases, unlocking by hand, the wall display and the camera barcode reader. Read to learn the mechanism |
 | `requirements/store.md` | The requirements of the Store, its items, units and recurring items, one row an id. Read to check a rule by its id |
-| `workflows/README.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md` | The index of every workflow, and the Access, Store and Sign-in, website directory and pages workflows step by step. Read to check that a requirement is complete |
+| `requirements/admin.md` | The requirements of the admin screens, the task lists, the reports and permissions, one row an id. Read to check a rule by its id |
+| `reference/permissions.md` | How permissions work: the endpoint declares and the catalogue follows, roles, certifications, keys and relationships, one request's check, and how a screen draws what a person may not do. Read to learn the mechanism |
+| `workflows/README.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md` | The index of every workflow, and the Access, Store, Sign-in, website directory and pages, and Admins workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -54,10 +56,10 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `ONL-` | Online classes | `design.md` section 11.9 |
 | `POR-` | The member portal and the public pages | `requirements/portal.md` |
 | `CNT-` | Documents and files | `requirements/portal.md` |
-| `ADM-` | Admin screens | `design.md` section 13 |
-| `QUE-` | Task lists | `design.md` section 13.1 |
-| `REP-` | Reports | `design.md` section 13.2 |
-| `PRM-` | Permissions | `design.md` section 13.3 |
+| `ADM-` | Admin screens | `requirements/admin.md` |
+| `QUE-` | Task lists | `requirements/admin.md` |
+| `REP-` | Reports | `requirements/admin.md` |
+| `PRM-` | Permissions | `requirements/admin.md` |
 | `MSG-` | Transports, channels and mailing lists | `design.md` sections 14.1 to 14.3 |
 | `NTF-` | Notifications | `design.md` section 14.2 |
 | `SLK-` | Slack | `design.md` section 14.4 |
@@ -74,4 +76,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, the Sign-in, website directory and pages workflows, `workflows/portal.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, the Sign-in, website directory and pages workflows, `workflows/portal.md`, the Admins workflows, `workflows/admin.md`, and the index, `workflows/README.md` |

@@ -22,19 +22,17 @@ use Illuminate\Support\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The kept runs of reports (REP-5, REP-8, the working table `report_runs`): written
- * through the working store and no other way. A run is begun waiting, then done with what it found or
- * failed with nothing. A run of a schedule names the schedule and its day, and the table holds one such
- * run for each holder and day, so a schedule sent twice in one day makes no second run.
+ * The kept runs of reports (REP-5, REP-8, the working table `report_runs`): written through the working store
+ * and no other way.
  *
- * Whether a run still stands is derived, and decided by {@see stands()} alone, which a read and an export
- * ask through {@see find()} and the purge asks of every run: a run a caller asked for stands for the
- * setting's hours from when it was made; a schedule's run stands until that schedule is next due, and
- * those hours more, and no longer once its schedule is removed. A run that no longer stands is not
- * found, and the purge collects it.
- *
- * A run keeps the order a list's report was asked in once the column for it is there
- * ({@see ReportOrderColumns}); until then it keeps none, and is worked in its list's own order.
+ * A run is begun waiting, then done with what it found or failed with nothing. A run of a schedule names the
+ * schedule and its day, and the table holds one such run for each holder and day, so a schedule sent twice in
+ * one day makes no second run. Whether a run still stands is derived, by one rule that a read, an export and
+ * the purge all ask: a run a caller asked for stands for the setting's hours from when it was made; a
+ * schedule's run stands until that schedule is next due, and those hours more, and not once its schedule is
+ * removed. A run that does not stand is not found, and the purge collects it. A run keeps the order a list's
+ * report was asked in once the column for it is there ({@see ReportOrderColumns}); until then it keeps none,
+ * and is worked in its list's own order.
  */
 final readonly class ReportRuns
 {
@@ -61,7 +59,6 @@ final readonly class ReportRuns
     /**
      * Begin a run, waiting.
      *
-     * @param  string  $reportKey  The report.
      * @param  ?int  $personKey  The person it is for; null for a key.
      * @param  ?int  $integrationKeyKey  The key that runs it; null for a person.
      * @param  ReportQuery  $query  What it is for.
@@ -104,12 +101,7 @@ final readonly class ReportRuns
         return $inserted ? $this->read($publicId->value) : null;
     }
 
-    /**
-     * Keep what a run found and mark it done.
-     *
-     * @param  KeptReportRun  $run  The run.
-     * @param  KeptReportResult  $result  What it found.
-     */
+    /** Keep what a run found and mark it done. */
     public function finish(KeptReportRun $run, KeptReportResult $result): KeptReportRun
     {
         $this->settle($run, ReportRunState::Done, json_encode($result->toStored(), JSON_THROW_ON_ERROR));
@@ -117,21 +109,15 @@ final readonly class ReportRuns
         return $this->read($run->publicId->value) ?? throw new \LogicException('A run finished is gone.');
     }
 
-    /**
-     * Mark a run failed, keeping nothing.
-     *
-     * @param  KeptReportRun  $run  The run.
-     */
+    /** Mark a run failed, keeping nothing. */
     public function fail(KeptReportRun $run): void
     {
         $this->settle($run, ReportRunState::Failed, null);
     }
 
     /**
-     * The run an id names, while it still stands; null for none, one that no longer stands, or an id of
+     * The run an id names, while it still stands; null for none, one that does not stand, or an id of
      * the wrong shape.
-     *
-     * @param  string  $publicId  Its id.
      */
     public function find(string $publicId): ?KeptReportRun
     {
@@ -148,7 +134,6 @@ final readonly class ReportRuns
     /**
      * Every run a schedule made for a day, done, failed or waiting, in the order they were begun.
      *
-     * @param  string  $schedulePublicId  The schedule.
      * @param  string  $day  The day it sent them, `Y-m-d`.
      * @return list<KeptReportRun>
      */
@@ -165,10 +150,8 @@ final readonly class ReportRuns
     /**
      * Whether a run still stands at a moment: the one rule of how long a run is kept.
      *
-     * @param  \stdClass  $row  The run's row.
      * @param  ?ReportSchedule  $schedule  The schedule it was run for, as it stands; null for a run a
      *                                     caller asked for, or for one whose schedule is removed.
-     * @param  \DateTimeImmutable  $at  The moment.
      */
     private function stands(\stdClass $row, ?ReportSchedule $schedule, \DateTimeImmutable $at): bool
     {
@@ -186,7 +169,7 @@ final readonly class ReportRuns
     }
 
     /**
-     * Remove every run that no longer stands, as {@see stands()} decides.
+     * Remove every run that does not stand, as {@see stands()} decides.
      *
      * @return int How many were removed.
      */
@@ -219,7 +202,6 @@ final readonly class ReportRuns
      * since the table holds one for each person and day.
      *
      * @param  int  $fromPersonKey  The person merged away.
-     * @param  int  $toPersonKey  The person kept.
      */
     public function movePerson(int $fromPersonKey, int $toPersonKey): void
     {
@@ -230,11 +212,7 @@ final readonly class ReportRuns
         $this->store->write(WorkingTable::ReportRuns, static fn (Builder $table): int => $table->where('person_id', $fromPersonKey)->update(['person_id' => $toPersonKey]));
     }
 
-    /**
-     * The run an id names, whether it stands or not, for this class's own use right after it wrote it.
-     *
-     * @param  string  $publicId  Its id.
-     */
+    /** The run an id names, whether it stands or not, for this class's own use right after it wrote it. */
     private function read(string $publicId): ?KeptReportRun
     {
         $row = $this->store->table(WorkingTable::ReportRuns)->where('public_id', $publicId)->first();
@@ -245,7 +223,6 @@ final readonly class ReportRuns
     /**
      * Settle a waiting run.
      *
-     * @param  KeptReportRun  $run  The run.
      * @param  ReportRunState  $state  Done or failed.
      * @param  ?string  $result  What it found, as JSON; null for nothing.
      */
@@ -258,8 +235,6 @@ final readonly class ReportRuns
 
     /**
      * A run from its row.
-     *
-     * @param  \stdClass  $row  The row.
      *
      * @throws \UnexpectedValueException For a row that is not as written.
      */

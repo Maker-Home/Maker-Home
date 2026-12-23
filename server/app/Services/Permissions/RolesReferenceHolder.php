@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * holding the global admin permission with no end than the two were. Roles belong to the person and not
  * to a sign-in, so whose sign-in is kept changes nothing here. Moving a holding is giving a role: each
  * holding that counts now and moves to the person kept is announced as `role.granted`, in the merge's
- * transaction, so the person, and the board where it makes a system admin, is told (D127); a holding
+ * transaction, so the person, and the board where it makes a system admin, is told (PRM-7); a holding
  * folded into one the kept person has already gives them nothing new and announces nothing. For the
  * same reason a merge where either person holds a role that has not ended, or any admin permission through
  * a certification (MEM-14), is refused with `roleHolder` to a caller who does not hold the global admin

@@ -24,15 +24,16 @@ use App\Support\Reports\KeptReportRun;
 use App\Support\System\SystemSettings;
 
 /**
- * The reports part's notices (REP-5, REP-8, SLK-8, SLK-10, MSG-2): a run is ready, to the
- * person it was run for, once a heavy one is done or a schedule ran it for them; a heavy run could not be
- * made, to its person, so nobody waits for one that never comes; and a schedule's post
- * to a destination. None carries a row: the person opens the run, which shows them only what they may
- * see. A post says the report's name and its day, and how many rows it found only for a report that
- * holds no personal data: a count of people of one type is told to everyone in the destination, so for a
- * report that holds personal data the post carries no count (SLK-9). A link goes only while a
- * first-party frontend is registered, and the words read whole without one. Each is sent outside any
- * transaction, once for one run or one schedule's day, the notifier sending nothing twice for one origin.
+ * The reports part's notices (REP-5, REP-8, SLK-8, SLK-10, MSG-2): a run is ready, to the person it was run
+ * for, once a heavy one is done or a schedule ran it for them; a heavy run could not be made, to its person,
+ * so nobody waits for one that never comes; and a schedule's post to a destination.
+ *
+ * None carries a row: the person opens the run, which shows them only what they may see. A post says the
+ * report's name and its day, and how many rows it found only for a report that holds no personal data: a
+ * count of people of one type is told to everyone in the destination, so for a report that holds personal
+ * data the post carries no count (SLK-9). A link goes only while a first-party frontend is registered, and
+ * the words read whole without one. Each is sent outside any transaction, once for one run or one schedule's
+ * day, the notifier sending nothing twice for one origin.
  */
 final readonly class ReportNotices
 {
@@ -126,7 +127,6 @@ final readonly class ReportNotices
      * Tell a person a run of theirs is ready.
      *
      * @param  Person  $person  Whom it was run for.
-     * @param  string  $reportName  The report's name.
      * @param  KeptReportRun  $run  The run, done.
      *
      * @throws \LogicException Inside a transaction.
@@ -144,7 +144,6 @@ final readonly class ReportNotices
      * Tell a person a heavy run of theirs could not be made.
      *
      * @param  Person  $person  Whom it was run for.
-     * @param  string  $reportName  The report's name.
      * @param  KeptReportRun  $run  The run, failed.
      *
      * @throws \LogicException Inside a transaction.
@@ -162,8 +161,6 @@ final readonly class ReportNotices
      * Post a schedule's report to its destination: with how many rows it found only where the report
      * holds no personal data.
      *
-     * @param  TransportDestination  $destination  Where.
-     * @param  string  $reportName  The report's name.
      * @param  KeptReportRun  $run  The run the schedule made, done.
      * @param  ?int  $rowCount  How many rows it found; null for a report that holds personal data.
      * @param  string  $origin  The schedule and its day, so a second send that day posts nothing.
@@ -183,8 +180,6 @@ final readonly class ReportNotices
     /**
      * The day or the period a run is for, as words; for a report of the state now, the moment it was run,
      * in the organization's time zone.
-     *
-     * @param  KeptReportRun  $run  The run.
      */
     private function days(KeptReportRun $run): string
     {

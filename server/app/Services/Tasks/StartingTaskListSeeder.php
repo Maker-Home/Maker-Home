@@ -8,14 +8,15 @@ use App\Contracts\ActorContext;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
-use App\Listeners\Tasks\MakeStartingTaskLists;
 use App\Support\Audit\Actor;
 
 /**
- * Makes a record for each declared task list that has none, given to the roles it starts with (docs/design.md
- * QUE-3, D155), audited as the system's doing at install. Run when a run of migrations ends or finds none
- * to run ({@see MakeStartingTaskLists}), after the starting roles are made, so a fresh install has them and
- * an upgrade makes them once. A task list someone has changed is never touched again.
+ * Makes a record for each declared task list that has none, given to the roles it starts with (QUE-3),
+ * audited as the system's doing at install.
+ *
+ * It runs when a run of migrations ends or finds none to run, after the starting roles are made, so a fresh
+ * install has the records and an upgrade makes them once. A task list someone has changed is never touched
+ * again.
  */
 final readonly class StartingTaskListSeeder
 {

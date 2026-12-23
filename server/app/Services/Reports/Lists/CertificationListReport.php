@@ -26,18 +26,18 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Requirements\RequirementWords;
 
 /**
- * The list of certifications, declared as a report (REP-3, ADM-1, CERT-1), so it can be
- * saved as a view, exported and sent on a schedule: every certification on file by the end of a day,
- * those not deleted or the deleted ones alone, by name, under the filters of the list `listCertifications` by the same names. It
- * reads its rows through the list's own query ({@see Certifications::listQuery()}), each value checked by
- * the list's own rules, and each row as the list answers it ({@see CertificationResources::rows()}). Whether
- * one is required to enter, and whether it carries any permission, are read by the same conditions the
- * list's filters keep to, so a cell and its filter never differ. It needs the permission that views
- * certifications, and holds no personal data: a row is about a certification and names nobody.
+ * The list of certifications, declared as a report (REP-3, ADM-1, CERT-1), so it can be saved as a view,
+ * exported and sent on a schedule: every certification on file by the end of a day, those not deleted or the
+ * deleted ones alone, by name, under the filters of the list `listCertifications` by the same names.
  *
- * An area's steward may hold the permission for their own areas alone, and the list gives them those
- * certifications alone; a report is kept, shared and sent, so it is never given a narrower list, and is
- * run only by a caller who holds the permission for every record ({@see WholeReport}).
+ * It reads its rows through the list's own query ({@see Certifications::listQuery()}), each value checked by
+ * the list's own rules, and each row as the list answers it ({@see CertificationResources::rows()}). Whether
+ * one is required to enter, and whether it carries any permission, are read by the same conditions the list's
+ * filters keep to, so a cell and its filter never differ. It needs the permission that views certifications,
+ * and holds no personal data: a row is about a certification and names nobody. An area's steward may hold the
+ * permission for their own areas alone, and the list gives them those certifications alone; a report is kept,
+ * shared and sent, so it is never given a narrower list, and is run only by a caller who holds the permission
+ * for every record ({@see WholeReport}).
  */
 final readonly class CertificationListReport implements ListReport, WholeReport
 {
@@ -57,27 +57,21 @@ final readonly class CertificationListReport implements ListReport, WholeReport
         private ListFilters $filters,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'certificationList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Certifications';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -135,18 +129,14 @@ final readonly class CertificationListReport implements ListReport, WholeReport
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -164,9 +154,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
         return [Permission::CertificationsCertificationView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -184,27 +172,21 @@ final readonly class CertificationListReport implements ListReport, WholeReport
         return [];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells when each certification was made, which the list shows already.
-     */
+    /** A past day tells when each certification was made, which the list shows already. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -214,7 +196,6 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -287,21 +268,13 @@ final readonly class CertificationListReport implements ListReport, WholeReport
         return implode('; ', array_map(static fn (Requirement $requirement): string => RequirementWords::of($requirement->type, $requirement->document?->title, $requirement->accepts), $requirements));
     }
 
-    /**
-     * A filter of true or false, already accepted; null where it was left out.
-     *
-     * @param  ?string  $value  The value.
-     */
+    /** A filter of true or false, already accepted; null for one left out. */
     private static function flag(?string $value): ?bool
     {
         return $value === null ? null : $value === 'true';
     }
 
-    /**
-     * A moment as a cell writes it, in UTC; null for none.
-     *
-     * @param  ?\DateTimeInterface  $moment  The moment.
-     */
+    /** A moment as a cell writes it, in UTC; null for none. */
     private static function moment(?\DateTimeInterface $moment): ?string
     {
         return $moment === null ? null : \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z');

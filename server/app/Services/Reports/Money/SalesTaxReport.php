@@ -20,21 +20,19 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Sales tax over a period (PAY-69, REP-4, REP-1, D310), in the shape the return asks for:
- * a row for each tax class the lines keep, taxable and untaxed apart, with the sales received and the
- * sales refunded; then a row for each tax by name and rate, with the tax collected and the tax
- * refunded. The figures are those of the ledger read over the period ({@see LedgerPeriods::movements()}),
- * the accounts of the lines' prices and of the taxes, so they are income by type's to the minor unit.
- * A line's class and rate are the ones it was priced with (R339, R344), never the table as it stands. It
- * needs the permission that reads the tax table, and its rows name nobody.
- *
- * The sales read in from a register (PAY-61, PAY-69) are counted with the rest, in rows of their own: their
- * price in the class row "Sales at a register", taxable for a sale whose tax is above nothing and untaxed
- * otherwise, their donation in its untaxed row, since no tax is collected on a donation; and their tax in
- * the tax row "Collected at a register", with no rate, since the payment company reports a sum and
- * neither a name nor a rate. The invoices paid elsewhere (PAY-64) are counted so in rows of their own
- * after the register's, "Invoices paid elsewhere" and "Collected on invoices elsewhere". Each with what was
- * given back of it. Such a row asks the permission that reads those sales ({@see MoneyReportWords::shownWith()}).
+ * Sales tax over a period (PAY-69, REP-4, REP-1), in the shape the return asks for: a row for each tax class the
+ * lines keep, taxable and untaxed apart, with the sales received and the sales refunded; then a row for each tax
+ * by name and rate, with the tax collected and the tax refunded. The figures are those of the ledger read over the
+ * period ({@see LedgerPeriods::movements()}), the accounts of the lines' prices and of the taxes, so they are
+ * income by type's to the minor unit. A line's class and rate are the ones it was priced with, never the table as
+ * it stands. It needs the permission that reads the tax table, and its rows name nobody. The sales read in from a
+ * register (PAY-61, PAY-69) are counted with the rest, in rows of their own: their price in the class row "Sales
+ * at a register", taxable for a sale whose tax is above nothing and untaxed otherwise, their donation in its
+ * untaxed row, since no tax is collected on a donation; and their tax in the tax row "Collected at a register",
+ * with no rate, since the payment company reports a sum and neither a name nor a rate. The invoices paid elsewhere
+ * (PAY-64) are counted so in rows of their own after the register's, "Invoices paid elsewhere" and "Collected on
+ * invoices elsewhere". Each with what was given back of it. Such a row asks the permission that reads those sales
+ * ({@see MoneyReportWords::shownWith()}).
  */
 final readonly class SalesTaxReport implements ReportDefinition, RowPermissionReport
 {

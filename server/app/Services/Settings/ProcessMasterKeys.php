@@ -13,27 +13,19 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * Which master key each running worker and scheduler process encrypts under (SEC-64,
- * R214), the working table `process_master_keys`.
+ * Which master key each running worker and scheduler process encrypts under (SEC-64), the working table
+ * `process_master_keys`.
  *
- * `mh oneoff reencrypt-secrets` runs in the server's own container, so the version it checks is that
- * container's, which its web server shares. A worker or a scheduler is a container of its own, and one
- * that was not made again from the changed environment still encrypts under the old key: what it writes
- * after the last walk can no longer be read once the old key leaves. So each of those processes says here
- * which key it holds, as it runs and at most once a {@see REPORT_SECONDS}: a worker on each turn of its
- * loop, naming the queue connection it drains, and the scheduler at each tick. A row is one machine's
- * process of one type (a container, where each service is one), so a worker that starts again after its
- * set number of jobs and the scheduler's tick of each minute keep one row.
- *
- * A worker says its key only between jobs, so a row is counted for as long as its connection could still
- * hand a claimed job on to another worker (its `retry_after`), and a report's interval beyond that: a
- * worker in an hour's import run is still counted. The scheduler names no connection and is counted for
- * the default connection's time; a connection this process does not know is counted for the longest of
- * all. A row is kept until it ages out, whether its process stopped or not: a stopped container keeps
- * the environment it was made with, and a worker gone quiet a moment ago may be started again as it was.
- * Writing its row also removes the rows that have aged out. While the table's migration has not run, a
- * report writes nothing and a read answers that there is no table, which the one-off never reads as
- * every process checked.
+ * A worker or a scheduler is a container of its own, and one not made again from the changed environment
+ * still encrypts under the old key, so what it writes cannot be read once the old key leaves. Each such
+ * process says here which key it holds, at most once a REPORT_SECONDS: a worker between jobs, naming the
+ * queue connection it drains, and the scheduler at each tick. A row is one machine's process of one type.
+ * A row is counted for as long as its connection could still hand a claimed job to another worker (its
+ * `retry_after`) and a report's interval beyond, the scheduler for the default connection's time and an
+ * unknown connection for the longest of all, and is kept until it ages out whether its process stopped or
+ * not, since a stopped container keeps the environment it was made with. Writing a row removes the rows
+ * that have aged out. Without the table a report writes nothing and a read answers that there is no table,
+ * which is never read as every process checked.
  */
 final class ProcessMasterKeys
 {
@@ -90,13 +82,13 @@ final class ProcessMasterKeys
     }
 
     /**
-     * Say which master key this process holds, unless it said so within {@see REPORT_SECONDS} or it says
-     * nothing, and remove the rows of processes that have aged out.
+     * Say which master key this process holds, unless it said so within REPORT_SECONDS or it says nothing,
+     * and remove the rows of processes that have aged out.
      *
      * @param  string  $type  What the process is: `worker` or `scheduler`.
      * @param  ?string  $connection  The queue connection a worker drains; null for the scheduler.
      *
-     * @throws QueryException When the database fails, but for the table not existing yet.
+     * @throws QueryException When the database fails, but for a missing table.
      */
     public function report(string $type, ?string $connection = null): void
     {
@@ -151,7 +143,7 @@ final class ProcessMasterKeys
      *
      * @return ?list<ProcessMasterKey>
      *
-     * @throws QueryException When the database fails, but for the table not existing yet.
+     * @throws QueryException When the database fails, but for a missing table.
      */
     public function heard(): ?array
     {
@@ -180,30 +172,26 @@ final class ProcessMasterKeys
      * @param  int  $masterVersion  The version every process should be on.
      * @return list<ProcessMasterKey>
      *
-     * @throws QueryException When the database fails, but for the table not existing yet.
+     * @throws QueryException When the database fails, but for a missing table.
      */
     public function onAnotherKey(int $masterVersion): array
     {
         return array_values(array_filter($this->heard() ?? [], static fn (ProcessMasterKey $process): bool => $process->masterVersion !== $masterVersion));
     }
 
-    /**
-     * The row's name for a process of one type on this machine.
-     *
-     * @param  string  $type  What the process is.
-     */
+    /** The row's name for a process of one type on this machine. */
     private function processName(string $type): string
     {
         return $this->machine.' '.$type;
     }
 
     /**
-     * Run a statement on the table, or nothing while its migration has not run.
+     * Run a statement on the table, or nothing where the table does not exist.
      *
      * @template TResult
      *
      * @param  \Closure(): TResult  $work  The statement.
-     * @return ?TResult Null when the table does not exist yet.
+     * @return ?TResult Null when the table does not exist.
      *
      * @throws QueryException When the database fails otherwise.
      */
@@ -219,11 +207,7 @@ final class ProcessMasterKeys
         }
     }
 
-    /**
-     * A moment as the table keeps it.
-     *
-     * @param  \DateTimeImmutable  $moment  The moment.
-     */
+    /** A moment as the table keeps it. */
     private static function stamp(\DateTimeImmutable $moment): string
     {
         return $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP');

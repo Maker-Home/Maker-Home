@@ -31,19 +31,15 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * What is set on each task list (QUE-3, QUE-4, D155): the roles it is given to and where it
- * posts. The one place those records are read and written.
+ * What is set on each task list (QUE-3, QUE-4): the roles it is given to and where it posts, the one
+ * writer of those records.
  *
- * Which roles work a task list is data on the task list, never on the role: a role says nothing about task lists
- * (PRM-3). A retired role gives nothing and is not listed. A task list declared after the starting task lists
- * were made has no record until a person sets something on it, and until then is given to no role and
- * posts as its starting mode says; {@see makeStarting()} makes a record for every declared task list that has none, the
- * security events task list posting each task to the alert destination and every other posting nothing.
- *
- * {@see eachItemDestinations()} is the one answer to where a task list posts each new task. A change that makes a
- * destination begin to be posted each task records the tasks then waiting as told there, in the change's own
- * transaction, so the destination is posted what comes after and not the whole backlog; nothing is inferred
- * from when the task list was last changed ({@see CountedTasks}).
+ * Which roles work a task list is data on the task list, never on the role (PRM-3). A retired role gives
+ * nothing and is not listed. A task list with no record is given to no role and posts as its starting mode
+ * says: the security events task list each task to the alert destination, every other nothing. A change that
+ * makes a destination begin to be posted each task records the tasks then waiting as told there, in the
+ * change's own transaction, so the destination is posted what comes after and not the whole backlog, and
+ * nothing is inferred from when the task list was last changed (QUE-4).
  */
 final readonly class TaskListSettings
 {
@@ -153,7 +149,7 @@ final readonly class TaskListSettings
 
     /**
      * The names of the task lists that post to a destination at a transport: what would stop being posted if
-     * it took on no new work (INT-15, R213). A task list that posts nothing does not count.
+     * it took on no new work (INT-15). A task list that posts nothing does not count.
      *
      * @param  int  $pluginRecordId  The transport's record.
      * @return list<string> In the catalogue's order.
@@ -258,7 +254,7 @@ final readonly class TaskListSettings
      * left as people set it, so running this again changes nothing, and two processes doing it at once
      * meet at one lock, so the second finds the first's records.
      *
-     * A starting role is found by the key it was made with (R108), never by the name it carries now: a
+     * A starting role is found by the key it was made with (QUE-3), never by the name it carries now: a
      * role renamed since is still found, a retired one gives nothing, and a role an admin made with that
      * name is not it. A starting role that is not found is named in the log.
      *

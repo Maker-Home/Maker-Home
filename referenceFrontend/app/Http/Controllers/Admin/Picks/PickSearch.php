@@ -18,16 +18,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The one page of a search a line of pills adds from (<x-pills-field>, docs/codingStandards.md, Pages;
- * resources/views/admin/picks/search.blade.php): up to {@see MOST} things of a set whose name holds the
- * words searched for (the field `search`, of the address or of a POST's body), each with its type's
- * words where the set has several. With script the line's combobox (<x-combobox picks="many">) asks it
- * by POST and reads its rows into the list under the line. With script off it
- * is a page of its own, opened by the line's add control with the form's typing kept
- * (App\Services\Admin\FormOutcome::rowsChanged()): it keeps that typing for one more page while the
- * person searches, and each result leads back to the form with the thing added ({@see AddPick}), Cancel
- * back to the form as it was typed. A person who may not make the set's list call is told so in the kit's
- * sentence, and nothing is asked.
+ * The one page of a search a line of pills adds from: up to MOST things of a set whose name holds the words
+ * searched for (the field `search`, of the address or of a POST's body), each with its type's words where
+ * the set has several.
+ *
+ * With script the line's combobox asks it by POST and reads its rows into the list under the line. With
+ * script off it is a page of its own, opened by the line's add control with the form's typing kept: it
+ * keeps that typing for one more page while the person searches, and each result leads back to the form
+ * with the thing added, Cancel back to the form as it was typed. A person who may not make the set's list
+ * call is told so in the kit's sentence, and nothing is asked.
  */
 final readonly class PickSearch
 {
@@ -53,9 +52,9 @@ final readonly class PickSearch
      * @param  Request  $request  The request, with the words searched for in its query or its body.
      * @param  string  $title  The page's title ("Add a certification").
      * @param  list<string>  $operations  The list calls the search makes, each of which the person must be allowed.
-     * @param  \Closure(string): (list<array{id: string, name: string, type: ?string}>|Refusal)  $find  The things whose name holds the words, empty words for any, at most {@see MOST}.
+     * @param  \Closure(string): (list<array{id: string, name: string, type: ?string}>|Refusal)  $find  The things whose name holds the words, empty words for any, at most MOST.
      * @param  string  $operation  The operation a refusal is read as.
-     * @param  ?string  $within  The record the set is within, carried in the page's address ({@see Pills::WITHIN}); null for a set of its own.
+     * @param  ?string  $within  The record the set is within, carried in the page's address; null for a set of its own.
      * @param  ?string  $none  The words where nothing is found and nothing was typed, for a set that can be empty (a program with no instructors); null for the kit's.
      */
     public function page(Request $request, string $title, array $operations, \Closure $find, string $operation, ?string $within = null, ?string $none = null): Response
@@ -83,7 +82,7 @@ final readonly class PickSearch
     }
 
     /**
-     * The things whose name holds the words, ignoring case, by name, at most {@see MOST}.
+     * The things whose name holds the words, ignoring case, by name, at most MOST.
      *
      * @param  list<array{id: string, name: string, type: ?string}>  $things  The things.
      * @param  string  $words  The words; empty for any.

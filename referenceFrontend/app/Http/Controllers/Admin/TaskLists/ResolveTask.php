@@ -12,10 +12,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/task-lists/{taskListKey}/tasks/{taskId}/resolve`: Resolve in a row of the system faults or the
- * security events task list (QUE-2, resolveTask): one press, no confirm, as an error tool's
- * Resolve is, since a later occurrence brings the task back. It goes with the task's version tag; the row
- * leaves the list in place, and a refusal is drawn in the task's row.
+ * `POST /admin/task-lists/{taskListKey}/tasks/{taskId}/resolve`: resolve a task of a task list that counts
+ * repeats (QUE-2, resolveTask): one press, no confirm, since an occurrence after it brings the task back. It
+ * goes with the task's version tag; the row leaves the list in place, and a refusal is drawn in the task's
+ * row.
  */
 final readonly class ResolveTask
 {

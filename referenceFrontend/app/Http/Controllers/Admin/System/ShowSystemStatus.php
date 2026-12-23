@@ -22,23 +22,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/system`: the System status page (ADM-17, OPS-12, SEC-59): where the
- * database's migrations stand, and how the server's background work is doing. Nothing on it changes the
- * database.
+ * `GET /admin/system`: the System status page (ADM-17, OPS-12, SEC-59), where the database's migrations
+ * stand and how the server's background work is doing. Nothing on it changes the database.
  *
  * It asks, on opening and no more: readSystemStatus, for the Database card and the Server card;
- * listMigrations with the bar's filters, for the Migrations card ({@see MigrationList}); readSearchState
- * only for a person who may see the search engine, and readBackupStatus only for one who may see the
- * backups, for those two lines of the Server card. A refusal of either of the first two is drawn in
- * place of what it would have drawn, on a page answered with the status that refusal has on every
- * screen ({@see AdminResponses::statusOf()}); a refusal of either of the last two is said on its line.
- * An address the list's reader had to mend is answered with a redirect to the address as mended before
- * anything is read.
- *
- * The cards are parts of the page (public/assets/parts.js). Try again on a migration whose deferred
- * steps failed ({@see RetryMigrationSteps}) redraws {@see RETRY_TARGET}. The cards show the status as
- * read when the page was loaded, and the browser's reload reads it again. What Try again left is said as the notice; a refusal of it
- * is drawn beside the migration's Try again where the list shows that row, and as the notice otherwise.
+ * listMigrations with the bar's filters, for the Migrations card; readSearchState only for a person who
+ * may see the search engine, and readBackupStatus only for one who may see the backups, for those two
+ * lines of the Server card. A refusal of either of the first two is drawn in place of what it would have
+ * drawn, on a page answered with the status that refusal has on every screen; a refusal of either of the
+ * last two is said on its line. An address the list's reader had to mend is answered with a redirect to
+ * the address as mended before anything is read. The cards are parts of the page, and Try again on a
+ * migration whose deferred steps failed redraws RETRY_TARGET. The cards show the status as read when the
+ * page was loaded, and the browser's reload reads it again. What Try again left is said as the notice; a
+ * refusal of it is drawn beside the migration's Try again where the list shows that row, and as the
+ * notice otherwise.
  */
 final readonly class ShowSystemStatus
 {
@@ -75,11 +72,7 @@ final readonly class ShowSystemStatus
         private CurrentPerson $access,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with the list's filters and its cursor in its query.
-     */
+    /** The page, with the list's filters and its cursor read from the request's query. */
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $this->access->token();

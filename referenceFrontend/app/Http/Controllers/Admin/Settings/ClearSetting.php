@@ -16,14 +16,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/settings/{settingKey}`: Reset to default in More on a setting's page ({@see ShowSetting}), which
- * puts the setting back to its default (clearSetting, OPS-16, R133) and asks for a
- * reauthentication each time (SEC-59). Its stored value is removed, and the setting then reads its declared
- * default, a secret only where its declaration makes it one. It is offered behind a confirm on a setting that is
- * set, and goes with the setting's version tag the confirm was drawn with ({@see RecordTags}). It leads back to
- * the setting's page, keeping where it was opened from, as the query carries it or, after the dialog that
- * confirms it is you, as the confirm's form carries it ({@see OpenedFrom::keptOrSent()}), and a refusal is the
- * page's notice.
+ * `DELETE /admin/settings/{settingKey}`: Reset to default in More on a setting's page, which puts the
+ * setting back to its default (clearSetting, OPS-16) and asks for a reauthentication each time (SEC-59).
+ * Its stored value is removed, and the setting then reads its declared default, a secret only where its
+ * declaration makes it one. It is offered behind a confirm on a setting that is set, and goes with the
+ * setting's version tag the confirm was drawn with. It leads back to the setting's page, keeping the place
+ * it was opened from, as the query carries it or, after the dialog that confirms it is you, as the confirm's
+ * form carries it, and a refusal is the page's notice.
  */
 final readonly class ClearSetting
 {
@@ -41,10 +40,7 @@ final readonly class ClearSetting
     ) {}
 
     /**
-     * Put it back.
-     *
-     * @param  Request  $request  The confirmed form, which carries its forgery token and the setting's version tag.
-     * @param  string  $settingKey  The setting's key, from the path.
+     * Put it back, from the confirmed form, which carries its forgery token and the setting's version tag.
      */
     public function __invoke(Request $request, string $settingKey): RedirectResponse
     {

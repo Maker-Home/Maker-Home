@@ -19,16 +19,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Saved views (REP-3): one person's named sets of a report's own parameters, with a
- * group and an order, written through the audit path in the caller's transaction. A view's parameters,
- * group and order are checked against its report as a run's are, and its name is its own among the
- * person's views of that report. A view is shared with everyone who may open its report's list unless
- * its maker turns that off, and only its maker changes or removes it. A schedule made from a view holds a
- * copy of its parameters, group and order, so changing or removing the view changes nothing a schedule
- * sends.
+ * Saved views (REP-3): one person's named sets of a report's own parameters, with a group and an order,
+ * written through the audit path in the caller's transaction.
  *
- * Until the migration that adds a view's order and sharing has run ({@see ReportOrderColumns}), a view
- * is saved and changed without either and is its maker's alone, as before views were shared.
+ * A view's parameters, group and order are checked against its report as a run's are, and its name is its own
+ * among the person's views of that report. A view is shared with everyone who may open its report's list
+ * unless its maker turns that off, and only its maker changes or removes it. A schedule made from a view
+ * holds a copy of its parameters, group and order, so changing or removing the view changes nothing a
+ * schedule sends. Until the migration that adds a view's order and sharing has run
+ * ({@see ReportOrderColumns}), a view is saved and changed without either and is its maker's alone.
  */
 final readonly class SavedViews
 {
@@ -49,9 +48,6 @@ final readonly class SavedViews
     /**
      * Save a view.
      *
-     * @param  Person  $person  Whose it is.
-     * @param  ReportDefinition  $definition  The report.
-     * @param  string  $name  Its name.
      * @param  ?string  $groupBy  The column its rows are grouped by.
      * @param  array<string, string>  $parameters  The report's own parameters.
      * @param  ?string  $sort  The order of its report's list; null for the list's own.
@@ -84,14 +80,10 @@ final readonly class SavedViews
     /**
      * Change what a view holds: only what is given changes.
      *
-     * @param  SavedView  $view  The view.
-     * @param  ReportDefinition  $definition  Its report.
      * @param  ?string  $name  A new name; null to keep it.
      * @param  bool  $changesGroup  Whether the group is given, null for none.
-     * @param  ?string  $groupBy  The new group.
      * @param  ?array<string, string>  $parameters  The new parameters, whole; null to keep them.
      * @param  bool  $changesSort  Whether the order is given, null for the list's own.
-     * @param  ?string  $sort  The new order.
      * @param  ?bool  $shared  Whether its maker now shares it; null to keep it.
      * @return SavedView|Refusal As {@see create()}.
      */
@@ -116,41 +108,25 @@ final readonly class SavedViews
         return $view->shareWith($definition->permissions()[0]);
     }
 
-    /**
-     * Remove a view. A schedule made from it goes on sending the copy it holds.
-     *
-     * @param  SavedView  $view  The view.
-     */
+    /** Remove a view. A schedule made from it goes on sending the copy it holds. */
     public function remove(SavedView $view): void
     {
         $view->delete();
     }
 
-    /**
-     * The person a caller is, as they stand; null for a key alone.
-     *
-     * @param  Caller  $caller  Who calls.
-     */
+    /** The person a caller is, as they stand; null for a key alone. */
     public function personOf(Caller $caller): ?Person
     {
         return $caller->personId === null ? null : Person::query()->where('public_id', $caller->personId->value)->whereNull('merged_into_person_id')->first();
     }
 
-    /**
-     * The view an id names; null for none.
-     *
-     * @param  string  $publicId  Its id.
-     */
+    /** The view an id names; null for none. */
     public function find(string $publicId): ?SavedView
     {
         return SavedView::query()->where('public_id', $publicId)->first();
     }
 
-    /**
-     * The view an id names, with whom it may be shared set on it; null for none.
-     *
-     * @param  string  $publicId  Its id.
-     */
+    /** The view an id names, with whom it may be shared set on it; null for none. */
     public function findShared(string $publicId): ?SavedView
     {
         $view = $this->find($publicId);
@@ -166,8 +142,6 @@ final readonly class SavedViews
      * a condition of the list's query, so a view left out leaves no gap in a page that would tell it is
      * there.
      *
-     * @param  Person  $person  Whose.
-     * @param  PageRequest  $page  The page.
      * @param  ?string  $reportKey  Only the views of this report; null for every report.
      * @param  list<string>  $sharedOf  The keys of the reports whose shared views are given: those whose
      *                                  list the caller may open. Empty for their own alone.
@@ -214,11 +188,7 @@ final readonly class SavedViews
         return $read->withItems(array_map($this->withListPermission(...), $views));
     }
 
-    /**
-     * A view, with whom it may be shared set on it: those who hold the first permission of its report.
-     *
-     * @param  SavedView  $view  The view.
-     */
+    /** A view, with whom it may be shared set on it: those who hold the first permission of its report. */
     private function withListPermission(SavedView $view): SavedView
     {
         return $view->shareWith($this->definitions->find($view->report_key)?->permissions()[0]);
@@ -229,7 +199,6 @@ final readonly class SavedViews
      * has for its report already is kept under its name with the merged person's id after it.
      *
      * @param  int  $fromPersonKey  The person merged away.
-     * @param  int  $toPersonKey  The person kept.
      */
     public function movePerson(int $fromPersonKey, int $toPersonKey): void
     {
@@ -243,10 +212,7 @@ final readonly class SavedViews
     /**
      * What is wrong with a view's group, parameters and order for its report; null for nothing.
      *
-     * @param  ReportDefinition  $definition  The report.
-     * @param  ?string  $groupBy  The group.
      * @param  array<string, string>  $parameters  The parameters.
-     * @param  ?string  $sort  The order.
      */
     private static function faults(ReportDefinition $definition, ?string $groupBy, array $parameters, ?string $sort): ?Refusal
     {
@@ -265,9 +231,6 @@ final readonly class SavedViews
     /**
      * Whether a person has a view of a report under a name, other than one.
      *
-     * @param  int  $personKey  The person.
-     * @param  string  $reportKey  The report.
-     * @param  string  $name  The name.
      * @param  ?int  $except  A view to leave out.
      */
     private function nameTaken(int $personKey, string $reportKey, string $name, ?int $except): bool
@@ -280,9 +243,7 @@ final readonly class SavedViews
         return $query->exists();
     }
 
-    /**
-     * The refusal of a name taken.
-     */
+    /** The refusal of a name taken. */
     private static function nameTakenRefusal(): Refusal
     {
         return new Refusal(RefusalCode::SavedViewNameTaken, 'You have a saved view of this report with that name already.', 'A saved view\'s name is unique among one person\'s views of one report.', ['name' => 'Taken.']);

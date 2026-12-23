@@ -17,28 +17,25 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * When each holding was last used (PRM-8, D154): the stamp the permission function writes
- * when it answers yes because of a role or a certification, kept in the working table of the holding's
- * type, `role_grant_uses` for a role given and `certification_holding_uses` for a certification held, and
- * the one reader of it for the answers that carry `lastUsedAt`.
+ * When each holding was last used (PRM-8): the stamp written when a role or a certification allows
+ * something, kept in the working table of the holding's type, `role_grant_uses` for a role given and
+ * `certification_holding_uses` for a certification held, and the one reader of it for the answers that carry
+ * `lastUsedAt`.
  *
- * A holding is stamped at most once an hour, and the stamp is written outside the transaction of the call
- * that used it: once that transaction commits, or at once where none is open, so a call holds no lock on a
- * holding while its transaction is open. A use asked inside the transaction (a record, a field) is stamped
- * only where the call went through: a call refused or failed there is rolled back and stamps nothing of it.
- * The operation's own permission is asked before the transaction opens and is stamped at once, since the
- * holding let the call in, whatever the call is answered after. The write reads the stamps first, without a lock, and writes only those an hour or more old, taking
- * their rows in order of row key, so a burst of calls of one person takes no lock after the first and two
- * calls that stamp the same holdings in opposite orders never wait on each other reversed. This process
- * does not ask again within the hour for a holding it stamped or found stamped. A stamp is a fact of use and
- * never a decision: nothing reads it to allow or refuse. While a table's migration is pending nothing is
- * stamped in it and nothing is read from it, so an answer is still given: a read or a write made inside a
- * transaction runs under a savepoint of its own, so a missing table leaves the transaction around it
- * usable, and once a table is found missing this process stops asking for it.
- *
- * A role given is stamped only while it has not ended. A certification held is stamped as the permission
- * function was just given it, counting, by the certifications part: whether it counts is that part's to
- * say, so the stamp reads none of its tables.
+ * A stamp is a fact of use and never a decision: nothing reads it to allow or refuse. A holding is stamped at
+ * most once an hour, and the stamp is written outside the transaction of the call that used it, once that
+ * transaction commits or at once where none is open, so a call holds no lock on a holding while its
+ * transaction is open and a call refused or failed inside its transaction stamps nothing of what it asked
+ * there; the operation's own permission is asked before the transaction opens and is stamped at once, since
+ * the holding let the call in. The write reads the stamps first, without a lock, and writes only those an
+ * hour or more old, taking their rows in order of row key, so a burst of calls of one person takes no lock
+ * after the first and two calls that stamp the same holdings never wait on each other reversed; this process
+ * does not ask again within the hour for a holding it stamped or found stamped. A role given is stamped only
+ * while it has not ended; a certification held is stamped as the certifications part gave it, counting, and
+ * the stamp reads none of that part's tables. While a table's migration is pending nothing is stamped in it or
+ * read from it, and an answer is still given: a statement inside a transaction runs under a savepoint of its
+ * own, so a missing table leaves the transaction around it usable, and once a table is found missing this
+ * process stops asking for it.
  */
 final class GrantUses
 {

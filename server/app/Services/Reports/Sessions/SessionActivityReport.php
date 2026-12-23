@@ -32,21 +32,22 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What each session of a span of days did (REP-4, REP-1, REP-2, REP-9): a row for each session
- * published by the moment the run is for, not a private use of an area, that started in the
- * span, canceled ones included with their state. It gives the session's title, day, program, categories and
- * instructors as every class page shows them, its seats as {@see SessionRules} reads them, and the seats
- * taken, registrations not canceled before its start, check-ins and completions by then, all events' counts read in one statement. Its
- * no-shows are those attendance says ({@see AttendanceReader}) of a session whose attendance was submitted
- * by then. Its income is what its seats and materials fees were paid less what was given back, before tax,
- * as the ledger's rows on file by then say ({@see EarningFigures::feesCollected()}), a money column shown
- * only to a reader who lists every payment. It may be narrowed to a program, a category or an instructor,
- * grouped by program, and set beside the period before. A class is marked where its program had unmet
- * demand at the moment the run is for, by the demand board's own rule ({@see Demand::unmetAt()}), read
- * once for every program the rows name: a column shown only to a reader who sees every program's demand.
+ * What each session of a span of days did (REP-4, REP-1, REP-2, REP-9): a row for each session published by
+ * the moment the run is for, not a private use of an area, that started in the span, canceled ones included
+ * with their state.
  *
- * A row is about an event and names nobody but its instructors, whom every class page names, so it holds
- * no personal data. A run reads the same few statements however many sessions the span holds.
+ * It gives the session's title, day, program, categories and instructors as every class page shows them, its
+ * seats as {@see SessionRules} reads them, and the seats taken, registrations not canceled before its start,
+ * check-ins and completions by then, all events' counts read in one statement. Its no-shows are those
+ * attendance says ({@see AttendanceReader}) of a session whose attendance was submitted by then. Its income
+ * is what its seats and materials fees were paid less what was given back, before tax, as the ledger's rows
+ * on file by then say ({@see EarningFigures::feesCollected()}), a money column shown only to a reader who
+ * lists every payment. It may be narrowed to a program, a category or an instructor, grouped by program, and
+ * set beside the period before. A class is marked where its program had unmet demand at the moment the run is
+ * for, by the demand board's own rule ({@see Demand::unmetAt()}), read once for every program the rows name:
+ * a column shown only to a reader who sees every program's demand. A row is about an event and names nobody
+ * but its instructors, whom every class page names, so it holds no personal data. A run reads the same few
+ * statements however many sessions the span holds.
  */
 final readonly class SessionActivityReport implements ReportDefinition
 {
@@ -112,27 +113,21 @@ final readonly class SessionActivityReport implements ReportDefinition
         private Demand $demand,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'sessionActivity';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Session activity';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -206,18 +201,14 @@ final readonly class SessionActivityReport implements ReportDefinition
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * A run may set the period before beside its own.
-     */
+    /** A run may set the period before beside its own. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -235,36 +226,28 @@ final readonly class SessionActivityReport implements ReportDefinition
         return [Permission::EventsSessionView];
     }
 
-    /**
-     * It holds no personal data: an instructor's name is on every class page.
-     */
+    /** It holds no personal data: an instructor's name is on every class page. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past period tells nothing of a person.
-     */
+    /** A past period tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -459,7 +442,6 @@ final readonly class SessionActivityReport implements ReportDefinition
      * number.
      *
      * @param  list<Session>  $sessions  The sessions.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, int> By the sessions' row keys; a session with none is left out.
      */
     private function noShows(array $sessions, \DateTimeImmutable $at): array

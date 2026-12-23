@@ -1,5 +1,5 @@
 {{--
-    Save as new view (App\Http\Controllers\Admin\Lists\ShowSaveListView, ADM-1, REP-3): a form's own page
+    Save as new view (ADM-1, REP-3): a form's own page
     (<x-modal-page>), which a list's Views menu opens in a modal. It takes a name and whether the view is
     shared with everyone who can open the list, ticked to start, and carries the list's address ($list),
     whose filters and order it saves. $back is the list, for Cancel. $idempotencyKey is the key the form

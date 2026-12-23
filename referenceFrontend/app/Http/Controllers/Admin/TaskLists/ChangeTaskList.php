@@ -25,24 +25,17 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/task-lists/{taskListKey}/settings`: change which roles work a task list and where it posts
- * (QUE-3, QUE-4, SLK-6, changeTaskList). The form carries, beside the roles ticked and the
- * posting chosen, the values its page was drawn with, under {@see DRAWN}: each of the two is sent only
- * where it was changed, so a save from a page drawn before another change does not put that change back,
- * and a form with nothing changed calls nothing. A destination is a row with a transport and the destination's
- * name there; a row left empty is no destination, so a refusal of the API's `posting.destinations.N` is marked
- * on the form's row that destination came from. A posting that is not one of the contract's cannot be sent,
- * and is answered here as the API answers a malformed field. A change that gives the task list to no role is
- * first shown on a page of its own that names the task list and says nobody will then see its tasks, and is
- * sent only from there ({@see CONFIRMED}): its work comes by a task list's role alone (QUE-3, D155).
- * changeTaskList asks no reauthentication.
+ * (QUE-3, QUE-4, SLK-6, changeTaskList), which asks no reauthentication.
  *
- * The settings open in a modal over the list of task lists and over the task list's own page. Saved, the browser
- * goes back to the one of those the form was sent from, as the request's Referer from this frontend says,
- * with its query, so the modal closes and that page's parts are drawn again in place
- * (public/assets/parts.js); sent from anywhere else, as a page of its own with script off, it comes back
- * to the settings. A refusal is drawn on the settings, in the modal. A press of "+ Add channel" or a
- * row's Remove sent with script off saves nothing and draws the settings again with one row more or one
- * row less ({@see FormOutcome::rowsChanged()}).
+ * The form carries, beside the roles ticked and the posting chosen, the values its page was drawn with: each
+ * of the two is sent only where it differs from them, so a save from a page drawn before another change does
+ * not put that change back, and a form with nothing changed calls nothing. A row left empty is no destination,
+ * so a refusal of the API's `posting.destinations.N` is marked on the form's row that destination came from;
+ * a posting that is not one of the contract's is answered here as the API answers a malformed field. A change
+ * that gives the task list to no role is first shown on a page of its own that says nobody will then see its
+ * tasks, and is sent only from there, since a task list's work comes by its roles alone (QUE-3). Saved, the
+ * browser goes back to the page the form was sent from, as the request's Referer from this frontend says,
+ * and otherwise to the settings; a refusal is drawn on the settings.
  */
 final readonly class ChangeTaskList
 {

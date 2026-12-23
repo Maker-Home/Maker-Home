@@ -13,11 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/report-schedules/new`: a new schedule's page (REP-5, D317), a page that is its
- * form under the record head, which the list's New schedule leads to, with Back alone to the list and
- * Create: the report, one of the caller's saved views of it or none, how often, and a role or a chat
- * channel to send it to, from what {@see ScheduleChoices} offers. Its fields and Create are drawn disabled
- * where the person may not call `createReportSchedule`; the API still decides when the form is sent.
+ * `GET /admin/report-schedules/new`: a new schedule's page, which is its form (REP-5,
+ * `reference/architecture.md`): the report, one of the caller's saved views of it or none, how often, and a
+ * role or a chat channel to send it to. Its fields and Create are drawn disabled where the person may not
+ * call `createReportSchedule`; the API still decides when the form is sent.
  */
 final readonly class ShowCreateReportSchedule
 {

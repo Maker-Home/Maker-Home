@@ -24,11 +24,9 @@ use Psr\Clock\ClockInterface;
 /**
  * `POST /admin/system/migrations/{migration}/retry`: Try again, on a migration whose deferred steps
  * failed (ADM-17, OPS-11, OPS-12): schedules the job that runs a migration's deferred
- * steps to run once, now, for that migration (scheduleJob), so the steps not yet done run, from the one
+ * steps to run once, now, for that migration (scheduleJob), so the steps still waiting run, from the one
  * that failed, then the cleanup. It sends no word to run every step again. Scheduling a job asks a
- * reauthentication each time (SEC-59), through the one dialog that confirms it is you, as the Jobs page
- * does ({@see SystemScreenResponses::carryOut()}).
- *
+ * reauthentication each time (SEC-59), through the one dialog that confirms it is you.
  * It goes back to the System status page as it was pressed on: the form carries the list's filters, its
  * page and the open view, read again by the list's reader. A refusal keeps the migration's name for that
  * page, which draws the refusal beside its Try again.
@@ -56,11 +54,8 @@ final readonly class RetryMigrationSteps implements ProvenAction
     ) {}
 
     /**
-     * Try it again.
-     *
-     * @param  Request  $request  The form, with the list's filters, its cursor and its open view, which is
-     *                            offered again after a reauthentication.
-     * @param  string  $migration  The migration's name, from the path.
+     * Try it again, from the form with the list's filters, its cursor and its open view, which is offered
+     * again after a reauthentication.
      */
     public function __invoke(Request $request, string $migration): RedirectResponse
     {

@@ -21,17 +21,14 @@ use Illuminate\Database\QueryException;
  * of its life, or, in a worker, for the rest of the job: a value changed since reaches a request when it
  * next starts and a worker when its next job starts, so code never sees a setting change under it part
  * way through, and a worker never runs on a value older than its job. That is why a shared structured
- * setting is never read, changed and written back from a snapshot ({@see SettingsStore::patch()}). A
- * long-running process told that settings changed reads them again with {@see refresh()}, as a worker
- * does at the start of each job; a check that must see the value last committed reads it past the
- * snapshot ({@see storedText()}). While the table's migration is pending every setting reads its
- * default, so the server still starts: whether the table is there is asked of the catalogue, never by a
- * read that fails, so a caller's transaction is never aborted by it, and the answer is kept as the
- * snapshot is.
- *
- * Each getter answers only for a setting declared with its own type, as the declared-defaults reader does.
- * A stored value of another type than the declaration's, which only a changed declaration can leave,
- * is a part's bug and throws, never a silent fallback to the default.
+ * setting is never read, changed and written back from a snapshot. A long-running process told that
+ * settings changed reads them again, as a worker does at the start of each job; a check that must see the
+ * value last committed reads it past the snapshot. Without the table every setting reads its default, so
+ * the server still starts: whether the table is there is asked of the catalogue, never by a read that
+ * fails, so a caller's transaction is never aborted by it, and the answer is kept as the snapshot is. Each
+ * getter answers only for a setting declared with its own type. A stored value of another type than the
+ * declaration's, which only a changed declaration can leave, is a part's bug and throws, never a silent
+ * fallback to the default.
  */
 final class StoredSettings implements SettingsReader
 {
@@ -50,11 +47,7 @@ final class StoredSettings implements SettingsReader
         private readonly Keyring $keyring,
     ) {}
 
-    /**
-     * Whether a setting is declared.
-     *
-     * @param  string  $name  The setting's name.
-     */
+    /** Whether a setting is declared. */
     #[\Override]
     public function has(string $name): bool
     {
@@ -63,8 +56,6 @@ final class StoredSettings implements SettingsReader
 
     /**
      * A text setting.
-     *
-     * @param  string  $name  The setting's name.
      *
      * @throws \LogicException When it is not declared as text, or its stored value is not text.
      */
@@ -82,8 +73,6 @@ final class StoredSettings implements SettingsReader
     /**
      * A whole-number setting.
      *
-     * @param  string  $name  The setting's name.
-     *
      * @throws \LogicException When it is not declared as a whole number, or its stored value is not one.
      */
     #[\Override]
@@ -99,8 +88,6 @@ final class StoredSettings implements SettingsReader
 
     /**
      * A yes-or-no setting.
-     *
-     * @param  string  $name  The setting's name.
      *
      * @throws \LogicException When it is not declared as yes or no, or its stored value is not one.
      */
@@ -118,7 +105,6 @@ final class StoredSettings implements SettingsReader
     /**
      * A structured setting.
      *
-     * @param  string  $name  The setting's name.
      * @return array<array-key, mixed>
      *
      * @throws \LogicException When it is not declared as structured, or its stored value is not a structure.
@@ -137,8 +123,6 @@ final class StoredSettings implements SettingsReader
     /**
      * A text setting as stored now, read from its row past the snapshot, which stays as it was.
      *
-     * @param  string  $name  The setting's name.
-     *
      * @throws \LogicException When it is not declared as text, or its stored value is not text.
      * @throws \RuntimeException When a stored secret does not decrypt with the keys this process holds.
      */
@@ -155,8 +139,6 @@ final class StoredSettings implements SettingsReader
 
     /**
      * A whole-number setting as stored now, read from its row past the snapshot, which stays as it was.
-     *
-     * @param  string  $name  The setting's name.
      *
      * @throws \LogicException When it is not declared as a whole number, or its stored value is not one.
      * @throws \RuntimeException When a stored secret does not decrypt with the keys this process holds.
@@ -175,7 +157,6 @@ final class StoredSettings implements SettingsReader
     /**
      * A structured setting as stored now, read from its row past the snapshot, which stays as it was.
      *
-     * @param  string  $name  The setting's name.
      * @return array<array-key, mixed>
      *
      * @throws \LogicException When it is not declared as structured, or its stored value is not a structure.
@@ -194,10 +175,8 @@ final class StoredSettings implements SettingsReader
 
     /**
      * A setting's value as stored now, read from its row past the snapshot; its default where no row is,
-     * or while the table's migration is pending.
+     * or where there is no table.
      *
-     * @param  string  $name  The setting's name.
-     * @param  SettingType  $type  The type it is declared with.
      * @return string|int|bool|array<array-key, mixed>
      *
      * @throws \LogicException When it is not declared with the type.
@@ -227,8 +206,6 @@ final class StoredSettings implements SettingsReader
     /**
      * The value in force of a setting declared with the given type.
      *
-     * @param  string  $name  The setting's name.
-     * @param  SettingType  $type  The type the getter reads.
      * @return string|int|bool|array<array-key, mixed>
      *
      * @throws \LogicException When it is not declared, or declared with another type.
@@ -251,9 +228,6 @@ final class StoredSettings implements SettingsReader
     /**
      * A setting's declaration, which must be of the type the getter reads.
      *
-     * @param  string  $name  The setting's name.
-     * @param  SettingType  $type  The type the getter reads.
-     *
      * @throws \LogicException When it is not declared, or declared with another type.
      */
     private function declaredAs(string $name, SettingType $type): SettingDeclaration
@@ -272,8 +246,6 @@ final class StoredSettings implements SettingsReader
     /**
      * The value a stored row holds, decrypted where it is a secret.
      *
-     * @param  string  $name  The setting's name.
-     * @param  SettingType  $type  Its declared type.
      * @param  array{plain: ?string, secret: ?string}  $row  The row.
      * @return string|int|bool|array<array-key, mixed>
      *

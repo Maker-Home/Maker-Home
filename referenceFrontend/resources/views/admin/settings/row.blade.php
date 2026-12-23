@@ -1,10 +1,8 @@
 {{--
-    One row of a setting drawn as rows (App\Support\Admin\SettingRows, admin.settings.show, a row of
-    <x-repeater>): each of $shape's fields, a choice drawn as a select and any other as a line of text as
-    wide as its shape says, side by side where they fit; then its field Position
-    (data-mh-order-position), which sets the order with script off and which public/assets/orderRows.js
-    hides, drawing Move up and Move down. $place is the row's place, or App\Support\Kit\Repeater::PLACE in
-    the template of an empty row; $row its values by field.
+    One row of a setting drawn as ordered rows (OPS-16): each of $shape's fields, a choice drawn as a select
+    and any other as a line of text as wide as its shape says, then its field Position, which sets the order
+    with script off and which script hides, drawing Move up and Move down. $place is the row's place, or the
+    repeater's placeholder in the template of an empty row; $row its values by field.
 --}}
 @use('App\Support\Admin\SettingRows')
 @php

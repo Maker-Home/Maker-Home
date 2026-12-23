@@ -35,7 +35,7 @@ final readonly class CreateRole
      * Make it.
      *
      * @param  CreateRoleRequest  $request  The role.
-     * @return Role|Refusal A refusal with code `permissionMissing` when the caller no longer holds the
+     * @return Role|Refusal A refusal with code `permissionMissing` when the caller does not hold the
      *                      global admin permission by the time the change runs, or `unknownReference`
      *                      naming the field of a certification it would need that is deleted or never made.
      */

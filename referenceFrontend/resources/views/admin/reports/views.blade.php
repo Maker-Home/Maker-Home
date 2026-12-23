@@ -1,7 +1,6 @@
 {{--
-    The person's saved views of a report (App\Http\Controllers\Admin\Reports\ShowSavedViews, ADM-1, REP-3),
-    the oldest first, each a link that opens the report with it. The page asking opens it in a modal, by the element marked
-    data-mh-modal-body; with script off it is a page of its own, with a way back.
+    The person's saved views of a report (ADM-1, REP-3), the oldest first, each a link that opens the report
+    with it, a page of its own that opens in a modal where script is on.
 --}}
 <x-layouts.admin title="Saved views" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Saved views" data-mh-modal-title-id="savedViewsTitle" aria-labelledby="savedViewsTitle" data-testid="savedViewList">

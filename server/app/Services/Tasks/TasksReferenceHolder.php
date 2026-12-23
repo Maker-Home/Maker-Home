@@ -6,7 +6,6 @@ namespace App\Services\Tasks;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Concerns\KeptAsWritten;
 use App\Models\Tasks\TaskAssignment;
 use App\Models\Tasks\TaskNote;
 use App\Models\Tasks\TaskResolution;
@@ -15,13 +14,14 @@ use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The task lists' references to people, for a merge (MEM-14, QUE-2): who a task is assigned to,
- * who wrote a note, who resolved a task, and the task a note or an assignment was left on where that task is about
- * the person merged. A resolution is kept as written, so its one move goes through the row's audit path
- * ({@see KeptAsWritten::movePersonReference()}).
- * All move to the person kept, through each record's audit path, so the person kept is still assigned
- * the tasks the merged record was, is named on the notes it wrote, and has on their own task what was left
- * on the merged record's. One task has one assignment at most, so an assignment never says twice what another says.
+ * The task lists' references to people, for a merge (MEM-14, QUE-2): who a task is assigned to, who wrote a
+ * note, who resolved a task, and the task a note or an assignment was left on where that task is about the
+ * person merged.
+ *
+ * All move to the person kept, through each record's audit path, so the person kept is still assigned the
+ * tasks the merged record was, is named on the notes it wrote, and has on their own task what was left on the
+ * merged record's. A resolution is kept as written, so its one move goes through the row's audit path. One
+ * task has one assignment at most, so an assignment never says twice what another says.
  */
 final readonly class TasksReferenceHolder implements PersonReferenceHolder
 {

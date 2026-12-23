@@ -1,20 +1,8 @@
 {{--
-    One task list's settings (App\Http\Controllers\Admin\TaskLists\ShowTaskListSettings, QUE-3, QUE-4, SLK-6): the
-    roles that work it and where it posts, with the form that changes them. It is a form's own page
-    (<x-modal-page>): the list of task lists and the task list's own page open it in a modal, and it is a page of
-    its own with script off. $taskList is readTaskList's answer;
-    $roles the roles to choose from, a refusal, or null where the person may not list roles; $transports
-    the message transports a destination can be at, the same. The roles are a line of pills (<x-pills-field>),
-    each added through a search by name (admin.picks.roles); a role the task list names and the list does
-    not is a pill that says the page cannot name it, and a transport so is shown by its id, each kept. Where
-    the person may not list roles, the line is drawn with no remove marks and its add control disabled with
-    the kit's sentence, and the task list's roles are sent as hidden fields beside it; where they may not
-    list plugins, each chat service and "+ Add channel" are drawn disabled so: each sends what the task
-    list holds, so a save keeps it. The channels are
-    a table of the task list's rows, none where it has none, under the headings Chat service and Channel,
-    with Remove on each and "+ Add channel" under them (<x-repeater>, admin.taskLists.destinationRow).
-    The form also carries the values it was drawn with. It is
-    a full-width form: on a desktop who handles it stands beside what it sends.
+    One task list's settings, the roles that work it and where it posts, with the form that changes them
+    (QUE-3, QUE-4, SLK-6), a page of its own that opens in a modal where script is on. A role or a chat
+    service the task list names and the person may not list is drawn as it is and sent as drawn, so a save
+    keeps it; the form also carries the values it was drawn with, so only what changed is sent.
 --}}
 @use('App\ApiClient\PostingMode')
 @use('App\Http\Controllers\Admin\TaskLists\ChangeTaskList')

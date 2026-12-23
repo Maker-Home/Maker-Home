@@ -20,14 +20,16 @@ use App\Support\Reports\RunRead;
 use Illuminate\Http\Request;
 
 /**
- * What the operations on runs answer (REP-6, REP-7, REP-8), in one place so each
- * operation holds no rule: a run begun, a run read, a run exported. A run is its caller's own, and
- * another caller's is refused exactly as an id of no run is refused the caller (SEC-10), asked first; a
- * run whose report the catalogue no longer holds is not found; the caller must still be able to run its report, and to be given what
- * the run was asked ({@see ReportEngine::mayRead()}); a done run's result is the caller's view of it, and
- * answering that view to a key records it as an export, in the operation's transaction. Only a report given as a file is exported ({@see DownloadableReport}). A
- * run cut at the row limit is not exported: a file is added up by whoever opens it, and the rows it lacks
- * would be missed.
+ * What the operations on runs answer (REP-6, REP-7, REP-8), in one place so each operation holds no rule: a
+ * run begun, a run read, a run exported.
+ *
+ * A run is its caller's own, and another caller's is refused exactly as an id of no run is refused the caller
+ * (SEC-10), asked first; a run whose report the catalogue does not hold is not found; the caller must still
+ * be able to run its report, and to be given what the run was asked ({@see ReportEngine::mayRead()}); a done
+ * run's result is the caller's view of it, and answering that view to a key records it as an export, in the
+ * operation's transaction. Only a report given as a file is exported ({@see DownloadableReport}). A run cut
+ * at the row limit is not exported: a file is added up by whoever opens it, and the rows it lacks would be
+ * missed.
  */
 final readonly class ReportRunResources
 {
@@ -47,8 +49,6 @@ final readonly class ReportRunResources
     /**
      * Begin a run, and answer it with its result where it is done.
      *
-     * @param  Caller  $caller  Who runs it.
-     * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is run for.
      * @return RunRead|Refusal As {@see ReportEngine::start()}.
      */
@@ -68,7 +68,7 @@ final readonly class ReportRunResources
      * @param  Request  $request  The call, which names who reads and from where.
      * @param  KeptReportRun  $run  The run the path names, as `reportRunId`.
      * @return RunRead|Refusal What an id of no run is answered the caller, for another caller's run;
-     *                         `notFound` for one whose report the catalogue no longer holds; as
+     *                         `notFound` for one whose report the catalogue does not hold; as
      *                         {@see ReportEngine::mayRead()}.
      */
     public function read(Request $request, KeptReportRun $run): RunRead|Refusal
@@ -109,9 +109,7 @@ final readonly class ReportRunResources
         return $this->exports->download($caller, $definition, $run, $this->engine->view($caller, $definition, $run), AddressDetails::of($request)->callerAddress());
     }
 
-    /**
-     * The refusal to export a run cut at the row limit.
-     */
+    /** The refusal to export a run cut at the row limit. */
     public static function truncated(): Refusal
     {
         return new Refusal(
@@ -124,7 +122,7 @@ final readonly class ReportRunResources
     /**
      * A run's report, where the run is the caller's and the caller may still read it: the caller asked
      * first, a run that is not theirs refused as an id of no run is ({@see RecordPermissions::asMissing()});
-     * then the record, a run whose report the catalogue no longer holds not found.
+     * then the record, a run whose report the catalogue does not hold not found.
      *
      * @param  Request  $request  The call, which names who asks.
      * @param  KeptReportRun  $run  The run the path names, as `reportRunId`.
@@ -144,13 +142,7 @@ final readonly class ReportRunResources
         return $allowed === true ? $definition : $allowed;
     }
 
-    /**
-     * A run's answer: with the caller's view of its result once done.
-     *
-     * @param  Caller  $caller  Who is answered.
-     * @param  ReportDefinition  $definition  The report.
-     * @param  KeptReportRun  $run  The run.
-     */
+    /** A run's answer: with the caller's view of its result once done. */
     private function getResource(Caller $caller, ReportDefinition $definition, KeptReportRun $run): RunRead
     {
         if ($run->state !== ReportRunState::Done) {

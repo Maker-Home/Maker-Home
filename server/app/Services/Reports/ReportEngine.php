@@ -46,28 +46,25 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * The one engine that runs a report (REP-2, REP-6, REP-7, REP-8, REP-9), whatever
- * part defined it.
+ * The one engine that runs a report (REP-2, REP-6, REP-7, REP-8, REP-9), whatever part defined it.
  *
  * Who may run one: a caller who holds the report's own permission, and, for a report that holds personal
  * data, a key only where it also holds the permission to export personal data, since a key can give no
- * reauthentication (REP-7); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside its
- * cells is refused to a caller who does not see that field's class for everyone, as a list refuses a
+ * reauthentication (REP-7); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside
+ * its cells is refused to a caller who does not see that field's class for everyone, as a list refuses a
  * filter on such a field (SEC-10, API-5): a run given a parameter that filters on a person's field, or on
  * what a permission shows, a run of a list's report in an order on a person's field, and a run for a day
- * before today of a report whose past day tells a field ({@see mayAsk()}). All of it is
- * asked when the run begins and again each time it is read or exported ({@see mayRead()}), so a
- * permission taken away since is taken away from the kept result too.
- *
- * A run is checked against its definition, kept for the one caller it was run for, and worked: at once
- * for a light report, in the same call, and by the worker for a heavy one, which tells its person when it
- * is done (REP-8). What is kept is every row the definition gave, up to the setting's most; what a caller
- * reads is worked out each time it is read, through the permission function and the visibility classes
- * and never around them ({@see view()}): a person the caller may not be given, or on whom the caller
- * does not see the class a row tells by being there, is in no row, no count and no total. The engine
- * adds up only counts; a money column's totals are its definition's, from the ledger's reader.
- * Each answer to a key of a result of a report that holds personal data is recorded once as an
- * export, with how many rows and people it held ({@see ReportExports}).
+ * before today of a report whose past day tells a field. All of it is asked when the run begins and again
+ * each time it is read or exported, so a permission taken away since is taken away from the kept result too.
+ * A run is checked against its definition, kept for the one caller it was run for, and worked: at once for a
+ * light report, in the same call, and by the worker for a heavy one, which tells its person when it is done
+ * (REP-8). What is kept is every row the definition gave, up to the setting's most; what a caller reads is
+ * worked out each time it is read, through the permission function and the visibility classes and never
+ * around them: a person the caller may not be given, or on whom the caller does not see the class a row tells
+ * by being there, is in no row, no count and no total. The engine adds up only counts; a money column's
+ * totals are its definition's, from the ledger's reader. Each answer to a key of a result of a report that
+ * holds personal data is recorded once as an export, with how many rows and people it held
+ * ({@see ReportExports}).
  */
 final readonly class ReportEngine
 {
@@ -103,8 +100,6 @@ final readonly class ReportEngine
      * holds its permission for every record, so the catalogue, the report's own read, a saved view and a
      * schedule treat a caller who holds it only through a relationship as one who does not hold it.
      *
-     * @param  Caller  $caller  Who.
-     * @param  ReportDefinition  $definition  The report.
      * @return true|Refusal `permissionMissing` naming the report's own permission, `secondFactorNeeded`
      *                      where only roles whose powers are not live would give it, or
      *                      `exportPermissionNeeded` for a key without the permission to export personal
@@ -130,9 +125,6 @@ final readonly class ReportEngine
      * Whether a caller may read a run they were given, or export it: as {@see mayRun()}, and as
      * {@see mayAsk()} for what the run was asked. The one check every path to a kept run asks.
      *
-     * @param  Caller  $caller  Who reads.
-     * @param  ReportDefinition  $definition  The run's report.
-     * @param  KeptReportRun  $run  The run.
      * @return true|Refusal As {@see mayRun()} and {@see mayAsk()}.
      */
     public function mayRead(Caller $caller, ReportDefinition $definition, KeptReportRun $run): true|Refusal
@@ -148,8 +140,6 @@ final readonly class ReportEngine
      * permission function says. A refusal is counted as a security event once the operation's
      * transaction has ended (SEC-28), as a list's is.
      *
-     * @param  Caller  $caller  Who asks.
-     * @param  ReportDefinition  $definition  The report.
      * @param  array<string, string>  $parameters  The report's own parameters, by name.
      * @param  string  $to  The run's last day, `Y-m-d`.
      * @param  ?string  $sort  The order of a list's report; null for the list's own.
@@ -182,7 +172,6 @@ final readonly class ReportEngine
      * everyone ({@see WholeReport}). {@see mayAsk()} asks them of a caller, a schedule of its maker at
      * each send, where there is no caller.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  array<string, string>  $parameters  The report's own parameters, by name.
      * @param  string  $to  The run's last day, `Y-m-d`.
      * @param  ?string  $sort  The order of a list's report; null for the list's own.
@@ -216,9 +205,6 @@ final readonly class ReportEngine
      * the report does ({@see mayRun()}), and, for a report of a list that asks more, holding each
      * permission {@see ListReport::listPermissions()} names for every record. The views others share of a
      * report are given only to such a caller.
-     *
-     * @param  Caller  $caller  Who.
-     * @param  ReportDefinition  $definition  The report.
      */
     public function mayOpenList(Caller $caller, ReportDefinition $definition): bool
     {
@@ -232,9 +218,6 @@ final readonly class ReportEngine
     /**
      * Whether a caller holds for every record each permission the list a report stands for asks beside
      * the report's own ({@see ListReport::listPermissions()}); true for a report of no such list.
-     *
-     * @param  Caller  $caller  Who.
-     * @param  ReportDefinition  $definition  The report.
      */
     private function hasListPermissions(Caller $caller, ReportDefinition $definition): bool
     {
@@ -251,8 +234,6 @@ final readonly class ReportEngine
      * Whether a report's own permission is asked for every record, not only for the records a relationship
      * reaches: a report whose rows about nobody tell of everyone ({@see WholeReport}). The one place that
      * says so, for a caller ({@see mayRun()}) and for a schedule's maker ({@see permissionsAsked()}).
-     *
-     * @param  ReportDefinition  $definition  The report.
      */
     private static function asksEveryRecord(ReportDefinition $definition): bool
     {
@@ -264,8 +245,6 @@ final readonly class ReportEngine
      * permission function say: the one judgement of what a run asks ({@see mayAsk()}) and of the cells
      * of a column that asks a permission ({@see withheldColumns()}).
      *
-     * @param  Caller  $caller  Who.
-     * @param  Permission  $permission  The permission.
      * @return true|Refusal As the permission function answers it.
      */
     private function everywhere(Caller $caller, Permission $permission): true|Refusal
@@ -278,8 +257,6 @@ final readonly class ReportEngine
      * ({@see ReportColumn::$shownWith}) the reader does not hold for every record. Asked once for each
      * such column, whatever the number of rows.
      *
-     * @param  Caller  $caller  Who reads.
-     * @param  ReportDefinition  $definition  The report.
      * @return array<string, true>
      */
     private function withheldColumns(Caller $caller, ReportDefinition $definition): array
@@ -299,7 +276,6 @@ final readonly class ReportEngine
      * every record, by value, decided as a column's are ({@see withheldColumns()}). Asked once for each
      * permission, whatever the number of rows.
      *
-     * @param  Caller  $caller  Who reads.
      * @param  list<ReportRowValues>  $rows  The rows kept.
      * @return array<string, true>
      */
@@ -326,9 +302,6 @@ final readonly class ReportEngine
      * ({@see RowPermissionReport::rowPermissions()}), decided as a column's is ({@see withheldColumns()}).
      * Where a run was cut, a row past the cut may ask it, and the money totals, over the whole period,
      * would hold that row, so none of them is given. A report that declares none asks nothing.
-     *
-     * @param  Caller  $caller  Who reads.
-     * @param  ReportDefinition  $definition  The report.
      */
     private function lacksEveryRowPermission(Caller $caller, ReportDefinition $definition): bool
     {
@@ -386,12 +359,7 @@ final readonly class ReportEngine
         return array_values($distinct);
     }
 
-    /**
-     * The order of a list's report a value names; null for none, or for a report that takes no order.
-     *
-     * @param  ReportDefinition  $definition  The report.
-     * @param  ?string  $sort  The value.
-     */
+    /** The order of a list's report a value names; null for none, or for a report that takes no order. */
     public static function sortOf(ReportDefinition $definition, ?string $sort): ?ReportSort
     {
         if ($sort === null || ! $definition instanceof SortedReport) {
@@ -409,7 +377,6 @@ final readonly class ReportEngine
     /**
      * What is wrong with an order asked of a report; null for nothing: an order is one of its list's.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  ?string  $sort  The order; null for the list's own.
      */
     public static function sortFault(ReportDefinition $definition, ?string $sort): ?string
@@ -428,8 +395,6 @@ final readonly class ReportEngine
      * Begin a run for a caller: worked at once for a light report, pushed to the worker for a heavy one.
      * It is called in the operation's transaction, so a heavy run's job is pushed with it.
      *
-     * @param  Caller  $caller  Who runs it.
-     * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is asked for.
      * @return KeptReportRun|Refusal As {@see mayRun()}, `invalidArgument` naming each field at fault, or as
      *                               {@see mayAsk()}.
@@ -468,7 +433,6 @@ final readonly class ReportEngine
      * only of a list's report, one of its list's. A preset of days given is turned into its range's bounds,
      * counted from the run's last day, so the query, and the run kept with it, holds the days it covers.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is asked for.
      * @return ReportQuery|Refusal `invalidArgument` naming each field at fault.
      */
@@ -530,7 +494,6 @@ final readonly class ReportEngine
      * value that is not one of its choices, one it needs and was not given, or a preset of days that is no
      * preset or is given beside a bound of its range.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  array<string, string>  $parameters  The values, by name.
      * @return array<string, string>
      */
@@ -564,7 +527,6 @@ final readonly class ReportEngine
      * Work a waiting run: ask its definition for its rows, and those of the period before where asked,
      * with the totals of its money columns for each, and keep them.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  KeptReportRun  $run  The run, waiting.
      *
      * @throws \LogicException Where a definition that says it holds no personal data gives a row that
@@ -591,12 +553,7 @@ final readonly class ReportEngine
         return $this->runs->finish($run, new KeptReportResult(array_slice($rows, 0, $limit), $truncated, $previous, $totalsMoney ? $definition->moneyTotals($query) : [], $previousMoney));
     }
 
-    /**
-     * Whether a run is the caller's own: run for the person the caller is, or by the key that calls.
-     *
-     * @param  Caller  $caller  Who asks.
-     * @param  KeptReportRun  $run  The run.
-     */
+    /** Whether a run is the caller's own: run for the person the caller is, or by the key that calls. */
     public function isFor(Caller $caller, KeptReportRun $run): bool
     {
         [$personKey, $keyKey] = $this->keysOf($caller);
@@ -621,8 +578,6 @@ final readonly class ReportEngine
      * either period, to a reader who lacks a permission the report's rows may ask
      * ({@see lacksEveryRowPermission()}), since a row past the cut may ask it.
      *
-     * @param  Caller  $caller  Who reads.
-     * @param  ReportDefinition  $definition  The report.
      * @param  KeptReportRun  $run  The run, done.
      *
      * @throws \LogicException For a run that is not done.
@@ -669,11 +624,7 @@ final readonly class ReportEngine
         return new ReportView($definition->columns(), $rows, $totals, $previousTotals, $result->truncated, $shown, $moneyTotals, $previousMoneyTotals);
     }
 
-    /**
-     * The query of the period of the same length just before a query's (REP-9).
-     *
-     * @param  ReportQuery  $query  The query.
-     */
+    /** The query of the period of the same length just before a query's (REP-9). */
     public function previousOf(ReportQuery $query): ReportQuery
     {
         $from = CarbonImmutable::parse($query->from);
@@ -686,7 +637,6 @@ final readonly class ReportEngine
     /**
      * The row keys of the caller's person and key: the person for a token, the key for a key alone.
      *
-     * @param  Caller  $caller  Who.
      * @return array{0: ?int, 1: ?int}
      */
     public function keysOf(Caller $caller): array
@@ -701,19 +651,13 @@ final readonly class ReportEngine
         return [null, is_numeric($key) ? (int) $key : throw new \LogicException('A run is for a person or a key.')];
     }
 
-    /**
-     * The person a run was for, as they stand; null for a key's run, or a person merged away.
-     *
-     * @param  KeptReportRun  $run  The run.
-     */
+    /** The person a run was for, as they stand; null for a key's run, or a person merged away. */
     public function personOf(KeptReportRun $run): ?Person
     {
         return $run->personKey === null ? null : Person::query()->whereKey($run->personKey)->whereNull('merged_into_person_id')->first();
     }
 
-    /**
-     * The refusal of a personal report to a caller without the permission to export personal data.
-     */
+    /** The refusal of a personal report to a caller without the permission to export personal data. */
     public static function exportPermissionNeeded(): Refusal
     {
         return new Refusal(
@@ -729,7 +673,6 @@ final readonly class ReportEngine
      * record of whom it held; and no definition gives more than one row past the limit it was told, so
      * no run costs more than the limit allows.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  list<ReportRowValues>  $rows  Its rows.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
@@ -760,8 +703,6 @@ final readonly class ReportEngine
      * the run was not cut and every row the run kept is given, with the column's cell shown. Otherwise
      * the column's total is left out, since a total over a row withheld would tell what the row does not.
      *
-     * @param  Caller  $caller  Who reads.
-     * @param  ReportDefinition  $definition  The report.
      * @param  array<string, list<Money>>  $totals  The definition's totals, by column.
      * @param  list<ReportRowValues>  $rows  The rows they are over, as kept.
      * @param  bool  $truncated  Whether the run was cut.
@@ -826,7 +767,6 @@ final readonly class ReportEngine
      * emptied, and each cell of a column withheld from the caller emptied on every row, noting the
      * people shown and the classes shown of each.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  list<ReportRowValues>  $rows  The rows kept.
      * @param  array<string, Person>  $people  The people they name.
      * @param  array<string, list<VisibilityClass>>  $given  The people the caller is given, with the classes seen.
@@ -877,7 +817,6 @@ final readonly class ReportEngine
      * nothing else. A column whose cells are all empty, as a column a kept run was made before, totals
      * empty too.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  list<ReportRowValues>  $rows  The rows.
      * @return array<string, ?int>
      */
@@ -908,8 +847,6 @@ final readonly class ReportEngine
      * for each value, with that value, how many rows it holds, each totaled column of whole numbers
      * summed, and every other cell empty, a money column's among them.
      *
-     * @param  ReportDefinition  $definition  The report.
-     * @param  string  $groupBy  The column's key.
      * @param  list<ReportRowValues>  $rows  The rows the caller sees.
      * @return list<ReportRowValues>
      */

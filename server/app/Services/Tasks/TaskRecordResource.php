@@ -14,10 +14,11 @@ use App\Support\Api\ResolvedPath;
 use App\Support\Tasks\TaskInPath;
 
 /**
- * A task of a task list as a row of its task list's list gives it to the caller, built again under the task's lock,
- * for the check of the `If-Match` of an assignment, an unassignment or a resolution (API-26,
- * QUE-2): the lock each holds, and the row {@see ListTasks} gives, since a task has no read of one. A caller without the list's
- * permission drew no version, and is asked no tag.
+ * A task of a task list as a row of its task list's list gives it to the caller, built again under the task's
+ * lock, for the check of the `If-Match` of an assignment, an unassignment or a resolution (API-26, QUE-2).
+ *
+ * It takes the lock each of those writes holds, and gives the row the list gives, since a task has no read of
+ * its own. A caller without the list's permission drew no version, and is asked no tag.
  */
 final readonly class TaskRecordResource implements PathRecordResource
 {

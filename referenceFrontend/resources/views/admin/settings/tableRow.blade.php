@@ -1,9 +1,8 @@
 {{--
-    One row of a setting drawn as a table of rows (App\Support\Admin\SettingRows with `columns`,
-    admin.settings.show, a row of <x-repeater>): each of $shape's fields in a cell of its own, a choice drawn
-    as a select, a whole number as a number field and any other as a line of text, and Remove ($remove)
-    last. $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template of an empty row;
-    $row its values by field.
+    One row of a setting drawn as a table of rows (OPS-16): each of $shape's fields in a cell of its own, a
+    choice drawn as a select, a whole number as a number field and any other as a line of text, and Remove
+    ($remove) last. $place is the row's place, or the repeater's placeholder in the template of an empty
+    row; $row its values by field.
 --}}
 @use('App\Support\Admin\SettingRows')
 @php

@@ -17,7 +17,7 @@ use App\Support\Search\SearchWriteResult;
 use Psr\Log\LoggerInterface;
 
 /**
- * The search engine as the core is handed it (ADM-13, D261, SEC-48): every call goes
+ * The search engine as the core is handed it (ADM-13, SEC-48): every call goes
  * through one guard, so a throw or an answer the interface does not allow is logged once as an error, by
  * the call's name and the throw's class alone, and answered as `unavailable`. How long a call may take is
  * the engine's own code's to hold: finding to the search's own limit, `searchFindSeconds`.
@@ -147,8 +147,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
     }
 
     /**
-     * Answer asks, guarded: one answer for each ask, each found ask no
-     * longer than its limit.
+     * Answer asks, guarded: one answer for each ask, each found ask within its limit.
      *
      * @param  list<SearchQuery>  $asks  The asks.
      * @return list<SearchFound|Refusal>|Refusal
@@ -194,8 +193,8 @@ final readonly class GuardedSearchEngine implements SearchEngine
     }
 
     /**
-     * Whether answers to asks are ones the interface allows: one for each ask, in order, each found ask no
-     * longer than its limit.
+     * Whether answers to asks are ones the interface allows: one for each ask, in order, each found ask
+     * within its limit.
      *
      * @param  array<mixed>  $result  What the engine answered.
      * @param  list<SearchQuery>  $asks  The asks.

@@ -21,7 +21,7 @@ final readonly class Setting
      * @param  bool  $secret  Whether it is kept encrypted.
      * @param  bool  $isSet  Whether a value is stored; otherwise it reads its default.
      * @param  SettingType  $type  The type the setting is declared with. A structured value is changed in place with changeSetting.
-     * @param  bool  $keyed  Whether the value is an object kept by key, one entry at a time: it is then changed only in place, with changeSetting, and never replaced whole (R244).
+     * @param  bool  $keyed  Whether the value is an object kept by key, one entry at a time: it is then changed only in place, with changeSetting, and never replaced whole (OPS-16).
      * @param  ?ListedCapability  $pluginCapability  For a text setting whose value is a plugin's id, empty for none, the capability of the plugins it may name (listPlugins); null for any other.
      * @param  ?string  $transportSetting  For a text setting whose value is a destination, empty for none, the key of the setting whose value is the id of the message transport the destination is at (listDestinations); null for any other.
      * @param  ?SettingType  $itemType  For a structured setting whose value is a list of plain values, the type of each, `text` or `integer`; null for any other.
@@ -44,11 +44,7 @@ final readonly class Setting
         public string|int|bool|array|\stdClass|null $default,
     ) {}
 
-    /**
-     * The answer for a setting as stored now.
-     *
-     * @param  SettingView  $view  The setting.
-     */
+    /** The answer for a setting as stored now. */
     public static function of(SettingView $view): self
     {
         return new self(

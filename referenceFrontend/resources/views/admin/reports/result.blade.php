@@ -1,10 +1,7 @@
 {{--
-    A run's result, as readReportRun answers it for the person (App\Http\Controllers\Admin\Reports\ShowReport,
-    REP-3, REP-7, REP-8, REP-9): how many rows; a row for each, each cell as its column's type writes it
-    and an empty or hidden one as a dash; for a run grouped by a column, how many rows each group holds;
-    then a Total row with each column that is added up, a money column's totals one for each currency; and,
-    where the period before was asked, its totals in a row of their own. A run cut short says so and that
-    it must be narrowed to show every row.
+    A run's result, as readReportRun answers it for the person (REP-3, REP-7, REP-8, REP-9): its rows, each
+    cell as its column's type writes it, a Total row, and the period before's totals where asked. A run cut
+    short says so and that it must be narrowed to show every row.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportWords')
 @php

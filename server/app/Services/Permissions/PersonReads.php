@@ -68,7 +68,7 @@ final readonly class PersonReads
      */
     public function isAuthorized(Caller $caller, Person $person): bool
     {
-        // A link's or a hand-over's token reaches its own subject as it always did, by the classes it sees of them (SEC-32).
+        // A link's or a hand-over's token reaches its own subject by the classes it sees of them (SEC-32).
         return $this->seen->holds($caller, $person, Permission::MembersPersonMineView, fn (): bool => $this->getAuthorization()->checkRecordUnstamped($caller, self::KEYS, $person) === true
             || ($caller->type() === CallerType::Nobody && $caller->personId !== null && $this->classes->visibleClasses($caller, $person->publicId()) !== []));
     }

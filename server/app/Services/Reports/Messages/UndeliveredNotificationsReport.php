@@ -21,21 +21,19 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The notifications that could not be delivered over a period (REP-4, MSG-8, NTF-8,
- * REP-9): for each notification and channel, the messages that bounced or failed in the period and the
- * people they were for. A message counts where it is no broadcast's and not a test, its state is bounced or
- * failed, and its state changed in the period; neither state changes again, so a past period gives what
- * was true then. It is compared with the period before.
+ * The notifications that could not be delivered over a period (REP-4, MSG-8, NTF-8, REP-9): for each
+ * notification and channel, the messages that bounced or failed in the period and the people they were for.
  *
- * A row names its notification as the admin's list of notifications does, from its key in the catalogue,
- * and keeps the key beside it, so a key the catalogue no longer has is still found. The messages recorded
- * with no notification are a broadcast's, and a broadcast's are left out; a message with none that is counted is
- * named for what it is ({@see NO_NOTIFICATION}), never left blank.
- *
- * It is read from the record of messages in one statement and stores nothing. A row is about a
- * notification and names nobody, no address and no message's text, so it holds no personal data. The
- * record's permission can be limited to some people; a count over everyone's messages tells more than
- * that, so it is run only by a caller who holds it for every record ({@see WholeReport}).
+ * A message counts where it is no broadcast's and not a test, its state is bounced or failed, and its state
+ * changed in the period; neither state changes again, so a past period gives what was true then. It is
+ * compared with the period before. A row names its notification as the admin's list of notifications does,
+ * from its key in the catalogue, and keeps the key beside it, so a key the catalogue does not have is still
+ * found. The messages recorded with no notification are a broadcast's, and a broadcast's are left out; a
+ * message with none that is counted is named for what it is ({@see NO_NOTIFICATION}), never left blank. It is
+ * read from the record of messages in one statement and stores nothing. A row is about a notification and
+ * names nobody, no address and no message's text, so it holds no personal data. The record's permission can
+ * be limited to some people; a count over everyone's messages tells more than that, so it is run only by a
+ * caller who holds it for every record ({@see WholeReport}).
  */
 final readonly class UndeliveredNotificationsReport implements WholeReport
 {
@@ -64,27 +62,21 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
         private ConnectionResolverInterface $connections,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'undeliveredNotifications';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Notifications not delivered';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -136,18 +128,14 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * It sets the period before beside its own.
-     */
+    /** It sets the period before beside its own. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -165,36 +153,28 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
         return [Permission::MessagesMessageView, Permission::MessagesMessageMineView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells nothing of a person.
-     */
+    /** A past day tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -204,7 +184,6 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -245,7 +224,7 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
     /**
      * A notification by its name, as the admin's list of notifications names it: each dotted part of its key
      * in words, joined by a colon, `security.passwordChanged` reading "Security: password changed". A key
-     * the catalogue no longer has reads the same way, and a message with no notification by what it is.
+     * the catalogue does not have reads the same way, and a message with no notification by what it is.
      *
      * @param  ?string  $key  The notification's key; null for none.
      */
@@ -258,11 +237,7 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
         return ucfirst(implode(': ', array_map(static fn (string $part): string => mb_strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', ' ', $part)), explode('.', $key))));
     }
 
-    /**
-     * A channel in words.
-     *
-     * @param  Channel  $channel  The channel.
-     */
+    /** A channel in words. */
     private static function words(Channel $channel): string
     {
         return match ($channel) {

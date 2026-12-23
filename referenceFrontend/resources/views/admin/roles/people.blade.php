@@ -1,11 +1,7 @@
 {{--
-    Finding the person to give a role to (App\Http\Controllers\Admin\Roles\FindPerson). The box is the kit's
-    combobox, Name or email address, whose source is this page: as a person types it asks the page by POST
-    and shows the rows it draws under the box. Each person found ($people, a page of listPeople, null
-    before a search) is a row with their name, a link to their roles, where Give a role opens its form, and
-    their email address where the API answers it, so two people of one name are told apart. A refused
-    search is drawn in place of the rows, in the server's words. With script off Search draws the rows under
-    the box with their pages.
+    Finding the person to give a role to (PRM-7): a combobox that asks this page as a person types, each person
+    found a row that leads to their roles, with their email address where the API answers it, so two people of
+    one name are told apart. A refused search is drawn in place of the rows, in the server's words.
 --}}
 <x-layouts.admin title="Give a role" width="reading">
     <x-page-header title="Give a role" :back="route('admin.roles.index')" back-label="Roles">

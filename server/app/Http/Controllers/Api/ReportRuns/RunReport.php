@@ -12,12 +12,12 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Run a report (REP-2, REP-6, REP-8, REP-9) for a day or a period, any day up to today,
- * with the period before beside it where the report compares periods. Always answered 202: a light
- * report's run is done when it is answered and carries its result, as the caller may see it; a heavy
- * one's is worked in the background, read later by its id, and its person is told when it is ready.
+ * Run a report (REP-2, REP-6, REP-8, REP-9) for a day or a period, any day up to today, with the period
+ * before beside it where the report compares periods.
  *
- * A report that holds personal data is run by a key only where the key also holds the permission to
+ * Always answered 202: a light report's run is done when it is answered and carries its result, as the caller
+ * may see it; a heavy one's is worked in the background, read later by its id, and its person is told when it
+ * is ready. A report that holds personal data is run by a key only where the key also holds the permission to
  * export personal data (REP-7). The run is the caller's own and is kept a short time.
  */
 final readonly class RunReport

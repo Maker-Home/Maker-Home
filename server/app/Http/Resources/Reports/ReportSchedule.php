@@ -18,8 +18,8 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * A report sent on a schedule (REP-5, REP-7): what, how often, to a role or a shared
- * destination, and whether it has outlived its maker, so it sends nothing.
+ * A report sent on a schedule (REP-5, REP-7): what, how often, to a role or a shared destination, and whether
+ * it has outlived its maker, so it sends nothing.
  */
 final readonly class ReportSchedule
 {
@@ -34,15 +34,15 @@ final readonly class ReportSchedule
      * @param  ReportScheduleFrequency  $frequency  How often.
      * @param  ?PublicId  $roleId  The role whose holders it goes to; null for a destination.
      * @param  ?TransportDestination  $destination  The destination it is posted to; null for a role.
-     * @param  ?PublicId  $madeBy  The person who made it; null where they are no longer on file, or an integration key made it.
+     * @param  ?PublicId  $madeBy  The person who made it; null where they are gone from file, or an integration key made it.
      * @param  \DateTimeInterface  $createdAt  When it was made.
-     * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is
-     *                               suspended, or no longer holds what sending it needs: the permission to
+     * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is gone from file, is
+     *                               suspended, or has lost what sending it needs: the permission to
      *                               manage schedules, the report's own and, for a report that holds
      *                               personal data sent to a role, the permission to export it. Such a
      *                               schedule sends nothing until it is removed or its maker holds them again.
      *                               A schedule an integration key made has outlived it once the key is
-     *                               revoked, past its end, or no longer holds those. Derived.
+     *                               revoked, past its end, or has lost those. Derived.
      * @param  ?Reference  $madeByIntegrationKey  The integration key that made it, where a key did; null where a person did.
      */
     public function __construct(
@@ -62,7 +62,6 @@ final readonly class ReportSchedule
     /**
      * The answer for a schedule.
      *
-     * @param  ReportScheduleRecord  $schedule  The schedule.
      * @param  array{role: ?Role, maker: ?Person, makerKey: ?Reference, outlivedMaker: bool}  $names  What it names.
      */
     public static function of(ReportScheduleRecord $schedule, array $names): self

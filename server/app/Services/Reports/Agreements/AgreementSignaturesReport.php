@@ -24,18 +24,16 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Every signature of the agreements given in a period (AGR-9, AGR-2, AGR-8, REP-4): who signed
- * which agreement and version, as whom, in what name, where and when, at a check-in tablet the type of
- * credential shown and who had pointed it, the newest first. The agreement is the one its parameter names,
- * or each agreement the areas at the top list as the lists stand when it is run ({@see ReportAgreements}),
- * read together. A signature a merge voided is listed and marked, since every signature
- * stays on record, and a signature stays in the report whatever is later deleted of its person.
- *
- * It holds personal data: a row is the signature's person's, and the engine gives it only to a caller who
- * holds the permission that reads that person's agreements, a person holding it for their own and their
- * child's alone given theirs alone. A signature's moment is in its row, so a past period tells nothing
- * more. The signatures are read a batch at a time, each batch's people and versions read together, so a
- * run costs a few reads for each batch and not for each signature. It stores nothing.
+ * Every signature of the agreements given in a period (AGR-9, AGR-2, AGR-8, REP-4): who signed which agreement and
+ * version, as whom, in what name, where and when, at a check-in tablet the type of credential shown and who had
+ * pointed it, the newest first. The agreement is the one its parameter names, or each agreement the areas at the
+ * top list as the lists stand when it is run ({@see ReportAgreements}), read together. A signature a merge voided
+ * is listed and marked, since every signature stays on record, and a signature stays in the report whatever is
+ * later deleted of its person. It holds personal data: a row is the signature's person's, and the engine gives it
+ * only to a caller who holds the permission that reads that person's agreements, a person holding it for their own
+ * and their child's alone given theirs alone. A signature's moment is in its row, so a past period tells nothing
+ * more. The signatures are read a batch at a time, each batch's people and versions read together, so a run costs
+ * a few reads for each batch and not for each signature. It stores nothing.
  */
 final readonly class AgreementSignaturesReport implements ReportDefinition
 {

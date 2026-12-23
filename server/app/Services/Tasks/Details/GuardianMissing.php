@@ -24,27 +24,21 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tasks of the guardian missing task list (QUE-3, AGE-8, AGE-9): each member under 18 as
- * {@see Minors} decides it, by the date of birth, else the age saved on them, else the band a plan added
- * them as, who has no guardian on record. A member is a person a membership covers now,
- * as holder or through a household, that has not ended, whatever its standing, as the memberships part
- * answers it: a young person on record who is no member, or whose membership has ended, is not listed
- * (a child who comes to a session is caught by the agreements it asks). A person leaves the task list when a
- * guardian is added, when they are no longer under 18, when their membership ends, and when they are
- * merged into another record. A person with no age on record is not assumed to be young.
+ * The tasks of the guardian missing task list (QUE-3, AGE-8, AGE-9): each member under 18, by the date of
+ * birth, else the age saved on them, else the band a plan added them as, who has no guardian on record.
  *
- * The fact is taken to hold since the latest of: the person was recorded, they last lost a guardian, as
- * the audit trail records the guardianship's removal, and the newest membership that covers them as
- * holder or through the household they are in today began to cover them: when it was made, or for a
- * household's membership when their place there was recorded, if that is later. So a child recorded
- * before they became a member is a new task when they become one, by their own membership or by a place
- * in a household whose membership is older (R105), and an assignment made before is not carried over.
- *
- * Every read costs the same however many young people there are (the API's rule that every list has a
- * limit on what one call costs): the young people, their standings, the guardianships they lost, their
- * households and the memberships that cover them are each read once for them all. Only a person the
- * memberships part answers as suspended is asked again alone, since a suspension says nothing of
- * whether a membership covers them.
+ * A member is a person a membership covers now, as holder or through a household, that has not ended,
+ * whatever its standing: a young person on record who is no member, or whose membership has ended, is not
+ * listed, and a person with no age on record is not assumed to be young. A person leaves the task list when
+ * a guardian is added, when none of the three makes them under 18, when their membership ends, and when
+ * they are merged into another record. The fact holds since the latest of: the person was recorded, they
+ * last lost a guardian, as the audit trail records the guardianship's removal, and the newest membership
+ * that covers them began to cover them, which for a household's membership is when their place there was
+ * recorded if that is later. So a child recorded before they became a member is a new task when they become
+ * one, and an assignment made before is not carried over. Every read costs the same however many young
+ * people there are: the young people, their standings, the guardianships they lost, their households and
+ * the memberships that cover them are each read once for them all. Only a person answered as suspended is
+ * asked again alone, since a suspension says nothing of whether a membership covers them.
  */
 final readonly class GuardianMissing implements TaskListReader
 {

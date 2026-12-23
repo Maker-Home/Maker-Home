@@ -1,11 +1,7 @@
 {{--
-    Changing one holding of a role (App\Http\Controllers\Admin\Roles\ShowChangeRoleGrant, PRM-5, PRM-6, PRM-7):
-    $holding as the person's record answers it, $name the person's name, $personId, $limits the areas,
-    programs and mailing lists it may be limited to (admin.roles.limitField), the holding's limit chosen, and
-    $etag, the holding's version tag the form was drawn with (App\Support\Admin\RecordTags). It sends the end
-    and the limit it showed beside the fields, so what is left as it was is kept. It is a form's own page
-    (<x-modal-page>): the person's roles open it in a modal, and it is a page of its own with script off. A
-    refusal comes back here, drawn in the server's words with what was typed.
+    The form that changes one holding of a role (PRM-5, PRM-6, PRM-7), a page of its own that the person's
+    roles open in a modal. It sends the end and the limit it showed beside the fields, so what is left as it
+    was is kept, and a refusal comes back here in the server's words with what was typed.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Admin\Roles\LimitChoice')

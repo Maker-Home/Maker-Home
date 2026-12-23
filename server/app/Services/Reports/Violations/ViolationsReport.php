@@ -22,7 +22,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * How many violations happened in a period (VIO-10, REP-4, REP-7): a row for each month and
- * violation type, with how many happened then and, of those, how many count now, how many no longer count and
+ * violation type, with how many happened then and, of those, how many count now, how many have expired, their days run, and
  * how many were withdrawn. A month is the month of the moment a violation happened, in the organization's time
  * zone. It names no person, and is read in one statement. It needs the permission that reads violations, held
  * for every record ({@see WholeReport}), since a steward who holds it for their own area alone would be told of

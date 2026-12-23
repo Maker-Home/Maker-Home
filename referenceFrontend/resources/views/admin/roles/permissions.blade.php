@@ -1,7 +1,6 @@
 {{--
-    The catalogue of permissions (App\Http\Controllers\Admin\Roles\ListPermissions): every permission in
-    the permissions component, read only ($grid), with a neutral mark where a permission is, Advanced shown,
-    and "Who has it" at the right of each opened permission ($aside).
+    The catalogue of permissions, whole and read only (PRM-1, PRM-8), with Who has it at the right of each
+    opened permission.
 --}}
 <x-layouts.admin title="Permissions">
     <x-slot:scripts>

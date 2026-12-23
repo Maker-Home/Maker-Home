@@ -20,17 +20,17 @@ use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 
 /**
- * Saved views as a caller is given them (REP-3, SEC-10, API-5). A view names its maker
- * whole, or not at all where the caller may not see the maker's name, and says whether the caller may
- * change it, as the permission function answers: only its maker may. A view holds filters and an order
- * on people's fields, so a caller is given each parameter and the order only where they may filter or
- * sort the list so themselves, holding for everyone what the report asks of a run given it
- * ({@see ReportEngine::permissionsAsked()}). A view of another person's that holds one the caller may
- * not use is not given to them at all ({@see givenTo()}), as the list's bar leaves out a view that asks
- * what the caller does not hold, so it never opens as a wider list than its name says; its maker is
- * given their own without it, and running it with it is refused as the list refuses it. A parameter or
- * an order the report no longer declares is given to nobody, and a view of a report no longer offered is
- * given with none of its parameters and no order.
+ * Saved views as a caller is given them (REP-3, SEC-10, API-5).
+ *
+ * A view names its maker whole, or not at all where the caller may not see the maker's name, and says whether
+ * the caller may change it, as the permission function answers: only its maker may. A view holds filters and
+ * an order on people's fields, so a caller is given each parameter and the order only where they may filter
+ * or sort the list so themselves, holding for everyone what the report asks of a run given it
+ * ({@see ReportEngine::permissionsAsked()}). A view of another person's that holds one the caller may not use
+ * is not given to them at all, as the list's bar leaves out a view that asks what the caller does not hold,
+ * so it never opens as a wider list than its name says; its maker is given their own without it, and running
+ * it with it is refused as the list refuses it. A parameter or an order the report does not declare is given
+ * to nobody, and a view of a report not offered is given with none of its parameters and no order.
  */
 final readonly class SavedViewResources
 {
@@ -52,7 +52,6 @@ final readonly class SavedViewResources
     /**
      * The answer for one view.
      *
-     * @param  SavedViewRecord  $view  The view.
      * @param  Caller  $caller  Who is given it.
      */
     public function one(SavedViewRecord $view, Caller $caller): SavedView
@@ -125,12 +124,8 @@ final readonly class SavedViewResources
      * caller is not given keeps its value beside them. A parameter or an order the caller may not use, and an
      * order sent over a stored one they are not given, are refused.
      *
-     * @param  SavedViewRecord  $view  The view.
-     * @param  ReportDefinition  $definition  Its report.
      * @param  ?array<string, string>  $parameters  The parameters sent, whole; null where none were.
      * @param  bool  $changesSort  Whether an order was sent.
-     * @param  ?string  $sort  The order sent.
-     * @param  Caller  $caller  Who changes it.
      * @return array<string, string>|Refusal|null The parameters to keep, those sent and those withheld; null where
      *                                            none were sent; a refusal with code `invalidArgument` naming the field.
      */
@@ -168,7 +163,6 @@ final readonly class SavedViewResources
      * What of a view a caller may be given: the parameters and the order its report declares that they
      * may use, and whether that is all of what it holds that the report declares.
      *
-     * @param  SavedViewRecord  $view  The view.
      * @param  \Closure(Permission): bool  $holds  Whether the caller holds a permission for everyone.
      * @param  string  $today  Today, `Y-m-d`.
      * @return array{parameters: array<string, string>, sort: ?string, whole: bool}
@@ -211,7 +205,6 @@ final readonly class SavedViewResources
     /**
      * Whether a caller holds a permission for everyone, each asked once.
      *
-     * @param  Caller  $caller  The caller.
      * @return \Closure(Permission): bool
      */
     private function holds(Caller $caller): \Closure

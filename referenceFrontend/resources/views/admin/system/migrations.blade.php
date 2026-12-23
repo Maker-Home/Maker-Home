@@ -1,18 +1,11 @@
 {{--
-    The Migrations card of the System status page: the list's bar (<x-list-bar>, $bar), drawn from what
-    the list declares (App\Http\Controllers\Admin\System\MigrationList): Views, with a built-in view for
-    each status and one for Steps failed; then one form with Status and Deferred steps, sent by its one
-    Apply; then Clear all. Under it the results (<x-list-bar.results>): $migrations is a page of
-    listMigrations, newest first, null where the API refused, with $listRefusal then; $cursor is the page's
-    cursor and $kept the address's filters, for the pager and for Try again.
-
-    Each migration by its name, with "Its file is not in this code." where the code no longer holds it; its
-    status; the upgrade that applied it; when it applied, as every page draws a moment, or "Not recorded"
-    where it applied before that was kept, and a dash while it waits; and how its deferred steps stand. A migration with deferred steps
-    is followed by a row across the table that holds them, with the cleanup last. Try again is offered on
-    a migration whose deferred steps failed, and on no other: drawn disabled, with the kit's sentence,
-    where the person may not schedule a job. Its refusal ($rowRefusal, for $refusedFor) is
-    drawn in a row under that migration.
+    The Migrations card of the System status page, for a system admin (ADM-17, OPS-11): the list's bar
+    ($bar) over a page of listMigrations ($migrations, newest first, null where the API refused, with
+    $listRefusal then), each migration with its status, its upgrade, when it applied and its deferred
+    steps in a row under it, and Try again on one whose deferred steps failed, drawn disabled with the
+    kit's sentence where the person may not schedule a job; its refusal ($rowRefusal, for $refusedFor) is
+    drawn under that migration. $cursor and $kept carry the page and the filters for the pager and for Try
+    again.
 --}}
 @php
     use App\Support\Admin\Lists\ListDeclaration;

@@ -9,15 +9,11 @@ use App\Enums\Activity\ActivityType;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Every type of line in a person's activity, each with its source (ADM-2, R525). The
- * part that keeps a type's records adds its source once, under its case of {@see ActivityType}, from its
- * own service provider's `boot()`, and the activity part changes no line when a part lands.
- *
- * A part adds a closure that makes its source, so nothing a source depends on is built at boot in every
- * process: it is made the first time the type is asked, and once. A type has one source, so two parts
- * that would each give one type are refused at boot.
- *
- * One per process, so what the parts added is kept.
+ * Every type of line in a person's activity, each with its source (ADM-2). The part that keeps a type's
+ * records adds its source once, under its type, from its own service provider's `boot()`, as a closure
+ * that makes the source, so nothing a source depends on is made at boot in every process: it is made the
+ * first time the type is asked, and once. A type has one source, so two parts that would each give one
+ * type are refused at boot. One per process, so what the parts added is kept.
  */
 #[Singleton]
 final class ActivitySources
@@ -57,8 +53,6 @@ final class ActivitySources
 
     /**
      * The source of a type, made once.
-     *
-     * @param  ActivityType  $type  A type {@see types()} holds.
      *
      * @throws \LogicException When no source of the type is added, or the one made gives another type.
      */

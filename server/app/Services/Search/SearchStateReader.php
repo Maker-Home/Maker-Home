@@ -14,7 +14,7 @@ use App\Support\Search\SearchSources;
 use App\Support\Search\SearchStateView;
 
 /**
- * How search stands now, for an admin (ADM-13, R602): whether it is set up, whether the
+ * How search stands now, for an admin (ADM-13, ADM-15): whether it is set up, whether the
  * engine answers, whether a run holds the claim on the copy, and for each group the records that should
  * have a document beside the documents the engine holds. It changes nothing and shows nothing of the
  * copy itself (ADM-14).
@@ -51,7 +51,7 @@ final readonly class SearchStateReader
             $documents = null;
             if ($working) {
                 $size = $this->engine->count($source->collection());
-                // A collection not fitted yet holds no document.
+                // A collection not fitted holds no document.
                 $documents = $size instanceof Refusal ? ($size->code === RefusalCode::NotFound ? 0 : null) : $size;
             }
             $groups[] = new SearchGroupCount($source->group(), self::records($source), $documents);

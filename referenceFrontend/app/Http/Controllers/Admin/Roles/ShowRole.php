@@ -26,20 +26,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/{roleId}`: one role's page, which is its form (PRM-3, PRM-7, PRM-8, ADM-1,
- * D317, readRole), under its head. Opened from the list of roles, its head steps through that list
- * ({@see Stepping}, with readRoleNeighbors asked once the role is given) and Back leads to the list; opened from
- * another page of the admin screens, Back alone leads there; opened any other way, Back alone leads to the list.
+ * `GET /admin/roles/{roleId}`: one role's page, which is its form, open to a person who may change roles and
+ * read only for anyone else (PRM-3, PRM-7, PRM-8, ADM-1, `reference/architecture.md`).
  *
- * Its fields stand open and filled in: its name, its permissions in the permissions component, with Advanced
- * and, at the right of each opened permission, the other roles that hold it, and the certifications it needs.
- * The head's Save sends them ({@see ChangeRole}): a change is first drawn as the review, which shows it against
- * the role as stored and who it reaches, and is saved from there. The fields and Save are open to a person who
- * may change roles (changeRole, the global admin permission's alone, PRM-7), and drawn disabled with the kit's
- * words for anyone else, whose page reads no certification and ticks what the role needs. Its one act, Delete,
- * stands in More. After the form stand the first of who holds it and their total, with See all, which leads to
- * Who has which role kept to the role. An answer the page cannot read is shown as the refusal `unexpected`,
- * never as an error page.
+ * The fields and Save are open only where the caller may call changeRole; for anyone else they are drawn
+ * disabled with the kit's words, and the page reads no certification. A change is drawn as a review before it
+ * is saved. Opened from the list of roles, the page steps through it; opened from another page of the admin
+ * screens, Back alone leads there; opened any other way, Back leads to the list. An answer the page cannot
+ * read is shown as the refusal `unexpected`, never as an error page.
  */
 final readonly class ShowRole
 {
@@ -96,7 +90,6 @@ final readonly class ShowRole
         if ($role instanceof Refusal) {
             return $this->responses->refusedPage($role, 'readRole', 'Role');
         }
-        // Once the role is given: the catalogue, the roles and the role's holders, together.
         $this->catalogue->askAll();
         $this->catalogue->askRoles();
         $askedHolders = $this->pool->listRoleGrants($roleId, limit: self::HOLDERS, returnTotalSize: true);
@@ -128,7 +121,6 @@ final readonly class ShowRole
             'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
             'etag' => RecordTags::forForm($request, ChangeRole::FORM, $role->etag),
             'holders' => $holders,
-            // The neighbors are read once the role is given, and only where the list of roles opened it.
             'steps' => $this->stepping->steps($request, RoleList::ROUTE, RoleList::OPERATION, $roleId, 'admin.roles.show', 'roleId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(RoleList::ROUTE), ListRoles::TITLE),
             'kept' => OpenedFrom::kept($request),

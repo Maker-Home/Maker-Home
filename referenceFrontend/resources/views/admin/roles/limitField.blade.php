@@ -1,15 +1,7 @@
 {{--
-    The field Reaches of the forms that give a role and change a holding (PRM-5), which reads as what the role reaches, so "Everything" is not a limit: Everything, then the
-    group Areas, the areas drawn as their tree (admin.places.areaOptions), then Programs, then Mailing lists,
-    each from $choices (App\Support\Admin\Roles\LimitChoices) as the API answered them; a group whose read was
-    refused holds one disabled option that says so. Each option's value is the type and the id
-    (App\Support\Admin\Roles\LimitChoice). $chosen is the value chosen to start with. $current is the limit the
-    holding has now, null for none or for a new holding: where its record is not among those read, it keeps
-    an option of its own, chosen, so a save that does not touch the field leaves it as it is. A form drawn
-    again shows the choice that was sent the same way, never Everything in its place, where its record is
-    not among those read this time. $fieldId is the
-    select's id, and $refused the refusal the form came back with, whose fault for the limit is drawn under
-    the field in the server's words. Which limit a role can take is the server's to say.
+    The field Reaches of the forms that give a role and change a holding (PRM-5): Everything, then the areas as
+    their tree, the programs and the mailing lists, as the API answered them, with one disabled option that
+    says so where a group's read was refused. Which limit a role can take is the server's to say.
 --}}
 @use('App\ApiClient\RoleGrantLimit')
 @use('App\ApiClient\RoleGrantLimitInput')
@@ -24,8 +16,9 @@
             break;
         }
     }
-    // The limits that keep an option of their own, chosen where they are chosen: the holding's own, and the
-    // one the form was sent with, each where its record is not among those read this time.
+    // The holding's own limit and the one the form was sent with keep an option of their own where their
+    // record is not among those read this time, so a save that does not touch the field leaves it as it is
+    // and a form drawn again never shows Everything in place of what was sent.
     $kept = [];
     $sentLimit = LimitChoice::read($chosen);
     foreach ([$current, $sentLimit instanceof RoleGrantLimitInput ? new RoleGrantLimit($sentLimit->type, $sentLimit->recordId) : null] as $limit) {

@@ -23,14 +23,14 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A saved view (REP-3): one person's named set of a report's own parameters, with the
- * column its rows are grouped by and the order of its list. It holds no day: a run of it is for the day
- * or period asked then. It belongs to the person who saved it, who alone changes it
- * (`reports.savedView.mine.view`). Its maker shares it, to be read and not changed, with everyone who may open
- * its report's list ({@see SharedRecord}), unless they turn that off: whom that is, its report's own
- * permission, is a fact of the catalogue and not of the row, so it is set on a view as it is read
- * ({@see shareWith()}), and a view it is not set on is shared with nobody. Written only through
- * {@see SavedViews}.
+ * A saved view (REP-3): one person's named set of a report's own parameters, with the column its rows are
+ * grouped by and the order of its list.
+ *
+ * It holds no day: a run of it is for the day or period asked then. It belongs to the person who saved it,
+ * who alone changes it (`reports.savedView.mine.view`). Its maker shares it, to be read and not changed, with
+ * everyone who may open its report's list ({@see SharedRecord}), unless they turn that off: whom that is, its
+ * report's own permission, is a fact of the catalogue and not of the row, so it is set on a view as it is
+ * read, and a view it is not set on is shared with nobody. Written only through {@see SavedViews}.
  *
  * @property int $id
  * @property string $public_id
@@ -86,9 +86,7 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Re
         return ['person_id' => AuditReference::toRecord(Person::class)];
     }
 
-    /**
-     * The row key of the person it belongs to.
-     */
+    /** The row key of the person it belongs to. */
     #[\Override]
     public function personKey(): int
     {
@@ -98,7 +96,7 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Re
     /**
      * Set whom it may be shared with: those who hold the permission of its report's list.
      *
-     * @param  ?Permission  $listPermission  The permission; null where its report is no longer offered.
+     * @param  ?Permission  $listPermission  The permission; null where its report is not offered.
      */
     public function shareWith(?Permission $listPermission): self
     {
@@ -107,9 +105,7 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Re
         return $this;
     }
 
-    /**
-     * The permission of its report's list where its maker shares it and that is set; null otherwise.
-     */
+    /** The permission of its report's list where its maker shares it and that is set; null otherwise. */
     #[\Override]
     public function sharedPermission(): ?Permission
     {
@@ -133,18 +129,14 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Re
         ];
     }
 
-    /**
-     * The record's public id, as a reference names it.
-     */
+    /** The record's public id, as a reference names it. */
     #[\Override]
     public function referenceId(): PublicId
     {
         return $this->publicId();
     }
 
-    /**
-     * The name a reference gives it: its name.
-     */
+    /** The name a reference gives it: its name. */
     #[\Override]
     public function referenceName(): string
     {

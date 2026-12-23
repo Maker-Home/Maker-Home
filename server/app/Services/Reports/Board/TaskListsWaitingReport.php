@@ -22,15 +22,14 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportsSettings;
 
 /**
- * The task lists waiting too long (REP-4, REP-5, QUE-2, P6): for each task list with an item whose
- * fact has held longer than the setting's days, how many such items it has and since when the oldest has
- * waited. A task list says only what waits now and keeps no past, so the report reads the present and takes
- * no day ({@see ReportPeriodType::Now}). Each task list's tasks are its reader's own ({@see Tasks::getDetails()}),
- * counted when the report is run and never stored.
+ * The task lists waiting too long (REP-4, REP-5, QUE-2, P6): for each task list with an item whose fact has
+ * held longer than the setting's days, how many such items it has and since when the oldest has waited.
  *
- * A row is about a task list and names nobody, and yet counts items a person who works one task list may not be
- * given, so it is given only to a caller who manages the task lists for every record ({@see WholeReport}).
- * The board's monthly send is this report and the board summary, two schedules to the same role.
+ * A task list says only what waits now and keeps no past, so the report reads the present and takes no day
+ * ({@see ReportPeriodType::Now}). Each task list's tasks are its reader's own ({@see Tasks::getDetails()}),
+ * counted when the report is run and never stored. A row is about a task list and names nobody, and yet
+ * counts items a person who works one task list may not be given, so it is given only to a caller who manages
+ * the task lists for every record ({@see WholeReport}).
  */
 final readonly class TaskListsWaitingReport implements WholeReport
 {
@@ -47,27 +46,21 @@ final readonly class TaskListsWaitingReport implements WholeReport
         private MembershipDays $days,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'taskListsWaiting';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Task lists waiting too long';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -115,18 +108,14 @@ final readonly class TaskListsWaitingReport implements WholeReport
         ];
     }
 
-    /**
-     * It shows the task lists as they stand when it is run, and takes no day.
-     */
+    /** It shows the task lists as they stand when it is run, and takes no day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Now;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -144,36 +133,28 @@ final readonly class TaskListsWaitingReport implements WholeReport
         return [Permission::SystemTaskListView];
     }
 
-    /**
-     * It names nobody.
-     */
+    /** It names nobody. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * It is never run for a past day.
-     */
+    /** It is never run for a past day. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -183,7 +164,6 @@ final readonly class TaskListsWaitingReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -196,7 +176,6 @@ final readonly class TaskListsWaitingReport implements WholeReport
      * A row for each task list with an item that has waited longer than the setting's days at the query's
      * moment, which is the moment the report is run.
      *
-     * @param  ReportQuery  $query  The moment.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */

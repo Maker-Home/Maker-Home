@@ -20,10 +20,8 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * List the metrics the caller may be given, each worked out now (REP-1, REP-6, P6, P12):
- * the numbers an admin's home shows under the numbers to watch, and that a board's post, a screen on a
- * wall or a spreadsheet with a key reads the same way, naming the keys it draws. A metric is one named
- * number with one written definition, never stored. It is given only to a caller who holds the
+ * List the metrics the caller may be given, each worked out now (REP-1, REP-6, P6, P12), by key or all of
+ * them. A metric is one named number with one written definition, never stored. It is given only to a caller who holds the
  * permission of what it counts for every record, by a live role or a key's grant: a metric the caller may
  * not be given is left out, never refused. The list is by key, a page at a time, and only the sources of
  * the metrics on the page are read, so a call costs at most the statements those sources state.
@@ -46,7 +44,6 @@ final readonly class ListMetrics
     /**
      * One page of the metrics.
      *
-     * @param  ListMetricsRequest  $request  The keys and the page.
      * @return MetricList|Refusal A refusal with code `invalidArgument` for a key named twice, or a cursor this
      *                            list did not give.
      *

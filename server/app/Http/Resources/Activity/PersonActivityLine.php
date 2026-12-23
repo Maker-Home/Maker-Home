@@ -9,7 +9,7 @@ use App\Support\Activity\ActivityEntry;
 use App\Support\PublicId;
 
 /**
- * One line of a person's activity, as the API gives it (ADM-2, R525): read from a record
+ * One line of a person's activity, as the API gives it (ADM-2): read from a record
  * its part already keeps, never stored as a line.
  */
 final readonly class PersonActivityLine
@@ -33,11 +33,7 @@ final readonly class PersonActivityLine
         public ?PublicId $byKey,
     ) {}
 
-    /**
-     * The answer for one line of a page.
-     *
-     * @param  ActivityEntry  $entry  The line, with its type.
-     */
+    /** The answer for one line of a page. */
     public static function of(ActivityEntry $entry): self
     {
         $line = $entry->line;

@@ -19,15 +19,13 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Income by type and month (REP-4, REP-1, D310): for each month of a period and each
- * account, a type of line, a tax by name or Credit, what was received, what was refunded and the net,
- * as the ledger read over the period gives them ({@see LedgerPeriods::movements()}). Money counts on the
- * day it arrives. A month's nets add up to its payments less its refunds and payouts of credit. It needs the permission that
- * lists the payments, compares periods, and its rows name nobody.
- *
- * The sales read in from a register (PAY-61) are counted with the rest, each of their accounts a row of its
- * own beside the ledger's, its donation's too, and so a month's nets also add up its sales less what was
- * given back of them. Such a row asks the permission that reads those sales
+ * Income by type and month (REP-4, REP-1): for each month of a period and each account, a type of line, a tax by
+ * name or Credit, what was received, what was refunded and the net, as the ledger read over the period gives them
+ * ({@see LedgerPeriods::movements()}). Money counts on the day it arrives. A month's nets add up to its payments
+ * less its refunds and payouts of credit. It needs the permission that lists the payments, compares periods, and
+ * its rows name nobody. The sales read in from a register (PAY-61) are counted with the rest, each of their
+ * accounts a row of its own beside the ledger's, its donation's too, and so a month's nets also add up its sales
+ * less what was given back of them. Such a row asks the permission that reads those sales
  * ({@see MoneyReportWords::shownWith()}): a reader without it is given none, and no total over one.
  */
 final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissionReport

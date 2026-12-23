@@ -35,31 +35,25 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The given roles (PRM-4, PRM-6, PRM-7, D127, D141): the one place a role is given to a
- * person, its end changed, or ended, and where the holdings are found and listed. Whether the caller may
- * use the operation, which is the global admin permission's alone, is the permission function's, asked
- * before.
+ * The one place a role is given to a person, its end or its limit changed, or ended, and where the holdings
+ * are found and listed (PRM-4, PRM-5, PRM-6, PRM-7); whether the caller may use the operation, which is the
+ * global admin permission's alone, is the permission function's, asked before.
  *
- * The rules a holder of that permission still meets are here. Nobody gives, changes or ends a role of
- * their own (`ownRoles`). A change that would leave nobody holding the global admin permission with no
- * end is refused (`lastSystemAdmin`). Every change takes the roles' lock (see {@see RoleService}) and
- * reads what it decides on again once it holds it: the person given a role still stands, held so no
- * merge lands meanwhile; the role is still in use; the holding still counts; and the person making the
- * change still holds the global admin permission. Each change is applied to the row as stored, and takes
- * effect at once: on the person's next request.
- *
- * A holding may carry a limit (PRM-5): one record of one type. It is refused with `limitNotAllowed` for a
- * role that gives no permission that may be limited to that type, so a limit never reads as limiting a
- * holding it does not; and with `unknownReference` for a record the part owning the type does not answer
- * for ({@see GrantLimitRecords}). Both are read under the roles' lock. A person may hold one role under
- * several limits, a holding for each; one role with one limit is one holding.
- *
- * Giving a role the person already holds answers the holding they have when it ends when asked, and is
- * refused as `roleAlreadyHeld` when it ends otherwise, since the end is changed by changing the holding.
- * A role given and a holding ended are announced in the change's own transaction (`role.granted`,
- * `role.ended`, {@see RoleAnnouncements}); a holding that reaches its end by itself is announced by the
- * part's daily job. Who gave a role is a person or an integration key, and neither where the command line
- * gave it. An integration key is refused a holding of its maker's as its maker would be.
+ * Nobody gives, changes or ends a role of their own, and an integration key is refused a holding of its
+ * maker's as its maker would be (`ownRoles`). A change that would leave nobody holding the global admin
+ * permission with no end is refused (`lastSystemAdmin`). Every change takes the roles' lock
+ * ({@see RoleService}) and reads what it decides on again once it holds it: the person given a role still
+ * stands, held so no merge lands meanwhile; the role is still in use; the holding still counts; and the
+ * person making the change holds the global admin permission now. Each change is applied to the row as
+ * stored and takes effect on the person's next request. A holding may carry a limit, one record of one type:
+ * refused `limitNotAllowed` for a role that gives no permission that may be limited to that type, so a limit
+ * never reads as limiting a holding it does not, and `unknownReference` for a record the part owning the type
+ * does not answer for, both read under the lock; a person may hold one role under several limits, a holding
+ * for each. Giving a role the person already holds under the same limit answers the holding they have where
+ * it ends when asked, and is refused `roleAlreadyHeld` where it ends otherwise. A role given and a holding
+ * ended are announced in the change's own transaction (`role.granted`, `role.ended`); a holding that reaches
+ * its end by itself is announced by the part's daily job. Who gave a role is a person or an integration key,
+ * and neither where the command line gave it.
  */
 final readonly class RoleGrantService implements SystemAdmins
 {
@@ -108,7 +102,7 @@ final readonly class RoleGrantService implements SystemAdmins
      *                           `invalidArgument` for an end that is not later than now, which would give a
      *                           role that is over already, `unknownReference` for a role retired
      *                           meanwhile or a limit's record that is not there, `permissionMissing` when
-     *                           the giver no longer holds the global admin permission, `limitNotAllowed`
+     *                           the giver does not hold the global admin permission now, `limitNotAllowed`
      *                           for a limit the role gives nothing under, or `roleAlreadyHeld` when the
      *                           person holds the role under the same limit with another end.
      *
@@ -189,8 +183,8 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?GrantLimit  $limit  The limit it carries from now on, where it is changed; null for none.
      * @return RoleGrant|Refusal The holding as stored now, or a refusal: `ownRoles` for one's own
      *                           holding, `notFound` for one that ended or moved meanwhile,
-     *                           `permissionMissing` when the person changing it no longer holds the
-     *                           global admin permission, `lastSystemAdmin` when an end would leave
+     *                           `permissionMissing` when the person changing it does not hold the
+     *                           global admin permission now, `lastSystemAdmin` when an end would leave
      *                           nobody holding that permission with no end, `limitNotAllowed` for a limit
      *                           the role gives nothing under, `unknownReference` for a limit's record that
      *                           is not there, or `roleAlreadyHeld` when the person holds the role under
@@ -234,8 +228,8 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  RoleGrant  $grant  A holding that counts now.
      * @param  ActedBy  $by  Who ends it; the system for the command line.
      * @return true|Refusal A refusal: `ownRoles` for one's own holding, `notFound` for one that ended or
-     *                      moved meanwhile, `permissionMissing` when the person ending it no longer holds
-     *                      the global admin permission, or `lastSystemAdmin` when it would leave nobody
+     *                      moved meanwhile, `permissionMissing` when the person ending it does not hold
+     *                      the global admin permission now, or `lastSystemAdmin` when it would leave nobody
      *                      holding that permission with no end.
      */
     public function end(RoleGrant $grant, ActedBy $by): true|Refusal

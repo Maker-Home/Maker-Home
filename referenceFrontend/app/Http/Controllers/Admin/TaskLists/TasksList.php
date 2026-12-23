@@ -49,9 +49,7 @@ final readonly class TasksList
         private ApiClient $api,
     ) {}
 
-    /**
-     * The list's declaration, which TaskListsAdminServiceProvider registers.
-     */
+    /** The list's declaration. */
     public static function declaration(): ListDeclaration
     {
         return new ListDeclaration(

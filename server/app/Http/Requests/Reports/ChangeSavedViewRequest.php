@@ -10,9 +10,10 @@ use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of changing a saved view (REP-3): its name, its group, its parameters sent
- * whole, its order, and whether it is shared, any or all. Only what is sent is changed, and something
- * must be.
+ * The input of changing a saved view (REP-3): its name, its group, its parameters sent whole, its order, and
+ * whether it is shared, any or all.
+ *
+ * Only what is sent is changed, and something must be.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
@@ -41,9 +42,7 @@ final class ChangeSavedViewRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The new name; null to keep it.
-     */
+    /** The new name; null to keep it. */
     public function name(): ?string
     {
         $name = $this->validated('name');
@@ -51,25 +50,19 @@ final class ChangeSavedViewRequest extends ApiRequest
         return is_string($name) ? $name : null;
     }
 
-    /**
-     * Whether the group was sent, null included.
-     */
+    /** Whether the group was sent, null included. */
     public function changesGroup(): bool
     {
         return array_key_exists('groupBy', $this->validated());
     }
 
-    /**
-     * Whether the order was sent, null included.
-     */
+    /** Whether the order was sent, null included. */
     public function changesSort(): bool
     {
         return array_key_exists('sort', $this->validated());
     }
 
-    /**
-     * Whether it is now shared; null to keep it.
-     */
+    /** Whether it is now shared; null to keep it. */
     public function shared(): ?bool
     {
         $shared = $this->validated('shared');

@@ -56,42 +56,37 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reports sent on a schedule (REP-5, REP-7, SLK-10): made and removed by an admin who
- * manages schedules, each with a reauthentication, and sent for each day one is due by {@see sendDue()}.
+ * Reports sent on a schedule (REP-5, REP-7, SLK-10): made and removed by an admin who manages schedules, each
+ * with a reauthentication, and sent for each day one is due.
  *
- * A schedule is made with the parameters, the group and the order of the saved view it names, copied
- * then, so it sends what was confirmed with a reauthentication whatever is done to the view later. Only
- * its maker's own view is named so: a view another person shares is answered as one that is not there,
- * and its reader saves a copy of their own. Until the migration that adds a schedule's order has run
- * ({@see ReportOrderColumns}), a schedule keeps none and sends its list's own order. A schedule to a role is an
- * export path for a report that holds personal data, so its maker needs the permission to export
- * personal data as well as the report's own (REP-7). A destination it posts to is at an installed
- * message transport that carries chat to a destination.
- *
- * What is due is worked out from the last day claimed (the working table `report_schedule_sends`), so a
- * day the scheduler missed is sent by its next run, the oldest first, once each, each day for the period
- * from the day it was due before to the day before ({@see ScheduleDays}). One run at a time: a run that
- * finds another at work ends at once. A day is claimed before it is sent and finished once every holder
- * was told, so a send that failed part way is finished by a later run, which works the runs still
- * waiting, records the export once and tells each holder, the notifier sending nothing twice.
- *
- * Its maker is a person, or an integration key given the permission to manage schedules (API-22), kept in
- * a pair of columns of which one is set. A schedule checks its maker again at every send: a person's sends
- * only while they are on file, are not suspended, and their roles still give the permission to manage schedules, the report's own, the
- * permissions its run asks for everyone by its parameters, its order and its day (as
- * {@see ReportEngine::mayAsk()} asks of a caller) and, for a report that holds personal data sent to a
- * role, the permission to export it; a key's sends only while the key stands (not revoked, not past its
- * end) and holds each of those permissions now, as {@see IntegrationKeyService::getStatus()} says. Where
- * one is gone it has outlived its maker, which is derived and not stored: nothing is sent, each day that
- * was due logs an error, which reaches the system faults list, and the list shows it. Each send is the
- * system's doing at its maker's request, so what it writes names the maker (AUD-4); a key's is the
- * system's for nobody, and its run for a destination and its export name the key.
- *
- * Holders are worked out when it is sent, not when it was made: each holder then is given a run of
- * their own, read through the permission function like any run, so each sees only what they may see,
- * and is told it is ready; the sending is recorded as one export, which names the schedule, its day and
- * its maker. A schedule to a destination makes one run, for its maker, and posts only the report's name
- * and its day, with how many rows it found only for a report that holds no personal data (SLK-9).
+ * A schedule is made with the parameters, the group and the order of the saved view it names, copied then, so
+ * it sends what was confirmed with a reauthentication whatever is done to the view later. Only its maker's
+ * own view is named so: a view another person shares is answered as one that is not there, and its reader
+ * saves a copy of their own. Until the migration that adds a schedule's order has run
+ * ({@see ReportOrderColumns}), a schedule keeps none and sends its list's own order. A schedule to a role is
+ * an export path for a report that holds personal data, so its maker needs the permission to export personal
+ * data as well as the report's own (REP-7). A destination it posts to is at an installed message transport
+ * that carries chat to a destination. What is due is worked out from the last day claimed (the working table
+ * `report_schedule_sends`), so a day the scheduler missed is sent by its next run, the oldest first, once
+ * each, each day for the period from the day it was due before to the day before ({@see ScheduleDays}). One
+ * run at a time: a run that finds another at work ends at once. A day is claimed before it is sent and
+ * finished once every holder was told, so a send that failed part way is finished by a later run, which works
+ * the runs still waiting, records the export once and tells each holder, the notifier sending nothing twice.
+ * Its maker is a person, or an integration key given the permission to manage schedules (API-22), kept in a
+ * pair of columns of which one is set. A schedule checks its maker again at every send: a person's sends only
+ * while they are on file, are not suspended, and their roles still give the permission to manage schedules,
+ * the report's own, the permissions its run asks for everyone by its parameters, its order and its day and,
+ * for a report that holds personal data sent to a role, the permission to export it; a key's sends only while
+ * the key stands (not revoked, not past its end) and holds each of those permissions now. Where one is gone
+ * it has outlived its maker, which is derived and not stored: nothing is sent, each day that was due logs an
+ * error, which reaches the system faults list, and the list shows it. Each send is the system's doing at its
+ * maker's request, so what it writes names the maker (AUD-4); a key's is the system's for nobody, and its run
+ * for a destination and its export name the key. Holders are worked out when it is sent, not when it was
+ * made: each holder then is given a run of their own, read through the permission function like any run, so
+ * each sees only what they may see, and is told it is ready; the sending is recorded as one export, which
+ * names the schedule, its day and its maker. A schedule to a destination makes one run, for its maker, and
+ * posts only the report's name and its day, with how many rows it found only for a report that holds no
+ * personal data (SLK-9).
  */
 final readonly class ReportSchedules
 {
@@ -151,12 +146,9 @@ final readonly class ReportSchedules
     /**
      * Make a schedule, in the caller's transaction, and announce it.
      *
-     * @param  Caller  $caller  Who makes it.
      * @param  ActedBy  $maker  The person they are, or the integration key that calls alone.
-     * @param  ReportDefinition  $definition  The report.
      * @param  ?SavedView  $view  The view whose parameters and group it sends; null for the report with
      *                            no parameters.
-     * @param  ReportScheduleFrequency  $frequency  How often.
      * @param  ?Role  $role  The role whose holders it goes to; null for a destination.
      * @param  ?TransportDestination  $destination  The destination it is posted to; null for a role.
      * @return ReportSchedule|Refusal As {@see ReportEngine::mayRun()}, and as {@see ReportEngine::mayAsk()}
@@ -230,21 +222,13 @@ final readonly class ReportSchedules
         return ResolveInputIds::unknown($field);
     }
 
-    /**
-     * Remove a schedule: it sends nothing more, and its runs no longer stand.
-     *
-     * @param  ReportSchedule  $schedule  The schedule.
-     */
+    /** Remove a schedule: it sends nothing more, and its runs stand no more. */
     public function remove(ReportSchedule $schedule): void
     {
         $schedule->delete();
     }
 
-    /**
-     * The schedule an id names; null for none.
-     *
-     * @param  string  $publicId  Its id.
-     */
+    /** The schedule an id names; null for none. */
     public function find(string $publicId): ?ReportSchedule
     {
         return ReportSchedule::query()->where('public_id', $publicId)->first();
@@ -252,9 +236,7 @@ final readonly class ReportSchedules
 
     /**
      * The name of the report a schedule sends, for a notice that names it; null for a schedule not
-     * found or a report the catalogue no longer holds.
-     *
-     * @param  string  $publicId  The schedule's id.
+     * found or a report the catalogue does not hold.
      */
     public function reportNameOf(string $publicId): ?string
     {
@@ -266,7 +248,6 @@ final readonly class ReportSchedules
     /**
      * One page of every schedule, the oldest first.
      *
-     * @param  PageRequest  $page  The page.
      * @return Page<ReportSchedule>|Refusal `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
@@ -282,7 +263,6 @@ final readonly class ReportSchedules
      * What a schedule names, for its answer: its role and its maker, a person or an integration key, and
      * whether it has outlived its maker.
      *
-     * @param  ReportSchedule  $schedule  The schedule.
      * @return array{role: ?Role, maker: ?Person, makerKey: ?Reference, outlivedMaker: bool}
      */
     public function namesOf(ReportSchedule $schedule): array
@@ -357,7 +337,6 @@ final readonly class ReportSchedules
      * integration key made names no person, and is left as it is.
      *
      * @param  int  $fromPersonKey  The person merged away.
-     * @param  int  $toPersonKey  The person kept.
      */
     public function movePerson(int $fromPersonKey, int $toPersonKey): void
     {
@@ -370,8 +349,6 @@ final readonly class ReportSchedules
     /**
      * Send one schedule for each day it is due and has not been sent for.
      *
-     * @param  ReportSchedule  $schedule  The schedule.
-     * @param  string  $today  The day.
      * @return int How many days were sent.
      */
     private function sendSchedule(ReportSchedule $schedule, string $today): int
@@ -400,7 +377,6 @@ final readonly class ReportSchedules
     /**
      * Send one schedule for one day it was due, finishing what a run before began.
      *
-     * @param  ReportSchedule  $schedule  The schedule.
      * @param  ?ActedBy  $maker  Its maker, a person or a key, as they stand.
      * @param  string  $day  The day it was due, `Y-m-d`.
      * @return bool Whether it sent; false where it sends nothing for the day.
@@ -451,7 +427,6 @@ final readonly class ReportSchedules
      * The runs of a schedule's day, each done: the report is worked once, for the first run still
      * waiting where none is done yet, and every other waiting run is given that result.
      *
-     * @param  ReportDefinition  $definition  The report.
      * @param  list<KeptReportRun>  $runs  The day's runs.
      * @return array{0: list<KeptReportRun>, 1: ?KeptReportResult} The runs done, and what they found.
      */
@@ -480,10 +455,7 @@ final readonly class ReportSchedules
     /**
      * Tell each holder their run is ready, each in a try of its own.
      *
-     * @param  ReportSchedule  $schedule  The schedule.
-     * @param  ReportDefinition  $definition  The report.
      * @param  list<KeptReportRun>  $runs  The runs, done.
-     * @param  string  $day  The day.
      *
      * @throws \RuntimeException When a holder could not be told, after every other was.
      */
@@ -515,7 +487,6 @@ final readonly class ReportSchedules
      * end, and holding each of those now, as the permission function reads a key, where the global admin
      * permission holds every one.
      *
-     * @param  ReportSchedule  $schedule  The schedule.
      * @param  ?ActedBy  $maker  Its maker, as they stand; null for none.
      * @param  ?ReportDefinition  $definition  Its report; looked up when null.
      */
@@ -600,9 +571,7 @@ final readonly class ReportSchedules
 
     /**
      * A schedule's maker as they stand: the person, or the integration key; null for a person merged away
-     * or no longer on file, or a key no longer on file.
-     *
-     * @param  ReportSchedule  $schedule  The schedule.
+     * or gone from file, or a key gone from file.
      */
     private function makerOf(ReportSchedule $schedule): ?ActedBy
     {
@@ -616,7 +585,6 @@ final readonly class ReportSchedules
      * A schedule's maker as they stand, as {@see makerOf()} says it, among people and keys read already:
      * the person, unless merged away or not among them; else the key, unless not among them.
      *
-     * @param  ReportSchedule  $schedule  The schedule.
      * @param  array<int, Person>  $people  People read, by row key, merged or not.
      * @param  array<int, IntegrationKey>  $keys  Keys read, by row key.
      */
@@ -636,7 +604,7 @@ final readonly class ReportSchedules
      * The system acting at a maker's request, with the sending as its cause (AUD-4): for a person, at
      * their request; for an integration key, for nobody.
      *
-     * @param  ?ActedBy  $maker  The maker; null for one no longer on file.
+     * @param  ?ActedBy  $maker  The maker; null for one gone from file.
      */
     private static function actorFor(?ActedBy $maker): Actor
     {
@@ -650,8 +618,6 @@ final readonly class ReportSchedules
      * A preset of days the schedule keeps is counted from that day before, so a monthly "this month" sent
      * on the first covers the month just ended.
      *
-     * @param  ReportDefinition  $definition  The report.
-     * @param  ReportSchedule  $schedule  The schedule.
      * @param  string  $day  The day it was due.
      */
     private function queryOf(ReportDefinition $definition, ReportSchedule $schedule, string $day): ReportQuery
@@ -670,7 +636,6 @@ final readonly class ReportSchedules
     /**
      * The people who hold a role now.
      *
-     * @param  Role  $role  The role.
      * @return list<Person>
      */
     private function holdersOf(Role $role): array

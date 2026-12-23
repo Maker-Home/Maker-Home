@@ -12,10 +12,9 @@ use App\ApiClient\TaskSort;
 use App\Support\Admin\Lists\ListDeclaration;
 
 /**
- * One task of a task list as the page of its list that it was shown on gives it (QUE-2,
- * listTasks): a task has no read of one, so a page opened from a row, its notes or Assign to…, is
- * given the list's assignee, order and cursor and asks for that page again, one call, and finds the task on
- * it. A task no longer on that page is not found.
+ * One task of a task list as the page of its list that it was shown on gives it (QUE-2, listTasks): a task
+ * has no read of one, so a page opened from a row is given the list's assignee, order and cursor and asks
+ * for that page again, one call, and finds the task on it. A task gone from that page is not found.
  */
 final readonly class TaskOfPage
 {
@@ -30,7 +29,7 @@ final readonly class TaskOfPage
      * @param  TaskListKey  $taskList  Its task list.
      * @param  string  $itemId  Its id.
      * @param  array<string, string>  $kept  The list's assignee, order and cursor it was shown with ({@see TaskForm::kept()}).
-     * @return Task|Refusal|null The task; the API's refusal of the list; null where the page no longer holds it.
+     * @return Task|Refusal|null The task; the API's refusal of the list; null where the page does not hold it.
      */
     public function find(TaskListKey $taskList, string $itemId, array $kept): Task|Refusal|null
     {

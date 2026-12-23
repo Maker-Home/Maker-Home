@@ -20,13 +20,13 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/list-views/choices`: the choices of a list's filter of a record, which its pill on the list's
- * bar fetches when it is opened (ADM-1; docs/codingStandards.md, Pages: the choices of one
- * form are fetched when they are asked for). It takes the list's address as the bar has it (`from`), read by
+ * bar fetches when it is opened (ADM-1), since the choices of one form are fetched when they are asked for.
+ * It takes the list's address as the bar has it (`from`), read by
  * the registered lists, and the field of the filter (`field`), which must be a filter of a record of that
  * list whose field the person is shown; anything else is answered as a list not found. It reads the
  * records to choose among by the filter's own reader, once, and names each as a link to the list's address
- * with the field set to it, at its first page, the open view kept. With script, public/assets/listBar.js
- * asks for it as JSON (`{field, choices: [{value, name}]}`, never kept) and draws each as a radio of the
+ * with the field set to it, at its first page, the open view kept. With script, the bar's script asks for
+ * it as JSON (`{field, choices: [{value, name}]}`, never kept) and draws each as a radio of the
  * pill, sending nothing; with script off it is a page of its own, a choice's link opens the list with it
  * set, and Back leads to the list.
  */

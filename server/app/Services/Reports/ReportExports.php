@@ -27,19 +27,18 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Collection;
 
 /**
- * The one export path (REP-7, ADM-1): every way a report's rows leave the system is
- * recorded here, as an export record, with who, what, how many rows and people, and to whom, in the
- * transaction of the call that let them out.
+ * The one export path (REP-7, ADM-1): every way a report's rows leave the system is recorded here, as an
+ * export record, with who, what, how many rows and people, and to whom, in the transaction of the call that
+ * let them out.
  *
- * A download is a run's rows as the caller may see them, written as a CSV file and kept a short time
- * with its export (the purpose `reportExport`, encrypted), then answered as an attachment. Only a report
- * given as a file is downloaded ({@see DownloadableReport}), and each such report holds personal data, so
- * a download needs the permission to export personal data, which its operation declares with a
- * reauthentication each time. A schedule's run for the holders of a role is an export too, which names
- * the schedule, its day and its maker, and is recorded once for one schedule and day.
- *
- * Each export recorded announces the hook `report.exported` in its transaction, with ids and counts
- * alone, so the board is told of a person's download of personal data (D127).
+ * A download is a run's rows as the caller may see them, written as a CSV file and kept a short time with its
+ * export (the purpose `reportExport`, encrypted), then answered as an attachment. Only a report given as a
+ * file is downloaded ({@see DownloadableReport}), and each such report holds personal data, so a download
+ * needs the permission to export personal data, which its operation declares with a reauthentication each
+ * time. A schedule's run for the holders of a role is an export too, which names the schedule, its day and
+ * its maker, and is recorded once for one schedule and day. Each export recorded announces the hook
+ * `report.exported` in its transaction, with ids and counts alone, so the board is told of a person's
+ * download of personal data (REP-7).
  */
 final readonly class ReportExports
 {
@@ -70,7 +69,6 @@ final readonly class ReportExports
      * Download a run's rows as the caller may see them, as a CSV file, and record it as a download of
      * personal data.
      *
-     * @param  Caller  $caller  Who downloads.
      * @param  DownloadableReport  $definition  The report, one given as a file.
      * @param  KeptReportRun  $run  The run, done.
      * @param  ReportView  $view  The run as the caller sees it.
@@ -97,8 +95,6 @@ final readonly class ReportExports
      * schedule, its day and its maker, for whom the system sent it: a person, or an integration key. A second record of the same day
      * records nothing, so a sending finished by a later run is one export.
      *
-     * @param  ReportDefinition  $definition  The report.
-     * @param  ReportSchedule  $schedule  The schedule.
      * @param  string  $day  The day it was sent for, `Y-m-d`.
      * @param  ActedBy  $maker  Who made it: a person, or an integration key.
      * @param  KeptReportRun  $run  One of the runs it made.
@@ -130,7 +126,7 @@ final readonly class ReportExports
 
     /**
      * The name of the report an export is of, for a notice that names it; null for an export not found
-     * or a report the catalogue no longer holds.
+     * or a report the catalogue does not hold.
      *
      * @param  string  $exportPublicId  The export's public id.
      */
@@ -141,11 +137,7 @@ final readonly class ReportExports
         return is_string($key) ? $this->definitions->find($key)?->name() : null;
     }
 
-    /**
-     * Whether a caller holds the permission to export personal data.
-     *
-     * @param  Caller  $caller  Who.
-     */
+    /** Whether a caller holds the permission to export personal data. */
     public function mayExportPersonalData(Caller $caller): bool
     {
         return $this->permissions->checkOperation($caller, Permission::ReportsReportRunExportPersonalData) === true;
@@ -154,7 +146,6 @@ final readonly class ReportExports
     /**
      * Remove the files of exports made before a moment, keeping each export's record (REP-8).
      *
-     * @param  \DateTimeImmutable  $before  The moment.
      * @return int How many files were removed.
      */
     public function removeFilesBefore(\DateTimeImmutable $before): int
@@ -176,10 +167,6 @@ final readonly class ReportExports
      * Write an export's record, in the call's transaction.
      *
      * @param  Caller  $caller  For whom.
-     * @param  ReportDefinition  $definition  The report.
-     * @param  KeptReportRun  $run  The run.
-     * @param  ReportView  $view  What left.
-     * @param  ExportPath  $path  How.
      * @param  string  $sentTo  To where.
      */
     private function record(Caller $caller, ReportDefinition $definition, KeptReportRun $run, ReportView $view, ExportPath $path, string $sentTo): Export
@@ -205,7 +192,6 @@ final readonly class ReportExports
      * Announce an export recorded, in its transaction: its ids, its path and its counts, and nothing
      * of what its rows held.
      *
-     * @param  Export  $export  The export.
      * @param  ?string  $personId  The public id of the person it was for; null for a key alone.
      * @param  ?string  $integrationKeyId  The public id of the key that pulled it; null for a person.
      */
@@ -230,8 +216,6 @@ final readonly class ReportExports
      * last where the report adds anything up. A cell is written by its value, whatever its column
      * declares: a whole number as it is, an amount of money as its amount and its currency, and every text through {@see cell()}, so a text a spreadsheet
      * would read as a formula is written with a quote before it and opening the file runs nothing.
-     *
-     * @param  ReportView  $view  The view.
      */
     private static function csv(ReportView $view): \SplFileObject
     {
@@ -263,11 +247,7 @@ final readonly class ReportExports
         return $file;
     }
 
-    /**
-     * A text cell made safe to open in a spreadsheet.
-     *
-     * @param  string  $text  The text.
-     */
+    /** A text cell made safe to open in a spreadsheet. */
     private static function cell(string $text): string
     {
         return preg_match('/^[=+\-@\t\r]/', $text) === 1 ? "'".$text : $text;

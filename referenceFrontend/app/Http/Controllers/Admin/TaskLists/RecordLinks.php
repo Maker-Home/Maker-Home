@@ -16,28 +16,20 @@ use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * Where a task leads (QUE-2, W-62 step 2): the screen on which the record its fact
- * is about is seen and fixed, offered only to a person who may make the call that screen reads by. A
- * person leads to their page; a key to the key's page; a webhook delivery to its page; a line of the
- * stored log to that line by its own id (R107), or to Backups where the task says it is the
- * backup watch's report of a stale backup; an item of the job queue to the job queue, since it is a job
- * that failed or one a worker holds too long; a failed run of a scheduled job to the failed runs; a
- * plugin's fault to that plugin's page, where the task names it, and otherwise to the plugins;
- * a task of the security events to its own page, which reads it by its id; a payment waiting for a
- * decision and a dispute each to its own page, even where the task is about a person ({@see OWN_PAGE}).
- * A program that has unmet demand, or that needs a teacher, leads to the Demand tab of the Demand page
- * filtered to programs like it; a class that needs a teacher to its page; an offer to teach to its row of
- * the Offers tab; an instructor application to its row of the Applications tab; a block from registering
- * to its page, and an appeal of a no-show to its page; a line of what an instructor earned to its row of
- * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved.
- * A task of the task list out of step with the source, about the person a membership billed here covers,
- * leads to that membership's page (MIG-42), beside the person's own page its heading leads to. A listing
- * of a session waiting to be posted by hand leads to its session's page, at its card "Posted to" (EVT-38). A
- * feedback report leads to its own page (ADM-19). A task of Violations to review leads to the person's newest
- * counting violation's page, beside the person's own page (VIO-5). A posting to mend leads to the posting log
- * listed on the record it posts, by the record's type and id, where it is retried or posted again, beside its
- * person's own page (PAY-15).
- * The one map from a type of record to its screen is here.
+ * Where a task leads (QUE-2, W-62): the screen on which the record its fact is about is seen and fixed,
+ * offered only to a person who may make the call that screen reads by. The one map from a type of record to
+ * its screen is here.
+ *
+ * A record leads to its own page where it has one, and otherwise to the list that holds it, at its row: a
+ * line of the stored log to that line by its own id (LOG-4), or to Backups where the task is the backup
+ * watch's report of a stale backup; a plugin's fault to that plugin's page where the task names it, and
+ * otherwise to the plugins; a program with unmet demand or in need of a teacher to the Demand page filtered
+ * to programs like it; a line of what an instructor earned to the Waiting tab of instructor pay while it
+ * waits for approval, and to the Approved tab once approved; a reimbursement request to the Waiting tab, and
+ * to the To pay tab once approved. A task of the task list out of step with the source leads to the
+ * membership's page (MIG-42), a listing waiting to be posted by hand to its session's card Posted to
+ * (EVT-38), a violation to review to the person's newest counting violation (VIO-5), and a posting to mend to
+ * the posting log of the record it posts (PAY-15), each beside the person's own page.
  */
 final readonly class RecordLinks
 {
@@ -74,18 +66,9 @@ final readonly class RecordLinks
     ];
 
     /**
-     * The types of record that lead to their own page even where the task is about a person: a payment
-     * waiting for the treasurer's decision, a dispute and a case of a failed payment are worked on their
-     * own pages (W-16, W-123, PAY-26), and an offer to teach, which is about its instructor, is answered
-     * on the Offers tab of the Demand page (EVT-18), as an instructor application, about the person who
-     * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
-     * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22), and a line of what
-     * an instructor earned, about its instructor, is reviewed on the treasurer's page of instructor pay
-     * (INS-5), as a reimbursement request, about its person, is answered on the Waiting tab of the page
-     * Reimbursements, and paid, where it is paid out, from its To pay tab (PAY-76, PAY-78),
-     * and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19),
-     * and a person's newest counting violation, about the person, is reviewed on its own page (VIO-5), and a
-     * posting to mend, about the person it is of, is retried or posted again on the posting log (PAY-15).
+     * The types of record that lead to their own screen even where the task is about a person, since each is
+     * worked there and not on the person's page (W-16, W-123, PAY-26, EVT-18, EVT-41, EVT-21, EVT-22, INS-5,
+     * PAY-76, PAY-78, ADM-19, VIO-5, PAY-15).
      */
     public const array OWN_PAGE = ['payment', 'dispute', 'accountingPosting', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'personEarning', 'reimbursementRequest', 'feedbackReport', 'violation'];
 

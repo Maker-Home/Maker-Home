@@ -15,8 +15,7 @@ use App\Support\Refusal;
 use App\Support\SettingDeclaration;
 
 /**
- * The list of who may have a shell on the server, for a merge (MEM-14, R73, OPS-31,
- * R132): it is keyed by person id, so a person on it who is merged into another record would be left
+ * The list of who may have a shell on the server, for a merge (MEM-14, OPS-31): it is keyed by person id, so a person on it who is merged into another record would be left
  * under an id that names nobody, and the person kept shown as not on it, though they still have the
  * shell. A merged person on the list is taken off it and the person kept put on, in place and in the
  * merge's transaction, through the settings' one path ({@see SettingsStore::patchAsStored()}): whether
@@ -76,7 +75,7 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
      * @param  PersonMerge  $merge  The merge.
      *
      * @throws \LogicException When the setting is not declared, or the list refuses the change, which it
-     *                         does only for an id stored before ids were checked that names nobody.
+     *                         does only for a stored id that names nobody.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

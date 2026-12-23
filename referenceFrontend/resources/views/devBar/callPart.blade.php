@@ -1,7 +1,7 @@
 {{--
-    The headers and the body of a request or a response of a call opened from the development bar
-    (devBar/call.blade.php). $part names the part, for the ids; $headers is its list of headers, masked;
-    $body is its body (App\Support\Api\ApiCallBody), or null where it had none.
+    The headers and the body of a request or a response of a call opened from the development bar (API-9).
+    $part names the part, for the ids; $headers is its list of headers, masked; $body is its body, or null
+    where it had none.
 --}}
 <h3 class="mh-devcall__subheading">Headers</h3>
 @if ($headers === [])

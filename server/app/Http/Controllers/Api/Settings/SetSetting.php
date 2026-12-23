@@ -11,12 +11,11 @@ use App\Support\Refusal;
 use App\Support\SettingDeclaration;
 
 /**
- * Set a system setting (OPS-16, SEC-4): its value is replaced. A secret is stored
- * encrypted and never shown again, and a setting once encrypted stays encrypted on every later change.
- * A structured setting is replaced whole here; changeSetting changes only its named parts, against the
- * value as stored now. A setting kept by key, one entry at a time, is never replaced whole, since a value
- * read before another admin's change would take that change back (R244): it is changed in place with
- * changeSetting.
+ * Set a system setting (OPS-16, SEC-4): its value is replaced. A secret is stored encrypted and never shown
+ * again, and a setting once encrypted stays encrypted on every change. A structured setting is replaced
+ * whole here; changeSetting changes only its named parts, against the value as stored now. A setting kept
+ * by key, one entry at a time, is never replaced whole, since a value read before another admin's change
+ * would take that change back: it is changed in place with changeSetting.
  */
 final readonly class SetSetting
 {
@@ -28,8 +27,6 @@ final readonly class SetSetting
     /**
      * Set it.
      *
-     * @param  SetSettingRequest  $request  The value, and whether to keep it secret.
-     * @param  SettingDeclaration  $settingKey  The setting the path named.
      * @return Setting|Refusal A refusal with code `keyedSetting` for a setting kept by key, or `invalidArgument`
      *                         naming `value` when the value is not of the setting's type or not one the
      *                         setting takes.

@@ -1,8 +1,6 @@
 {{--
-    Where a person holds one permission from (PRM-8): each role that gives it, a link to the role's page,
-    then each certification that gives it now, with until when the holding counts and, where it gives it
-    within a limit, that limit (App\Support\Admin\Roles\PowerWords). Included with $roles and
-    $certifications, as listPersonPermissions and listPermissionHolders answer them.
+    Where a person holds one permission from (PRM-8): each role that gives it, then each certification that
+    gives it now, with until when the holding counts and the limit it gives it within.
 --}}
 @use('App\Support\Admin\Roles\PowerWords')
 @foreach ($roles as $role)

@@ -20,17 +20,15 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Members by age band, on a day (AGE-9, AGE-1, AGE-2, REP-1, REP-2): the members at the end
- * of the day in each age band, as the bands are set when it is run, and those with no date of birth on
- * record. A member is who the one place the reports count members says ({@see MemberCounts}), in good
- * standing or in grace, so the rows add up to the members Joins and departures gives at the end of that
- * day. The band each is in on the day is asked of the ages' one place ({@see PersonAges::getBandAt()}),
- * from the date of birth, and is worked out nowhere else. Every band is a row, even at none.
- *
- * A row names nobody and yet tells of everyone's memberships and ages, so it is given only to a caller who
- * lists every membership ({@see WholeReport}). A band of one member is that person's age, so every row asks
- * the permission to see a person's age besides ({@see RowPermissionReport}): a reader who does not hold it
- * for every record, a person or an integration key, is given no band's count at all, never a zero in its
+ * Members by age band, on a day (AGE-9, AGE-1, AGE-2, REP-1, REP-2): the members at the end of the day in each age
+ * band, as the bands are set when it is run, and those with no date of birth on record. A member is who the one
+ * place the reports count members says ({@see MemberCounts}), in good standing or in grace, so the rows add up to
+ * the members Joins and departures gives at the end of that day. The band each is in on the day is asked of the
+ * ages' one place ({@see PersonAges::getBandAt()}), from the date of birth, and is worked out nowhere else. Every
+ * band is a row, even at none. A row names nobody and yet tells of everyone's memberships and ages, so it is given
+ * only to a caller who lists every membership ({@see WholeReport}). A band of one member is that person's age, so
+ * every row asks the permission to see a person's age besides ({@see RowPermissionReport}): a reader who does not
+ * hold it for every record, a person or an integration key, is given no band's count at all, never a zero in its
  * place (REP-7, SEC-6). It is heavy: it reads every person's standing. It stores nothing.
  */
 final readonly class MembersByAgeBandReport implements RowPermissionReport, WholeReport

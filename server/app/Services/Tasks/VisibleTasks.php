@@ -14,16 +14,16 @@ use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskDetailsShown;
 
 /**
- * Which of a task list's tasks a caller is given, and which of the facts that lead to where a task is worked they
- * see (SEC-6, SEC-11, R106), as the permission function answers it: for every person on a
- * task list's tasks at once, so a list or a count reads no more with more people on it.
+ * Which of a task list's tasks a caller is given, and which of the facts that lead to where a task is worked
+ * they see (QUE-2, SEC-6, SEC-11), as the permission function answers it: for every person on a task list's
+ * tasks at once, so a list or a count reads no more with more people on it.
  *
- * A task about a person is given only to a caller who may see everything the task tells of that person,
- * the classes its task list declares ({@see TaskListKey::tells()}); any other caller is not given the task at
- * all, so the person on a task that is given is always shown. That is the rule the permission function
- * asks of a task a path names ({@see ToldClasses}), so a task not given in a list is not found by its
- * id either. A task list that tells nothing private of its person gives every task to whoever holds the task list. The
- * other people a task names, who took it and who wrote its notes, are references (SEC-10).
+ * A task about a person is given only to a caller who may see everything the task tells of that person, the
+ * classes its task list declares; any other caller is not given the task at all, so the person on a task that
+ * is given is always shown. The permission function asks the same of a task a path names, so a task not given
+ * in a list is not found by its id either. A task list that tells nothing private of its person gives every
+ * task to whoever holds the task list. The other people a task names, who took it and who wrote its notes,
+ * are references (SEC-10).
  */
 final readonly class VisibleTasks
 {

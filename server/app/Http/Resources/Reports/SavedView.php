@@ -12,8 +12,9 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A saved view (REP-3): a named set of a report's parameters, its group and its list's
- * order, its maker's own and shared with everyone who may open its list unless its maker turns that off.
+ * A saved view (REP-3): a named set of a report's parameters, its group and its list's order, its maker's own
+ * and shared with everyone who may open its list unless its maker turns that off.
+ *
  * A reader is given only the parameters and the order on fields they may see for everyone, as the list
  * refuses any other ({@see SavedViewResources}).
  */
@@ -49,7 +50,6 @@ final readonly class SavedView
     /**
      * The answer for a view, as a caller is given it.
      *
-     * @param  SavedViewRecord  $view  The view.
      * @param  array<string, string>  $parameters  Its parameters the caller is given.
      * @param  ?string  $sort  Its order, where the caller is given it.
      * @param  ?Reference  $madeBy  Its maker, where the caller is signed in or is an integration key.

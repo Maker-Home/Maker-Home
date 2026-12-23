@@ -1,22 +1,10 @@
 {{--
-    The report of every holding of a role (App\Http\Controllers\Admin\Roles\ListRoleGrants), with when
-    each ends and was last used, so powers nobody uses can be taken back; and, where $shell is given, who
-    has a shell on the server: a ShellAccess, or the refusal of a read it is made from, as a line of pills
-    (<x-pills-field>), each person added through a search of the system admins by name (admin.picks.globalAdmins); a person
-    listed who holds the role no more, or whom the person may not see, is a pill marked so, removed as any
-    other. The line and its Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
-    are given, the keys that have outlived their maker ($outlivingKeys), a page of the API's list or the
-    refusal of its read; where $certificationHoldings is given, every holding of a
-    certification that carries permissions, with until when it counts and its last use, ten at a time.
-    $stopped, the roles stopped by training (a page of the API's list, or the refusal of its read), ten at
-    a time; under a holding of either list, what its role needs that the holder lacks now and, where one is
-    due for renewal, the day it stops (App\Support\Admin\Roles\RoleGrantNeeds); under the role's name in
-    both, what the holding is limited to (admin.roles.holdingLimit), named from $limits.
-    Save redraws its card in place
-    (ListRoleGrants::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
-    Over the cards stands the list's bar (<x-list-bar>, $bar), drawn from what the list of the holdings declares
-    (App\Http\Controllers\Admin\Roles\RoleGrantsList): Role and Status, sent by its Apply, then Clear all; they
-    narrow the first card, and the cards are the list's results, which the bar redraws in place.
+    The report of every holding of a role, with when each ends and was last used, so powers nobody uses can be
+    taken back, and beside it the roles stopped by training, the certifications that carry permissions, the
+    keys that have outlived their maker and who has a shell on the server (PRM-8, PRM-7, PRM-12, OPS-31). A
+    card beside the holdings is drawn only where the page read it, with its refusal in the card alone; the
+    shell list is a line of pills whose Save redraws its card in place, drawn disabled where the person may not
+    change the setting.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}

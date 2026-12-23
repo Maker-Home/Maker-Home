@@ -1,40 +1,13 @@
 {{--
-    One system setting, a page that is its form (App\Http\Controllers\Admin\Settings\ShowSetting, OPS-16, SEC-4,
-    ADM-1, D317). Under its head (<x-record-head>, the part #settingHead), which stays in view: the way back and
-    stepping ($steps), its name in words; Save, which sends the form, with Discard and "Unsaved changes", drawn
-    disabled with $saveWhyOff where the person may change nothing of it; and More. More holds History, the
-    setting's entries in the audit trail; Make secret, for text that is not secret and not kept by key, an "are
-    you sure" box with a form of its own (admin.settings.secret) that holds the value to keep secret, filled
-    with the value now, says it can't be undone and carries the setting's version tag as it was read; and Reset
-    to default where the setting is set and not kept by key, an "are you sure" box that shows the value now and
-    the default and carries the setting's version tag as it was read. Make secret and Reset to default each redraw the head and the form (ShowSetting::DETAILS), the
-    page asking first where the form holds changes not saved, and each is drawn disabled with the kit's
-    sentence for a person who may not make its call. Every address of the page that comes back to it keeps
-    where it was opened from ($kept).
-
-    The part #settingValue holds the form (#settingForm, PATCH to the page's own address, acting in place), with
-    $etag, its refusal, the line that the other changes were saved ($othersSaved) and the place it was opened
-    from as a hidden field, so it survives the dialog that confirms it is you. Its one section, Value, leads with
-    the setting's line where App\Support\Admin\SettingWords gives one, and for a setting that names the transport
-    a channel is sent by, which plugin sends it or that none does ($transport), then the value now, the default beside it
-    and whether it is changed. Then the form's two groups. The whole value ($wholeValue, not for a setting kept
-    by key), its field shaped by the setting's declared type (a whole number with its unit, On or Off as two
-    plain choices, a list of objects of named fields as rows ($rowsShape, App\Support\Admin\SettingRows:
-    <x-repeater>, ordered, each row admin.settings.row, or a table with `columns`, each row
-    admin.settings.tableRow, the server's refusal of the value above them), a list of plain values as a
-    table of rows, one value to a row ($itemsShape, App\Support\Admin\SettingItems, each row
-    admin.settings.itemRow), any other list or set of named values as JSON, a plugin's id as a select of the
-    plugins of its capability ($pluginChoices) and a destination as a select of the destinations its
-    transport lists ($destinationChoices), each with None and the value now where it is not among them and
-    a line of text where the person may not read them, text written in Markdown in the documents' editor where
-    SettingWords says the setting is written so (the page then loads admin.documents.editorAssets), text of
-    several lines where it says the setting holds several), with the value as drawn in a hidden field where it is no secret, so a form sent
-    unchanged sends nothing; a secret's field is always drawn empty, says it is kept where it is left empty, and
-    clearing hidden text is its own tick. The entries to change ($entries: a set of named values, or a setting
-    kept by key, which draws them alone and says so), part by part. Each group is drawn inside a fieldset
-    disabled, with the kit's words, where the person may not make its call ($setOpen, $patchOpen). After the
-    groups, what the setting is, as text: when it last changed, the type of its value and its key. A field the
-    API finds at fault is marked, and what was typed is put back, never a secret's value.
+    One system setting's page, which is its form, for an admin (OPS-16, SEC-4, ADM-1): under the record head
+    with its stepping ($steps), Save drawn disabled with $saveWhyOff, and More with History, Make secret and
+    Reset to default, each behind a confirm that carries the setting's version tag; then the form the head's
+    Save sends, with $etag, its refusal ($faults) and $othersSaved, its whole value ($wholeValue) in a field
+    shaped by the setting's declared type ($type, $rowsShape, $itemsShape, $pluginChoices,
+    $destinationChoices, $current) and its entries to change ($entries), each group disabled with the kit's
+    words where the person may not make its call ($setOpen, $patchOpen). A secret's field is always drawn
+    empty, and what was typed into one is never put back. Every address that comes back to the page keeps
+    the place it was opened from ($kept).
 --}}
 @use('App\ApiClient\SettingType')
 @use('App\Http\Controllers\Admin\Settings\ChangeSetting')

@@ -12,11 +12,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Search every group at once (ADM-13, D212): a client's search box calls it as a person
- * types, and its results page calls it when a search is sent. It answers the groups that have lines, in
- * the fixed order of the groups, each with its first page of lines in the type `listSearchResults` answers,
- * best first, so no client calls once for each group. Each group's `nextCursor` goes on in
- * `listSearchResults`.
+ * Search every group at once (ADM-13): the groups that have lines, in the fixed order of the groups, each
+ * with its first page of lines in the type `listSearchResults` answers, best first, so no client calls once
+ * for each group. Each group's `nextCursor` goes on in `listSearchResults`.
  *
  * A group is asked only for a caller who may list its records, and matches only the fields the caller may
  * see for every record of it. Each line is read from its record as the record's own operation would give

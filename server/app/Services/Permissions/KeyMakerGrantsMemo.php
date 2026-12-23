@@ -7,8 +7,7 @@ namespace App\Services\Permissions;
 use App\Support\Permissions\PersonGrants;
 
 /**
- * What each working integration key's maker holds, read once for a request or a job (docs/design.md
- * PRM-12, R71): who the maker is now, where they were merged into another record, whether they are
+ * What each working integration key's maker holds, read once for a request or a job (PRM-12): who the maker is now, where they were merged into another record, whether they are
  * suspended, and what their roles and certifications give. Every layer of one request that asks where a
  * key stands asks it here, whatever caller it was given, so the reads run once.
  *

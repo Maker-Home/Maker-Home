@@ -1,16 +1,10 @@
 {{--
-    The body of "See all" in either area (App\Http\Controllers\Search\ShowSearchGroup): one group's lines
-    of a search, best first, a page at a time, with the pager (First page, Previous page and Next page), and
-    beside them the total the server counted of the lines it may give, as "248 total", or "248+ total"
-    where the search engine holds more past the deepest line a search reaches; the total alone on one
-    page, and nothing where no line was found or the answer has none ($total, the words). A refusal is drawn in the server's words, "not set
-    up" and "not working" as a plain notice. $group is the App\ApiClient\SearchGroup, $lines its
-    App\ApiClient\SearchResult of this page, $area the App\Enums\SearchArea, $words the words typed, and
-    $first, $previous and $next the addresses of the first page and the pages beside, or null, which the
-    pager draws (<x-pager>). Where the group steps, $stepFrom is
-    this page's own address, which each line's link carries with the line's place among the group's
-    lines, $linesBefore and its place on this page; otherwise null. The lines are a part,
-    #searchGroupLines, which the pager redraws in place.
+    The body of "See all" in either area (ADM-13): one group's ($group) lines ($lines) of a search for
+    $words, best first, a page at a time, with the pager ($first, $previous, $next) and the total the server
+    counted beside it ($total, the words). A refusal is drawn in the server's words, "not set up" and "not
+    working" ($unavailable) as a plain notice. Where the group steps, $stepFrom is this page's own address,
+    which each line's link carries with the line's place among the group's lines ($linesBefore and its
+    place on this page); otherwise null.
 --}}
 @php
     $heading = \App\Support\Search\SearchGroupWords::heading($group);

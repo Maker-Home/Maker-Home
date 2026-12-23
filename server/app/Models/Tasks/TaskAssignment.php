@@ -21,12 +21,13 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Who a task is assigned to, so that two people do not work the same one (QUE-2).
+ *
  * One row a task at most. It counts only while its task is in the task list and was assigned since the
  * task's fact began, and while its assignee can work the task list, so an assignment falls away by itself
- * when the task leaves; a later assignment of the same task replaces a row that no longer counts. Made,
- * replaced and removed only through {@see Tasks}. Two migrations written before the table had this name
- * write through this model on a fresh install, so it asks which name its table has until it finds this one
- * ({@see getTable()}).
+ * when the task leaves; a later assignment of the same task replaces a row that does not count. Made,
+ * replaced and removed only through {@see Tasks}. Two migrations that write through this model run before
+ * the one that gives the table its name, so on a fresh install it asks which name its table has until it
+ * finds this one.
  *
  * @property int $id
  * @property string $public_id
@@ -42,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['task_list_key', 'record_type', 'record_reference', 'person_id', 'assigned_at'])]
 final class TaskAssignment extends Model implements AuditedRecord
 {
-    /** @var list<string> The names the table had before it was renamed, the latest first. */
+    /** @var list<string> The names the table has in the migrations before the one that names it, the latest first. */
     private const array EARLIER_TABLES = ['queue_item_assignments', 'queue_item_takes'];
 
     /** @var array<string, true> The databases the table has been found under its name in, which each is asked until it is. */
@@ -53,8 +54,8 @@ final class TaskAssignment extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * The table's name: its own once the migration that renames it has run, and before that the latest
-     * earlier name the database has.
+     * The table's name: its own once the migration that names it has run, and until then the latest earlier
+     * name the database has.
      */
     #[\Override]
     public function getTable(): string

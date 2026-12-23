@@ -1,17 +1,9 @@
 {{--
-    A new schedule's page (App\Http\Controllers\Admin\Reports\ShowCreateReportSchedule, REP-5, D317), which
-    the list's New schedule leads to: a page that is its form, under the record head (<x-record-head>, the
-    part #scheduleHead) with Back alone to the list ($steps), Create where Save stands, and no More and no
-    Discard. It is one section, so the head draws no links. The form (#scheduleForm) is sent as a page
-    (data-mh-page), its refusal drawn at the top of it and a field's beside the field with what was typed
-    kept, and Create can be pressed from the start. Where the person may not make a schedule ($mayCreate
-    false) the fields and Create are drawn disabled with the kit's sentence. The report, from those the
-    person may run ($reports); one of their saved views ($views), or none; Daily, Weekly or Monthly; and
-    a role ($roles) or a chat channel at a message transport in use ($transports) to send it to, the fields
-    of the one not chosen hidden (<x-fits>). Where the person may not read the roles or
-    the transports, that field is drawn disabled with the kit's sentence; a list the API refused is said
-    so in place of its field. Making a schedule asks the person to confirm it is them.
-    $idempotencyKey is the key the form sends, so a second press makes no second schedule.
+    A new schedule's page, which is its form (REP-5, `reference/architecture.md`): the report, one of the
+    person's saved views or none, how often, and a role or a chat channel to send it to, the fields of the
+    one not chosen hidden. Where the person may not make a schedule, or may not read the roles or the
+    transports, the fields concerned are drawn disabled with the kit's sentence, and a list the API refused
+    is said so in place of its field.
 --}}
 @use('App\Http\Controllers\Admin\Reports\CreateReportSchedule')
 @use('App\Support\Admin\IdempotencyKeys')

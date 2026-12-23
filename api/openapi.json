@@ -113771,7 +113771,7 @@
                     "reports"
                 ],
                 "summary": "List the reports the caller may run",
-                "description": "Each with the written definition of what it counts, its parameters and columns. A report whose own permission the caller does not hold, or that holds personal data where a key lacks the permission to export it, is not listed.",
+                "description": "Each with the written definition of what it counts, its parameters and columns.\n\nA report whose own permission the caller does not hold, or that holds personal data where a key lacks the permission to export it, is not listed.",
                 "operationId": "listReports",
                 "x-permission": "reports.report.view",
                 "x-rateLimitClass": "admin",
@@ -114002,7 +114002,7 @@
                     "reports"
                 ],
                 "summary": "List the saved views a caller is given, of every report or of one, the oldest first",
-                "description": "A list's page and a report's page draw the views of their own report by its key. A caller is given their own views, and, unless they ask for their own alone, the views other people share of each report whose list they could open, by every permission that list's operation asks, each asked of the permission function under that list's permission; a view its maker does not share is given to nobody else, and one that holds a filter or an order the caller may not use is not given to them. A page is read on past the views left out until it is full, so no gap tells one is there. Each names its maker whole or not at all, and says whether the caller may change it, as the permission function answers: only its maker may.",
+                "description": "A list's page and a report's page draw the views of their own report by its key.\n\nA caller is given their own views, and, unless they ask for their own alone, the views other people share of each report whose list they could open, by every permission that list's operation asks, each asked of the permission function under that list's permission; a view its maker does not share is given to nobody else, and one that holds a filter or an order the caller may not use is not given to them. A page is read on past the views left out until it is full, so no gap tells one is there. Each names its maker whole or not at all, and says whether the caller may change it, as the permission function answers: only its maker may.",
                 "operationId": "listSavedViews",
                 "x-builtIn": {
                     "for": [
@@ -114136,7 +114136,7 @@
                     "reports"
                 ],
                 "summary": "Save a view of a report",
-                "description": "A named set of its own parameters, with the column its rows are grouped by and the order of its list. It is the caller's own, and shared, to be read and not changed, with everyone who may open the report's list unless the caller says not. A view is saved only of a report the caller may run.",
+                "description": "A named set of its own parameters, with the column its rows are grouped by and the order of its list.\n\nIt is the caller's own, and shared, to be read and not changed, with everyone who may open the report's list unless the caller says not. A view is saved only of a report the caller may run.",
                 "operationId": "createSavedView",
                 "x-builtIn": {
                     "for": [
@@ -114332,7 +114332,7 @@
                     "reports"
                 ],
                 "summary": "Change one of the caller's saved views",
-                "description": "Its name, its group, its parameters, its order, or whether it is shared, each checked against its report. Only its maker changes it: a person it is shared with is refused the permission to, and anyone else is answered as for a view that is not there, by the step for records. Its maker changes it only while they may run its report, as saving one asks, so a maker who may no longer open its list changes nothing of a view shared with those who may; they may still remove it. A change takes only what its maker is given: a parameter on a field they may not see for everyone keeps its value, and one sent anyway, or an order on such a field, is refused.",
+                "description": "Its name, its group, its parameters, its order, or whether it is shared, each checked against its report.\n\nOnly its maker changes it: a person it is shared with is refused the permission to, and anyone else is answered as for a view that is not there, by the step for records. Its maker changes it only while they may run its report, as saving one asks, so a maker who has lost the right to open its list changes nothing of a view shared with those who may; they may still remove it. A change takes only what its maker is given: a parameter on a field they may not see for everyone keeps its value, and one sent anyway, or an order on such a field, is refused.",
                 "operationId": "changeSavedView",
                 "x-builtIn": {
                     "for": [
@@ -114704,7 +114704,7 @@
                     "reportRuns"
                 ],
                 "summary": "Read a run of a report",
-                "description": "How far it has come and, once done, its result as the caller may see it now, worked out again through the permission function. A run is the caller's own: another caller's is refused exactly as an id of no run is refused the caller: not found to a holder of the permission, since no permission gives another caller's run. A key's reading of a done run is recorded as running it is.",
+                "description": "How far it has come and, once done, its result as the caller may see it now, worked out again through the permission function.\n\nA run is the caller's own: another caller's is refused exactly as an id of no run is refused the caller: not found to a holder of the permission, since no permission gives another caller's run. A key's reading of a done run is recorded as running it is.",
                 "operationId": "readReportRun",
                 "x-permission": "reports.reportRun.view",
                 "x-rateLimitClass": "admin",
@@ -114834,7 +114834,7 @@
                     "reportRuns"
                 ],
                 "summary": "Export a done run as a CSV file, of a report given as one",
-                "description": "The voting roll or the accounting export. Each holds the personal data of more than one person, so it asks the permission to export personal data and a reauthentication each time. Its rows are as the caller may see them; the export is recorded with its row count and how many people it held, and its file is kept a short time with it.",
+                "description": "The voting roll or the accounting export.\n\nEach holds the personal data of more than one person, so it asks the permission to export personal data and a reauthentication each time. Its rows are as the caller may see them; the export is recorded with its row count and how many people it held, and its file is kept a short time with it.",
                 "operationId": "exportPersonalReportRun",
                 "x-permission": "reports.reportRun.exportPersonalData",
                 "x-rateLimitClass": "admin",
@@ -114991,7 +114991,7 @@
                     "reportRuns"
                 ],
                 "summary": "Run a report for a day or a period, any day up to today, with the period before beside it where the report compares periods",
-                "description": "Always answered 202: a light report's run is done when it is answered and carries its result, as the caller may see it; a heavy one's is worked in the background, read later by its id, and its person is told when it is ready.\n\nA report that holds personal data is run by a key only where the key also holds the permission to export personal data. The run is the caller's own and is kept a short time.",
+                "description": "Always answered 202: a light report's run is done when it is answered and carries its result, as the caller may see it; a heavy one's is worked in the background, read later by its id, and its person is told when it is ready. A report that holds personal data is run by a key only where the key also holds the permission to export personal data. The run is the caller's own and is kept a short time.",
                 "operationId": "runReport",
                 "x-permission": "reports.reportRun.create",
                 "x-alsoAsks": [
@@ -115180,8 +115180,8 @@
                 "tags": [
                     "metrics"
                 ],
-                "summary": "List the metrics the caller may be given, each worked out now",
-                "description": "The numbers an admin's home shows under the numbers to watch, and that a board's post, a screen on a wall or a spreadsheet with a key reads the same way, naming the keys it draws. A metric is one named number with one written definition, never stored. It is given only to a caller who holds the permission of what it counts for every record, by a live role or a key's grant: a metric the caller may not be given is left out, never refused. The list is by key, a page at a time, and only the sources of the metrics on the page are read, so a call costs at most the statements those sources state.",
+                "summary": "List the metrics the caller may be given, each worked out now, by key or all of them",
+                "description": "A metric is one named number with one written definition, never stored. It is given only to a caller who holds the permission of what it counts for every record, by a live role or a key's grant: a metric the caller may not be given is left out, never refused. The list is by key, a page at a time, and only the sources of the metrics on the page are read, so a call costs at most the statements those sources state.",
                 "operationId": "listMetrics",
                 "x-permission": "reports.metric.view",
                 "x-rateLimitClass": "admin",
@@ -115308,7 +115308,7 @@
                     "roles"
                 ],
                 "summary": "List what a person may do through their roles, their certifications and their standing",
-                "description": "Each permission their roles or their certifications give now, in the catalogue's order, with the roles and the certifications that give it, a certification with where it gives it, until when it counts and its last use, and, for one that only limited holdings give, the records it is limited to; and each permission they hold by being in good standing or in grace, marked so, with no roles where no role gives it, as the permission function answers. A person reads their own, which is how a screen decides what to show. What a relationship to a record gives is not listed: it is answered for each record by the permission function. The list is about the person, so a person whose name the caller may not see is refused, by the API layer.",
+                "description": "Each permission their roles or their certifications give now, in the catalogue's order, with the roles and the certifications that give it, a certification with where it gives it, until when it counts and its last use, and, for one that only limited holdings give, the records it is limited to; and each permission they hold by being in good standing or in grace, marked so, with no roles where no role gives it, as the permission function answers. A person reads their own. What a relationship to a record gives is not listed: it is answered for each record by the permission function. The list is about the person, so a person the caller may not read is answered as an id that names nobody.",
                 "operationId": "listPersonPermissions",
                 "x-permission": "system.role.view",
                 "x-builtIn": {
@@ -115432,7 +115432,7 @@
                     "roles"
                 ],
                 "summary": "Give a person a role",
-                "description": "Only a holder of the global admin permission gives a role, and can give any role, as the permission function answers. It takes effect at once and is announced (`role.granted`), and giving a role that makes the person a system admin is told to the board afterwards. Nobody gives themselves a role. The role's powers count only once its holder has set up a second factor. A role the person holds already, under the same limit and with the end asked for, is answered as the holding they have; with another end it is refused, and its end is changed by changeRoleGrant. A holding may be limited to one record: the role's permissions that may be limited to the record's type are then given on that record alone, and its others are not given at all. A role that gives nothing that may be limited to the type is refused a limit of it. One person may hold one role under several limits. A person the caller may not read is not found, by the API layer, before the input or the reauthentication is looked at.\n\nAn integration key given the global admin permission gives a role as a person does, and the holding records the key as who gave it. A key never gives its maker a role. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "Only a holder of the global admin permission gives a role, and can give any role, as the permission function answers.\n\nIt takes effect at once and is announced (`role.granted`), and giving a role that makes the person a system admin is told to the board afterwards. Nobody gives themselves a role, and a key never gives its maker one. The role's powers count only once its holder has set up a second factor. A role the person holds already, under the same limit and with the end asked for, is answered as the holding they have; with another end it is refused, and its end is changed by changeRoleGrant. A holding may be limited to one record: the role's permissions that may be limited to the record's type are then given on that record alone, and its others are not given at all; a role that gives nothing that may be limited to the type is refused a limit of it, and one person may hold one role under several limits. A person the caller may not read is answered as an id that names nobody, before the input or the reauthentication is looked at. An integration key given the global admin permission gives a role as a person does, and the holding records the key as who gave it; until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "grantRole",
                 "x-permission": "system.globalAdmin",
                 "x-rateLimitClass": "admin",
@@ -115604,7 +115604,7 @@
                     "roles"
                 ],
                 "summary": "Change when a person's role ends",
-                "description": "A new end, or none, and, where it is sent, the one record the holding is limited to, or none. Nobody changes their own, and the last system admin's holding is not given an end. A person the caller may not read is refused, by the API layer, before anything is done.",
+                "description": "A new end, or none, and, where it is sent, the one record the holding is limited to, or none. Nobody changes their own, and the last system admin's holding is not given an end. A person the caller may not read is answered as an id that names nobody, before anything is done.",
                 "operationId": "changeRoleGrant",
                 "x-permission": "system.globalAdmin",
                 "x-rateLimitClass": "admin",
@@ -115819,7 +115819,7 @@
                     "roles"
                 ],
                 "summary": "End a person's role now",
-                "description": "It takes effect on the person's next request. Nobody ends their own, and the last system admin's holding is not ended. A person the caller may not read is refused, by the API layer, before anything is done.",
+                "description": "It takes effect on the person's next request. Nobody ends their own, and the last system admin's holding is not ended. A person the caller may not read is answered as an id that names nobody, before anything is done.",
                 "operationId": "endRoleGrant",
                 "x-permission": "system.globalAdmin",
                 "x-rateLimitClass": "admin",
@@ -115962,7 +115962,7 @@
                     "roles"
                 ],
                 "summary": "List the catalogue of permissions",
-                "description": "Every row of `x-catalogues.permissions`, in the catalogue's order, for the screen that sets what a role may do.\n\nThe list names no record, so a relationship reaches none of it: only a caller who holds `system.role.view` for everyone reaches it.",
+                "description": "Every row of `x-catalogues.permissions`, in the catalogue's order. The list names no record, so a relationship reaches none of it: only a caller who holds `system.role.view` for everyone reaches it.",
                 "operationId": "listPermissions",
                 "x-permission": "system.role.view",
                 "x-rateLimitClass": "admin",
@@ -117176,7 +117176,7 @@
                     "roles"
                 ],
                 "summary": "Ask who would stop were a role to need some certifications",
-                "description": "A system admin's page calls it as what a role needs is edited, before Save, to show \"{n} holders would stop now: {names}\". Nothing is written. It refuses a certification as the save would.",
+                "description": "Each holder whose holding of the role counts now and would stop counting at once. Nothing is written, and a certification is refused as the save would refuse it.",
                 "operationId": "previewRoleNeeds",
                 "x-permission": "system.globalAdmin",
                 "x-rateLimitClass": "admin",
@@ -117313,7 +117313,7 @@
                     "tasks"
                 ],
                 "summary": "List the caller's task lists, with a count on each and when its oldest task began",
-                "description": "The home of a role, which draws a card for each task list that holds something. A task list is listed when the permission function says the caller reaches it, which it does through a role the task list is given to, or where the caller may read the task lists' settings (`system.taskList.view`, asked without stamping a role's use), so a manager is given every task list with its settings; any other task list is left out, as though it did not exist. Each count, and the oldest, is of the tasks the caller is given, and each row says whether it is the caller's own (`yours`), which a role's home draws alone. Each row carries a task list's roles and where it posts only to a caller who may read the task lists' settings, as readTaskList gives them. The task lists are in the catalogue's order, held whole and paged by the shared pager; the catalogue holds fewer than a page of the default size, so one page holds them all.",
+                "description": "A task list is listed when the caller reaches it through a role it is given to, or where the caller may read the task lists' settings (`system.taskList.view`, asked without stamping a role's use), so an admin with that permission is given every task list; any other task list is left out, as though it did not exist. Each count, and the oldest, is of the tasks the caller is given, and each row says whether the task list is the caller's own (`yours`). A row carries the task list's roles and where it posts only to a caller who may read the task lists' settings, as readTaskList gives them. The task lists are in the catalogue's order; the catalogue holds fewer than a page of the default size, so one page holds them all.",
                 "operationId": "listTaskLists",
                 "x-builtIn": {
                     "for": [
@@ -117876,8 +117876,8 @@
                 "tags": [
                     "tasks"
                 ],
-                "summary": "Assign a task, so that two people do not work the same one",
-                "description": "A page of the task list sends it when a person presses Assign to me, or picks another person who works the task list. It sets the task's assignee whole, whoever it was assigned to before; sent twice it is the same as once. The task answers as it now stands, with its new tag.",
+                "summary": "Assign a task to the caller or to another person who works the task list, so that two people do not work the same one",
+                "description": "It sets the task's assignee whole, whoever it was assigned to before; sent twice it is the same as once. The task answers as it now stands, with its new tag.",
                 "operationId": "setTaskAssignee",
                 "x-builtIn": {
                     "for": [
@@ -118069,7 +118069,7 @@
                     "tasks"
                 ],
                 "summary": "Unassign a task",
-                "description": "A page of the task list sends it when a person presses Unassign. Anyone who works the task list clears the assignee, whoever it is; a task assigned to nobody is unassigned with nothing changed. The task answers as it now stands, with its new tag.",
+                "description": "Anyone who works the task list clears the assignee, whoever it is, and a task assigned to nobody is unassigned with nothing changed. The task answers as it now stands, with its new tag.",
                 "operationId": "clearTaskAssignee",
                 "x-builtIn": {
                     "for": [
@@ -118391,8 +118391,8 @@
                 "tags": [
                     "tasks"
                 ],
-                "summary": "Resolve a task",
-                "description": "A page of the system faults or the security events task list sends it when a person presses Resolve. Only those two task lists' tasks have no fact that changes, so only they are resolved; every other task list's task leaves when its fact changes and is refused. A resolution covers every occurrence of the task so far, so the task leaves the task list and its count at once, and an occurrence after it makes the task again, marked as come back. The log lines, the jobs and the counts stay as they are. A key's resolution is kept as the key's. Nothing is left to answer (SetResponseStatus, 204).",
+                "summary": "Resolve a task of the system faults or the security events task list",
+                "description": "Only those two task lists' tasks have no fact that changes, so only they are resolved, and every other task list's task, which leaves when its fact changes, is refused.\n\nA resolution covers every occurrence of the task so far, so the task leaves the task list and its count at once, and an occurrence after it makes the task again, marked as come back. The log lines, the jobs and the counts stay as they are. A key's resolution is kept as the key's. Nothing is answered (204).",
                 "operationId": "resolveTask",
                 "x-builtIn": {
                     "for": [
@@ -127219,7 +127219,7 @@
                     "settings"
                 ],
                 "summary": "Set a system setting",
-                "description": "Its value is replaced. A secret is stored encrypted and never shown again, and a setting once encrypted stays encrypted on every later change. A structured setting is replaced whole here; changeSetting changes only its named parts, against the value as stored now. A setting kept by key, one entry at a time, is never replaced whole, since a value read before another admin's change would take that change back: it is changed in place with changeSetting.",
+                "description": "Its value is replaced. A secret is stored encrypted and never shown again, and a setting once encrypted stays encrypted on every change. A structured setting is replaced whole here; changeSetting changes only its named parts, against the value as stored now. A setting kept by key, one entry at a time, is never replaced whole, since a value read before another admin's change would take that change back: it is changed in place with changeSetting.",
                 "operationId": "setSetting",
                 "x-permission": "system.setting.edit",
                 "x-rateLimitClass": "admin",
@@ -127780,7 +127780,7 @@
                     "settings"
                 ],
                 "summary": "Read where a setting stands in the list of settings",
-                "description": "The settings before and after it in the list's own order, by name, its place and the total, so that a setting's page can step through the list. The list shows every caller who may read it every declared setting, or those of the keys its filter names, so the read takes that filter and is read as the list is, under its permission. A name no part declares is not found, as reading the setting is. Each neighbor is named by its key, as the setting's path names it, and by that key again as its name, the one field of the list's row that names it; nothing of its value is given, a secret's least of all. The list is worked out afresh and nothing is kept.",
+                "description": "The settings before and after it in the list's own order, by name, its place and the total. The list shows every caller who may read it every declared setting, or those of the keys its filter names, so the read takes that filter and is read as the list is, under its permission. A name no part declares is not found, as reading the setting is. Each neighbor is named by its key, as the setting's path names it, and by that key again as its name, the one field of the list's row that names it; nothing of its value is given, a secret's least of all. The list is worked out afresh and nothing is kept.",
                 "operationId": "readSettingNeighbors",
                 "x-permission": "system.setting.view",
                 "x-rateLimitClass": "admin",
@@ -130609,7 +130609,7 @@
                     "search"
                 ],
                 "summary": "Search every group at once",
-                "description": "A client's search box calls it as a person types, and its results page calls it when a search is sent. It answers the groups that have lines, in the fixed order of the groups, each with its first page of lines in the type `listSearchResults` answers, best first, so no client calls once for each group. Each group's `nextCursor` goes on in `listSearchResults`.\n\nA group is asked only for a caller who may list its records, and matches only the fields the caller may see for every record of it. Each line is read from its record as the record's own operation would give it to the caller, and a record the caller may not be given makes no line, so words that match nothing the caller may read are answered as words that match nothing. It gives no count. A search is held to a short limit at the engine; where search is not set up, or with the engine down, it is refused as unavailable, and every list's own filter still works.",
+                "description": "The groups that have lines, in the fixed order of the groups, each with its first page of lines in the type `listSearchResults` answers, best first, so no client calls once for each group. Each group's `nextCursor` goes on in `listSearchResults`.\n\nA group is asked only for a caller who may list its records, and matches only the fields the caller may see for every record of it. Each line is read from its record as the record's own operation would give it to the caller, and a record the caller may not be given makes no line, so words that match nothing the caller may read are answered as words that match nothing. It gives no count. A search is held to a short limit at the engine; where search is not set up, or with the engine down, it is refused as unavailable, and every list's own filter still works.",
                 "operationId": "listSearchGroups",
                 "x-permission": "system.search.view",
                 "x-builtIn": {
@@ -130756,8 +130756,8 @@
                 "tags": [
                     "search"
                 ],
-                "summary": "List one group's lines of a search",
-                "description": "A client's \"See all\" page of one group calls it, first with the `nextCursor` a group of `listSearchGroups` gave, or with none for its first page. The lines are in the order of best match, best first, and the order cannot be changed. It gives no count, and reaches the best 250 documents of the engine's order and no further.\n\nThe group is asked only for a caller who may list its records: for any other caller, as for words that match nothing, the list is empty. Each line is read from its record as the record's own operation would give it to the caller, and a record the caller may not be given makes no line. Where search is not set up, or with the engine down, it is refused as unavailable.",
+                "summary": "List one group's lines of a search, from the `nextCursor` a group of `listSearchGroups` gave, or from none for its first page",
+                "description": "The lines are in the order of best match, best first, and the order cannot be changed. It gives no count, and reaches the best 250 documents of the engine's order and no further.\n\nThe group is asked only for a caller who may list its records: for any other caller, as for words that match nothing, the list is empty. Each line is read from its record as the record's own operation would give it to the caller, and a record the caller may not be given makes no line. Where search is not set up, or with the engine down, it is refused as unavailable.",
                 "operationId": "listSearchResults",
                 "x-permission": "system.search.view",
                 "x-builtIn": {
@@ -130919,7 +130919,7 @@
                     "search"
                 ],
                 "summary": "Read where a result stands among its group's lines of a search",
-                "description": "The result before it and the result after it, so that a record's page opened from a search can step through the search as through a list. The lines are exactly those `listSearchResults` would give the caller for the same words, to the best 250 documents, and the neighbors are found among them, so they never tell of a record the caller may not be given. A result no longer among the lines keeps the place its link carried. A search answers no count, so there is neither a place nor a total.\n\nA group not asked for this caller is refused, naming the group's every-record key, before anything is looked for; a record the caller may not be given is answered as an id that names nothing. Where search is not set up, or with the engine down, it is refused as unavailable. Its largest cost is one call to the engine and one batched read of the group's lines, for at most 250 documents and the record.",
+                "description": "The result before it and the result after it, so that a record's page opened from a search can step through the search as through a list. The lines are exactly those `listSearchResults` would give the caller for the same words, to the best 250 documents, and the neighbors are found among them, so they never tell of a record the caller may not be given. A result that is not among the lines keeps the place its link carried. A search answers no count, so there is neither a place nor a total.\n\nA group not asked for this caller is refused, naming the group's every-record key, before anything is looked for; a record the caller may not be given is answered as an id that names nothing. Where search is not set up, or with the engine down, it is refused as unavailable. Its largest cost is one call to the engine and one batched read of the group's lines, for at most 250 documents and the record.",
                 "operationId": "readSearchNeighbors",
                 "x-permission": "system.search.view",
                 "x-builtIn": {
@@ -131052,7 +131052,7 @@
                     "search"
                 ],
                 "summary": "Read how search stands",
-                "description": "An admin's page of search calls it when it opens. It answers whether search is set up, whether the engine answers now, whether a run is bringing the copy in step, and for each group the records that should have a search document beside the documents the engine holds. An engine that is down is an answer, never a refusal: it is not working, and the documents are not said. Nothing of the copy itself is shown.",
+                "description": "Whether search is set up, whether the engine answers now, whether a run is bringing the copy in step, and for each group the records that should have a search document beside the documents the engine holds. An engine that is down is an answer, never a refusal: it is not working, and the documents are not said. Nothing of the copy itself is shown.",
                 "operationId": "readSearchState",
                 "x-permission": "system.searchState.view",
                 "x-rateLimitClass": "admin",
@@ -131152,8 +131152,8 @@
                 "tags": [
                     "search"
                 ],
-                "summary": "Order the search copy rebuilt from the records",
-                "description": "An admin's page of search calls it when the admin rebuilds one group or all of them. It answers at once with what was ordered, and a worker writes every document of the group again and removes what has no record; readSearchState says while it runs. It writes no record. Where search is not set up it is refused, and so it is while another run brings the copy in step, a rebuild or the hourly catch-up.",
+                "summary": "Order the search copy rebuilt from the records, one group or all of them",
+                "description": "It answers at once with what was ordered, and a worker writes every document of the group again and removes what has no record; readSearchState says while it runs. It writes no record. Where search is not set up it is refused, and so it is while another run brings the copy in step, a rebuild or the hourly catch-up.",
                 "operationId": "startSearchRebuild",
                 "x-permission": "system.searchState.rebuild",
                 "x-rateLimitClass": "admin",
@@ -155876,7 +155876,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Its place in the list, from 1; null where it is no longer in the list, where it stands past the count's limit of 10,000, or where the count was stopped for its time."
+                        "description": "Its place in the list, from 1; null where it is not in the list now, where it stands past the count's limit of 10,000, or where the count was stopped for its time."
                     },
                     "totalSize": {
                         "type": [
@@ -161442,7 +161442,7 @@
                         "items": {
                             "$ref": "#/components/schemas/builtInPermissionHolder"
                         },
-                        "description": "Whom a built-in permission is built in for, any one of whom holds it."
+                        "description": "Whom a built-in permission belongs to by design, any one of whom holds it."
                     },
                     "grantedInGoodStanding": {
                         "type": "boolean",
@@ -161460,7 +161460,7 @@
                         "items": {
                             "$ref": "#/components/schemas/relationship"
                         },
-                        "description": "Of the relationships a built-in permission is built in for, those that hold only while a person is under 18. Each ends by itself on the eighteenth birthday where a date of birth is on record."
+                        "description": "Of the relationships a built-in permission belongs to by design, those that hold only while a person is under 18. Each ends by itself on the eighteenth birthday where a date of birth is on record."
                     }
                 }
             },
@@ -172965,7 +172965,7 @@
                     "previousTotals",
                     "truncated"
                 ],
-                "description": "A run's result as the caller may see it: only the rows of people the caller may be given, and of nobody, each person's field shown only where the caller sees its session on them, grouped where the run asked, each group with how many rows it holds; the counts added up over those rows alone, and each money column's total in each currency, as its report gives it, where it is over no row the caller is not given; and the same totals of the period just before, where asked.",
+                "description": "A run's result as the caller may see it: only the rows of people the caller may be given, and of nobody, each person's field shown only where the caller sees its class on them, grouped where the run asked, each group with how many rows it holds; the counts added up over those rows alone, and each money column's total in each currency, as its report gives it, where it is over no row the caller is not given; and the same totals of the period just before, where asked.",
                 "properties": {
                     "columns": {
                         "type": "array",
@@ -173234,7 +173234,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The person who made it; null where they are no longer on file, or an integration key made it."
+                        "description": "The person who made it; null where they are gone from file, or an integration key made it."
                     },
                     "createdAt": {
                         "type": "string",
@@ -173243,7 +173243,7 @@
                     },
                     "outlivedMaker": {
                         "type": "boolean",
-                        "description": "Whether it has outlived its maker, who is no longer on file, is suspended, or no longer holds what sending it needs: the permission to manage schedules, the report's own and, for a report that holds personal data sent to a role, the permission to export it. Such a schedule sends nothing until it is removed or its maker holds them again. A schedule an integration key made has outlived it once the key is revoked, past its end, or no longer holds those. Derived."
+                        "description": "Whether it has outlived its maker, who is gone from file, is suspended, or has lost what sending it needs: the permission to manage schedules, the report's own and, for a report that holds personal data sent to a role, the permission to export it. Such a schedule sends nothing until it is removed or its maker holds them again. A schedule an integration key made has outlived it once the key is revoked, past its end, or has lost those. Derived."
                     },
                     "madeByIntegrationKey": {
                         "oneOf": [
@@ -174018,7 +174018,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When the role ends by itself, where it was given for a time.",
+                        "description": "When the role ends by itself, where it is given for a time.",
                         "x-visibility": "roles"
                     },
                     "lastUsedAt": {
@@ -174221,7 +174221,7 @@
                 "required": [
                     "stopping"
                 ],
-                "description": "Who would stop were a role to need some certifications: each holder whose holding of the role counts now and would stop counting at once, for the screen's \"{n} holders would stop now: {names}\" before Save.",
+                "description": "Who would stop were a role to need some certifications: each holder whose holding of the role counts now and would stop counting at once.",
                 "properties": {
                     "stopping": {
                         "type": "array",
@@ -179736,7 +179736,7 @@
                     },
                     "keyed": {
                         "type": "boolean",
-                        "description": "Whether the value is an object kept by key, one entry at a time: it is then changed only in place, with changeSetting, and never replaced whole (R244)."
+                        "description": "Whether the value is an object kept by key, one entry at a time: it is then changed only in place, with changeSetting, and never replaced whole (OPS-16)."
                     },
                     "pluginCapability": {
                         "oneOf": [
@@ -181654,7 +181654,7 @@
                     "reimbursementRequest",
                     "accountingPosting"
                 ],
-                "description": "One task of a task list, as the API gives it: the record its fact is about, the person where it is about one, since when the fact has held, who it is assigned to while the assignment counts, and its notes.",
+                "description": "One task of a task list, as the API gives it: the record its fact is about, the person where it is about one, since when the fact has held, who it is assigned to while the assignment counts, its notes, and what its own task list tells of it.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -181853,7 +181853,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other task. Derived."
+                        "description": "For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null for one never resolved, and for any other task. Derived."
                     },
                     "fingerprint": {
                         "type": [

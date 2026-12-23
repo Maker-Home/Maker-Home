@@ -29,18 +29,17 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportSort;
 
 /**
- * The list of memberships, declared as a report (REP-3, ADM-1): every membership on
- * file on a day, with its holder, its plan and where it stood at that day's end. It needs the
- * permission that lists memberships, and holds personal data. A row tells that its holder holds a
- * membership, which is of the class `account`, so a row is kept only for a caller who sees that class on
- * its holder.
+ * The list of memberships, declared as a report (REP-3, ADM-1): every membership on file on a day, with its
+ * holder, its plan and where it stood at that day's end.
  *
- * It takes every filter of the list of memberships and each of its orders, by the list's own names, and
- * reads its rows through the list's own query ({@see MembershipService::listQuery()}), each value checked
- * by the list's own rules, so a view of the list keeps what the list was filtered by. The status is
- * where each stood at the run's moment; the plan and the household are as the list reads them, now.
- * Every field of a membership is of the class `account`, so a filter or an order on one is refused to a
- * caller who does not see that class for everyone, as the list refuses it (SEC-10).
+ * It needs the permission that lists memberships, and holds personal data. A row tells that its holder holds
+ * a membership, which is of the class `account`, so a row is kept only for a caller who sees that class on
+ * its holder. It takes every filter of the list of memberships and each of its orders, by the list's own
+ * names, and reads its rows through the list's own query ({@see MembershipService::listQuery()}), each value
+ * checked by the list's own rules, so a view of the list keeps what the list was filtered by. The status is
+ * where each stood at the run's moment; the plan and the household are as the list reads them, now. Every
+ * field of a membership is of the class `account`, so a filter or an order on one is refused to a caller who
+ * does not see that class for everyone, as the list refuses it (SEC-10).
  */
 final readonly class MembershipListReport implements ListReport, SortedReport
 {
@@ -57,27 +56,21 @@ final readonly class MembershipListReport implements ListReport, SortedReport
         private ListFilters $filters,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'membershipList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Memberships';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -140,18 +133,14 @@ final readonly class MembershipListReport implements ListReport, SortedReport
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -169,9 +158,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
         return [Permission::MembersMembershipView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -190,27 +177,21 @@ final readonly class MembershipListReport implements ListReport, SortedReport
         return [VisibilityClass::Account->getVisibilityPermission()];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its holder holds a membership.
-     */
+    /** A row tells that its holder holds a membership. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells when each membership was recorded, which is of the class its rows already ask.
-     */
+    /** A past day tells when each membership was recorded, which is of the class its rows already ask. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -220,7 +201,6 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]

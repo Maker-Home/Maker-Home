@@ -27,20 +27,18 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Who is registered for a coming session and has not signed what it asks, for a day (AGR-9,
- * AGR-4, AGR-5, AGR-8, REP-4): for each registration confirmed and not canceled at the run's moment, for an
- * session not canceled that starts after that moment and within the days chosen, a row for each
- * document the session asks of which its person still has a part to sign then, by the session's start, then
- * by name, then by the document's order. What a session asks is read as the lists stand when the report is
- * run, from {@see RegistrationChecks::askedOfEach()}, the one read registration and check-in make, so an
- * session that asks nothing gives no row; who still signs is read from {@see AgreementSignatures} alone.
- *
- * It holds personal data. A row is about a registration as well as its person, and the engine's check of a
- * row asks only of the person, so it is run only by a caller who holds the permission that lists every
- * event's registrations for every record ({@see WholeReport}): an instructor who reads the roster of their
- * own classes alone is refused, never given a list kept to some events. The registrations are read a batch
- * at a time, each batch's people, sessions, what its sessions ask and the parts read together, so a run costs a
- * few reads for each batch and none for each session or each person. It stores nothing.
+ * Who is registered for a coming session and has not signed what it asks, for a day (AGR-9, AGR-4, AGR-5, AGR-8,
+ * REP-4): for each registration confirmed and not canceled at the run's moment, for an session not canceled that
+ * starts after that moment and within the days chosen, a row for each document the session asks of which its
+ * person still has a part to sign then, by the session's start, then by name, then by the document's order. What a
+ * session asks is read as the lists stand when the report is run, from {@see RegistrationChecks::askedOfEach()},
+ * the one read registration and check-in make, so an session that asks nothing gives no row; who still signs is
+ * read from {@see AgreementSignatures} alone. It holds personal data. A row is about a registration as well as its
+ * person, and the engine's check of a row asks only of the person, so it is run only by a caller who holds the
+ * permission that lists every event's registrations for every record ({@see WholeReport}): an instructor who reads
+ * the roster of their own classes alone is refused, never given a list kept to some events. The registrations are
+ * read a batch at a time, each batch's people, sessions, what its sessions ask and the parts read together, so a
+ * run costs a few reads for each batch and none for each session or each person. It stores nothing.
  */
 final readonly class AgreementsUnsignedForSessionsReport implements WholeReport
 {

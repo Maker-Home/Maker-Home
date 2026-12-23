@@ -21,21 +21,19 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * How much each tool was used over a period (REP-4, ACC-9, REP-9): for each tool with a
- * session that started in the period, the tool and its area as they are now, its sessions, the people who
- * used it, each once, and the time it was used. A session's length is the one its state gives at the moment
- * the run is for ({@see ToolSessionState}), so the report and every session's answer never differ: a
- * session counts whole in the period it started in, to the end it reported even where that end came after
- * the period's last day; one still open when the report is run counts its length so far; and one no end
- * was heard for counts to its limit. The time is given in
- * hours to a tenth and in whole minutes, the minutes totaled. It may be kept to one area, the areas inside it
- * and their tools, as the tree stands now ({@see AccessAreaFilter}). It is compared with the period before.
- *
- * A row is about a tool and names nobody, so it holds no personal data; the sessions of the period are
- * read in one statement however many there are, and their tools in one more, and nothing is stored. A
- * steward may hold the access record's permission for their own areas alone, and a count over every area
- * would tell them what their permission does not, so the report is run only by a caller who holds it for
- * every record ({@see WholeReport}).
+ * How much each tool was used over a period (REP-4, ACC-9, REP-9): for each tool with a session that started in
+ * the period, the tool and its area as they are now, its sessions, the people who used it, each once, and the time
+ * it was used. A session's length is the one its state gives at the moment the run is for
+ * ({@see ToolSessionState}), so the report and every session's answer never differ: a session counts whole in the
+ * period it started in, to the end it reported even where that end came after the period's last day; one still
+ * open when the report is run counts its length so far; and one no end was heard for counts to its limit. The time
+ * is given in hours to a tenth and in whole minutes, the minutes totaled. It may be kept to one area, the areas
+ * inside it and their tools, as the tree stands now ({@see AccessAreaFilter}). It is compared with the period
+ * before. A row is about a tool and names nobody, so it holds no personal data; the sessions of the period are
+ * read in one statement however many there are, and their tools in one more, and nothing is stored. A steward may
+ * hold the access record's permission for their own areas alone, and a count over every area would tell them what
+ * their permission does not, so the report is run only by a caller who holds it for every record
+ * ({@see WholeReport}).
  */
 final readonly class ToolHoursReport implements WholeReport
 {

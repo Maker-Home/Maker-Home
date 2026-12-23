@@ -1,12 +1,9 @@
 {{--
-    The Server card of the System status page, the part systemServer: one fact each, with its label, its
-    line and a link to the page that shows more. Version, the scheduled jobs and the background jobs come
-    from readSystemStatus ($status, null where it was refused, with $statusRefusal in their place), the
-    search engine from readSearchState ($search) and the backups from readBackupStatus ($backups), each
-    read only for a person who may make that read, and the plugins from the status's
-    `plugins`, which the API leaves out for a person who may not see the plugins. Where the person may not
-    see a line, its value is left out and its link drawn disabled with the kit's sentence. A refusal of the
-    search or the backups is said on its line.
+    The Server card of the System status page, for a system admin (ADM-17): the version, the scheduled
+    jobs and the background jobs from readSystemStatus ($status, null where the read was refused, with
+    $statusRefusal in their place), the search engine from readSearchState ($search, $searchRefusal), the
+    backups from readBackupStatus ($backups, $backupsRefusal) and the plugins, each with a link to its
+    page, drawn disabled with the kit's sentence where the person may not see it.
 --}}
 @php
     use App\Support\Admin\SystemWords;

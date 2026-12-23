@@ -28,17 +28,17 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The audit trail, declared as a report (REP-3, AUD-7, ADM-1), so it can be saved as a
- * view, exported and sent on a schedule: the entries the list `listAuditEntries` gives, under its filters
- * by the same names, the newest first, read through the trail's own reader a page at a time. It needs
- * the permission that reads the audit trail, and holds personal data.
+ * The audit trail, declared as a report (REP-3, AUD-7, ADM-1), so it can be saved as a view, exported and
+ * sent on a schedule: the entries the list `listAuditEntries` gives, under its filters by the same names, the
+ * newest first, read through the trail's own reader a page at a time.
  *
- * Each entry gives each field's name and an ordinary field's values, and never a sensitive or a secret
- * value (R159): a run is kept, read again and exported, so a value whose sight depends on who reads it
- * today is left out of it ({@see NoSensitiveValues}). As the list shows an entry to anyone it lets in,
- * naming people by their ids, a row is about nobody, and every caller who may run the report is given
- * every row. As the list does, an entry made by or for a person whose record was merged since names
- * the person kept. A run for a day before today holds the entries made by that day's end.
+ * It needs the permission that reads the audit trail, and holds personal data. Each entry gives each field's
+ * name and an ordinary field's values, and never a sensitive or a secret value: a run is kept, read again and
+ * exported, so a value whose sight depends on who reads it today is left out of it
+ * ({@see NoSensitiveValues}). As the list shows an entry to anyone it lets in, naming people by their ids, a
+ * row is about nobody, and every caller who may run the report is given every row. As the list does, an entry
+ * made by or for a person whose record was merged since names the person kept. A run for a day before today
+ * holds the entries made by that day's end.
  */
 final readonly class AuditTrailReport implements ReportDefinition
 {
@@ -53,27 +53,21 @@ final readonly class AuditTrailReport implements ReportDefinition
         private ListFilters $filters,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'auditTrail';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Audit trail';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -146,18 +140,14 @@ final readonly class AuditTrailReport implements ReportDefinition
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -175,36 +165,28 @@ final readonly class AuditTrailReport implements ReportDefinition
         return [Permission::SystemAuditEntryView];
     }
 
-    /**
-     * It holds personal data: who did what, and the ordinary values of people's records.
-     */
+    /** It holds personal data: who did what, and the ordinary values of people's records. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person, so no class is asked of one; a row would tell what the admin class does.
-     */
+    /** No row is about a person, so no class is asked of one; a row would tell what the admin class does. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Admin;
     }
 
-    /**
-     * A past day tells nothing the entries do not.
-     */
+    /** A past day tells nothing the entries do not. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -214,7 +196,6 @@ final readonly class AuditTrailReport implements ReportDefinition
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -334,8 +315,6 @@ final readonly class AuditTrailReport implements ReportDefinition
     /**
      * One field's change as a cell writes it: its name, and for an ordinary field its value before and
      * after, each as JSON, a side the change has not left empty.
-     *
-     * @param  AuditFieldChange  $change  The change.
      *
      * @throws \JsonException When a value cannot be written as JSON.
      */

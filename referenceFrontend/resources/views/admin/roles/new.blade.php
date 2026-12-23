@@ -1,9 +1,6 @@
 {{--
-    The form that makes a role (App\Http\Controllers\Admin\Roles\ShowNewRole): the role's fields
-    (admin.roles.fields) with $grid, the permissions, $chips, the roles that hold each, and $needChoices, the
-    certifications it may need. It is a form's own page
-    (<x-modal-page>): the roles' list opens it in a modal, and it is a page of its own with script off.
-    A refusal comes back here, drawn in the server's words with what was typed.
+    The form that makes a role (PRM-3, PRM-7), a page of its own that the list of roles opens in a modal. A
+    refusal comes back here in the server's words with what was typed.
 --}}
 <x-layouts.admin title="New role">
     <x-slot:scripts>

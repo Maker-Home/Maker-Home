@@ -58,7 +58,6 @@ final readonly class ListReportSchedules
         if ($schedules instanceof Refusal) {
             return $this->responses->refusedPage($schedules, 'listReportSchedules', self::TITLE);
         }
-        // Once the schedules are given, what they name, together: the reports, the views, the roles and the transports.
         $viewed = array_values(array_map(static fn (ReportSchedule $schedule): string => $schedule->reportKey, array_filter($schedules->items, static fn (ReportSchedule $schedule): bool => $schedule->savedViewId !== null)));
         $this->choices->ask();
         $this->choices->askViews($viewed);

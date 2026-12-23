@@ -16,13 +16,15 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change one of the caller's saved views (REP-3): its name, its group, its parameters, its
- * order, or whether it is shared, each checked against its report. Only its maker changes it: a person it
- * is shared with is refused the permission to, and anyone else is answered as for a view that is not
- * there, by the step for records. Its maker changes it only while they may run its report, as saving one
- * asks, so a maker who may no longer open its list changes nothing of a view shared with those who may;
- * they may still remove it. A change takes only what its maker is given (API-26): a parameter on a field they
- * may not see for everyone keeps its value, and one sent anyway, or an order on such a field, is refused.
+ * Change one of the caller's saved views (REP-3): its name, its group, its parameters, its order, or whether
+ * it is shared, each checked against its report.
+ *
+ * Only its maker changes it: a person it is shared with is refused the permission to, and anyone else is
+ * answered as for a view that is not there, by the step for records. Its maker changes it only while they may
+ * run its report, as saving one asks, so a maker who has lost the right to open its list changes nothing of a
+ * view shared with those who may; they may still remove it. A change takes only what its maker is given
+ * (API-26): a parameter on a field they may not see for everyone keeps its value, and one sent anyway, or an
+ * order on such a field, is refused.
  */
 final readonly class ChangeSavedView
 {
@@ -42,9 +44,8 @@ final readonly class ChangeSavedView
     /**
      * Change it.
      *
-     * @param  ChangeSavedViewRequest  $request  What changes.
      * @param  SavedViewRecord  $savedViewId  The view the path names.
-     * @return SavedView|Refusal `unknownReference` where its report is no longer in the catalogue;
+     * @return SavedView|Refusal `unknownReference` where its report is not in the catalogue;
      *                           as running the report; `invalidArgument` for parameters or an order it does not take,
      *                           or one on a field the caller may not see for everyone; or `savedViewNameTaken`.
      */

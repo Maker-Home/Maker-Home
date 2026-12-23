@@ -9,7 +9,7 @@ use App\Support\Search\SearchGroupCount;
 use App\Support\Search\SearchStateView;
 
 /**
- * How search stands, as the API gives it (ADM-13, R602). It holds nothing of the copy
+ * How search stands, as the API gives it (ADM-13, ADM-15). It holds nothing of the copy
  * itself (ADM-14).
  */
 final readonly class SearchState

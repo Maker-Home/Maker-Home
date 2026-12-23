@@ -17,8 +17,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who is told that a system admin's role keeps working past a certification it needs (docs/design.md
- * PRM-7, NTF-5): every holder of the board's role and every system admin, each once, and never the holder
+ * Who is told that a system admin's role keeps working past a certification it needs (PRM-7, NTF-5): every holder of the board's role and every system admin, each once, and never the holder
  * the hook is about, so a lapse is seen by someone who can act on it. The holder is told of the
  * certification by its own warnings.
  */

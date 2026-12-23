@@ -21,12 +21,14 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A report sent on a schedule (REP-5, SLK-10): the report, with the parameters, the
- * group and the order of the saved view it was made with, copied then so that it sends what was confirmed with a
- * reauthentication, how often, and where it goes: to the holders of a role, worked out each time it is sent, or to
- * a destination. It names who made it, and the view it was made from by its public id alone, so a later
- * change or removal of the view changes nothing it sends. It is never changed, only removed. Written
- * only through {@see ReportSchedules}.
+ * A report sent on a schedule (REP-5, SLK-10): the report, with the parameters, the group and the order of
+ * the saved view it was made with, copied then so that it sends what was confirmed with a reauthentication,
+ * how often, and where it goes: to the holders of a role, worked out each time it is sent, or to a
+ * destination.
+ *
+ * It names who made it, and the view it was made from by its public id alone, so a later change or removal of
+ * the view changes nothing it sends. It is never changed, only removed. Written only through
+ * {@see ReportSchedules}.
  *
  * @property int $id
  * @property string $public_id

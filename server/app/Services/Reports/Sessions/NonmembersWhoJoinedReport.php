@@ -30,23 +30,24 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The nonmembers who later joined, over a span of days (REP-4, REP-1, REP-2, REP-7): a row
- * for each person who held a registration for a session that started in the span, published
- * by the moment the run is for and not a private use of an area, while no membership covered them in good
- * standing or in grace at that start, and a membership they hold started on that session's day or later, after
- * its start, and by the
- * span's last day. It gives the person's name, the first such session and its day, and the day that
- * membership started, the first to start since, with its plan. One that started the same day counts where it
- * did not cover them yet at the session's start: the person who comes to a class and joins before going home. Where a person stood is read at each
- * session's start by the one decider of standing ({@see MembershipStatuses::getStatusesAtMoments()}), and the day a
- * membership started from its facts ({@see MembershipStatuses::getDetailsByMembership()}); nothing is stored.
+ * The nonmembers who later joined, over a span of days (REP-4, REP-1, REP-2, REP-7): a row for each person
+ * who held a registration for a session that started in the span, published by the moment the run is for and
+ * not a private use of an area, while no membership covered them in good standing or in grace at that start,
+ * and a membership they hold started on that session's day or later, after its start, and by the span's last
+ * day.
  *
- * It holds personal data. Its permission and the class a run for a day before today tells are the list of
- * people's, by that list's own code ({@see PeopleListReport}). A row tells that its person became a member,
- * a fact of their membership, so the class it tells is the list of memberships' ({@see MembershipListReport}):
- * the engine gives a row only to a caller who sees its person's name and membership, and a caller who sees
- * names alone is given none of them. A run reads a few statements, and the standings at every session's
- * start someone is asked about together, in a number of statements that does not grow with the sessions.
+ * It gives the person's name, the first such session and its day, and the day that membership started, the
+ * first to start since, with its plan. One that started the same day counts where it did not cover them yet
+ * at the session's start: the person who comes to a class and joins before going home. Where a person stood
+ * is read at each session's start by the one decider of standing
+ * ({@see MembershipStatuses::getStatusesAtMoments()}), and the day a membership started from its facts
+ * ({@see MembershipStatuses::getDetailsByMembership()}); nothing is stored. It holds personal data. Its
+ * permission and the class a run for a day before today tells are the list of people's, by that list's own
+ * code ({@see PeopleListReport}). A row tells that its person became a member, a fact of their membership, so
+ * the class it tells is the list of memberships' ({@see MembershipListReport}): the engine gives a row only
+ * to a caller who sees its person's name and membership, and a caller who sees names alone is given none of
+ * them. A run reads a few statements, and the standings at every session's start someone is asked about
+ * together, in a number of statements that does not grow with the sessions.
  */
 final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefinition
 {
@@ -91,27 +92,21 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
         private MembershipListReport $memberships,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'nonmembersWhoJoined';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Nonmembers who later joined';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -163,18 +158,14 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -192,36 +183,28 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
         return $this->people->permissions();
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * The class a row of the list of memberships tells: that its person holds a membership.
-     */
+    /** The class a row of the list of memberships tells: that its person holds a membership. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return $this->memberships->rowClass();
     }
 
-    /**
-     * The class a run of the list of people for a day before today tells.
-     */
+    /** The class a run of the list of people for a day before today tells. */
     #[\Override]
     public function pastDayClass(): VisibilityClass
     {
@@ -231,7 +214,6 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -261,7 +243,6 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
             return [];
         }
         $joined = $this->joinedBy(array_keys($held), $query);
-        // Each person's sessions after whose start a membership of theirs was made that started on its day or later, each with that membership.
         $asked = [];
         foreach ($held as $personKey => $sessions) {
             foreach ($sessions as $session) {
@@ -339,7 +320,6 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
      * or later; null for none.
      *
      * @param  list<array{startedOn: string, madeAt: \DateTimeImmutable, plan: int}>  $memberships  The memberships, the first to start first.
-     * @param  \DateTimeImmutable  $start  The session's start.
      * @param  string  $day  Its day, `Y-m-d`.
      * @return ?array{startedOn: string, madeAt: \DateTimeImmutable, plan: int}
      */

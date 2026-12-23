@@ -1,27 +1,12 @@
 {{--
-    One feedback report (App\Http\Controllers\Admin\Feedback\ShowFeedbackReport, ADM-19, ADM-1), a record's page
-    with no field of its own under its head (<x-record-head>, the part #reportHead), which stays in view: the way
-    back and stepping ($steps), the title "Feedback: " and its type, and in the head's line its status, in its
-    tone. It has no Save. Where Save would stand, a new report offers Declined and Done, a closed one Reopen,
-    each acting at the first press with its idempotency key and the report's version tag; More holds Delete,
-    behind "are you sure", which goes on to where the page was opened from. Each is drawn disabled for a person
-    who may not make its call. Every press keeps the place the page was opened from ($kept). A refusal of a
-    press stands under the head as a notice, so a press that acts in place says it in the shell's place for
-    notices: it stands in neither part a press redraws.
-
-    Every text of the report was written by the sender's page and is drawn as text, never as markup; the page
-    it was sent from is a link only where it is a page of this frontend's admin area or portal, by its path
-    alone (App\Support\Admin\FeedbackWords::ownPage()), and every other address is drawn as text.
-
-    It is one section, Report, so the head draws no links. Its side is the summary: the sender, when it
-    arrived, when it was closed where it was, the server's release, and what the page said of itself: the
-    page, its title, the page before, the browser, its language and time zone, the window and the screen, the
-    widget's version and the page's release. Its main column holds the message, the screenshot to look at and
-    the recording to play, each read through this frontend and saying what it shows, the errors with their
-    stacks under a disclosure, the requests and the pages a recording went through.
-
-    The page's parts a press redraws, each drawn always: the head (#reportHead) and the summary
-    (#reportSummary), named together by ShowFeedbackReport::PARTS.
+    One feedback report for an admin (ADM-19, ADM-1): a record's page with no field of its own under its head,
+    with the way back and stepping ($steps), Declined and Done on a new report or Reopen on a closed one, each
+    with its idempotency key ($closeKey, $reopenKey) and the report's version tag, and Delete in More behind a
+    confirm, each drawn disabled for a person who may not make its call; then the message, the screenshot,
+    the recording, the errors, the requests and the pages recorded, with the summary at the side. Every text
+    of the report is the sender's page's and is drawn as text, and the page it was sent from is a link only
+    where it is a page of this frontend ($router). Every press keeps the place the page was opened from
+    ($kept), and a refusal of one stands under the head as a notice, in neither part a press redraws.
 --}}
 @use('App\ApiClient\FeedbackStatus')
 @use('App\Http\Controllers\Admin\Feedback\ShowFeedbackReport')

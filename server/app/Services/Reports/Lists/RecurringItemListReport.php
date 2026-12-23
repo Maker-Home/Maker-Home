@@ -27,16 +27,17 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of recurring items, declared as a report (REP-3, ADM-1, SVC-7), so it can be
- * saved as a view, exported and sent on a schedule: every holding on file by the end of a day, the oldest
- * first, under the search and the filters of the list `listRecurringItems` by the same names. It reads its rows through
- * the list's own query ({@see RecurringItemReader::listQuery()}), each value checked by the list's own
- * rules, and each holding read whole as the list reads it, so where it stands, what it costs and how far
- * it is paid are as the list works them out now. It needs the permission that lists recurring items, and
- * holds personal data. Every field of a holding is its holder's account, so a row is kept only for a
- * caller who sees that class on its holder, and a filter is refused to a caller who does not see that
- * class for everyone, as the list refuses it (SEC-10). Words are found in the holder's names and email
- * address, as the list finds them for a caller who sees those of everyone, and the search asks that of
+ * The list of recurring items, declared as a report (REP-3, ADM-1, SVC-7), so it can be saved as a view,
+ * exported and sent on a schedule: every holding on file by the end of a day, the oldest first, under the
+ * search and the filters of the list `listRecurringItems` by the same names.
+ *
+ * It reads its rows through the list's own query ({@see RecurringItemReader::listQuery()}), each value
+ * checked by the list's own rules, and each holding read whole as the list reads it, so where it stands, what
+ * it costs and how far it is paid are as the list works them out now. It needs the permission that lists
+ * recurring items, and holds personal data. Every field of a holding is its holder's account, so a row is
+ * kept only for a caller who sees that class on its holder, and a filter is refused to a caller who does not
+ * see that class for everyone, as the list refuses it (SEC-10). Words are found in the holder's names and
+ * email address, as the list finds them for a caller who sees those of everyone, and the search asks that of
  * whoever runs it, since a run is worked for no caller.
  */
 final readonly class RecurringItemListReport implements ListReport
@@ -57,27 +58,21 @@ final readonly class RecurringItemListReport implements ListReport
         private ListFilters $filters,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'recurringItemList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Recurring items';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -135,18 +130,14 @@ final readonly class RecurringItemListReport implements ListReport
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -164,9 +155,7 @@ final readonly class RecurringItemListReport implements ListReport
         return [Permission::MembersRecurringItemView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -184,27 +173,21 @@ final readonly class RecurringItemListReport implements ListReport
         return [];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its holder holds a recurring item, which is their account.
-     */
+    /** A row tells that its holder holds a recurring item, which is their account. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells when each holding was taken, which is of the class its rows already ask.
-     */
+    /** A past day tells when each holding was taken, which is of the class its rows already ask. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {

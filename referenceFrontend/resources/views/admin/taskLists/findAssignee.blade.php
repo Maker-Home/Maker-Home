@@ -1,16 +1,8 @@
 {{--
-    Assign to… (App\Http\Controllers\Admin\TaskLists\FindTaskAssignee, QUE-2), from a row's More: a search
-    of the roll for the person to assign the task to. The box is the kit's combobox, Name or email, whose
-    source is this page with the list's assignee, order and cursor ($kept): as a person types it asks the
-    page by POST and shows the rows it draws under the box. Each person found ($found, a page of listPeople,
-    null before a search) is a row with their name, their email address where the API answers it, and
-    Assign, a form that assigns the task to them with its version tag and goes back to the task list's page,
-    where a refusal is drawn in the task's row. A refused search is drawn in place of the rows, in the
-    server's words.
-
-    The task list opens it in a modal that stays open while a search, or a page of the people found, is drawn in
-    it (data-mh-modal-stays); Assign leads back to the task list. With script off it is a page of its own,
-    Search draws the rows under the box with their pages, and Cancel leads back to the task list.
+    Finding the person to assign a task to (QUE-2): a combobox that asks this page as a person types, each
+    person found a row with Assign, which sends the task's version tag and goes back to the task list's page,
+    where a refusal is drawn in the task's row. The modal stays open while a search or a page of the people
+    found is drawn in it, and a refused search is drawn in place of the rows, in the server's words.
 --}}
 @use('App\Http\Controllers\Admin\TaskLists\FindTaskAssignee')
 @use('App\Http\Controllers\Admin\TaskLists\TaskForm')

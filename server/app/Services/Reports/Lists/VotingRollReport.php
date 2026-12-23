@@ -23,14 +23,15 @@ use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 
 /**
- * The voting roll, declared as a report (MEM-17, VOT-2, REP-1): each person a membership
- * covers on a day, whether they may vote and whether they may stand for the board, worked out from the
- * standing on record ({@see ContinuousStatus}). Each member of a household is a row of their own. How
- * many months of unbroken good standing standing for the board asks is a parameter, six where it is left
- * out. It needs the permission that lists memberships, and holds personal data. A row tells that its
- * person is covered by a membership, which is of the class `account`, so a row is kept only for a caller
- * who sees that class on its person (SEC-10). A done run is given as a file, which the vote's outside tool
- * reads.
+ * The voting roll, declared as a report (MEM-17, VOT-2, REP-1): each person a membership covers on a day,
+ * whether they may vote and whether they may stand for the board, worked out from the standing on record
+ * ({@see ContinuousStatus}).
+ *
+ * Each member of a household is a row of their own. How many months of unbroken good standing standing for
+ * the board asks is a parameter, six where it is left out. It needs the permission that lists memberships,
+ * and holds personal data. A row tells that its person is covered by a membership, which is of the class
+ * `account`, so a row is kept only for a caller who sees that class on its person (SEC-10). A done run is
+ * given as a file, which the vote's outside tool reads.
  */
 final readonly class VotingRollReport implements DownloadableReport, PeopleRows
 {
@@ -46,27 +47,21 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
      */
     public function __construct(private ContinuousStatus $status, private MembershipPlans $plans) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'votingRoll';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Voting roll';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -117,18 +112,14 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -146,36 +137,28 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
         return [Permission::MembersMembershipView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its person is covered by a membership.
-     */
+    /** A row tells that its person is covered by a membership. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells where each person stood then, which is of the class its rows already ask.
-     */
+    /** A past day tells where each person stood then, which is of the class its rows already ask. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -185,7 +168,6 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]

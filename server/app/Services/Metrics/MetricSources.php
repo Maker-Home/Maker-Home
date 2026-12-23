@@ -9,20 +9,18 @@ use App\Support\Metrics\MetricDefinition;
 use Closure;
 
 /**
- * The catalogue of metrics (REP-1, P12): each part adds its sources from its own
- * service provider, as a closure that makes the source when the catalogue is first read, so that adding one
- * builds nothing at boot. It holds only what was added.
- *
- * A source is checked as it is first read: each metric's key lowerCamelCase and no other metric's, and a
- * reading that states it runs at least one statement. One that fails is a mistake in its part's code,
- * and reading the catalogue throws.
+ * The catalogue of metrics (REP-1, P12): each part adds its sources from its own service provider, as a
+ * closure that makes the source when the catalogue is first read, so that adding one makes nothing at
+ * boot. A source is checked as it is first read: each metric's key lowerCamelCase and no other metric's,
+ * and a reading that states it runs at least one statement. One that fails is a mistake in its part's
+ * code, and reading the catalogue throws.
  */
 final class MetricSources
 {
     /** What a metric's key looks like. */
     private const string KEY_PATTERN = '/^[a-z][A-Za-z0-9]*$/';
 
-    /** @var list<Closure(): MetricSource> What was added, not yet made. */
+    /** @var list<Closure(): MetricSource> What the parts added, each made on the first read. */
     private array $added = [];
 
     /** @var ?array<string, array{definition: MetricDefinition, source: MetricSource}> The metrics by key, in the order of their keys, once made. */

@@ -32,19 +32,19 @@ use App\Support\Sessions\CalendarFilter;
 use App\Support\Sessions\CalendarViewer;
 
 /**
- * The admins' list of sessions, declared as a report (REP-3, ADM-1, EVT-26), so it can be
- * saved as a view, exported and sent on a schedule: every session on file by the end of a day, drafts,
- * private and canceled ones included, by its start, under the search and
- * the filters of the list `listSessions` by the same names, read as the admins' list of sessions reads it:
- * every state where none is asked, and as a caller who reads every session. It reads its rows through the
- * list itself ({@see SessionLists::calendar()}), a page at a time, each value checked by the list's own
- * rules, and each row as the list answers it ({@see SessionResources::calendar()}), so its state, its place and
- * who teaches it are as the list works them out now. It needs the permission that reads every session, and holds no
- * personal data: a row is about a session and names no person but those who teach it, whom the session's
- * own pages name to everyone.
+ * The admins' list of sessions, declared as a report (REP-3, ADM-1, EVT-26), so it can be saved as a view,
+ * exported and sent on a schedule: every session on file by the end of a day, drafts, private and canceled
+ * ones included, by its start, under the search and the filters of the list `listSessions` by the same names,
+ * read as the admins' list of sessions reads it: every state where none is asked, and as a caller who reads
+ * every session.
  *
- * A row about nobody tells of every session, drafts and private ones among them, so the report is run only
- * by a caller who holds the permission for every record ({@see WholeReport}), as the list is answered.
+ * It reads its rows through the list itself ({@see SessionLists::calendar()}), a page at a time, each value
+ * checked by the list's own rules, and each row as the list answers it ({@see SessionResources::calendar()}),
+ * so its state, its place and who teaches it are as the list works them out now. It needs the permission that
+ * reads every session, and holds no personal data: a row is about a session and names no person but those who
+ * teach it, whom the session's own pages name to everyone. A row about nobody tells of every session, drafts
+ * and private ones among them, so the report is run only by a caller who holds the permission for every
+ * record ({@see WholeReport}), as the list is answered.
  */
 final readonly class ManagedSessionListReport implements ListReport, WholeReport
 {
@@ -62,27 +62,21 @@ final readonly class ManagedSessionListReport implements ListReport, WholeReport
         private ListFilters $filters,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'managedSessionList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Events';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -154,18 +148,14 @@ final readonly class ManagedSessionListReport implements ListReport, WholeReport
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -183,9 +173,7 @@ final readonly class ManagedSessionListReport implements ListReport, WholeReport
         return [Permission::EventsSessionView];
     }
 
-    /**
-     * It holds no personal data: the only people it names teach the session, as its pages say to everyone.
-     */
+    /** It holds no personal data: the only people it names teach the session, as its pages say to everyone. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -203,27 +191,21 @@ final readonly class ManagedSessionListReport implements ListReport, WholeReport
         return [];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells when each session was made, which the list shows already.
-     */
+    /** A past day tells when each session was made, which the list shows already. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -233,7 +215,6 @@ final readonly class ManagedSessionListReport implements ListReport, WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -347,11 +328,7 @@ final readonly class ManagedSessionListReport implements ListReport, WholeReport
         ];
     }
 
-    /**
-     * A moment as a cell writes it, in UTC.
-     *
-     * @param  \DateTimeInterface  $moment  The moment.
-     */
+    /** A moment as a cell writes it, in UTC. */
     private static function moment(\DateTimeInterface $moment): string
     {
         return \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z');

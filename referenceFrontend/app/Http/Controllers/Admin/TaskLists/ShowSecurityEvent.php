@@ -16,12 +16,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/task-lists/security-events/events/{securityEventId}`: one task of the security events task list as
- * a person reads it to act (SEC-28, QUE-2, W-62 step 2, readSecurityEvent): what was
- * refused, the limit's class and what it counts, the subject, how many times and from when to when. It
- * is where a security events task leads, since the rate limits list only who is over a limit now. A
- * holder of the blocked addresses is led to them, where an address is blocked. The subject is shown as the
- * API gives it, which for a count kept for a sign-in address is a keyed fingerprint and never the address.
+ * `GET /admin/task-lists/security-events/events/{securityEventId}`: one task of the security events task list
+ * as a person reads it to act (SEC-28, QUE-2, W-62, readSecurityEvent): what was refused, the limit's class
+ * and what it counts, the subject, how many times and from when to when. It is where a security events task
+ * leads, since the rate limits list only who is over a limit now. A holder of the blocked addresses is led to
+ * them, where an address is blocked. The subject is shown as the API gives it, which for a count kept for a
+ * sign-in address is a keyed fingerprint and never the address.
  */
 final readonly class ShowSecurityEvent
 {

@@ -9,17 +9,15 @@ use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\CallerType;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
-use App\Support\Api\ResponseWriter;
 use App\Support\Api\VisibleClasses;
 use App\Support\PublicId;
 
 /**
- * Whether a person a record mentions is given to the caller (SEC-10): a record mentioned inside
- * another is one standard reference, its id and name, given to every person signed in and every integration key
- * that reads the record that mentions it, and opening nothing of that person; a caller not signed in is given
- * only its own person. The answer writer asks it of every reference to a person ({@see ResponseWriter}), and an
- * answer that names a person by id alone asks it the same way. A record is read by its own permission, and
- * addressing a person, by a path or a body, is never asked here but of {@see PersonReads}.
+ * Whether a person a record mentions is given to the caller (SEC-10): a mention is one standard reference,
+ * the id and the name, given to every person signed in and every integration key that reads the record that
+ * mentions it, and opening nothing of that person; a caller not signed in is given only its own person. A
+ * record is read by its own permission, and addressing a person, by a path or a body, is never asked here but
+ * of {@see PersonReads}.
  */
 final readonly class PersonMentions
 {

@@ -29,45 +29,30 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who holds which roles and which certifications now, and what they give (PRM-1, PRM-4,
- * PRM-5, PRM-6, PRM-8), read from the rows when asked. A holding of a role counts from when it was given
- * until its end, and a retired role gives nothing. A holding of a certification counts while the
- * certifications part says so ({@see CertificationGrantSources}): current or due for renewal, of a
- * certification in use, with what it gives worked out there. What a role gives is {@see GrantedPermissions}'s
- * answer for the permissions it holds, so nothing here decides what the global admin permission gives. It reads
- * and never writes.
+ * Who holds which roles and which certifications now, and what each gives (PRM-1, PRM-4, PRM-5, PRM-6,
+ * PRM-7, PRM-8), read from the rows when asked and never written.
  *
- * One loop reads both: each holding, of a role or of a certification, gives what it carries everywhere or
- * under its limits ({@see PermissionGrant::within()}), so the permission function, the second factor,
- * personal tokens and keys follow both through one answer. A person's role grants and their counting
- * certification holdings are read in one statement, so a person who holds no certification that carries
- * anything is answered in the statements a person with roles alone always was.
- *
- * A stored permission that the catalogue no longer holds gives nothing and is logged, so a key
- * renamed or removed in the code never stops the role's other permissions, or every request of its
- * holders; a change of the role clears it. A holding limited to a type of record the catalogue no longer
- * holds gives nothing at all, and is logged, so a rename never widens a limited holding.
- *
- * A limited holding is kept apart from what a person holds everywhere (PRM-5): it gives only the
- * permissions of its source that may be limited to the limit's type, each only under that limit, and
- * nothing else of its source. It never counts as the role held: not as a holder of the role in a set of
- * people, a notice's audience or a queue's workers ({@see queryWholeGrants()}), and not as one who keeps the
- * system run ({@see lastingSystemAdmins()}). A holding whose type the catalogue no longer holds carries a
- * type all the same, so it is never counted as the role held either. A certification never counts as a
- * role held, limited or not.
- *
- * A role may need certifications (PRM-7): a holding of it counts only while each one it needs counts for
- * its holder, a condition of {@see current()} itself, so `of()`, `holders()`, {@see queryWholeGrants()} and
- * every reader of who holds a role follow at the next call, and nothing is stored or undone when a
- * certification starts or stops counting. A role that carries the global admin permission keeps working
- * past a lapse. A holding in date that a needed certification stops is still the admin's to change or
- * end ({@see inDate()}, {@see stopped()}).
+ * A holding of a role counts from when it is given until its end, of a role in use, and only while each
+ * certification the role needs counts for its holder, worked out in the query itself, so every reader of who
+ * holds a role follows at the next call and nothing is stored when a certification starts or stops counting;
+ * a role that carries the global admin permission keeps working past a lapse, and a holding in date that a
+ * lapse stops is still the admin's to change or end. A holding of a certification counts while the
+ * certifications part says so, with what it gives worked out there. Both are read in one statement and one
+ * loop, so a key, a personal token and the second factor follow both through one answer. A limited holding is
+ * kept apart from what a person holds everywhere: it gives only the permissions of its source that may be
+ * limited to the limit's type, each only under that limit, and nothing else, and it never counts as the role
+ * held, not as a holder of the role in a set of people, a notice's audience or a queue's workers, and not as
+ * one who keeps the system run; a certification never counts as a role held. What a role gives is
+ * {@see GrantedPermissions}'s answer for the permissions it holds, so nothing here decides what the global
+ * admin permission gives. A stored permission, or a limit type, that the catalogue does not hold gives
+ * nothing and is logged, so a key renamed or removed in the code never stops the role's other permissions or
+ * its holders' requests, and a rename never widens a limited holding.
  */
 final readonly class RoleGrantReader implements RoleGrants
 {
     /**
      * @param  ClockInterface  $clock  The time now, which decides which holdings have ended.
-     * @param  LoggerInterface  $log  Where a stored permission the catalogue no longer holds is reported.
+     * @param  LoggerInterface  $log  Where a stored permission or a limit type the catalogue does not hold is reported.
      * @param  CertificationGrantSources  $certifications  The holdings of certifications that count, and what each gives.
      * @param  ConnectionResolverInterface  $connections  The savepoint the read of both runs under inside a transaction. Its default connection is asked at each call.
      */
@@ -368,7 +353,7 @@ final readonly class RoleGrantReader implements RoleGrants
      * counts as the role held, whatever its type.
      *
      * @param  ?int  $exceptGrantKey  A holding to leave out, as though it had ended.
-     * @param  ?int  $exceptRoleKey  A role to leave out, as though it no longer carried the permission.
+     * @param  ?int  $exceptRoleKey  A role to leave out, as though it did not carry the permission.
      * @return list<int> The people's row keys.
      */
     public function lastingSystemAdmins(?int $exceptGrantKey = null, ?int $exceptRoleKey = null): array
@@ -388,8 +373,8 @@ final readonly class RoleGrantReader implements RoleGrants
     }
 
     /**
-     * A holding's limit; false for one whose type the catalogue no longer holds, which gives nothing and
-     * is logged, as a stored permission the catalogue no longer holds is.
+     * A holding's limit; false for one whose type the catalogue does not hold, which gives nothing and
+     * is logged, as a stored permission the catalogue does not hold is.
      *
      * @param  RoleGrant  $grant  The holding.
      */
@@ -422,7 +407,7 @@ final readonly class RoleGrantReader implements RoleGrants
     }
 
     /**
-     * The holdings that count now: given, not yet at their end, of a role still in use, and of a role
+     * The holdings that count now: given, before their end, of a role still in use, and of a role
      * whose needed certifications each count for the holder today (PRM-7, {@see meetingNeeds()}). The one
      * condition of a role held: what a person may do, and every reader of who holds a role, follow it at
      * the next call, and nothing is stored when a certification starts or stops counting.
@@ -435,7 +420,7 @@ final readonly class RoleGrantReader implements RoleGrants
     }
 
     /**
-     * The holdings in date: given, not yet at their end, of a role still in use, whether or not a
+     * The holdings in date: given, before their end, of a role still in use, whether or not a
      * certification their role needs counts. What an admin gives, changes and ends, and what the list of
      * holdings shows with what each lacks; never what a holder may do, which is {@see current()}.
      *

@@ -13,10 +13,9 @@ use App\Support\Search\SearchEngineConfiguration;
 use App\Support\Search\SearchQuery;
 
 /**
- * The search engine of a server that has none set up (ADM-13, D261): its host name or its
- * key is empty in the server's environment. It is a state of the server, not a part still to be built:
- * the server starts, no copy is kept, and every call is answered that search is not set up, with nothing
- * asked of any engine.
+ * The search engine of a server that has none set up (ADM-13, OPS-21): its host name or its
+ * key is empty in the server's environment. The server starts, no copy is kept, and every call is answered
+ * that search is not set up, with nothing asked of any engine.
  */
 final readonly class NoSearchEngine implements SearchEngine
 {

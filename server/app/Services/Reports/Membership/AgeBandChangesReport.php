@@ -27,19 +27,17 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The members about to change age band, on a day (AGE-9, AGE-7, AGE-2): a row for each
- * member on the day whose birthday that starts another band falls after it and within the days asked,
- * with the day, the age they turn and the band it starts. The birthday is the one the notice ahead of it
- * reads ({@see AgeBandNotices::birthday()}), a birthday on 29 February coming on 1 March in a year
- * without one, and the bands are those set when it is run ({@see PersonAges::listBands()}); neither is worked
- * out a second way. A member is who the one place the reports count members says
- * ({@see MemberCounts::isMember()}), in good standing or in grace at the end of the day.
- *
- * It holds personal data. Its permission is the list of memberships'. A row tells a person's birthday, of
- * the class of a date of birth, so a row is given only to a caller who sees a date of birth on its person
- * (SEC-10). Only the people with a date of birth that could give such a birthday are read, a batch at a
- * time, with each batch's standings, so its statements grow with the batches and never with each person: it
- * is heavy, and runs in the background.
+ * The members about to change age band, on a day (AGE-9, AGE-7, AGE-2): a row for each member on the day whose
+ * birthday that starts another band falls after it and within the days asked, with the day, the age they turn and
+ * the band it starts. The birthday is the one the notice ahead of it reads ({@see AgeBandNotices::birthday()}), a
+ * birthday on 29 February coming on 1 March in a year without one, and the bands are those set when it is run
+ * ({@see PersonAges::listBands()}); neither is worked out a second way. A member is who the one place the reports
+ * count members says ({@see MemberCounts::isMember()}), in good standing or in grace at the end of the day. It
+ * holds personal data. Its permission is the list of memberships'. A row tells a person's birthday, of the class
+ * of a date of birth, so a row is given only to a caller who sees a date of birth on its person (SEC-10). Only the
+ * people with a date of birth that could give such a birthday are read, a batch at a time, with each batch's
+ * standings, so its statements grow with the batches and never with each person: it is heavy, and runs in the
+ * background.
  */
 final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinition
 {

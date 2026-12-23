@@ -34,21 +34,23 @@ use App\Support\Reports\ReportSort;
 use App\Support\Sessions\PricingLevelDetails;
 
 /**
- * The list of programs, declared as a report (REP-3, ADM-1, EVT-17), so it can be saved as
- * a view, exported and sent on a schedule: every program that is on file by the end of a day, those not retired or the retired ones alone,
- * by name, or in another of the list's orders, under the filters of the list `listPrograms` by the same names. It reads its rows through the
- * list's own query ({@see Programs::listQuery()}), each value checked by the list's own rules, and each
- * value from what the list's answer reads it from ({@see ProgramResources::programs()}): the prices, the
- * length and the seats from the program, its last session and its next session as the list works them out, and its demand by the
- * same rule the list's filters keep to, so whether it needs a teacher is as the list says now. It needs
- * the permission that views programs, and holds no personal data: a row is about a program and names nobody.
+ * The list of programs, declared as a report (REP-3, ADM-1, EVT-17), so it can be saved as a view, exported
+ * and sent on a schedule: every program that is on file by the end of a day, those not retired or the retired
+ * ones alone, by name, or in another of the list's orders, under the filters of the list `listPrograms` by
+ * the same names.
  *
- * The filters on demand are taken only from a reader of every program's demand, as the list takes them,
- * and the demand's two columns are given only to such a reader. The filter on a person's list of programs
- * they teach asks the permission that shows every program's instructors: a report is kept, shared and sent,
- * so it is never given the list's exception for the caller's own person. A member reaches the programs of
- * their own audience alone, and the list gives them those alone; the report is run only by a caller who
- * holds the permission for every program ({@see WholeReport}).
+ * It reads its rows through the list's own query ({@see Programs::listQuery()}), each value checked by the
+ * list's own rules, and each value from what the list's answer reads it from
+ * ({@see ProgramResources::programs()}): the prices, the length and the seats from the program, its last
+ * session and its next session as the list works them out, and its demand by the same rule the list's filters
+ * keep to, so whether it needs a teacher is as the list says now. It needs the permission that views
+ * programs, and holds no personal data: a row is about a program and names nobody. The filters on demand are
+ * taken only from a reader of every program's demand, as the list takes them, and the demand's two columns
+ * are given only to such a reader. The filter on a person's list of programs they teach asks the permission
+ * that shows every program's instructors: a report is kept, shared and sent, so it is never given the list's
+ * exception for the caller's own person. A member reaches the programs of their own audience alone, and the
+ * list gives them those alone; the report is run only by a caller who holds the permission for every program
+ * ({@see WholeReport}).
  */
 final readonly class ProgramListReport implements ListReport, SortedReport, WholeReport
 {
@@ -76,27 +78,21 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
         private CategoryRepository $categories,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'programList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Programs';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -175,18 +171,14 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -204,9 +196,7 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
         return [Permission::EventsProgramView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -224,27 +214,21 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
         return [];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells when each program was made, which the list shows already.
-     */
+    /** A past day tells when each program was made, which the list shows already. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -254,7 +238,6 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
     /**
      * Its money is not totaled: a price is not a sum.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -347,21 +330,13 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
         return $seconds === null ? null : intdiv($seconds + 59, 60);
     }
 
-    /**
-     * A filter of true or false, already accepted; null where it was left out.
-     *
-     * @param  ?string  $value  The value.
-     */
+    /** A filter of true or false, already accepted; null for one left out. */
     private static function flag(?string $value): ?bool
     {
         return $value === null ? null : $value === 'true';
     }
 
-    /**
-     * A moment as a cell writes it, in UTC; null for none.
-     *
-     * @param  ?\DateTimeInterface  $moment  The moment.
-     */
+    /** A moment as a cell writes it, in UTC; null for none. */
     private static function moment(?\DateTimeInterface $moment): ?string
     {
         return $moment === null ? null : \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z');

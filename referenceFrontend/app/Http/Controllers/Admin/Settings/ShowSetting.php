@@ -30,38 +30,32 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/settings/{settingKey}`: one system setting's page, which is its form (readSetting,
- * OPS-16, SEC-4, ADM-1, D317), under its head. Opened from the list of settings, whose address
- * its link carries ({@see SettingList}), it steps through that list (readSettingNeighbors); opened from another
- * page of the admin screens, Back alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads
- * to Settings.
+ * `GET /admin/settings/{settingKey}`: one system setting's page, which is its form (readSetting, OPS-16,
+ * SEC-4, ADM-1), under its head.
  *
- * Its one section holds the form the head's Save sends ({@see ChangeSetting}), shaped by the type the setting
- * is declared with and never by the value it holds now, so a secret whole number is still sent as a number; a
- * structured setting whose value is a list of objects of named fields is drawn as rows ({@see SettingRows}), and
- * one whose value is a list of plain values as a table of rows, a value to a row ({@see SettingItems}). A text
- * setting whose value is a plugin's id offers the plugins of its capability in a select (listPlugins), and
- * one whose value is a destination the destinations the transport its transport setting names lists
- * (readSetting, listDestinations), each with None, and the value now where it is not among them; where the
- * person may not read them it is a line of text. The value now is shown as the plugin's or the
- * destination's name where the person may read it ({@see SettingReferences}). It
- * has two groups: the whole value, which replaces it (setSetting), and, for a structured setting that holds
- * named values, the entries to change, part by part (changeSetting). A setting kept by key draws the entries
- * alone. Save sends the whole value first, then the entries, each only where something was typed for it. A
- * secret's value is never shown: only whether it is set, and its field is always drawn empty. The setting's
- * declared default is shown beside its value, and again in the confirm that puts it back (R133), and what it
- * is stands under the form as text: when it last changed, the type of its value and its key. A setting that
- * names the transport a channel is sent by says which plugin sends the channel, or that none does and nothing
- * is sent on it until one is on (readOrganization, NTF-6).
- *
- * More holds History, the setting's entries in the audit trail, found by its key (AUD-7); Make secret, for text
- * that is not secret, behind a confirm with a form of its own, which saves the value typed into it as a secret
- * ({@see MakeSettingSecret}); and Reset to
- * default where the setting is set and not kept by key (clearSetting, R133), behind a confirm, which acts in
- * place and redraws the head and the form ({@see self::DETAILS}). Each change asks for a reauthentication each
- * time, which the API says when it is sent. A person who may read settings and not change them is drawn Save,
- * Make secret, Reset to default and the fields of each group disabled, with the kit's words
- * (docs/codingStandards.md, Pages).
+ * Opened from the list of settings, whose address its link carries, it steps through that list
+ * (readSettingNeighbors); opened from another page of the admin screens, Back alone leads there; opened any
+ * other way, Back alone leads to Settings. Its one section holds the form the head's Save sends, shaped by
+ * the type the setting is declared with and never by the value it holds now, so a secret whole number is
+ * still sent as a number; a structured setting whose value is a list of objects of named fields is drawn as
+ * rows, and one whose value is a list of plain values as a table of rows, a value to a row. A text setting
+ * whose value is a plugin's id offers the plugins of its capability in a select (listPlugins), and one whose
+ * value is a destination the destinations the transport its transport setting names lists (readSetting,
+ * listDestinations), each with None, and the value now where it is not among them; where the person may not
+ * read them it is a line of text, and the value now is shown as the plugin's or the destination's name where
+ * the person may read it. The form has two groups: the whole value, which replaces it (setSetting), and, for
+ * a structured setting that holds named values, the entries to change, part by part (changeSetting); a
+ * setting kept by key draws the entries alone. A secret's value is never shown: only whether it is set, and
+ * its field is always drawn empty. The setting's declared default is shown beside its value, and again in
+ * the confirm that puts it back, and what it is stands under the form as text: when it last changed, the
+ * type of its value and its key. A setting that names the transport a channel is sent by says which plugin
+ * sends the channel, or that none does and nothing is sent on it until one is on (readOrganization, NTF-6).
+ * More holds History, the setting's entries in the audit trail, found by its key (AUD-7); Make secret, for
+ * text that is not secret, behind a confirm with a form of its own; and Reset to default where the setting
+ * is set and not kept by key (clearSetting), behind a confirm, which acts in place and redraws the head and
+ * the form. Each change asks for a reauthentication each time, which the API says when it is sent. A person
+ * who may read settings and not change them is drawn Save, Make secret, Reset to default and the fields of
+ * each group disabled, with the kit's words.
  */
 final readonly class ShowSetting
 {
@@ -75,9 +69,9 @@ final readonly class ShowSetting
     public const string FORM_PART = 'settingValue';
 
     /**
-     * The parts Save, Discard, Make secret and Reset to default redraw (public/assets/parts.js): the head, with
-     * Reset where the setting is set, and the part that holds the form, drawn again from the setting as it
-     * stands with its new version tag; where it holds changes not saved, the page asks first.
+     * The parts Save, Discard, Make secret and Reset to default redraw: the head, with Reset where the
+     * setting is set, and the part that holds the form, drawn again from the setting as it stands with its
+     * new version tag; where it holds changes not saved, the page asks first.
      */
     public const string DETAILS = self::HEAD.' '.self::FORM_PART;
 
@@ -87,7 +81,7 @@ final readonly class ShowSetting
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
+     * @param  AdminFeedback  $feedback  Whether a call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list of settings, which Back leads to.
@@ -107,12 +101,7 @@ final readonly class ShowSetting
         private SettingReferences $references,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with where the page was opened from and what the last sending of the form left.
-     * @param  string  $settingKey  The setting's key, from the path.
-     */
+    /** The page, with the place it was opened from and what the last sending of the form left read from the request. */
     public function __invoke(Request $request, string $settingKey): Response|RedirectResponse
     {
         $opened = OpenedFrom::redirect($request);
@@ -163,7 +152,6 @@ final readonly class ShowSetting
      * transport a setting whose value is a destination is at; each null where the setting names neither,
      * or the person may not read them.
      *
-     * @param  Setting  $setting  The setting.
      * @return array{0: ?array<string, array{name: string, capability: Capability|string|null}>, 1: ?array<string, string>}
      */
     private function named(Setting $setting): array
@@ -184,7 +172,6 @@ final readonly class ShowSetting
      * where it is not among them.
      *
      * @param  array<string, string>  $names  Each choice's name, by its id.
-     * @param  Setting  $setting  The setting, whose value is one of the ids or empty.
      * @return array<string, string>
      */
     private static function choices(array $names, Setting $setting): array
@@ -201,8 +188,6 @@ final readonly class ShowSetting
     /**
      * The type the setting's field takes: the one it is declared with, or text for a type this client
      * does not know, which a newer server may send.
-     *
-     * @param  Setting  $setting  The setting.
      */
     private static function typeOf(Setting $setting): SettingType
     {
@@ -212,8 +197,6 @@ final readonly class ShowSetting
     /**
      * The value the field starts with: nothing for a secret, the JSON of a structured value, and the
      * value as text for any other.
-     *
-     * @param  Setting  $setting  The setting.
      */
     private static function currentText(Setting $setting): string
     {

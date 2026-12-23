@@ -16,11 +16,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/roles/{roleId}`: retire a role (`retireRole`, PRM-3), which asks for a
- * reauthentication each time. The API refuses a role someone still holds, which goes back to the role's page in
- * the server's words. It goes with the role's version tag the box was drawn with ({@see RecordTags}). The role's
- * page it goes back to keeps where it was opened from; once the role is deleted the browser goes to that place
- * where it is a page of the admin screens ({@see OpenedFrom::afterGone()}), and to the roles otherwise.
+ * `DELETE /admin/roles/{roleId}`: retire a role (`retireRole`, PRM-3), which asks for a reauthentication each
+ * time and goes with the role's version tag. The API refuses a role someone still holds, which goes back to the
+ * role's page in the server's words, keeping the place the page was opened from. Once the role is deleted the
+ * browser goes to that place where it is a page of the admin screens, and to the roles otherwise.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RetireRole

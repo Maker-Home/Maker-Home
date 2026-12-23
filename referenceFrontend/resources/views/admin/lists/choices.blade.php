@@ -1,5 +1,5 @@
 {{--
-    The choices of a list's filter of a record (App\Http\Controllers\Admin\Lists\ShowListChoices, ADM-1),
+    The choices of a list's filter of a record (ADM-1),
     which the filter's pill on the list's bar fetches when it is opened: each record ($links) named as a link
     to the list with the field ($field) set to it, under the filter's label ($title), or the sentence that
     there is nothing to choose from. With script, assets/listBar.js asks for the same choices as JSON and

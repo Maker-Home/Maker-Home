@@ -33,12 +33,7 @@ final readonly class ReopenFeedbackReport
         private FormOutcome $outcome,
     ) {}
 
-    /**
-     * Send it.
-     *
-     * @param  Request  $request  The press, with its idempotency key.
-     * @param  string  $feedbackReportId  The report's id, from the path.
-     */
+    /** Send it, from the press with its idempotency key. */
     public function __invoke(Request $request, string $feedbackReportId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.feedback.show', ['feedbackReportId' => $feedbackReportId, ...OpenedFrom::kept($request)]);

@@ -22,16 +22,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/search/{searchGroupKey}` and `GET /portal/search/{searchGroupKey}`: "See all", one group's
- * lines of a search, a page at a time, best first (D212, listSearchResults). Next follows
+ * lines of a search, a page at a time, best first (ADM-13, listSearchResults). Next follows
  * the server's cursor; Previous goes back along the cursors of the pages before, which the address
  * carries in `before`, the first page's as an empty value. Every page asks the total, the lines that
  * passed the server's check to its deepest line, and says it beside the links (ADM-1); the server stops
  * at its own deepest line. A group the area does not offer is
- * not found, and words too short to search for go back to the results page, which says so.
- *
- * Where the group steps ({@see SearchArea::steps()}), each line's link carries this page's own address
- * and the line's place among the group's lines, from 1: the lines of the pages before, {@see PAGE} on
- * each, and then its place on this page, so that the record's page steps through the search.
+ * not found, and words too short to search for go back to the results page, which says so. Where the
+ * group steps, each line's link carries this page's own address and the line's place among the group's
+ * lines, from 1: the lines of the pages before, PAGE on each, and then its place on this page, so that the
+ * record's page steps through the search.
  */
 final readonly class ShowSearchGroup
 {
@@ -63,11 +62,10 @@ final readonly class ShowSearchGroup
     ) {}
 
     /**
-     * The page.
+     * The page, with the words, the cursor and the cursors before read from the request's query.
      *
-     * @param  Request  $request  The request, with the words, the cursor and the cursors before in its query.
-     * @param  string  $searchGroupKey  The group's part of the address ({@see SearchGroupPath}), which the route holds to them.
-     * @param  string  $searchArea  The area, a value of {@see SearchArea}, which the route gives after the path's own.
+     * @param  string  $searchGroupKey  The group's part of the address, which the route holds to them.
+     * @param  string  $searchArea  The area's value, which the route gives after the path's own.
      *
      * @throws NotFoundHttpException For a group the area does not offer.
      */
@@ -116,11 +114,7 @@ final readonly class ShowSearchGroup
         ])->render(), ShowSearchResults::statusOf($refusal));
     }
 
-    /**
-     * The cursor of the page asked for, or null for the first.
-     *
-     * @param  Request  $request  The request.
-     */
+    /** The cursor of the page asked for, or null for the first. */
     private static function cursorOf(Request $request): ?string
     {
         $cursor = $request->query->all()[self::CURSOR] ?? null;
@@ -132,7 +126,6 @@ final readonly class ShowSearchGroup
      * The cursors of the pages before this one, in order, the first page's as an empty text; anything
      * that is not a list of texts is taken as none.
      *
-     * @param  Request  $request  The request.
      * @return list<string>
      */
     private static function cursorsBefore(Request $request): array

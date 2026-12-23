@@ -31,29 +31,24 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The roles (PRM-2, PRM-3, PRM-7, D58, R58): the one place a role is made, changed,
- * retired, found and listed. Whether the caller may use the operation is the permission function's,
- * asked before.
+ * The one place a role is made, changed, retired, found and listed (PRM-2, PRM-3, PRM-7); whether the caller
+ * may use the operation is the permission function's, asked before.
  *
- * Every change is one transaction, joined to the caller's when one is open, under the lock every change
- * of a role or a holding takes, and reads what it decides on again once it holds the lock: the role, and
- * whether the person or the integration key making the change still holds the global admin permission,
- * so a change that waited behind another never acts on what that one took away. One that no longer holds
- * that permission is refused as `permissionMissing`; the command line and the system, which make a change
- * for nobody, are not asked. A change that would leave nobody holding the global admin permission with no
- * end is refused as `lastSystemAdmin`. A person never raises what a role they hold gives, by one more
- * permission (`ownRoles`), and a key never raises what a role its
- * maker holds gives: another system admin does; lowering is allowed. A role
- * still given to someone is not retired (`roleStillHeld`), a holding in date that a certification its
- * role needs stops included. What a role needs is set whole (PRM-7), each certification read again under
- * the lock and held for share, so a deletion of it waits or is waited on; one deleted or never made is
- * refused as `unknownReference`. A change takes effect on the next request of
- * everyone who holds the role (SEC-21), and a change of its permissions alone still moves the
- * role's own `updated_at` and its trail.
- *
- * It is one instance for the process, so it holds no connection: it asks for the default connection at
- * each call, as the named lock does, and a transaction it opens is on the connection the lock is taken
- * on, after the process moved to another database too.
+ * Every change is one transaction, joined to the caller's when one is open, under the lock every change of a
+ * role or a holding takes, and reads what it decides on again once it holds the lock: the role, and whether
+ * the person or the integration key making the change holds the global admin permission now, so a change that
+ * waited behind another never acts on what that one took away. One that does not hold it is refused
+ * `permissionMissing`; the command line and the system, which change for nobody, are not asked. A change that
+ * would leave nobody holding the global admin permission with no end is refused `lastSystemAdmin`. A person
+ * never raises what a role they hold gives, by one more permission, and a key never raises what a role its
+ * maker holds gives (`ownRoles`); lowering is allowed. A role still given to someone is not retired
+ * (`roleStillHeld`), a holding in date that a certification its role needs stops included, and nor is a
+ * starting role the system sends notices to. What a role needs is set whole, each certification read again
+ * under the lock and held for share, so a deletion of it waits or is waited on; one deleted or never made is
+ * refused `unknownReference`. A change takes effect on the next request of everyone who holds the role
+ * (SEC-21), and a change of its permissions alone still moves the role's own `updated_at` and its trail. It
+ * is one instance for the process and holds no connection: it asks for the default connection at each call,
+ * as the named lock does, so a transaction it opens is on the connection the lock is taken on.
  */
 final readonly class RoleService
 {
@@ -107,8 +102,8 @@ final readonly class RoleService
      * @param  RoleDefinition  $definition  What it says.
      * @param  ActedBy  $by  Who makes it; the system for the command line.
      * @param  list<string>  $needs  The public ids of the certifications it needs (PRM-7), each once.
-     * @return Role|Refusal A refusal with code `permissionMissing` when the person or the key no longer
-     *                      holds the global admin permission, or `unknownReference` naming the field for a
+     * @return Role|Refusal A refusal with code `permissionMissing` when the person or the key does not
+     *                      hold the global admin permission now, or `unknownReference` naming the field for a
      *                      certification it would need that is deleted or was never made.
      */
     public function createAs(RoleDefinition $definition, ActedBy $by, array $needs = []): Role|Refusal
@@ -148,10 +143,10 @@ final readonly class RoleService
      * @return Role|Refusal The role as stored now, or a refusal: `notFound` for a role retired meanwhile,
      *                      `unknownReference` naming the field for a certification it would need that is
      *                      deleted or was never made,
-     *                      `permissionMissing` when the person or the key no longer holds the global admin
-     *                      permission, `roleHasAllPermissions` for a person's or a key's list that gives a role
+     *                      `permissionMissing` when the person or the key does not hold the global admin
+     *                      permission now, `roleHasAllPermissions` for a person's or a key's list that gives a role
      *                      that carries that permission any other beside the two marks of a frontend's key, `ownRoles` for a raise of a role they, or the key's maker, hold, or `lastSystemAdmin`
-     *                      when the role would no longer carry the global admin permission and nobody
+     *                      when the role would stop carrying the global admin permission and nobody
      *                      else would hold it with no end.
      */
     public function change(Role $role, ?string $name, ?array $permissions, ActedBy $by, ?array $needs = null): Role|Refusal
@@ -224,7 +219,7 @@ final readonly class RoleService
      * @param  Role  $role  A role in use.
      * @param  ActedBy  $by  Who retires it; the system for the command line.
      * @return true|Refusal A refusal: `notFound` for a role retired meanwhile, `permissionMissing` when
-     *                      the person or the key no longer holds the global admin permission, or `roleStillHeld`
+     *                      the person or the key does not hold the global admin permission now, or `roleStillHeld`
      *                      while someone holds it.
      */
     public function retire(Role $role, ActedBy $by): true|Refusal
@@ -254,7 +249,7 @@ final readonly class RoleService
     }
 
     /**
-     * Set what a role needs, whole: each row it no longer needs removed, each new one added, through the
+     * Set what a role needs, whole: each row not in the new list removed, each new one added, through the
      * audited model, so the change is in the role's trail.
      *
      * @param  Role  $role  The role, as stored and locked.
@@ -378,7 +373,7 @@ final readonly class RoleService
     }
 
     /**
-     * The refusal of a person or an integration key that no longer holds the global admin permission,
+     * The refusal of a person or an integration key that does not hold the global admin permission now,
      * read from the rows now and not from what this request remembered: a person's roles, and for a key
      * what it holds now, which is nothing once it is revoked or ended and nothing beyond what its maker's
      * roles still give. None for the system, which is the command line. Asked under the lock.

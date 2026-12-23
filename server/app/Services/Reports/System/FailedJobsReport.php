@@ -19,15 +19,15 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The jobs failed for good now (REP-4, OPS-4, docs/design.md section 5.5): for each type of work with a
- * failed item, how many there are and the days the first and the last of them failed. They are read as
- * the job queue reads its failed items ({@see JobQueueItems::failedByType()}), the payload's facts block
- * by the same code, and no error text and nothing a job carried is read; nothing is stored.
+ * The jobs failed for good now (REP-4, OPS-4): for each type of work with a failed item, how many there are
+ * and the days the first and the last of them failed.
  *
- * A failed item leaves when it is tried again, so the report shows the queue as it stands when it is run
+ * They are read as the job queue reads its failed items ({@see JobQueueItems::failedByType()}), the payload's
+ * facts block by the same code, and no error text and nothing a job carried is read; nothing is stored. A
+ * failed item leaves when it is tried again, so the report shows the queue as it stands when it is run
  * ({@see ReportPeriodType::Now}). A row is about a type of work and names nobody, so it holds no personal
- * data. A count over every item is run only by a caller who holds the queue's permission for every
- * record ({@see WholeReport}).
+ * data. A count over every item is run only by a caller who holds the queue's permission for every record
+ * ({@see WholeReport}).
  */
 final readonly class FailedJobsReport implements WholeReport
 {
@@ -40,27 +40,21 @@ final readonly class FailedJobsReport implements WholeReport
         private MembershipDays $days,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'failedJobs';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Failed jobs';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -110,18 +104,14 @@ final readonly class FailedJobsReport implements WholeReport
         ];
     }
 
-    /**
-     * It shows the queue as it stands when it is run.
-     */
+    /** It shows the queue as it stands when it is run. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Now;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -139,36 +129,28 @@ final readonly class FailedJobsReport implements WholeReport
         return [Permission::SystemJobView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * It is never run for a past day.
-     */
+    /** It is never run for a past day. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -178,7 +160,6 @@ final readonly class FailedJobsReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -190,7 +171,6 @@ final readonly class FailedJobsReport implements WholeReport
     /**
      * One row for each type of job with a failed item, by the type's name.
      *
-     * @param  ReportQuery  $query  The moment.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */

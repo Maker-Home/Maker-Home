@@ -31,17 +31,17 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Each session review answered in a period, with its answers and words (EVT-47, REP-4, REP-7): a
- * row for each review answered in the period, by the moment the run is for, newest answered last. It gives
- * the class, its day and its program, whether the person lets the organization quote their words, the answer to
- * each of the organization's questions as they stand now, by key, and who wrote it, a column shown only to a
- * reader who may view every person. It may be narrowed to a program, an instructor, or the reviews whose words
- * may be quoted, or those whose may not.
+ * Each session review answered in a period, with its answers and words (EVT-47, REP-4, REP-7): a row for each
+ * review answered in the period, by the moment the run is for, newest answered last.
  *
- * A row holds a person's words, and names them for such a reader, so the report holds personal data, and a
- * schedule or a key that sends it asks the permission to export it (REP-7). Its rows name no person to the
- * engine, so a reader who may not see the person still reads the words, without the name. A run reads the
- * same few statements however many reviews the period holds.
+ * It gives the class, its day and its program, whether the person lets the organization quote their words,
+ * the answer to each of the organization's questions as they stand now, by key, and who wrote it, a column
+ * shown only to a reader who may view every person. It may be narrowed to a program, an instructor, or the
+ * reviews whose words may be quoted, or those whose may not. A row holds a person's words, and names them for
+ * such a reader, so the report holds personal data, and a schedule or a key that sends it asks the permission
+ * to export it (REP-7). Its rows name no person to the engine, so a reader who may not see the person still
+ * reads the words, without the name. A run reads the same few statements however many reviews the period
+ * holds.
  */
 final readonly class SessionReviewCommentsReport implements ReportDefinition
 {
@@ -56,27 +56,21 @@ final readonly class SessionReviewCommentsReport implements ReportDefinition
         private SettingsReader $settings,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'sessionReviewComments';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Review comments';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -143,18 +137,14 @@ final readonly class SessionReviewCommentsReport implements ReportDefinition
         return $columns;
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * Its rows are words, which no period before is set beside.
-     */
+    /** Its rows are words, which no period before is set beside. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -172,36 +162,28 @@ final readonly class SessionReviewCommentsReport implements ReportDefinition
         return [Permission::EventsSessionReviewView];
     }
 
-    /**
-     * It holds personal data: what each person wrote, and for a reader who may view every person, who wrote it.
-     */
+    /** It holds personal data: what each person wrote, and for a reader who may view every person, who wrote it. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row names nobody to the engine: who wrote it is a column a permission shows.
-     */
+    /** A row names nobody to the engine: who wrote it is a column a permission shows. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past period tells nothing of a person beyond the rows.
-     */
+    /** A past period tells nothing of a person beyond the rows. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {

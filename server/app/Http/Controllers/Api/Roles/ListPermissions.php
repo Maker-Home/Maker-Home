@@ -16,9 +16,7 @@ use App\Support\Refusal;
 
 /**
  * List the catalogue of permissions (PRM-1, PRM-8): every row of `x-catalogues.permissions`,
- * in the catalogue's order, for the screen that sets what a role may do.
- *
- * The list names no record, so a relationship reaches none of it: only a caller who holds
+ * in the catalogue's order. The list names no record, so a relationship reaches none of it: only a caller who holds
  * `system.role.view` for everyone reaches it.
  */
 final readonly class ListPermissions

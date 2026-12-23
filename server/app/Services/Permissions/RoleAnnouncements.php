@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Announces a role given and a holding ended (PRM-7, D127, docs/design.md section 6.3): `role.granted`
+ * Announces a role given and a holding ended (PRM-7, INT-7): `role.granted`
  * and `role.ended`, each naming the person, the role, the holding, and whether the role carries the
  * global admin permission, so making someone a system admin can be told to the board. A change announces
  * in its own transaction, through the one announcer.

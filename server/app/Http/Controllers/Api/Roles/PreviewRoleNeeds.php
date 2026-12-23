@@ -13,9 +13,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Ask who would stop were a role to need some certifications (PRM-7): a system admin's page
- * calls it as what a role needs is edited, before Save, to show "{n} holders would stop now: {names}".
- * Nothing is written. It refuses a certification as the save would.
+ * Ask who would stop were a role to need some certifications (PRM-7): each holder whose holding of the
+ * role counts now and would stop counting at once. Nothing is written, and a certification is refused as
+ * the save would refuse it.
  */
 final readonly class PreviewRoleNeeds
 {

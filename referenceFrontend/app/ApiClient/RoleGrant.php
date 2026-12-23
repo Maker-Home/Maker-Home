@@ -21,7 +21,7 @@ final readonly class RoleGrant
      * @param  string|null  $grantedByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where an integration key gave it, and where the caller is not given a mention of the person who gave it.
      * @param  Reference|null  $grantedByIntegrationKey  The integration key that gave it, where a key did; null where a person or the command line did.
      * @param  \DateTimeImmutable  $grantedAt  When it was given.
-     * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it was given for a time.
+     * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it is given for a time.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this role allowed (PRM-8).
      * @param  RoleGrantLimit|null  $limit  The one record the holding is limited to; null for a holding with no limit.
      * @param  RoleGrantStatus|string  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).

@@ -1,7 +1,6 @@
 {{--
-    Who has one permission, and from which roles and certifications (App\Http\Controllers\Admin\Roles\
-    ListPermissionHolders, admin.roles.sources):
-    the permission by its $meaning where the catalogue gives one. On a phone each person is a block.
+    Who has one permission, and from which roles and certifications (PRM-8), a page at a time, with the
+    permission named by its meaning where the catalogue gives one.
 --}}
 <x-layouts.admin title="Who has this permission">
     <x-page-header title="Who has this permission" :back="route('admin.roles.permissions')" back-label="Permissions">

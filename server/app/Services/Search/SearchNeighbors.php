@@ -26,25 +26,21 @@ use Illuminate\Http\Request;
  * Where a result stands among its group's lines of a search (ADM-1, ADM-14), so that a
  * record's page opened from a search steps to the result before it and the result after it.
  *
- * The caller's list is exactly the lines {@see SearchResources::lines()} would give them, read to the
- * deepest a search reaches: the group is asked only where its source makes an ask for this caller and a
- * personal token its person narrowed was given the group's area (API-18), the engine is asked once for
- * the best {@see SearchResources::DEEPEST} documents, and every document found goes through the group's
- * final check in one read, in the engine's order. A place is a place among those lines and never in the
- * engine's order, so a document the check drops leaves no gap, and the neighbors never tell that a
- * record the caller may not be given was passed over.
- *
- * The caller is judged before anything is looked for: a personal token its person narrowed that was not
- * given the group's area, or a caller its source makes no ask for, is refused, naming the group's
- * every-record key. A group with no source is not found. The record itself goes through the same check in
- * that same read: the caller's own search is compared with the record, so where it gives no line the
- * answer is the one an id that names nothing is given ({@see RecordPermissions::asMissing()}). A record among the lines has the lines on either side.
- * One no longer among them keeps the place its link carried: the line before that place and the line now
- * at it, or the last line where the lines now end before it. A search answers no count, so there is no
- * place and no total.
- *
- * Its largest cost is one call to the engine, of three asks that together reach the best 250 documents,
- * and one batched read of the group's lines, for at most those 250 documents and the record.
+ * The caller's list is exactly the lines one group's search would give them, read to the deepest a search
+ * reaches: the group is asked only where its source makes an ask for this caller and a personal token its
+ * person narrowed was given the group's area (API-18), the engine is asked once for the best documents a
+ * search reaches, and every document found goes through the group's final check in one read, in the
+ * engine's order. A place is a place among those lines and never in the engine's order, so a document the
+ * check drops leaves no gap, and the neighbors never tell that a record the caller may not be given was
+ * passed over. The caller is judged before anything is looked for: a personal token its person narrowed
+ * that was not given the group's area, or a caller its source makes no ask for, is refused, naming the
+ * group's every-record key, and a group with no source is not found. The record itself goes through the
+ * same check in that same read, so where the caller's own search gives no line for it the answer is the
+ * one an id that names nothing is given. A record among the lines has the lines on either side; one that
+ * is not among them keeps the place its link carried: the line before that place and the line now at it,
+ * or the last line where the lines now end before it. A search answers no count, so there is no place and
+ * no total. Its largest cost is one call to the engine, of three asks that together reach the best 250
+ * documents, and one batched read of the group's lines, for at most those 250 documents and the record.
  */
 final readonly class SearchNeighbors
 {

@@ -1,14 +1,9 @@
 {{--
-    How search stands (App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine): first, in one line,
-    whether search is working, not working or not set up, and whether its copy is being brought up to
-    date; then a table of each type of record, how many there are and how many the search index holds.
-    Where search is set up, "Rebuild" is on each row and "Rebuild all" in the page's head, each behind an
-    "are you sure", and each drawn disabled, with the kit's sentence, where the person may not start a
-    rebuild (startSearchRebuild). The copy itself is never shown.
-
-    Each rebuild acts in place (public/assets/parts.js) and redraws how search stands with its table
-    (ShowSearchEngine::INDEX). What it started is said by the page's notice (<x-notices>); a refusal of a type's Rebuild
-    is drawn in its row ($rowRefusal, for $refusedFor), and any other at the top of that part ($refusal).
+    The Search page for an admin (ADM-13, ADM-15): how search stands ($state) and a table of each type of
+    record with how many there are and how many the search index holds, with Rebuild on each row and
+    Rebuild all in the head, each behind a confirm and drawn disabled with the kit's sentence where the
+    person may not start a rebuild. A refusal of a type's Rebuild is drawn in its row ($rowRefusal, for
+    $refusedFor), and any other at the top of the part ($refusal). The copy itself is never shown.
 --}}
 @use('App\ApiClient\SearchGroup')
 @use('App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine')

@@ -1,10 +1,8 @@
 {{--
-    The Database card of the System status page, the part systemDatabase: $database is readSystemStatus's
-    database (App\ApiClient\DatabaseStatus), null where it was refused ($statusRefusal is then drawn in its
-    place). First whether the database is up to date with the code, and where it is not, each migration
-    that waits by its name, in the order they would apply; then the newest upgrade's number, where one has
-    run; then a line for each set of deferred steps that is not empty, running, failed and waiting, or one
-    line that every deferred step has run; then the free disk on the database host.
+    The Database card of the System status page, for a system admin (ADM-17): whether the database is up
+    to date with the code, each migration that waits, the newest upgrade, how the deferred steps stand and
+    the free disk on the database host, from readSystemStatus's database ($database, null where the read
+    was refused, with $statusRefusal drawn in its place).
 --}}
 @php
     use App\Support\Admin\SystemWords;

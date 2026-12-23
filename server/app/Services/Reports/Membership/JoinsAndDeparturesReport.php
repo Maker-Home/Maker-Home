@@ -20,16 +20,13 @@ use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 
 /**
- * The joins and the departures of each month of a period (REP-4, REP-1, REP-2, REP-9): a
- * row for each calendar month the period touches, in the organization's days, cut to the period at its two
- * ends, with the members at its start, the joins, the departures, the net change and the members at its
- * end. Each figure is counted in the one place the reports count members ({@see MemberCounts}), so a
- * period of one month gives the board summary's figures for it ({@see BoardSummaryReport}). It is
- * compared with the period before.
- *
- * A row names nobody, and yet tells of everyone's memberships, so it is given only to a caller who lists
- * every membership ({@see WholeReport}). It is heavy: it reads every person's standing at the end of each
- * month. It stores nothing.
+ * The joins and the departures of each month of a period (REP-4, REP-1, REP-2, REP-9): a row for each calendar
+ * month the period touches, in the organization's days, cut to the period at its two ends, with the members at its
+ * start, the joins, the departures, the net change and the members at its end. Each figure is counted in the one
+ * place the reports count members ({@see MemberCounts}), so a period of one month gives the board summary's
+ * figures for it ({@see BoardSummaryReport}). It is compared with the period before. A row names nobody, and yet
+ * tells of everyone's memberships, so it is given only to a caller who lists every membership
+ * ({@see WholeReport}). It is heavy: it reads every person's standing at the end of each month. It stores nothing.
  */
 final readonly class JoinsAndDeparturesReport implements WholeReport
 {

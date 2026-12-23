@@ -16,8 +16,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/program-instructors?within=<programId>`: the instructors of one program whose name holds
- * the words searched for, for the line of pills that names who teaches a new class of it (docs/design.md
- * EVT-11: a class's instructors are among its program's), each by name, as listProgramInstructors answers
+ * the words searched for, for the line of pills that names who teaches a new class of it (EVT-11: a class's
+ * instructors are among its program's), each by name, as listProgramInstructors answers
  * them. A program with none says so where nothing was typed.
  */
 #[RespondsWith(PageReason::ScriptCall)]
@@ -41,7 +41,7 @@ final readonly class SearchProgramInstructors
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the words and the program's id ({@see Pills::WITHIN}) in its query.
+     * @param  Request  $request  The request, with the words and the program's id (`within`) in its query.
      */
     public function __invoke(Request $request): Response
     {

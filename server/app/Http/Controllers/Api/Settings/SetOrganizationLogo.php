@@ -32,7 +32,6 @@ final readonly class SetOrganizationLogo
     /**
      * Set it.
      *
-     * @param  SetOrganizationLogoRequest  $request  The logo.
      * @return Organization|Refusal A refusal with code `fileRefused` for a logo of a type not taken, too
      *                              large, too wide or tall, or empty; `requestTooLarge` for a body past
      *                              what one request may carry; `unavailable` when no file can be kept

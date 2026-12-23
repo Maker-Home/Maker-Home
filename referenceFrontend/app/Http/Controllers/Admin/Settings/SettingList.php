@@ -37,9 +37,7 @@ final readonly class SettingList implements NeighborsRead
         private ApiPool $pool,
     ) {}
 
-    /**
-     * The list's declaration, which AdminSettingsServiceProvider registers.
-     */
+    /** The list's declaration, as it is registered. */
     public static function declaration(): ListDeclaration
     {
         return new ListDeclaration(
@@ -49,21 +47,15 @@ final readonly class SettingList implements NeighborsRead
         );
     }
 
-    /**
-     * A page of the list.
-     *
-     * @param  ListQuery  $query  The list's query, its page included.
-     */
+    /** A page of the list, at the page the query names. */
     public function page(ListQuery $query): Settings|Refusal
     {
         return $this->api->listSettings(cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
     }
 
     /**
-     * Ask for a setting's neighbors in the list, which takes no filter.
+     * Ask for a setting's neighbors in the list, which takes no filter, by the setting's key.
      *
-     * @param  string  $recordId  The setting's key.
-     * @param  ListQuery  $query  The list's query, as its reader kept it.
      * @return PendingCall<ListNeighbors>
      */
     #[\Override]

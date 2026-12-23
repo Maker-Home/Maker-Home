@@ -18,9 +18,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/roles`: make a role (`createRole`, PRM-3, PRM-7), with the certifications it
- * needs where the form drew them ({@see RoleNeeds}), which asks for a reauthentication each time. A refusal sends the browser back to the form's own page, never to the page it was
- * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
+ * `POST /admin/roles`: make a role, with the certifications it needs where the form drew them (`createRole`,
+ * PRM-3, PRM-7), which asks for a reauthentication each time. A refusal sends the browser back to the form's
+ * own page, never to the page it was opened over, so a form sent from a modal is drawn again in the modal.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateRole
@@ -47,7 +47,6 @@ final readonly class CreateRole
     public function __invoke(Request $request): RedirectResponse
     {
         $backTo = $this->urls->route('admin.roles.new');
-        // A press of a line of pills with script off draws the form again, or opens its search, making nothing.
         $pills = $this->outcome->rowsChanged($request, self::FORM, $backTo);
         if ($pills !== null) {
             return $pills;

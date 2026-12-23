@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\TaskLists;
 use App\ApiClient\Refusal;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
-use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
@@ -22,32 +21,18 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/task-lists/{taskListKey}`: a task list's tasks (QUE-2, listTasks) as one table, each
- * with what it is about and the way to where it is fixed ({@see RecordLinks}), its details, since when, or on
- * a task list that counts repeats its count, first seen and last seen, its assignee and its notes, with Resolve on
- * such a task list, and Assign to me, Assign to…, Unassign and Add note on every one. Whether the task list counts
- * repeats is read from its tasks, each of which then carries its count. The list pages by the API's cursor,
- * and is drawn from what it declares ({@see TasksList}): its address is read by the list's reader, and
- * over the tasks stands the list's bar ({@see ListBars}) with the Assignee pill, sent by its Apply, and Sort;
- * an address the reader had to mend is answered with a redirect to the address as mended. A task leaves
- * when its fact changes, or, on a task list that counts repeats, when it is resolved. A holder of the task list's
- * settings is led to them. A task about a registration says its class, its first day and what it needs,
- * and leads to the registration ({@see NotEarnedItems}). A task about an instructor's request says what was
- * asked and the class with its first day, and leads to the request ({@see ChangeRequestItems}). A task
- * about a session whose attendance is due says the class, its first day and who teaches it, and leads to its
- * attendance page ({@see AttendanceDueItems}). A task of the task lists of class demand names its program, its
- * class or what an offer to teach is for ({@see DemandItems}). A payment's task whose refund for a
- * canceled session was not made says why, with what is owed back, and offers the payment's own Refund (not for
- * one paid outside this site) and Record a refund made outside, each in a modal holding the amount owed and
- * the task's lines ({@see RefundOfItem}), drawn disabled for a person who may not refund. A refund made
- * outside, saved, redraws the tasks in place; a refund ordered leads on to the order's page, where it is
- * confirmed, as from the payment's page. A task of the task list out of step with the source says what the
- * source should show of its person and the two days paid through (TaskListWords::sourceRollWanted()), and leads
- * to the membership's page as well as to the person's ({@see RecordLinks::leadsOn()}).
+ * `GET /admin/task-lists/{taskListKey}`: a task list's tasks (QUE-2, listTasks), each with what it is about
+ * and the way to where it is fixed, its details, since when, its assignee and its notes, with Resolve on a
+ * task list that counts repeats and Assign to me, Assign to…, Unassign and Add note on every one.
  *
- * Resolve, Assign to me and Unassign act in place (public/assets/parts.js), and so does a save of a note, of
- * a refund made outside or of the task list's settings in their modal: each redraws the tasks ({@see ITEMS}),
- * with its refusal in the task's row, or, for a task no longer on the page, at the top of the tasks.
+ * The list pages by the API's cursor and is drawn from what it declares, filtered by Assignee and sorted; an
+ * address the reader had to mend is answered as a redirect to the address as mended. Whether the task list
+ * counts repeats is read from its tasks, each of which then carries its count. A task about a registration,
+ * an instructor's request, a session whose attendance is due or class demand says its record in words read
+ * for it, and leads there. A payment's task whose refund for a canceled session was not made offers the
+ * payment's own Refund and Record a refund made outside, drawn disabled for a person who may not refund. Each
+ * act redraws the tasks in place, with its refusal in the task's row, or, for a task gone from the page, at
+ * the top of the tasks.
  */
 final readonly class ShowTaskList
 {

@@ -40,36 +40,33 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Every admin with their roles and their certifications, now (PRM-7, PRM-8, CERT-4, REP-4):
- * each holding of a role that
- * counts now, oldest first, then each holding in date that a certification its role needs stops, oldest
- * first, as the list of roles given gives them and by its code ({@see RoleGrantService::page()}): the
- * person, the role, what it is limited to (an area, a program or a mailing list, by its name now),
- * whether it counts, the certifications it needs that do not count for the person and since when, the
- * first day it stops counting where a certification it needs is due for renewal now and the ones that
- * stop on that day (Stops on, Training due), when it was given, when it ends, and when the role last
- * allowed the person something, so that powers nobody uses can be taken back, stopped ones are seen and
- * those due to stop are seen before they do. Whether a holding counts, what it lacks and when it stops
- * are the list's answer, each holding's needs ({@see RoleGrantView::$needs}), never worked out here. It
- * is read as things stand, so it takes no day ({@see ReportPeriodType::Now}).
+ * Every admin with their roles and their certifications, now (PRM-7, PRM-8, CERT-4, REP-4): each holding of a
+ * role that counts now, oldest first, then each holding in date that a certification its role needs stops,
+ * oldest first, as the list of roles given gives them and by its code ({@see RoleGrantService::page()}): the
+ * person, the role, what it is limited to (an area, a program or a mailing list, by its name now), whether it
+ * counts, the certifications it needs that do not count for the person and since when, the first day it stops
+ * counting where a certification it needs is due for renewal now and the ones that stop on that day (Stops
+ * on, Training due), when it was given, when it ends, and when the role last allowed the person something, so
+ * that powers nobody uses can be taken back, stopped ones are seen and those due to stop are seen before they
+ * do.
  *
- * After the roles come the holdings of certifications that carry a permission and count now, as the list
- * of holdings gives them and in its order, by the holder's name ({@see CertificationHoldings::listQuery()},
- * kept to those that carry permissions): the person, the certification, where what it carries is given
- * (an area or the programs it is the instructor certification of, by their names now), the day it was
- * first granted, the last day it counts, and when what it carries last allowed the person something.
- * Whether a holding counts, what it carries, its last day and its last use are the holdings' answers
- * ({@see CertificationResources::getHoldingResources()}), and where it gives is what the certification gives
- * ({@see CertificationSources::listGrantsByCertification()}); none is worked out here. A column, Source, tells a role's
- * row from a certification's. A certification that carries nothing is in no row. A certification's row is
- * given only to a reader who holds the permission that views holdings for every record, as the list of
- * holdings gives every holding only to them ({@see RowPermissionReport}). Each batch of holdings is read
- * in the same statements, however many.
- *
- * A row is about the person who holds the role and tells their name and their roles, so it holds personal
- * data. The list
- * names every holder, so the report is run only by a caller who holds the permission that views roles
- * for every record ({@see WholeReport}), as the list asks. It stores nothing.
+ * Whether a holding counts, what it lacks and when it stops are the list's answer, each holding's needs
+ * ({@see RoleGrantView::$needs}), never worked out here. It is read as things stand, so it takes no day
+ * ({@see ReportPeriodType::Now}). After the roles come the holdings of certifications that carry a permission
+ * and count now, as the list of holdings gives them and in its order, by the holder's name
+ * ({@see CertificationHoldings::listQuery()}, kept to those that carry permissions): the person, the
+ * certification, where what it carries is given (an area or the programs it is the instructor certification
+ * of, by their names now), the day it was first granted, the last day it counts, and when what it carries
+ * last allowed the person something. Whether a holding counts, what it carries, its last day and its last use
+ * are the holdings' answers ({@see CertificationResources::getHoldingResources()}), and where it gives is
+ * what the certification gives ({@see CertificationSources::listGrantsByCertification()}); none is worked out
+ * here. A column, Source, tells a role's row from a certification's. A certification that carries nothing is
+ * in no row. A certification's row is given only to a reader who holds the permission that views holdings for
+ * every record, as the list of holdings gives every holding only to them ({@see RowPermissionReport}). Each
+ * batch of holdings is read in the same statements, however many. A row is about the person who holds the
+ * role and tells their name and their roles, so it holds personal data. The list names every holder, so the
+ * report is run only by a caller who holds the permission that views roles for every record
+ * ({@see WholeReport}), as the list asks. It stores nothing.
  */
 final readonly class AdminRolesReport implements RowPermissionReport, WholeReport
 {
@@ -93,27 +90,21 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
         private CertificationResources $resources,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'adminRoles';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Admins, their roles and their certifications';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -187,18 +178,14 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
         ];
     }
 
-    /**
-     * It reads things as they are now.
-     */
+    /** It reads things as they are now. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Now;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -227,36 +214,28 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
         return [Permission::CertificationsCertificationHoldingView];
     }
 
-    /**
-     * It holds the personal data of everyone who holds a role or a certification that carries a permission.
-     */
+    /** It holds the personal data of everyone who holds a role or a certification that carries a permission. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells its person's name by being there.
-     */
+    /** A row tells its person's name by being there. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * It is never run for a past day.
-     */
+    /** It is never run for a past day. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -266,7 +245,6 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -280,7 +258,6 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * training, oldest first, then one for each holding of a certification that carries a permission and
      * counts now, in the list of holdings' order, read in batches; the limit holds across all three.
      *
-     * @param  ReportQuery  $query  The moment.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      *

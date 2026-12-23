@@ -34,37 +34,20 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Posts each task list's daily summary, or each of its new tasks, to the admin channels it is set to
- * (QUE-4, SLK-6, SLK-9), through the notifications part, which hands it to the message
- * transport the plugin registry gives for each destination.
+ * (QUE-4, SLK-6, SLK-8, SLK-9), through the notifications part.
  *
- * A summary says the task list's name and how many tasks it has, and nothing about any person. A task list with
- * no tasks posts nothing. A task list whose declaration names its own summary posts that in place of this
- * line, with the values the summary works out for the day, and nothing on a day it has nothing to say. Each post's origin is the task list and the organization's day, and the
- * notifications part sends one origin to one destination once, so a second run on the same day posts nothing
- * more, and the next day posts again. The summaries run every hour for that reason: a destination that could
- * not take today's summary has it handed over again by a later run of the same day, and a destination that
- * cannot take a post never stops the posts to the others.
- *
- * A task list set to post each task posts the task list's name and that a task is waiting, and nothing about
- * the task or a person, once for each task that came since its destination began to be posted each task: the
- * origin is the task list, the task and the moment its fact began, so a run that comes again posts nothing
- * more, and a task that leaves and comes back is new again. One run hands one destination at most the posts
- * a setting gives, a post or a line that waits to be tried again among them; past that number it posts
- * one line saying how many more new tasks came, and the tasks it counted are never posted one by one.
- * Which tasks a line counted, and which were waiting when a destination began to be posted each task, is
- * recorded task by task ({@see CountedTasks}) and never inferred from a time, so a task whose fact
- * began before a line and that reached the task list after it is posted, and the next run posts nothing
- * twice. Which posts were made is read from the notifications part's own record of messages, in chunks.
- * Where a task list posts each task is {@see TaskListSettings::eachItemDestinations()}: the security events task list
- * starts posting each task to the alert destination the system settings name (SEC-28, LOG-5), so a host
- * installed as written alerts on them before anyone sets the task list, and a task list set to post nothing
- * posts nothing. Two runs of either job never work at once; each holds a claim on the database
- * connection, which goes when the run ends or its process dies.
- *
- * Each post ends with a link to the task list's page at the frontend (SLK-8): it carries no authority, so
- * whoever opens it signs in and acts under their own permission. It is the first-party frontend's origin
- * and the reference frontend's path to the task list; while no first-party frontend is registered the
- * post carries no link.
+ * A post says the task list's name and a count, or that a task is waiting, and nothing about a task or a
+ * person; a task list whose declaration names its own summary posts that instead. A post's origin makes a
+ * repeat a repeat: for a summary the task list and the organization's day, for a task the task list, the task
+ * and the moment its fact began, so a run that comes again posts nothing twice and a task that leaves and
+ * comes back is new. The summaries run every hour so that a destination that could not take today's is handed
+ * it again, and a destination that cannot take a post stops no other. One run hands one destination at most
+ * the posts a setting gives; past that it posts one line saying how many more came, and the tasks the line
+ * counted are recorded against it before it is handed over, never inferred from a time (QUE-4). Two runs of
+ * either job never work at once: each holds a claim on the database connection that goes when the run ends
+ * or its process dies. A post ends with a link to the task list's page made from the first-party frontend's
+ * origin, which carries no authority (SLK-8); while no first-party frontend is registered the post carries no
+ * link.
  */
 final readonly class TaskListSummaries
 {

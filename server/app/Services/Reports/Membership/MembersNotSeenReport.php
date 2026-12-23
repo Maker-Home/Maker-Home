@@ -27,19 +27,16 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The members not seen for a while, on a day (REP-4, ACC-13, REP-1, REP-2): a row for each
- * member at the end of the day whose last entry was more than the days asked before that end, or who has
- * none, with the plan as it is now, the day of the last entry and the days since it. A member is who the
- * one place the reports count members says ({@see MemberCounts}), in good standing or in grace. An entry
- * is what Entries by day and hour counts as one ({@see AccessEntriesByHourReport}): an allowed check at a
- * tool or an area. The last entries of every member are read in one statement, through the record's index
- * on the person.
- *
- * It reads the access record, so it needs the permission that reads it, held for every record
- * ({@see WholeReport}): a steward kept to some areas is refused it, since a person's last entry anywhere
- * would tell what their permission does not. It holds personal data. The class a row tells is the list of
- * memberships', and the class a run for a day before today tells is the list of people's, each by that
- * list's own code. It is heavy: it reads every person's standing. It stores nothing.
+ * The members not seen for a while, on a day (REP-4, ACC-13, REP-1, REP-2): a row for each member at the end of
+ * the day whose last entry was more than the days asked before that end, or who has none, with the plan as it is
+ * now, the day of the last entry and the days since it. A member is who the one place the reports count members
+ * says ({@see MemberCounts}), in good standing or in grace. An entry is what Entries by day and hour counts as one
+ * ({@see AccessEntriesByHourReport}): an allowed check at a tool or an area. The last entries of every member are
+ * read in one statement, through the record's index on the person. It reads the access record, so it needs the
+ * permission that reads it, held for every record ({@see WholeReport}): a steward kept to some areas is refused
+ * it, since a person's last entry anywhere would tell what their permission does not. It holds personal data. The
+ * class a row tells is the list of memberships', and the class a run for a day before today tells is the list of
+ * people's, each by that list's own code. It is heavy: it reads every person's standing. It stores nothing.
  */
 final readonly class MembersNotSeenReport implements PeopleRows, WholeReport
 {

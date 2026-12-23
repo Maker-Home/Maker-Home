@@ -1,8 +1,7 @@
 {{--
-    The form that updates a saved view (App\Http\Controllers\Admin\Reports\ShowChangeSavedView, ADM-1,
-    REP-3): a form's own page (<x-modal-page>), which the report's page opens in a modal. It changes the
-    view's name, and puts in place of what the view kept the group and the parameters the report's page
-    was showing (admin.reports.viewKeeps): the view's own, or those of a run asked from it.
+    The form that updates a saved view (ADM-1, REP-3), a page of its own that the report's page opens in a
+    modal. It changes the view's name, and puts in place of what the view kept the group and the parameters
+    the report's page was showing.
 --}}
 @php($form = \App\Http\Controllers\Admin\Reports\ChangeSavedView::FORM)
 <x-layouts.admin title="Edit view" width="reading">

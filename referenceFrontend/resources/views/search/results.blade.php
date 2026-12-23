@@ -1,21 +1,11 @@
 {{--
-    What a search found, as the results page draws it and as the header's box (<x-search-box>, the kit's
-    combobox) shows it in its list (App\Http\Controllers\Search\ShowSearchResults): the element marked
-    data-mh-combobox-rows.
-
-    A refusal comes first, in the server's words: "not set up" and "not working" (`unavailable`) as a
-    plain notice, any other refusal as a refusal. Then each group of $found (App\Support\Search\ResultsGroup),
-    in the server's fixed order, under its heading, with a last line "See all" where the group has more
-    than it draws. Then, last, "Go to", the area's own menu entries that the words match ($goTo, App\Support\Search\GoToLine), each as
-    "Section › Entry", which needs nothing of the server's search. Where nothing at all was found the page
-    says so. $area is the App\Enums\SearchArea, which makes each line's address; $words the
-    App\Support\Search\TypedWords. Where a group steps, each of its lines' links carries the group's page
-    of lines, with the words and no cursor, and the line's place under its heading.
-
-    Each group is marked data-mh-combobox-group and each link that opens something data-mh-combobox-option,
-    which public/assets/combobox.js reads to make the list under the box one a person moves through with
-    the keys; what stands beside the groups, as a refusal, it shows above the list.
-    The element is a part of the results page (#searchResults), which Search on that page redraws in place.
+    What a search for $words found in an area ($area), as the results page draws it and as the header's
+    box shows it in its list (ADM-13): a refusal first, in the server's words, "not set up" and "not
+    working" ($unavailable) as a plain notice; then each group of $found under its heading, with "See all"
+    where the group has more than it draws; then "Go to", the area's own menu entries that the words match
+    ($goTo), which needs nothing of the server's search. Where nothing at all was found the page says so.
+    Where a group steps, each of its lines' links carries the group's page of lines and the line's place
+    under its heading.
 --}}
 <div id="searchResults" class="d-flex flex-column gap-3" data-mh-part data-mh-combobox-rows="" data-testid="searchResults">
     @if ($refusal !== null)

@@ -1,8 +1,7 @@
 {{--
-    The age bands, read only (App\Http\Controllers\Admin\Roles\ShowAgeBands): $ageBands (an AgeBands),
-    $settingRefusal (the refused read of the bands, or null), $defaultsRefusal (the refused read of the
-    default lines, or null), and links to where the bands and the default lines are changed, drawn
-    disabled where the person may not read the settings ($maySeeSetting).
+    The age bands beside the permissions, read only (PRM-9, AGE-2, AGE-3): where the lines are drawn, each
+    band's default line, and the permissions a relationship gives only under 18. The links to where the bands
+    and the default lines are changed are drawn disabled where the person may not read the settings.
 --}}
 @use('App\Support\Admin\Roles\AgeBands')
 <x-layouts.admin title="Age groups">

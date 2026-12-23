@@ -53,7 +53,6 @@ final readonly class ShowAgeBands
         if ($permissions instanceof Refusal) {
             return $this->responses->refusedPage($permissions, 'listPermissions', 'Age groups');
         }
-        // Once the catalogue is given, the two settings, together.
         $askedSetting = $this->pool->readSetting(AgeBands::SETTING);
         $askedDefaults = $this->pool->readSetting(AgeBands::DEFAULT_LINES_SETTING);
         try {

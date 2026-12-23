@@ -23,18 +23,16 @@ use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * How many grants of certifications were made in a period (REP-4, REP-9, CERT-3, CERT-4,
- * CERT-13): a row for each month, certification, method and granter, with how many grants were made then,
- * first grants and renewals alike, and the period before set beside it. A month is the month of the day a
- * grant was made, in the organization's time zone. The granter is the person who granted it by hand or
- * who marked the class that granted it complete; a grant brought in by the import, or made by the system,
- * names nobody. It is read in one statement, and the granters together in one more.
- *
- * A row that names a granter is that person's, and the engine gives it only to a caller who may see their
- * name; a row that names nobody is given to everyone who may run the report. The report needs the
- * permission that views holdings, held for every record ({@see WholeReport}), since a steward or an
- * instructor who holds it for their own areas or programs alone would be told of every other grant. It
- * stores nothing.
+ * How many grants of certifications were made in a period (REP-4, REP-9, CERT-3, CERT-4, CERT-13): a row for each
+ * month, certification, method and granter, with how many grants were made then, first grants and renewals alike,
+ * and the period before set beside it. A month is the month of the day a grant was made, in the organization's
+ * time zone. The granter is the person who granted it by hand or who marked the class that granted it complete; a
+ * grant brought in by the import, or made by the system, names nobody. It is read in one statement, and the
+ * granters together in one more. A row that names a granter is that person's, and the engine gives it only to a
+ * caller who may see their name; a row that names nobody is given to everyone who may run the report. The report
+ * needs the permission that views holdings, held for every record ({@see WholeReport}), since a steward or an
+ * instructor who holds it for their own areas or programs alone would be told of every other grant. It stores
+ * nothing.
  */
 final readonly class CertificationGrantsReport implements WholeReport
 {

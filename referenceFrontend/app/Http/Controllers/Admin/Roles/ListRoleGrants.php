@@ -32,38 +32,21 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/holdings`: the report of every admin with their roles, when each holding ends and
- * when it was last used, so powers nobody uses can be taken back (PRM-8), a page at a time.
- * An answer the page cannot read is shown as the refusal `unexpected`, never as an error page. The holdings
- * are drawn from what their list declares ({@see RoleGrantsList}): its address is read by the list's reader,
- * and over the cards stands the list's bar ({@see ListBars}) with Role and Status, sent by its Apply, then
- * Clear all; a role's page leads here with Role set. An address the reader had to mend is answered with a
- * redirect to the address as mended, keeping the cursors of the other cards.
+ * `GET /admin/roles/holdings`: the report of every admin with their roles, when each holding ends and when it
+ * was last used, so powers nobody uses can be taken back, with the other powers that reach past a role beside
+ * it (PRM-8, PRM-12, OPS-31), a page at a time.
  *
- * Under the holdings, for a person the API says may read the settings, who has a shell on the server
- * (R132): every holder of the global admin permission now, read page by page to the end, ticked where
- * the setting `shellAccessPersonIds` names them, and apart those it names who are not among them. Each of
- * those is asked about by their own permissions (`listPersonPermissions`): one the API answers as no
- * longer holding the permission is shown as such, and one it does not answer for this viewer (R129) is
- * shown as not among the system admins shown to them. The changed ticks are saved by a holder of
- * `changeSetting` (SaveShellAccess). A refusal of the setting or of the holders is shown in that
- * card alone.
- *
- * Beside them, the other powers that reach past a role (PRM-8, PRM-12): for a person the API says may
- * read the keys, the keys not revoked that have outlived their maker (`listIntegrationKeys` with
- * `outlivesMaker`). The list is the API's answer as it gives it, a page at a time under a cursor of its
- * own, and a refusal of it is shown in its card alone. For a person the API says may see
- * certification holdings, every holding of a certification that carries permissions
- * (`listCertificationHoldings` with `carriesPermissions`, PRM-8), with the person, the certification, until
- * when it counts and its last use, ten at a time.
- *
- * Above the others, the card Roles stopped by training (PRM-7): the holdings the API answers as stopped
- * (`listRoleGrants` with `status=stopped`), ten at a time, each with the certification that does not count
- * for its holder. In both lists a holding says each certification its role needs that the holder lacks
- * now, so a system admin's role that keeps working says it too, and where one is due for renewal the day
- * it stops (App\Support\Admin\Roles\RoleGrantNeeds). In both lists a holding says what it is limited to
- * (PRM-5), named from the areas, programs or mailing lists the page reads, each once and only where a holding
- * on the page is limited to one of its type ({@see RoleLimitChoices::readForGrants()}).
+ * The holdings are drawn from what their list declares, filtered by Role and Status; an address the reader had
+ * to mend is answered as a redirect to the address as mended, keeping the cursors of the other cards. Each
+ * card beside them is offered only where the API says the caller may make its read, and a refusal of one is
+ * shown in that card alone: the roles stopped by training (PRM-7), each with the certification that does not
+ * count for its holder; who has a shell on the server, every holder of the global admin permission ticked
+ * where the setting `shellAccessPersonIds` names them, and apart those it names who are not among them, each
+ * asked about by their own permissions, so one the API does not answer for this viewer (SEC-10) is shown as
+ * not among the system admins shown to them; the keys not revoked that have outlived their maker; and the
+ * holdings of certifications that carry permissions. A holding says what it is limited to (PRM-5) and each
+ * certification its role needs that the holder lacks now. An answer the page cannot read is shown as the
+ * refusal `unexpected`, never as an error page.
  */
 final readonly class ListRoleGrants
 {
@@ -142,7 +125,6 @@ final readonly class ListRoleGrants
 
             return new RedirectResponse($cards === [] ? $mended : $mended.(str_contains($mended, '?') ? '&' : '?').http_build_query($cards), 303);
         }
-        // Who is calling, alone; then the holdings and what their bar reads, together with the organization.
         $this->person->token();
         $this->bars->ask($list, $query);
         try {
@@ -154,7 +136,6 @@ final readonly class ListRoleGrants
             return $this->responses->refusedPage($holdings, 'listRoleGrants', 'Who has which role');
         }
 
-        // Once the holdings are given, every card's read, together.
         $askedStopped = $this->pool->listRoleGrants(status: RoleGrantStatus::Stopped, cursor: FormInput::query($request, self::STOPPED_CURSOR), limit: self::STOPPED_PAGE, returnTotalSize: true);
         $askedShell = $this->person->mayCall('readSetting') ? $this->pool->readSetting(ShellAccess::SETTING) : null;
         $askedOutlivingKeys = $this->person->mayCall('listIntegrationKeys') ? $this->askOutlivingKeys(FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null;
@@ -224,9 +205,9 @@ final readonly class ListRoleGrants
     }
 
     /**
-     * Whether the API answers, for this viewer, that a person holds the global admin permission no
-     * longer: false where it does not answer about them at all (a person they may not name, R129), where
-     * the answer cannot be read, and where they hold it.
+     * Whether the API answers, for this viewer, that a person lacks the global admin permission now: false
+     * where it does not answer about them at all (a person they may not name, SEC-10), where the answer
+     * cannot be read, and where they hold it.
      *
      * @param  string  $personId  The person, as the shell list names them.
      */

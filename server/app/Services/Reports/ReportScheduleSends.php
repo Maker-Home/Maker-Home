@@ -11,11 +11,12 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The claims that a report schedule was sent for a day it was due (REP-5, the working
- * table `report_schedule_sends`), written through the working store and no other way. A day is claimed
- * before it is sent and finished once every holder was told, or once nothing is to be sent for it, so a
- * day missed is found from the last day claimed, a send that failed part way is finished by a later run,
- * and no day is claimed twice.
+ * The claims that a report schedule was sent for a day it was due (REP-5, the working table
+ * `report_schedule_sends`), written through the working store and no other way.
+ *
+ * A day is claimed before it is sent and finished once every holder was told, or once nothing is to be sent
+ * for it, so a day missed is found from the last day claimed, a send that failed part way is finished by a
+ * later run, and no day is claimed twice.
  */
 final readonly class ReportScheduleSends
 {
@@ -34,7 +35,6 @@ final readonly class ReportScheduleSends
     /**
      * Claim a day for a schedule; a day claimed already is left as it is.
      *
-     * @param  string  $schedulePublicId  The schedule.
      * @param  string  $day  The day it was due, `Y-m-d`.
      */
     public function claim(string $schedulePublicId, string $day): void
@@ -48,12 +48,7 @@ final readonly class ReportScheduleSends
         ]));
     }
 
-    /**
-     * Mark a day of a schedule finished.
-     *
-     * @param  string  $schedulePublicId  The schedule.
-     * @param  string  $day  The day.
-     */
+    /** Mark a day of a schedule finished. */
     public function finish(string $schedulePublicId, string $day): void
     {
         $now = CarbonImmutable::instance($this->clock->now())->format(self::MOMENT);
@@ -61,11 +56,7 @@ final readonly class ReportScheduleSends
             ->whereNull('finished_at')->update(['finished_at' => $now]));
     }
 
-    /**
-     * The last day claimed for a schedule; null for none.
-     *
-     * @param  string  $schedulePublicId  The schedule.
-     */
+    /** The last day claimed for a schedule; null for none. */
     public function lastDay(string $schedulePublicId): ?string
     {
         $day = $this->store->table(WorkingTable::ReportScheduleSends)->where('schedule_public_id', $schedulePublicId)->max('day');
@@ -74,9 +65,8 @@ final readonly class ReportScheduleSends
     }
 
     /**
-     * The days claimed for a schedule and not yet finished, the oldest first.
+     * The days claimed for a schedule and not finished, the oldest first.
      *
-     * @param  string  $schedulePublicId  The schedule.
      * @return list<string>
      */
     public function unfinished(string $schedulePublicId): array
@@ -87,7 +77,7 @@ final readonly class ReportScheduleSends
 
     /**
      * The days of every schedule that are finished and are not that schedule's last, and every day of a
-     * schedule no longer kept: what nothing reads again.
+     * schedule not kept: what nothing reads again.
      *
      * @param  list<string>  $keptSchedules  The public ids of the schedules kept.
      * @return int How many were removed.

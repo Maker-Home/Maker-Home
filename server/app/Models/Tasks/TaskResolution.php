@@ -22,8 +22,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's or a key's resolution of a task of a task list whose tasks count repeats (docs/design.md
- * QUE-2, P7): who resolved it and when, keyed by the task list, the type of record and the fingerprint the
+ * A person's or a key's resolution of a task of a task list whose tasks count repeats (QUE-2, P7): who
+ * resolved it and when, keyed by the task list, the type of record and the fingerprint the
  * task's occurrences share. It covers every occurrence before it; one after it makes the task again. It
  * is never changed and never removed, and the task list works out from it whether a task is in it (P6).
  * Written only through {@see Tasks}.

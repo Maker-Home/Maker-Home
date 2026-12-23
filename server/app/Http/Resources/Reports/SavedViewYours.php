@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Resources\Reports;
 
 /**
- * What a saved view is to the caller (REP-3, SEC-10): which of its acts they may take, one flag
- * for each act's permission, as the permission function answers. Only its maker may.
+ * What a saved view is to the caller (REP-3, SEC-10): which of its acts they may take, one flag for each
+ * act's permission, as the permission function answers.
+ *
+ * Only its maker may.
  */
 final readonly class SavedViewYours
 {

@@ -1,7 +1,7 @@
 {{--
-    What a saved view keeps, for the forms that save and update one ({@see App\Http\Controllers\Admin\Reports\ReportChoices}):
-    the group and each parameter given, as hidden fields named as the run form names them, and listed in
-    the report's words so the person sees what they save. $report is the report; $choices what is kept.
+    What a saved view keeps, for the forms that save and update one (REP-3): the group and each parameter
+    given, as hidden fields named as the run form names them, listed in the report's words so the person sees
+    what they save.
 --}}
 @use('App\Support\Admin\Words')
 @php

@@ -1,11 +1,7 @@
 {{--
-    The System status page (App\Http\Controllers\Admin\System\ShowSystemStatus, ADM-17): the head, then
-    three cards; what Try again left is said by the page's notice (<x-notices>), and so is its refusal
-    where the list shows no row of the migration it named. The Database card (admin.system.database) and the
-    Server card (admin.system.server) are drawn from readSystemStatus ($status), with its refusal
-    ($statusRefusal) in their place. The Migrations card (admin.system.migrations) is the list's bar over
-    its results. Nothing on the page changes the database. The cards show the status as it was when the
-    page was loaded, and the browser's reload shows it as it now is.
+    The System status page for a system admin (ADM-17): the Database card and the Server card, drawn from
+    readSystemStatus ($status, with its refusal $statusRefusal in their place), and the Migrations card,
+    the list's bar over its results. Nothing on the page changes the database.
 --}}
 @php
     $database = $status?->database;

@@ -16308,7 +16308,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the metrics the caller may be given, each worked out now.
+     * List the metrics the caller may be given, each worked out now, by key or all of them.
      *
      * `GET /api/v1/metrics`, permission reports.metric.view.
      *
@@ -16806,7 +16806,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Assign a task, so that two people do not work the same one.
+     * Assign a task to the caller or to another person who works the task list, so that two people do not work the same one.
      *
      * `PUT /api/v1/taskLists/{taskListKey}/tasks/{taskId}/assignee`, built in for taskListRole.
      *
@@ -16879,7 +16879,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Resolve a task.
+     * Resolve a task of the system faults or the security events task list.
      *
      * `POST /api/v1/taskLists/{taskListKey}/tasks/{taskId}/resolve`, built in for taskListRole.
      *
@@ -19251,7 +19251,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List one group's lines of a search.
+     * List one group's lines of a search, from the `nextCursor` a group of `listSearchGroups` gave, or from none for its first page.
      *
      * `GET /api/v1/searchGroups/{searchGroupKey}/results`, permission system.search.view.
      *
@@ -19327,7 +19327,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Order the search copy rebuilt from the records.
+     * Order the search copy rebuilt from the records, one group or all of them.
      *
      * `POST /api/v1/searchState/rebuild`, permission system.searchState.rebuild.
      *

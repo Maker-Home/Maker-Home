@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Tasks;
 
-use App\Http\Middleware\SetResponseStatus;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Tasks\Tasks;
 use App\Support\Api\Caller;
@@ -15,13 +14,13 @@ use App\Support\Tasks\TaskListInPath;
 use Illuminate\Http\Request;
 
 /**
- * Resolve a task (QUE-2, LOG-5, SEC-28): a page of the system faults or the security
- * events task list sends it when a person presses Resolve. Only those two task lists' tasks have no fact that
- * changes, so only they are resolved; every other task list's task leaves when its fact changes and is refused.
+ * Resolve a task of the system faults or the security events task list (QUE-2, LOG-5, SEC-28): only those
+ * two task lists' tasks have no fact that changes, so only they are resolved, and every other task list's
+ * task, which leaves when its fact changes, is refused.
+ *
  * A resolution covers every occurrence of the task so far, so the task leaves the task list and its count at
  * once, and an occurrence after it makes the task again, marked as come back. The log lines, the jobs and
- * the counts stay as they are. A key's resolution is kept as the key's. Nothing is left to answer
- * ({@see SetResponseStatus}, 204).
+ * the counts stay as they are. A key's resolution is kept as the key's. Nothing is answered (204).
  */
 final readonly class ResolveTask
 {

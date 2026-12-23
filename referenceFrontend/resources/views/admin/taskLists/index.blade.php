@@ -1,10 +1,7 @@
 {{--
-    Every task list's settings, listed (App\Http\Controllers\Admin\TaskLists\ListTaskListSettings, QUE-3, QUE-4):
-    $taskLists holds each catalogue key's task list as listTaskLists or readTaskList answered it, or its refusal fit to show. Each
-    task list is shown by its name, which leads to its tasks, with how many tasks wait for the person, how
-    many roles handle it and what it sends to chat; Settings opens its settings in a modal over this page
-    (a page of its own with script off), whose save closes into this list redrawn in place
-    (ListTaskListSettings::LIST). On a phone each row is a block.
+    Every task list, with how many tasks wait, how many roles handle it and what it sends to chat (QUE-3,
+    QUE-4), each leading to its tasks and to its settings, which open in a modal whose save redraws this list
+    in place. A task list the API refused shows its refusal in its row.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')

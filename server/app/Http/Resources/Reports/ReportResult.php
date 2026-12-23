@@ -8,11 +8,11 @@ use App\Support\Memberships\Money;
 use App\Support\Reports\ReportView;
 
 /**
- * A run's result as the caller may see it (REP-7, REP-9): only the rows of people the
- * caller may be given, and of nobody, each person's field shown only where the caller sees its session on
- * them, grouped where the run asked, each group with how many rows it holds; the counts added up over
- * those rows alone, and each money column's total in each currency, as its report gives it, where it is
- * over no row the caller is not given; and the same totals of the period just before, where asked.
+ * A run's result as the caller may see it (REP-7, REP-9): only the rows of people the caller may be given,
+ * and of nobody, each person's field shown only where the caller sees its class on them, grouped where the
+ * run asked, each group with how many rows it holds; the counts added up over those rows alone, and each
+ * money column's total in each currency, as its report gives it, where it is over no row the caller is not
+ * given; and the same totals of the period just before, where asked.
  */
 final readonly class ReportResult
 {
@@ -35,11 +35,7 @@ final readonly class ReportResult
         public bool $truncated,
     ) {}
 
-    /**
-     * The answer for a view.
-     *
-     * @param  ReportView  $view  The view.
-     */
+    /** The answer for a view. */
     public static function of(ReportView $view): self
     {
         $rows = [];

@@ -27,18 +27,17 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The memberships that lapsed in a period (REP-4, REP-1, REP-2, MEM-6): a row for each day
- * of the period on which a membership's own standing became lapsed, the day after its grace ended unpaid.
- * The day is the one the clock gives `membership.lapsed` on, read from the memberships as they stand when the
- * report is run, by the same rule ({@see MembershipAnnouncements::transition()}), never a second way. It gives the holder's
- * name, the plan as it is now, the last day paid for before the lapse, the day it lapsed, and whether the
- * holder is a member again at the moment the run is for, by any membership, as the one place the reports
- * count members says ({@see MemberCounts::isMember()}). A merged record is in no row.
- *
- * It holds personal data. Its permission and the class a run for a day before today tells are the list of
- * people's, by that list's own code ({@see PeopleListReport}). A row tells a fact of its person's
- * membership, so the class it tells is the list of memberships' ({@see MembershipListReport}). A run reads
- * the same few statements however many memberships there are, and stores nothing.
+ * The memberships that lapsed in a period (REP-4, REP-1, REP-2, MEM-6): a row for each day of the period on which
+ * a membership's own standing became lapsed, the day after its grace ended unpaid. The day is the one the clock
+ * gives `membership.lapsed` on, read from the memberships as they stand when the report is run, by the same rule
+ * ({@see MembershipAnnouncements::transition()}), never a second way. It gives the holder's name, the plan as it
+ * is now, the last day paid for before the lapse, the day it lapsed, and whether the holder is a member again at
+ * the moment the run is for, by any membership, as the one place the reports count members says
+ * ({@see MemberCounts::isMember()}). A merged record is in no row. It holds personal data. Its permission and the
+ * class a run for a day before today tells are the list of people's, by that list's own code
+ * ({@see PeopleListReport}). A row tells a fact of its person's membership, so the class it tells is the list of
+ * memberships' ({@see MembershipListReport}). A run reads the same few statements however many memberships there
+ * are, and stores nothing.
  */
 final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
 {

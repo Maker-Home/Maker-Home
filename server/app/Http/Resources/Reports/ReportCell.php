@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Resources\Reports;
 
 /**
- * One cell of a report's row, or one total (REP-3). A cell of a money column is an amount
- * in minor units with the ISO 4217 code of its currency; a money column's totals are one cell for each
- * currency.
+ * One cell of a report's row, or one total (REP-3).
+ *
+ * A cell of a money column is an amount in minor units with the ISO 4217 code of its currency; a money
+ * column's totals are one cell for each currency.
  */
 final readonly class ReportCell
 {

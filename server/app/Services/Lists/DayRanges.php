@@ -11,7 +11,7 @@ use App\Support\Lists\DatePreset;
 
 /**
  * A list's range of days asked for by a preset, turned into the list's own bounds (ADM-1,
- * REP-3, REP-5, P6): the days of {@see DatePreset} counted from today in the organization's time zone
+ * REP-3, REP-5, P6): the days of a preset counted from today in the organization's time zone
  * when a list is read, or from the day a report's run is for. A range of days is its first and last day;
  * a range of moments is the first moment of its first day and the first moment of the day after its last,
  * each set on its own day, so a day of a clock change is as long as it is there. Nothing of it is
@@ -36,7 +36,6 @@ final readonly class DayRanges
     /**
      * The first and last day a preset covers, both included.
      *
-     * @param  DatePreset  $preset  The preset.
      * @param  ?string  $today  The day it is counted from, `Y-m-d`; null for today.
      * @return array{0: string, 1: string} `Y-m-d` each.
      */
@@ -49,7 +48,6 @@ final readonly class DayRanges
      * The moments a preset covers: the first moment of its first day, which is in, and the first moment of
      * the day after its last, which is out, each in the organization's time zone.
      *
-     * @param  DatePreset  $preset  The preset.
      * @param  ?string  $today  The day it is counted from, `Y-m-d`; null for today.
      * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
      */
@@ -66,7 +64,6 @@ final readonly class DayRanges
      * day the run is for, written as its list takes them. A value that is no preset is left as given, for
      * the checks of the parameters to refuse.
      *
-     * @param  ReportDefinition  $definition  The report, whose parameters say which is a preset.
      * @param  array<string, string>  $parameters  The parameters, by name.
      * @param  string  $day  The day the run is for, `Y-m-d`.
      * @return array<string, string>
@@ -91,9 +88,7 @@ final readonly class DayRanges
     /**
      * The two bounds of a range a preset names, as text its list takes.
      *
-     * @param  DayRange  $range  The range.
-     * @param  DatePreset  $preset  The preset.
-     * @param  string  $day  The day it is counted from.
+     * @param  string  $day  The day it is counted from, `Y-m-d`.
      * @return array{0: string, 1: string}
      */
     private function bounds(DayRange $range, DatePreset $preset, string $day): array

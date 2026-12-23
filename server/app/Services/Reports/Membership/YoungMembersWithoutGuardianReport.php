@@ -21,15 +21,14 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The young members with no guardian on record, as things stand (AGE-9, AGE-8, QUE-3): a
- * row for each item of the guardian missing task list, read from the task list's own rule
- * ({@see GuardianMissing::list()}) and from nothing else, so the report and the task list never differ. It
- * gives the person's name, how their age is known, and the day since which the item stands, as the task list
- * gives it. Who is under 18 is decided by the one place that decides it, which the task list asks.
- *
- * It holds personal data. Its permission is the list of memberships'. A row tells that its person is under
- * 18, a fact of their age, so a row is given only to a caller who sees a date of birth on its person
- * (SEC-10). It reads the present and takes no day. A run reads the few statements the task list reads.
+ * The young members with no guardian on record, as things stand (AGE-9, AGE-8, QUE-3): a row for each item of the
+ * guardian missing task list, read from the task list's own rule ({@see GuardianMissing::list()}) and from nothing
+ * else, so the report and the task list never differ. It gives the person's name, how their age is known, and the
+ * day since which the item stands, as the task list gives it. Who is under 18 is decided by the one place that
+ * decides it, which the task list asks. It holds personal data. Its permission is the list of memberships'. A row
+ * tells that its person is under 18, a fact of their age, so a row is given only to a caller who sees a date of
+ * birth on its person (SEC-10). It reads the present and takes no day. A run reads the few statements the task
+ * list reads.
  */
 final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, ReportDefinition
 {

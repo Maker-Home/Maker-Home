@@ -30,24 +30,24 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportSort;
 
 /**
- * The list of people, declared as a report (REP-3, ADM-1), so it can be saved as a view,
- * exported and sent on a schedule: everyone on file on a day, with where each stood at that day's end.
- * It needs the permission that lists people, and holds personal data. Standings are derived a batch
- * of people at a time (MEM-6), so a run costs a few reads for each batch and not for each person.
+ * The list of people, declared as a report (REP-3, ADM-1), so it can be saved as a view, exported and sent on
+ * a schedule: everyone on file on a day, with where each stood at that day's end.
  *
- * It takes every filter of the list of people and each of its orders, by the list's own names, and reads
- * its rows through the list's own query ({@see PersonListing::query()}), each value checked by the
- * list's own rules, so a view of the list keeps what the list was filtered by. The status is where
- * each stood at the run's moment, and takes `none` for those with no membership; every other filter is
- * as the list reads it, now. The three filters on a program keep to its people as the list does
- * ({@see PersonProgramFilters::forPrograms()}), and a run given a program not on record finds no rows. A
- * report is kept, shared and sent, so each filter asks for everyone what the list asks for each record:
- * whether they completed a program the holdings of every certification, and a coming registration every
- * session's registrations. Words are found in both names and in the address
- * messages go to, as the list finds them for a caller who sees that address for everyone, and the search asks that of whoever runs
- * it, since a run is worked for no caller. Each filter and order says the class of the person's field it
- * reads, or the permission it asks, as the list does, and a run for a day before today tells the day each person came on file, which is of the class
- * `admin`, so each is refused to a caller who does not see it for everyone (SEC-10).
+ * It needs the permission that lists people, and holds personal data. Standings are derived a batch of people
+ * at a time (MEM-6), so a run costs a few reads for each batch and not for each person. It takes every filter
+ * of the list of people and each of its orders, by the list's own names, and reads its rows through the
+ * list's own query ({@see PersonListing::query()}), each value checked by the list's own rules, so a view of
+ * the list keeps what the list was filtered by. The status is where each stood at the run's moment, and takes
+ * `none` for those with no membership; every other filter is as the list reads it, now. The three filters on
+ * a program keep to its people as the list does ({@see PersonProgramFilters::forPrograms()}), and a run given
+ * a program not on record finds no rows. A report is kept, shared and sent, so each filter asks for everyone
+ * what the list asks for each record: whether they completed a program the holdings of every certification,
+ * and a coming registration every session's registrations. Words are found in both names and in the address
+ * messages go to, as the list finds them for a caller who sees that address for everyone, and the search asks
+ * that of whoever runs it, since a run is worked for no caller. Each filter and order says the class of the
+ * person's field it reads, or the permission it asks, as the list does, and a run for a day before today
+ * tells the day each person came on file, which is of the class `admin`, so each is refused to a caller who
+ * does not see it for everyone (SEC-10).
  */
 final readonly class PeopleListReport implements ListReport, PeopleRows, SortedReport
 {
@@ -72,27 +72,21 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         private PersonProgramFilters $programs,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'peopleList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'People';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -166,18 +160,14 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -196,9 +186,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         return [Permission::MembersPersonListView, Permission::MembersPersonListMineView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -216,27 +204,21 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         return [Permission::MembersPersonView];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells a person's name.
-     */
+    /** A row tells a person's name. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells the day each person came on file, which the person's record keeps for admins.
-     */
+    /** A past day tells the day each person came on file, which the person's record keeps for admins. */
     #[\Override]
     public function pastDayClass(): VisibilityClass
     {
@@ -246,7 +228,6 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -306,8 +287,6 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     /**
      * The list's filter for a query's values, already accepted, but for the status, kept to the programs
      * named; null where it keeps nobody: a program not on record.
-     *
-     * @param  ReportQuery  $query  The query.
      */
     private function filterOf(ReportQuery $query): ?PersonFilter
     {

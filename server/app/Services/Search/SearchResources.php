@@ -22,7 +22,7 @@ use App\Support\Search\SearchSources;
 use Psr\Log\LoggerInterface;
 
 /**
- * Answers a search (ADM-13, D212, SEC-48): the one place both operations of search are
+ * Answers a search (ADM-13, ADM-14, SEC-48): the one place both operations of search are
  * answered, so a result never shows what the caller could not read through the operation that owns it.
  *
  * Only the server asks the engine. A group is asked only where its source makes an ask for this caller,
@@ -30,22 +30,18 @@ use Psr\Log\LoggerInterface;
  * the conditions that hold what the caller may see; the words typed travel apart from them. From the
  * engine it takes ids and the words that matched, and nothing else: each source then reads those records
  * through the reader its own operation uses, as this caller, and a record that reader would not give
- * makes no line. So a document that is stale or wrong shows nothing.
- *
- * One group's page reads the group whole, to its {@see DEEPEST}th document, in at most three asks of the
- * engine, checks every document found, and only then cuts the page from the lines that passed (API-5): so
- * every page but the last is full, and a cursor always leads to a line. Its total, where asked for, is the
- * count of those lines, and that it is more is the engine's fact, before the check, that it holds hits past
- * the {@see DEEPEST}th place. The
- * search across groups asks the engine once for every group's first page and {@see LOOKAHEAD} more, and
- * gives a cursor only where one of those further documents passed the same check; where the check leaves
- * that page short and the engine holds more, it reads on before it says there is no more. No search
- * reaches past the {@see DEEPEST}th document of the engine's order. Every group's first page is one call
- * to the engine, held to the search's own limit, and one batched read for each group that found
- * something: those are its largest cost.
- *
- * Where search is not set up, or with the engine down, both answer `unavailable` in a plain sentence,
- * and nothing else notices.
+ * makes no line, so a document that is stale or wrong shows nothing. One group's page reads the group
+ * whole, to its deepest place, in at most three asks of the engine, checks every document found, and only
+ * then cuts the page from the lines that passed (API-5): so every page but the last is full, and a cursor
+ * always leads to a line. Its total, where asked for, is the count of those lines, and that it is more is
+ * the engine's fact, before the check, that it holds hits past the deepest place. The search across groups
+ * asks the engine once for every group's first page and a few documents more, and gives a cursor only
+ * where one of those further documents passed the same check; where the check leaves that page short and
+ * the engine holds more, it reads on before it says there is no more. No search reaches past the deepest
+ * place of the engine's order. Every group's first page is one call to the engine, held to the search's
+ * own limit, and one batched read for each group that found something: those are its largest cost. Where
+ * search is not set up, or with the engine down, both answer `unavailable` in a plain sentence, and
+ * nothing else notices.
  */
 final readonly class SearchResources
 {
@@ -301,7 +297,6 @@ final readonly class SearchResources
         }
         $lines = array_slice($lines, 0, $limit);
         $last = $lines[$limit - 1];
-        // The group's own page goes on from here: the lines given are the first of the group read whole.
         $next = $last[1] + 1 < self::DEEPEST ? $this->pager->sliceCursorAfter($last[0]->id, $limit - 1, self::boundTo($source->group(), $words)) : null;
 
         return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next, null, null, null);

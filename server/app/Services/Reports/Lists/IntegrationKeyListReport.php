@@ -21,17 +21,17 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of integration keys, declared as a report (REP-3, ADM-1, INT-14, PRM-8), so it
- * can be saved as a view, exported and sent on a schedule: every key made by the end of a day, revoked
- * ones included, the newest first, under the filters of the list `listIntegrationKeys` by the same names.
- * It reads its rows through the list's own query ({@see IntegrationKeyService::listQuery()}), each value
- * checked by the list's own rules, and works each key out as the list's answer does: when it last called
- * and whether it is quiet from {@see KeyHealth}, where it stands and whether it outlives its maker from
- * {@see IntegrationKeyService::getStatuses()}, so each is as the list works it out now.
+ * The list of integration keys, declared as a report (REP-3, ADM-1, INT-14, PRM-8), so it can be saved as a
+ * view, exported and sent on a schedule: every key made by the end of a day, revoked ones included, the
+ * newest first, under the filters of the list `listIntegrationKeys` by the same names.
  *
- * It needs the permission that views keys, which is never held for some keys alone, so the list gives
- * every holder every key and the report does the same. It holds no personal data: no row names a person,
- * since the maker is not a column. No key's text, no part of it, and no key's permissions are a column.
+ * It reads its rows through the list's own query ({@see IntegrationKeyService::listQuery()}), each value
+ * checked by the list's own rules, and works each key out as the list's answer does: when it last called and
+ * whether it is quiet from {@see KeyHealth}, where it stands and whether it outlives its maker from
+ * {@see IntegrationKeyService::getStatuses()}, so each is as the list works it out now. It needs the
+ * permission that views keys, which is never held for some keys alone, so the list gives every holder every
+ * key and the report does the same. It holds no personal data: no row names a person, since the maker is not
+ * a column. No key's text, no part of it, and no key's permissions are a column.
  */
 final readonly class IntegrationKeyListReport implements ListReport
 {
@@ -52,27 +52,21 @@ final readonly class IntegrationKeyListReport implements ListReport
         private ListFilters $filters,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'integrationKeyList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Integration keys';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -128,18 +122,14 @@ final readonly class IntegrationKeyListReport implements ListReport
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -157,9 +147,7 @@ final readonly class IntegrationKeyListReport implements ListReport
         return [Permission::SystemIntegrationKeyView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -177,27 +165,21 @@ final readonly class IntegrationKeyListReport implements ListReport
         return [];
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells when each key was made, which the list shows already.
-     */
+    /** A past day tells when each key was made, which the list shows already. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -207,7 +189,6 @@ final readonly class IntegrationKeyListReport implements ListReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -265,11 +246,7 @@ final readonly class IntegrationKeyListReport implements ListReport
         return $rows;
     }
 
-    /**
-     * A moment as a cell writes it, in UTC; null for none.
-     *
-     * @param  ?\DateTimeInterface  $moment  The moment.
-     */
+    /** A moment as a cell writes it, in UTC; null for none. */
     private static function moment(?\DateTimeInterface $moment): ?string
     {
         return $moment === null ? null : \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z');

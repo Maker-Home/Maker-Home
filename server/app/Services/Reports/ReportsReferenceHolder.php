@@ -10,9 +10,10 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The reports part's references to people, for a merge (MEM-14): the person each saved
- * view, kept run and export is for, and who made each schedule, all move to the person kept. Nothing of
- * reports stands in a merge's way.
+ * The reports part's references to people, for a merge (MEM-14): the person each saved view, kept run and
+ * export is for, and who made each schedule, all move to the person kept.
+ *
+ * Nothing of reports stands in a merge's way.
  */
 final readonly class ReportsReferenceHolder implements PersonReferenceHolder
 {
@@ -27,22 +28,14 @@ final readonly class ReportsReferenceHolder implements PersonReferenceHolder
         private ReportRuns $runs,
     ) {}
 
-    /**
-     * Nothing of reports stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Nothing of reports stands in a merge's way. */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }
 
-    /**
-     * Move every reference to the person merged away to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Move every reference to the person merged away to the person kept. */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {

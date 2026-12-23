@@ -11,9 +11,9 @@ use Illuminate\Database\Query\Builder;
  * The rows of a list a caller reaches, as the list form of a type's read rule (PRM-5,
  * PRM-15, API-5): every row for a caller who holds the list's permission for every record; otherwise the
  * rows under the limits their limited holdings name, the rows of a program limit's students, and their own
- * rows where the list's mine twin is built in for its holder. A list puts it into its query, so rows are
+ * rows where the list's mine twin belongs to its holder by design. A list puts it into its query, so rows are
  * cut in SQL before the page is cut, and neither a count nor an empty page tells of a row left out. It is
- * answered by the permission function ({@see PermissionFunction::getRowsAuthorization()}) and asks nothing per row.
+ * answered by the permission function and asks nothing per row.
  */
 final readonly class RowsAuthorization
 {

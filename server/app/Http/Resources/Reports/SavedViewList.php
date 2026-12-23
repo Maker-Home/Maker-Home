@@ -7,8 +7,7 @@ namespace App\Http\Resources\Reports;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the saved views a caller is given, their own and those shared with them (docs/design.md
- * REP-3, API-5).
+ * One page of the saved views a caller is given, their own and those shared with them (REP-3, API-5).
  */
 final readonly class SavedViewList
 {

@@ -30,14 +30,15 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of invoices, declared as a report (REP-3, ADM-1), so it can be saved as a view,
- * exported and sent on a schedule: the invoices the list `listInvoices` gives, under its filters by the
- * same names, the newest first, walked through the ledger's own reader a page at a time. It needs the
- * permission that lists invoices, and holds personal data. Every field of an invoice is of the class
- * `money` and its payer is named, so a row is kept only for a caller who sees the money and the name of
+ * The list of invoices, declared as a report (REP-3, ADM-1), so it can be saved as a view, exported and sent
+ * on a schedule: the invoices the list `listInvoices` gives, under its filters by the same names, the newest
+ * first, walked through the ledger's own reader a page at a time.
+ *
+ * It needs the permission that lists invoices, and holds personal data. Every field of an invoice is of the
+ * class `money` and its payer is named, so a row is kept only for a caller who sees the money and the name of
  * its payer, and a run given any filter filters on a field of the class `money` (SEC-10). A run for a day
- * before today holds the invoices raised by that day's end; where each stands, and what it comes to and
- * owes, are as the ledger's reader answers them now.
+ * before today holds the invoices raised by that day's end; where each stands, and what it comes to and owes,
+ * are as the ledger's reader answers them now.
  */
 final readonly class InvoiceListReport implements ListReport
 {
@@ -56,27 +57,21 @@ final readonly class InvoiceListReport implements ListReport
         private PayerLegalNames $legalNames,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'invoiceList';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Invoices';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -142,18 +137,14 @@ final readonly class InvoiceListReport implements ListReport
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -171,9 +162,7 @@ final readonly class InvoiceListReport implements ListReport
         return [Permission::MoneyInvoiceView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
@@ -192,27 +181,21 @@ final readonly class InvoiceListReport implements ListReport
         return array_map(static fn (VisibilityClass $class): Permission => $class->getVisibilityPermission(), PayerVisibility::NEEDED);
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its payer was invoiced, which is their money.
-     */
+    /** A row tells that its payer was invoiced, which is their money. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Money;
     }
 
-    /**
-     * A past day tells when each invoice was raised, which is of the class its rows already ask.
-     */
+    /** A past day tells when each invoice was raised, which is of the class its rows already ask. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -222,7 +205,6 @@ final readonly class InvoiceListReport implements ListReport
     /**
      * It totals no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]

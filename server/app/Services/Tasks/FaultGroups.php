@@ -31,9 +31,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * task list whose occurrences leave by a fact of their own (a failed job, until it is tried again) gives no age,
  * and then every occurrence after the resolution counts. Nothing of a task is stored: the fold is worked
  * out by the database at each read, from the occurrences a reader names, a query of its own table or a
- * list it read, and the resolutions.
- *
- * A task's id is made from the task list, the type of record and the fingerprint, under a key derived from the
+ * list it read, and the resolutions. A task's id is made from the task list, the type of record and the fingerprint, under a key derived from the
  * master key for this purpose alone, so it is the same at every read and across repeats, as long and as hard
  * to guess as a random one, and says nothing of the fault (SEC-10). Its assignment, notes and resolutions are
  * kept by the fingerprint, so a change of the master key, which changes every task's id, loses none of them.

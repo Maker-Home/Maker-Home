@@ -77,7 +77,6 @@ final class ChangeSettingRequest extends ApiRequest
     /**
      * Whether an input key is one the rules declare; everything inside the patch is the setting's own.
      *
-     * @param  string  $inputKey  The key, in dot form.
      * @param  array<array-key, string>  $allowedKeys  The rules' keys.
      */
     #[\Override]

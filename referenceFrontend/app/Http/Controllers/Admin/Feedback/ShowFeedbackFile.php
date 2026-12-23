@@ -30,8 +30,7 @@ final readonly class ShowFeedbackFile
     /**
      * The file.
      *
-     * @param  string  $feedbackReportId  The report's id, from the path.
-     * @param  string  $part  `screenshot` or `video`, from the path.
+     * @param  string  $part  `screenshot` or `video`.
      */
     public function __invoke(string $feedbackReportId, string $part): Response
     {

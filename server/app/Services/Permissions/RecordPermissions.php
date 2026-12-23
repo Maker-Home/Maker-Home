@@ -13,7 +13,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Middleware\ResolvePathRecords;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
@@ -31,24 +30,21 @@ use Illuminate\Routing\Route;
 
 /**
  * The permission for one record a call names, asked of the one permission function as the operation declares
- * it (SEC-10, PRM-15): the one place that judges a record of the path ({@see ResolvePathRecords})
- * and a record an operation names by an id of its body, under the name the path parameter had, so both are
- * answered alike, and the one place that works out what a caller who is refused at the records is told.
+ * it (SEC-10, PRM-15): a record of the path and a record an operation names by an id of its body are judged
+ * alike, under the name the path parameter had, and what a caller refused at the records is told is worked
+ * out in one place.
  *
  * A caller who is not permitted is refused whether or not the record exists, with the one refusal at the
- * records ({@see StandardRefusals::recordRefused()}), whose key is worked out from what the operation declares
- * and what the caller holds, never from a record ({@see self::refusalKey()}): so a record not theirs and an id of
- * none are answered with bodies equal but for the request id. Not found is answered only to a caller permitted
- * to be told it ({@see self::missing()}). Each refusal but an audience's is counted as a security event against
- * the caller (SEC-28).
- *
- * A site that judges a record in its own code calls one of three methods. Where its condition asks the permission
- * function (a key, a visibility class, a relationship, a limit, an audience) or the shown state of a public record
- * that a key lifts, it answers {@see self::notPermitted()} with the key or the class it asked, or, for the record
- * of a path parameter the caller reached, {@see self::notPermittedAt()}, which answers as an id of none is
- * answered. Where its condition compares the caller itself (its person, key, client or hardware) with the
- * record's owner, it answers {@see self::asMissing()}, which is what an id of none is answered that caller. A
- * secret looked up by its value, and a condition that reads only the record, stay not found.
+ * records, whose key is worked out from what the operation declares and what the caller holds and never from
+ * a record, so a record not theirs and an id of none are answered with bodies equal but for the request id;
+ * not found is answered only to a caller permitted to be told it. Each refusal but an audience's is counted
+ * as a security event against the caller (SEC-28). A site that judges a record in its own code answers
+ * through one of three methods: where its condition asks the permission function, or the shown state of a
+ * public record that a key lifts, it names the key or the class it asked ({@see self::notPermitted()}), or,
+ * for the record of a path parameter the caller reached, answers as an id of none is answered
+ * ({@see self::notPermittedAt()}); where its condition compares the caller itself with the record's owner, it
+ * answers what an id of none is answered that caller ({@see self::asMissing()}). A secret looked up by its
+ * value, and a condition that reads only the record, stay not found.
  */
 final readonly class RecordPermissions
 {
@@ -82,7 +78,7 @@ final readonly class RecordPermissions
      * @param  Request  $request  The call, past the step that resolved its path.
      * @param  string  $parameter  The name of the parameter whose resolver found it: `personId`.
      * @param  object  $record  The record.
-     * @param  bool  $aboutPerson  Whether the operation is about the person the id names (R129).
+     * @param  bool  $aboutPerson  Whether the operation is about the person the id names (PRM-15).
      */
     public function refusalForInput(Request $request, string $parameter, object $record, bool $aboutPerson = false): ?Refusal
     {
@@ -127,7 +123,7 @@ final readonly class RecordPermissions
     public function refusalFor(OperationDeclaration $declared, Caller $caller, string $parameter, object $record): ?Refusal
     {
         $refusal = $this->judged($declared, $caller, $parameter, $record);
-        // A record for a set of people hides nothing: the refusal names its set (R168).
+        // A record for a set of people hides nothing: the refusal names its set (CNT-2).
         if ($refusal !== null && $refusal->code !== RefusalCode::AudienceExcludes) {
             $this->refusals->countPermissionRefusal($caller->logName());
         }
@@ -202,7 +198,7 @@ final readonly class RecordPermissions
      * The key the refusal at the records names for an operation and a caller, worked out from the declaration and
      * what the caller holds, never from a record, so a record not reached and an id of none name the same key. The
      * first not held for every record ({@see RecordAuthorization::checkAllRecordsUnstamped()}), the second factor
-     * counting as not held: the key the operation asks (the mine key where it is built in alone, which no caller
+     * counting as not held: the key the operation asks (the mine key where only a relationship gives it, which no caller
      * holds for every record), then the key that shows each class of the given classes for every person, in their
      * order ({@see VisibilityClass::getVisibilityPermission()}). Where the caller holds them all, the key the operation asks,
      * which no refusal of its own then names, since the caller is not refused at the records.
@@ -342,7 +338,7 @@ final readonly class RecordPermissions
 
     /**
      * The permission function's answer for one record, by the operation's every-record key and its mine twin,
-     * either one answering. Where the operation is built in for a caller who stands in a relationship to each
+     * either one answering. Where the operation belongs by design to a caller who stands in a relationship to each
      * path parameter's record at once (`forEach`), its mine key answers for this record only through the
      * relationship named for this parameter: a yes by any other is refused at the records, as an id of none is.
      *

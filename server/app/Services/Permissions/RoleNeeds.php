@@ -401,7 +401,7 @@ final readonly class RoleNeeds implements RoleRequirements
 
     /**
      * Why a needed certification does not count for a holder: deleted where the certification is, whatever
-     * the holding, and where it was deleted between the two reads, so its holding was read with no state;
+     * the holding, and for one deleted between the two reads, so its holding was read with no state;
      * never held where they have no holding of it with a grant; otherwise the holding's state.
      *
      * @param  Certification  $certification  The certification, deleted or not.

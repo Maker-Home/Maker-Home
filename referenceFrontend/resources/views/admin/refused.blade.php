@@ -1,7 +1,7 @@
 {{--
-    An admin page whose operation the API refused (App\Services\Admin\AdminResponses::refusedPage(),
-    App\Services\Admin\IntegrationScreenResponses::unreadable()): the refusal in the API's own words. A record
-    not found and one the person may not reach read the same. The one refused page of the admin screens.
+    An admin page whose operation the API refused (PRM-8): the refusal ($refusal) in the API's own words,
+    under $title. A record not found and one the person may not reach read the same. The one refused page
+    of the admin screens.
 --}}
 <x-layouts.admin :title="$title">
     <x-page-header :title="$title" />

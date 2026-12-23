@@ -31,31 +31,28 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The board summary (REP-4, REP-1, REP-2, REP-9, REP-10): one page of lines for a span of
- * days, each given for the period and then for the period of the same length just before it
- * ({@see ReportEngine::previousOf()}), so each can be read beside the last. Its sections are the members,
- * by plan and standing at the period's end, with the joins, the departures and the net change; the income,
- * by account and currency; the failed payments and their recovery; and the classes, with each program with
- * unmet demand at the period's end.
+ * The board summary (REP-4, REP-1, REP-2, REP-9, REP-10): one page of lines for a span of days, each given
+ * for the period and then for the period of the same length just before it
+ * ({@see ReportEngine::previousOf()}), so each can be read beside the last.
  *
- * Each figure is the figure its own report gives for the same days and moment, asked of that report's
- * definition and never worked out a second way (REP-1): {@see IncomeByTypeReport},
- * {@see RecoveryResultsReport}, {@see SessionActivityReport}, and the demand board's rule
- * ({@see Demand::unmetAt()}). Who is a member, and the joins and the departures, are counted in the
- * one place the reports count them ({@see MemberCounts}), by the one decider of standing
- * ({@see MembershipStatuses}), at the three moments the two periods need.
- *
- * A row names nobody, and yet tells of everyone's memberships, money and classes, so it is given only to a
- * caller who lists every membership ({@see WholeReport}); a figure of money or of classes is shown only to
- * a reader who holds that section's own permission for every record, and is empty otherwise, by the
- * engine's one mechanism ({@see ReportColumn::$shownWith}), and the figure of a program with unmet demand
- * only to a reader who sees every program's demand. A line that exists only because of such figures, one
- * for each account that took money and one for each program with unmet demand, is left out whole for a
- * reader without that permission ({@see ReportRowValues::$shownWith}), so it names nothing they may not
- * be told; the fixed lines stay, their figures empty. A line of the income that holds sales read in from a
- * register, and a currency's total over one, asks the permission that reads those sales, as income by
- * type's row of them does. It is heavy, since it runs five readers. It
- * stores nothing.
+ * Its sections are the members, by plan and standing at the period's end, with the joins, the departures and
+ * the net change; the income, by account and currency; the failed payments and their recovery; and the
+ * classes, with each program with unmet demand at the period's end. Each figure is the figure its own report
+ * gives for the same days and moment, asked of that report's definition and never worked out a second way
+ * (REP-1): {@see IncomeByTypeReport}, {@see RecoveryResultsReport}, {@see SessionActivityReport}, and the
+ * demand board's rule ({@see Demand::unmetAt()}). Who is a member, and the joins and the departures, are
+ * counted in the one place the reports count them ({@see MemberCounts}), by the one decider of standing
+ * ({@see MembershipStatuses}), at the three moments the two periods need. A row names nobody, and yet tells
+ * of everyone's memberships, money and classes, so it is given only to a caller who lists every membership
+ * ({@see WholeReport}); a figure of money or of classes is shown only to a reader who holds that section's
+ * own permission for every record, and is empty otherwise, by the engine's one mechanism
+ * ({@see ReportColumn::$shownWith}), and the figure of a program with unmet demand only to a reader who sees
+ * every program's demand. A line that exists only because of such figures, one for each account that took
+ * money and one for each program with unmet demand, is left out whole for a reader without that permission
+ * ({@see ReportRowValues::$shownWith}), so it names nothing they may not be told; the fixed lines stay, their
+ * figures empty. A line of the income that holds sales read in from a register, and a currency's total over
+ * one, asks the permission that reads those sales, as income by type's row of them does. It is heavy, since
+ * it runs five readers. It stores nothing.
  */
 final readonly class BoardSummaryReport implements RowPermissionReport, WholeReport
 {
@@ -105,27 +102,21 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         private Demand $demand,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'boardSummary';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Board summary';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -187,18 +178,14 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * It compares no periods by the engine's totals: its own lines carry the period before.
-     */
+    /** It compares no periods by the engine's totals: its own lines carry the period before. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -228,36 +215,28 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         return [Permission::MoneyPaymentView, Permission::MoneyExternalSaleView, Permission::EventsDemandView];
     }
 
-    /**
-     * It names nobody.
-     */
+    /** It names nobody. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is heavy: it runs five readers.
-     */
+    /** It is heavy: it runs five readers. */
     #[\Override]
     public function isHeavy(): bool
     {
         return true;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past period tells nothing of a person.
-     */
+    /** A past period tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -267,7 +246,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     /**
      * It totals no column: its lines are not added up.
      *
-     * @param  ReportQuery  $query  The period.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -280,7 +258,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
      * Its lines, each for the period and then for the period before: the members, the income, the failed
      * payments and the classes.
      *
-     * @param  ReportQuery  $query  The period.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */
@@ -302,8 +279,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
      * The members' lines: a line for each plan and standing, then the joins, the departures and the net
      * change.
      *
-     * @param  ReportQuery  $query  The period.
-     * @param  ReportQuery  $before  The period before.
      * @return list<ReportRowValues>
      */
     private function members(ReportQuery $query, ReportQuery $before): array
@@ -354,8 +329,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
      * account, and asks what income by type's row of it asks, the permission that reads those sales; and
      * where a currency's lines hold any, its total asks it too, since the total would tell what they do not.
      *
-     * @param  ReportQuery  $query  The period.
-     * @param  ReportQuery  $before  The period before.
      * @return list<ReportRowValues>
      */
     private function incomeLines(ReportQuery $query, ReportQuery $before): array
@@ -392,8 +365,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     /**
      * The failed payments' lines, of the row of all causes of the recovery results.
      *
-     * @param  ReportQuery  $query  The period.
-     * @param  ReportQuery  $before  The period before.
      * @return list<ReportRowValues>
      */
     private function failedPayments(ReportQuery $query, ReportQuery $before): array
@@ -420,8 +391,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
      * The classes' lines: what the events of each period did, then a line for each program with unmet
      * demand at either period's end.
      *
-     * @param  ReportQuery  $query  The period.
-     * @param  ReportQuery  $before  The period before.
      * @return list<ReportRowValues>
      */
     private function classes(ReportQuery $query, ReportQuery $before): array
@@ -464,11 +433,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         return $rows;
     }
 
-    /**
-     * A whole number a report gave; 0 for none.
-     *
-     * @param  string|int|bool|Money|null  $cell  The cell.
-     */
+    /** A whole number a report gave; 0 for none. */
     private static function count(string|int|bool|Money|null $cell): int
     {
         return is_int($cell) ? $cell : 0;
@@ -477,8 +442,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     /**
      * A line, given twice: for the period, then for the period before, its figure in one column.
      *
-     * @param  string  $section  Its section.
-     * @param  string  $line  What it is.
      * @param  string  $column  The key of its figure's column.
      * @param  int|Money|null  $now  Its figure for the period.
      * @param  int|Money|null  $before  Its figure for the period before.

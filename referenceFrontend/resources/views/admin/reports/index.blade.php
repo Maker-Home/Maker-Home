@@ -1,8 +1,7 @@
 {{--
-    The catalogue of reports (App\Http\Controllers\Admin\Reports\ListReports, REP-4): the reports the
-    person may run, under the area of each one's permission ($areas, each a heading and its reports), each
-    by its name, a link to its page, and what it shows. Schedules leads to the list of schedules, drawn
-    disabled for a person who may not list them (listReportSchedules).
+    The catalogue of reports (REP-4): the reports the person may run, under the area of each one's permission,
+    each by its name and what it shows. Schedules leads to the list of schedules, drawn disabled for a person
+    who may not list them.
 --}}
 <x-layouts.admin :title="\App\Http\Controllers\Admin\Reports\ListReports::TITLE">
     <x-page-header :title="\App\Http\Controllers\Admin\Reports\ListReports::TITLE">

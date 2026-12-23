@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * through {@see RoleService}, as the role is changed; a role holds each at most once.
  *
  * The key is read as the text it was stored as and mapped to the catalogue when asked
- * ({@see catalogued()}), so a key the code has since renamed or removed is answered as none and never
+ * ({@see catalogued()}), so a key the code has renamed or removed is answered as none and never
  * stops a row from being read.
  *
  * @property int $id
@@ -83,7 +83,7 @@ final class RolePermission extends Model implements AuditedRecord
     }
 
     /**
-     * The permission, as the catalogue holds it now; null for a key it no longer holds.
+     * The permission, as the catalogue holds it now; null for a key it does not hold.
      */
     public function catalogued(): ?Permission
     {

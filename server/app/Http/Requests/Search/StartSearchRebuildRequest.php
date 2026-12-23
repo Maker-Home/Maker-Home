@@ -9,7 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of ordering the search copy rebuilt (R602): one group, or nothing for every
+ * The input of ordering the search copy rebuilt (ADM-15): one group, or nothing for every
  * group.
  */
 #[Describes('The group to rebuild, by its key. Left out for every group.', field: 'group')]

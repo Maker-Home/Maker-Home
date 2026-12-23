@@ -16,8 +16,8 @@ use Illuminate\Http\Response;
 /**
  * `GET|POST /admin/picks/mailing-lists`: the mailing lists whose name holds the words searched for, for the
  * line of pills of a broadcast's Mailing lists (MSG-4, MSG-5): those in use that a broadcast's
- * form offers, read as it reads them ({@see BroadcastFormChoices}), each with its recipients, searched by
- * name here, since the list takes no words ({@see PickSearch}). A list the import keeps is left out: the
+ * form offers, read as it reads them, each with its recipients, searched by name here, since the list
+ * takes no words. A list the import keeps is left out: the
  * form never adds one, and keeps one a broadcast already goes to.
  */
 #[RespondsWith(PageReason::ScriptCall)]
@@ -46,11 +46,7 @@ final readonly class SearchMailingLists
         }, 'listMailingLists');
     }
 
-    /**
-     * A list's recipients, in words ("12 recipients"), as the broadcast's form shows them beside its name.
-     *
-     * @param  MailingListView  $list  The list.
-     */
+    /** A list's recipients, in words ("12 recipients"), as the broadcast's form shows them beside its name. */
     public static function recipients(MailingListView $list): string
     {
         return SystemWords::count($list->size ?? 0, 'recipient', 'recipients');

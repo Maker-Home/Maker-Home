@@ -21,14 +21,14 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The plugins' faults over a period (REP-4, INT-11, REP-9): for each plugin and type of
- * fault, how many there were in the period and when the last was. It is read from the plugins' faults in
- * one statement ({@see PluginFaults::countedBetween()}) and stores nothing; no summary, no action and
- * nothing a call carried is read. Faults are purged after the days of the setting `pluginFaultKeepDays`,
- * so a period older than that counts what is left. It is compared with the period before.
+ * The plugins' faults over a period (REP-4, INT-11, REP-9): for each plugin and type of fault, how many there
+ * were in the period and when the last was.
  *
- * A row is about a plugin and names nobody, so it holds no personal data. It is run only by a caller who
- * holds the plugins' permission for every record ({@see WholeReport}).
+ * It is read from the plugins' faults in one statement ({@see PluginFaults::countedBetween()}) and stores
+ * nothing; no summary, no action and nothing a call carried is read. Faults are purged after the days of the
+ * setting `pluginFaultKeepDays`, so a period older than that counts what is left. It is compared with the
+ * period before. A row is about a plugin and names nobody, so it holds no personal data. It is run only by a
+ * caller who holds the plugins' permission for every record ({@see WholeReport}).
  */
 final readonly class PluginFaultsReport implements WholeReport
 {
@@ -41,27 +41,21 @@ final readonly class PluginFaultsReport implements WholeReport
         private MembershipDays $days,
     ) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'pluginFaults';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Plugin faults';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -111,18 +105,14 @@ final readonly class PluginFaultsReport implements WholeReport
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * It sets the period before beside its own.
-     */
+    /** It sets the period before beside its own. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -140,36 +130,28 @@ final readonly class PluginFaultsReport implements WholeReport
         return [Permission::SystemPluginFaultView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is a name's, asked of none.
-     */
+    /** No row is about a person; the class is a name's, asked of none. */
     #[\Override]
     public function rowClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * A past day tells nothing of a person.
-     */
+    /** A past day tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -179,7 +161,6 @@ final readonly class PluginFaultsReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -212,11 +193,7 @@ final readonly class PluginFaultsReport implements WholeReport
         return $rows;
     }
 
-    /**
-     * A type of fault in words.
-     *
-     * @param  PluginFaultType  $type  The type.
-     */
+    /** A type of fault in words. */
     private static function words(PluginFaultType $type): string
     {
         return match ($type) {

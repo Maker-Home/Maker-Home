@@ -19,20 +19,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * A report's page (REP-1, REP-2, REP-3, REP-8, REP-9, ADM-1): `GET /admin/reports/{reportKey}`,
- * and the same page for one of the caller's saved views of it (`/saved-views/{savedViewId}`), for a run of
- * it (`/runs/{reportRunId}`), and for a run asked from a view. It reads the report (`readReport`), with
- * its definitions, its parameters and its columns; the caller's saved views of it (`listSavedViews`),
- * which every person who may open the report keeps; and the run the address names (`readReportRun`). The form is filled from that
- * run, or from the view, or left empty. A run still being worked is read again by the page, as a pending
- * charge is. Export is drawn only on a report given as a file, the voting roll and the accounting export
- * (REP-3), for a run done and whole, and disabled for a person who may not export personal data. A run of another report is shown at its own report's
- * address.
+ * `GET /admin/reports/{reportKey}`, and the same page for one of the caller's saved views of it, for a run of
+ * it and for a run asked from a view: a report's page (REP-1, REP-2, REP-3, REP-8, REP-9, ADM-1), with its
+ * definitions, its form and the run the address names.
  *
- * Update view's save acts in place (public/assets/parts.js) on the view's own page: it redraws the head,
- * the line that names the view, and the form with the view's choices ({@see self::VIEW}). Run, Export,
- * Save view and Delete view each go on to another address (a run, a file, the new view, the report), so
- * each is a page of its own, and Saved views only leads to other views.
+ * The form is filled from that run, or from the view, or left empty. A run still being worked is read again
+ * by the page. Export is drawn only on a report given as a file (REP-3), for a run done and whole, and
+ * disabled for a person who may not export personal data. A run of another report is shown at its own
+ * report's address. Update view's save redraws the head, the line that names the view and the form in
+ * place; every other act goes on to another address.
  */
 final readonly class ShowReport
 {
@@ -75,7 +70,6 @@ final readonly class ShowReport
         if ($report instanceof Refusal) {
             return $this->responses->refusedPage($report, 'readReport', 'Report');
         }
-        // Once the report is given: the caller's views of it and the run the address names, together.
         $this->views->ask($reportKey);
         $askedRun = $reportRunId === null ? null : $this->pool->readReportRun($reportRunId);
         $views = $this->views->of($reportKey);

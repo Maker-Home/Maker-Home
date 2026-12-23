@@ -1,16 +1,8 @@
 {{--
-    The review a role's page's Save leads to, before anything is saved (App\Http\Controllers\Admin\Roles\ChangeRole,
-    PRM-7, W-88): a step of the save drawn as a page of its own, answered at the role page's own address. $role is
-    the role as it is stored. What changes, each only where it changes: its name now and after saving ($name, as
-    typed); where the form drew what the role needs and it changes ($needsChanged), $needsNow and $needsAfter, the
-    certifications' names now and after saving; and what is $gained and $lost, by area, row and single permission
-    in the catalogue's words from $grid (admin.roles.permissionsChange). "No change." where nothing differs from
-    the role as stored. Who this affects: $holders, the first page of who holds the role,
-    and $stopping, the server's preview of who would stop now in words, null where nobody would. Its one form
-    carries the whole of the page's form as it was typed ($typed, <x-kept-fields>), the role's version tag as the
-    page read it among it, and the mark that it was reviewed, back to the page's own address ($action): Save
-    sends the change and may ask the person to confirm it is them; Go back without saving draws the page again
-    with what was typed, and saves nothing.
+    The review a role's page's Save leads to, before anything is saved (PRM-7, W-88): what changes, the name,
+    what the role needs and the permissions gained and lost, beside who it affects, the first page of the
+    role's holders and the server's preview of who would stop now. Its one form carries the whole of the page's
+    form as typed back to the page's own address, marked reviewed; Go back without saving saves nothing.
 --}}
 @php($nameChanged = $name !== $role->name)
 <x-layouts.admin :title="'Save '.$role->name.'?'">

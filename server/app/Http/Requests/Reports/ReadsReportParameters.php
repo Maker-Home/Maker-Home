@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Requests\Reports;
 
 /**
- * The rules and the reading of a report's own parameters, as a run and a saved view both take them: an
- * object of text values by the parameters' names, the column to group by, and the order of a list's
- * report. Which names, values and orders a report takes is checked against its definition, by the engine.
+ * The rules and the reading of a report's own parameters, as a run and a saved view both take them: an object
+ * of text values by the parameters' names, the column to group by, and the order of a list's report.
+ *
+ * Which names, values and orders a report takes is checked against its definition, by the engine.
  */
 trait ReadsReportParameters
 {
@@ -46,9 +47,7 @@ trait ReadsReportParameters
         return $read;
     }
 
-    /**
-     * The column to group by; null for none or where it was not sent.
-     */
+    /** The column to group by; null for none, or for one not sent. */
     public function groupBy(): ?string
     {
         $groupBy = $this->validated('groupBy');
@@ -56,9 +55,7 @@ trait ReadsReportParameters
         return is_string($groupBy) ? $groupBy : null;
     }
 
-    /**
-     * The order of a list's report; null for the list's own or where it was not sent.
-     */
+    /** The order of a list's report; null for the list's own, or for one not sent. */
     public function sort(): ?string
     {
         $sort = $this->validated('sort');

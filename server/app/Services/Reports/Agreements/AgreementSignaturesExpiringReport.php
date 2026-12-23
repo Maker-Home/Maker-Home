@@ -25,24 +25,20 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Whose signature expires soon, for a day (AGR-9, AGR-3, AGR-8, REP-4): each person on file
- * who is current in an agreement at the day's end and is not current any more at the end of the day some
- * days on, a row for each such agreement, with the first day they are not. The agreement is the one its
- * parameter names, or each agreement the areas at the top list as the lists stand when it is run
- * ({@see ReportAgreements}).
- * Whether a person is current at each moment is read from {@see AgreementSignatures} alone, so a signature's
- * lifetime, a day everyone must sign again by and an eighteenth birthday are all found by its one rule, and
- * none of them is worked out here. The days ahead are judged by the signatures on file now, so a run for a
- * past day counts a signature given after it there, as its description says.
- *
- * It holds personal data. Its permission reaches a person's own records and their child's, and the engine
- * keeps a caller who holds it only that way to the rows of the people it reaches. A run for a day before
- * today tells who was on file by then, which is of the class `admin` (REP-2). The people are read a batch
- * at a time. For each batch it asks whether they are current at the run's moment and at the window's end,
- * and then, for those who stop, each day's end in turn until each has stopped: each ask is three reads for
- * the whole batch (the versions, the signatures, the ages), so a batch costs at most the people, their
- * statuses and, for each agreement, three reads for each day of the window, and nothing for each person.
- * It stores nothing.
+ * Whose signature expires soon, for a day (AGR-9, AGR-3, AGR-8, REP-4): each person on file who is current in an
+ * agreement at the day's end and is not current any more at the end of the day some days on, a row for each such
+ * agreement, with the first day they are not. The agreement is the one its parameter names, or each agreement the
+ * areas at the top list as the lists stand when it is run ({@see ReportAgreements}). Whether a person is current
+ * at each moment is read from {@see AgreementSignatures} alone, so a signature's lifetime, a day everyone must
+ * sign again by and an eighteenth birthday are all found by its one rule, and none of them is worked out here. The
+ * days ahead are judged by the signatures on file now, so a run for a past day counts a signature given after it
+ * there, as its description says. It holds personal data. Its permission reaches a person's own records and their
+ * child's, and the engine keeps a caller who holds it only that way to the rows of the people it reaches. A run
+ * for a day before today tells who was on file by then, which is of the class `admin` (REP-2). The people are read
+ * a batch at a time. For each batch it asks whether they are current at the run's moment and at the window's end,
+ * and then, for those who stop, each day's end in turn until each has stopped: each ask is three reads for the
+ * whole batch (the versions, the signatures, the ages), so a batch costs at most the people, their statuses and,
+ * for each agreement, three reads for each day of the window, and nothing for each person. It stores nothing.
  */
 final readonly class AgreementSignaturesExpiringReport implements ReportDefinition
 {
@@ -282,7 +278,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
     /**
      * The people of a batch current at the query's moment and not at the end of the last day of the
      * window, each with the first day of the window at whose end they are not, found by asking each day's
-     * end in turn of those not yet found.
+     * end in turn of those still to find.
      *
      * @param  list<Person>  $batch  The people.
      * @param  Document  $agreement  The agreement.

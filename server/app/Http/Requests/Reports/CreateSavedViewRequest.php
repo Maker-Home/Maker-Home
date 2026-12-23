@@ -11,9 +11,9 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of saving a view (REP-3): the report, a name, the report's own parameters
- * with the column its rows are grouped by and the order of its list, each checked against the report, and
- * whether it is shared, which it is unless the caller says not.
+ * The input of saving a view (REP-3): the report, a name, the report's own parameters with the column its
+ * rows are grouped by and the order of its list, each checked against the report, and whether it is shared,
+ * which it is unless the caller says not.
  */
 #[Describes('The key of the report it is a view of, one the caller may run.', field: 'reportKey')]
 #[Describes('Its name, its own among the caller\'s views of the report.', field: 'name')]
@@ -43,25 +43,19 @@ final class CreateSavedViewRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The report's key.
-     */
+    /** The report's key. */
     public function reportKey(): string
     {
         return (string) $this->validated('reportKey');
     }
 
-    /**
-     * The view's name.
-     */
+    /** The view's name. */
     public function name(): string
     {
         return (string) $this->validated('name');
     }
 
-    /**
-     * Whether it is shared.
-     */
+    /** Whether it is shared. */
     public function shared(): bool
     {
         $shared = $this->validated('shared');

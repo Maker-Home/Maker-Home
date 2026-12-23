@@ -112,10 +112,10 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * The limit it carries; null for none. A type the catalogue no longer holds is answered false, which
+     * The limit it carries; null for none. A type the catalogue does not hold is answered false, which
      * {@see RoleGrantReader} reads as a holding that gives nothing, so a holding is never widened by a rename.
      *
-     * @return GrantLimit|false|null The limit; null for none; false for a type the catalogue no longer holds.
+     * @return GrantLimit|false|null The limit; null for none; false for a type the catalogue does not hold.
      */
     public function limit(): GrantLimit|false|null
     {

@@ -53,17 +53,13 @@ final readonly class FeedbackList implements NeighborsRead
      */
     public function __construct(private ApiPool $pool, private UrlGenerator $urls) {}
 
-    /**
-     * The address of the list's view New, where the menu's way in leads.
-     */
+    /** The address of the list's view New, where the menu's way in leads. */
     public function newAddress(): string
     {
         return $this->urls->route(self::ROUTE, self::newQuery());
     }
 
-    /**
-     * The list's declaration, which AdminFeedbackServiceProvider registers.
-     */
+    /** The list's declaration, as it is registered. */
     public static function declaration(): ListDeclaration
     {
         $types = [];
@@ -89,9 +85,7 @@ final readonly class FeedbackList implements NeighborsRead
         );
     }
 
-    /**
-     * The built-in view New: the reports no admin has closed yet.
-     */
+    /** The built-in view New: the reports no admin has closed. */
     public static function newView(): BuiltInView
     {
         return new BuiltInView('New', [self::STATUS => FeedbackStatus::New->value]);
@@ -109,11 +103,7 @@ final readonly class FeedbackList implements NeighborsRead
         return [...$new->query, ListDeclaration::VIEW => $new->key()];
     }
 
-    /**
-     * A page of the list.
-     *
-     * @param  ListQuery  $query  The list's query, its page included.
-     */
+    /** A page of the list, at the page and under the filters the query names. */
     public function page(ListQuery $query): FeedbackReportList|Refusal
     {
         $type = $query->get(self::TYPE);
@@ -130,10 +120,8 @@ final readonly class FeedbackList implements NeighborsRead
     }
 
     /**
-     * Ask for a report's neighbors in the list, under the same filters.
+     * Ask for a report's neighbors in the list, under the query's filters.
      *
-     * @param  string  $recordId  The report's id.
-     * @param  ListQuery  $query  The list's query, as its reader kept it.
      * @return PendingCall<ListNeighbors>
      */
     #[\Override]

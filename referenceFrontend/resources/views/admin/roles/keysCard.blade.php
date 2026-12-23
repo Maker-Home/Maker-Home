@@ -1,8 +1,6 @@
 {{--
-    One card of the report of who may do what (App\Http\Controllers\Admin\Roles\ListRoleGrants): a page of
-    keys as the API answered it, or the refusal of the read. $keys, $cardId, $title, $empty, $hint, and
-    $cursorName, the query field of this list's own cursor; $pagedParts, where given, every paged part of
-    the page, which its pager redraws together so the address describes the screen. On a phone each key is a block.
+    One card of the report of who may do what: a page of keys as the API answered it, or the refusal of the
+    read, under a cursor of its own (PRM-12).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-card :title="$title" :id="$cardId.'Title'" :testid="$cardId" :part="$cardId.'List'" class="mb-3" flush>

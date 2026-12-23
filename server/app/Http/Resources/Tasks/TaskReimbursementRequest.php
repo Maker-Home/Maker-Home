@@ -11,8 +11,8 @@ use App\Support\Contract\References;
 use App\Support\Tasks\ReimbursementRequestDetails;
 
 /**
- * What a reimbursement request is, as the API gives it on a task of the list Reimbursements (docs/design.md
- * PAY-76, QUE-3): one that waits, or one approved paid out and owed, with its session where it names one, the
+ * What a reimbursement request is, as the API gives it on a task of the list Reimbursements (PAY-76,
+ * QUE-3): one that waits, or one approved paid out and owed, with its session where it names one, the
  * amount and what it was for.
  */
 final readonly class TaskReimbursementRequest

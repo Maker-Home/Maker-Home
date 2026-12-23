@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
  * and a session's Access, EVT-34): one page of listAreas and one of listTools, the largest
  * the API gives, without the retired ones, searched by name here, since the lists take no words. The tools
  * are listed only to a person who may also see the areas, whose permission the server checks every place
- * named against, as the session's form always held ({@see PickSearch}).
+ * named against, as the session's form holds.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchPlaces
