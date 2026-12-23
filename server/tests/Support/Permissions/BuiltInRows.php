@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Support\Permissions;
 
 /**
- * The permissions the design's catalogue marks built in (PRM-15): each key, with whom it is built in
- * for as the catalogue writes it, holders apart by a space and a pair that must hold at once joined by `+`. The
+ * The permissions the design's catalogue marks built in (PRM-15): each key, with its built-in holders
+ * as the catalogue writes them, holders apart by a space and a pair that must hold at once joined by `+`. The
  * forms by which a route declares its permission must be able to declare every one of them.
  */
 final class BuiltInRows
 {
-    /** Each built-in key, with whom it is built in for. */
+    /** Each built-in key, with its built-in holders. */
     public const array ROWS = [
         'access.accessCard.mine.delete' => 'own',
         'access.accessCard.mine.view' => 'own',

@@ -24,7 +24,7 @@ final readonly class HolderAsker
 
     /**
      * @param  string  $name  The row's name.
-     * @param  string  $operationId  The operation it calls, by its id after the overhaul.
+     * @param  string  $operationId  The operation it calls, by its id.
      * @param  string  $method  The operation's method in the contract read.
      * @param  string  $path  The operation's path in the contract read, `/api/v1/...`.
      * @param  bool  $ifMatch  Whether the operation takes its record's tag in `If-Match`.

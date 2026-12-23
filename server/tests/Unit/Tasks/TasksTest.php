@@ -17,9 +17,7 @@ use Tests\Support\Tasks\ListedDetails;
 use Tests\TestCase;
 
 /**
- * How a task list's tasks are found and ordered (QUE-2, P6): each time they are asked for,
- * from the task list's reader, the oldest fact first and an id breaking a tie; an item is found by its
- * record's id only while the reader gives it.
+ * How a task list's tasks are found and ordered, the oldest fact first (QUE-2, P6).
  */
 final class TasksTest extends TestCase
 {

@@ -8,11 +8,8 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Every permission of the catalogue has short words of its own, written for a member
- * ({@see Permission::summary()}, PRM-1, PRM-3): words for each case, no two cases alike,
- * twelve words at most, no full stop at the end, and none of an admin's words: no code mark, no bracket,
- * no requirement's id, and no talk of levels, callers, relationships, scopes or what stands apart. A case
- * added without words fails by its name.
+ * Every permission of the catalogue has short words of its own, written for a member ({@see
+ * Permission::summary()}, PRM-1, PRM-3).
  */
 final class PermissionSummaryTest extends TestCase
 {

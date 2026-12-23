@@ -9,10 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The text of a session pass (EVT-33, SEC-36, LOG-3): `mhp_` and 43 characters of the public
- * ids' alphabet from exactly 32 random bytes, every bit kept, the largest number written as every pass on
- * file was; its fingerprint is the SHA-256 of the whole
- * text; any other shape is no pass; and a dump never shows it.
+ * The text of a session pass, its fingerprint, and that a dump never shows it (EVT-33, SEC-36, LOG-3).
  */
 final class SessionPassTextTest extends TestCase
 {

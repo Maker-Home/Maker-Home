@@ -17,10 +17,8 @@ use Tests\Support\Permissions\BuiltInRows;
 use Tests\Support\Permissions\FormSamples;
 
 /**
- * Every permission the design's catalogue marks built in can be declared by a form of the route
- * (API-10, PRM-15): for each, a route built in alone or as well for its holders, as the catalogue
- * names them, reads back as that key built in for those holders. A holder that is neither a relationship nor one of the other
- * holders, or a key the forms cannot reach, fails the row by its key.
+ * Every permission the catalogue marks built in can be declared by a form of the route, for its holders
+ * (API-10, PRM-15).
  */
 final class BuiltInFormsTest extends TestCase
 {
@@ -70,7 +68,7 @@ final class BuiltInFormsTest extends TestCase
      * names them, built in alone and built in as well, and the holders it must read back; or why no form can.
      *
      * @param  string  $key  The key.
-     * @param  string  $holders  Whom it is built in for, apart by a space, a pair joined by `+`.
+     * @param  string  $holders  Its built-in holders, apart by a space, a pair joined by `+`.
      * @param  int  $index  The row's place, which makes its path its own.
      * @return string|array{0: string, 1: string, 2: array{alone: string, also: string}, 3: list<string|array{forEach: array<string, string>}>}
      */

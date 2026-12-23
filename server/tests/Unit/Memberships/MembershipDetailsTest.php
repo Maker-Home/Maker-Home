@@ -12,8 +12,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one function that derives standing (MEM-6, MEM-10, MEM-24): each standing, and each
- * day on either side of every boundary, from the facts alone.
+ * The one function that derives standing, at each day on either side of every boundary (MEM-6, MEM-10,
+ * MEM-24).
  */
 final class MembershipDetailsTest extends TestCase
 {

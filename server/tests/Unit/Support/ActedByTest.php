@@ -10,8 +10,7 @@ use App\Support\ActedBy;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Who did an act (API-22): a person, a key that is never a person whatever its row key, or
- * the system, which is neither. The columns they write are the tests of KeyColumns' callers.
+ * Who did an act: a person, a key that is never a person, or the system (API-22).
  */
 final class ActedByTest extends TestCase
 {

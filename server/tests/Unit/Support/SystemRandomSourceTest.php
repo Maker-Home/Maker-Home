@@ -7,6 +7,9 @@ namespace Tests\Unit\Support;
 use App\Support\SystemRandomSource;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The system's random source gives bytes of the length asked and integers in their range.
+ */
 final class SystemRandomSourceTest extends TestCase
 {
     public function test_bytes_are_the_length_asked_and_differ_each_time(): void

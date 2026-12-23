@@ -10,8 +10,8 @@ use Tests\Support\Standards\StandardsCache;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test reads again only what changed: a file's entry stands while the file, every file a rule
- * read for it and the checker's rules are as they were, and a second run finds what the first found.
+ * The standards test reads again only what changed: an entry stands while its file, what it rests on and the
+ * rules are as they were.
  */
 final class StandardsCacheTest extends TestCase
 {

@@ -106,7 +106,7 @@ final readonly class RefusingFinish implements SecondFactorStep
     }
 
     /**
-     * Refused, as for a person who may no longer sign in.
+     * Refused, as for a person whose sign-in is refused from now.
      *
      * @param  SignInInProgress  $signIn  The sign-in.
      * @param  SignInFactor  $secondFactor  The factor.

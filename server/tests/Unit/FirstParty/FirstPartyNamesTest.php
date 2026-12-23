@@ -17,11 +17,8 @@ use App\Support\SignInPages\LinkPresses;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The names by which the parts of signing in on a first-party frontend meet (API-13,
- * API-17): each part that reads a request attribute the first-party step writes reads it by the name the
- * step writes it under, the declarations name the step's two middleware by their classes, and the
- * application loads the route files by the declarations' one rule. Each part names these as text of its
- * own, so a name changed on one side alone is found here.
+ * The names by which the parts of signing in on a first-party frontend meet, each named as text of its own
+ * (API-13, API-17).
  */
 final class FirstPartyNamesTest extends TestCase
 {

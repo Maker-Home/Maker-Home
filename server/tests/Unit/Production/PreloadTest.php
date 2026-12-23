@@ -8,10 +8,11 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
 /**
- * Production's preloading script (production/preload.php), run in a PHP of its own with the code cache on
- * and pointed at a small folder of the test's own, written just now, so the cache is told not to wait for
- * its files to age: it compiles every PHP file under the folders it is given, and a file it cannot read or
- * compile, or a folder that is not there, is skipped and counted without stopping it.
+ * Production's preloading script, `production/preload.php`, compiles every PHP file under the folders it is
+ * given and counts what it cannot read or compile without stopping.
+ *
+ * It runs in a PHP of its own with the code cache on and pointed at a small folder of the test's own, written
+ * just now, so the cache is told not to wait for its files to age.
  */
 final class PreloadTest extends TestCase
 {

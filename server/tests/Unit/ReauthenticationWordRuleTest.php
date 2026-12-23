@@ -9,11 +9,9 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's rule `reauthenticationWord` (Tests\Support\Standards\ReauthenticationWordAllowlist):
- * a line that holds the old word for a reauthentication is found in code, a view and a browser test, a
- * plugin's proof of a call and a test's made-up id are not, and the plugins, the migrations and the files
- * that name the old word on purpose are not read. The samples are text in strings, never files of the
- * repository.
+ * The standards test's rule `reauthenticationWord` ({@see
+ * \Tests\Support\Standards\ReauthenticationWordAllowlist}), over samples that are text in strings and never
+ * files of the repository.
  */
 final class ReauthenticationWordRuleTest extends TestCase
 {

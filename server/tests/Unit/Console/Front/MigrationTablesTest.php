@@ -7,6 +7,9 @@ namespace Tests\Unit\Console\Front;
 use App\Console\Front\MigrationTables;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The tables each migration of the server changes, read from its schema calls and the SQL it writes out.
+ */
 final class MigrationTablesTest extends TestCase
 {
     public function test_the_schema_calls_name_their_tables_and_a_rename_both(): void

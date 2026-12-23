@@ -15,8 +15,8 @@ use Illuminate\Database\ConnectionInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The small classes of the database part: a deferred step, the record of what a process recorded, the
- * environment, the outcome of a run, a measurement and the probe's statements.
+ * The small classes of the database part: a deferred step, a process's record, the environment, a run's
+ * outcome, a measurement and the probe's statements.
  */
 final class DatabaseValuesTest extends TestCase
 {

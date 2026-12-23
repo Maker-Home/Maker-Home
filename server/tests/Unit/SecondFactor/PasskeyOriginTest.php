@@ -10,9 +10,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The address a passkey ceremony is made for (SEC-2, R274): an origin in canonical form,
- * as the frontend's origin alone decides it, the first-party frontend's where the step kept one on the
- * request and otherwise the server's own, read from the request at each call.
+ * The address a passkey ceremony is made for: an origin in canonical form, the first-party frontend's or the
+ * server's own (SEC-2, R274).
  */
 final class PasskeyOriginTest extends TestCase
 {

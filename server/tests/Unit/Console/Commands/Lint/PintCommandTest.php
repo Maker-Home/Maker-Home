@@ -9,6 +9,10 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
+/**
+ * `mh lint pint` checks the code and then the entry points with no suffix, in four processes, and rewrites
+ * when told to fix.
+ */
 final class PintCommandTest extends TestCase
 {
     public function test_pint_checks_the_code_and_then_the_entry_points_with_no_suffix_in_the_servers_folder_in_four_processes(): void

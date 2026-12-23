@@ -8,8 +8,7 @@ use App\Support\Hardware\Screen;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a key is told to show while it waits (API-22, INT-14): the one check of its shape,
- * each fault by the field it is about, and a screen that cannot be made in another shape.
+ * What a key is told to show while it waits: the one check of its shape (API-22, INT-14).
  */
 final class ScreenTest extends TestCase
 {

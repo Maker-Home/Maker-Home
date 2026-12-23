@@ -9,11 +9,10 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The repository keeps the parse rules of the coding standards (Tests\Support\Standards\StandardsChecker
- * names them). `mh lint standards` runs this test alone. There is no baseline: a finding is fixed.
+ * The repository keeps the parse rules of the coding standards ({@see
+ * \Tests\Support\Standards\StandardsChecker}), with no baseline: a finding is fixed.
  *
- * Among them, a contract method's name is a verb phrase (`contractMethodName`), since the interfaces are
- * what a contributor reads first and must read as Laravel's, Flysystem's and Omnipay's do.
+ * `mh lint standards` runs this test alone.
  */
 final class StandardsTest extends TestCase
 {

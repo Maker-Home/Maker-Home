@@ -8,8 +8,7 @@ use App\Support\SignIn\FrontendRedirectUris;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The addresses a frontend registers (API-14, R62; decision 23 of the plan): beside its
- * sign-in's, the checkout's two fixed paths on the same host and port, each once.
+ * The addresses a frontend registers: its sign-in's and the checkout's two fixed paths (API-14, R62).
  */
 final class FrontendRedirectUrisTest extends TestCase
 {

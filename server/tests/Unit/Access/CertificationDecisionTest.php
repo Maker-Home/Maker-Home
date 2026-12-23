@@ -36,12 +36,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's certification step (ACC-2 step 7, ACC-3, CERT-2, CERT-6, EVT-36, MEM-5):
- * a tool's own certifications and every one an area on the way marks as required, each held current or
- * due; at an area on the way that marks none, one of those attached inside it; current and due count,
- * expired, lapsed, revoked and none do not; the reasons and their order; the reader's two lines; a due
- * one's notice; every reason collected after the membership's; and a registration that holds there, or a
- * session pass, passes the step.
+ * The decider's certification step (ACC-2 step 7, ACC-3, CERT-2, CERT-6, EVT-36, MEM-5).
  */
 final class CertificationDecisionTest extends TestCase
 {

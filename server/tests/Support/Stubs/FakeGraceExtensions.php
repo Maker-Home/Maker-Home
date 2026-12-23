@@ -30,7 +30,7 @@ final class FakeGraceExtensions implements GraceExtensions
     }
 
     /**
-     * The day each was moved to at the moment, where it was.
+     * The day each had been moved to by the moment.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @param  \DateTimeImmutable  $at  The moment.

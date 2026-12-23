@@ -84,7 +84,7 @@ use PhpParser\PrettyPrinter\Standard;
  * - `commentHistory`: no comment says what was: no line of a comment holds one of the words of
  *   {@see CommentHistoryAllowlist::WORDS}, in any case, where {@see CommentHistoryAllowlist} does not allow
  *   it. It reads the comments alone of every PHP file, Blade template and Go file, and not a string, a
- *   test's name or a sentence a person reads. The folders whose comments are not yet read, the migrations,
+ *   test's name or a sentence a person reads. The folders whose comments are still to be read, the migrations,
  *   lock files, the copied libraries, a license, the Arduino sketch and the documents are not read.
  * - `citationForm`: a citation is the bare id (docs/codingStandards.md, Comments, documentation and voice):
  *   no line of a text file holds a path to a design document or a workflows document under `docs/`
@@ -206,7 +206,7 @@ final class StandardsChecker
     /** The files, from the repository's root, of the two pagers, which alone call `cursorPaginate()`. */
     private const array PAGERS = ['server/app/Support/Api/CursorPager.php', 'server/app/Support/Api/SectionPager.php'];
 
-    /** The folder of the shared pagers, the one place a cursor is built, opened or read. */
+    /** The folder of the shared pagers, the one place a cursor is made, opened or read. */
     private const string SHARED_PAGERS = 'server/app/Support/Api/';
 
     /** The two Laravel apps, whose folders are classified alike. */

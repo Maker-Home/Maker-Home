@@ -9,6 +9,10 @@ use App\Console\Front\TestDealer;
 use App\Console\Front\TestTimings;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * How the test classes are dealt out to runs: by their last times, by their number of tests where there is no
+ * record, and a slow class by its tests.
+ */
 final class TestDealerTest extends TestCase
 {
     public function test_classes_are_dealt_out_by_their_last_times_so_the_runs_end_together_and_each_is_in_one_run(): void

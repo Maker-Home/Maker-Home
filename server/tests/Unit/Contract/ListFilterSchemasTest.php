@@ -21,9 +21,8 @@ use Tests\Unit\Contract\Samples\Filters\TwiceRangedSketchesRequest;
 use Tests\Unit\Contract\Samples\SketchOwner;
 
 /**
- * The contract says, on each filter and each order of a list and of its neighbors read, the permission
- * that shows the field it reads (API-5, SEC-10), written from what the list's request
- * declares, and the generator stops where a declaration is wrong.
+ * The contract says, on each filter and order of a list, the permission that shows the field it reads (API-5,
+ * SEC-10).
  */
 final class ListFilterSchemasTest extends TestCase
 {

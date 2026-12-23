@@ -10,8 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A share of an amount by a rate in millionths (the plan's decisions 15 and 16): rounded to the nearest
- * minor unit, half up, the same on either side of nothing, in whole numbers.
+ * A share of an amount by a rate in millionths, rounded to the nearest minor unit, half up.
  */
 final class MillionthsTest extends TestCase
 {

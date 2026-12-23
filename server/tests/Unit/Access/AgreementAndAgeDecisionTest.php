@@ -37,13 +37,8 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's steps 5 and 6 (ACC-2, ACC-3, ACC-30, AGR-4, AGE-1, AGE-4, AGE-5, AGE-10, EVT-34):
- * the agreements the place requires, current in all, not current in some and named in the place's order, or
- * none required, asked at every place with the chain the asker read and at none with an empty chain; the line in force for
- * the person's band, at a tool or an area and never at no place, nothing asked where every line is alone,
- * an unknown age refused where one is not, the age from which a place lets people in named, and a guardian
- * asked for where present, at the area the place is; and the reasons of both collected in ACC-2's order,
- * after a session pass's own. The words of each reason fit a reader's line.
+ * The decider's steps 5 and 6, the agreements a place requires and the age line in force (ACC-2, ACC-3,
+ * ACC-30, AGR-4, AGE-1, AGE-4, AGE-5, AGE-10, EVT-34).
  */
 final class AgreementAndAgeDecisionTest extends TestCase
 {

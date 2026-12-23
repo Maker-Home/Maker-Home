@@ -11,6 +11,10 @@ use App\Support\Stage\FixtureResult;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Stage\SampleFixture;
 
+/**
+ * The fixture caller of the browser stage runs a fixture's own public methods with named arguments and answers
+ * plain values, refusing what is malformed or not found.
+ */
 final class FixtureCallerTest extends TestCase
 {
     public function test_a_fixture_named_in_lower_camel_case_runs_with_named_arguments_and_answers_plain_values(): void

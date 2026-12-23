@@ -10,11 +10,8 @@ use Symfony\Component\Process\Process;
 use Tests\Support\Dev\DevelopmentFiles;
 
 /**
- * dev/webCertificate.sh, run as the web server runs it before nginx starts, on a folder of the test's
- * own: the certificate covers the localhost names and each address set, MH_DEV_ADDRESS and
- * MH_DEV_SECOND_ADDRESS; one that does not cover an address in use is made again; an address that is not
- * an IPv4 address of this machine is refused, and so is a second address set alone, which stops the web
- * server.
+ * dev/webCertificate.sh covers the localhost names and each address set, and refuses an address that is not
+ * this machine's (dev/README.md).
  */
 final class WebCertificateTest extends TestCase
 {

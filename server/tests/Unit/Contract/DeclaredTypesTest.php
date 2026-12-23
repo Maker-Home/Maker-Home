@@ -12,8 +12,8 @@ use Tests\Unit\Contract\Samples\People\ReadSketch;
 use Tests\Unit\Contract\Samples\SketchResource;
 
 /**
- * Doc comment types are read as PHP resolves names in their file, and nothing outside the small grammar
- * is read at all.
+ * Doc comment types are read as PHP resolves names in their file, and nothing outside the small grammar is
+ * read at all.
  */
 final class DeclaredTypesTest extends TestCase
 {

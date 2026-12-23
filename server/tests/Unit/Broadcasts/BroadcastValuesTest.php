@@ -14,8 +14,8 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A broadcast's status worked out from its moments, its channels in their fixed order, the limits it is under,
- * and how a destination is written as a recipient (MSG-4, MSG-7, PRM-5).
+ * The broadcasts part's values: a broadcast's status from its moments, its channels' order, its limits, and a
+ * destination written as a recipient (MSG-4, MSG-7, PRM-5).
  */
 final class BroadcastValuesTest extends TestCase
 {

@@ -9,8 +9,7 @@ use App\Support\Notifications\SequenceStepChannels;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The channels of a step being sent (NTF-4): named for the step's origin for exactly as
- * long as its send, a send that throws included, and for no other origin.
+ * The channels of a step being sent are named for the step's origin for exactly as long as its send (NTF-4).
  */
 final class SequenceStepChannelsTest extends TestCase
 {

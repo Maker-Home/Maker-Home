@@ -8,9 +8,7 @@ use App\Support\FirstParty\FrontendOrigin;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A frontend's address in canonical form (API-17, SEC-54): the scheme and host in lower
- * case and a default port left out; a stated address is exactly an origin or nothing; and it matches a
- * return address by that address's origin.
+ * A frontend's address in canonical form, and how it matches a return address (API-17, SEC-54).
  */
 final class FrontendOriginTest extends TestCase
 {

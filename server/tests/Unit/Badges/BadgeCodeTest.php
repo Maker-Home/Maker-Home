@@ -8,9 +8,7 @@ use App\Support\Badges\BadgeCode;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The text of a badge's code (ACC-5): a code a phone makes is 168 characters and is read
- * back whole; a text of any other shape is no code; and the moment's window runs from 15 seconds before
- * the server's clock to 5 after it, both ends included.
+ * The text of a badge's code and the moment's window it is read in (ACC-5).
  */
 final class BadgeCodeTest extends TestCase
 {

@@ -8,6 +8,9 @@ use App\Support\Database\ByteSize;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A figure read as bytes, and bytes shown in the largest unit that fits.
+ */
 final class ByteSizeTest extends TestCase
 {
     /**

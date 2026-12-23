@@ -31,13 +31,9 @@ use Tests\Support\Search\SearchEngineConformance;
 use Tests\Support\StaticSettings;
 
 /**
- * The code that speaks to Typesense, without a live engine (ADM-13, D212, D261): each call
- * it makes is held to the engine's documented form, and each recorded answer, written by hand from that
- * documentation, is read as the interface says. The host, the port and the key it is configured with, the
- * conditions it writes and how a value is escaped, the search's own time limit, a line of an import the
- * engine refused, an engine that answers 503 or not at all, the fitting of a collection by the digest in
- * its metadata, the listing in the byte order of the ids, and the words that matched.
- * The conformance suite runs against the real engine in {@see TypesenseLiveEngineTest}.
+ * The code that speaks to Typesense, without a live engine: each call held to the engine's documented form,
+ * and each recorded answer, written by hand from that documentation, read as the interface says (ADM-13, D212,
+ * D261).
  */
 final class TypesenseSearchEngineTest extends TestCase
 {
@@ -69,9 +65,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->breaker = MemoryCircuitBreaker::make($this->settings);
     }
 
-    /**
-     * Every call goes to the configured host and port, and carries the configured key.
-     */
     public function test_every_call_goes_to_the_configured_host_and_port_and_carries_the_configured_key(): void
     {
         $collection = self::collection();
@@ -90,9 +83,6 @@ final class TypesenseSearchEngineTest extends TestCase
         }
     }
 
-    /**
-     * The collections under this system's prefix that are not kept are removed, and nothing else is.
-     */
     public function test_the_collections_of_this_system_not_kept_are_removed_and_no_other(): void
     {
         $this->engine->respond(HttpMethod::Get, '/collections', RecordedTypesense::json(200, [['name' => 'mh_people'], ['name' => 'mh_pages'], ['name' => 'another_pages']]));
@@ -104,9 +94,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertCount(2, $this->engine->calls, 'One list and one removal: a kept collection and another system\'s are not touched.');
     }
 
-    /**
-     * A search is held to the search's own time limit from the settings, and any other call to the ordinary one.
-     */
     public function test_a_search_is_held_to_the_searchs_own_time_limit_from_the_settings(): void
     {
         $collection = self::collection();
@@ -121,9 +108,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame(30, $this->engine->callsTo(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export')[0]['seconds'], 'Any other call has the ordinary limit.');
     }
 
-    /**
-     * The conditions are written in the engine's filter with the words apart and typing mistakes off for an id.
-     */
     public function test_the_conditions_are_written_in_the_engines_filter_with_the_words_apart_and_typing_mistakes_off_for_an_id(): void
     {
         $collection = self::collection();
@@ -157,9 +141,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame(SearchSettings::DEFAULT_FIND_SECONDS, $call['seconds'], 'One call held to the search\'s own limit.');
     }
 
-    /**
-     * No words reach the filter and a value cannot leave its literal.
-     */
     public function test_no_words_reach_the_filter_and_a_value_cannot_leave_its_literal(): void
     {
         $collection = self::collection();
@@ -177,9 +158,6 @@ final class TypesenseSearchEngineTest extends TestCase
         }
     }
 
-    /**
-     * An ask whose value cannot be written safely fails alone and the others are answered.
-     */
     public function test_an_ask_whose_value_cannot_be_written_safely_fails_alone_and_the_others_are_answered(): void
     {
         $collection = self::collection();
@@ -198,9 +176,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame('', $this->searches()[0]['filter_by'] ?? '', 'An ask with no condition carries no filter.');
     }
 
-    /**
-     * A value holding the engine's marks stays inside its literal.
-     */
     public function test_a_value_holding_the_engines_marks_stays_inside_its_literal(): void
     {
         $collection = self::collection();
@@ -211,9 +186,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame('audience:=[`a, b] || published:=false`,`(c) && d`]', $this->searches()[0]['filter_by']);
     }
 
-    /**
-     * Words with no letter or digit find nothing and never become the ask for everything.
-     */
     public function test_words_with_no_letter_or_digit_find_nothing_and_never_become_the_ask_for_everything(): void
     {
         $answers = $this->engine()->search([self::ask(self::collection(), '*'), self::ask(self::collection(), '  && || ')]);
@@ -227,9 +199,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame([], $this->engine->calls, 'The engine is not asked.');
     }
 
-    /**
-     * The minus before a word is taken off, so words that only exclude never become the ask for everything.
-     */
     public function test_the_minus_before_a_word_is_taken_off_so_words_that_only_exclude_never_become_the_ask_for_everything(): void
     {
         $collection = self::collection();
@@ -245,9 +214,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame(['zz', 'laser cutter x-ray'], array_column($this->searches(), 'q'), 'No word sent begins with the minus; one inside a word stays.');
     }
 
-    /**
-     * A text condition that holds a backslash is never sent, and its ask fails alone.
-     */
     public function test_a_text_condition_that_holds_a_backslash_is_never_sent_and_its_ask_fails_alone(): void
     {
         $collection = self::collection();
@@ -265,9 +231,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertStringNotContainsString('\\', (string) json_encode($this->searches()), 'No backslash reaches the engine.');
     }
 
-    /**
-     * The hits are read for their ids and the words that matched and one beyond the limit says more.
-     */
     public function test_the_hits_are_read_for_their_ids_and_the_words_that_matched_and_one_beyond_the_limit_says_more(): void
     {
         $collection = self::collection();
@@ -295,9 +258,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $answers[1], 'A search the engine failed fails alone.');
     }
 
-    /**
-     * An engine that answers 503 or not at all is unavailable.
-     */
     public function test_an_engine_that_answers_503_or_not_at_all_is_unavailable(): void
     {
         $collection = self::collection();
@@ -328,9 +288,6 @@ final class TypesenseSearchEngineTest extends TestCase
         }
     }
 
-    /**
-     * A collection is made where there is none kept where its digest matches and made again where it does not.
-     */
     public function test_a_collection_is_made_where_there_is_none_kept_where_its_digest_matches_and_made_again_where_it_does_not(): void
     {
         $collection = self::collection();
@@ -364,9 +321,6 @@ final class TypesenseSearchEngineTest extends TestCase
         ], json_decode((string) $made[0]['body'], true));
     }
 
-    /**
-     * A write imports each document whole with its digest and names a line the engine refused.
-     */
     public function test_a_write_imports_each_document_whole_with_its_digest_and_names_a_line_the_engine_refused(): void
     {
         $collection = self::collection();
@@ -393,9 +347,6 @@ final class TypesenseSearchEngineTest extends TestCase
         ], $lines, 'A document with a field the collection does not declare is never sent.');
     }
 
-    /**
-     * A write, a removal, a listing or a count of a collection not fitted is not found.
-     */
     public function test_a_write_or_a_removal_to_a_collection_not_fitted_is_not_found(): void
     {
         $collection = self::collection();
@@ -416,10 +367,6 @@ final class TypesenseSearchEngineTest extends TestCase
         }
     }
 
-    /**
-     * A collection's count is the engine's own count of its documents, read with the key, and an answer
-     * with no count is unavailable.
-     */
     public function test_a_collections_count_is_read_from_the_engines_record_of_it_and_an_answer_without_one_is_unavailable(): void
     {
         $collection = self::collection();
@@ -443,9 +390,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame(self::KEY, $this->engine->callsTo(HttpMethod::Get, '/collections/mh_'.$collection->name)[0]['headers']['X-TYPESENSE-API-KEY'] ?? null);
     }
 
-    /**
-     * Documents are removed by a filter on their ids and an id of no document's form is passed over.
-     */
     public function test_documents_are_removed_by_a_filter_on_their_ids_and_an_id_of_no_documents_form_is_passed_over(): void
     {
         $collection = self::collection();
@@ -459,9 +403,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame('id:[`gone`,`never-written`]', $calls[0]['query']['filter_by']);
     }
 
-    /**
-     * What is held is listed from the export in the byte order of its ids after the one given.
-     */
     public function test_what_is_held_is_listed_from_the_export_in_the_byte_order_of_its_ids_after_the_one_given(): void
     {
         $collection = self::collection();
@@ -483,9 +424,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame(['include_fields' => 'id,mh_digest'], $this->engine->callsTo(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export')[0]['query']);
     }
 
-    /**
-     * A hundred searches against an engine that hangs hold a worker for the first few alone, and the rest are answered at once.
-     */
     public function test_a_hundred_searches_against_an_engine_that_hangs_call_it_only_the_first_few_times(): void
     {
         $collection = self::collection();
@@ -504,9 +442,6 @@ final class TypesenseSearchEngineTest extends TestCase
         }
     }
 
-    /**
-     * After the pause one search alone tries the engine again: a failure pauses again, an answer lets every search through.
-     */
     public function test_after_the_pause_one_search_alone_tries_the_engine_and_its_answer_decides(): void
     {
         $collection = self::collection();
@@ -542,9 +477,6 @@ final class TypesenseSearchEngineTest extends TestCase
         }
     }
 
-    /**
-     * An engine that answers, even with an error, is no failure of the breaker's.
-     */
     public function test_an_engine_that_answers_with_an_error_does_not_pause_search(): void
     {
         $collection = self::collection();
@@ -558,9 +490,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertCount(10, $this->engine->calls, 'An engine that answers is asked every time.');
     }
 
-    /**
-     * It answers when the engine is up and takes the key, and says why not otherwise.
-     */
     public function test_it_answers_when_the_engine_is_up_and_takes_the_key_and_says_why_not_otherwise(): void
     {
         $this->engine->respond(HttpMethod::Get, '/health', RecordedTypesense::json(200, ['ok' => true]), RecordedTypesense::json(200, ['ok' => true]), RecordedTypesense::json(503, ['ok' => false]));
@@ -581,9 +510,6 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertSame(self::KEY, $this->engine->callsTo(HttpMethod::Get, '/collections/mh_selfTest')[0]['headers']['X-TYPESENSE-API-KEY'], 'The call that proves the key carries it.');
     }
 
-    /**
-     * An address the server may not call is refused as such when it is asked whether it answers.
-     */
     public function test_an_address_the_server_may_not_call_is_refused_as_such_when_it_is_asked_whether_it_answers(): void
     {
         $refusal = new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', 'Not one of the system\'s own.');

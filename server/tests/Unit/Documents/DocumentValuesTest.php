@@ -12,12 +12,7 @@ use App\Support\Documents\PlainDocumentText;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The documents part's values (CNT-1, CNT-4): a body is kept as written with its lines ended
- * by a line feed; a control character is refused by the body's rule but a tab and a line's end, and by a
- * title's rule wherever it stands; neither takes a line separator or a control of the direction of text,
- * and both keep the two marks of direction, as the contract states them too; a file's name is one plain
- * segment; and a change applies what it sends and nothing else, a change to the same words being the
- * same document.
+ * The documents part's values: a body and a title's rules, a file's name, and a change (CNT-1, CNT-4).
  */
 final class DocumentValuesTest extends TestCase
 {

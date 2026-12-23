@@ -10,8 +10,7 @@ use App\Support\Api\PageRequest;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A page carries its list's total only where it was asked for, cut at the count's ceiling, and keeps it
- * when its items are turned into what the answer gives (API-5).
+ * A page carries its list's total only when asked for, cut at the count's ceiling (API-5).
  */
 final class PageTest extends TestCase
 {

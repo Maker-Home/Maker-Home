@@ -11,10 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What one read of the API keeps of what it read (P6): nothing outside a request that only reads; inside
- * one, each fact read once, several keys read at once with only those not yet kept asked, a key the read
- * leaves out kept as having nothing, a fact the request wrote kept as written; and everything forgotten
- * when a record is written and when the request ends. Only a call with a safe method keeps anything.
+ * What one read of the API keeps of what it read, and when it is forgotten (P6).
  */
 final class RequestMemoTest extends TestCase
 {

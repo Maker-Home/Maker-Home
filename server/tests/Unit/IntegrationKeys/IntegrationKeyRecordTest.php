@@ -10,9 +10,8 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a key's record says it was given, and so what it is for (API-17, API-22): a stored
- * permission the catalogue no longer holds is left out, so the key holds less and never more and never
- * fails, and the type is worked out from what is left.
+ * What a key's record says it was given, and so what it is for, a stored permission the catalogue does not
+ * hold left out (API-17, API-22).
  */
 final class IntegrationKeyRecordTest extends TestCase
 {

@@ -12,9 +12,7 @@ use Tests\Support\Standards\PathRoute;
 use Tests\Support\Standards\PathRule;
 
 /**
- * The path rule judges a set of routes by the address each word stands at (docs/codingStandards.md, API): each
- * wrong path fails for its own reason, a census line whose route is gone fails, and a route of each form the rule
- * allows passes.
+ * The path rule judges a set of routes by the address each word stands at (docs/codingStandards.md, API).
  */
 final class PathRuleTest extends TestCase
 {

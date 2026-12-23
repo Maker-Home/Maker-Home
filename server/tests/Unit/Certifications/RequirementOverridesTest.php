@@ -17,9 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
- * Who may grant past the requirements a person does not meet (CERT-4, CERT-15, PRM-12): a key by
- * the permissions it holds itself, given to it or through the global admin permission, and a key without them is
- * refused `permissionNotHeld`; a person by what their roles give alone; the system never.
+ * Who may grant past the requirements a person does not meet (CERT-4, CERT-15, PRM-12).
  */
 final class RequirementOverridesTest extends TestCase
 {

@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Laravel's exceptions leave the API in the one envelope, each with its catalogue code and status, and a
- * request that is not to the API keeps Laravel's own answer.
+ * Laravel's exceptions leave the API in the one envelope, and a request that is not to the API keeps Laravel's
+ * own answer.
  */
 final class ExceptionResponsesTest extends TestCase
 {

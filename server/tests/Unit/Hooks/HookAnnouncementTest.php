@@ -9,9 +9,8 @@ use App\Support\Hooks\OutboundResponse;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What an announcer is told becomes ids and facts by one rule (`docs/reference/pluginsAndHooks.md`): a key ending
- * in `Id` is a public id or null, and every other key is a fact; and an answer from a call out succeeds
- * only with a whole answer in the 200s.
+ * What an announcer is told becomes ids and facts by one rule, and an answer from a call out succeeds only
+ * whole in the 200s (`docs/reference/pluginsAndHooks.md`).
  */
 final class HookAnnouncementTest extends TestCase
 {

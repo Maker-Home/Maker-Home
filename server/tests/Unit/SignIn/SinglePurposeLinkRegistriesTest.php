@@ -21,10 +21,7 @@ use App\Support\SignIn\SinglePurposeLinkSettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The registries and the settings of single-purpose links (SEC-32, R33, R56): each type of
- * sign-in session has one rule, and a type with none answers none; each type of subject has one finder,
- * and one nobody registered finds nothing; a link goes to a person or an address and never to both or
- * neither; and every type of link has a lifetime and a works-once setting, starting from SEC-32's table.
+ * The registries and the settings of single-purpose links (SEC-32, R33, R56).
  */
 final class SinglePurposeLinkRegistriesTest extends TestCase
 {

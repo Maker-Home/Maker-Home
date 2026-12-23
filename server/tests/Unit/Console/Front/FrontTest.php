@@ -21,6 +21,10 @@ use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
 use Tests\Support\ScriptedPrompter;
 
+/**
+ * `mh`'s front: a command's words to artisan's name, the help, the menu on a terminal, and the commands that
+ * are the front's own.
+ */
 final class FrontTest extends TestCase
 {
     private RecordingProcessRunner $processes;

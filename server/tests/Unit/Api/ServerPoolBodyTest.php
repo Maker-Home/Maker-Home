@@ -8,9 +8,8 @@ use App\Http\Middleware\LimitRequestSize;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The API server's PHP reads no body into files and drops no field of a body the layer would take
- * (SEC-17, SEC-48): its pool turns uploads off and reads a body up to the layer's own
- * largest request by default.
+ * The API server's PHP reads no body into files and drops no field of a body the layer would take (SEC-17,
+ * SEC-48).
  */
 final class ServerPoolBodyTest extends TestCase
 {

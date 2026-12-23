@@ -8,9 +8,8 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The payment that hands money to a person is a person payment and the line it pays a person earning
- * (INS-4, INS-6): the committed contract and the catalogue of permissions carry the new names,
- * and the old operation ids and permission keys are gone from both.
+ * The committed contract and the catalogue of permissions name a person payment and a person earning (INS-4,
+ * INS-6).
  */
 final class PersonPaymentNamesTest extends TestCase
 {

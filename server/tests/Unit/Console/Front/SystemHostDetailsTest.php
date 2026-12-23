@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A machine runs the server's PHP itself only when it has both the PostgreSQL driver and the server's
- * environment: a developer's machine with the driver alone still hands commands to the container.
+ * environment.
  */
 final class SystemHostDetailsTest extends TestCase
 {

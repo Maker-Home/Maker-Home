@@ -11,11 +11,8 @@ use App\Support\Memberships\PaidSpan;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An admin's extension of a membership's grace, as the one function that derives standing reads it
- * (PAY-26, MEM-6): grace runs to the later of the plan's last day of grace and the day of
- * the extension in force, the newest made by the day asked about, while the term unpaid when it was made
- * is still unpaid; a clearing puts the plan's grace back; a day or a moment before an extension was made
- * reads as it did; and every change falls on a boundary day.
+ * An admin's extension of a membership's grace, as the one function that derives standing reads it (PAY-26,
+ * MEM-6).
  */
 final class MembershipDetailsGraceExtensionTest extends TestCase
 {

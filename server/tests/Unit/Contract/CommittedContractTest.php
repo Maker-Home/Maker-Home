@@ -17,14 +17,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The committed contract is what the code generates, byte for byte (API-1, D153, D171): a
- * change to an operation that was not written into `api/openapi.json`, an operation whose route is gone,
- * or a word edited by hand fails it. So is the map of the records the reads answer, which the version tags
- * read in place of the routes (API-26). Its words are written for a caller, so none names a table the server
- * keeps its working state in (D169, API-9).
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The committed contract and the map of the records the reads answer are what the code generates, byte for
+ * byte, and name no working table (API-1, API-9, API-26, D153, D169, D171).
  */
 #[Group('rules')]
 final class CommittedContractTest extends TestCase

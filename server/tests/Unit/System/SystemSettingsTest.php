@@ -9,8 +9,7 @@ use App\Support\System\SystemSettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The system part's settings (OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31): neutral defaults, each of which its
- * own check passes, and a check that refuses what the setting cannot hold.
+ * The system part's settings: neutral defaults and checks (OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31).
  */
 final class SystemSettingsTest extends TestCase
 {

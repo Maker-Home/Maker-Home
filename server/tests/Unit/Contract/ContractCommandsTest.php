@@ -27,12 +27,8 @@ use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\SketchResource;
 
 /**
- * `mh api generate` takes no option, writes the contract from the code and the client from the contract,
- * the same bytes each time, and writes nothing unless both were built and every file could be written; `mh api release` refuses without
- * its confirmation and a contract that is not committed, and otherwise releases the committed bytes, which is how a
- * protection made weaker is accepted.
- * Every command runs against a folder of its own that stands for the repository, with the samples as the
- * routes.
+ * `mh api generate` and `mh api release`, each run against a folder of its own that stands for the repository,
+ * with the samples as the routes (API-1, API-2).
  */
 final class ContractCommandsTest extends TestCase
 {

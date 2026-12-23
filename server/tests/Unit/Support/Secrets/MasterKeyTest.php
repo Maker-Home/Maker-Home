@@ -10,6 +10,10 @@ use App\Support\Secrets\MasterKeyGenerator;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
+/**
+ * A master key read from its environment form, refused when malformed without repeating it, deriving a key for
+ * each purpose and version, and never shown in a dump (SEC-4).
+ */
 final class MasterKeyTest extends TestCase
 {
     public function test_a_key_is_read_from_its_environment_form(): void

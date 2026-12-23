@@ -20,9 +20,8 @@ use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The fake payment plugin's incoming calls pass the webhook receiver's conformance suite
- * (INT-5, INT-9, SEC-26): processing answers what the call reports and changes nothing of
- * its own, so a call processed twice has no further effect, and the core takes the same report once.
+ * The fake payment plugin's incoming calls pass the webhook receiver's conformance suite (INT-5, INT-9,
+ * SEC-26).
  */
 final class FakePaymentReceiverTest extends WebhookReceiverConformance
 {

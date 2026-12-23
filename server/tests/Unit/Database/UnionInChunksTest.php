@@ -8,8 +8,7 @@ use App\Support\Database\UnionInChunks;
 use PHPUnit\Framework\TestCase;
 
 /**
- * How many queries joined by UNION ALL are sent in one statement: as many as fit under the bound on
- * values, in order, and a query larger than the bound on its own.
+ * How many queries joined by UNION ALL are sent in one statement under the bound on values.
  */
 final class UnionInChunksTest extends TestCase
 {

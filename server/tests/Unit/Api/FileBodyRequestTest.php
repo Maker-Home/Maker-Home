@@ -12,10 +12,8 @@ use Tests\Support\Api\People\SamplePictureRequest;
 use Tests\TestCase;
 
 /**
- * A file sent as an operation's body (SEC-17, SEC-48): the form request holds the body as
- * the stream PHP gives and never a copy of it, reads it no further than one byte past the largest file
- * its purpose takes, and answers a body that arrived shorter than its stated length, which PHP could not
- * hold, as unavailable for now, never as an empty file.
+ * A file sent as an operation's body is held as the stream PHP gives and read no further than its purpose
+ * allows (SEC-17, SEC-48).
  */
 final class FileBodyRequestTest extends TestCase
 {

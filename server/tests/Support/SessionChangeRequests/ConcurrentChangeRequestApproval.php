@@ -28,7 +28,7 @@ use Tests\Support\StaticSettings;
  * or its instructor withdraws it, or asks for its class to be canceled. Started as `php -r` with the run's
  * environment; once booted it says `ready` on a line of its own and waits at the gate, a session lock the
  * test holds, then acts and prints what was done (`approved`, `declined`, `withdrawn` or `canceled`; for an
- * ask, the state of the request made, `approved` where it was made at once and `pending` where it waits),
+ * ask, the state of the request made, `approved` for one made at once and `pending` for one that waits),
  * or the refusal's code. An exception
  * is left to end the process with its message, which the test reads as a failure.
  */

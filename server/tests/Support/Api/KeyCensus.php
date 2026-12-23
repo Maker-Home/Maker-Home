@@ -7,7 +7,7 @@ namespace Tests\Support\Api;
 use App\Http\Middleware\NoKeyYet;
 
 /**
- * The census of the places that do not yet serve a key that calls alone (PRM-14, API-22): each
+ * The census of the places that serve no key that calls alone (PRM-14, API-22): each
  * place in the server's code that answers or throws because no person calls, with its operation, its file and
  * whose it is. `C2` and `D` are operations that will record a key as the one who did it; until each does, it
  * declares {@see NoKeyYet}, so a key alone is answered `noCredential` and never reaches
@@ -15,7 +15,7 @@ use App\Http\Middleware\NoKeyYet;
  * holds it for every record and no key is given it (PRM-12); it declares nothing.
  *
  * The table only shrinks. The route walk fails an operation that declares the step and has no row, a row of
- * `C2` or `D` whose operation no longer declares it (the row goes when the operation records the key), a fact
+ * `C2` or `D` whose operation does not declare it (the row goes when the operation records the key), a fact
  * whose permission a role gives, a file that is not there, and more rows of a type than {@see LIMITS} allows.
  */
 final class KeyCensus
@@ -42,7 +42,7 @@ final class KeyCensus
     public const array LIMITS = ['C2' => 0, 'D' => 0, 'fact' => 14];
 
     /**
-     * The operations that do not yet serve a key alone, each once.
+     * The operations that serve no key alone, each once.
      *
      * @param  list<array{string, string, string}>  $rows  The rows read: the table's own, unless a test gives others.
      * @return list<string>

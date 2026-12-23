@@ -55,11 +55,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The payment contract's values (`docs/requirements/payments.md`, PAY-1, PAY-3, INT-4): what each holds is of
- * its shape, a card number is in none of them, an outcome carries a reason exactly when it failed, and a
- * checkout page is asked to allow no host its plugin's manifest does not name. The capability has its
- * contract, its version and its abilities; no plugin is handed either of the two report contracts;
- * and the development plugins are read on a developer's machine and by the browser stage alone.
+ * The payment contract's values, the capability and the development plugins' place (PAY-1, PAY-3, INT-4).
  */
 final class PaymentContractValuesTest extends TestCase
 {

@@ -7,6 +7,10 @@ namespace Tests\Unit\Console\Front\E2e;
 use App\Console\Front\E2e\StageRunFolder;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A browser test run's folder, made under its own name with both locks held and removed with them when its
+ * front is gone.
+ */
 final class StageRunFolderTest extends TestCase
 {
     private string $runs;

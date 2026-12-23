@@ -24,8 +24,7 @@ use Tests\TestCase;
 use Tests\TestRun;
 
 /**
- * The server application boots from MH_* variables alone (SEC-4), started by the
- * keyring, logging where the environment says.
+ * The server application boots from MH_* variables alone, started by the keyring (SEC-4).
  */
 final class ApplicationTest extends TestCase
 {

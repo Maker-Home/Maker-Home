@@ -13,10 +13,8 @@ use App\Support\Settings\SettingChecks;
 use Tests\TestCase;
 
 /**
- * Every number of a limit is a setting with a default, declared by the part's service provider
- * (SEC-7, SEC-28): one for each class's sources and one more for each class counted by
- * target, one for each class's failures a minute, and the number at which each type of security event
- * reaches a person.
+ * Every number of a limit is a setting with a default, declared by the part's service provider (SEC-7,
+ * SEC-28).
  */
 final class RateLimitSettingsTest extends TestCase
 {

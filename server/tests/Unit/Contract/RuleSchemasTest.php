@@ -40,9 +40,7 @@ use Tests\Unit\Contract\Samples\UnkeyedAfterRequest;
 use Tests\Unit\Contract\Samples\UnknownNamedRequest;
 
 /**
- * The contract says what the validator checks, no less and no more (API-1, SEC-17): the
- * sample's rules and its contract give the same verdict on the same input, and a rule whose meaning the
- * contract cannot state stops the generator.
+ * The contract says what the validator checks, no less and no more (API-1, SEC-17).
  */
 final class RuleSchemasTest extends TestCase
 {

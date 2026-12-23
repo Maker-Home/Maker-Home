@@ -11,11 +11,8 @@ use Database\Fixtures\Samples\SessionPlan;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where the sample set's events fall ({@see SessionPlan}): about 38 a month from eight weeks back to twelve
- * ahead, each row anchored on its first weekday after the day of the load, so the seven days ahead hold
- * an open night, the welding class, the two Saturday classes and a public night; no two
- * events meet in one area, before or after a move; a clash between two rows shifts the rarer a week, and
- * one that cannot be shifted stops the plan, naming both titles.
+ * Where the sample set's events fall, anchored on the day of the load, with no two events meeting in one area
+ * ({@see SessionPlan}).
  */
 final class SessionPlanTest extends TestCase
 {

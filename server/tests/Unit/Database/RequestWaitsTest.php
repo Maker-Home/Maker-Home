@@ -8,9 +8,8 @@ use App\Support\Database\RequestWaits;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A web request's statements and lock waits end inside the web server's limit, where PHP-FPM would end
- * the request and log its query string (SEC-48, LOG-3); a process artisan runs keeps the
- * database's defaults.
+ * A web request's statements and lock waits end inside the web server's limit, and a process artisan runs
+ * keeps the database's defaults (SEC-48, LOG-3).
  */
 final class RequestWaitsTest extends TestCase
 {

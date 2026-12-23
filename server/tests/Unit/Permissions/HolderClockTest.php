@@ -12,8 +12,7 @@ use Tests\Support\Permissions\Holders\HolderClock;
 
 /**
  * The permission tests' world is loaded at the same place in the week on any day they are run: the Tuesday of
- * the clock's week at noon where the organization is, whatever day, hour, month or year the clock stands at and
- * whatever the organization's time zone, so the same world is asked on any day.
+ * the clock's week at noon where the organization is.
  */
 final class HolderClockTest extends TestCase
 {

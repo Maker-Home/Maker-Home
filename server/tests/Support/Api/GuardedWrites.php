@@ -12,22 +12,18 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The checks of the writes that take their record's tag (API-26), for a test of an area's
- * guarded writes: each write is described once, by the record it is made on, the call, another caller's
- * change of that record meanwhile and what is stored of it, and each check sends it as a client would.
+ * The checks of the writes that take their record's tag, for a test of an area's guarded writes (API-26): each
+ * write is described once, by the record it is made on, the call, another caller's change of that record
+ * meanwhile and what is stored of it, and each check sends it as a client would.
  *
- * A write is an array of four closures: `record` makes a fresh record and gives the path of its read;
- * `write` sends the write on that record with the headers given; `meanwhile` changes the record as another
- * caller would, so a tag read before it is stale; `stored` gives what is stored of the record, compared
- * before and after a refused write. A write whose answer is another record than the one read, such as a given
- * role guarded by its person's tag, says so with `answersOther` set to true. A record with no read of one,
- * whose tag is its row's, gives as `record` the path its writes name it by, and as `row` the path of the list
- * that gives the row, such as `/api/v1/savedViews` for `/api/v1/savedViews/<id>`.
- *
- * A write may instead be described as it is sent ({@see self::assertStaleRefusedAndCurrentTakenAsSent()}): one
- * closure makes a fresh record and gives the call's method, path and body, with `meanwhile` and `stored` of
- * that record, and `send` where the body is not JSON, such as a picture's bytes, and `as` where another caller makes it than the one given. Its tag is found as a client that read the record finds it, from the record's read or from its
- * row in a list, so a record with no read of one is described the same way.
+ * A write is four closures: `record` makes a fresh record and gives the path of its read, `write` sends the
+ * write on it with the headers given, `meanwhile` changes it as another caller would, so a tag read before is
+ * stale, and `stored` gives what is stored of it, compared before and after a refused write; `answersOther`
+ * says its answer is another record than the one read, and `row` names the list that gives the row of a record
+ * with no read of its own. A write described as it is sent gives instead one closure for a fresh record and
+ * the call's method, path and body, with `send` where the body is not JSON and `as` where another caller makes
+ * it, and its tag is found as a client that read the record finds it, from the record's read or from its row
+ * in a list.
  *
  * @phpstan-type GuardedWrite array{record: Closure(): string, write: Closure(string, array<string, string>): TestResponse<Response>, meanwhile: Closure(string): void, stored: Closure(string): mixed, answersOther?: bool, row?: string}
  * @phpstan-type SentWrite array{method: string, uri: string, body: ?array<string, mixed>, meanwhile: Closure(): void, stored: Closure(): mixed, answersRecord?: bool, send?: Closure(array<string, string>): TestResponse<Response>, as?: array<string, string>}

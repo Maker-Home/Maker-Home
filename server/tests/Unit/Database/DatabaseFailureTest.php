@@ -8,6 +8,10 @@ use App\Support\Database\DatabaseFailure;
 use Illuminate\Database\QueryException;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * What a database failure keeps of the driver's error: its state and first line, never the detail that quotes
+ * a value (LOG-3).
+ */
 final class DatabaseFailureTest extends TestCase
 {
     public function test_a_failure_keeps_the_state_the_first_line_and_the_statement_and_never_the_detail(): void

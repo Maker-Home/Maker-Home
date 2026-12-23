@@ -21,11 +21,8 @@ use Tests\Support\Hooks\FixedHostResolver;
 use Tests\TestCase;
 
 /**
- * Calls to a service of the system's own (SEC-65, OPS-6): only a host the environment names,
- * on its port, resolving to no global address, is called, pinned to the address checked; a name that
- * leads to the same place by another way is refused, a redirect is refused and never followed, and a
- * service named by mistake that resolves outside reaches nothing. Laravel's client is faked: nothing
- * leaves the process.
+ * Calls to a service of the system's own: only a host the environment names, pinned to the address checked,
+ * with no redirect followed (SEC-65, OPS-6).
  */
 final class CheckedOwnServiceHttpTest extends TestCase
 {

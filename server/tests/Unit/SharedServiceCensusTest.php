@@ -40,21 +40,15 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * Every stateless service class is bound once, as a singleton, in its part's service provider, so the
- * container builds it once a process and never anew wherever another class takes it
- * (docs/codingStandards.md, Dependencies, plugins and hooks).
+ * Every stateless service class is bound once, as a singleton, in its part's service provider, or is named in
+ * the census with the reason it is made anew (docs/codingStandards.md, Dependencies, plugins and hooks).
  *
- * A service, here, is a `final readonly` class under `app/Services` or `app/Support` that the container
- * builds from services alone: one the container has a binding for, or one whose constructor takes only
- * classes the container shares or other such services, beside values that keep their defaults, or no
- * constructor and a method to call. A collaborator is served when the container shares it, or gives it to
- * that class alone by a binding of its own. A class that takes the request or a value with no default is
- * not one. A service under `app/Services` that takes a collaborator built anew at each use is left out, so
- * that collaborator is never kept past its own life, and is named below with the reason. Each other
- * service is shared, unless it is named below with the reason it is built anew.
- *
- * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before every
- * change is landed.
+ * A service, here, is a `final readonly` class under `app/Services` or `app/Support` that the container builds
+ * from services alone: one the container has a binding for, or one whose constructor takes only classes the
+ * container shares or other such services, beside values that keep their defaults, or no constructor and a
+ * method to call. A class that takes the request or a value with no default is not one, and a service that
+ * takes a collaborator made anew at each use is left out, so that collaborator is never kept past its own
+ * life.
  */
 #[Group('rules')]
 final class SharedServiceCensusTest extends TestCase
@@ -153,7 +147,7 @@ final class SharedServiceCensusTest extends TestCase
     }
 
     /**
-     * The services of the census, as the class comment defines them, less those named as built anew, and
+     * The services of the census, as the class comment defines them, less those named as made anew, and
      * those left out for a collaborator the container builds anew.
      *
      * A class is first kept when each of its own parameters could be served, then left out while it takes a

@@ -12,8 +12,9 @@ use Illuminate\Events\Dispatcher;
 use Tests\TestCase;
 
 /**
- * Each listener of the database part is registered once, by the part's own service provider: Laravel's
- * event discovery, which would register every class under app/Listeners a second time, is off.
+ * Each listener of the database part is registered once, by the part's own service provider.
+ *
+ * Laravel's event discovery, which would register every class under `app/Listeners` a second time, is off.
  */
 final class DatabaseListenersTest extends TestCase
 {

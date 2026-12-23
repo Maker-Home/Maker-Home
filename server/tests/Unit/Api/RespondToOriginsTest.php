@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -23,9 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
 
 /**
- * The origin rule on an operation that only a first-party frontend may call (SEC-49,
- * API-13): never answered as readable by any origin, whatever its permission, where a public operation
- * that is not first-party is.
+ * The origin rule on an operation that only a first-party frontend may call: never answered as readable by any
+ * origin (SEC-49, API-13).
  */
 final class RespondToOriginsTest extends TestCase
 {

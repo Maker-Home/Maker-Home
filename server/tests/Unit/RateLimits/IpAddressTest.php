@@ -8,8 +8,8 @@ use App\Support\RateLimits\IpAddress;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An address has one canonical text however it arrives, and a limit counts an IPv6 address by its /64
- * (SEC-7, SEC-54).
+ * An address has one canonical text however it arrives, and a limit counts an IPv6 address by its /64 (SEC-7,
+ * SEC-54).
  */
 final class IpAddressTest extends TestCase
 {

@@ -9,9 +9,7 @@ use App\Support\Notifications\TextSettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The settings of texts and the notices that may use them (MSG-9, D94): a consent
- * wording's version follows its words, the words of a wording or a reply are checked, and exactly the
- * notices D94 names may go by text.
+ * The settings of texts and the notices that may use them (MSG-9, D94).
  */
 final class TextSettingsTest extends TestCase
 {

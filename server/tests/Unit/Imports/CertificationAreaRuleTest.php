@@ -10,9 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The rule that finds the area a certification made for a source's group is managed from
- * (CERT-12): the part of the group's name before the first dash, then the part after it, each matched to an
- * area's name without regard to case or spacing; a part that matches no area, or two, gives none.
+ * The rule that finds the area a certification made for a source's group is managed from (CERT-12).
  */
 final class CertificationAreaRuleTest extends TestCase
 {

@@ -8,9 +8,8 @@ use Tests\Support\Api\CredentialCallCensus;
 use Tests\TestCase;
 
 /**
- * Every place in the server's code that changes how a person signs in or makes a credential is a row of
- * the census, with its operation and its reason (API-18, API-22, PRM-14), and a call added
- * anywhere fails until it is reviewed.
+ * Every place in the server's code that changes how a person signs in or makes a credential is a row of the
+ * census (API-18, API-22, PRM-14).
  */
 final class CredentialCallCensusTest extends TestCase
 {

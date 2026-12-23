@@ -7,24 +7,22 @@ namespace Tests\Support\Standards;
 use App\Enums\Catalogue\Verb;
 
 /**
- * The path rule (docs/codingStandards.md, API; API-1): what a path's words may be, judged over a set
- * of routes. A word is judged by the address it stands at, its path with each id written `*`, never by the word
- * alone, since one word is a part at one address and a collection at another.
+ * The path rule (docs/codingStandards.md, API; API-1): what a path's words may be, judged over a set of
+ * routes, each word by the address it stands at, its path with each id written `*`, never by the word alone,
+ * since one word is a part at one address and a collection at another.
  *
- * 1. A segment is a word in lowerCamelCase, an id in braces, or `current`. An id or `current` follows a word.
- * 2. A collection is an address that ends in a word and that some path of the set follows with an id or
- *    `current`. A list is one whose GET answers a page. Every other address that ends in a word is a part, the
- *    one thing of its type that a record has, or a verb. A part may be a list too, where it is set whole.
- * 3. A verb is a case of {@see Verb}. It is the last word of its path, under POST, and nowhere else.
- * 4. GET ends on a collection, a list, an id, `current` or a part.
- * 5. PUT, PATCH and DELETE end on an id or `current`, or on a part whose address is a line of the census of parts.
- *    A PUT or a DELETE that ends on a collection sets or removes it whole, and passes only by name.
- * 6. POST ends on a verb, or on a collection or a list, where it makes a record of it. A POST that ends on any
- *    other word passes only by name: a create whose record is read at another address, or a step of a
- *    first-party frontend's sign-in flow. No address takes both a POST and a PUT.
- *
- * A line of a census whose route is not in the set fails too. A route is judged for its first failure alone: a
- * POST that fails for its own word is not failed again for the PUT at its address.
+ * A segment is a word in lowerCamelCase, an id in braces, or `current`, and an id or `current` follows a word.
+ * A collection is an address that ends in a word and that some path of the set follows with an id or
+ * `current`; a list is one whose GET answers a page; every other address that ends in a word is a part, the
+ * one thing of its type that a record has, or a verb, and a part may be a list too, where it is set whole. A
+ * verb is a case of the catalogue of verbs, the last word of its path, under POST, and nowhere else. GET ends
+ * on a collection, a list, an id, `current` or a part. PUT, PATCH and DELETE end on an id or `current`, or on
+ * a part whose address is a line of the census of parts; a PUT or a DELETE that ends on a collection sets or
+ * removes it whole, and passes only by name. POST ends on a verb, or on a collection or a list, where it makes
+ * a record of it; a POST that ends on any other word passes only by name, a create whose record is read at
+ * another address or a step of a first-party frontend's sign-in flow; and no address takes both a POST and a
+ * PUT. A line of a census whose route is not in the set fails too, and a route is judged for its first failure
+ * alone.
  */
 final readonly class PathRule
 {

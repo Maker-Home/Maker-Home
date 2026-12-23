@@ -10,10 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\HardwareReleases\ReleaseFixture;
 
 /**
- * A release's statement is written the one way the reader writes it (HW-15): its lines, their
- * order and their encoding, and the signature's line as standard base64 of the raw signature, byte for byte
- * as the reader's own signing tool wrote the fixture's two statements; and the server refuses to write one
- * the reader would refuse to sign or to read.
+ * A release's statement is written the one way the reader writes it, byte for byte as the fixture's two
+ * statements (HW-15).
  */
 final class ReleaseStatementTest extends TestCase
 {

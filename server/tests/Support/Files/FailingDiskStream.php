@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Support\Files;
 
 /**
- * A file on a failing disk, as PHP's stream layer sees one: it gives the bytes it was opened with, then,
- * at the read after them, raises the notice a read of a damaged sector raises and answers that the read
- * failed. Under Laravel the notice is thrown as an `ErrorException`, which is what a backup meets when a
- * stored file's disk is dying. Opened as `failingDisk://<key>`, with the bytes {@see give()} set for the
- * key.
+ * A file on a failing disk, as PHP's stream layer sees one: it gives the bytes set for its key, then, at the
+ * read after them, raises the notice a read of a damaged sector raises and answers that the read failed.
+ *
+ * Under Laravel the notice is thrown as an `ErrorException`, which is what a backup meets when a stored file's
+ * disk is dying. It is opened as `failingDisk://<key>`.
  */
 final class FailingDiskStream
 {

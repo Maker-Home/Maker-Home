@@ -47,58 +47,20 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `paymentInterface` contract (INT-5, `docs/requirements/payments.md`, PAY-16): a
- * payment plugin's own test extends it, and the plugin is accepted when it passes. It is all that
- * stands between a plugin and real money, so each rule of the contract is a test that a plugin
- * breaking it fails.
+ * The conformance suite of the `paymentInterface` contract (INT-5, PAY-16): a payment plugin's own test
+ * extends it, and the plugin is accepted when it passes, since it is all that stands between a plugin and real
+ * money, so each rule of the contract is a case that a plugin breaking it fails.
  *
- * A checkout begins as its manifest says it presents, completes into one charge and one saved method
- * however often the same completion is sent, and completes only from its own entry. Every way the
- * plugin charges (by checkout always, by a saved method where it declares it) takes the money once for
- * the same request sent again, is found by the system's own id after a lost answer, reports each failure
- * reason as itself and a pending charge as pending. A method removed, or never saved, is charged nothing
- * and fails for good. A refund gives back once, as counted at the outside system; in part only where it
- * declares it; never more than is left of its charge; and one that pends or fails says so and is
- * answered as it stands when asked again. Where it declares holding without taking, a hold is made once,
- * taken once and never past what it holds, is never taken once let go, is never let go once taken, and is
- * never refunded before it is taken; where it declares ending subscriptions, ending one twice answers the
- * same; where it declares reading subscription payments, a period is read a page at a time, each page of its
- * shape and each payment within the period, the same each time it is read, and a cursor it did not give is
- * refused as invalidArgument. A plugin refuses each call its abilities leave out, and implements the calls of each ability it
- * declares; no method it saves holds a card number; and, for one that receives calls, a report proven and
- * processed twice is named alike and answers the same report, stamped with the charge's own time. The
- * report is proven by the path the subclass names ({@see provesByAskingBack()}): at the door, where the
- * door answers proven; or by asking back, where the door answers ask back for it, naming its record, and
- * asking back for the call as it was stored answers proven, for the same record, named by the sender's
- * id. Asking back has no age rule: a sender that signs nothing sends an event again for days until it is
- * answered, so the report arriving long after its charge is still proven, and a repeat is stopped by the
- * sender's id instead, which is why a report proven by asking back is never left unnamed. The call is
- * handed to asking back and to processing as the worker hands it: with its row's id as its idempotency
- * key, the same each time, and the headers its manifest keeps.
- *
- * A checkout completed for another amount than it was begun with, or asked to save a method it was begun
- * without, is refused and takes nothing; one completed, its method removed and completed again answers no
- * method or the one it saved, and saves none at its outside system, as counted there
- * ({@see methodsHeld()}). A refund that names a charge by another charge's id, or by an id the plugin
- * never gave, is not found and gives nothing back. Where the subclass can make its outside system act on a call and give no answer
- * ({@see losesNextResponse()}), a charge, a completed checkout and a refund whose answer never came throw
- * and never answer a refusal, are found by the system's own id, and taken or given back no second time
- * when the same request is sent again.
- *
- * For one that receives calls, what is kept of a call reporting a charge ({@see WebhookReceiver::redact()})
- * is what asking back and processing are handed, as the system hands them; it holds nothing the card
- * check reads as a card's number and none of the details of a card the subclass says its call carries
- * ({@see neverKept()}), and processing it reports the charge. The same holds of each other type of call
- * the plugin reports ({@see sampleCalls()}), a saved card's among them where it updates saved cards:
- * what is kept of it holds nothing of a card but the display hints, and processing it gives as many
- * reports as the subclass says, which hold nothing never kept either.
- *
- * A hook that a subclass has not given fails the case that asks for it, in words that name the subclass,
- * and is never skipped.
- *
- * The subclass says how its payer's entry and its saved methods choose an outcome, and counts what its
- * outside system took, held, took of a hold and gave back, from the recorded answers it plays or from a
- * fake company.
+ * The subclass says how its payer's entry and its saved methods choose an outcome, which path proves a report,
+ * whether its outside system can act on a call and give no answer, which details of a card its calls carry and
+ * must never be kept, and what else it reports, and counts what its outside system took, held, took of a hold,
+ * gave back and saved, from the recorded answers it plays or from a fake company; a hook the subclass has not
+ * given fails the case that asks for it, in words that name the subclass, and is never skipped. Asking back
+ * has no age rule: a sender that signs nothing sends an event again for days until it is answered, so a report
+ * arriving long after its charge is still proven and a repeat is stopped by the sender's id, which is why a
+ * report proven by asking back is never left unnamed. A call is handed to asking back and to processing as the
+ * worker hands it, with its row's id as its idempotency key, the same each time, and the headers its manifest
+ * keeps.
  */
 abstract class PaymentInterfaceConformance extends TestCase
 {

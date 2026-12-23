@@ -12,6 +12,10 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedHostDetails;
 use Tests\Support\RecordingProcessRunner;
 
+/**
+ * The catalogue of the commands the front offers, read from artisan once, with the longest run of words that
+ * names a command winning.
+ */
 final class CommandCatalogueTest extends TestCase
 {
     public function test_only_the_maker_home_commands_and_the_schedulers_are_offered(): void

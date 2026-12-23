@@ -11,10 +11,8 @@ use Tests\Support\Integrations\Conformance\Broken\BrokenTextReplyFlaw;
 use Tests\Support\Integrations\Conformance\Broken\BrokenTextReplySuite;
 
 /**
- * The cases a text transport's receiver is held to for replies tell a receiver that keeps their rules from
- * one broken on purpose (MSG-9, LOG-3): every case passes for the faithful receiver, and
- * each case that holds a rule fails for a receiver that breaks it, by what it hands the core, what it
- * keeps of a reply and how it answers the core's refusal.
+ * The cases a text transport's receiver is held to for replies tell a faithful receiver from one broken on
+ * purpose (MSG-9, LOG-3).
  */
 final class TextReplyCasesFailBrokenReceiversTest extends TestCase
 {

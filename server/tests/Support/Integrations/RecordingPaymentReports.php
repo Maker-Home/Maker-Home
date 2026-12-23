@@ -10,7 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * The core's taker of payment reports, for a test (`docs/requirements/payments.md`): it keeps every report it
+ * The core's taker of payment reports, for a test: it keeps every report it
  * is handed, in order, a repeat included, so a test reads what a plugin handed over.
  */
 final class RecordingPaymentReports implements PaymentReports

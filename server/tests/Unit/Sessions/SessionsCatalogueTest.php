@@ -17,8 +17,7 @@ use App\Support\Permissions\GrantedPermissions;
 use Tests\TestCase;
 
 /**
- * The values the first slice of sessions adds to the catalogues (PRM-1, PRM-2, API-10,
- * `docs/reference/pluginsAndHooks.md`, AGE-4), each whole: where it sits, the status it answers with and what it means.
+ * The values sessions add to the catalogues, each whole (PRM-1, PRM-2, API-10, AGE-4).
  */
 final class SessionsCatalogueTest extends TestCase
 {

@@ -17,8 +17,8 @@ use App\Enums\Integrations\WebhookVerificationStatus;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The contracts' value objects refuse an answer that breaks their rules, as nonsense the guard records
- * (INT-11), and the enums of the part say what they mean.
+ * The contracts' value objects refuse an answer that breaks their rules, and the enums of the part say what
+ * they mean (INT-11).
  */
 final class ContractValuesTest extends TestCase
 {

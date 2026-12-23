@@ -19,10 +19,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The one decider (ACC-1, ACC-2, ACC-3, MEM-6, PAY-23): nobody is refused as unknown and
- * no standing is asked; good standing allows; grace allows with the notice that the payment is overdue;
- * suspended, pending and lapsed each refuse with their own reason; none and ended refuse as no
- * membership; and the moment asked about is the moment standing is asked at.
+ * The one decider over a membership's standing (ACC-1, ACC-2, ACC-3, MEM-6, PAY-23).
  */
 final class AccessDecisionTest extends TestCase
 {

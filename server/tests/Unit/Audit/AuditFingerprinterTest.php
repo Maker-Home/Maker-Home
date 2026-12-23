@@ -8,8 +8,8 @@ use App\Services\Audit\AuditFingerprinter;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An entry's fingerprint is the same however the database hands its columns back, and changes with any
- * chained column.
+ * An entry's fingerprint is the same however the database hands its columns back, and changes with any chained
+ * column.
  */
 final class AuditFingerprinterTest extends TestCase
 {

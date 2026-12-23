@@ -10,9 +10,7 @@ use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The marks of a line's text (ADM-13): each word of the text that begins with a word given
- * is marked, as far as the word given reaches, counted in characters, without regard to case; and marks
- * that pass the end, overlap or are out of order are refused.
+ * The marks of a line's text: each word that begins with a word given, as far as it reaches (ADM-13).
  */
 final class MarkedTextTest extends TestCase
 {

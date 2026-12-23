@@ -14,8 +14,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Tests\TestCase;
 
 /**
- * How a setting's value is kept and checked (OPS-16): JSON text, of the declared type,
- * with the part's own check; and what the two free-form request rules accept.
+ * How a setting's value is kept and checked, and what the two free-form request rules accept (OPS-16).
  */
 final class SettingValuesTest extends TestCase
 {

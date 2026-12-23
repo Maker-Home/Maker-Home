@@ -10,8 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedHostDetails;
 
 /**
- * The host and account a write from the command line records are decided by where the process runs
- * (OPS-31).
+ * The host and account a write from the command line records are decided by where the process runs (OPS-31).
  */
 final class SystemOperatorDetailsTest extends TestCase
 {

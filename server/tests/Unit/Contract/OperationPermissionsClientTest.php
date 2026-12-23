@@ -11,13 +11,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The committed client's table of what each operation's permission is (PRM-1, API-10):
- * it holds every operation of the committed contract and no other, and each row says what the
- * contract's `x-permission`, `x-builtIn` and `x-alsoAsks` say. The client is read in a process of its
- * own, since its classes are the frontend's.
+ * The committed client's table of what each operation's permission is holds every operation of the committed
+ * contract and what it declares (PRM-1, API-10).
  *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The client is read in a process of its own, since its classes are the frontend's.
  */
 #[Group('rules')]
 final class OperationPermissionsClientTest extends TestCase

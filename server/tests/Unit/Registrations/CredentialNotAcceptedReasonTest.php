@@ -9,8 +9,7 @@ use App\Enums\Registrations\CredentialNotAcceptedReason;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Why a code scanned at a check-in is not taken (POR-12, ACC-5): each reason of a credential
- * the scan gives has its own, and a reason that is not one of a credential is a fault.
+ * Why a code scanned at a check-in is not taken, one reason for each reason of a credential (POR-12, ACC-5).
  */
 final class CredentialNotAcceptedReasonTest extends TestCase
 {

@@ -15,9 +15,8 @@ use Tests\Support\Integrations\Conformance\SessionPublisherInterfaceConformance;
 use Tests\Support\Integrations\FakeSessionPublisherPlugin;
 
 /**
- * The fake session publisher passes its contract's conformance suite (INT-5, EVT-13), and
- * keeps what it was handed: a post asked again with its key is the first one, a change and a cancellation
- * are held, and a listing it never posted is not found.
+ * The fake session publisher passes its contract's conformance suite and keeps what it was handed (INT-5,
+ * EVT-13).
  */
 final class FakeSessionPublisherPluginTest extends SessionPublisherInterfaceConformance
 {

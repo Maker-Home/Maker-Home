@@ -21,8 +21,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * What a call is counted against (SEC-7, API-18): its source as its class counts it, and
- * its target where the class counts one and the call names one, each with its number from the settings.
+ * What a call is counted against: its source as its class counts it, and its target where the class counts one
+ * (SEC-7, API-18).
  */
 final class SourceLimiterTest extends TestCase
 {

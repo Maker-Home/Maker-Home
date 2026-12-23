@@ -46,23 +46,13 @@ use Tests\TestRun;
 
 /**
  * The world the permission tests ask the API in: the sample set, loaded into a database of the test's own, the
- * records it lacks made as an admin makes them ({@see HolderMakings}), and the callers made for it
- * ({@see HolderCallers}). Every operation and every second ask of the contract is an asker ({@see HolderAskers}),
- * asked on the records the world chooses for its path.
- *
- * Every call is made as a client makes it, with a body where the asker has one in `bodies.json`, a fresh
- * `Idempotency-Key` on every write and the record's current tag in `If-Match` where the operation takes one,
- * read as All permissions just before the call. Each call runs inside a transaction that is rolled back, with
- * the rate limits' counts and the memo of what a caller holds cleared before it.
+ * records it lacks made as an admin makes them, the callers made for it, and every operation and every second
+ * ask of the contract as an asker, asked on the records the world chooses for its path, so a test of a rule
+ * reads the rule's operations from the contract and the routes' declarations and asks them here, with nothing
+ * compared against answers recorded before.
  *
  * An answer is the status (`200`), the status and the refusal's code (`403:permissionMissing`), `shown` or
  * `absent` for a field or an include, or `-` where the world holds no record for the path.
- *
- * A test of a rule extends it, reads the rule's operations from the contract and the routes' declarations, and
- * asks them here; nothing is compared with answers recorded before.
- *
- * Two variables help whoever reads a failure: `MH_HOLDERS_ONLY`, a pattern, asks only the askers whose name
- * matches it, and `MH_HOLDERS_DEBUG` prints each refusal's message as it is answered.
  */
 abstract class HolderWorldTestCase extends ApiTestCase
 {
@@ -105,7 +95,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
     /** @var array<string, mixed> The error of the refusal the last call was answered, decoded; empty after an answer of success. */
     private array $lastError = [];
 
-    /** @var array<array-key, mixed> The whole answer the last call was given, decoded; empty where it was none. */
+    /** @var array<array-key, mixed> The whole answer the last call was given, decoded; empty for none. */
     private array $lastAnswer = [];
 
     /**
@@ -273,8 +263,12 @@ abstract class HolderWorldTestCase extends ApiTestCase
     }
 
     /**
-     * Ask one asker as the caller of a token, with the path's values given: its answer, and the error of its
-     * refusal, decoded, empty after an answer of success.
+     * Ask one asker as the caller of a token, with the path's values given, as a client makes the call: with a body
+     * where the asker has one in `bodies.json`, a fresh `Idempotency-Key` on every write and the record's current
+     * tag in `If-Match` where the operation takes one, read as All permissions just before the call, inside a
+     * transaction that is rolled back, with the rate limits' counts and the memo of what a caller holds cleared
+     * before it. Its answer, and the error of its refusal, decoded, empty after an answer of success; with
+     * `MH_HOLDERS_DEBUG` set, each refusal's message is printed as it is answered.
      *
      * @param  HolderAsker  $asker  The asker.
      * @param  string  $token  The caller's token.
@@ -292,7 +286,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
     }
 
     /**
-     * The whole answer the last call made by {@see self::answerAs()} was given, decoded; empty where it was none.
+     * The whole answer the last call made by {@see self::answerAs()} was given, decoded; empty for none.
      *
      * @return array<array-key, mixed>
      */
@@ -724,7 +718,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
      * Call an operation by its id as All permissions, or as the caller of a token given, to make the world,
      * and give its answer.
      *
-     * @param  string  $operationId  The operation, by its id after the overhaul.
+     * @param  string  $operationId  The operation, by its id.
      * @param  array<string, string>  $params  Its path's values.
      * @param  ?array<string, mixed>  $body  Its body, with the world's placeholders.
      * @param  ?string  $token  The caller's token; All permissions where null.
@@ -746,7 +740,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
      * Call an operation by its id as All permissions, or as the caller of a token given, and give its
      * answer, decoded.
      *
-     * @param  string  $operationId  The operation, by its id after the overhaul.
+     * @param  string  $operationId  The operation, by its id.
      * @param  array<string, string>  $params  Its path's values.
      * @param  ?array<string, mixed>  $body  Its body, with the world's placeholders.
      * @param  ?string  $token  The caller's token; All permissions where null.

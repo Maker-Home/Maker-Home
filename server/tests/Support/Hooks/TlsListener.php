@@ -6,26 +6,17 @@ namespace Tests\Support\Hooks;
 
 /**
  * A listener of a test's own for calls out over HTTPS: a child PHP process bound to a free port on the
- * loopback address, answering every connection in the way the test chose, with a certificate for a host
- * name, issued by an authority the test makes and may trust. Each request it reads is written to its
- * output as one line of JSON (the request line, the headers, the body and the number of the connection
- * it came by, from 1), which {@see requests()} reads.
+ * loopback address, answering every connection in the way the test chose, with a certificate for a host name
+ * issued by an authority the test makes and may trust, and writing each request it reads to its output as one
+ * line of JSON.
  *
- * The ways it answers: `accept` (202, empty), `redirect` (302 to itself, then 200), `large` (200 with a
- * declared length past any small limit), `largeError` (the same at 500), `largeUnsized` (200, chunked,
- * no declared length), `silent` (reads the request and never answers), `body` (200 with the body the
- * test gave, as JSON), `gzipBody` (the same, compressed, with `Content-Encoding: gzip`, whatever the
- * request asked for) and `keepAlive` (the same as `body`, keeping the connection open for the next
- * request until the caller closes it or is idle for a few seconds). Its files are in the run's
- * own temp directory, and its port is the one the system gave it: nothing is shared by name.
- *
- * A test calls it by the name `localhost`, which names both loopback addresses, and a client tries
- * `::1` first. The system gives a port that is free on 127.0.0.1 alone, and another process on the
- * machine may be listening on the same port at `::1`, where the call would reach that process and fail.
- * So the port is also held at `::1`, bound and not listening, which refuses the client there at once and
- * sends it to the listener; a port another process holds at `::1` is given back and another taken. The
- * closed ports ({@see closedPort()}) are held the same way at both addresses, so nothing can listen on
- * one while a test calls it.
+ * A test calls it by the name `localhost`, which names both loopback addresses, and a client tries `::1`
+ * first. The system gives a port that is free on 127.0.0.1 alone, and another process on the machine may be
+ * listening on the same port at `::1`, where the call would reach that process and fail. So the port is also
+ * held at `::1`, bound and not listening, which refuses the client there at once and sends it to the listener;
+ * a port another process holds at `::1` is given back and another taken, and a closed port is held the same
+ * way at both addresses, so nothing can listen on one while a test calls it. Its files are in the run's own
+ * temp directory, and its port is the one the system gave it: nothing is shared by name.
  */
 final class TlsListener
 {
@@ -93,7 +84,7 @@ final class TlsListener
     /** Whether this machine has the loopback address `::1`; null until it is asked. */
     private static ?bool $sixHere = null;
 
-    /** The output read so far that is not yet a whole line. */
+    /** The output read so far, short of a whole line. */
     private string $pending = '';
 
     /**
@@ -111,7 +102,12 @@ final class TlsListener
      * Start one, answering the way given, with a certificate of the given pair.
      *
      * @param  array{authority: string, authorityKey: string, cert: string, key: string}  $certificate  The files of its certificate and key.
-     * @param  string  $mode  How it answers (see the class header).
+     * @param  string  $mode  How it answers: `accept` (202, empty), `redirect` (302 to itself, then 200), `large` (200 with
+     *                        a declared length past any small limit), `largeError` (the same at 500), `largeUnsized` (200,
+     *                        chunked, no declared length), `silent` (reads the request and never answers), `body` (200 with
+     *                        the body given, as JSON), `gzipBody` (the same, compressed, with `Content-Encoding: gzip`,
+     *                        whatever the request asked for) or `keepAlive` (the same as `body`, keeping the connection open
+     *                        for the next request until the caller closes it or is idle for a few seconds).
      * @param  string  $body  The body the `body` mode answers with.
      *
      * @throws \RuntimeException When the child cannot be started or gives no port.

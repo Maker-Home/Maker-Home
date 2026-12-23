@@ -8,16 +8,8 @@ use App\Support\Dev\TestResponseTags;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What `mh dev tag-test-responses` writes (API-26), over fixture files before and after: a
- * body scripted for an operation gains a tag in every record its schema tags, after the id or first, and
- * none in a record the schema does not tag, such as a file; a body written as a constant is walked where
- * it is written; any other array with an `'id'` gains one after it, but for a place in the table of those
- * it leaves; a generated record built with `new` gains one as its argument; and in the server's tests a
- * list of an answer's field names gains `etag` after `id`, and a whole answer compared with a literal is
- * compared without its tags, through `self::` in a class that extends the API test case and otherwise
- * through its short name with its import added in order, as the formatter writes it. A second run
- * changes nothing. A walk that keeps one parsed file at a time writes what a walk that keeps them all does,
- * a body two tests follow into a support class's file let go between them tagged once.
+ * What `mh dev tag-test-responses` writes over the fixture files, and that a second run changes nothing
+ * (API-26).
  */
 final class TagTestResponsesTest extends TestCase
 {

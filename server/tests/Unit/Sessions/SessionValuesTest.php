@@ -16,11 +16,8 @@ use App\Support\Sessions\SessionPlace;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The sessions part's values (EVT-5, EVT-6, EVT-28, EVT-29; decisions 11, 15 and 26 of the
- * plan): each pricing level's prices are kept consistent with how a person comes and who it is for; a
- * session's input names only its own facts; a place holds the
- * one fact its type names; and the seats taken are the sum of every counter, never below none, each
- * counter added once.
+ * The sessions part's values: a pricing level's prices, a session's input, a place's one fact, and the seats
+ * taken (EVT-5, EVT-6, EVT-28, EVT-29).
  */
 final class SessionValuesTest extends TestCase
 {

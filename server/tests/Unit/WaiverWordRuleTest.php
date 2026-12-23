@@ -9,10 +9,8 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's rule `waiverWord` (Tests\Support\Standards\WaiverWordAllowlist): a line that names one
- * agreement as the waiver is found in code, in a view, in the contract and in a browser test; a comment line, a
- * migration, the sample set's own fixtures and the sample's title in a test are not, and the ledger's waiving
- * of an amount is another word. The samples are text in strings, never files of the repository.
+ * The standards test's rule `waiverWord` (Tests\Support\Standards\WaiverWordAllowlist), over samples that are
+ * text in strings and never files of the repository.
  */
 final class WaiverWordRuleTest extends TestCase
 {

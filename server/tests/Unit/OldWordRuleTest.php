@@ -9,10 +9,8 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's rule `oldWord` (Tests\Support\Standards\OldWordAllowlist): a line that holds an
- * old word, the one for a plugin or queue, is found wherever the framework's, the libraries' and the job
- * queue's own names do not account for it, and a planted use beside an allowed one is found as well. The
- * samples are text in strings, never files of the repository.
+ * The standards test's rule `oldWord` (Tests\Support\Standards\OldWordAllowlist), over samples that are text
+ * in strings and never files of the repository.
  */
 final class OldWordRuleTest extends TestCase
 {

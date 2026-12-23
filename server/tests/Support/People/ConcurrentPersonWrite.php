@@ -38,34 +38,36 @@ use Tests\Support\StaticSettings;
 /**
  * A process of its own that makes one guarded write of a person as the operation makes it, for the tests of
  * writes sent together: the check of the write's `If-Match` first inside the transaction, as the API layer
- * runs it, then the writer. Several run together against the run's database, each booting the application
- * afresh, so their locks truly meet. Started as `php -r` with the run's environment; once booted, and once it
- * has read the people it names, it says `ready` on a line of its own and waits at its first gate, a session
- * lock the test holds. It then opens the transaction, runs the check, says `checked` on a line of its own,
- * waits at its second gate where one is named, writes, commits and prints its answer on one line.
+ * runs it, then the writer; a suspension, a merge or a photo checked as its operation checks it, or a guardian
+ * tied or a date of birth given with no check, each printing one word or the refusal's code, and `notFound`
+ * for a person found merged away under the locks, as the API answers it.
  *
- * The writes, each with what it is given and what it prints:
- * - `suspend` (person, caller's person, caller's sign-in session): the check of `suspendPerson`, then the
- *   caller suspends the person; it prints `suspended` or the refusal's code.
- * - `merge` (kept, merged, caller's person, caller's sign-in session): the check of `mergePeople`, then the
- *   merge; it prints `merged` or the refusal's code.
- * - `photo` (person, the same person as the caller, the caller's sign-in session, the folder of plugins, the storage
- *   plugin's id): the check of `setPersonPhoto`, then a small picture is kept as the person's photo through the
- *   store the test placed; it prints `kept` or the refusal's code.
- * - `guardian` (person, guardian): no check, then the guardian is tied to the person; it prints `added` or the
- *   refusal's code.
- * - `dateOfBirth` (person, the same person again, a day `Y-m-d`): no check, then the person gives their own date
- *   of birth as that day; it prints `given` or the refusal's code.
- *
- * A person found merged away under the locks prints `notFound`, as the API answers it.
+ * Several run together against the run's database, each booting the application afresh, so their locks truly
+ * meet. Started as `php -r` with the run's environment; once booted, and once it has read the people it names,
+ * it says `ready` on a line of its own and waits at its first gate, a session lock the test holds; it then
+ * opens the transaction, runs the check, says `checked` on a line of its own, waits at its second gate where
+ * one is named, writes, commits and prints its answer on one line.
  */
 final class ConcurrentPersonWrite
 {
     /**
      * The `php -r` code that starts one.
      *
-     * @param  string  $write  One of the writes above.
-     * @param  list<string>  $values  What it is given, in the order above.
+     * @param  string  $write  The write: `suspend` (the check of `suspendPerson`, then the caller suspends the
+     *                         person; prints `suspended`), `merge` (the check of `mergePeople`, then the merge;
+     *                         prints `merged`), `photo` (the check of `setPersonPhoto`, then a small picture is
+     *                         kept as the person's photo through the store the test placed; prints `kept`),
+     *                         `guardian` (no check, then the guardian is tied to the person; prints `added`) or
+     *                         `dateOfBirth` (no check, then the person gives their own date of birth; prints
+     *                         `given`). Each prints the refusal's code instead where it is refused, and `notFound`
+     *                         for a person found merged away under the locks.
+     * @param  list<string>  $values  What it is given, in order: for `suspend`, the person, the caller's person and
+     *                                the caller's sign-in session; for `merge`, the kept person, the merged person,
+     *                                the caller's person and the caller's sign-in session; for `photo`, the person,
+     *                                the same person as the caller, the caller's sign-in session, the folder of
+     *                                plugins and the storage plugin's id; for `guardian`, the person and the
+     *                                guardian; for `dateOfBirth`, the person, the same person again and a day
+     *                                `Y-m-d`.
      * @param  string  $startGate  The session lock to wait at before the transaction.
      * @param  string  $writeGate  The session lock to wait at between the check and the write; empty for none.
      */
@@ -78,14 +80,14 @@ final class ConcurrentPersonWrite
     /**
      * Boot the application, read what the write names, wait at the gates, check and write.
      *
-     * @param  string  $write  One of the writes above.
-     * @param  list<string>  $values  What it is given.
+     * @param  string  $write  One of the writes {@see self::command()} names.
+     * @param  list<string>  $values  What it is given, in the order {@see self::command()} gives.
      * @param  string  $startGate  The session lock to wait at before the transaction.
      * @param  string  $writeGate  The session lock to wait at between the check and the write; empty for none.
      *
      * @throws \RuntimeException When a gate did not open within a minute, a person named is not there, or the
      *                           check gave the caller no answer.
-     * @throws \LogicException When the write is not one of those above.
+     * @throws \LogicException When the write is not one {@see self::command()} names.
      */
     public static function run(string $write, array $values, string $startGate, string $writeGate): void
     {

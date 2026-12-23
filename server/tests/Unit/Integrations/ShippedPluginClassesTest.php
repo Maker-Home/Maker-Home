@@ -10,10 +10,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Every class of every plugin that ships with the server loads (INT-2, INT-12, SEC-25).
- * The registry reads a plugin whose class does not parse as one that does not fit, but PHP stops the
- * whole process, with nothing to catch, for a class that does not keep its interfaces, such as one with
- * a method missing or of another signature. Plugins ship with the server, so such a class is stopped here,
- * before it is committed, and each shipped plugin is read as one that fits.
+ *
+ * PHP stops the whole process, with nothing to catch, for a class that does not keep its interfaces, so such a
+ * class is stopped here before it is committed.
  */
 final class ShippedPluginClassesTest extends TestCase
 {

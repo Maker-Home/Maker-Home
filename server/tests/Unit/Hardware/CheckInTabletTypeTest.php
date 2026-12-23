@@ -16,14 +16,8 @@ use App\Support\Permissions\KeyGrant;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The check-in tablet's type (HW-2, HW-3, HW-11, HW-12, SEC-60): its own permissions are checking
- * in, finding a registration and the two signature requests, in that order, never the roster or taking attendance; it is located at an
- * area or nowhere, and its preset gives its key those two, a pace of 60 seconds and the building's network;
- * making a signature request is of the events area and given by a role and is held through no
- * relationship, so no instructor holds it and pointing does not narrow it; it is the one type pointed at an
- * event; a key tied to a tablet holds what it was given and keeps its hardware's type, which says the
- * permission function holds what an instructor holds over a class to one event; and a key's holding says
- * where it holds what it holds.
+ * The check-in tablet's type: its permissions, where it is located, its preset, and what a key tied to it
+ * holds (HW-2, HW-3, HW-11, HW-12, SEC-60).
  */
 final class CheckInTabletTypeTest extends TestCase
 {

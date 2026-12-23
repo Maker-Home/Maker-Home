@@ -15,14 +15,7 @@ use App\Support\IntegrationKeys\KeyStatus;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The wall display's type and its layouts (HW-2, HW-3, HW-9, HW-14, SEC-67): it holds no
- * permission of its own, is located at a tool, an area or nowhere, and its preset gives its key every
- * layout's permissions, a pace of 60 seconds and the building's network; it states four layouts and no other
- * type states any; what its key may hold is its own together with the permissions of the layout set, where
- * the layout is one of its own, and nothing more for an empty layout or another name; a key tied to it
- * holds of what it was given only its screen's, whatever more it was given, while a key tied to a type that
- * states no layouts holds what it was given; and a screen for a type that states its layouts is one of them
- * or empty, with no words.
+ * The wall display's type and its layouts, and what a key tied to it holds (HW-2, HW-3, HW-9, HW-14, SEC-67).
  */
 final class WallDisplayTypeTest extends TestCase
 {

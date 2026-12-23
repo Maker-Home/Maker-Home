@@ -25,22 +25,13 @@ use Tests\Feature\Permissions\PathPersonClassesAskedTest;
 use Tests\TestCase;
 
 /**
- * An operation about the person its path names declares every class of that person its own code asks
- * (SEC-10, R129): the step that resolves the path judges an id of none by what the route declares,
- * asking the caller for every record the operation's keys and the key that shows each class declared, so a class
- * the code asks whose key is none of those is asked of a person who exists and not of an id of none, and the two
- * are told apart by a caller who does not hold it. The code asks a class where its controller refuses naming it,
- * or asks the ledger's sight of a payer, which needs the payer's money and name.
+ * An operation about the person its path names declares every class of that person its own code asks (SEC-10,
+ * R129).
  *
- * It reads the controller's own text, so it cannot see a class asked in any other way: through a service other than
- * the ledger's sight of a payer, or in the controller by the person's visible classes (`visibleClasses()`) or a
- * refusal whose class is a variable. The second of these is seen: each controller of an operation about a person
- * that asks either is named below with what it does with the answer, so a new one fails until it is read and
- * named. A class asked through a service is held by {@see PathPersonClassesAskedTest}, which asks the server as a
- * caller who holds what the route declares, and compares the refusal for a real person with the one for none.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It reads the controller's own text, so it cannot see a class asked through a service other than the ledger's
+ * sight of a payer, by the person's visible classes or by a refusal whose class is a variable: each controller
+ * that asks either is named in {@see self::READ_OTHERWISE} with what it does with the answer, and a class
+ * asked through a service is held by {@see PathPersonClassesAskedTest}.
  */
 #[Group('rules')]
 final class PathPersonClassesDeclaredTest extends TestCase

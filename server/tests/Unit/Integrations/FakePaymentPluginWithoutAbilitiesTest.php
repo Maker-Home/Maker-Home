@@ -8,9 +8,7 @@ use App\Enums\Integrations\PaymentPresentationType;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * The fake payment plugin with no ability at all, sending its payer to its company's own page, passes its
- * contract's conformance suite too (INT-4, INT-5): it charges only through a checkout,
- * refunds only whole, and refuses every call its abilities leave out.
+ * The fake payment plugin with no ability at all passes its contract's conformance suite (INT-4, INT-5).
  */
 final class FakePaymentPluginWithoutAbilitiesTest extends FakePaymentPluginTest
 {

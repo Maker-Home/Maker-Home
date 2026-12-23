@@ -7,11 +7,8 @@ namespace Tests\Unit\Memberships;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The plan a membership is on is worked out in one place (MEM-7, P6): the plan it was opened
- * on, read from `memberships.plan_id`, is read by `MembershipPlans` alone, which adds the changes of plan in
- * effect. Any other read of that column under the server's code would answer a membership's first plan as
- * its plan now. The memberships part's writer still writes the column when it opens a membership, and the
- * billing contract's stub, which answers only while nothing binds the contract, reads it as it was written.
+ * The plan a membership is on is read from `memberships.plan_id` by `MembershipPlans` alone, which adds the
+ * changes of plan in effect (MEM-7, P6).
  */
 final class MembershipPlanReadsTest extends TestCase
 {

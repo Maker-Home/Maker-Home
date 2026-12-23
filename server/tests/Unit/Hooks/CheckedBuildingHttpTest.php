@@ -17,10 +17,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The one call into the building, a hook to a piece of hardware (SEC-65, HW-7): plain HTTP to
- * an IP address inside the setting `buildingNetworkRanges`, at a port from 1024 and the path `/hook` or `/setUp`, and
- * nowhere else; checked at every call, with no redirect followed. Laravel's client is faked: nothing leaves
- * the process.
+ * The one call into the building, a hook to a piece of hardware over plain HTTP inside the setting
+ * `buildingNetworkRanges`, checked at every call (SEC-65, HW-7).
  */
 final class CheckedBuildingHttpTest extends TestCase
 {

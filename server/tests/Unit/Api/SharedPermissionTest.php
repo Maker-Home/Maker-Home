@@ -30,11 +30,8 @@ use Tests\Support\Permissions\FormSamples;
 use Tests\Support\Standards\PathRule;
 
 /**
- * A small custom method asks a permission it shares with another operation of its record, and holds no key of its
- * own (API-10, PRM-11): by its path with the action named, `byPath(action: 'edit')`, or as a preview
- * of the operation it previews, built in beside that key for whom that operation is. The caller is asked that key,
- * or its mine twin where the call is built in as well, and the route walk lets such a call ask other than its
- * path's verb, while it still finds an action named that the path already reads as.
+ * A small custom method asks a permission it shares with another operation of its record, by its path with the
+ * action named or as a preview (API-10, PRM-11).
  */
 final class SharedPermissionTest extends TestCase
 {

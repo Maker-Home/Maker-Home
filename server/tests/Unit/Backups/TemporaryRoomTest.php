@@ -11,9 +11,7 @@ use Tests\Support\FakeDatabaseHostDisk;
 use Tests\Support\StaticSettings;
 
 /**
- * The room an archive of the stored files needs in the temporary folder (OPS-3): its size
- * and the disk guard's margin above it, or it is not written, saying why with the figures; a folder
- * whose free room cannot be read has none.
+ * The room an archive of the stored files needs in the temporary folder, with the disk guard's margin (OPS-3).
  */
 final class TemporaryRoomTest extends TestCase
 {

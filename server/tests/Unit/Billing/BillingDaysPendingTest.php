@@ -23,10 +23,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\StaticSettings;
 
 /**
- * The billing days while their migration is pending (docs/codingStandards.md, Database changes: code
- * survives a pending migration): with a connection that answers the table absent, a membership billed
- * here reads as having no day, nothing stops a merge and a merge moves nothing, and nothing else is asked
- * of the database, which a pure test has none of.
+ * The billing days while their migration is pending, with a connection that answers the table absent
+ * (docs/codingStandards.md, Database changes: code survives a pending migration).
  */
 final class BillingDaysPendingTest extends TestCase
 {

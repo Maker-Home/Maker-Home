@@ -27,10 +27,8 @@ use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Permissions\FormSamples;
 
 /**
- * The permission middleware asks the key a route's form works out (API-10, PRM-8, PRM-11, SEC-28),
- * as it asks a key named on the route: a caller who holds it passes, one who does not is refused for it, named,
- * and the refusal is counted; and a call with no credential is refused for it. Each form writes the string its
- * route's list holds.
+ * The permission middleware asks the key a route's form works out as it asks a key named on the route (API-10,
+ * PRM-8, PRM-11, SEC-28).
  */
 final class PermissionFormsTest extends TestCase
 {

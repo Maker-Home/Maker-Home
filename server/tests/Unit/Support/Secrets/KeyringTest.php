@@ -10,6 +10,10 @@ use App\Support\Secrets\MasterKey;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
+/**
+ * The keyring: a value encrypted for a purpose comes back as it went, under the master key of its version or a
+ * retired one, and no key's bytes are shown, serialized or exported (SEC-4, SEC-64).
+ */
 final class KeyringTest extends TestCase
 {
     public function test_a_value_comes_back_as_it_went(): void

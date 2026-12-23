@@ -12,6 +12,10 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
+/**
+ * A public id: made from the random source over the alphabet, drawn again where it would begin with the
+ * reserved prefix, derived under a key, and read back from outside (SEC-10).
+ */
 final class PublicIdTest extends TestCase
 {
     public function test_the_generator_makes_ids_of_the_length_from_the_alphabet(): void

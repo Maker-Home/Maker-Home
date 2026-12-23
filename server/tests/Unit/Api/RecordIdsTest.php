@@ -18,15 +18,8 @@ use Tests\Support\Api\BodyIdFields;
 use Tests\TestCase;
 
 /**
- * Every id an operation takes is resolved by the one step, or declared (API-1, PRM-15): every key of
- * a write's body or query, at any depth and under any name, whose name ends in `Id` or `Ids` or whose value is an id
- * by its pattern, is listed in the one table of names ({@see InputIdNames}) with a resolver that exists and that the
- * step can use on that operation, or is declared by its request in another form. A name is never resolved by its
- * last word, a body the step does not walk names no id, and the old way of judging one id of a body by hand is gone.
- * A GET's query is a list's filter, which only narrows the rows the caller reads, and is not walked.
- *
- * It holds a rule over the whole contract, so it is in the group rules, which `mh test rules` runs before every
- * change is landed.
+ * Every id an operation takes is resolved by the one step, through the table of names ({@see InputIdNames}),
+ * or declared by its request in another form (API-1, PRM-15).
  */
 #[Group('rules')]
 final class RecordIdsTest extends TestCase

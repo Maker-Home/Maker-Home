@@ -13,9 +13,8 @@ use App\Support\Contract\SecretInput;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The values a first-party frontend's sign-in sends and is answered with (API-13, SEC-2,
- * SEC-59), written by hand: each enum holds these values and no other, and each value says what it means,
- * since the contract writes a value's meaning from its doc comment.
+ * The values a first-party frontend's sign-in sends and is answered with, each saying what it means (API-13,
+ * SEC-2, SEC-59).
  */
 final class FrontendSignInValuesTest extends TestCase
 {

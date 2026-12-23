@@ -19,10 +19,8 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the second factor's pages keep in a browser's session (SEC-59, SEC-2): a factor
- * given for a change counts once, for its own sign-in session, within its time; a set-up waits for its
- * own sign-in session and type, within its time; a passkey's challenge and new recovery codes are read
- * once.
+ * What the second factor's pages keep in a browser's session, each for its own sign-in session and within its
+ * time (SEC-59, SEC-2).
  */
 final class BrowserKeepingTest extends TestCase
 {

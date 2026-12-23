@@ -19,9 +19,7 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a step after the first factor offers, and where it leaves a browser (SEC-2, R270):
- * an offer lists the person's ways and begins a passkey challenge only where a passkey is one of them,
- * keeping it under the step's name; an outcome is passed, wrong or ended, each with its address.
+ * What a step after the first factor offers, and where it leaves a browser (SEC-2, R270).
  */
 final class StepOfferTest extends TestCase
 {

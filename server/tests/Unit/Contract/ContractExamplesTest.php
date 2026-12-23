@@ -14,12 +14,7 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * The samples the contract shows are bodies its schemas take (API-9, API-1): every
- * example the code declares, on a form request, a resource class or the frame, passes the schema it is
- * written on, and holds placeholder values only.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The samples the contract shows are bodies its schemas take, and hold placeholder values only (API-9, API-1).
  */
 #[Group('rules')]
 final class ContractExamplesTest extends TestCase

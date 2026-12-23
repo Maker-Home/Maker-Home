@@ -9,9 +9,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The secret of a private calendar feed's address (API-23, LOG-3): `mhf_` and 43 characters
- * of the public ids' alphabet, written from exactly 32 random bytes with every bit kept; its fingerprint
- * is the SHA-256 of the whole text; and a dump never shows it.
+ * The secret of a private calendar feed's address, its fingerprint, and that a dump never shows it (API-23,
+ * LOG-3).
  */
 final class CalendarFeedSecretTest extends TestCase
 {

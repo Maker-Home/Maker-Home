@@ -14,8 +14,7 @@ use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A priced line (INT-10, PAY-68, PAY-70): its price before tax, its tax and its total are
- * worked out from its parts, in its one currency; the values it is built from refuse what cannot be.
+ * A priced line's price before tax, its tax and its total, worked out from its parts (INT-10, PAY-68, PAY-70).
  */
 final class PricedLineTest extends TestCase
 {

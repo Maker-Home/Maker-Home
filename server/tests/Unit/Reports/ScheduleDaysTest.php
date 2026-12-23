@@ -10,10 +10,7 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The days a report schedule is due and the period each is sent for (REP-5): over a year
- * of sendings, made on a day the months all have, on the last day of a long month and of the short one,
- * and on the day after, every period starts the day after the one before ended, and none skips a day or
- * counts one twice.
+ * The days a report schedule is due and the period each is sent for, over a year of sendings (REP-5).
  */
 final class ScheduleDaysTest extends TestCase
 {

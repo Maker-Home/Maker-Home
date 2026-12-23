@@ -13,14 +13,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * Which path parameter is a part of the one before it (SEC-10): a resolver declares the
- * parameter it narrows to ({@see PathRecordResolver::parentParameter()}), and an id of a part that names
- * nothing is answered not found to whoever reached its parent, while every other parameter is judged as a first
- * record. The table below is the one statement of which parameters are parts; every parameter a route names is
- * in it, read through the resolver its part registered, so a resolver added later is held to it.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * Which path parameter is a part of the one before it, as its resolver declares ({@see
+ * PathRecordResolver::parentParameter()}, SEC-10).
  */
 #[Group('rules')]
 final class PathResolversPartOfTest extends TestCase

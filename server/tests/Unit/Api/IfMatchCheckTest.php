@@ -31,11 +31,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
- * The check of a write's `If-Match` against the answer its record gives the caller (API-26):
- * a caller given no answer is asked nothing, and an answer given that carries no tag is a fault of the build
- * that names the operation, never a write let through unchecked. A record given in several shapes takes the
- * tag of any shape the caller is given: the shapes of the tag's mark are built in their order until one is
- * equal, a tag is never taken for a shape it was not made from, and a caller given any shape is asked the tag.
+ * The check of a write's `If-Match` against the answer its record gives the caller, in every shape the record
+ * is given (API-26).
  */
 final class IfMatchCheckTest extends TestCase
 {

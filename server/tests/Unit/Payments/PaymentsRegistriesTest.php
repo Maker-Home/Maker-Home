@@ -18,11 +18,7 @@ use App\Support\Payments\SavedMethodFollowUps;
 use Tests\TestCase;
 
 /**
- * The payments part's registries and its order (PAY-9, PAY-16, PAY-34, MIG-14): who bills
- * a line's thing elsewhere, by its type, with a type nobody registered billed here alone; what follows a
- * charge, by its origin, and what follows a method becoming the saved one, each told once and each
- * registered once; and an order that pays no line, a line twice or says nothing of what it is for is
- * refused as it is made.
+ * The payments part's registries and its order (PAY-9, PAY-16, PAY-34, MIG-14).
  */
 final class PaymentsRegistriesTest extends TestCase
 {

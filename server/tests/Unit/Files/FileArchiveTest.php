@@ -11,11 +11,9 @@ use Tests\Support\Files\FailingDiskStream;
 use Tests\TestCase;
 
 /**
- * The stream of a backup's stored files (OPS-3, OPS-30, OPS-35): each file is written with
- * what was read of it, whole, not as recorded or not read, and reads back with its bytes proven against
- * its record; a file whose disk fails part way through is written as not as recorded and the stream goes
- * on, while a write of the stream that fails is not swallowed; and a stream that is not of the form, is
- * cut short or runs on is refused. The application is booted, so a notice is thrown as Laravel throws it.
+ * The stream of a backup's stored files, each written whole with what was read of it (OPS-3, OPS-30, OPS-35).
+ *
+ * The application is booted, so a notice is thrown as Laravel throws it.
  */
 final class FileArchiveTest extends TestCase
 {

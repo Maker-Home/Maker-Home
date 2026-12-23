@@ -38,14 +38,10 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's step 4 for a membership in good standing or grace (ACC-2, ACC-3, ACC-16,
- * MEM-3, EVT-34, EVT-36, D303): a plan that grants an area covers it, the areas inside it, the tools in
- * them and the areas above it, and not an area beside it; a tool in no area only by a plan of every area,
- * and hardware nowhere by every plan; `planNotValidHere` where no plan covers the place, and `outsideHours`
- * outside a plan's hours or those of an area of the place's chain, with when it next opens; good standing
- * before grace, and the payment overdue only from a grace membership that allows; a registration that
- * lets in a member step 4 refused, never held to the hours; a session pass that reads neither; and the order
- * of the reasons. The clock stands still: every moment is built from one fixed moment.
+ * The decider's step 4 for a membership in good standing or grace, the plan's areas and hours (ACC-2, ACC-3,
+ * ACC-16, MEM-3, EVT-34, EVT-36, D303).
+ *
+ * The clock stands still: every moment is made from one fixed moment.
  */
 final class PlanAndHoursDecisionTest extends TestCase
 {

@@ -24,10 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The catalogue's entries (NTF-1, NTF-3, NTF-9, R42, D201): an entry that contradicts
- * itself is refused when its part declares it, a version of its wording is declared exactly where one of
- * its channels carries it, a notice to people declares its group, the record keeps the plain parameters alone, the catalogue holds each key
- * once, and the security notices of this phase cannot be switched off.
+ * The catalogue's entries, each refused where it contradicts itself (NTF-1, NTF-3, NTF-9, R42, D201).
  */
 final class NotificationEntryTest extends TestCase
 {

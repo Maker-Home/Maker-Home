@@ -22,8 +22,7 @@ use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Until the later parts land, the stubs refuse or answer plainly: no token and no key is known, nothing
- * is permitted, the address is the connection's, and no hook can be announced.
+ * The stubs of the parts still to be bound refuse or answer plainly.
  */
 final class StandInsTest extends TestCase
 {

@@ -14,6 +14,10 @@ use Tests\Support\FixedHostDetails;
 use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
 
+/**
+ * `mh test`: which suites each word runs, where and in how many runs, how the runs are dealt out and added up,
+ * and what a failure stops (docs/codingStandards.md, How tests are run).
+ */
 final class TestCommandTest extends TestCase
 {
     private string $checkout;

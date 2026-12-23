@@ -8,10 +8,7 @@ use App\Services\Contract\ContractFiles;
 use Tests\TestCase;
 
 /**
- * The tokens a hand-over of saved methods takes are secrets in the contract (LOG-3, R269,
- * PAY-48): both tokens of each pair carry the mark `x-secret`, so a client keeps them out of its traces,
- * on an operation that is not first-party only. The committed contract is read, which another test holds
- * to what the code generates.
+ * The tokens a hand-over of saved methods takes are secrets in the committed contract (LOG-3, R269, PAY-48).
  */
 final class HandedOverTokensContractTest extends TestCase
 {

@@ -69,38 +69,27 @@ use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
- * A working payment plugin in memory (INT-5, `docs/requirements/payments.md`), over the company it is given
- * ({@see FakePaymentGateway}), which keeps what it did between hand-outs. It does what a payment company
- * that keeps the system's reference does, and is held to the same contract as any plugin: a charge, a
- * hold or a refund asked again under a reference it holds is answered as it now stands and never made
- * twice, whatever key it comes with; a checkout completes only as it was begun, from its own entry; a
- * charge to a method it does not hold fails for good; a refund gives back no more than is left of its
- * charge; a hold is taken no more than it holds and once, and one let go is kept as let go. The payer's
- * entry chooses the outcome (`testOutcome`), how a later charge to a method it saves ends
- * (`laterOutcome`, the same unless given) and how a refund of its charge ends (`refundOutcome`,
- * succeeded unless given). It refuses what its company's abilities leave out, as a plugin that does not
- * declare them does.
+ * A working payment plugin in memory (INT-5), over the company it is given, which keeps what it did between
+ * hand-outs: it does what a payment company that keeps the system's reference does, and is held to the same
+ * contract as any plugin.
  *
- * It receives calls too: a call is genuine when it carries the HMAC-SHA-256 of its timestamp and body
- * under the setting `signingSecret`, made within five minutes of its arrival, in the headers of
- * {@see FakeWebhookReceiver}. Its JSON body names its own id (`id`), what it is about (`record`, the
- * charge's id at the company) and the charge's reference, outcome, amount and time, and the card it was
- * taken with as a payment company sends it (its first six digits, its last four, a fingerprint, the
- * cardholder's name, a billing address and the result of its security code's check); processing answers
- * that report in what it answers, the same each time, for the core to take once. It sends two other types
- * of call as well, each naming its type (`type`): a refund that moved on ({@see refundCallBody()}), with
- * the card its charge was taken with, and a saved card it updated by itself ({@see methodCallBody()}),
- * with the card's display hints beside its holder's name, billing address and fingerprint. Of a call it
- * keeps the fields it reads and of a card only its brand, its last four and its expiry ({@see KEPT}), unless its company
- * says it keeps calls whole ({@see FakePaymentGateway::$keepsWhole}), which the suite must fail. Over a company
- * that signs nothing ({@see FakePaymentGateway::$signsCalls}), every call that names its charge is to be
- * asked back, and asking back proves it, named by its id, when the company sent a call under that id of
- * which that very body is what is kept, however long ago: such a company sends a call again until it is answered, and a repeat
- * is stopped by its id, not by its age. While its company is told its next asking back fails
- * ({@see FakePaymentGateway::$senderFails}), asking back answers that it cannot tell now.
- *
- * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
- * told to by its company ({@see FakePaymentGateway::$answersWrong}), it answers wrongly in one way.
+ * A charge, a hold or a refund asked again under a reference it holds is answered as it now stands and never
+ * made twice, whatever key it comes with; a checkout completes only as it was begun, from its own entry; a
+ * charge to a method it does not hold fails for good; a refund gives back no more than is left of its charge;
+ * a hold is taken no more than it holds and once, and one let go is kept as let go; the payer's entry chooses
+ * the outcome (`testOutcome`), how a later charge to a method it saves ends (`laterOutcome`) and how a refund
+ * of its charge ends (`refundOutcome`); and it refuses what its company's abilities leave out. It receives
+ * calls too: a call is genuine when it carries the HMAC-SHA-256 of its timestamp and body under the setting
+ * `signingSecret`, made within five minutes of its arrival, and its JSON body names its own id, what it is
+ * about and the charge's reference, outcome, amount, time and card as a payment company sends them, of which
+ * it keeps the fields it reads and of a card only its brand, its last four and its expiry, unless its company
+ * says it keeps calls whole, which the suite must fail; a refund that moved on and a saved card it updated by
+ * itself are sent as calls of their own type. Over a company that signs nothing, every call that names its
+ * charge is to be asked back, and asking back proves it, named by its id, when the company sent a call under
+ * that id of which that very body is what is kept, however long ago, since such a company sends a call again
+ * until it is answered and a repeat is stopped by its id, not by its age; while its company is told its next
+ * asking back fails, asking back answers that it cannot tell now. Told to by its script, a call throws,
+ * answers nonsense or takes longer than its limit; told to by its company, it answers wrongly in one way.
  */
 final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPaymentReports, PaymentAuthorization, PaymentInterface, PluginStatus, SavedMethodImport, SavedMethodListing, SettlementReports, SubscriptionCancellation, SubscriptionPaymentReports, TransactionReports, WebhookReceiver
 {
@@ -648,7 +637,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
      * The payouts paid out in a period, in its company's order, a page of the limit asked at a time. A
      * refusal with code `unavailable` where its company is told to answer one
      * (`answersWrong['listSettlements'] = 'unavailable'`), as a company does for a payout still on its way,
-     * or for every page but the first (`'unavailableAfterFirstPage'`), as one does that no longer takes a
+     * or for every page but the first (`'unavailableAfterFirstPage'`), as one does that stops taking a
      * cursor; with code `invalidArgument` for a cursor it did not give.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.

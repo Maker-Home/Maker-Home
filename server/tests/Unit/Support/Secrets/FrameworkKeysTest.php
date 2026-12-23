@@ -10,6 +10,10 @@ use App\Support\Secrets\MasterKey;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
+/**
+ * Laravel's key is the keyring's derived key for its purpose, with a previous key for each retired master key
+ * (SEC-4).
+ */
 final class FrameworkKeysTest extends TestCase
 {
     public function test_laravels_key_is_the_keyrings_derived_key_for_its_purpose(): void

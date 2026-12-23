@@ -16,10 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * The addresses the contract sends a client to are the server's own (API-13, API-14):
- * each address of `x-signInPages` and of the person's token's flow is a route the server registers, and
- * the scopes the flow names are those the authorization address grants, which the address and the
- * generator read from one method of the catalogue.
+ * The addresses the contract sends a client to are the server's own routes, and the scopes the flow names are
+ * the ones the authorization address grants (API-13, API-14).
  */
 final class SignInPagesTest extends TestCase
 {

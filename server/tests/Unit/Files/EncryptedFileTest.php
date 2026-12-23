@@ -11,9 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A file kept encrypted reads back whole with its key (SEC-4, SEC-17), across many parts
- * and with none, and any other file is damaged: under another key, changed in a part, cut short before
- * its last part, carrying bytes after it, or not of the form at all.
+ * A file kept encrypted reads back whole with its key, and any other file is damaged (SEC-4, SEC-17).
  */
 final class EncryptedFileTest extends TestCase
 {

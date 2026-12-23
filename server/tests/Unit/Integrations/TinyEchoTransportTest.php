@@ -15,8 +15,7 @@ use Tests\Support\Integrations\Plugins\TinyEcho\TinyEchoTransport;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The tiny plugin the registry is proven with passes its contract's conformance suite, as a plugin's
- * own test does (INT-5).
+ * The tiny plugin the registry is proven with passes its contract's conformance suite (INT-5).
  */
 final class TinyEchoTransportTest extends MessageTransportInterfaceConformance
 {

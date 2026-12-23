@@ -31,21 +31,18 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * A working message transport in memory (INT-5): it carries email, text and chat to a person
- * or a destination, and keeps every message it is handed, a repeated idempotency key included, since a
- * transport keeps no answer of its own (R101): a core that handed one message over twice shows two. An
- * address the test refuses is refused as the outside system would refuse it. It finds the accounts the
- * test names by their email address, and none for an address the test gives two accounts. It manages the
- * members of the chat channels a test gives it, or that it is asked to create, all on one page; it refuses
- * the accounts a test names as not allowed, and the names of chat channels a test names as not allowed,
- * and answers every call about chat channels as unavailable while a test says it is down. A post may go to
- * each chat channel it keeps, the first {@see MessageDestinations::MOST_LISTED} of them. It keeps an announcement
- * in the description of each chat channel a test gives it a text for, which holds {@see DESCRIPTION_MOST}
- * characters: a listed chat channel with one carries that most, a set stores the text as given and a get
- * answers it; a chat channel with none, or a text past the most, is refused, and both are unavailable while
- * it is down. It receives replies: a test hands it one as its outside system would ({@see hearReply()}), and
- * it hands that on to the core's handler of replies it was given, as a receiver does from the webhooks it
- * handles; the reply token of each message it carried is kept with the message.
+ * A working message transport in memory (INT-5, R101): it carries email, text and chat to a person or a
+ * destination, keeps every message it is handed, a repeated idempotency key included, since a transport keeps
+ * no answer of its own, finds the accounts the test names by their email address, manages the members and
+ * descriptions of the chat channels a test gives it, and hands a reply it is given on to the core's handler of
+ * replies, as a receiver does from the webhooks it handles.
+ *
+ * An address the test refuses is refused as the outside system would refuse it; an address the test gives two
+ * accounts finds none; the accounts and chat channel names a test names as not allowed are refused; every call
+ * about chat channels is unavailable while a test says it is down; a post may go to each chat channel it
+ * keeps, up to the most a transport lists; a chat channel's description holds a fixed most of characters, so a
+ * chat channel with none, or a text past the most, is refused; and the reply token of each message it carried
+ * is kept with the message.
  */
 final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatChannelMembership, MessageDestinations, MessageTransportInterface, PluginStatus
 {

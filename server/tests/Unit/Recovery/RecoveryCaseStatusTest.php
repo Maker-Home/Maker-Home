@@ -8,8 +8,7 @@ use App\Enums\Recovery\RecoveryCaseStatus;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where a case stands (PAY-22): retrying, waiting on the member and with the admins are
- * open; recovered and ended are not.
+ * Where a case stands: which statuses are open (PAY-22).
  */
 final class RecoveryCaseStatusTest extends TestCase
 {

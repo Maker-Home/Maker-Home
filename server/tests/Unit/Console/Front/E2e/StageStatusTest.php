@@ -8,6 +8,9 @@ use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The status file of a browser test run, written and read back whole.
+ */
 final class StageStatusTest extends TestCase
 {
     private string $folder;

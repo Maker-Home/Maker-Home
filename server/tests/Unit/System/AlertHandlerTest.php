@@ -22,15 +22,8 @@ use Tests\Support\System\RecordingAlerts;
 use Tests\TestCase;
 
 /**
- * The alert as a destination (LOG-5): an error is posted with the organization's name, its
- * message and its request, and nothing of its context; an exception by its class and where it was thrown,
- * never its message; a line below error is not; one fault is posted once a window by every handler
- * together, the window a setting; no more than a cap a minute; nothing is posted while no place is set,
- * which production says at error; a refusal pauses every handler for a minute, said once at error; a line
- * logged while it posts is never posted; a claim of a post that hangs lapses after the call's limit; the
- * count of errors left out is said by one handler at a time, kept in the process while the cache cannot
- * be reached, and counts the posts that still wait for a transaction when the process ends; a plugin's
- * own line is alerted by a constant text about the plugin.
+ * The alert as a destination: what is posted of an error and an exception, once a window, under a cap, never
+ * while no place is set, and what is said of the errors left out (LOG-5).
  */
 final class AlertHandlerTest extends TestCase
 {

@@ -19,9 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The search engine's values keep their rules (ADM-13): the core's own refuse a
- * declaration or an ask that breaks them, an answer of an engine that breaks them is nonsense, and a
- * document's digest is its id and values whatever their order.
+ * The search engine's values keep their rules (ADM-13).
  */
 final class SearchValuesTest extends TestCase
 {

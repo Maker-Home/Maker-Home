@@ -9,9 +9,7 @@ use App\Enums\IntegrationKeys\IntegrationKeyType;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A key's type, told from what it is given (API-17, API-13): a frontend's key holds
- * stating the caller's address, alone or with the mark of a first-party frontend; any key without either
- * is general; the frontend's permission never mixes with another, and the mark is held only beside it.
+ * A key's type, told from what it is given (API-17, API-13).
  */
 final class IntegrationKeyTypeTest extends TestCase
 {

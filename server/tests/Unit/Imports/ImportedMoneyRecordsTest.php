@@ -16,9 +16,8 @@ use App\Support\Imports\ImportRowProblem;
 use PHPUnit\Framework\TestCase;
 
 /**
- * How the import reads a source's invoices and payments by its own field names (MIG-2,
- * PAY-1, PAY-68): what makes a record one, what is taken where the source says nothing, and why one is
- * not, a record that holds more of a card than its last four digits above all.
+ * How the import reads a source's invoices and payments by its own field names, and what it refuses (MIG-2,
+ * PAY-1, PAY-68).
  */
 final class ImportedMoneyRecordsTest extends TestCase
 {

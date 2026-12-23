@@ -10,6 +10,9 @@ use App\Support\Secrets\MasterKey;
 use Tests\Support\FixedRandomSource;
 use Tests\TestCase;
 
+/**
+ * `mh config generate-key` prints a new key in the form the keyring reads, at the next version unless told.
+ */
 final class GenerateKeyCommandTest extends TestCase
 {
     public function test_it_prints_a_new_key_in_the_form_the_keyring_reads(): void

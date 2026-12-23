@@ -11,6 +11,10 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A refusal carries its code as the API writes it, its type from the code, and the fields only its own code
+ * carries (API-3).
+ */
 final class RefusalTest extends TestCase
 {
     public function test_a_refusal_carries_its_code_as_the_api_writes_it(): void

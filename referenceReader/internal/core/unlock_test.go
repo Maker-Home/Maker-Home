@@ -27,7 +27,7 @@ func unlockedBench(t *testing.T, lasts time.Duration) (*bench, *bytes.Buffer) {
 	return b, logged
 }
 
-// locked fails unless the latch is off and the reader no longer shows the door unlocked.
+// locked fails unless the latch is off and the reader has stopped showing the door unlocked.
 func (b *bench) locked(t *testing.T, what string) {
 	t.Helper()
 	if b.latch.on || b.state() == plugins.Unlocked {

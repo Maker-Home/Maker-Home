@@ -11,15 +11,8 @@ use Tests\Support\Integrations\Conformance\Broken\BrokenReceiverFlaw;
 use Tests\Support\Integrations\Conformance\Broken\BrokenReceiverSuite;
 
 /**
- * The webhook receiver's conformance suite tells a receiver that keeps its rules from one broken on
- * purpose (INT-5, SEC-26, PAY-54, R204, R205, R354): every case passes for the faithful
- * receiver, and each case that holds a rule fails for a receiver that breaks it, by what it asks of its
- * sender, how it names a call, what it says of a signature, how it answers while its sender is down,
- * what its reasons and its sender's ids hold, whether it judges a call's age when asked back and how it
- * makes processing safe to repeat; and for a subclass that hides its asking back. Each fails for the rule
- * it breaks, by the words of that rule's assertion, and not by some other rule it happens to meet. The
- * same holds for a receiver whose sender signs no time, proven at the door with no age rule and naming
- * every call.
+ * The webhook receiver's conformance suite tells a faithful receiver from one broken on purpose, each failing
+ * for the rule it breaks by the words of that rule's assertion (INT-5, SEC-26, PAY-54, R204, R205, R354).
  */
 final class WebhookReceiverConformanceFailsBrokenReceiversTest extends TestCase
 {

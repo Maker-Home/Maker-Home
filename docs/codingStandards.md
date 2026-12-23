@@ -705,6 +705,7 @@ The rules for writing the files:
 ## Comments, documentation and voice
 - A doc comment is the contract. An inline comment is the reason.
 - A class header says what the class guarantees to its callers: one summary sentence, then at most one paragraph for what a reader cannot see in the code, the invariants, the lock order, who the one writer is, what it announces, with the ids of the requirements it holds. It never names its callers, its methods or what it used to do.
+- A test class's header is one sentence: the rule or scenario the file holds, with its ids. A test is its own documentation, so a header that narrates its steps is deleted, not shortened; a paragraph follows the sentence only for what a reader cannot see in the test, such as a timing it depends on.
 - A method's doc comment says what the signature cannot: the meaning where a name leaves doubt, units, what null means, what each refusal means, the edges. A method whose name and types say it all gets the summary sentence alone. A test method and PHPUnit's lifecycle methods get none.
 - An inline comment says why this code is here or why it is written this way: a rule of the business, a hazard, a workaround for a vendor's behavior with its source linked. It never says what the next lines do.
 - A comment that would restate a requirement cites the id instead, where the id helps. The requirement holds the words once. A citation is the bare id (`ACC-8`), never a path.

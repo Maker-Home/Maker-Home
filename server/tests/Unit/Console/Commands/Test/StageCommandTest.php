@@ -13,6 +13,10 @@ use App\Support\Database\RuntimeEnvironment;
 use Illuminate\Contracts\Console\Kernel;
 use Tests\TestCase;
 
+/**
+ * `mh test stage` is refused in production, refuses a folder that is not a live run's, and runs its workers
+ * with production's memory.
+ */
 final class StageCommandTest extends TestCase
 {
     /** @var list<StageRunFolder> */

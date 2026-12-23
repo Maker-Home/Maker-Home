@@ -10,8 +10,7 @@ use App\Support\RecordKey;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A neighbor named by its key takes a key's shape and nothing else (ADM-1): a key is its id, and
- * a public id, a name or a path refuses to stand as one.
+ * A neighbor named by its key takes a key's shape and nothing else (ADM-1).
  */
 final class ListNeighborTest extends TestCase
 {

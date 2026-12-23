@@ -9,10 +9,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
 /**
- * The check of the dependencies once a day (docs/codingStandards.md, Enforcement and review): a report kept
- * for the lock files as they are is fresh for a day less a second and not from the day on, and not once a
- * lock file changed; its text is read whatever its age, since the front alone judges that; keeping one for
- * the new lock files removes what was kept for the old.
+ * A kept report of the check of the dependencies is fresh for a day while the lock files are as they were
+ * (docs/codingStandards.md, Enforcement and review).
  */
 final class KeptAuditsTest extends TestCase
 {

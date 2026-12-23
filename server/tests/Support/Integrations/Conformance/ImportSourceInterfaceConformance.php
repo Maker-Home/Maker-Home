@@ -31,8 +31,8 @@ use Tests\ApiTestCase;
  * A source that declares `writesMemberships` writes its roll as the contract says (MIG-42): a record put
  * not in force and in force, paid through the day given, and one that already shows it written no more;
  * a person with no link found by the email address and their names adopted and no second record made,
- * and one found by the address under another name refused; a link to a record the source no longer
- * holds refused as not found, with nothing written; a record that renews automatically never put in
+ * and one found by the address under another name refused; a link to a record the source does not
+ * hold refused as not found, with nothing written; a record that renews automatically never put in
  * force; a person with none added once;
  * a write the source refuses answered as a refusal that is not `unavailable`, changing nothing; and a
  * source that cannot be reached answered `unavailable`.

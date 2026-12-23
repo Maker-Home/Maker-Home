@@ -11,12 +11,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Dev\DevelopmentFiles;
 
 /**
- * The development site on two ports (dev/README.md): with MH_DEV_ADDRESS unset it is on loopback under
- * the localhost names, the frontend on 8191 and the server on 8192; set, the web ports and every address
- * follow it; MH_DEV_SECOND_ADDRESS beside it publishes the web ports there too and adds the frontend's
- * origin, while the server's own address stays the first; the database stays on loopback; the site file
- * tells the two apps apart by port over HTTPS and by name over HTTP; the server reads both addresses and
- * says plainly what is wrong with them; and production never names either variable.
+ * The development site on two ports, with MH_DEV_ADDRESS and MH_DEV_SECOND_ADDRESS set or unset
+ * (dev/README.md).
  */
 final class DevelopmentSiteTest extends TestCase
 {

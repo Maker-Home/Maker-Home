@@ -12,9 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Activity\FakeActivitySource;
 
 /**
- * The registry of the types of activity (ADM-2, R525): one source a type, refused twice;
- * the types in the order of the enum, whatever order the parts added them in; a source made once, the
- * first time its type is asked, and refused when it gives another type than it was added under.
+ * The registry of the types of activity (ADM-2, R525).
  */
 final class ActivitySourcesTest extends TestCase
 {

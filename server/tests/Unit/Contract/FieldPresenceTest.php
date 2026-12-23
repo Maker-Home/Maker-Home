@@ -22,9 +22,7 @@ use Tests\Unit\Contract\Samples\SketchOwner;
 use Tests\Unit\Contract\Samples\SketchShelf;
 
 /**
- * The contract and the answer writer keep one rule of which field is always there
- * (API-1, R129): a field the writer may leave out is never written required, a field it guarantees is,
- * and a record whose required field cannot be written is not given at all.
+ * The contract and the answer writer keep one rule of which field is always there (API-1, R129).
  */
 final class FieldPresenceTest extends TestCase
 {

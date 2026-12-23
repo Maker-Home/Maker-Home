@@ -16,7 +16,7 @@ use Closure;
  * tests: the crossing change runs once, the first time the lock is asked for a caller, just before it is taken. So it stands
  * for another change that committed after the operation's step for records asked the permission function and
  * before this change held the row, and a change that judged the caller only on what the step saw would act on a
- * document that is no longer the one judged.
+ * document other than the one judged.
  */
 final class CrossingDocumentLocks implements DocumentLocks
 {

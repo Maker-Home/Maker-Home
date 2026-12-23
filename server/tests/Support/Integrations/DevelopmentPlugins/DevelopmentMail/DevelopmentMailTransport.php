@@ -19,20 +19,16 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The message transport of a developer's machine (INT-5, OPS-6): it carries every message
- * by writing it as one text file in the folder its setting names, where the developer reads it, so a
- * notice or an emailed sign-in link can be seen on a machine that reaches no outside system.
+ * The message transport of a developer's machine (INT-5, OPS-6, MSG-12): it carries every message by writing
+ * it as one text file in the folder its setting names, where the developer reads it, so a notice or an emailed
+ * sign-in link can be seen on a machine that reaches no outside system, and it lists one destination, a notice
+ * board, whose pin is the text of a file in that folder, which a developer reads and may change by hand.
  *
- * The file is named by the message's idempotency key, made safe as a file name, so a repeat writes
- * nothing again and answers as the first. A file holds the channel, the recipient, the subject, the two
- * lines of a one-click unsubscribe where the message names its address, as an email transport writes
- * them as headers, and the text as the core handed them; an HTML form is not kept. A message carries secrets (a sign-in link), so
- * the folder is the developer's own and nothing here writes to the log. It writes a post to whatever
- * destination it is handed.
- *
- * It lists one destination, a notice board, whose pin holds an announcement from its start to its
- * end (MSG-12): the text of the file {@see self::BOARD_FILE} in the folder, the empty string where there is
- * none, which a developer reads and may change by hand, as a person changes a channel's description.
+ * The file is named by the message's idempotency key, made safe as a file name, so a repeat writes nothing
+ * again and answers as the first; it holds the channel, the recipient, the subject, the two lines of a
+ * one-click unsubscribe where the message names its address, as an email transport writes them as headers, and
+ * the text as the core handed them, and no HTML form. A message carries secrets (a sign-in link), so the
+ * folder is the developer's own and nothing here writes to the log.
  */
 final readonly class DevelopmentMailTransport implements ChatChannelDescription, MessageDestinations, MessageTransportInterface
 {

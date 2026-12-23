@@ -10,6 +10,10 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedHostDetails;
 use Tests\Support\RecordingProcessRunner;
 
+/**
+ * Where the front runs each command: on the host, in the server's container or in the frontend's, with the
+ * files a production host names.
+ */
 final class WorkplaceTest extends TestCase
 {
     public function test_a_host_with_the_driver_runs_artisan_itself(): void

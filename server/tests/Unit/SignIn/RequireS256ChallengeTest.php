@@ -10,9 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The authorization address's own check (API-14, API-24): every client uses PKCE with
- * S256, asks for the scope of everything and no other, and sends no prompt, or is refused in OAuth's
- * own words before Passport sees the request.
+ * The authorization address's own check: PKCE with S256, the scope of everything and no prompt, or OAuth's own
+ * refusal (API-14, API-24).
  */
 final class RequireS256ChallengeTest extends TestCase
 {

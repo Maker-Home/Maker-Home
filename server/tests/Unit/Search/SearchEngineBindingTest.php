@@ -26,11 +26,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The search engine the server binds (ADM-13, D261, OPS-21): with a host and a key in the
- * server's environment, the engine the system runs, inside its guard, set up and called at that host and
- * port with that key; with either empty, the engine of a server with none set up, whose every call
- * refuses as `unavailable` with nothing sent, and whose answer to whether it answers names the variable
- * to set. The configuration keeps the key out of a dump.
+ * The search engine the server binds, with a host and a key in its environment or with neither (ADM-13, D261,
+ * OPS-21).
  */
 final class SearchEngineBindingTest extends TestCase
 {

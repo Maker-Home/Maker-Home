@@ -12,8 +12,7 @@ use App\Support\Pricing\QuoteAsk;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The registry of things anyone may ask the price of (the plan's P2-08 block): a type has one entry, a
- * type with none names nothing, and an entry that answers a thing of another type is a defect.
+ * The registry of things anyone may ask the price of: one entry a type.
  */
 final class QuotableThingsTest extends TestCase
 {

@@ -13,6 +13,10 @@ use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\E2e\ServedApp;
 
+/**
+ * The environment the stage serves the frontend under: its own storage, its own client and key, and no
+ * database credential or master key.
+ */
 final class FrontendEnvironmentTest extends TestCase
 {
     private ?ServedApp $served = null;

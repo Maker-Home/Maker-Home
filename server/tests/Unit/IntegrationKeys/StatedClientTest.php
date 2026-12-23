@@ -8,9 +8,7 @@ use App\Support\IntegrationKeys\StatedClient;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a caller says of itself (INT-14, API-22): the first product of its `User-Agent`, a
- * name with a version or a name alone, of the characters a token may hold and no longer than its bounds;
- * anything else states nothing, and nothing is ever cut short.
+ * What a caller says of itself in the first product of its `User-Agent` (INT-14, API-22).
  */
 final class StatedClientTest extends TestCase
 {

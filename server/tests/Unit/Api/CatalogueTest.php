@@ -16,14 +16,8 @@ use Tests\Unit\Api\Catalogue\Tasks;
 use Tests\Unit\Api\Catalogue\VisibilityClasses;
 
 /**
- * The facts the contract's catalogues give, `x-catalogues` (API-10), are the ones written
- * by hand in the tables under `Catalogue/`: which relationships hold only while a person is under 18, who
- * sees each visibility class, what each scope carries and whether it reaches another person's records, each
- * refusal code's status, what each rate limit class counts, each task list's starting role and what its items tell
- * of their person, each hook's area, what each type of hardware states, and the permissions each layout of a
- * screen needs. So a relationship let past a person's eighteenth birthday, a class shown to more people or a
- * key let to a key alone fails here by name, and is changed in its table in the same change, where a review
- * sees it. A value with no row, and a row with no value, fail too.
+ * The facts the contract's catalogues give, `x-catalogues`, are the ones written by hand in the tables under
+ * `Catalogue/` (API-10).
  */
 final class CatalogueTest extends TestCase
 {

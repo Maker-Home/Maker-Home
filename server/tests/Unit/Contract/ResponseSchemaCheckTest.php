@@ -11,8 +11,7 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * An answer is checked against what its operation declares in the contract (API-1):
- * a success's status and body, a refusal's envelope and code.
+ * An answer is checked against what its operation declares in the contract (API-1).
  */
 final class ResponseSchemaCheckTest extends TestCase
 {

@@ -11,11 +11,8 @@ use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 /**
- * What holds of every allocation (docs/codingStandards.md, Database and data), over 2,000 cases drawn from a
- * fixed seed and the edges: the parts add up to the amount, or to the limits of the parts with weight where
- * those are less; no part is below its rounded-down share held to its limit, or above its limit (one unit
- * above its rounded-down share where none is stated); a part of no weight is given nothing; and the same
- * parts written in another order are given the same. A failure names its case.
+ * What holds of every allocation, over 2,000 cases drawn from a fixed seed and the edges
+ * (docs/codingStandards.md, Database and data).
  */
 final class AllocationPropertyTest extends TestCase
 {

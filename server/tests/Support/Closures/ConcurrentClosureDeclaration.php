@@ -24,12 +24,13 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * A process of its own in which an admin declares a closure at the same moment as another, for the tests
- * of things sent together: a closure over the next weeks that cancels some sessions, with an announcement
- * sent nowhere, titled after the sessions it names ({@see title()}). Started as `php -r` with
- * the run's environment; once booted it says `ready` on a line of its own and waits at the gate, a session
- * lock the test holds, then declares and prints `declared`, or the refusal's code. An exception is left to
- * end the process with its message, which the test reads as a failure.
+ * A process of its own in which an admin declares a closure at the same moment as another, for the tests of
+ * things sent together: a closure over the next weeks that cancels some sessions, with an announcement sent
+ * nowhere, titled after the sessions it names.
+ *
+ * Started as `php -r` with the run's environment; once booted it says `ready` on a line of its own and waits
+ * at the gate, a session lock the test holds, then declares and prints `declared`, or the refusal's code. An
+ * exception is left to end the process with its message, which the test reads as a failure.
  */
 final class ConcurrentClosureDeclaration
 {

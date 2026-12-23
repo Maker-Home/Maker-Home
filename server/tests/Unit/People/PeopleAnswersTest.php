@@ -26,6 +26,10 @@ use App\Support\People\ReachablePoint;
 use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The people part's answers: the roll's orders, a way to reach a person, what is answered as none, and the
+ * shared refusals.
+ */
 final class PeopleAnswersTest extends TestCase
 {
     public function test_each_order_of_the_roll_sorts_on_its_column_in_its_direction_and_names_its_field_s_class(): void

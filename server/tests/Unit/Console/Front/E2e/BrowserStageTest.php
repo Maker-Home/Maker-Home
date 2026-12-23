@@ -14,6 +14,10 @@ use Tests\Support\E2e\StagingProcessRunner;
 use Tests\Support\FixedHostDetails;
 use Tests\Support\MemoryTerminal;
 
+/**
+ * A browser test run: the stage's holder in the server's container, Playwright in a container of its own, the
+ * report kept and the run's folder gone, and each way a run fails said.
+ */
 final class BrowserStageTest extends TestCase
 {
     private const string FRONTEND = 'http://frontend.localhost:41001';

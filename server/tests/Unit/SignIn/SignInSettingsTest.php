@@ -9,8 +9,8 @@ use App\Support\SignIn\SignInSettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The sign-in part's settings (SEC-21, API-18, SEC-59, R27, R52): each a number of
- * seconds, with a default its own check passes and a floor below which it is refused.
+ * The sign-in part's settings, each a number of seconds with a default and a floor (SEC-21, API-18, SEC-59,
+ * R27, R52).
  */
 final class SignInSettingsTest extends TestCase
 {

@@ -31,15 +31,8 @@ use Tests\Support\Includes\SampleRecordInclude;
 use Tests\TestCase;
 
 /**
- * Every operation of the server declares itself whole, and every route on the server is one this plan
+ * Every operation of the server declares itself whole, and every route on the server is one the census
  * accounts for (SEC-1, SEC-7, API-10).
- *
- * The census accounts for: the operations, under `/api/v1`, each of which the walk holds to its
- * declarations; Passport's two addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the
- * sign-in pages under `/signIn`, each named.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
  */
 #[Group('rules')]
 final class RouteWalkTest extends TestCase

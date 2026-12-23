@@ -8,9 +8,7 @@ use App\Support\Challenges\SentChallengeAnswer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The answer to a challenge (SEC-15): the id the server gives holds no full stop
- * whatever the plugin's own id holds, an answer splits at its first full stop, and text that is not an id
- * the server could have given is no answer.
+ * The answer to a challenge: the id the server gives, and how an answer is read (SEC-15).
  */
 final class SentChallengeAnswerTest extends TestCase
 {

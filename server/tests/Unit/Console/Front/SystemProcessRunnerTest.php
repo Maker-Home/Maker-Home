@@ -9,6 +9,10 @@ use App\Console\Front\SystemHostDetails;
 use App\Console\Front\SystemProcessRunner;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The process runner starts a program with no shell, hands its output and exit code back, and runs programs
+ * beside each other.
+ */
 final class SystemProcessRunnerTest extends TestCase
 {
     public function test_the_programs_exit_code_and_environment_arrive_and_no_shell_reads_the_arguments(): void

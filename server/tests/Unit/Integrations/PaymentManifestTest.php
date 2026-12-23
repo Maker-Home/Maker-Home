@@ -16,12 +16,8 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * A payment plugin's manifest says how its checkout is shown (`docs/requirements/payments.md`, PAY-2,
- * SEC-18): what it presents, its own script for fields, and the hosts a checkout page must allow by
- * directive, or, for one that sends the payer away, the hosts it sends them to. Each is read whole and
- * refused when it is not of its shape, and no other capability names any of them. One that reports the
- * subscriptions its company runs itself says how a payer cancels one there, by an https address and
- * steps in words, and no other plugin says it (PAY-59, P3).
+ * A payment plugin's manifest says how its checkout is shown, and one that reports its company's own
+ * subscriptions says how a payer cancels one there (PAY-2, PAY-59, SEC-18, P3).
  */
 final class PaymentManifestTest extends TestCase
 {

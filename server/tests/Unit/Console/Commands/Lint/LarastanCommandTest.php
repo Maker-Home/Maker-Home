@@ -9,6 +9,9 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
+/**
+ * `mh lint larastan` runs larastan with this PHP in the server's folder and passes its exit code back.
+ */
 final class LarastanCommandTest extends TestCase
 {
     public function test_larastan_runs_with_this_php_in_the_servers_folder_and_passes_its_exit_code_back(): void

@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StaticSettings;
 
 /**
- * A request larger than the setting allows is refused as too large, and one within it goes on.
+ * A request larger than the setting allows is refused as too large.
  */
 final class LimitRequestSizeTest extends TestCase
 {

@@ -11,10 +11,8 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one rule of where a holding of an extra item stands (SVC-4, SVC-8): active while
- * paid or not yet paid, in grace for its item's grace, expired after it, and ended once undone, found
- * empty, or asked to end and past what was paid; the day it next falls due; and the day its unit is to be
- * cleared by (SVC-15).
+ * The one rule of where a holding of an extra item stands, the day it next falls due and the day its unit is
+ * to be cleared by (SVC-4, SVC-8, SVC-15).
  */
 final class RecurringItemDetailsTest extends TestCase
 {

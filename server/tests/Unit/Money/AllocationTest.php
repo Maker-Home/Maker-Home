@@ -10,9 +10,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An amount divided among parts (docs/codingStandards.md, Database and data): by weight, rounded down, the
- * units left over in the order stated, up to each part's limit or one each where none is stated, nothing to
- * a part of no weight; and what no allocation can be made of, refused.
+ * An amount divided among parts by weight, rounded down, the units left over in the order stated
+ * (docs/codingStandards.md, Database and data).
  */
 final class AllocationTest extends TestCase
 {

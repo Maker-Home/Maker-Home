@@ -10,8 +10,7 @@ use App\Support\Notifications\SequenceStep;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A step of a sequence as a structured setting holds it (NTF-4, decision 34): written and
- * read back the same, and anything that is not a step answered with what is wrong with it.
+ * A step of a sequence as a structured setting holds it (NTF-4).
  */
 final class SequenceStepTest extends TestCase
 {

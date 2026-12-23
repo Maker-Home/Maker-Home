@@ -22,9 +22,8 @@ use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 /**
- * A rule that writes its own schema is held to it (API-1, SEC-17): fed the same values, the
- * rule and the schema it declares accept and refuse alike, so the contract never says less than the rule
- * checks.
+ * A rule that writes its own schema is held to it: fed the same values, the two accept and refuse alike
+ * (API-1, SEC-17).
  */
 final class DeclaredRuleSchemasTest extends TestCase
 {

@@ -9,9 +9,8 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's rule `citationForm` (Tests\Support\Standards\StandardsChecker): a path to a design
- * document or a workflows document under `docs/` is found on any line, with or without backticks around it,
- * before an id, before a section or alone. The samples are text in strings, never files of the repository.
+ * The standards test's rule `citationForm` ({@see StandardsChecker}), over samples
+ * that are text in strings and never files of the repository.
  */
 final class CitationFormRuleTest extends TestCase
 {

@@ -14,10 +14,8 @@ use App\Support\Backups\EncryptedBackupWriter;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The encrypted backup file (OPS-3, OPS-30, SEC-64): what is written a part at a time
- * reads back whole with the key of its version, the plain bytes are nowhere in the file, what it holds
- * and when it was made are sealed in its header, and each way the file can be wrong is refused with its
- * own plain reason, a part swapped, removed or repeated among them.
+ * The encrypted backup file reads back whole with the key of its version, and each way it can be wrong is
+ * refused with its own reason (OPS-3, OPS-30, SEC-64).
  */
 final class EncryptedBackupFileTest extends TestCase
 {

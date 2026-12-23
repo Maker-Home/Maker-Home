@@ -9,10 +9,7 @@ use App\Support\Documents\PlainDocumentText;
 use PHPUnit\Framework\TestCase;
 
 /**
- * HTML as Markdown of a document's subset (CNT-7, MIG-6): a heading, a paragraph with bold
- * and a line break, a nested list and a link with an http address stand as the subset writes them; a link
- * with a relative address keeps its words; a picture and a script are dropped; typed marks are escaped so
- * they are never drawn; and the result passes a document body's rule.
+ * HTML as Markdown of a document's subset (CNT-7, MIG-6).
  */
 final class HtmlToMarkdownTest extends TestCase
 {

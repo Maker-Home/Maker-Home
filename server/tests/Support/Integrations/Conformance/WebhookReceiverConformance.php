@@ -17,62 +17,21 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `webhookReceiver` contract (INT-5, INT-9, SEC-26): a
- * receiver's own test extends it. A genuine call is proven and names its record, and a call sent again is
- * named by the same sender's id where the receiver reads one; a forged one, a genuine
- * one replayed long after it was signed and a genuine one whose body was changed are each refused with a
- * reason, never thrown at; a receiver that says it reads its sender's id names every call, and one that
- * does not names none; processing a call twice has no further effect; and a receiver that asks back is
- * asked back for an unsigned call, proves the genuine one and refuses one its sender does not confirm.
+ * The conformance suite of the `webhookReceiver` contract (INT-5, INT-9, SEC-26, PAY-1, PAY-54, R204, R205,
+ * R353, R354): a receiver's own test extends it, and every case runs as the system runs it, the call handed to
+ * asking back and to processing as the worker hands it, what the receiver kept of its body with the row's id
+ * as its idempotency key and the headers its manifest keeps, never the call as it arrived.
  *
- * The subclass says how its receiver proves a genuine call ({@see provesByAskingBack()}), and every case
- * runs as the system runs it. A receiver that proves at the door answers proven or refused there, and
- * never ask back for a call its sender signed. A receiver that proves by asking back, because its sender
- * signs nothing, answers ask back at the door for every call, naming the record the call says it is
- * about, and then answers from {@see WebhookReceiver::verifyWithSender()}, given the call as it was stored: proven
- * for the genuine call, naming the same record, and refused with a reason for the forged one, the one its
- * sender does not know and the one whose body was changed since.
- *
- * There is no age rule on the asking-back path, and the suite holds a receiver to that: a genuine call
- * asked back long after its event was made is still proven. A sender that signs nothing sends the same
- * event again, for days, until it is answered, and the event's own time is when the event was made, not
- * when this attempt was sent. Judging its age by that time would refuse the sender's own late retries
- * and lose what they report. What stops a replay on this path is the sender's id: a second arrival of the
- * same event is the same call, which the system takes once. At the door the age rule stands: a signed
- * call is signed when it is sent, so one signed long before it arrived is a replay and is refused, unless
- * its sender signs no time into a call ({@see signsNoTime()}): such a call has no age rule either, the old
- * call is proven, and every call proven is named by its sender's id, which alone stops a recorded call
- * being worked twice.
- *
- * The subclass says, as the receiver's manifest says, whether the receiver asks back at all
- * ({@see verifiesWithSender()}), and one that does gives the calls it asks back for, so no case of asking back is
- * passed by giving none; one that does not gives none, since its guard refuses an answer of ask back. A
- * receiver that asks back is asked while its sender cannot be reached and while it answers with an
- * error ({@see failSender()}): it answers that it cannot tell now, or throws, and never proves or refuses
- * the call, since a call refused for an outage would be wiped and counted as forged; and once its sender
- * answers again the same call is proven (R354). A proof's reason is plain words holding no card's
- * number, and its sender's id for a call holds none either, since both are written where an admin reads
- * them (PAY-1, R353).
- *
- * On both paths a call sent again is named by the same sender's id, and on the asking-back path every
- * proven call is named: with no age rule there, the sender's id is what stops a captured call posted
- * again from being worked twice (R205, PAY-54). A receiver that proves its signed calls at the door and
- * asks back for calls of another type, as one with an older unsigned type of notice does, says it proves
- * at the door, and the cases of unsigned calls hold its other type to the same two steps.
- *
- * The suite sees what a receiver asks of its sender, not only its verdicts ({@see senderRequests()}): the
- * door's answer of ask back asks nobody, asking back for a call asks the sender at most once, and once
- * for a call it proves, and only at an address the subclass declares fixed in its settings, never one the
- * call names (SEC-26, PAY-54 step 2). A call to be asked back says whether its signature verified only
- * where it did ({@see WebhookVerification::$signed}, R204): one whose signature is present and does not verify
- * ({@see badlySignedCallToAskBack()}) says it did not.
- *
- * What is kept of a call is what the system stores ({@see WebhookReceiver::redact()}), so every case hands
- * asking back and processing the call as the worker hands it: what the receiver kept of its body, with
- * the row's id as its idempotency key and the headers its manifest keeps, never the call as it arrived.
- * What is kept of a genuine call holds nothing the card check reads as a card's number, none of the texts
- * the subclass says its call carries and must never be kept ({@see neverKept()}), and processing it
- * answers what processing the whole call answers.
+ * The subclass says, as the receiver's manifest says, how its receiver proves a genuine call and whether it
+ * asks back at all, gives the calls it asks back for, so no case of asking back is passed by giving none, can
+ * make its sender fail, and names the texts its calls carry that must never be kept. There is no age rule on
+ * the asking-back path: a sender that signs nothing sends the same event again, for days, until it is
+ * answered, and the event's own time is when it was made, so judging its age would refuse the sender's own
+ * late retries; what stops a replay there is the sender's id, by which every proven call is named. At the door
+ * the age rule stands, since a signed call is signed when it is sent, unless the sender signs no time into a
+ * call, which then has no age rule either and is named by its sender's id. A receiver asked back while its
+ * sender cannot be reached answers that it cannot tell now, or throws, and never proves or refuses the call,
+ * since a call refused for an outage would be wiped and counted as forged.
  */
 abstract class WebhookReceiverConformance extends TestCase
 {
@@ -190,7 +149,10 @@ abstract class WebhookReceiverConformance extends TestCase
 
     /**
      * How the receiver proves a genuine call: false at the door, by its signature; true by asking its
-     * sender back, for a sender that signs nothing, so the door answers ask back for every call.
+     * sender back, for a sender that signs nothing, so the door answers ask back for every call. A receiver
+     * that proves its signed calls at the door and asks back for calls of another type, as one with an older
+     * unsigned type of notice does, says it proves at the door, and the cases of unsigned calls hold its other
+     * type to the same two steps.
      */
     abstract protected function provesByAskingBack(): bool;
 

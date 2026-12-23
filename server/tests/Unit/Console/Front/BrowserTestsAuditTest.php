@@ -23,10 +23,8 @@ use Tests\Support\RecordingProcessRunner;
 use Tests\Support\ScriptedPrompter;
 
 /**
- * The npm half of mh lint's check of the dependencies (SEC-27): where artisan runs in the
- * server's container, or here with no npm, the front runs npm audit where npm is, on this machine or in
- * the Playwright container, hands artisan its report as a file and removes the file afterwards; where
- * artisan has npm itself nothing is run; where npm runs nowhere no report is handed, and artisan says so.
+ * The npm half of `mh lint`'s check of the dependencies runs npm audit where npm is and hands artisan its
+ * report (SEC-27).
  */
 final class BrowserTestsAuditTest extends TestCase
 {

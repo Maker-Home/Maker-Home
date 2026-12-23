@@ -9,9 +9,8 @@ use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A session's earnings divided among its instructors by their percents (INS-3,
- * {@see EarningFigures::divided()}): in proportion to the percents, whatever they total, and the parts
- * always add up to the whole, the units left over one each to the lowest row keys.
+ * A session's earnings divided among its instructors by their percents ({@see EarningFigures::divided()},
+ * INS-3).
  */
 final class EarningsDividedTest extends TestCase
 {

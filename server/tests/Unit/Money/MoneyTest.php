@@ -11,10 +11,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Arithmetic on money (docs/codingStandards.md, Database and data): sums, differences, an opposite, a
- * product and a comparison in one currency, each refusing two currencies and a result too large for an
- * integer; a fraction rounded one of three ways, the same on either side of nothing where it should be; and
- * the decimals of a currency's minor unit as ISO 4217 gives them.
+ * Arithmetic on money in one currency, rounding, and the decimals of a currency's minor unit as ISO 4217 gives
+ * them (docs/codingStandards.md, Database and data).
  */
 final class MoneyTest extends TestCase
 {

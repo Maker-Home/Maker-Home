@@ -12,8 +12,7 @@ use Monolog\LogRecord;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A stored line is made from a log record with the Context's facts (LOG-2, LOG-3): its
- * request id, the person acting, its named context made plain, and a failure as its description alone.
+ * A stored line is made from a log record with the Context's facts (LOG-2, LOG-3).
  */
 final class LogLineTest extends TestCase
 {

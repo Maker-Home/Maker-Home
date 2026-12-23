@@ -7,6 +7,10 @@ namespace Tests\Unit\Stage;
 use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
+/**
+ * The browser stage's fixture address exists in the testing environment and in no other, whatever `--env`
+ * says.
+ */
 final class StageRouteTest extends TestCase
 {
     public function test_the_fixture_address_exists_in_the_testing_environment(): void

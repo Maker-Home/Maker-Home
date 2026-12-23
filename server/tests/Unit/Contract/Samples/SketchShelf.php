@@ -14,7 +14,7 @@ final readonly class SketchShelf
 {
     /**
      * @param  string  $title  The shelf's title.
-     * @param  ?array<mixed>  $tags  Null in PHP where it was not read, as in a row.
+     * @param  ?array<mixed>  $tags  Null in PHP for a field not read, as in a row.
      */
     public function __construct(
         public string $title,

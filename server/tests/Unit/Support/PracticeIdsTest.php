@@ -9,8 +9,8 @@ use App\Support\Sessions\PracticeIds;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The practice session's ids (EVT-48): each is an id's shape and begins with the prefix, the prefix
- * is read in one place, and no id the system makes begins with it.
+ * The practice session's ids each begin with the reserved prefix, which no id the system makes begins with
+ * (EVT-48).
  */
 final class PracticeIdsTest extends TestCase
 {

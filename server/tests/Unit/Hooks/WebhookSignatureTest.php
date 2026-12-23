@@ -8,8 +8,7 @@ use App\Support\Hooks\WebhookSignature;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The signature of a delivery (INT-8): HMAC-SHA-256 of the time, a full stop and the body,
- * in lowercase hexadecimal, which verifies with its secret and with nothing else.
+ * The signature of a delivery: HMAC-SHA-256 of the time, a full stop and the body (INT-8).
  */
 final class WebhookSignatureTest extends TestCase
 {

@@ -9,11 +9,8 @@ use App\Services\Payments\ChargeMatters;
 use Tests\TestCase;
 
 /**
- * Every type of invoice line is placed with the permission an admin who charges it to another person's
- * saved method is asked (PAY-19): a membership's, a service's and a change of plan's the
- * permission that assigns a membership; a session's seat and its materials the
- * permission that registers a person for an event; a donation and a general fee, which belong to no
- * matter, the treasurer's permission that charges what an account owes.
+ * Every type of invoice line is placed with the permission an admin who charges it to another person's saved
+ * method is asked (PAY-19).
  */
 final class ChargeMattersTest extends TestCase
 {

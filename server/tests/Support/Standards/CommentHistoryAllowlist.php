@@ -5,24 +5,20 @@ declare(strict_types=1);
 namespace Tests\Support\Standards;
 
 /**
- * Where a comment is not yet read for a word of what was, for the standards test's rule `commentHistory`
+ * Where a comment is still to be read for a word of what was, for the standards test's rule `commentHistory`
  * ({@see StandardsChecker}): nothing in a comment says what was (docs/codingStandards.md, Comments,
- * documentation and voice). The comments are read one area at a time, and {@see NOT_READ} is the list of
- * the folders, and the files that stand in a type folder itself, whose comments nobody has read yet. It
- * starts as every folder the rule reads, and the package that reads an area's comments takes that area's
- * entries out of it when it lands, so the list shrinks to nothing. A file under a listed folder, or
- * listed itself, is not read.
+ * documentation and voice), and the list of the folders, and the files that stand in a type folder itself,
+ * whose comments nobody has read yet shrinks as each area's comments are read, to nothing.
  *
  * A comment is read, and nothing else: a string literal, a test's name and a sentence a person reads on a
  * screen are not comments. A PHP file's comments are what PHP's own tokenizer calls a comment or a doc
- * comment. A Blade template's are its own, `{{-- --}}`, and HTML's, `<!-- -->`. A Go file's are `//` to the
- * end of the line and a block comment, outside a string or a rune. Each word of {@see WORDS} is found in any case,
- * as a whole word.
- *
- * The migrations, which are never edited once they ran, lock files, the libraries copied in whole, a
- * license, the Arduino sketch, the documents and the reference frontend's client under
- * `referenceFrontend/app/ApiClient/` and `server/app/Enums/Catalogue/Permission.php`, which `./mh api generate` writes
- * from the server's code so that their comments are the controllers' and the catalogue's own, are not read.
+ * comment, a Blade template's are its own, `{{-- --}}`, and HTML's, `<!-- -->`, and a Go file's are `//` to
+ * the end of the line and a block comment, outside a string or a rune; each word is found in any case, as a
+ * whole word. The migrations, which are never edited once they ran, lock files, the libraries copied in whole,
+ * a license, the Arduino sketch, the documents and the reference frontend's client under
+ * `referenceFrontend/app/ApiClient/` and `server/app/Enums/Catalogue/Permission.php`, which `./mh api
+ * generate` writes from the server's code so that their comments are the controllers' and the catalogue's own,
+ * are not read.
  */
 final class CommentHistoryAllowlist
 {
@@ -33,7 +29,7 @@ final class CommentHistoryAllowlist
     ];
 
     /**
-     * @var list<string> The folders, and the files in a type folder itself, whose comments are not yet read, by
+     * @var list<string> The folders, and the files in a type folder itself, whose comments are still to be read, by
      *                   their path from the repository's root. A folder ends in a slash.
      */
     public const array NOT_READ = [
@@ -50,11 +46,9 @@ final class CommentHistoryAllowlist
         'server/plugins/Turnstile/Tests/',
         'server/plugins/Twilio/Tests/',
         'server/plugins/WildApricot/Tests/',
-        'server/tests/',
+        'server/tests/Feature/',
         // The reference frontend's tests.
         'referenceFrontend/tests/',
-        // The three Go programs.
-        'referenceReader/internal/core/unlock_test.go',
         // The plugins' tests, read with the other tests.
     ];
 

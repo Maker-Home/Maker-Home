@@ -17,14 +17,12 @@ use Symfony\Component\Process\Process;
 use Tests\Unit\Search\TypesenseLiveEngineTest;
 
 /**
- * What can be known of production's files without a host (production/): no secret is committed, the one
- * environment file carries every variable development gives each app, each service is handed the
- * variables of its own sections of that file and nothing else, every service is set up as the
- * production file says, and the site file fills in only the host names. Both site files take plain HTTP from
- * legacy hardware on a listener of their own for the server's three calls alone (SEC-68). The frontend's numbers of time
- * are held here to the site files and to the server's own limit, since this test reads every file of the
- * checkout, on a host and in the server's container alike, and the frontend's container mounts only the
- * frontend.
+ * What can be known of production's files without a host: no secret committed, every variable carried and
+ * handed to its service, and the site files as the production file says (SEC-68).
+ *
+ * The frontend's numbers of time are held here to the site files and to the server's own limit, since this
+ * test reads every file of the checkout, on a host and in the server's container alike, and the frontend's
+ * container mounts only the frontend.
  */
 final class ProductionFilesTest extends TestCase
 {

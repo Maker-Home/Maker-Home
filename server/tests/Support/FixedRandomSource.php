@@ -9,9 +9,8 @@ use App\Contracts\RandomSource;
 /**
  * A random source that gives the same sequence every run, for tests that need repeatable ids and tokens.
  *
- * Bytes come from a SHA-256 stream over the seed and a counter, so two sources with one seed agree and
- * every call moves the sequence on. Bytes queued with {@see queue()} come out first, for a test that needs
- * one exact value.
+ * Bytes come from a SHA-256 stream over the seed and a counter, so two sources with one seed agree and every
+ * call moves the sequence on; bytes queued come out first, for a test that needs one exact value.
  */
 final class FixedRandomSource implements RandomSource
 {

@@ -12,8 +12,7 @@ use App\Support\Registrations\TypedChild;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a purchase of seats keeps of its own (EVT-4, AGE-6): it is read back as it was kept,
- * seats in the order of their attendees, and a shape that is not its own is refused rather than guessed.
+ * What a purchase of seats keeps of its own, read back as kept (EVT-4, AGE-6).
  */
 final class SessionPurchaseDetailsTest extends TestCase
 {

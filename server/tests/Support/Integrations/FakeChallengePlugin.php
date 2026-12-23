@@ -16,9 +16,8 @@ use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Integrations\ChallengeForm;
 
 /**
- * A working challenge plugin in memory (INT-5, SEC-15): a challenge it issued passes
- * once, answered with {@see passingResponse()} from the type of form it was issued for, and anything else
- * fails.
+ * A working challenge plugin in memory (INT-5, SEC-15): a challenge it issued passes once, answered with the
+ * passing response from the type of form it was issued for, and anything else fails.
  */
 final class FakeChallengePlugin implements ChallengeInterface, PluginStatus
 {

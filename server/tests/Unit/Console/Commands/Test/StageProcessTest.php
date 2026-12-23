@@ -7,6 +7,10 @@ namespace Tests\Unit\Console\Commands\Test;
 use App\Console\Commands\Test\StageProcess;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A program the stage starts gives its exit code and what it wrote, is stopped when it runs on, and never
+ * outlives the process that started it.
+ */
 final class StageProcessTest extends TestCase
 {
     private string $folder;

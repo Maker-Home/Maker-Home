@@ -10,9 +10,8 @@ use BaconQrCode\Encoder\Encoder;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The QR code an authenticator app scans (SEC-2, SEC-18): drawn as one inline SVG path of
- * every dark module, with the standard quiet zone, in the text's own colour, with no style attribute, no
- * colour of its own and no script, and with its label escaped.
+ * The QR code an authenticator app scans, drawn as one inline SVG path with no style, colour or script of its
+ * own (SEC-2, SEC-18).
  */
 final class QrCodeSvgTest extends TestCase
 {

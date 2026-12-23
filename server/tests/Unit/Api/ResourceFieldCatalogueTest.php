@@ -12,6 +12,10 @@ use App\Support\Database\RuntimeEnvironment;
 use Tests\TestCase;
 use Tests\TestRun;
 
+/**
+ * The built catalogue of resource fields is what the code computes, read in production and ignored in
+ * development.
+ */
 final class ResourceFieldCatalogueTest extends TestCase
 {
     private string $file = '';

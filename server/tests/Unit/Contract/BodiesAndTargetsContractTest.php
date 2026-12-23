@@ -37,12 +37,8 @@ use Tests\Unit\Contract\Samples\SketchPictureRequest;
 use Tests\Unit\Contract\Samples\SketchUnsubscribeRequest;
 
 /**
- * What the contract and the generated client carry for a file sent as a body, a file answered, a form
- * sent as a body with one field in the query, a limit counted by target, a limit that counts marked
- * answers and an idempotency key an
- * operation is refused without (API-1, API-4, API-10, SEC-7, SEC-17, R47): each is
- * declared on a route or a form request, written by the generator, and carried by the client, which
- * sends and reads each as the server does.
+ * What the contract and the generated client carry for a file as a body or an answer, a form body, a limit by
+ * target, a limit on marked answers and a required idempotency key (API-1, API-4, API-10, SEC-7, SEC-17, R47).
  */
 final class BodiesAndTargetsContractTest extends TestCase
 {

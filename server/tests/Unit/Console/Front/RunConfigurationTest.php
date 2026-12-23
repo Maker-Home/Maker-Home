@@ -7,6 +7,9 @@ namespace Tests\Unit\Console\Front;
 use App\Console\Front\RunConfiguration;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A test run's configuration is the server's with one suite of its files and its paths led back.
+ */
 final class RunConfigurationTest extends TestCase
 {
     public function test_a_runs_configuration_is_the_servers_with_one_suite_of_its_files_and_its_paths_led_back(): void

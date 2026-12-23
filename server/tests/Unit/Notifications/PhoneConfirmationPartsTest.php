@@ -15,10 +15,7 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The small parts of confirming a phone number (SEC-14, MSG-9): a code stands while it is
- * unused, unended and short of its wrong answers; a text to one number is a recipient of its own; and the
- * notice that carries the code is a text alone, asked for, that cannot be switched off and keeps its code
- * secret.
+ * The small parts of confirming a phone number (SEC-14, MSG-9).
  */
 final class PhoneConfirmationPartsTest extends TestCase
 {

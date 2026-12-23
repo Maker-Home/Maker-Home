@@ -27,8 +27,8 @@ use Tests\Unit\Contract\Samples\People\ReadSketchType;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * The generator writes each operation from what its route, form request and resource classes declare,
- * in a fixed order (API-1, D153, D171).
+ * The generator writes each operation from what its route, form request and resource classes declare, in a
+ * fixed order (API-1, D153, D171).
  */
 final class ContractGeneratorTest extends TestCase
 {
@@ -205,7 +205,7 @@ final class ContractGeneratorTest extends TestCase
                 'counts' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer'], 'description' => 'How often each room looked at it.'],
                 'extras' => ['type' => 'object', 'additionalProperties' => true, 'description' => 'What its drawer added, as they wrote it.'],
                 'setting' => ['type' => ['string', 'number', 'boolean', 'null'], 'description' => 'The value its drawer chose.'],
-                'source' => ['type' => 'string', 'description' => 'Where it was drawn from; left out when it was drawn from nothing.'],
+                'source' => ['type' => 'string', 'description' => 'What it was drawn from; left out when it was drawn from nothing.'],
             ],
         ], $schemas['sketchResource'], 'A map, a free-form object, a value of several plain types, a field that may be left out, a nullable person\'s record that is required and written null where it is not given, and the class\'s first sentence.');
         $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => "How far a sketch is, for the contract's tests.\n\n- `draft`: Still being drawn.\n- `final`: Done."], $schemas['sketchType'], 'An enum says what each of its values means.');

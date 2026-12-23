@@ -24,24 +24,22 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 
 /**
- * A process of its own that does one piece of work about a plugin, for the tests of two such pieces
- * released together (INT-15, R213, R228): it boots the application afresh against the
- * run's database, reads the test's plugin folders, says `ready` on a line of its own, waits at the
- * gate, a session lock the test holds, and then does its work and prints what came of it.
+ * A process of its own that does one piece of work about a plugin, for the tests of two such pieces released
+ * together (INT-15, R213, R228): a signed call to the plugin's door through the HTTP kernel, as its sender
+ * would send it, printing the status it was answered with; a state given to the plugin as an admin would,
+ * printing `changed` or the refusal's code; or a text setting stored as an admin would, printing `stored` or
+ * the refusal's code.
  *
- * - `call`: sends a signed call to the plugin's door through the HTTP kernel, as its sender would, and
- *   prints the status it was answered with.
- * - `state`: gives the plugin a state as an admin would, and prints `changed` or the refusal's code.
- * - `setting`: stores a text setting as an admin would, and prints `stored` or the refusal's code.
- *
- * A database error is printed as `databaseError`, never thrown, so the test reads it as an outcome.
+ * It boots the application afresh against the run's database, reads the test's plugin folders, says `ready` on
+ * a line of its own, waits at the gate, a session lock the test holds, and then does its work. A database
+ * error is printed as `databaseError`, never thrown, so the test reads it as an outcome.
  */
 final class ConcurrentPluginWork
 {
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{work: string, gate: string, folders: list<string>, pluginId: string, state?: string, setting?: string, value?: string, body?: string, headers?: array<string, string>, address?: string}  $work  What to do, and where the test's plugin folders are.
+     * @param  array{work: string, gate: string, folders: list<string>, pluginId: string, state?: string, setting?: string, value?: string, body?: string, headers?: array<string, string>, address?: string}  $work  What to do, and where the test's plugin folders are: `work` is `call` (a signed call to the plugin's door through the HTTP kernel, as its sender would send it; prints the status it was answered with), `state` (the plugin given the state as an admin would; prints `changed` or the refusal's code) or `setting` (the text setting stored with the value as an admin would; prints `stored` or the refusal's code).
      */
     public static function command(array $work): string
     {

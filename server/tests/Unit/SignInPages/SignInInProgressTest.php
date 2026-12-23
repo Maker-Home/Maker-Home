@@ -13,9 +13,8 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A sign-in that a first factor began (SEC-2): it is kept in the browser's session as
- * plain values and read back whole, it begins only with a password or an emailed link, and a kept value
- * that is not one reads as none.
+ * A sign-in that a first factor began, kept in the browser's session as plain values and read back whole
+ * (SEC-2).
  */
 final class SignInInProgressTest extends TestCase
 {

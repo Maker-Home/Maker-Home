@@ -6,6 +6,10 @@ namespace Tests\Unit\Console\Front\E2e;
 
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The Playwright package is the release of the image the compose file pins, and the browser tests hold the two
+ * packages and nothing else.
+ */
 final class PlaywrightVersionTest extends TestCase
 {
     public function test_the_playwright_package_is_the_release_of_the_image_the_compose_file_pins(): void

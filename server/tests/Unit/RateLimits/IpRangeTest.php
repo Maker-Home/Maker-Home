@@ -9,8 +9,7 @@ use App\Support\RateLimits\IpRange;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A block's range: an address or a CIDR range, kept by its network, holding the addresses in it and no
- * others (SEC-7).
+ * A block's range, an address or a CIDR range kept by its network (SEC-7).
  */
 final class IpRangeTest extends TestCase
 {

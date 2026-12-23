@@ -8,6 +8,9 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
+/**
+ * `mh lint standards` runs the standards test alone in the server's folder and passes its exit code back.
+ */
 final class StandardsCommandTest extends TestCase
 {
     public function test_the_standards_test_runs_alone_in_the_servers_folder_and_passes_its_exit_code_back(): void

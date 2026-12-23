@@ -32,7 +32,7 @@ final readonly class SketchResource
      * @param  array<string, int>  $counts  How often each room looked at it.
      * @param  array<string, mixed>  $extras  What its drawer added, as they wrote it.
      * @param  string|float|bool|null  $setting  The value its drawer chose.
-     * @param  ?string  $source  Where it was drawn from; left out when it was drawn from nothing.
+     * @param  ?string  $source  What it was drawn from; left out when it was drawn from nothing.
      */
     public function __construct(
         public PublicId $id,

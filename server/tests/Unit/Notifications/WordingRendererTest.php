@@ -9,9 +9,7 @@ use App\Support\Notifications\WordingRenderer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Filling wording in (NTF-1, SEC-19, D201): every value in its place, text a person wrote
- * never markup in the HTML form of the long version, which email carries, the short version handed as
- * plain text for a chat transport to escape (R82), and a subject on one line.
+ * Filling wording in, text a person wrote never markup (NTF-1, SEC-19, D201, R82).
  */
 final class WordingRendererTest extends TestCase
 {

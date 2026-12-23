@@ -10,9 +10,8 @@ use App\Support\IntegrationKeys\KeyText;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The secret of a piece of hardware's own subscription, worked out from its key (HW-7), against
- * the fixture the reference reader's tests read too, `tests/Fixtures/hardwareHook/hook.json`: the secret a
- * third tool worked out from the same key, and a delivery signed with it, byte for byte.
+ * The secret of a piece of hardware's own subscription, worked out from its key, against the fixture the
+ * reference reader's tests read too (HW-7).
  */
 final class HookSecretOfKeyTest extends TestCase
 {

@@ -5,25 +5,22 @@ declare(strict_types=1);
 namespace Tests\Support\Standards;
 
 /**
- * Where an old word may still stand, for the standards test's rule `oldWord` ({@see StandardsChecker}).
- * Each old word has its own allowlist.
+ * Where an old word may still stand, for the standards test's rule `oldWord` ({@see StandardsChecker}), each
+ * old word with its own allowlist: for `provider`, since the installable folder that connects an outside
+ * system is a plugin and the word alone is used only in code for a payment company
+ * (`docs/reference/glossary.md`), a payment provider's names of code and the framework's and the libraries'
+ * own, Laravel's service providers and user provider, the sign-on library's column, and classes the framework
+ * and the libraries name so; for `queue`, since what needs a person is a task on a task list and the word
+ * alone is no word of this project, the job queue's and the webhook queue's own, in full, and the framework's,
+ * Laravel's queue, its connections, its workers and its named queues, which the job queue's parts and the
+ * tests that give a queue of their own name, with a comment line not read for it, and in the task lists' own
+ * folders only those names.
  *
- * - `provider`: the installable folder that connects an outside system is a plugin, and the word
- *   "provider" alone is used only in code, for a payment company (`docs/reference/glossary.md`). What keeps it
- *   is a payment provider's names of code, and the framework's and the libraries' own: Laravel's service
- *   providers and user provider, the sign-on library's column, and classes the framework and the libraries
- *   name so.
- * - `queue`: what needs a person is a task on a task list, and the word "queue" alone is no word of this
- *   project (`docs/reference/glossary.md`). What keeps it is the job queue's and the webhook queue's own, in
- *   full, and the framework's: Laravel's queue, its connections, its workers and its named queues, which
- *   the job queue's parts and the tests that give a queue of their own name. A comment line is not read
- *   for it. In the task lists' own folders only those names allow it, and every line is read.
- *
- * Each pattern is tried on the text of a line, never on its path, and what it matches is taken out of the
- * line before the word is looked for, so a line that holds an allowed use and a bare one beside it is
- * still found. The migrations that renamed the old names, the tests that name them, this file and the test
- * of the rule name the old words on purpose and are not read; nor are the migrations, which are never
- * edited once they ran, lock files, and the documents, which are held to the words by their own reading.
+ * Each pattern is tried on the text of a line, never on its path, and what it matches is taken out of the line
+ * before the word is looked for, so a line that holds an allowed use and a bare one beside it is still found.
+ * The migrations that renamed the old names, the tests that name them, this file and the test of the rule name
+ * the old words on purpose and are not read; nor are the migrations, which are never edited once they ran,
+ * lock files, and the documents, which are held to the words by their own reading.
  */
 final class OldWordAllowlist
 {

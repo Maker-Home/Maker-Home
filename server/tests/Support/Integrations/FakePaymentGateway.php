@@ -23,19 +23,14 @@ use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
- * The payment company behind {@see FakePaymentPlugin}, in memory (INT-5): what it has
- * taken, given back, saved and been asked, kept apart from the plugin, which the registry makes afresh
- * for each hand-out. A test binds one in the container, so every fake plugin it is handed sees the same
- * company, and reads what the company did.
+ * The payment company behind the fake payment plugin, in memory (INT-5): what it has taken, given back, saved
+ * and been asked, kept apart from the plugin, which the registry makes afresh for each hand-out, so a test
+ * binds one in the container and every fake plugin it is handed sees the same company.
  *
- * A word chooses an outcome: `succeeded`, `pending`, or a reason of {@see PaymentFailureReason}. A payer's
- * entry gives it as `testOutcome`, and a saved method's token carries the word it was saved with, so a
- * charge to it later ends the same way; `refundOutcome` in the entry chooses how a refund of its charge,
- * or of a later charge to its method, ends.
- *
- * It signs the calls it sends unless a test says it signs nothing ({@see $signsCalls}); then it keeps
- * each call it sends ({@see send()}), so its plugin proves a call only by asking it back for the call
- * by its id.
+ * A word chooses an outcome: `succeeded`, `pending`, or a failure reason. A payer's entry gives it as
+ * `testOutcome`, and a saved method's token carries the word it was saved with, so a charge to it later ends
+ * the same way; `refundOutcome` in the entry chooses how a refund of its charge, or of a later charge to its
+ * method, ends.
  */
 final class FakePaymentGateway
 {
@@ -153,7 +148,7 @@ final class FakePaymentGateway
      *                            `swallowsDatabaseError` (it answers rightly after a statement of the
      *                            database failed under it and it kept going, as a careless plugin might),
      *                            of a read of a charge or of payouts, `unavailable` (it cannot be asked now), of payouts,
-     *                            `unavailableAfterFirstPage` (it no longer takes a cursor), of
+     *                            `unavailableAfterFirstPage` (it takes no cursor from then on), of
      *                            transactions (`listTransactions`), `unavailable`, `settingsNeeded` (an
      *                            admin must act), `repeatsAcrossPages` (each page after the first
      *                            begins with the last of the page before) or `includesEnd` (a period

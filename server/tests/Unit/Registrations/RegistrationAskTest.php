@@ -11,8 +11,7 @@ use App\Support\Registrations\RegistrationAsk;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Who registers in a call to register (EVT-3, API-22): a person or an integration key,
- * exactly one of them, and a key only with an admin's reason.
+ * Who registers in a call to register: a person or an integration key, exactly one of them (EVT-3, API-22).
  */
 final class RegistrationAskTest extends TestCase
 {

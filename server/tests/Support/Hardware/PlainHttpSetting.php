@@ -19,12 +19,14 @@ use Database\Fixtures\SettingFixture;
 use Tests\Support\StaticSettings;
 
 /**
- * Plain HTTP for legacy hardware in a test (SEC-68, HW-4): the setting `legacyHardwarePlainHttpEnabled`
- * and the legacy hardware it asks for, and the address legacy hardware calls ({@see serverUrl()}). The run's database keeps what another test left, a legacy piece with a
- * working key and the setting on among it, so a test sets the setting it needs with {@see set()}, and a test
- * that needs no legacy hardware in use retires every piece of it with {@see noneLeft()}. Each is written as the
- * system, through the one settings store and the hardware's own retire; the snapshot of the settings is then read
- * again, and where the test reads its settings from a {@see StaticSettings}, the setting is set there too.
+ * Plain HTTP for legacy hardware in a test (SEC-68, HW-4): the setting `legacyHardwarePlainHttpEnabled`, the
+ * legacy hardware it asks for, and the address legacy hardware calls.
+ *
+ * The run's database keeps what another test left, a legacy piece with a working key and the setting on among
+ * it, so a test sets the setting it needs, and a test that needs no legacy hardware in use retires every piece
+ * of it. Each is written as the system, through the one settings store and the hardware's own retire; the
+ * snapshot of the settings is then read again, and where the test reads its settings from a static set, the
+ * setting is set there too.
  */
 final readonly class PlainHttpSetting
 {

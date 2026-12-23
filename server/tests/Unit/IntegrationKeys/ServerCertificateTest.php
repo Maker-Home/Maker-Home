@@ -11,9 +11,8 @@ use Tests\Support\IntegrationKeys\TestCertificates;
 use Tests\Support\MemoryLogger;
 
 /**
- * The server's certificate (HW-4): a self-signed one is answered by its SHA-256
- * fingerprint, read from the file each time; one from an authority, or none set, is answered null; a file
- * set that cannot be read as a certificate is null and a warning.
+ * The server's certificate: a self-signed one answered by its fingerprint, one from an authority or none
+ * answered null (HW-4).
  */
 final class ServerCertificateTest extends TestCase
 {

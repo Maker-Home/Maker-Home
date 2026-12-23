@@ -12,9 +12,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The id of a plugin with no record yet (SEC-10, INT-2): the same for a name every time
- * it is asked, so the record made later can keep it, and not to be worked out from the name without the
- * master key.
+ * The id of a plugin with no record yet: the same for a name every time, and not to be worked out without the
+ * master key (SEC-10, INT-2).
  */
 final class PluginIdsTest extends TestCase
 {

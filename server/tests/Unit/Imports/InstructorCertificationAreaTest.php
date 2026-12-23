@@ -9,9 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The area the certification of a class's teachers starts in (MIG-2, CERT-11): the area the
- * category area map names for the first of the class's categories it names an area in use for; else the one
- * area the certifications the class grants share; else none.
+ * The area the certification of a class's teachers starts in (MIG-2, CERT-11).
  */
 final class InstructorCertificationAreaTest extends TestCase
 {

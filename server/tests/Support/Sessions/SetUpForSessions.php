@@ -21,18 +21,14 @@ use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\SignedAgreementFixture;
 
 /**
- * The one way the events part's tests make the areas, categories and programs sessions name (section 3.3 of
- * the sessions plan): those are other parts' records, so this stands between the tests and those parts, and
- * makes each through that part's own fixture and service, as an operation would. Every name has a random
- * tail, so a test reads a name from the facts it was given and never types one.
+ * The one way the events part's tests make the areas, categories and programs sessions name: those are other
+ * parts' records, so this stands between the tests and those parts, and makes each through that part's own
+ * fixture and service, as an operation would.
  *
- * A test whose sessions ask agreements takes a copy that lists them ({@see listing()}): every area it makes sits
- * inside an area of the copy's own that lists them, so a session held there asks them (ACC-30,
- * AGR-4), and {@see relist()} changes what they all ask at once. That area sits inside one at the top that
- * lists nothing, so what the areas at the top list, which a session held elsewhere asks, does not grow with them.
- * A plain copy is made of nothing of the agreements part, which is handed in only to {@see listing()}: making
- * one builds none of the services a test swaps out after its base's setUp (the store of files reads the
- * plugins, and keeps those of the folders read when it was made).
+ * Every name has a random tail, so a test reads a name from the facts it was given and never types one. A
+ * plain copy is made of nothing of the agreements part, so making one builds none of the services a test swaps
+ * out after its base's setUp (the store of files reads the plugins, and keeps those of the folders read when
+ * it was made); a copy that lists agreements is handed the agreements part alone.
  */
 final readonly class SetUpForSessions
 {
@@ -54,8 +50,10 @@ final readonly class SetUpForSessions
     ) {}
 
     /**
-     * A copy every area of which asks some agreements, in order: each is made inside one area that lists them,
-     * which sits inside one at the top that lists nothing.
+     * A copy every area of which asks some agreements, in order: each is made inside one area that lists them, so
+     * a session held there asks them (ACC-30, AGR-4), which sits inside one at the top that lists nothing, so what
+     * the areas at the top list, which a session held elsewhere asks, does not grow with them. Relisting changes
+     * what they all ask at once.
      *
      * @param  SignedAgreementFixture  $signedAgreements  Lists the agreements on the area.
      * @param  Document  ...$agreements  The agreements, each signed and not retired.

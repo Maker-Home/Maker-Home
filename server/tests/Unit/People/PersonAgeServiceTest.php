@@ -13,6 +13,9 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\StaticSettings;
 
+/**
+ * A person's age and age band, counted on the organization's days.
+ */
 final class PersonAgeServiceTest extends TestCase
 {
     private StaticSettings $settings;

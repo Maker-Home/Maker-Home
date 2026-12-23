@@ -9,10 +9,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\SecondFactor\StoredValueSearch;
 
 /**
- * The search the second factor's tests make for a code in stored text (SEC-2, LOG-3): a code
- * of digits written as a value is found wherever it was written, and the same digits standing by chance
- * inside a moment's fraction of a second, a random id or a fingerprint are not; a long secret is found
- * anywhere.
+ * The search the second factor's tests make for a code in stored text finds a value written and not the same
+ * digits standing by chance (SEC-2, LOG-3).
  */
 final class StoredValueSearchTest extends TestCase
 {

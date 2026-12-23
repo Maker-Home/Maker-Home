@@ -8,13 +8,11 @@ namespace Tests\Support\Standards;
  * What the standards test's rule `moneyArithmetic` reads, and what it passes ({@see StandardsChecker}):
  * arithmetic on money is `Money`'s (docs/codingStandards.md, Database and data).
  *
- * It reads the code of the server's `app/`, of the plugins and of the frontend's `app/`. A test, a plugin's
- * own included, is not read. The ground of money and the two formatters are not read either
- * ({@see GROUND}): they are where money is worked and written.
- *
- * In the money parts ({@see PARTS}) every division, remainder and rounding call is a finding. A division
- * there that is not of money (of days, of seconds, of a count) is passed by the function it is in
- * ({@see NOT_MONEY}), each with its reason.
+ * It reads the code of the server's `app/`, of the plugins and of the frontend's `app/`; a test, a plugin's
+ * own included, is not read, nor are the ground of money and the two formatters, where money is worked and
+ * written. In the money parts every division, remainder and rounding call is a finding, and a division there
+ * that is not of money (of days, of seconds, of a count) is passed by the function it is in, each with its
+ * reason.
  */
 final class MoneyArithmeticAllowlist
 {

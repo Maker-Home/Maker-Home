@@ -9,9 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * How a referral code is written and read (REF-1, SEC-10): eight characters of Crockford's
- * base32 made of forty random bits, read without regard to case, with I and L read as 1 and O as 0, and
- * nothing else read as a code.
+ * How a referral code is written and read, in Crockford's base32 (REF-1, SEC-10).
  */
 final class ReferralCodeTextTest extends TestCase
 {

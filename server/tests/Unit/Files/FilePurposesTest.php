@@ -14,9 +14,7 @@ use App\Support\Files\FileRefused;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What files are kept for (SEC-17): a purpose is declared once by name, with at least one
- * type and one byte, is found by name and by the type of record its files belong to, and a refused file
- * is answered `fileRefused` with its reason.
+ * What files are kept for: a purpose declared once by name, with its types and its size (SEC-17).
  */
 final class FilePurposesTest extends TestCase
 {

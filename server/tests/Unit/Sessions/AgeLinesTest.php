@@ -8,6 +8,9 @@ use App\Enums\Sessions\AgeLine;
 use App\Support\Sessions\AgeLines;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A session's age lines as recorded, youngest first, a band with no line reading alone (AGE-4).
+ */
 final class AgeLinesTest extends TestCase
 {
     public function test_a_band_with_no_line_reads_alone(): void

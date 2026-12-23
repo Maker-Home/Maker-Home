@@ -12,8 +12,8 @@ use App\Support\WebsiteDirectory\ShownField;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A website directory entry is found by the words it shows and no others, ignoring case (DIR-1,
- * DIR-3), and a person who never chose shows nothing.
+ * A website directory entry is found by the words it shows and no others, ignoring case, and a person who
+ * never chose shows nothing (DIR-1, DIR-3).
  */
 final class ShownEntryTest extends TestCase
 {

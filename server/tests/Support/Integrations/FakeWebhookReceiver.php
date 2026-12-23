@@ -13,16 +13,16 @@ use App\Support\IncomingWebhooks\KeptFields;
 use App\Support\Refusal;
 
 /**
- * A working webhook receiver in memory (INT-5, SEC-26): a call is genuine when it carries
- * the HMAC-SHA-256 of its timestamp and body under the receiver's secret, made within five minutes of its
- * arrival. The body is JSON naming its record (`record`) and its own id (`id`). A call that carries no
- * signature is to be asked back, and asking back asks its sender at {@see SENDER_HOST}, the one address
- * its settings would fix, and proves it, named by its id, unless it says `"genuine": false`. Processing
- * keeps each call's id once, so a call processed twice has no further effect. A proven call that carries
- * `answer` is to be answered with it, as plain text, as a chat product's check of an address is. Of a
- * call it keeps the fields it reads ({@see KEPT}), so a field of any other name never reaches the store.
- * Told that its sender fails the next asking back ({@see $senderFails}), it answers that it cannot tell
- * now, and proves nothing and refuses nothing.
+ * A working webhook receiver in memory (INT-5, SEC-26): a call is genuine when it carries the HMAC-SHA-256 of
+ * its timestamp and body under the receiver's secret, made within five minutes of its arrival, and its body is
+ * JSON naming its record (`record`) and its own id (`id`).
+ *
+ * A call that carries no signature is to be asked back, and asking back asks its sender at the one host its
+ * settings would fix and proves it, named by its id, unless it says `"genuine": false`; while its sender is
+ * told to fail the next asking back, it answers that it cannot tell now, and proves nothing and refuses
+ * nothing. Processing keeps each call's id once, so a call processed twice has no further effect; a proven
+ * call that carries `answer` is to be answered with it, as plain text, as a chat product's check of an address
+ * is; and of a call it keeps the fields it reads, so a field of any other name never reaches the store.
  */
 final class FakeWebhookReceiver implements WebhookReceiver
 {

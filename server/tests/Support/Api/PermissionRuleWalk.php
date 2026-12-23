@@ -23,38 +23,19 @@ use Tests\Support\Standards\PathRule;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's checks of how operations declare their permissions (API-10, PRM-15;
- * docs/codingStandards.md, API), each failing a route by name with its reason:
+ * The standards test's checks of how operations declare their permissions, each failing a route by name with
+ * its reason (API-10, PRM-15; docs/codingStandards.md, API): the path rule, a resource or an action named
+ * where the path already reads as it, an action that is not the method's or the path's verb, a custom method
+ * whose action is not its path's verb, a preview built in for a holder its operation leaves out, an action
+ * named that no operation of its resource asks unnamed, a route declared a part of its record outside the
+ * census of parts or a census line whose route is gone, a verb's name, two operations of one key that disagree
+ * on who holds it, a built-in permission that names nobody, a PUT whose action is create, a relationship to a
+ * path parameter the path lacks, a controller that names a permission its route does not declare, a resource
+ * with no group or spread over several tags, and a tag whose operations ask permissions of two areas.
  *
- * - a path that breaks the path rule ({@see PathRule});
- * - a resource named by `byPath(resource:)` where the path's own word already reads as that name, and an action
- *   named by `byPath(action:)` where the method or the path's verb already reads as it;
- * - an action that is not the method's or the path's verb, outside the forms that name no key;
- * - a custom method whose permission's action is not its path's verb, but for one that asks All permissions,
- *   names its action (`byPath(action:)`), or is a preview whose path ends in `preview`;
- * - a preview built in for a holder that the operation it previews is not;
- * - an action named whose key no operation of its resource asks without naming it;
- * - a route declared a part of its record that is not in the census of such routes ({@see PathCensus::PART_OF}),
- *   a line of that census whose route no longer declares it, one whose path ends in a verb, and one that declares
- *   a credential change;
- * - a verb of the catalogue whose name breaks the rule of a verb's name;
- * - two operations of one key that say otherwise of who holds it: a role, good standing, any signed-in person
- *   or a relationship ({@see PermissionCatalogue::holderDisagreements()});
- * - a built-in permission that names nobody;
- * - a PUT whose permission's action is create: an operation that makes a record a client reads under that name
- *   is a POST to its collection, and a PUT asks edit;
- * - a relationship to a path parameter the path does not have, which the declarations' own problems name
- *   ({@see OperationDeclarations}) and the route walk reports;
- * - a controller whose code names a permission its route declares neither by its path nor by `AlsoAsks`;
- * - a resource with no group, or named at its collection or record under several tags but a built-in one the facts place under one of them
- *   ({@see PermissionCatalogue::resourceGroups()});
- * - a tag whose operations ask permissions of two areas, All permissions aside.
- *
- * Today's routes name their keys and break the path rule by design, until every route declares its permission
- * by rule. So over them the walk holds the checks of the forms, which only a route of a form meets, and the verbs'
- * names. Six checks hold every route only once {@see self::EVERY_ROUTE_DECLARES_BY_RULE} is true: the path rule,
- * the action and the custom method's verb over keys named on routes, the controllers' names, the groups and one
- * area for a tag. On constructed routes the tests hold all of them.
+ * Routes that name their keys and break the path rule by design are held only to the checks of the forms,
+ * which only a route of a form meets, and to the verbs' names, until every route declares its permission by
+ * rule; constructed routes are held to all of them.
  */
 final readonly class PermissionRuleWalk
 {
@@ -184,7 +165,7 @@ final readonly class PermissionRuleWalk
     }
 
     /**
-     * Each preview built in for a holder that the operation it previews is not built in for. A preview's holders
+     * Each preview built in for a holder the operation it previews leaves out. A preview's holders
      * are at most its operation's; good standing, given to the one key both ask, is held the same by the check of
      * one key's holders.
      *

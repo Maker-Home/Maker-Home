@@ -33,13 +33,9 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
 
 /**
- * The payment plugin of a developer's machine and the browser stage (INT-5, OPS-6,
- * PAY-1) passes its contract's conformance suite: its test fields choose each outcome, it remembers what
- * it did in the memory every process shares, a pending charge settles once it has waited, and it takes
- * no card. Its manifest is the one the suite is told of. Its suite runs a second time over the memory
- * the registry gives it, each call in a transaction ({@see SamplePaymentsInTransactionsTest}).
- * Its second copy, SamplePaymentsTwo, names the same session with the same manifest but for its name, and
- * carries the same script, so a page can offer two ways to pay.
+ * The payment plugin of a developer's machine and the browser stage passes its contract's conformance suite,
+ * over the memory every process shares and again in transactions ({@see SamplePaymentsInTransactionsTest},
+ * INT-5, OPS-6, PAY-1).
  */
 class SamplePaymentsTest extends PaymentInterfaceConformance
 {

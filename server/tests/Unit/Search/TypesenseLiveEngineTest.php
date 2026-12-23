@@ -17,17 +17,17 @@ use Tests\Support\Search\SearchEngineConformance;
 use Tests\Support\StaticSettings;
 
 /**
- * The code that speaks to Typesense against the real engine of a development site, the service mh-search,
- * in the group `engine`, which the default run leaves out: run on purpose inside the server's container
- * with `mh test phpunit unit --group engine`, with the containers up. It calls the engine at the
- * development host and port with the development engine's key, the values the development file gives the
- * server, and is skipped where that host does not resolve. Every collection it makes is a fresh one under
- * the server's prefix, and it drops none, so a run leaves a few small collections behind until the
- * service's volume is removed.
+ * The code that speaks to Typesense against the real engine of a development site, the service mh-search
+ * (ADM-13).
  *
- * To confirm against the engine, by this suite: that an equals on a list of text matches a value whole,
- * that a negative whole number is read in a filter, how a search of a collection there is none of is
- * answered inside a multi-search, and that a field outside the schema is kept and exported.
+ * It is in the group `engine`, which the default run leaves out: run on purpose inside the server's container
+ * with `mh test phpunit unit --group engine`, with the containers up. It calls the engine at the development
+ * host and port with the development engine's key, and is skipped where that host does not resolve. Every
+ * collection it makes is a fresh one under the server's prefix, and it drops none, so a run leaves a few small
+ * collections behind until the service's volume is removed. To confirm against the engine, by this suite: that
+ * an equals on a list of text matches a value whole, that a negative whole number is read in a filter, how a
+ * search of a collection there is none of is answered inside a multi-search, and that a field outside the
+ * schema is kept and exported.
  */
 #[Group('engine')]
 final class TypesenseLiveEngineTest extends SearchEngineConformance

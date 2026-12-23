@@ -31,16 +31,15 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
 
 /**
- * The one place that makes a caller of the permission tests' world, and gives a role, a certification, a key or
- * a token what it holds. Each caller is defined by who it is (a starting role by its starting key, a key of
- * a hardware preset, a token narrowed to an area), never by a permission of the code before the overhaul
- * but where a permission is read from the contract.
+ * The one place that makes a caller of the permission tests' world, and gives a role, a certification, a key
+ * or a token what it holds: each caller is defined by who it is (a starting role by its starting key, a key of
+ * a hardware preset, a token narrowed to an area), and never by a permission, but where one is read from the
+ * contract.
  *
- * A role and a certification hold a list of permissions, as the code stores them. A caller that was defined by
- * an area at a level is given the permissions that level of that area gave, each named here.
- *
- * Every caller is named to the run's caller identifier by a token of its own, which stands for a person's
- * session, a personal token or a key, so a call is identified as a real one is.
+ * A role and a certification hold a list of permissions, as the code stores them, and a caller defined by an
+ * area at a level is given the permissions that level of that area gave, each named here. Every caller is
+ * named to the run's caller identifier by a token of its own, which stands for a person's session, a personal
+ * token or a key, so a call is identified as a real one is.
  */
 final class HolderCallers
 {

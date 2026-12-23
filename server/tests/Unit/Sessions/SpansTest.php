@@ -9,9 +9,7 @@ use App\Support\Sessions\TimeSpan;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one check of a clash (EVT-25; decision 8 of the plan), over spans of time alone:
- * spans that overlap clash, spans that only touch do not, the spans of one holder never clash with each
- * other, and the first clash is the earliest wanted span's.
+ * The one check of a clash, over spans of time alone (EVT-25).
  */
 final class SpansTest extends TestCase
 {

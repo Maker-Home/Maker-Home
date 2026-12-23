@@ -8,6 +8,9 @@ use App\Console\Front\E2e\CheckoutStorage;
 use App\Console\Front\E2e\StageRunFolder;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The check that a browser test run wrote nothing into the checkout's two storage folders.
+ */
 final class CheckoutStorageTest extends TestCase
 {
     private string $checkout;

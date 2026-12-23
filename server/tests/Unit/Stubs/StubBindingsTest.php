@@ -39,10 +39,8 @@ use Tests\Support\Stubs\FakePriceQuotes;
 use Tests\TestCase;
 
 /**
- * The contracts later parts fulfil are each bound, so the application is whole without them; a part that binds
- * its own with `singleton()` gets it whichever service provider runs first; and each default, made here
- * and not read from the application, answers as its contract says it does. A default that guards refuses:
- * checkout is paused until the checkout guard is bound.
+ * The contracts later parts fulfil are each bound, so the application is whole without them, and each default
+ * answers as its contract says.
  *
  * Nothing here asserts which class the application binds, so a part that fulfils a contract edits none of it.
  */

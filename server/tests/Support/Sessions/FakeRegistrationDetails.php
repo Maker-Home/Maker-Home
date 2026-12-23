@@ -13,9 +13,8 @@ use App\Support\Sessions\RegistrationDetail;
 use App\Support\Sessions\RegistrationOther;
 
 /**
- * What sessions are to one person, as a test sets it ({@see RegistrationDetails}): each fact a test gives with
- * {@see set()}, by the session and the person; a session it gave none for is one the person holds no
- * registration for and may register for.
+ * What sessions are to one person, as a test sets it: each fact a test gives, by the session and the person; a
+ * session it gave none for is one the person holds no registration for and may register for.
  */
 final class FakeRegistrationDetails implements RegistrationDetails
 {

@@ -10,6 +10,9 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
+/**
+ * The frontend's half of `mh lint`: pint and larastan over the frontend's folder with a storage of their own.
+ */
 final class FrontendLintTest extends TestCase
 {
     private string $frontend;

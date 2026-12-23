@@ -9,10 +9,8 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's rule `typeWord` (Tests\Support\Standards\TypeWordAllowlist): a line that holds the
- * old word for a type is found in code, a view and a browser test, PostgreSQL's own `relkind` is not, and
- * the files that name the old word on purpose are not read. The samples are text in strings, never files
- * of the repository.
+ * The standards test's rule `typeWord` (Tests\Support\Standards\TypeWordAllowlist), over samples that are text
+ * in strings and never files of the repository.
  */
 final class TypeWordRuleTest extends TestCase
 {

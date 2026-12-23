@@ -38,8 +38,8 @@ use Tests\Unit\Contract\Samples\People\PutSketchPicture;
 use Tests\Unit\Contract\Samples\People\UnsubscribeSketch;
 
 /**
- * An operation's declarations read back from its route, and every way a route can fail to declare
- * itself whole.
+ * An operation's declarations read back from its route, and every way a route can fail to declare itself
+ * whole.
  */
 final class OperationDeclarationsTest extends TestCase
 {

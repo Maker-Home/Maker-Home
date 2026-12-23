@@ -22,10 +22,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * Calls out (SEC-65): an address is checked at every call, refused when it is not HTTPS or
- * resolves to anything not global unless its host is named as an exception, and the call is pinned to the
- * address checked, with the certificate verified, no redirect followed, and a time and a size limit.
- * Laravel's client is faked: nothing leaves the process.
+ * Calls out: the address checked at every call, the call pinned to the address checked, with no redirect
+ * followed (SEC-65).
  */
 final class CheckedOutboundHttpTest extends TestCase
 {

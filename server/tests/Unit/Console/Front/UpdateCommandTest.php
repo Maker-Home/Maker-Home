@@ -17,6 +17,10 @@ use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
 use Tests\Support\SnapshottingProcessRunner;
 
+/**
+ * `mh update` on a developer's machine and on a production host: what it stops, backs up, migrates, restarts
+ * and records, and how a killed update is resumed.
+ */
 final class UpdateCommandTest extends TestCase
 {
     /** The commit a pretend checkout is on before the update. */
@@ -67,7 +71,7 @@ final class UpdateCommandTest extends TestCase
     /** A migration a pretend pull brings, as git diff names its file. */
     private const string MIGRATION = 'server/database/migrations/2030_06_01_000000_add_a_column.php';
 
-    /** The line of an update recorded and asked for a backup not yet made, at the pretend moment. */
+    /** The line of an update recorded and asked for a backup still to be made, at the pretend moment. */
     private const string BEFORE_BACKUP = '2030-06-01 12:30:00 UTC left '.self::LEFT.', before its backup, by '.self::RAN_BY;
 
     /** The line of an update whose backup is made, at the pretend moment. */

@@ -10,8 +10,8 @@ use Tests\Support\Standards\StandardsChecker;
 use Tests\Support\Standards\StandardsVisitor;
 
 /**
- * Each parse rule finds what it is for and lets the rest be. The samples are code in strings, so they are
- * never loaded.
+ * Each parse rule finds what it is for and lets the rest be, over samples that are code in strings and never
+ * loaded.
  */
 final class StandardsCheckerTest extends TestCase
 {

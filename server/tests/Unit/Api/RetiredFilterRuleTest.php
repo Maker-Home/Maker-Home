@@ -26,16 +26,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * Every list of a record that retires keeps its retired records apart by the one filter (ADM-1,
- * API-5; codingStandards.md, a filter is one query field): `retired`, a yes or no that is false where it is left
- * out. Every model with `retired_at` is named here, with the lists and the neighbors reads of it, each of which
- * the committed contract shows taking the filter, or with the reason it has none; a model added later with
- * `retired_at` fails until it is named. Every list in the contract whose row carries `retiredAt`, and the
- * neighbors read beside it, takes the filter too, and every operation that takes it is one named here. The
- * committed file is read, which other tests hold to what the code generates.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * Every list of a record that retires keeps its retired records apart by the one filter, `retired` (ADM-1,
+ * API-5; docs/codingStandards.md, a filter is one query field).
  */
 #[Group('rules')]
 final class RetiredFilterRuleTest extends TestCase

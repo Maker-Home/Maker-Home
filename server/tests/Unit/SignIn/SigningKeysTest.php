@@ -10,9 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The sealed file that keeps the token signing pair (API-15, SEC-4, SEC-64): made whole,
- * readable by its owner alone, holding no key in the clear, opened only with the master key, and sealed
- * again under a new master key.
+ * The sealed file that keeps the token signing pair, opened only with the master key (API-15, SEC-4, SEC-64).
  */
 final class SigningKeysTest extends TestCase
 {

@@ -9,6 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\E2e\ServedApp;
 
+/**
+ * An app served by PHP's built-in server as the browser stage serves it takes the storage path, the
+ * environment and the listener it is given.
+ */
 final class BuiltInServerTest extends TestCase
 {
     /** @var list<ServedApp> */

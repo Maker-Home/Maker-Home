@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+/**
+ * `mh dev check-sign-in` walks the frontend's sign-in at each address of a development site and names the step
+ * that broke.
+ */
 final class CheckSignInCommandTest extends TestCase
 {
     private const string SERVER = 'https://server.localhost:8192';

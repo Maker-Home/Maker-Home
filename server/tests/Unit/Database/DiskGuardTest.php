@@ -10,6 +10,9 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeDatabaseHostDisk;
 use Tests\Support\StaticSettings;
 
+/**
+ * The disk guard runs a step only where the free space above the margin covers its largest figure.
+ */
 final class DiskGuardTest extends TestCase
 {
     private const int GB = 1073741824;

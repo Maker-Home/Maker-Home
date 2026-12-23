@@ -9,17 +9,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The server names a page of the frontend in one place (POR-24; docs/codingStandards.md,
- * Pages): every path of the frontend the server puts in a message, a link or an answer is a constant of
- * {@see FrontendPaths}. So no string written under `app/` outside that class starts with `/` and the first
- * segment of one of its paths. The server's own sign-in pages are the server's, and their paths do not
- * begin with a segment of the frontend's.
+ * The server names a page of the frontend in one place, {@see FrontendPaths}: no string under `app/` outside
+ * it starts with `/` and the first segment of one of its paths (POR-24; docs/codingStandards.md, Pages).
  *
- * {@see SERVERS_OWN} names the classes that write a path of the server's own operations whose first segment
- * is one of the frontend's too, each with what it writes.
- *
- * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before every
- * change is landed.
+ * {@see SERVERS_OWN} names the classes that write a path of the server's own operations whose first segment is
+ * one of the frontend's too, each with what it writes.
  */
 #[Group('rules')]
 final class FrontendPathsTest extends TestCase

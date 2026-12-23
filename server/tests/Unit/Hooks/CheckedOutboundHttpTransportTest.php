@@ -16,11 +16,13 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * Calls out through the real cURL handler (SEC-65), against a listener of the test's own
- * on the loopback address: the host is named as an exception allowed to resolve to a private address, its
- * name resolves (for the checked call) to the loopback address and to nothing in the name system, so a
- * call that reaches the listener went to the address the check pinned. The listener's certificate is for
- * that host, issued by an authority the call is told to trust.
+ * Calls out through the real cURL handler, against a listener of the test's own on the loopback address
+ * (SEC-65).
+ *
+ * The host is named as an exception allowed to resolve to a private address and resolves, for the checked
+ * call, to the loopback address and to nothing in the name system, so a call that reaches the listener went to
+ * the address the check pinned; the listener's certificate is for that host, issued by an authority the call
+ * is told to trust.
  */
 final class CheckedOutboundHttpTransportTest extends TestCase
 {

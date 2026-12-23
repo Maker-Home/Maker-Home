@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Process;
 use Symfony\Component\Clock\MockClock;
 use Tests\TestCase;
 
+/**
+ * `mh lint` runs every check, names the one that fails and passes `--fix` to pint alone.
+ */
 final class LintCommandTest extends TestCase
 {
     private string $frontend;

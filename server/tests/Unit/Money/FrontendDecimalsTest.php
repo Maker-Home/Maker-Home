@@ -12,9 +12,8 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The reference frontend's table of decimals is the server's (docs/codingStandards.md, Database and data):
- * the two apps share no code, so the frontend keeps its own copy in `MoneyAmount`, and this test holds the
- * copy to `Currencies`, the one truth. It reads the frontend's file as text and never loads it.
+ * The reference frontend's table of decimals is the server's `Currencies`, read as text and never loaded
+ * (docs/codingStandards.md, Database and data).
  */
 final class FrontendDecimalsTest extends TestCase
 {

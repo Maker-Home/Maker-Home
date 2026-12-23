@@ -9,7 +9,7 @@ use App\Models\Items\ItemUnit;
 
 /**
  * Which units are held, for tests (docs/codingStandards.md, Tests): the units a test says are held, and no
- * other, in place of the holdings part, which is not built yet.
+ * other, in place of the holdings part.
  */
 final class FakeUnitOccupancy implements UnitOccupancy
 {

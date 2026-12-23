@@ -9,10 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A release's version is read as the reader reads it (HW-15): numbers with dots, at most 32
- * characters, ordered part by part as numbers with a missing part read as zero. The cases are the reader's
- * own (`referenceReader/internal/release`), and where PHP's `version_compare` orders two versions
- * otherwise, the reader's order holds.
+ * A release's version is read and ordered as the reader reads it (HW-15).
+ *
+ * The cases are the reader's own (`referenceReader/internal/release`), and where PHP's `version_compare`
+ * orders two versions otherwise, the reader's order holds.
  */
 final class ReleaseVersionTest extends TestCase
 {

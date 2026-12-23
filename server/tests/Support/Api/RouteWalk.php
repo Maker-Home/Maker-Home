@@ -10,7 +10,6 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\ChangesCredentials;
-use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Requests\ApiRequest;
@@ -34,35 +33,18 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route as RouteFacade;
 
 /**
- * Walks the API's route files as the application loads them, and says what is wrong with each
- * operation: a declaration missing, twice or outside its catalogue, a controller not named for its
- * operation, a path parameter that nothing resolves, an operation declared twice, and the rules of the
- * declarations made where they apply, first-party only and keeping its own transactions
- * ({@see OperationDeclarations}). A file named `frontend*.php` is loaded under the first-party
- * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says. Only a GET of one record, or of
- * the one part a record has, takes `include`, and a list include is continued by a list under its read's path,
- * or for the read of a part under the path of the record that has it, with the include's own permission,
- * reauthentication and scopes, and given only where the private classes of the person its list names are asked.
+ * Walks the API's route files as the application loads them and says what is wrong with each operation: a
+ * declaration missing, twice or outside its catalogue, a controller not named for its operation, a path
+ * parameter that nothing resolves, an operation declared twice, the rules of the declarations where they
+ * apply, and the four censuses it holds (SEC-10, API-5, API-26, R129, R255).
  *
- * It also holds a census of the operations about a person (R129, SEC-10, R255): an operation whose
- * controller is given a person for a parameter of its path names that person, so a caller who may not read
- * them is answered as for an id that names nobody. A record of one person in a path is judged by its own
- * permission, limits and relationships, as its list is, and names nobody by being one. It passes only where the
- * operation says so ({@see CheckPermission::addressesPerson()}, or an answer that is that person's record),
- * where its permission is one no role and no key gives for another's record, only the relationship own,
- * or where it is in {@see self::notNamingPerson()} with its reason. Any other fails by name, so a
- * declaration of false is never passed because a row was written to match it.
- *
- * It holds every write to a declaration of the record's version tag (API-26, {@see self::ifMatchFindings()}):
- * each declares {@see RequireIfMatch} of a record whose answer a part registers, or none with its reason.
- *
- * And it holds a census of the filters of lists (API-5, SEC-10): every filter of a list and of a
- * neighbors read says which field of a row it reads, or the permission that shows what it reads, or is
- * in {@see self::filtersEveryoneSees()} with its reason.
- *
- * And it holds how each operation declares its permission ({@see PermissionRuleWalk}): over today's routes the
- * checks of the forms and the verbs' names, and every check once {@see PermissionRuleWalk::EVERY_ROUTE_DECLARES_BY_RULE}
- * is true.
+ * The censuses hold what a declaration alone cannot: an operation whose controller is given a person for a
+ * parameter of its path names that person, so a caller who may not read them is answered as for an id that
+ * names nobody, and passes only where the operation says so, where its permission reaches no other's record,
+ * or by a row with its reason, so a declaration of false is never passed because a row was written to match
+ * it; every write declares the record whose version tag it takes, or none with its reason; every filter of a
+ * list says which field of a row it reads or the permission that shows it, or is named with its reason; and
+ * every operation declares its permission as the permission walk holds it.
  */
 final readonly class RouteWalk
 {
@@ -277,7 +259,7 @@ final readonly class RouteWalk
     }
 
     /**
-     * What is wrong with the census of the operations that do not yet serve a key alone ({@see KeyCensus},
+     * What is wrong with the census of the operations that serve no key alone ({@see KeyCensus},
      * PRM-14): an operation that declares {@see NoKeyYet} with no row of `C2` or `D`; a row of
      * `C2` or `D` whose operation does not declare it, or is not served at all; a fact whose operation declares
      * it, or whose permission a role gives; a row whose file is not there; and more rows of a type than its
@@ -393,7 +375,7 @@ final readonly class RouteWalk
         return $findings;
     }
 
-    /** What a row of the permission catalogue says of its key, where it sits in the grid and who it is built in for. */
+    /** What a row of the permission catalogue says of its key, where it sits in the grid and its built-in holders. */
     public const array PERMISSION_PLACE = ['area', 'group', 'resource', 'action', 'verb', 'words', 'sentence', 'meaning', 'row', 'column', 'tick', 'builtIn', 'builtInFor'];
 
     /** The marks a row of the permission catalogue may carry beside its place. No mark keeps a permission from a key (PRM-14): `relationshipsUnder18` names the relationships of a mine key that hold only while the person is under 18. */

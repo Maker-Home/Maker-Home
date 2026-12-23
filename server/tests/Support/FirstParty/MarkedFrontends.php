@@ -24,18 +24,15 @@ use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\FakeActorContext;
 
 /**
- * First-party frontends for tests (API-13, API-17, API-16), made through the parts' own
- * services: a client registered with one return address on a host of its own, and a frontend's key that
- * holds the mark and names that client, made as the key service makes any key, past the rules a maker
- * answers to, as a test's own frontend. One made the only frontend on file at an origin a test names is
- * where a link in a message leads ({@see onFile()}). Its maker is a system admin, whose starting role holds the mark,
- * so the key has not outlived its maker.
+ * First-party frontends for tests, made through the parts' own services (API-13, API-16, API-17): a client
+ * registered with one return address on a host of its own, and a frontend's key that holds the mark and names
+ * that client, made as the key service makes any key, past the rules a maker answers to, by a system admin
+ * whose starting role holds the mark, so the key has not outlived its maker.
  *
- * A signed-in handle is a browser's session opened through the key by the first-party step's own session
- * start ({@see BrowserSessions}) and signed in there by the sign-in part's own step
- * ({@see SignIns::signIn()}), so it is what the server would hold for a browser that signed in through
- * that frontend. The caller sets who is acting. A handle left unsigned in holds one mark of the test's
- * own ({@see OPENED_MARK}), since the step keeps no session a call left nothing in.
+ * A signed-in handle is a browser's session opened through the key by the first-party step's own session start
+ * and signed in there by the sign-in part's own step, so it is what the server would hold for a browser that
+ * signed in through that frontend; a handle left unsigned in holds one mark of the test's own, since the step
+ * keeps no session a call left nothing in. The caller sets who is acting.
  */
 final readonly class MarkedFrontends
 {

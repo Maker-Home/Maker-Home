@@ -10,15 +10,10 @@ use App\Services\Certifications\CertificationStatuses;
 use Tests\TestCase;
 
 /**
- * Where a holding of a certification stands, worked out from its last grant's period and the
- * certification's figures (CERT-6, CERT-7, CERT-9, CERT-12, P6), at each boundary day. A
- * period of ten days that opens renewal three days before its end and can be renewed five days after it:
- * current through its seventh day, due for renewal from its eighth through its tenth, expired from its
- * eleventh through its fifteenth, lapsed from its sixteenth. A day before its first is current, as after
- * a renewal made early. One with no validity period is always current, one revoked is revoked whatever its
- * dates, and a change of the validity period counts each period from no earlier than the day it took
- * effect. A renewal's period starts the day after the old one ends, early or late; a grant after a lapse,
- * or to nobody, starts that day. Every day is built from today.
+ * Where a holding of a certification stands, worked out from its last grant's period and the certification's
+ * figures, at each boundary day (CERT-6, CERT-7, CERT-9, CERT-12, P6).
+ *
+ * Every day is counted from today.
  */
 final class CertificationStatusesTest extends TestCase
 {

@@ -10,9 +10,8 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's rule `commentHistory` (Tests\Support\Standards\CommentHistoryAllowlist): a comment
- * that says what was is found in a PHP file, in any case, a string is not a comment, and a file in a folder not yet read or the Arduino sketch is not read. The samples are text in
- * strings, never files of the repository.
+ * The standards test's rule `commentHistory` ({@see CommentHistoryAllowlist}), over
+ * samples that are text in strings and never files of the repository.
  */
 final class CommentHistoryRuleTest extends TestCase
 {

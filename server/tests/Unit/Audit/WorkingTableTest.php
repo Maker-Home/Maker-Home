@@ -10,8 +10,8 @@ use App\Services\Audit\WriteGuard;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The working-table list is the one the design reviews: each table with its reason, and the trail's own
- * tables never on it.
+ * The working-table list is the one reviewed by name, each table with its reason, and the trail's own tables
+ * never on it.
  */
 final class WorkingTableTest extends TestCase
 {

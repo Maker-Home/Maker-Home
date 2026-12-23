@@ -10,9 +10,8 @@ use App\Services\SecondFactor\SecondFactorService;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The second factor part's plain values (SEC-2, SEC-21): which factor a session records
- * for each way of proving, and the fingerprint a recovery code is kept as, which spaces, dashes and case
- * do not change and which never holds the code.
+ * The second factor part's plain values: the factor a session records, and a recovery code's fingerprint
+ * (SEC-2, SEC-21).
  */
 final class SecondFactorValuesTest extends TestCase
 {

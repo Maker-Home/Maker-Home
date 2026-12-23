@@ -10,8 +10,8 @@ use Database\Fixtures\Samples\SampleClock;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The clock the sample set is written under ({@see SampleClock}): it moves Carbon's moment, only ever
- * forward, and is released to the moment Carbon held before, a test's own included.
+ * The clock the sample set is written under moves Carbon's moment only forward and is released to the moment
+ * Carbon held before ({@see SampleClock}).
  */
 final class SampleClockTest extends TestCase
 {

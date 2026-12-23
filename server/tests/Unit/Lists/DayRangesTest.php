@@ -13,10 +13,7 @@ use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\StaticSettings;
 
 /**
- * A preset turned into a range of moments runs from the first moment of its first day to the first
- * moment of the day after its last, each found on its own day where the organization is
- * (ADM-1), so a day of a clock change is as long as it is there; and today is the
- * organization's, not UTC's.
+ * A preset turned into a range of moments, each found on its own day where the organization is (ADM-1).
  */
 final class DayRangesTest extends TestCase
 {

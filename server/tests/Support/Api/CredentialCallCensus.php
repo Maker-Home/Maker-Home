@@ -13,24 +13,17 @@ use App\Services\SignInPages\Passwords;
 
 /**
  * The census of every place in the server's code that changes how a person signs in or makes a credential
- * (API-18, API-22, PRM-14): each call of a method that changes a person's own sign-in
- * address, gives or moves a sign-in address, sets a password, sets up a second factor or replaces its
- * recovery codes, or makes a personal token or an integration key, with the operation it runs in and the
- * reason it is safe there. Beginning a second factor's set-up (`newAuthenticator`, `beginPasskey`) stores
- * nothing and is not held; the set-up is held where it is confirmed. The commands that make a signing key
- * make no person's credential and are not held. The route walk holds an operation by what it
- * declares; this holds the code by what it calls, so a call added anywhere, in an operation that declares
- * no such change, fails until it is reviewed and given its row.
+ * (API-18, API-22, PRM-14): each call of a method that changes a person's own sign-in address, gives or moves
+ * a sign-in address, sets a password, sets up a second factor or replaces its recovery codes, or makes a
+ * personal token or an integration key, with the operation it runs in and the reason it is safe there, so a
+ * call added anywhere in an operation that declares no such change fails until it is reviewed and given its
+ * row.
  *
- * A call is found where a file names one of these methods on a parameter or a property typed with its class
- * (`$this->signInAddresses->changeOwnAddress(`, `$keys->make(`), on the class resolved from the container in the same
- * expression, or on `$this` inside the class itself. Each row names the method, the file under server/, how
- * many times the file calls it, the operation (an operation id, a sign-in page by its method and path, or a
- * command by its name) and the reason.
- *
- * It holds the innermost call, the one into these classes. Where a row names a service of its own (the
- * sign-in pages' flows, the address requests and undos), a new operation that calls that service is not
- * held here: the route walk holds it by what it declares.
+ * A call is found where a file names one of these methods on a parameter or a property typed with its class,
+ * on the class resolved from the container in the same expression, or on `$this` inside the class itself, and
+ * the innermost call alone, the one into these classes: a new operation that calls a service of its own which
+ * such a row names is held by the route walk, by what it declares. Beginning a second factor's set-up stores
+ * nothing and is not held, and the commands that make a signing key make no person's credential.
  */
 final class CredentialCallCensus
 {

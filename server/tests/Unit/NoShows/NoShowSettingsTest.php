@@ -8,9 +8,7 @@ use App\Support\NoShows\NoShowSettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The settings of the no-show policy (EVT-21): a year's window, blocks of 30, 60 and 90
- * days, none counted without a seat limit; a value of the block days is a short list of whole days, none
- * less than the one before; and the first is for the second step, the last for every later one.
+ * The settings of the no-show policy (EVT-21).
  */
 final class NoShowSettingsTest extends TestCase
 {

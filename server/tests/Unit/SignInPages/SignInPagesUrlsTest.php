@@ -9,9 +9,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where a link lands (SEC-20, SEC-32, R271): on the server's pages when it is given no
- * landing, and otherwise at a path of a frontend's own joined to its origin, with the same secret in the
- * same query field.
+ * Where a link lands: on the server's pages, or at a path of a frontend's own joined to its origin (SEC-20,
+ * SEC-32, R271).
  */
 final class SignInPagesUrlsTest extends TestCase
 {

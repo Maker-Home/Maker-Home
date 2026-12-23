@@ -181,7 +181,7 @@ abstract class TestCase extends LaravelTestCase
 
     /**
      * Whether a service is one a swap forgets: a read-only class, which keeps nothing between two uses but
-     * a memo by the objects of one request, so it is built again from the collaborators now bound. A class
+     * a memo by the objects of one request, so it is made again from the collaborators now bound. A class
      * that is not read-only is a registry the parts filled as the application booted, and it stays.
      *
      * @param  object  $service  The service.
@@ -193,7 +193,7 @@ abstract class TestCase extends LaravelTestCase
 
     /**
      * Forget each stateless service the container built and still shares, under every name it is shared
-     * by, so the next one asked for is built anew with the collaborators in place now. One the test put in
+     * by, so the next one asked for is made anew with the collaborators in place now. One the test put in
      * place instead is kept. The container keeps what it shares out of sight, so it is read from inside it.
      * The controller dispatcher is forgotten with them: it extends Laravel's, which is not read-only, and
      * holds the answer writer, which would otherwise write every later answer with the services of the

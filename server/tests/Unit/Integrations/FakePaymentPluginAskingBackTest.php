@@ -8,10 +8,8 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * The fake payment plugin over a company that signs nothing passes its contract's conformance suite
- * too (INT-5, SEC-26, PAY-54): a call reporting a charge is answered ask back at the door,
- * and is proven by asking the company back for the call by its id, so the suite's path for a plugin
- * that proves by asking back is proven on a fake.
+ * The fake payment plugin over a company that signs nothing passes its contract's conformance suite by asking
+ * back (INT-5, SEC-26, PAY-54).
  */
 final class FakePaymentPluginAskingBackTest extends FakePaymentPluginTest
 {

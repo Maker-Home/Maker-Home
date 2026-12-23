@@ -23,10 +23,7 @@ use Tests\Support\Stubs\FakeSinglePurposeLinkRepository;
 use Tests\TestCase;
 
 /**
- * The fakes of the stubs' contracts answer what each contract allows, refusals included, so a part built on one can
- * drive its own refusal paths: a quote refused with each of its codes, or priced with adjustments and
- * taxes; a case refused, kept with its cause and closed; a link refused; a donation that is not above
- * nothing refused.
+ * The fakes of the stubs' contracts answer what each contract allows, refusals included.
  */
 final class StubFakesTest extends TestCase
 {

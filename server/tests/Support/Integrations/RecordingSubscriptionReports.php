@@ -10,8 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * The core's taker of reports about subscriptions a payment company runs itself, for a test
- * (`docs/requirements/payments.md`): it keeps every report it is handed, in order, a repeat included.
+ * The core's taker of reports about subscriptions a payment company runs itself, for a test: it keeps every report it is handed, in order, a repeat included.
  */
 final class RecordingSubscriptionReports implements SubscriptionReports
 {

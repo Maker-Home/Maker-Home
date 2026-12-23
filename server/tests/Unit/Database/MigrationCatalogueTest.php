@@ -9,6 +9,10 @@ use App\Services\Database\MigrationCatalogue;
 use App\Support\Refusal;
 use Tests\TestCase;
 
+/**
+ * The catalogue of migrations finds a migration by its whole name or by words, and refuses a folder that is
+ * not one.
+ */
 final class MigrationCatalogueTest extends TestCase
 {
     private const array AMONG = ['0001_01_01_000000_create_framework_tables', '0001_01_01_000001_create_migration_steps_table', '0002_01_01_000001_create_framework_notes'];

@@ -9,9 +9,8 @@ use App\Enums\Catalogue\HardwareType;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The classes of the hardware types (HW-2): every class in `app/Support/Hardware/Types/` states
- * one type's facts and is named by exactly one case of the catalogue's enum, so a class added there and not
- * listed, or listed twice, fails here.
+ * Every class under `app/Support/Hardware/Types/` states one type's facts and is named by exactly one case of
+ * the catalogue's enum (HW-2).
  */
 final class HardwareTypeDefinitionsTest extends TestCase
 {

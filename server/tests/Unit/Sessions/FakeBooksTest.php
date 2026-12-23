@@ -11,6 +11,9 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Sessions\FakeCategoryRepository;
 use Tests\Support\Sessions\FakeProgramRepository;
 
+/**
+ * The categories' and the programs' fakes answer a record by id and by key, retired ones included.
+ */
 final class FakeBooksTest extends TestCase
 {
     public function test_the_categories_fake_answers_a_category_by_id_and_by_key_retired_ones_included(): void

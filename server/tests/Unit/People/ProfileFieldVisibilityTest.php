@@ -9,8 +9,8 @@ use App\Enums\People\ProfileFieldVisibility;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Who sees a value of a field the organization defines is one of three of the catalogue's visibility
- * classes, and a value only admins see is never offered in the directory (MEM-13, DIR-1).
+ * Who sees a value of a field the organization defines is one of three visibility classes, and a value only
+ * admins see is never offered in the directory (MEM-13, DIR-1).
  */
 final class ProfileFieldVisibilityTest extends TestCase
 {

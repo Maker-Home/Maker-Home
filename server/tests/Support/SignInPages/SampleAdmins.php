@@ -11,11 +11,9 @@ use Database\Fixtures\SampleAdminFixture;
 use Tests\TestCase;
 
 /**
- * The two sample admins of a development machine (OPS-37), for a test that pins what holds
- * for both: the system admin and the second sample sign-in, who holds the Membership role alone. A test
- * takes {@see sampleAdmins()} for its data and is given each one's sign-in address, short name,
- * password and a read their role gives, and makes the person with {@see sampleAdminAt()}, as the sample
- * data makes them.
+ * The two sample admins of a development machine, for a test that pins what holds for both (OPS-37): the
+ * system admin and the second sample sign-in, who holds the Membership role alone, each with their sign-in
+ * address, short name, password and a read their role gives, made as the sample data makes them.
  *
  * @phpstan-require-extends TestCase
  */

@@ -37,13 +37,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's step 8, the rules plugins add (ACC-2, ACC-3, INT-10, P5), with a scripted
- * set of rules: none asks nothing and changes nothing; an allow and no opinion change neither an answer
- * that allowed nor one that refused; a denial refuses an answer that allowed, its plugin and code kept, and
- * never lets in one refused at any earlier step, a session pass's among them; a failure refuses with its own
- * reason and no code; each rule's reason comes in the rules' order after every earlier reason; no rule is
- * asked where the answer ended before it; the request holds public ids alone, the moment in UTC; and each
- * reason has its two lines.
+ * The decider's step 8, the rules plugins add, over a scripted set of rules (ACC-2, ACC-3, INT-10, P5).
  */
 final class RuleDecisionTest extends TestCase
 {

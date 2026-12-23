@@ -14,17 +14,13 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `sessionPublisherInterface` contract (INT-5, EVT-13): a
- * publisher's own test extends it, and the publisher is accepted when it passes. It publishes a listing
- * and answers the place's id for it and its url there, a different id for each listing; it updates and
- * unpublishes a listing it published; it publishes a listing whose words hold what a place may read as
- * markup or a mention, and a run of repeats with each of its dates; and its own test answers without
- * throwing.
+ * The conformance suite of the `sessionPublisherInterface` contract (INT-5, EVT-13): a publisher's own test
+ * extends it, and the publisher is accepted when it passes.
  *
- * A publisher for a place that gives a program no way in, or whose account there does not allow it, says so
- * in one place ({@see postedByHand()}): every case then holds that each call refuses, with words for an
- * admin and a code other than `unavailable`, so the listing waits for a person to post it by hand and is
- * never asked again as if the place were down.
+ * A publisher for a place that gives a program no way in, or whose account there does not allow it, says so in
+ * one place: every case then holds that each call refuses, with words for an admin and a code other than
+ * `unavailable`, so the listing waits for a person to post it by hand and is never asked again as if the place
+ * were down.
  */
 abstract class SessionPublisherInterfaceConformance extends TestCase
 {

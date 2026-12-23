@@ -64,9 +64,7 @@ use Tests\Support\Includes\SampleRecordInclude;
 use Tests\TestCase;
 
 /**
- * The contract writes a read's includes from the includes its parts added (API-25, R577,
- * R578): `x-includable` on the read, the record's schema of its includes, and the three fields of the
- * record, none required; and it stops where an include and its read do not agree.
+ * The contract writes a read's includes from the includes its parts added (API-25, R577, R578).
  */
 final class IncludesContractTest extends TestCase
 {

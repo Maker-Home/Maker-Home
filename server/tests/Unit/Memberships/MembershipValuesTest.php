@@ -15,8 +15,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The memberships part's small values: which change of standing announces which hook, how standings
- * rank, what each writer records, and the days a span covers.
+ * The memberships part's small values: hooks by change of standing, the rank of standings, what each writer
+ * records, and the days a span covers.
  */
 final class MembershipValuesTest extends TestCase
 {

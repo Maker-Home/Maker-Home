@@ -71,12 +71,9 @@ use Tests\Support\Stubs\SampleDueItemSource;
 use Tests\TestCase;
 
 /**
- * What still waits for the part that fulfils it, since a contract is bound before it is fulfilled: each contract
- * still at its default, each default a wrapper still holds, and each type of line, reason for a hold, type
- * of link and task list that no part has registered is named, and `mh stubs waiting` fails while any is. Once
- * the tree declares its phase whole, nothing may wait.
+ * What still waits for the part that fulfils it, and that `mh stubs waiting` fails while anything does.
  *
- * Every reader here but the last test's is built from values of its own, so a part that fulfils a contract or
+ * Every reader here but the last test's is made from values of its own, so a part that fulfils a contract or
  * registers an entry edits none of this.
  */
 final class WaitingStubsTest extends TestCase

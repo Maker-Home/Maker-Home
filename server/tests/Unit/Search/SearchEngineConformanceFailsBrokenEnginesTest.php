@@ -11,10 +11,8 @@ use Tests\Support\Search\Broken\BrokenSearchFlaw;
 use Tests\Support\Search\Broken\BrokenSearchSuite;
 
 /**
- * The search engine's conformance suite tells an engine that keeps its rules from one broken on purpose
- * (ADM-13): every case passes for the faithful engine, and each case that holds a rule
- * fails for an engine that breaks it, by the words of that rule's assertion and not by some other
- * rule it happens to meet.
+ * The search engine's conformance suite tells a faithful engine from one broken on purpose, by the words of
+ * the rule's assertion (ADM-13).
  */
 final class SearchEngineConformanceFailsBrokenEnginesTest extends TestCase
 {

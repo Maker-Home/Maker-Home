@@ -4,21 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Sessions;
 
-use App\Services\Sessions\PricingLevels;
-use App\Services\Sessions\SessionLists;
-use App\Services\Sessions\SessionRecords;
-use App\Services\Sessions\SessionRepository;
-use App\Services\Sessions\SessionRules;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An event's prices, materials fee, length and seats are read in one place (EVT-1, EVT-2,
- * EVT-6, P6): a class's are its program's until it records what it ran at, so a read of an event's eight
- * columns anywhere but the reader ({@see SessionRules}), the writers ({@see SessionRepository}, {@see SessionRecords})
- * and the calendar's `free` filter ({@see SessionLists}) would answer a class with nothing, or with its
- * program's where it ran at its own. The model declares them, the programs part names its own columns
- * of the same names on a program, and the prices are a pricing level's, which its own reader and writer
- * name ({@see PricingLevels}).
+ * An event's prices, materials fee, length and seats are read in one place: no file but the reader, the
+ * writers and the calendar's `free` filter reads the eight columns (EVT-1, EVT-2, EVT-6, P6).
  */
 final class PricesAndSeatsReadOnceTest extends TestCase
 {

@@ -8,8 +8,8 @@ use App\Support\JobQueue\QueuedJobDetails;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The facts the queue keeps in a job's payload (`docs/reference/architecture.md`, LOG-2): read back only when
- * whole, with ids that are public ids, and the type made from Laravel's name for the job.
+ * The facts the queue keeps in a job's payload, read back only when whole (`docs/reference/architecture.md`,
+ * LOG-2).
  */
 final class QueuedJobDetailsTest extends TestCase
 {

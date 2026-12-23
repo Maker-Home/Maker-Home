@@ -10,7 +10,7 @@ use App\Support\Sessions\AgeWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A session's age lines in the short words a person reads on the calendar and the session's page.
+ * A session's age lines in the short words a person reads on the calendar and the session's page (AGE-4).
  */
 final class AgeWordsTest extends TestCase
 {

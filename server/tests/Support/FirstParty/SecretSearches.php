@@ -8,12 +8,12 @@ use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a test that looks for a secret searches, read as it really is (LOG-3, SEC-19,
- * section 7 of the plan): every browser session the store holds, decrypted as the store would read it,
- * since the store encrypts each payload and a search of the ciphertext finds nothing; and the arguments of
- * every call in an exception's trace, in full, as a report that keeps arguments would show them. A test
- * that uses it runs the failing call with arguments kept ({@see withArgumentsInTraces()}), since the
- * development settings leave them out.
+ * What a test that looks for a secret searches, read as it really is (LOG-3, SEC-19): every browser session
+ * the store holds, decrypted as the store would read it, since the store encrypts each payload and a search of
+ * the ciphertext finds nothing; and the arguments of every call in an exception's trace, in full, as a report
+ * that keeps arguments would show them.
+ *
+ * The failing call is run with arguments kept, since the development settings leave them out.
  */
 trait SecretSearches
 {

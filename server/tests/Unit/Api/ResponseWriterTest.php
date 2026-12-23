@@ -33,10 +33,8 @@ use Tests\Support\Api\RecordingFieldsShown;
 use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
- * What an operation returns becomes its answer: typed fields in order, each value in its API form, a
- * person's fields only where the caller may see their class, and a record given whole or not at all. A
- * person signed in is given every person a record mentions; a caller not signed in, here a link's token,
- * only a person it sees something of, as before.
+ * What an operation returns becomes its answer: typed fields in order, a person's fields only where the caller
+ * sees their class, and a record whole or not at all.
  */
 final class ResponseWriterTest extends TestCase
 {
@@ -150,11 +148,11 @@ final class ResponseWriterTest extends TestCase
         {
             /**
              * @param  string  $name  A field every row carries.
-             * @param  ?array<mixed>  $held  Null in PHP where it was not read.
+             * @param  ?array<mixed>  $held  Null in PHP for a field not read.
              */
             public function __construct(
                 public string $name,
-                /** @var list<string> A field read alone, which a row is built without. */
+                /** @var list<string> A field read alone, which a row is made without. */
                 #[ReadAlone] public ?array $held,
             ) {}
         };

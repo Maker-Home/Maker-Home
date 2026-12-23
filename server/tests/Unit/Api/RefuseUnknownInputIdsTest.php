@@ -20,11 +20,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Tests\TestCase;
 
 /**
- * An id of none of a field the step that resolves the input's ids only looks for is refused by the operation where
- * it takes the record, and a call with one never ends in success nor calls out (SEC-10, API-1): the
- * step that holds it lets the operation's own refusal stand, answers the held refusal in place of a success, which the
- * transaction step then rolls back as it rolls back every refusal, and refuses a plugin's call and a commit before a
- * call out while the operation runs.
+ * An id of none in a field the step only looks for is refused by the operation where it takes the record, and
+ * never ends in success or a call out (SEC-10, API-1).
  */
 final class RefuseUnknownInputIdsTest extends TestCase
 {

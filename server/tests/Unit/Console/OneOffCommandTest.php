@@ -15,6 +15,10 @@ use Tests\Support\FixedOperatorDetails;
 use Tests\Support\SampleOneOffCommand;
 use Tests\TestCase;
 
+/**
+ * The base of a one-off script: a dry run unless told, the person it is for, and what is asked on a terminal
+ * and refused off one.
+ */
 final class OneOffCommandTest extends TestCase
 {
     private const string PERSON = 'h4Tq9ZsL';

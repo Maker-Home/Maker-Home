@@ -9,8 +9,7 @@ use App\Support\Settings\SettingValues;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A structured setting is changed in place as JSON Merge Patch has it (RFC 7396), on JSON as sent, with
- * objects kept apart from lists.
+ * A structured setting is changed in place as JSON Merge Patch has it (RFC 7396).
  */
 final class MergePatchTest extends TestCase
 {

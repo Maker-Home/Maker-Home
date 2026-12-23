@@ -14,6 +14,9 @@ use App\Support\People\PostalAddress;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The people part's values: an age band, a postal address, a person's details and the holders of references.
+ */
 final class PeopleValuesTest extends TestCase
 {
     public function test_an_age_band_holds_its_first_age_and_not_its_last(): void

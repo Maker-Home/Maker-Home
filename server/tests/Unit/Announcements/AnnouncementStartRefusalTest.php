@@ -9,8 +9,8 @@ use App\Support\Api\StandardRefusals;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A refusal of the broadcasts part that names the broadcast's send time is answered as naming the announcement's
- * start, the field its caller sent (MSG-12); any other refusal is answered as it is.
+ * A refusal of the broadcasts part that names the broadcast's send time is answered as naming the
+ * announcement's start (MSG-12).
  */
 final class AnnouncementStartRefusalTest extends TestCase
 {

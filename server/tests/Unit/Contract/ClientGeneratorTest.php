@@ -14,12 +14,8 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * The reference frontend's client is generated from the contract (API-1, R45): the
- * committed files are what the generator writes, each obeys the standards' typing rules, and the client
- * calls each operation through its transport and reads its answer as typed values.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The reference frontend's client is generated from the contract, and the committed files are what the
+ * generator writes (API-1, R45).
  */
 #[Group('rules')]
 final class ClientGeneratorTest extends TestCase

@@ -9,13 +9,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * What an app keeps is answered by its own two operations, and given beside the read of who is calling by its
- * include alone (API-27): no other operation's answer and no other schema but that read's map of
- * includes carries the schema `appData`, so no other read of a person, list or include can grow to give it. The committed file is read, which other tests hold to what the code
- * generates.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * What an app keeps is answered by its own two operations and the include of the read of who is calling, and
+ * no other schema carries `appData` (API-27).
  */
 #[Group('rules')]
 final class AppDataAnsweredAloneTest extends TestCase

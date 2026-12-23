@@ -10,11 +10,8 @@ use Database\Fixtures\Samples\SampleSetWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The organization's words stay in one place ({@see SampleSetWords}): its name, the name of each area
- * sessions are held in that the access bench does not make, and each program's and session's title, stand in no file of the server's code, its tests outside the sample set's own
- * folders, its fixtures outside the sample set's folder, the reference frontend or the browser tests. Every
- * name the sample set finds its records by ({@see self::names()}) stands in none of them but the browser tests,
- * so a test takes the name from the sample set's constant and never makes a record a later load of the set refuses.
+ * The organization's words and the names the sample set finds its records by stay in one place, {@see
+ * SampleSetWords}, and stand in no file of the code or the tests outside it.
  */
 final class SampleWordsTest extends TestCase
 {

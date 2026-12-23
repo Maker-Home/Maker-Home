@@ -14,9 +14,8 @@ use App\Enums\Sessions\SessionRegistration;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The session publisher's contract (EVT-13, INT-1, INT-12): the capability names it at its
- * version, a listing is handed what the public may read of a session and nothing more, and a value that
- * breaks the contract's rules is nonsense the guard records (INT-11).
+ * The session publisher's contract: the capability, what a listing is handed, and what is nonsense (EVT-13,
+ * INT-1, INT-11, INT-12).
  */
 final class SessionListingValuesTest extends TestCase
 {

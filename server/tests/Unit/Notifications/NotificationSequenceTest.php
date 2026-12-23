@@ -11,8 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Notifications\ScriptedSequenceReceivers;
 
 /**
- * A sequence as a part declares it (NTF-4, decision 34): a key of a notification key's
- * shape, at least one step, and the setting its steps are kept in, named from its key.
+ * A sequence as a part declares it (NTF-4).
  */
 final class NotificationSequenceTest extends TestCase
 {

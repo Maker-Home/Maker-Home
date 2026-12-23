@@ -9,8 +9,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A place a plugin answers (MSG-12): the most characters its pin holds is a
- * whole number of 1 or more, and anything else is nonsense.
+ * A place a plugin answers: the most characters its pin holds is a whole number of 1 or more (MSG-12).
  */
 final class MessageDestinationTest extends TestCase
 {

@@ -11,6 +11,10 @@ use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The declared default settings: each answers its default for its own type, and a name is declared once in
+ * lowerCamelCase (OPS-16).
+ */
 final class DeclaredDefaultSettingsTest extends TestCase
 {
     public function test_each_declared_setting_answers_with_its_default(): void

@@ -12,12 +12,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * PostgreSQL's tools (OPS-3, LOG-3, SEC-4), driven with small scripts standing for them:
- * a tool is found in the first folder that has it as a program and refused plainly when none has; its
- * output is handed on and its input fed as they come; the password reaches it in its environment and
- * never on its command line; a failure says the tool's first error line and none of the lines after it,
- * which can quote the data; an output taker that fails ends the tool; and a tool that stops reading its
- * input ends the run with its own words.
+ * PostgreSQL's tools, driven with small scripts standing for them (OPS-3, LOG-3, SEC-4).
  */
 final class PostgresToolsTest extends TestCase
 {

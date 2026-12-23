@@ -49,7 +49,7 @@ final class StandardsCache
     ) {}
 
     /**
-     * The cache in its folder, with what the last run left where it was left under the same key.
+     * The cache in its folder, with what the last run left under the same key.
      *
      * @param  string  $folder  The cache's folder.
      * @param  string  $key  What the whole cache is good for.

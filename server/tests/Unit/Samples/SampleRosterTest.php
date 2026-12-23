@@ -12,11 +12,8 @@ use Database\Fixtures\Samples\SampleSize;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The people of the sample set ({@see SampleRoster}): 150, each with a made-up first name no two alike,
- * the family name Sample, an address under example.org and a number in the range kept for fiction; 94
- * memberships covering 114 people, in the standings and on the plans the set says; the households, the
- * young people and their guardians; the six who sign in; each member with a case of a failed payment on
- * file before it opens; and a small set of fifteen with one or more of every type.
+ * The people of the sample set, their memberships, households, guardians and sign-ins, and the small set
+ * ({@see SampleRoster}).
  */
 final class SampleRosterTest extends TestCase
 {

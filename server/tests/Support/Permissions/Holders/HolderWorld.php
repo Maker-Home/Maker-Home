@@ -14,14 +14,13 @@ use Illuminate\Database\Query\Builder;
  * chosen, and for each relationship who stands in it to which records.
  *
  * A record is chosen by a natural fact of it (a name, a title, a time it is about), never by its id, so the
- * same record is chosen on every run. A parameter whose records have no table of their own (a task, a
- * search's result, a key of a catalogue) is chosen from the list the API gives All permissions at the path
- * before it, first row first.
- *
- * A relationship is a set of callers and, for each, a filter: the rows the caller stands in it to, by the
- * column that names them (`people.id` for a person's own row, `person_id` for a record of a person,
- * `session_id` for a record of a class, `registrations.id` for a registration made for another). A parameter whose table has a column the filter names is chosen among
- * those rows; any other is chosen as for everyone.
+ * same record is chosen on every run; a parameter whose records have no table of their own (a task, a search's
+ * result, a key of a catalogue) is chosen from the list the API gives All permissions at the path before it,
+ * first row first. A relationship is a set of callers and, for each, a filter: the rows the caller stands in
+ * it to, by the column that names them (`people.id` for a person's own row, `person_id` for a record of a
+ * person, `session_id` for a record of a class, `registrations.id` for a registration made for another), so a
+ * parameter whose table has a column the filter names is chosen among those rows, and any other as for
+ * everyone.
  */
 final class HolderWorld
 {

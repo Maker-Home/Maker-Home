@@ -16,6 +16,10 @@ use App\Support\Sessions\AgeLines;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\StaticSettings;
 
+/**
+ * The check of a session's age lines against the bands: one line a band, each naming its field, youngest first
+ * (AGE-4).
+ */
 final class AgeLineCheckTest extends TestCase
 {
     private StaticSettings $settings;

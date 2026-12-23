@@ -13,8 +13,7 @@ use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\StaticSettings;
 
 /**
- * The decent hours texts keep to (NTF-7): read in the organization's time zone, never in
- * UTC, from the first hour up to the last, the first one inside and the last one outside.
+ * The decent hours texts keep to, read in the organization's time zone (NTF-7).
  */
 final class TextHoursTest extends TestCase
 {

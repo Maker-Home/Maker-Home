@@ -12,8 +12,7 @@ use Tests\Support\RecordingRequestTimeLimit;
 use Tests\Support\StaticSettings;
 
 /**
- * Every request is limited to the setting's seconds: a value stored past the greatest is read as the
- * greatest, one below a second as one second, and the request goes on.
+ * Every request is limited to the setting's seconds, held between one second and the greatest.
  */
 final class LimitRequestTimeTest extends TestCase
 {
