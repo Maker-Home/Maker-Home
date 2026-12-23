@@ -82,19 +82,6 @@ final class EveryListTest extends ApiTestCase
     private const array GROWING = ['listAuditEntries', 'listLogEntries'];
 
     /**
-     * The lists that read again for each row they give, by their operation, each with the statements it was
-     * measured to add for each row: each is a finding to mend by reading the fact once for the page. A list not
-     * named here that reads again for its rows fails the test, and one named here that reads once fails it until
-     * it is taken out, so the list only shrinks.
-     *
-     * @var array<string, int>
-     */
-    private const array NOT_LEVEL = [
-        // Each task list is counted by its own reader; the faults list's reads two backup runs and the plugins twice. The task lists are a fixed catalogue.
-        'listTaskLists' => 2,
-    ];
-
-    /**
      * The one list each shared pager is proven on by a whole walk at the small page, there and back, by
      * its operation: a list of rows by {@see CursorPager::page()}, the certifications people hold, ordered
      * by a name with ties broken by the row; a list held in memory by {@see CursorPager::slice()}, the
@@ -317,22 +304,14 @@ final class EveryListTest extends ApiTestCase
     public function test_a_list_costs_the_same_statements_for_more_rows(array $walk): void
     {
         $grows = [];
-        $level = [];
         foreach ($walk['measured'] as $operationId => $measured) {
             $repeating = self::repeating($measured);
-            if ($repeating !== [] && ! isset(self::NOT_LEVEL[$operationId])) {
+            if ($repeating !== []) {
                 $shapes = array_map(static fn (string $shape, array $counted): string => "  {$counted[0]} more: {$counted[1]}\n    {$shape}", array_keys($repeating), $repeating);
                 $grows[] = "{$operationId}: {$measured['one']} statements for one row, {$measured['more']} for {$measured['size']}; asked again for the rows:\n".implode("\n", $shapes);
             }
-            if ($repeating === [] && isset(self::NOT_LEVEL[$operationId])) {
-                $level[] = $operationId;
-            }
         }
         $this->assertSame([], $grows, "A list reads once for each row it gives: read the fact once for the page.\n".implode("\n", $grows));
-        $this->assertSame([], $level, 'A list named as not level is level now: take it out of NOT_LEVEL.');
-        if ((string) getenv(self::ONLY) === '') {
-            $this->assertSame([], array_values(array_diff(array_keys(self::NOT_LEVEL), array_keys($walk['measured']))), 'Each list named as not level is walked and measured.');
-        }
     }
 
     /**
