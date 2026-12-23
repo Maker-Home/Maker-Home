@@ -41,7 +41,7 @@ trait ViolationTextRules
     }
 
     /**
-     * The texts and links sent, each null where it was left out.
+     * The texts and links sent, each null for one not sent.
      */
     public function text(): ViolationText
     {

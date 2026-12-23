@@ -35,8 +35,6 @@ final readonly class CancelPlanChange
      * Send it.
      *
      * @param  Request  $request  The form, which carries nothing but its token.
-     * @param  string  $membershipId  The membership's id, from the path.
-     * @param  string  $planChangeId  The change's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId, string $planChangeId): RedirectResponse
     {

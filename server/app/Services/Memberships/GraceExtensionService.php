@@ -13,10 +13,10 @@ use Illuminate\Database\Query\Builder;
 /**
  * The admins' extensions of the grace of memberships, as standing and the answers read them
  * (PAY-26, MEM-6, P6): each membership's rows, the oldest first, each applying from the
- * moment it was made. Standing reads them inside the statement that reads the paid spans
- * ({@see getHistoryQuery()}); every other read takes one statement for any number of memberships. While the
- * migration that adds the table is pending ({@see GraceExtensionsTable}), no membership has one, so
- * standing is read as before. It writes nothing; {@see GraceExtensionWriter} does.
+ * moment it was made. Standing reads them inside the statement that reads the paid spans; every other read
+ * takes one statement for any number of memberships. While the migration that adds the table is pending
+ * ({@see GraceExtensionsTable}), no membership has one, so standing reads the plan's grace alone. It writes
+ * nothing; {@see GraceExtensionWriter} does.
  */
 final readonly class GraceExtensionService implements GraceExtensions
 {
@@ -33,8 +33,8 @@ final readonly class GraceExtensionService implements GraceExtensions
      * The day grace ends for each membership whose grace was extended at a moment: the last day the newest
      * row made by then names, where it is an extension.
      *
+     * @param  \DateTimeImmutable  $at  The moment: a row made after it is not in force.
      * @param  list<Membership>  $memberships  The memberships.
-     * @param  \DateTimeImmutable  $at  The moment: a row made after it is not yet in force.
      * @return array<int, string> By the membership's row key; one with none, or whose newest is a clearing, is left out.
      */
     #[\Override]
@@ -53,7 +53,6 @@ final readonly class GraceExtensionService implements GraceExtensions
     /**
      * Each membership's rows, the oldest first.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>> By the membership's row key; one with none is left out.
      */
     #[\Override]
@@ -122,8 +121,6 @@ final readonly class GraceExtensionService implements GraceExtensions
 
     /**
      * The newest row of one membership, whatever it says; null where it has none.
-     *
-     * @param  Membership  $membership  The membership.
      */
     public function newestOf(Membership $membership): ?GraceExtension
     {

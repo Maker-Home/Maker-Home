@@ -13,12 +13,12 @@ use App\Support\PublicId;
 use App\Support\WebsiteDirectory\ShownEntry;
 
 /**
- * One person as the website directory shows them (DIR-1 to DIR-4, D298): their name and
+ * One person as the website directory shows them (DIR-1 to DIR-4): their name and
  * what they chose to show of the rest, their pronouns among their values where the organization offers
  * such a field, and the programs they have completed, and nothing else. It never holds an email address.
  * What it holds is decided by the person's own choices, read in one place, and not by the caller's roles:
  * it is given only to a member in good standing or grace, of a person listed, in good standing or grace
- * and known to be 18 or older (D231).
+ * and known to be 18 or older (DIR-1).
  */
 final readonly class WebsiteDirectoryEntry
 {
@@ -27,20 +27,20 @@ final readonly class WebsiteDirectoryEntry
      * @param  string  $name  Their display name.
      * @param  ?string  $photoUrl  The address of their photo where it shows, read by its own operation, whose query changes when the photo does, so a changed photo is a new address; null where none shows.
      * @param  list<WebsiteDirectoryEntryField>  $fields  The values they chose to show, in the fields' key order.
-     * @param  ?list<Reference>  $completedPrograms  The programs they have completed, by name. Given by the read of the entry alone. Empty while completing a program is not recorded.
+     * @param  ?list<Reference>  $completedPrograms  The programs they have completed, by name. Given by the read of the entry alone, and empty: the entry carries none (DIR-1).
      */
     public function __construct(
         public PublicId $personId,
         public string $name,
         #[Format(StringFormat::Uri)] public ?string $photoUrl,
         public array $fields,
-        /** @var list<Reference>|null The programs they have completed, by name. Given by the read of the entry alone. Empty while completing a program is not recorded. */
+        /** @var list<Reference>|null The programs they have completed, by name. Given by the read of the entry alone, and empty: the entry carries none (DIR-1). */
         #[ReadAlone] #[References('program')] public ?array $completedPrograms,
     ) {}
 
     /**
-     * The answer for what the website directory shows of a person, as the read of their entry gives it. Nothing
-     * records yet that a person completed a program, so the list of their completed programs is empty.
+     * The answer for what the website directory shows of a person, as the read of their entry gives it, with
+     * the list of their completed programs empty.
      *
      * @param  ShownEntry  $entry  What it shows.
      */

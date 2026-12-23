@@ -25,7 +25,7 @@ final readonly class PeopleSetRecord
 
     /**
      * The record a set names, from the names its part gave ({@see PeopleSets::recordNames()}); null for a
-     * set that names none, or one whose record is no longer on record.
+     * set that names none, or one whose record is gone.
      *
      * @param  PeopleSetChoice  $set  The set.
      * @param  array<string, string>  $names  The names, as {@see PeopleSets::recordNames()} answers them.

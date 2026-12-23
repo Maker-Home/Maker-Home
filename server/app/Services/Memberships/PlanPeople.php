@@ -31,23 +31,21 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The other people on a plan that covers more than one person (MEM-2, D124, D271, D273,
- * AGE-1, AGE-8, R166, SEC-16): the payer, or an admin acting for them, adds a child or invites an adult, asks
- * for a child's link to set up their sign-in again, and takes a person off. No money moves for any of it.
+ * The one writer of the other people on a plan that covers more than one person (MEM-2, MEM-20, AGE-1,
+ * AGE-8, SEC-16); no money moves for any of it.
  *
- * A child is on the plan at once: a record is made from the legal name given, the payer is their guardian, and the place
- * keeps the band they were added as, which is never their age. An address given becomes their first sign-in
- * address, unconfirmed, and their set-up link is asked for; the payer's own is refused, and one another record
- * signs in with is not given, yet the link is asked for all the same and the worker sends it nowhere, so the
- * answer and the work are the same whatever the address. An adult is invited ({@see MembershipInvitations}).
- * The people on the plan and the invitations that wait fill it, under the plan it is on and under a change of
- * plan that waits, whichever covers fewer. The first person added makes the household, of the payer alone,
- * which the membership then covers.
- *
- * Every change holds the payer and the caller, then the membership's row, so two changes of one plan take
- * turns and a count of its places is never raced. A person put on the plan is announced the way joining
- * announces a new member, `membership.started` naming them, while the membership stands as a member's; a
- * person taken off has today as their last day, is announced as `person.updated` and is told.
+ * A child is on the plan at once: a record is made from the legal name given, the payer is their guardian,
+ * and the place keeps the band they were added as, which is never their age. An address given becomes their
+ * first sign-in address, unconfirmed, and their set-up link is asked for; the payer's own is refused, and
+ * one another record signs in with is not given, yet the link is asked for all the same and the worker
+ * sends it nowhere, so the answer and the work are the same whatever the address. An adult is invited
+ * ({@see MembershipInvitations}). The people on the plan and the invitations that wait fill it, under the
+ * plan it is on and under a change of plan that waits, whichever covers fewer. The first person added makes
+ * the household, of the payer alone, which the membership then covers. Every change holds the payer and the
+ * caller, then the membership's row, so two changes of one plan take turns and a count of its places is
+ * never raced. A person put on the plan is announced as joining announces a new member, `membership.started`
+ * naming them, while the membership stands as a member's; a person taken off has today as their last day,
+ * is announced as `person.updated` and is told.
  */
 final readonly class PlanPeople
 {
@@ -91,7 +89,6 @@ final readonly class PlanPeople
     /**
      * Add a child to a plan, or invite an adult.
      *
-     * @param  Membership  $membership  The membership the path named.
      * @param  PlanPersonAsk  $ask  The legal name, the address and the age band given.
      * @param  ActedBy  $by  Who adds them: the payer, an admin acting for them, or an integration key.
      * @return true|Refusal A refusal with code `ageBandUnknown` for a band that starts no band as set now;
@@ -147,8 +144,6 @@ final readonly class PlanPeople
     /**
      * Take a person off a plan: today is the last day of their place, and they are told.
      *
-     * @param  Membership  $membership  The membership the path named.
-     * @param  Person  $person  The person the path named.
      * @param  ActedBy  $by  Who takes them off: a person, or an integration key; recorded nowhere but the audit trail.
      * @return true|Refusal A refusal with code `notFound` for a person not on the plan, exactly as one not on
      *                      file; `stillDependedOn` for the payer; or `inChargeElsewhere`.
@@ -186,8 +181,6 @@ final readonly class PlanPeople
      * was never given one; once a link was asked for, it goes to the address on record, and no address changes.
      * A person who has signed in already is sent nothing, and the membership is answered as it stands.
      *
-     * @param  Membership  $membership  The membership the path named.
-     * @param  Person  $person  The person the path named.
      * @param  ?string  $email  The address to give; null to send to the one they have.
      * @param  ActedBy  $by  Who asks: a person, or an integration key; recorded nowhere but the audit trail.
      * @return true|Refusal A refusal with code `notFound` for a person not on the plan or its payer;
@@ -249,9 +242,6 @@ final readonly class PlanPeople
      * Make the child's record and give them their place, with the payer as guardian.
      *
      * @param  Membership  $stored  The membership, under its lock.
-     * @param  Household  $household  Its household.
-     * @param  Person  $payer  The payer.
-     * @param  PlanPersonAsk  $ask  What was given.
      * @param  ActedBy  $by  Who adds them: a person, or an integration key.
      */
     private function addChild(Membership $stored, Household $household, Person $payer, PlanPersonAsk $ask, ActedBy $by): true|Refusal
@@ -281,7 +271,6 @@ final readonly class PlanPeople
      * The household a membership covers, made of its payer alone for its first other person.
      *
      * @param  Membership  $stored  The membership, under its lock.
-     * @param  Person  $payer  The payer.
      */
     private function householdFor(Membership $stored, Person $payer): Household|Refusal
     {
@@ -303,9 +292,6 @@ final readonly class PlanPeople
 
     /**
      * Whether a person holds a place in a household now.
-     *
-     * @param  Household  $household  The household.
-     * @param  Person  $person  The person.
      */
     private function isOn(Household $household, Person $person): bool
     {
@@ -317,7 +303,6 @@ final readonly class PlanPeople
      * maker of an integration key, which acts within its maker's authority; nobody where a key's maker is not
      * on file.
      *
-     * @param  ActedBy  $by  Who acts.
      * @return list<Person>
      */
     private function owners(ActedBy $by): array
@@ -337,7 +322,6 @@ final readonly class PlanPeople
      * Whether an address is the caller's own or the payer's, as a sign-in address or the one messages go
      * to, ignoring case.
      *
-     * @param  string  $email  The address given.
      * @param  Person  ...$people  The caller and the payer.
      */
     private function isOwnAddress(string $email, Person ...$people): bool

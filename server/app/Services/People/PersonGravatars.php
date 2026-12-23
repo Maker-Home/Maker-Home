@@ -50,7 +50,7 @@ use Psr\Log\LoggerInterface;
  *
  * A lookup is kept while the person still may be asked but for a photo of their own, which takes its
  * place, so removing the photo gives the Gravatar back at once. Each run first removes, file first, the
- * lookups of everyone else: a merged person, an address no longer known to be theirs, the switch off, or
+ * lookups of everyone else: a merged person, an address not known to be theirs any more, the switch off, or
  * everyone while the setting is off. The reads stop at once in those last two cases.
  */
 final readonly class PersonGravatars
@@ -152,7 +152,6 @@ final readonly class PersonGravatars
     /**
      * A person's Gravatar as an answer: an attachment that must not be stored.
      *
-     * @param  Person  $person  The person.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where none is given of them;
      *                                    `unavailable` when the plugin that keeps it cannot give it now.
      */
@@ -182,7 +181,7 @@ final readonly class PersonGravatars
     }
 
     /**
-     * The run: remove the lookups of people who may no longer be asked, then ask about those due.
+     * The run: remove the lookups of people who may not be asked any more, then ask about those due.
      *
      * @return ?int How many people were asked about; null when another run is at work, and nobody was.
      */
@@ -223,7 +222,7 @@ final readonly class PersonGravatars
                     ->orWhereRaw('g.address_hash <> '.self::HASH_OF_ADDRESS)
                     ->orWhere('g.checked_at', '<', $old->format('Y-m-d H:i:s.uP'));
             })
-            // A person not yet asked, or asked by another address, comes first, the newest first; then the oldest lookup.
+            // A person never asked, or asked by another address, comes first, the newest first; then the oldest lookup.
             ->orderByRaw('(g.id IS NULL OR g.address_hash <> '.self::HASH_OF_ADDRESS.') DESC')
             ->orderByRaw('g.checked_at ASC NULLS FIRST')
             ->orderByDesc('p.id')
@@ -330,7 +329,7 @@ final readonly class PersonGravatars
     }
 
     /**
-     * Remove, file first, the lookup of everyone who may no longer be asked: all of them while the setting is off.
+     * Remove, file first, the lookup of everyone who may not be asked any more: all of them while the setting is off.
      *
      * @return int How many were removed.
      */

@@ -96,7 +96,6 @@ final readonly class Affiliations
     /**
      * Whether one affiliation holds on a day, as {@see self::heldOn()} judges a person.
      *
-     * @param  Affiliation  $affiliation  The affiliation.
      * @param  string  $day  The day, `Y-m-d`.
      */
     public static function holds(Affiliation $affiliation, string $day): bool
@@ -109,7 +108,6 @@ final readonly class Affiliations
      * refused a retired type, a day before today and the caller's own record.
      *
      * @param  Person  $person  Who holds it.
-     * @param  AffiliationType  $type  Its type.
      * @param  string  $expiresOn  The last day it holds, `Y-m-d`.
      * @param  ActedBy  $recordedBy  Who records it: an admin, or an integration key.
      */
@@ -182,8 +180,6 @@ final readonly class Affiliations
 
     /**
      * Whether any affiliation of a type is on record, ended ones included.
-     *
-     * @param  AffiliationType  $type  The type.
      */
     public function anyOf(AffiliationType $type): bool
     {
@@ -252,8 +248,6 @@ final readonly class Affiliations
     /**
      * Move each affiliation that names the person a merge merges away, as who holds it, recorded it or ended it,
      * to the person kept, through the audit path (MEM-14).
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     public function moveReferences(PersonMerge $merge): void
     {
@@ -268,8 +262,8 @@ final readonly class Affiliations
     /**
      * A query held to the affiliations that hold on a day: not ended, and expiring on or after it.
      *
-     * @param  Builder<Affiliation>  $query  The query.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  Builder<Affiliation>  $query  The query.
      * @return Builder<Affiliation>
      */
     private static function holding(Builder $query, string $day): Builder

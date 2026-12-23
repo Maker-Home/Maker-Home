@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The sign-in address rule (D124, MEM-20, MEM-21): the one writer of a contact point's
+ * The sign-in address rule (MEM-20, MEM-21): the one writer of a contact point's
  * sign-in mark.
  *
  * A change first reads the person's row under a lock, so it never writes onto a record that was
@@ -47,7 +47,7 @@ use Psr\Clock\ClockInterface;
  * notice to it (MSG-2) and the undo (MEM-21) read, and which ties an ID check to the one change it allowed. The
  * record of a person's own change names the sign-in session they made it in, which the sign-in part keeps
  * when it ends their others (SEC-21); a change made for them names none. The hook carries none of it
- * (R89): the sign-in part reads it from the record, and so does its check of whether a session is live.
+ * (INT-8): the sign-in part reads it from the record, and so does its check of whether a session is live.
  *
  * A change made for another person rests on an ID check, which allows one confirmation, of the address
  * the admin asked for, while it is younger than the setting `idCheckSeconds`; every outcome of a
@@ -90,8 +90,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
 
     /**
      * The person's sign-in address.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function findForPerson(Person $person): ?ContactPoint
@@ -122,7 +120,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Whether someone else signs in with an address.
      *
-     * @param  string  $address  The address.
      * @param  ?Person  $except  The person asking for it.
      */
     #[\Override]
@@ -134,7 +131,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * The person who signs in with an address, other than the one given.
      *
-     * @param  string  $address  The address.
      * @param  ?Person  $except  A person not to answer.
      */
     #[\Override]
@@ -148,7 +144,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * The sign-in addresses that are an address, ignoring case, of anyone but the one given.
      *
-     * @param  string  $address  The address.
      * @param  ?Person  $except  A person left out.
      * @return Builder<ContactPoint>
      */
@@ -165,7 +160,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Change the person's own sign-in address.
      *
-     * @param  Person  $person  The person.
      * @param  string  $address  The new address.
      * @param  ?PublicId  $signInSessionId  The sign-in session the person made the change in; null for none.
      *
@@ -178,10 +172,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
     }
 
     /**
-     * Give a person with no sign-in their first sign-in address, not yet confirmed.
-     *
-     * @param  Person  $person  The person.
-     * @param  string  $address  The address.
+     * Give a person with no sign-in their first sign-in address, unconfirmed.
      *
      * @throws RecordGone When the person was merged into another.
      * @throws \LogicException When the person has a sign-in address already.
@@ -201,7 +192,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Give or replace the sign-in address of a person whose address nobody confirmed.
      *
-     * @param  Person  $person  The person.
      * @param  string  $address  The address typed.
      *
      * @throws RecordGone When the person was merged into another.
@@ -221,7 +211,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Mark a person's sign-in address confirmed, where it is still the address given.
      *
-     * @param  Person  $person  The person.
      * @param  string  $address  The address the link was sent to, ignoring case.
      *
      * @throws RecordGone When the person was merged into another.
@@ -247,7 +236,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Undo a person's own change, putting back the address it replaced.
      *
-     * @param  Person  $person  The person.
      * @param  SignInAddressChange  $change  Their change to undo.
      *
      * @throws RecordGone When the person was merged into another.
@@ -271,7 +259,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Whether an admin may change a person's sign-in address.
      *
-     * @param  Person  $person  The person.
      * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission.
      */
     #[\Override]
@@ -293,7 +280,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
      * own sign-in address this way, which would tell their old address nothing and leave no undo, and an
      * integration key never changes its maker's, since it acts within its maker's authority.
      *
-     * @param  Person  $person  The person.
      * @param  string  $idTypeSeen  The type of document.
      * @param  ActedBy  $seenBy  The admin, or the integration key that records the check.
      * @param  string  $newAddress  The address the check allows.
@@ -331,7 +317,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Change a sign-in address for another person.
      *
-     * @param  Person  $person  The person.
      * @param  string  $address  The new address.
      * @param  SignInAddressCheck  $check  The ID check made for them.
      *
@@ -394,7 +379,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
     /**
      * Make an address the person's sign-in address, inside the caller's transaction.
      *
-     * @param  Person  $person  The person.
      * @param  string  $address  The new address.
      * @param  ?SignInAddressCheck  $check  The ID check, for a change made for them; null for their own.
      * @param  ?PublicId  $signInSessionId  The sign-in session the person made their own change in; null
@@ -465,7 +449,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
             $removed = true;
         }
         if ($removed) {
-            // A removed point names its person no longer, and what follows a change must still hear of them.
+            // A removed point stops naming its person, and what follows a change must still hear of them.
             $person->touch();
         }
         $session = $check === null && $signInSessionId !== null
@@ -480,8 +464,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
 
     /**
      * Whether a change of the person's sign-in address would send their messages to the new address too.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isMessageEmailFollowing(Person $person): bool
@@ -493,7 +475,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
      * Whether the messages follow a change of the sign-in address: they go to it and the import source
      * is not in charge of the person, or they go nowhere yet.
      *
-     * @param  Person  $person  The person.
      * @param  ?ContactPoint  $signIn  Their sign-in address now; null for none.
      * @param  ?ContactPoint  $message  Their point marked for messages; null for none.
      */
@@ -508,8 +489,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
 
     /**
      * The person's email point marked for messages, confirmed or not.
-     *
-     * @param  Person  $person  The person.
      */
     private function messagePoint(Person $person): ?ContactPoint
     {
@@ -558,8 +537,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
 
     /**
      * A change by public id.
-     *
-     * @param  string  $publicId  The id.
      */
     #[\Override]
     public function findChange(string $publicId): ?SignInAddressChange
@@ -573,8 +550,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
 
     /**
      * The person's latest change that ends their other browsers' sessions.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function findLatestChangeEndingSessions(Person $person): ?SignInAddressChange
@@ -585,8 +560,6 @@ final readonly class SignInAddressService implements SignInAddressRepository
 
     /**
      * The person's latest change of their sign-in address of any type.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function findLatestChange(Person $person): ?SignInAddressChange

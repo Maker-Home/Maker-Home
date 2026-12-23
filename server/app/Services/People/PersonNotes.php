@@ -25,8 +25,6 @@ final readonly class PersonNotes
 
     /**
      * The person's note; null where none was ever written.
-     *
-     * @param  Person  $person  The person.
      */
     public function of(Person $person): ?PersonNote
     {
@@ -36,7 +34,6 @@ final readonly class PersonNotes
     /**
      * Set the person's note whole, in place of the one before.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $text  The note, as typed; null for none, which removes the one kept.
      * @return PersonNote|Refusal|null The note as now kept, null where the person has none; a refusal with code
      *                                 `notFound` where the person was merged into another while the call waited

@@ -30,10 +30,6 @@ final readonly class RemoveGuardian
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $guardianPersonId  The guardian's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $guardianPersonId): RedirectResponse
     {

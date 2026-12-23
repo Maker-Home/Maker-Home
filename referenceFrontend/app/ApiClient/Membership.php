@@ -16,7 +16,7 @@ final readonly class Membership
      *
      * @param  string  $id  The membership's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonReference  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
+     * @param  PersonReference  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (MEM-2).
      * @param  Reference  $plan  Its plan.
      * @param  string|null  $householdId  The household it covers, where it covers one.
      * @param  string|null  $startedOn  The day the membership started. Null while it is pending.
@@ -24,7 +24,7 @@ final readonly class Membership
      * @param  Reference|null  $firstTermStartsAfterProgram  The program its holder completes before its first term starts, and the day it is paid through counts from (MEM-24). Null once the first term has started, and for a membership whose plan names none.
      * @param  string|null  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the program by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
      * @param  string|null  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
-     * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
+     * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, while the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  MembershipStatus|string  $status  Where it stands now.
      * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
      * @param  MembershipAssignment|null  $assignment  Why an admin or an integration key sponsored it and who did. Null for a membership that is paid for.
@@ -40,8 +40,6 @@ final readonly class Membership
      * @param  list<MembershipInvitation>|null  $invitations  The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2).
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
-     * @param  Money|null  $givenBack  Null but in the answer of a cancel while the first term waits (MEM-24): what of the first term's payment went back to the methods that paid, tax included.
-     * @param  Money|null  $heldAsCredit  Null but in the answer of a cancel while the first term waits (MEM-24): what of it became credit the payer can spend, where it could not go back to the method.
      */
     public function __construct(
         public string $id,

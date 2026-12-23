@@ -127,7 +127,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Find a person by a scan of their badge, called by the onboarding tool when an admin scans the badge a new member shows on their phone.
+     * Find a person by a scan of their badge.
      *
      * `POST /api/v1/people/identify`, permission members.person.identify.
      *
@@ -197,7 +197,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Write to one person from their page.
+     * Write to one person, with what to say and whom it is sent as.
      *
      * `POST /api/v1/people/{personId}/adminMessages`, permission members.adminMessage.create.
      *
@@ -442,7 +442,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Set an admin's note on a person whole, from the Save of the person's page in the admin screens.
+     * Set an admin's note on a person whole.
      *
      * `PUT /api/v1/people/{personId}/note`, permission members.personNote.edit.
      *
@@ -910,7 +910,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's identity checks.
+     * List a person's identity checks, going on from the first page that the person's read gives in its include `identityChecks`.
      *
      * `GET /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.view.
      *
@@ -942,7 +942,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Record an identity check.
+     * Record an identity check, by a role alone, once the person's identity document has been looked at in person, before an access card is handed over.
      *
      * `POST /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.create.
      *
@@ -1088,7 +1088,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's affiliations for a lower price.
+     * List a person's affiliations for a lower price, going on from the first page that the person's read gives in its include `affiliations`.
      *
      * `GET /api/v1/people/{personId}/affiliations`, permission members.affiliation.view.
      *
@@ -1120,7 +1120,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Record an affiliation for a lower price.
+     * Record an affiliation for a lower price, once the organization has confirmed the person holds an affiliation of a type, such as student, with the day it expires.
      *
      * `POST /api/v1/people/{personId}/affiliations`, permission members.affiliation.create.
      *
@@ -1259,7 +1259,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make a violation type, from the Violation types page's New violation type.
+     * Make a violation type.
      *
      * `POST /api/v1/violationTypes`, permission members.violationType.create.
      *
@@ -1300,7 +1300,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a violation type, retired or not, from its page's Save.
+     * Change a violation type, retired or not.
      *
      * `PATCH /api/v1/violationTypes/{violationTypeId}`, permission members.violationType.edit.
      *
@@ -1323,7 +1323,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Retire a violation type, the Delete of its row on the Violation types page.
+     * Retire a violation type.
      *
      * `DELETE /api/v1/violationTypes/{violationTypeId}`, permission members.violationType.delete.
      *
@@ -1345,7 +1345,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the violations, the newest that happened first.
+     * List the violations, the newest that happened first, with its filters.
      *
      * `GET /api/v1/violations`, permission members.violation.view.
      *
@@ -1427,7 +1427,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a violation, from its page's Save.
+     * Change a violation.
      *
      * `PATCH /api/v1/violations/{violationId}`, permission members.violation.edit.
      *
@@ -1450,7 +1450,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Add a picture or a PDF as evidence of a violation, from Add in the Evidence card of the violation's page, or right after Record violation.
+     * Add a picture or a PDF as evidence of a violation.
      *
      * `POST /api/v1/violations/{violationId}/files`, permission members.violation.edit.
      *
@@ -1474,7 +1474,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read a file kept as evidence of a violation, as the file, from the Evidence card of the violation's page.
+     * Read a file kept as evidence of a violation, as the file.
      *
      * `GET /api/v1/violations/{violationId}/files/{violationFileId}`, permission members.violation.view.
      *
@@ -1494,7 +1494,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove a file kept as evidence of a violation, from Remove on its row in the Evidence card.
+     * Remove a file kept as evidence of a violation.
      *
      * `DELETE /api/v1/violations/{violationId}/files/{violationFileId}`, permission members.violation.edit.
      *
@@ -1566,7 +1566,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Record the board's review of a violation, from Review on the person page's Tally or on the violation's page.
+     * Record the board's review of a violation.
      *
      * `POST /api/v1/violations/{violationId}/review`, permission members.violation.review.
      *
@@ -1589,7 +1589,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Withdraw a violation with a reason, from Withdraw on its row or in its page's More.
+     * Withdraw a violation with a reason.
      *
      * `POST /api/v1/violations/{violationId}/withdraw`, permission members.violation.withdraw.
      *
@@ -1704,7 +1704,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Assign a membership, from the admin's form for a person.
+     * Assign a membership.
      *
      * `POST /api/v1/memberships`, permission members.membership.create.
      *
@@ -2051,7 +2051,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Start to join online on a plan.
+     * Start to join online on a plan, once the person has chosen a plan and, where they are not on record, typed their details.
      *
      * `POST /api/v1/plans/{planId}/purchases`, public.
      *
@@ -2172,7 +2172,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask what changing a membership's plan would do.
+     * Ask what changing a membership's plan would do, once the payer, or an admin acting for them, has chosen a plan and before they confirm.
      *
      * `POST /api/v1/memberships/{membershipId}/planChanges/preview`, permission members.membershipPlanChange.create.
      *
@@ -2212,7 +2212,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read an invitation to take a place on a plan.
+     * Read an invitation to take a place on a plan, by the link's token.
      *
      * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, built in for scopeSubject.
      *
@@ -2253,7 +2253,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Accept an invitation to take a place on a plan.
+     * Accept an invitation to take a place on a plan, by the link's token.
      *
      * `POST /api/v1/membershipInvitations/{membershipInvitationId}/accept`, built in for scopeSubject.
      *
@@ -2276,7 +2276,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Decline an invitation to take a place on a plan.
+     * Decline an invitation to take a place on a plan, by the link's token.
      *
      * `POST /api/v1/membershipInvitations/{membershipInvitationId}/decline`, built in for scopeSubject.
      *
@@ -2298,7 +2298,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read the scan of an agreement signed on paper, as the file, called by a page that shows a person's agreements when its Scan is opened.
+     * Read the scan of an agreement signed on paper, as the file.
      *
      * `GET /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreementSignature.view.
      *
@@ -2317,7 +2317,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Attach the scan of an agreement signed on paper, called by an admin's page of the person right after the paper signature is recorded.
+     * Attach the scan of an agreement signed on paper.
      *
      * `PUT /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreementSignature.edit.
      *
@@ -2398,7 +2398,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Record an agreement signed on paper against a person, called by an admin's page of the person when a paper form is entered, or by a key that brings forms already on file across.
+     * Record an agreement signed on paper against a person, by an admin who enters a paper form, or by a key that brings forms already on file across.
      *
      * `POST /api/v1/people/{personId}/paperSignatures`, permission members.paperSignature.create.
      *
@@ -2455,7 +2455,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Show a code to sign, or email the link, at onboarding.
+     * Make a signature request for a person to sign one agreement on their own phone at onboarding, by a code or by an emailed link.
      *
      * `POST /api/v1/people/{personId}/signatureRequests`, permission members.signatureRequest.create.
      *
@@ -3334,7 +3334,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the referrals a person made, the newest first.
+     * List the referrals a person made, the newest first, each with who joined, the day they joined and where it stands now.
      *
      * `GET /api/v1/people/{personId}/referrals`, permission members.personReferral.view.
      *
@@ -3370,7 +3370,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List every referral, the newest first.
+     * List every referral, the newest first, each with who referred whom, the day the new member joined, where it stands now, why one earned nothing and the reward one gave.
      *
      * `GET /api/v1/referrals`, permission members.referral.view.
      *
@@ -6170,7 +6170,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Let a membership renew again whose last term was refunded whole or voided whole.
+     * Let a membership renew again whose last term was refunded whole or voided whole, once an admin has decided the member goes on.
      *
      * `DELETE /api/v1/memberships/{membershipId}/renewalHold`, permission money.membershipRenewal.delete.
      *

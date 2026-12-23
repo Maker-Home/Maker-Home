@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * It is what the notice to the old address and the undo read, since the contact point that held the
  * old address can be rewritten or removed by the next edit of the person's details. It also keeps what
- * only the server needs of the change (R89): the session it was made in, and whether it ends the person's
+ * only the server needs of the change (INT-8): the session it was made in, and whether it ends the person's
  * other sessions, which the sign-in part reads in place of anything the hook could carry. Both addresses are
  * sensitive: kept apart from the trail and removable with the rest of the person's details (AUD-8). An
  * ID check allows one change: the index on `sign_in_address_check_id` refuses a second. An undo of a

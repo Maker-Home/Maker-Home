@@ -245,7 +245,6 @@ final readonly class ShowPerson
      * The page.
      *
      * @param  Request  $request  The request, with each list's cursor, the activity's types, the run a refresh started, the list's address and the ask to confirm it is you in its query.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response|RedirectResponse
     {
@@ -356,7 +355,6 @@ final readonly class ShowPerson
      * link that narrows a list keeps ({@see self::KEPT}), with these set or, where null, taken off, so the
      * page's other lists stay as they are.
      *
-     * @param  Request  $request  The page's request.
      * @param  array<string, ?string>  $set  The query fields to set, each null to take it off.
      * @return array<string, string>
      */
@@ -368,8 +366,8 @@ final readonly class ShowPerson
     }
 
     /**
-     * What the Billing section draws: the account with every list's answer where it was given; its refusal,
-     * as a person reads it, where it was not; nothing where the section is closed.
+     * What the Billing section draws: the account with every list's answer where one was given; its refusal,
+     * as a person reads it, where none was; nothing where the section is closed.
      *
      * @param  BillingAccountSummary|Refusal|null  $account  The account as read; null where the section is closed.
      * @return array<string, mixed>
@@ -402,7 +400,6 @@ final readonly class ShowPerson
     /**
      * The people a person just made looks like, as the making flashed them.
      *
-     * @param  Request  $request  The request.
      * @return list<Reference>
      */
     private static function looksLike(Request $request): array

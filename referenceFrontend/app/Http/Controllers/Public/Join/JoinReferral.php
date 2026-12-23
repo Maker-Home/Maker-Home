@@ -40,7 +40,6 @@ final readonly class JoinReferral
     /**
      * The code the page's address carries, while referrals are offered.
      *
-     * @param  Request  $request  The page's request.
      * @param  OrganizationTime  $organization  The organization, read once a request.
      * @return ?string The code, trimmed; null for none, for one too long, or while referrals are not offered.
      */
@@ -54,7 +53,6 @@ final readonly class JoinReferral
     /**
      * The code the form sent, while referrals are offered.
      *
-     * @param  Request  $request  The form.
      * @param  OrganizationTime  $organization  The organization, read once a request.
      * @return ?string The code, trimmed; null for none, for one too long, or while referrals are not offered.
      */

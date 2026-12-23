@@ -6,44 +6,45 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`, `migration.md`. Every other workflow is in `../workflows.md` until its area moves.
+The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`, `migration.md`, `members.md`, `payments.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
 | # | Workflow | Who |
 | --- | --- | --- |
 | **Joining and membership** |  |  |
-| W-1 | A visitor takes the tour | Visitor, admin |
-| W-2 | Joining online | Visitor |
-| W-3 | Orientation, the access card and first entry | New member, the person who brings them on |
-| W-4 | Adding a person to a Family plan | Payer, new person |
-| W-87 | A member under 18, and turning 16 or 18 | Child, guardian |
-| W-5 | A renewal succeeds | System |
-| W-6 | A renewal fails and is recovered | Member, system, admins |
-| W-7 | A renewal fails and is never fixed | System, admins |
-| W-8 | A card is about to expire, or a member changes how they pay | Member |
-| W-122 | Paying with a card that is not saved | Payer |
-| W-9 | Changing plan | Member |
-| W-11 | Canceling and leaving | Member, admins |
-| W-137 | A student or an educator gets the lower price | Member, nonmember, admin |
-| W-12 | A lapsed member comes back | Former member |
-| W-13 | Admins assign a membership | Admins |
-| W-124 | An admin ends a membership | Admins |
-| W-14 | Suspending and reinstating a person | Board |
-| W-15 | Recording an outside payment, and refunding | Treasurer |
-| W-16 | A chargeback arrives | Treasurer |
-| W-123 | The treasurer decides a payment that could not be applied | Treasurer |
-| W-17 | Month end | Treasurer |
-| W-90 | A member moves to another payment company | Member |
-| W-91 | The hackerspace changes payment company | Treasurer, system admin, members |
-| W-101 | A legacy PayPal payment arrives | System, treasurer |
-| W-102 | A legacy PayPal subscriber moves to a saved card | Member |
-| W-103 | A sale at the Square register is read in | System, treasurer |
-| W-105 | Someone gives a donation | Member, nonmember, treasurer |
+| [W-1](members.md#w-1-a-visitor-takes-the-tour) | A visitor takes the tour | Visitor, admin |
+| [W-2](members.md#w-2-joining-online) | Joining online | Visitor |
+| [W-3](members.md#w-3-orientation-the-access-card-and-first-entry) | Orientation, the access card and first entry | New member, the person who brings them on |
+| [W-4](members.md#w-4-adding-a-person-to-a-family-plan) | Adding a person to a Family plan | Payer, new person |
+| [W-87](members.md#w-87-a-member-under-18-and-turning-16-or-18) | A member under 18, and turning 16 or 18 | Child, guardian |
+| [W-5](payments.md#w-5-a-renewal-succeeds) | A renewal succeeds | System |
+| [W-6](payments.md#w-6-a-renewal-fails-and-is-recovered) | A renewal fails and is recovered | Member, system, admins |
+| [W-7](payments.md#w-7-a-renewal-fails-and-is-never-fixed) | A renewal fails and is never fixed | System, admins |
+| [W-8](payments.md#w-8-a-card-is-about-to-expire-or-a-member-changes-how-they-pay) | A card is about to expire, or a member changes how they pay | Member |
+| [W-122](payments.md#w-122-paying-with-a-card-that-is-not-saved) | Paying with a card that is not saved | Payer |
+| [W-9](members.md#w-9-changing-plan) | Changing plan | Member |
+| [W-11](members.md#w-11-canceling-and-leaving) | Canceling and leaving | Member, admins |
+| [W-137](payments.md#w-137-a-student-or-an-educator-gets-the-lower-price) | A student or an educator gets the lower price | Member, nonmember, admin |
+| [W-12](members.md#w-12-a-lapsed-member-comes-back) | A lapsed member comes back | Former member |
+| [W-13](members.md#w-13-admins-assign-a-membership) | Admins assign a membership | Admins |
+| [W-124](payments.md#w-124-an-admin-ends-a-membership) | An admin ends a membership | Admins |
+| [W-14](members.md#w-14-suspending-and-reinstating-a-person) | Suspending and reinstating a person | Board |
+| [W-152](members.md#w-152-recording-a-violation-and-what-follows) | Recording a violation, and what follows | Steward, board |
+| [W-15](payments.md#w-15-recording-an-outside-payment-and-refunding) | Recording an outside payment, and refunding | Treasurer |
+| [W-16](payments.md#w-16-a-chargeback-arrives) | A chargeback arrives | Treasurer |
+| [W-123](payments.md#w-123-the-treasurer-decides-a-payment-that-could-not-be-applied) | The treasurer decides a payment that could not be applied | Treasurer |
+| [W-17](payments.md#w-17-month-end) | Month end | Treasurer |
+| [W-90](payments.md#w-90-a-member-moves-to-another-payment-company) | A member moves to another payment company | Member |
+| [W-91](payments.md#w-91-the-hackerspace-changes-payment-company) | The hackerspace changes payment company | Treasurer, system admin, members |
+| [W-101](payments.md#w-101-a-legacy-paypal-payment-arrives) | A legacy PayPal payment arrives | System, treasurer |
+| [W-102](payments.md#w-102-a-legacy-paypal-subscriber-moves-to-a-saved-card) | A legacy PayPal subscriber moves to a saved card | Member |
+| [W-103](payments.md#w-103-a-sale-at-the-square-register-is-read-in) | A sale at the Square register is read in | System, treasurer |
+| [W-105](payments.md#w-105-someone-gives-a-donation) | Someone gives a donation | Member, nonmember, treasurer |
 | **Waiver** |  |  |
-| W-18 | Publishing a new waiver version | Board |
-| W-19 | Recording a waiver signed on paper | Admins |
-| W-130 | Signing at the door | Instructor, attendee |
+| [W-18](members.md#w-18-publishing-a-new-waiver-version) | Publishing a new waiver version | Board |
+| [W-19](members.md#w-19-recording-a-waiver-signed-on-paper) | Recording a waiver signed on paper | Admins |
+| [W-130](members.md#w-130-signing-at-the-door) | Signing at the door | Instructor, attendee |
 | **Store items** |  |  |
 | [W-20](store.md#w-20-taking-a-storage-tote-or-pallet) | Taking a storage tote or pallet | Member |
 | [W-21](store.md#w-21-no-unit-is-free) | No unit is free | Member |

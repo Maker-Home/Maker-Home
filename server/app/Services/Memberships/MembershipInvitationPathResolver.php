@@ -22,7 +22,6 @@ final readonly class MembershipInvitationPathResolver implements PathRecordResol
     /**
      * The invitation an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]

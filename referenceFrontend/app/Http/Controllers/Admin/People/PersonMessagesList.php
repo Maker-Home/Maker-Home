@@ -14,8 +14,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The messages to one person, as the list on the Messages card of their page declares itself (docs/design.md
- * ADM-1, ADM-2, MSG-8, listPersonMessages): the list Messages kept to the person, by their id in the page's
+ * The messages to one person, as the list on the Messages card of their page declares itself (ADM-1, ADM-2, MSG-8, listPersonMessages): the list Messages kept to the person, by their id in the page's
  * path, the filter of the record set elsewhere; then Source, Channel and Status shown from the start, and When,
  * a span of days sent as moments or a preset; and the three built-in views of Messages. It has no search, no
  * orders, no report and so no saved views, and no stepping, since a message opens in a window. It asks the

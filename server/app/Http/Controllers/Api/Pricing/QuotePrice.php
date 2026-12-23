@@ -32,8 +32,8 @@ use App\Support\Refusal;
  * and its id, or the amount the payer chose, or several such things in `items`, each as many times as its
  * quantity, and a discount code, priced for today as they would be invoiced together, with each discount and
  * each tax by name, and the total. Several things are one request to the price quote, as one invoice's lines
- * are, so an amount off is shared across them as the invoice shares it, and the page that registers a member
- * for a seat and its materials shows the price the invoice charges. Prices are before tax, and tax is shown as its own
+ * are, so an amount off is shared across them as the invoice shares it, and what registers a member
+ * for a seat and its materials can show the price the invoice charges. Prices are before tax, and tax is shown as its own
  * amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is
  * ordered. A signed-in caller is priced as the payer, so a code for one person works for that person; a
  * token issued for one record, such as a single-purpose link's, signs nobody in, and is priced as no caller.
@@ -42,10 +42,10 @@ use App\Support\Refusal;
  * person in good standing or in grace and at the nonmember's otherwise ({@see RegistrationChecks::seatCharge()});
  * a caller signed in as nobody is quoted the member's price.
  * A signed-in caller is also told what of their credit would come off the total and what their saved method
- * would be charged (PAY-32), the amount a page that registers them shows and sends back; a caller signed in
+ * would be charged (PAY-32), the amount a client that registers them sends back; a caller signed in
  * as nobody has none.
  *
- * A wrong discount code is a guess at a secret. A code that is unknown, used up, ended, not yet begun,
+ * A wrong discount code is a guess at a secret. A code that is unknown, used up, ended, not begun,
  * not for this caller or for nothing asked is one answer, `codeRefused`, in the same words, and each is
  * counted once, as a failure of its class by the rate limit step. A guess, a code that is unknown or that
  * this caller may not use today, is also written as a refused credential against the caller's address

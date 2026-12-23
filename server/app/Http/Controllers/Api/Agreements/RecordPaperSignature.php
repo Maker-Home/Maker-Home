@@ -23,9 +23,8 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Record an agreement signed on paper against a person (AGR-2, AGR-7, AGR-8), called by an
- * admin's page of the person when a paper form is entered, or by a key that brings forms already on file
- * across. Each signature on it is one more signature, with the place `paper`, the day on the paper as its
+ * Record an agreement signed on paper against a person (AGR-2, AGR-7, AGR-8), by an admin who
+ * enters a paper form, or by a key that brings forms already on file across. Each signature on it is one more signature, with the place `paper`, the day on the paper as its
  * moment, and the name as written there, and it is announced as any other. Any version of the agreement
  * may be named, and any day up to today: the paper, whose scan is attached next, is the evidence.
  *
@@ -34,7 +33,7 @@ use App\Support\Refusal;
  * Either may be left out, so an old form with one name comes across as the one part it is, and the person
  * is current only once both parts count. Both given are recorded in the one transaction, each a signature
  * of its own, the person's first. A part that counts already is refused, as signing in the portal refuses
- * it. For a person 18 or older the paper carries their own signature alone, as it always has. Who
+ * it. For a person 18 or older the paper carries their own signature alone. Who
  * recorded it, and when, is in the audit trail. Nothing recorded is ever changed or removed.
  */
 final readonly class RecordPaperSignature
@@ -95,7 +94,7 @@ final readonly class RecordPaperSignature
         if ($guardianName !== null) {
             $parts[] = new RecordSignatureRequest($version, $personId, $guardianName, AgreementSigningPlace::Paper, $guardian, $signedAt, null, $guardian === null);
         }
-        // A part that counts already is refused for a person under 18 alone: an adult's paper is taken as it always was.
+        // A part that counts already is refused for a person under 18 alone: an adult's paper is taken as given.
         if ($this->minors->isUnder18($personId)) {
             foreach ($parts as $part) {
                 $refusal = $this->signatures->alreadySigned($part);

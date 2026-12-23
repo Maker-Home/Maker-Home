@@ -48,7 +48,6 @@ final readonly class AddMembershipPerson
      * Send it.
      *
      * @param  Request  $request  The form: the legal name, the email and the age group.
-     * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {

@@ -54,7 +54,6 @@ final readonly class ProgramRegistrants implements PeopleSetOfDocument
     /**
      * With no document, nobody is in it.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  None: the set names no record.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -104,8 +103,6 @@ final readonly class ProgramRegistrants implements PeopleSetOfDocument
      * teach one, or is a guardian of today of a person under 18 who was registered: {@see listDocumentsContaining()} asked
      * of the one document, so the read of one and the read of a page never differ.
      *
-     * @param  Person  $person  The person.
-     * @param  Document  $document  The document.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
@@ -119,7 +116,6 @@ final readonly class ProgramRegistrants implements PeopleSetOfDocument
      * programs are read in one statement, and the person's programs in a fixed few, and nothing more is read where
      * no document goes with a program.
      *
-     * @param  Person  $person  The person.
      * @param  list<Document>  $documents  The documents, each for the set.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<int>
@@ -149,7 +145,6 @@ final readonly class ProgramRegistrants implements PeopleSetOfDocument
      * The programs each document goes with, read from the programs' lists now, so a program that stops carrying a
      * document stops giving it.
      *
-     * @param  list<Document>  $documents  The documents.
      * @return array<int, list<string>> The programs' public ids, by the document's row key.
      */
     #[\Override]
@@ -174,7 +169,6 @@ final readonly class ProgramRegistrants implements PeopleSetOfDocument
      * named to teach a class of, and those a child of theirs under 18 today was registered for a class of then.
      * Read in a fixed number of statements.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string> The programs' public ids, each once.
      */
@@ -191,7 +185,6 @@ final readonly class ProgramRegistrants implements PeopleSetOfDocument
      * the guardians of the registrants under 18, each once, in a fixed number of statements, by the same rules
      * {@see listRecordsContainingPerson()} reads a person by.
      *
-     * @param  Document  $document  The document.
      * @return list<Person>
      */
     #[\Override]

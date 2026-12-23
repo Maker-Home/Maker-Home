@@ -24,7 +24,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * Where a person stands in each agreement, as an include of their read (API-25, R577,
+ * Where a person stands in each agreement, as an include of their read (API-25,
  * AGR-2, AGR-3, AGR-8): the first page of the list of their agreements, by the agreements' keys, fifty to
  * a page, which is the list's own default page. No rule caps the agreements, and the statements do not grow with them.
  * listPersonAgreements goes on from it. Both build their page here, so a page and its cursor are the
@@ -51,7 +51,6 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      * One page of where the person stands in each agreement, by the title each stands at: every agreement
      * not retired that is asked of them (AGR-4), and each other one the person has a signature of.
      *
-     * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @return PersonAgreementList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
@@ -76,9 +75,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
     /**
      * One signature as the list of the person's agreements gives it among their agreement's signatures, the
      * record it is named by where it has no read of one (API-26); null where its person or its
-     * agreement is no longer on file, or the list no longer shows it.
-     *
-     * @param  AgreementSignatureRecord  $signature  The signature.
+     * agreement is not on file, or the list does not show it.
      */
     public function signature(AgreementSignatureRecord $signature): ?AgreementSignature
     {

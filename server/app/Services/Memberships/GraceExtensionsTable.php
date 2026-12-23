@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Asks the database whether `grace_extensions` is there yet (PAY-26), and keeps the answer
  * once it is yes: a migration is never taken back, so the table stays. Until the migration that adds it
- * has run, no membership has an extension, so standing reads the plan's grace alone, as before, and a
+ * has run, no membership has an extension, so standing reads the plan's grace alone, and a
  * server whose code is newer than its database still answers standing, access and every list of people.
  */
 final class GraceExtensionsTable

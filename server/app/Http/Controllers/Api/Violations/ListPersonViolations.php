@@ -16,8 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List a person's violations (VIO-7, VIO-9), the newest that happened first: the person page's
- * Violations tab draws it. A caller who reads violations for every record is given every one whole; a steward
+ * List a person's violations (VIO-7, VIO-9), the newest that happened first. A caller who reads violations for every record is given every one whole; a steward
  * whose holding is limited to an area, those whose place is under it. The person, and a guardian of a child, are
  * given only the violations whose type told the person, and of each only the fields for the person (the mine key,
  * built in). Anyone else is answered as for a person who does not exist.

@@ -9,7 +9,7 @@ use App\Support\PublicId;
 /**
  * A chat transport a directory sync can be made at (SLK-4): a chat plugin that is enabled and
  * adds and removes people in its channels. Its id is the `pluginId` that making a directory sync and the
- * list of chat channels take, and its name is the one a screen names the chat service by.
+ * list of chat channels take, and its name is what the chat service is named by.
  */
 final readonly class DirectorySyncTransport
 {

@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading one person (API-25, R577, EVT-1): the includes to give beside the
+ * The input of reading one person (API-25, EVT-1): the includes to give beside the
  * record, and a program whose fields the caller may set for the person is asked, each optional.
  */
 #[Describes('The includes to give beside the person, by name with a comma between and each once, as `messages,agreements`. Left out, the person alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.', field: 'include', checkedBeyondRules: true)]

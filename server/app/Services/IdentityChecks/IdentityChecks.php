@@ -139,7 +139,6 @@ final readonly class IdentityChecks
      * The person whose document a check was, and the person who checked it; none where an integration key
      * recorded it.
      *
-     * @param  IdentityCheck  $check  The check.
      * @return array{0: Person, 1: ?Person}
      *
      * @throws \LogicException When either is not on file, which a check never allows.
@@ -159,8 +158,6 @@ final readonly class IdentityChecks
     /**
      * Move each check that names the person a merge merges away, as the person checked or as the one who
      * checked, to the person kept, through the audit path (MEM-14).
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     public function moveReferences(PersonMerge $merge): void
     {

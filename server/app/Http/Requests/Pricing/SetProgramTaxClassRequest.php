@@ -12,8 +12,8 @@ use App\Support\Contract\PartOf;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting one of the lines of every session of a program apart in a tax class (docs/design.md
- * PAY-66, PAY-67, PAY-72): the class's key, or null to put the line back in the class of its type, and on
+ * The input of setting one of the lines of every session of a program apart in a tax class (PAY-66,
+ * PAY-67, PAY-72): the class's key, or null to put the line back in the class of its type, and on
  * whose advice, which a taxed class requires. That the class is taxed is the tax table's to answer. Which
  * line is the path's.
  */

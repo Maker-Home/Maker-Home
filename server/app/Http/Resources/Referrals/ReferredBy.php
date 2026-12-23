@@ -18,7 +18,7 @@ final readonly class ReferredBy
 {
     /**
      * @param  PublicId  $referralId  The referral, which readReferral reads whole.
-     * @param  ?Reference  $referrer  The member who referred them; null where they are no longer on file.
+     * @param  ?Reference  $referrer  The member who referred them; null where they are not on file.
      * @param  ReferralStatus  $status  Where the referral stands now.
      */
     public function __construct(
@@ -30,7 +30,7 @@ final readonly class ReferredBy
     /**
      * The referral a person joined by; null where they joined by none.
      *
-     * @param  ?PersonReferralDetails  $facts  What their record says of their referrals; null where it was not read.
+     * @param  ?PersonReferralDetails  $facts  What their record says of their referrals; null when not read.
      */
     public static function of(?PersonReferralDetails $facts): ?self
     {

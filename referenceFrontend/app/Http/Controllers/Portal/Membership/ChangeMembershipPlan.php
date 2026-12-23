@@ -50,7 +50,6 @@ final readonly class ChangeMembershipPlan
      * Send it.
      *
      * @param  Request  $request  The form, with `planId`, `effectiveOn` and its idempotency key.
-     * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {

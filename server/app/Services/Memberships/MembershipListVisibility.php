@@ -12,16 +12,15 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Whether a caller may read the list of memberships, and whose memberships it shows them
- * (ADM-1, API-5, SEC-10, R129): the one answer for the list itself and for a membership's
- * place in it.
+ * Whether a caller may read the list of memberships, and whose memberships it shows them (ADM-1, API-5,
+ * SEC-10): the one answer for the list itself and for a membership's place in it.
  *
  * Every field of a membership, and so every field a filter or the order reads, is of the visibility class
- * `account`, so the list is refused, filtered or not, to a caller who may not see that class for
- * everyone, naming the permission that would show it: its rows would otherwise be empty objects whose
- * count tells the caller what the rows do not. The refusal is counted as a security event, as the API
- * layer's permission step counts its own (SEC-28), once the operation's transaction has ended, so its
- * rollback does not take the count. A membership's holder is a mention, which hides no row.
+ * `account`, so the list is refused, filtered or not, to a caller who may not see that class for everyone,
+ * naming the permission that would show it: its rows would otherwise be empty objects whose count tells the
+ * caller what the rows do not. The refusal is counted as a security event, as the API layer's permission
+ * step counts its own (SEC-28), once the operation's transaction has ended, so its rollback does not take
+ * the count. A membership's holder is a mention, which hides no row.
  */
 final readonly class MembershipListVisibility
 {

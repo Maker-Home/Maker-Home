@@ -38,7 +38,7 @@ use App\Support\Permissions\RoleGrantView;
 use App\Support\PublicId;
 
 /**
- * A person, as the API gives it (MEM-1, SEC-10, PRM-15, R581, R585): one operation's
+ * A person, as the API gives it (MEM-1, SEC-10, PRM-15): one operation's
  * answer for every caller, carrying only the fields whose visibility class the caller may see for this
  * person, so every field but the id and the display name can be absent. The age, whether they are under 18, the status with its plan and
  * paid-through day, whether the person works at a channel, whether they may be texted, whether they
@@ -48,7 +48,7 @@ use App\Support\PublicId;
  * gives the record as its read does, and a row of the list of people leaves them out: their values of the
  * organization's fields, their household, their memberships not ended, their warning for a missed session,
  * their roles and their balance. A
- * row is built without them, so each is null here where it was not read: in a row, and for a class the
+ * row is made without them, so each is null here when not read: in a row, and for a class the
  * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`. An
  * instructor whose student the person is sees their record, whether they gave a photo and, read alone, their
  * private photo's record, and nothing else by that (EVT-1); one who may set a field a program lists for
@@ -96,7 +96,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public array $contactPoints;
 
-    /** @var list<Guardian> The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). Other people's details, worked out at each read. */
+    /** @var list<Guardian> The guardians on record for this person while they are under 18, with each one's contact details (AGE-8). Other people's details, worked out at each read. */
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public array $guardians;
 
@@ -242,15 +242,15 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[ReadAlone] #[Derived]
     public ?PersonProgramFields $programFields;
 
-    /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */
+    /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given. */
     #[IncludeDependent(PersonInclude::class)]
     public ?array $included;
 
-    /** @var list<PersonInclude> Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`. */
+    /** @var list<PersonInclude> Every include this caller may be given for this person, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`. */
     #[IncludeDependent(PersonInclude::class)]
     public ?array $includable;
 
-    /** @var list<PersonInclude> The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`. */
+    /** @var list<PersonInclude> The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`. */
     #[IncludeDependent(PersonInclude::class)]
     public ?array $includeWaiting;
 

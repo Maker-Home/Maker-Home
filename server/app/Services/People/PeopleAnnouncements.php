@@ -12,7 +12,7 @@ use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 
 /**
- * The people part's hooks (docs/design.md section 6.3, INT-7, INT-8, R89): the one place the four hooks
+ * The people part's hooks (INT-7, INT-8): the one place the four hooks
  * about a person are announced, so each one's payload has one shape, written here.
  *
  * Every payload is ids and the names of the fields that changed, as the API names them, and nothing
@@ -70,7 +70,6 @@ final readonly class PeopleAnnouncements
     /**
      * Announce a change of a person's fields; nothing when none changed.
      *
-     * @param  Person  $person  The person.
      * @param  list<string>  $changedFields  The API's names of the fields that changed.
      */
     public function updated(Person $person, array $changedFields): void
@@ -101,7 +100,6 @@ final readonly class PeopleAnnouncements
     /**
      * Announce a changed sign-in address.
      *
-     * @param  Person  $person  The person.
      * @param  ContactPoint  $point  The point that is now the sign-in address.
      * @param  SignInAddressChange  $change  The change, as recorded.
      * @param  ?SignInAddressCheck  $check  The ID check that allowed it, where one did.

@@ -9,8 +9,8 @@ use App\Models\People\Person;
 use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
 
 /**
- * Read a person's own choices for the website directory, and whether it shows them now (docs/design.md
- * DIR-1, DIR-4): only the person reads them. A person who never chose is not listed, and shows nothing.
+ * Read a person's own choices for the website directory, and whether it shows them now (DIR-1,
+ * DIR-4): only the person reads them. A person who never chose is not listed, and shows nothing.
  */
 final readonly class ReadWebsiteDirectoryListing
 {

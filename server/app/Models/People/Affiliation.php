@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An affiliation for a lower price (MEM-23): that the organization confirmed a person holds an affiliation of a type, such as
- * student, until the day it expires, who recorded it and when, and, where it was ended early, who
- * ended it, when and why. Nothing of the document is kept. An affiliation holds on a day while it is not ended
+ * student, until the day it expires, who recorded it and when, and, for one ended early, who ended
+ * it, when and why. Nothing of the document is kept. An affiliation holds on a day while it is not ended
  * and the day is on or before the day it expires, worked out at each read ({@see Affiliations::heldOn()}),
  * never stored. It changes only by its end and a merge. Written only through {@see Affiliations}.
  *

@@ -24,9 +24,9 @@ use App\Support\Purchases\PurchaseReplacement;
 use App\Support\Refusal;
 
 /**
- * Start to join online on a plan (MEM-4, D224): the join form calls it once the person has
+ * Start to join online on a plan (MEM-4, SEC-16), once the person has
  * chosen a plan and, where they are not on record, typed their details. It answers a purchase of the
- * plan's first term and its secret, given this once; the form then has each agreement the purchase asks
+ * plan's first term and its secret, given this once; the client then has each agreement the purchase asks
  * read and signed, with `signPurchaseAgreement`, and pays it with `startPurchaseCheckout`. The card entered
  * is saved for the renewals. Nothing of a person is made until the payment succeeds.
  *
@@ -47,9 +47,9 @@ use App\Support\Refusal;
  * does not exist, written as a refused credential against the caller's address, and counted once, as a
  * failure of the class by the rate limit step.
  *
- * An email on file is refused `accountExists` before anything is made: the form then offers to sign the
- * person in, with a password or a link, and they join as themselves. So the form tells whoever types an
- * address that it is on file, which D224 accepts for joining alone. Every call is counted against the
+ * An email on file is refused `accountExists` before anything is made, so that the person signs in and
+ * joins as themselves. So the answer tells whoever types an address that it is on file, which SEC-16
+ * allows for joining alone (MEM-4). Every call is counted against the
  * caller by a setting of its own, whatever it answers, the email typed is counted as a target under the
  * count every mail to a typed address shares, and each address on file is written as a refused credential
  * against the caller's address and counted once, as a failure of the class by the rate limit step: together

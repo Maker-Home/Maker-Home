@@ -45,8 +45,6 @@ final readonly class FirstTerms
 
     /**
      * The program a plan's first term starts after, retired or not; null where it names none.
-     *
-     * @param  Plan  $plan  The plan.
      */
     public function programOf(Plan $plan): ?Program
     {
@@ -82,7 +80,6 @@ final readonly class FirstTerms
      * The days the first term of a plan bills from a first day: a whole term from that day, or, where the
      * term waits for the plan's program, that day with no last day.
      *
-     * @param  Plan  $plan  The plan.
      * @param  string  $firstDay  The first day of cover, `Y-m-d`.
      * @param  bool  $waits  Whether the term waits for the program: the plan names one and the holder has not completed it.
      */
@@ -93,9 +90,6 @@ final readonly class FirstTerms
 
     /**
      * What the line of a plan's first term says: its days, or, for a term that waits, the program it starts after.
-     *
-     * @param  Plan  $plan  The plan.
-     * @param  LineTerm  $term  The term's days.
      */
     public function words(Plan $plan, LineTerm $term): string
     {
@@ -110,7 +104,6 @@ final readonly class FirstTerms
     /**
      * The first term of a membership whose days wait, a term from a day: its last day.
      *
-     * @param  Plan  $plan  The membership's plan.
      * @param  string  $startsOn  The day the term starts, `Y-m-d`.
      */
     public function lastDayFrom(Plan $plan, string $startsOn): string
@@ -124,7 +117,6 @@ final readonly class FirstTerms
      * before a short month do, the first day of cover plus the limit is chosen where it is one of them, and the
      * latest otherwise.
      *
-     * @param  Plan  $plan  The membership's plan.
      * @param  string  $paidThrough  The day the correction ends the span, `Y-m-d`.
      * @param  string  $coverStartsOn  The first day of cover, `Y-m-d`.
      */

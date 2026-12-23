@@ -36,9 +36,6 @@ final readonly class ReinstatePerson
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

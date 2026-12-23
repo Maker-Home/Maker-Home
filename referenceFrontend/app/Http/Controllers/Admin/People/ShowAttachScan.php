@@ -50,8 +50,6 @@ final readonly class ShowAttachScan
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $agreementSignatureId  The signature's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $agreementSignatureId): Response
     {
@@ -73,7 +71,6 @@ final readonly class ShowAttachScan
      * The version tag of one of the person's signatures, as the read of their agreements gave it.
      *
      * @param  Person  $person  The person, read with their agreements.
-     * @param  string  $agreementSignatureId  The signature's id.
      * @return ?string Null where the read gives no such signature.
      */
     private static function signatureTag(Person $person, string $agreementSignatureId): ?string

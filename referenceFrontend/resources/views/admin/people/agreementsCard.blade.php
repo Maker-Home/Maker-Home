@@ -8,7 +8,7 @@
     scan to download; one made at a check-in tablet says, with its place, the type of credential the person
     was checked in by as the server recorded it, or that none was shown, and, where the read gives the person
     who pointed the tablet at the class, names them as a link to their page; an agreement never signed says so. An
-    agreement no longer asked of the person (`asked`), listed because they signed it, reads the day it was signed in
+    agreement not asked of the person any more (`asked`), listed because they signed it, reads the day it was signed in
     place of its status. A signature is never changed or removed, so no
     row offers either. For a person under 18 ($personName), the first row of an agreement says who has
     signed its two parts (App\Support\Portal\MinorSignatures). Record a paper signature leads to its page, carrying the list the person's page was opened from ($fromList), and, for a paper signature without

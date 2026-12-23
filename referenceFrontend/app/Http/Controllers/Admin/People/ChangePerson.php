@@ -44,7 +44,7 @@ use Illuminate\Http\Request;
  * A group the caller may not change is drawn disabled, so nothing of it arrives; a photo, its removal or a
  * private photo posted anyway by a caller known not to be allowed it is answered as its disabled control would
  * be, and nothing is sent ({@see FormOutcome::notPermitted()}). A file that did not arrive, and a photo chosen with its removal ticked, are refused before anything
- * is sent. Last of all the note admins keep on the person (setPersonNote, ADM-2), where it was typed otherwise
+ * is sent. Last of all the note admins keep on the person (setPersonNote, ADM-2), where typed otherwise
  * than drawn: emptied, it is sent as none. The note is a record of its own, so it goes with its own version tag
  * as the form was drawn with it ({@see PersonDetailsReader::NOTE_TAG}), never the person's, and coming last no
  * call after it takes the tag it answers.
@@ -85,9 +85,6 @@ final readonly class ChangePerson
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
@@ -179,8 +176,6 @@ final readonly class ChangePerson
      * else, so a browser sends none of it; one that arrives anyway is answered as its disabled control would
      * be, before anything is sent.
      *
-     * @param  Request  $request  The form's request.
-     * @param  string  $personId  The person's id.
      * @return ?bool True where they may; false where they are known not to be allowed it and a photo or its
      *               removal was sent; null where nothing was sent, or where nothing is known, the token
      *               unread or the person's record not given, and the server answers what is sent.
@@ -203,8 +198,6 @@ final readonly class ChangePerson
 
     /**
      * Whether the form sent a photo or its removal ticked.
-     *
-     * @param  Request  $request  The form's request.
      */
     private static function photoSent(Request $request): bool
     {
@@ -216,7 +209,6 @@ final readonly class ChangePerson
      * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal; in both
      * with what was typed, and each file chosen asked for again.
      *
-     * @param  Request  $request  The form's request.
      * @param  SeveralCallSave  $save  The calls made so far.
      * @param  Refusal  $refused  The refusal, its fields named as the form names them.
      * @param  string  $operation  The operation refused.
@@ -264,10 +256,9 @@ final readonly class ChangePerson
 
     /**
      * The note to send, where the form sent it typed otherwise than drawn, its ends of line as line feeds, since
-     * a browser sends a box's as a carriage return and a line feed: blank, as none. Null where it was not sent
-     * or is as drawn.
+     * a browser sends a box's as a carriage return and a line feed: blank, as none. Null where none was sent
+     * or it is as drawn.
      *
-     * @param  Request  $request  The form's request.
      * @param  PersonInput  $input  What was typed.
      */
     public static function noteChange(Request $request, PersonInput $input): ?SetPersonNoteRequest

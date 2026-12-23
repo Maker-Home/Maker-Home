@@ -67,16 +67,16 @@ final class PersonOverviewReader implements PooledReader
     /** Whether the reads were asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<MembershipList> Every membership ever held; null where it was not asked. */
+    /** @var ?PendingCall<MembershipList> Every membership ever held; null where none was asked. */
     private ?PendingCall $memberships = null;
 
-    /** @var ?PendingCall<FileAnswer> The person's photo; null where it was not asked. */
+    /** @var ?PendingCall<FileAnswer> The person's photo; null where none was asked. */
     private ?PendingCall $photo = null;
 
     /** Whether the photo's card is drawn: where the read gave the person's contact details. */
     private bool $photoShown = false;
 
-    /** @var ?PendingCall<FileAnswer> The person's private photo; null where it was not asked. */
+    /** @var ?PendingCall<FileAnswer> The person's private photo; null where none was asked. */
     private ?PendingCall $privatePhoto = null;
 
     /** Whether the private photo's card is drawn: where the caller may read it. */
@@ -88,7 +88,7 @@ final class PersonOverviewReader implements PooledReader
     /** The roles and certifications of the card Roles; null where the record carries no roles. */
     private ?AskedPowers $askedPowers = null;
 
-    /** @var ?PendingCall<ImportRun> The run a refresh started; null where it was not asked. */
+    /** @var ?PendingCall<ImportRun> The run a refresh started; null where none was asked. */
     private ?PendingCall $refreshRun = null;
 
     /** What entering requires, as the person's read gave it under its include `requirements`, the onboarding tool's read; null where it did not. */
@@ -121,7 +121,6 @@ final class PersonOverviewReader implements PooledReader
      * cards draw: the extra items, and the first page of sign-ins and of tokens where the address asks for
      * no later one and the caller may end the person's sign-ins.
      *
-     * @param  Request  $request  The page's request.
      * @param  string  $personId  The person, from the page's path.
      */
     public function open(Request $request, string $personId): void

@@ -15,7 +15,7 @@ final readonly class ReferredBy
      * The fields, as the contract names them.
      *
      * @param  string  $referralId  The referral, which readReferral reads whole.
-     * @param  PersonReference|null  $referrer  The member who referred them; null where they are no longer on file.
+     * @param  PersonReference|null  $referrer  The member who referred them; null where they are not on file.
      * @param  ReferralStatus|string  $status  Where the referral stands now.
      */
     public function __construct(

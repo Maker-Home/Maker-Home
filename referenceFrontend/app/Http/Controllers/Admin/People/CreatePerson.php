@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
  * person's page then shows the people already on record whom the API says they look like, as a warning
  * with a way to review a merge: it is not a refusal. The form carries the idempotency key its page drew,
  * so a second press, or a press again after an answer whose outcome is not known, makes no second person
- * (API-4, R64). The legal name is sent as typed, and the display name only where one was typed, since
+ * (API-4). The legal name is sent as typed, and the display name only where one was typed, since
  * the API makes it a copy of the legal name when it is left out (MEM-13). The note admins keep on the person
  * (ADM-2) is sent with it where one was typed, its ends of line as line feeds.
  *
@@ -87,8 +87,6 @@ final readonly class CreatePerson
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {

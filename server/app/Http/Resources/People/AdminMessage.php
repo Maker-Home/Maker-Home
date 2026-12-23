@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A message an admin wrote to one person from the person's page, as the API gives it (ADM-2,
+ * A message an admin wrote to one person, as the API gives it (ADM-2,
  * MSG-8): to whom, who wrote it, its words, whom it was sent as, the words the person was shown as its sender,
  * and when. Its deliveries are messages to the person, read in the one list of messages, where each names
  * this message's writer. Its writer is a reference to a person, given as every reference is (SEC-10).

@@ -35,8 +35,6 @@ final readonly class CancelMembershipInvitation
      * Send it.
      *
      * @param  Request  $request  The form, which carries nothing but its token.
-     * @param  string  $membershipId  The membership's id, from the path.
-     * @param  string  $membershipInvitationId  The invitation's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId, string $membershipInvitationId): RedirectResponse
     {

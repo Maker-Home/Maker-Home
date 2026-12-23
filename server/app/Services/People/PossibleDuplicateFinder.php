@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
  * line ignoring case and the postal code ignoring case and spaces. Only people who stand are
  * candidates.
  *
- * It costs a fixed number of statements, whatever the number of the person's contact points (R602): one
+ * It costs a fixed number of statements, whatever the number of the person's contact points (MEM-14, SEC-48): one
  * for the name, one for their contact points, one for all their email addresses, one for all their phone
  * keys, one for the postal address and one for the candidates. The comparisons by phone and by postal
  * address have no index.
@@ -81,8 +81,8 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
                 ->pluck('id'), DuplicateReason::NameAndDateOfBirth);
         }
         // One statement for all the email addresses and one for all the phone keys, however many the
-        // person has: an address used to sign in matches one known to be its owner's, one not confirmed
-        // matches one not used to sign in, and a confirmed one matches any.
+        // person has: an address the person signs in with matches one known to be its owner's, one not
+        // confirmed matches one nobody signs in with, and a confirmed one matches any.
         $emails = ['signIn' => [], 'unconfirmed' => [], 'confirmed' => []];
         $phoneKeys = [];
         foreach (ContactPoint::query()->where('person_id', $person->id)->get() as $point) {

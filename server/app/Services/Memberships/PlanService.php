@@ -33,22 +33,20 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Plans (MEM-2, MEM-3, MEM-17): the one place a plan is made, changed, found and
- * listed. Who may make or change one is the permission function's (D175); each change is audited.
+ * The one writer of plans (MEM-2, MEM-3, MEM-17); who may make or change one is the permission function's
+ * (PRM-3), and each change is audited.
  *
- * A grace period is kept with the day it began to apply: a plan is made with today as that day, and a
- * change of the grace keeps the one it replaces as a {@see PlanGracePeriod} and starts the new one
- * today, so standing for a day before the change still reads the grace that held then. A price is
- * never below nothing. A change of how many people a plan covers is refused below the people of the
- * largest household a membership on it that has not ended covers now, so a family plan is never smaller
- * than a household it covers; the change takes the plan's row for update, and opening a membership
- * reads it under a shared lock, so the two take turns.
- *
- * The areas a plan grants and its hours are facts of the plan, each given whole where sent, written by
- * {@see PlanAccessLimits} in the same transaction and under the same lock as its other facts, each a line
- * of its own in the audit trail; one refusal of any part writes nothing. A change judges only what it sends:
- * the facts stored are not judged again. A plan may name the program its first term starts after (MEM-24): a
- * program not retired that grants a certification, and a plan that names one keeps it when it is retired.
+ * A grace period is kept with the day it began to apply: a plan is made with today as that day, and a change
+ * of the grace keeps the one it replaces as a {@see PlanGracePeriod} and starts the new one today, so
+ * standing for a day before the change still reads the grace that held then. A price is never below
+ * nothing. A change of how many people a plan covers is refused below the people of the largest household a
+ * membership on it that has not ended covers now; the change takes the plan's row for update, and opening a
+ * membership reads it under a shared lock, so the two take turns. The areas a plan grants and its hours are
+ * facts of the plan, each given whole where sent, written by {@see PlanAccessLimits} in the same
+ * transaction and under the same lock as its other facts, each a line of its own in the audit trail; one
+ * refusal of any part writes nothing, and a change judges only what it sends. A plan may name the program
+ * its first term starts after (MEM-24): a program not retired that grants a certification, kept when it is
+ * retired.
  */
 final readonly class PlanService
 {
@@ -63,7 +61,7 @@ final readonly class PlanService
      * @param  MembershipStatusService  $statuses  Which memberships on a plan have ended.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      * @param  PlanAccessLimits  $limits  Writes the areas a plan grants and its hours.
-     * @param  Dispatcher  $jobs  Pushes the start of the first terms that waited for a program the plan no longer names.
+     * @param  Dispatcher  $jobs  Pushes the start of the first terms that waited for a program the plan has cleared.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -80,7 +78,6 @@ final readonly class PlanService
      * Make a plan, its grace applying from today, with the areas it grants and its hours. The caller has its
      * actor set.
      *
-     * @param  NewPlan  $plan  Its facts.
      * @return Plan|Refusal A refusal with code `invalidArgument` naming `price` for a price below nothing, or as
      *                      {@see PlanAccessLimits::areasRefused()} and {@see PlanAccessLimits::writeAreas()}
      *                      give one; no plan is made.
@@ -122,7 +119,6 @@ final readonly class PlanService
      * changes nothing writes nothing. The caller has its actor set.
      *
      * @param  Plan  $plan  The plan; it is given the stored values after the change.
-     * @param  PlanChange  $change  What changes.
      * @return Plan|Refusal A refusal: `invalidArgument` naming `price` for a price below nothing,
      *                      `stillDependedOn` naming `peopleCovered` for fewer people than a household a
      *                      membership on it covers, or as {@see PlanAccessLimits::areasRefused()} and
@@ -225,8 +221,6 @@ final readonly class PlanService
 
     /**
      * A plan by its public id, or null.
-     *
-     * @param  string  $publicId  The id as it arrived.
      */
     public function find(string $publicId): ?Plan
     {
@@ -237,7 +231,6 @@ final readonly class PlanService
      * One page of the plans, the oldest first: every plan, or only those joined online, which the public
      * can buy and which need no approval (MEM-4).
      *
-     * @param  PageRequest  $page  The page asked for.
      * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListVisibility::everyPlan()}).
      * @return Page<Plan>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
@@ -254,7 +247,6 @@ final readonly class PlanService
      * A plan's neighbors in the list of plans as the caller is given it (ADM-1): the plans
      * before and after it, its place and the total, from the one query a page of the list reads.
      *
-     * @param  Plan  $plan  The plan.
      * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListVisibility::everyPlan()}).
      * @return Neighbors<Plan>
      */
@@ -288,8 +280,6 @@ final readonly class PlanService
     /**
      * How many people the largest household covered now by a membership on a plan that has not ended
      * holds, or by one scheduled to move to the plan; 0 where none covers one.
-     *
-     * @param  Plan  $plan  The plan.
      */
     private function largestHouseholdCovered(Plan $plan): int
     {
@@ -346,8 +336,6 @@ final readonly class PlanService
 
     /**
      * The refusal of a price below nothing, if it is one.
-     *
-     * @param  Money  $price  The price.
      */
     private static function priceRefusal(Money $price): ?Refusal
     {

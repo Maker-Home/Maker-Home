@@ -49,7 +49,6 @@ final readonly class SendAdminMessage
      * Send it.
      *
      * @param  Request  $request  The form, with `text` and the idempotency key.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

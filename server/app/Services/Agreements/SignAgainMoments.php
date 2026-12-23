@@ -132,11 +132,9 @@ final readonly class SignAgainMoments
      * Claim a moment for a person and announce it, once.
      *
      * @param  Person  $person  The person asked.
-     * @param  Document  $agreement  The agreement.
      * @param  string  $signAgainBy  The day, `Y-m-d`.
      * @param  int  $versionNumber  The number of the version that asks it.
-     * @param  string  $moment  The moment.
-     * @return bool Whether it was announced now; false where it was before.
+     * @return bool Whether it was announced now; false where it had been announced before.
      */
     private function announceOnce(Person $person, Document $agreement, string $signAgainBy, int $versionNumber, string $moment): bool
     {

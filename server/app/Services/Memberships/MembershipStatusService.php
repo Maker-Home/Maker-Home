@@ -27,28 +27,23 @@ use App\Support\Memberships\StatusConditions;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * MembershipStatus, derived when it is asked and never stored (MEM-6, MEM-17, P6): it reads a
- * membership's facts, hands them to {@see MembershipDetails}, the one function that decides, and asks the
- * people part whether the holder was suspended at the moment asked about (MEM-10).
+ * Membership standing, derived when it is asked and never stored (MEM-6, MEM-17, P6): a membership's
+ * facts handed to {@see MembershipDetails}, the one function that decides, with the people part's answer to
+ * whether the holder was suspended at the moment asked about (MEM-10).
  *
- * The facts of many memberships are read together, a few queries for a whole page, so a list derives
- * every row's standing at once. Everything is read as it held on the day asked about, past or now: the
- * plan's grace that applied on that day, from its grace periods with the day each began; the people of
- * a household a family membership covers, from each place's first and last day; and whether the person
- * was suspended, which the people part's {@see SuspensionRepository} answers by its one rule. A membership read by
- * itself is suspended by the person it belongs to now, its holder or its household's payer. A membership that
- * covers a household counts for a person through their place in the household alone (R207). A span is
- * read by its latest correction ({@see PeriodCorrections}), and by its own day while the corrections'
- * migration is pending.
- *
- * A standing condition ({@see StatusConditions}) can hold a person at pending: every answer about a
- * person, and a membership's answer for the person it is answered as, asks the conditions once, about each
- * person with the day each membership began to cover them, and a membership the conditions hold for a
- * person is pending for them where it would stand good or in grace (the plan's decision 44). A membership
- * that covers a household began to cover a person on the later of its first span's day and the day they
- * first had a place in the household. A membership the import source bills is asked about by no
- * condition, since that system is in charge of its standing (MIG-25). A membership's own standing
- * ({@see getOwnStatusesAt()}), and its facts, never ask.
+ * The facts of many memberships are read together, a few queries for a whole page. Everything is read as it
+ * held on the day asked about: the plan's grace that applied that day, from its grace periods with the day
+ * each began; the people of a household a family membership covers, from each place's first and last day;
+ * and whether the person was suspended. A membership read by itself is suspended by the person it belongs
+ * to now, its holder or its household's payer, and one that covers a household counts for a person through
+ * their place in the household alone (MEM-2). A span is read by its latest correction
+ * ({@see PeriodCorrections}), and by its own day while the corrections' migration is pending. A standing
+ * condition ({@see StatusConditions}) can hold a person at pending: every answer about a person asks the
+ * conditions once, about each person with the day each membership began to cover them, and a membership the
+ * conditions hold for a person is pending for them where it would stand good or in grace. A membership that
+ * covers a household began to cover a person on the later of its first span's day and the day they first
+ * had a place in the household. A membership the import source bills is asked about by no condition
+ * (MIG-25), and a membership's own standing and its facts never ask.
  */
 final readonly class MembershipStatusService implements MembershipStatuses
 {
@@ -86,9 +81,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
 
     /**
      * Where a membership stands at a moment.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
     public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): MembershipStatus
@@ -98,9 +90,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
 
     /**
      * Where a person stands at a moment.
-     *
-     * @param  Person  $person  The person.
-     * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
     public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
@@ -117,7 +106,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * Where a person stands on a day.
      *
-     * @param  Person  $person  The person.
      * @param  string  $date  The day, `Y-m-d`.
      */
     #[\Override]
@@ -130,9 +118,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * Whether a person was a member on a day through a membership other than one: the question a hook
      * about that one answers for its listeners (INT-7), so none derives standing again to tell.
      *
-     * @param  Person  $person  The person.
      * @param  string  $day  The day, `Y-m-d`.
-     * @param  Membership  $other  The membership left out.
      */
     public function memberOnThroughAnother(Person $person, string $day, Membership $other): bool
     {
@@ -153,8 +139,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
 
     /**
      * Where a person stands now.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getStatusNow(Person $person): PersonStatus
@@ -178,8 +162,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * Where each of some people stood at a moment.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, ?MembershipStatus> By the people's row keys; null for one no membership covered and who
      *                                       was not suspended then.
      */
@@ -193,7 +175,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * Where each of some people stands now, with the membership it comes from and that membership's
      * paid-through day, in the same few reads as {@see getStatusesNow()}.
      *
-     * @param  list<Person>  $people  The people.
      * @return array<int, PersonStatus> By the people's row keys.
      */
     #[\Override]
@@ -206,8 +187,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * Where each of some people stood at a moment, whole: the standing, the membership it came from and
      * its paid-through day, as {@see getPeopleStatusesAtMoments()} answers for one moment.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, PersonStatus> By the people's row keys.
      */
     #[\Override]
@@ -284,8 +263,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
 
     /**
      * The plan a household's account is on now.
-     *
-     * @param  Household  $household  The household.
      */
     #[\Override]
     public function getHouseholdPlanNow(Household $household): ?Plan
@@ -313,11 +290,10 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * The standing of each of some memberships at one moment, by their row keys: suspended where the
      * person it is answered as was suspended then, who is the one {@see Membership::personKey()} names,
-     * its holder or the payer now of the household it covers (R207, MEM-10), and never its first holder
+     * its holder or the payer now of the household it covers (MEM-2, MEM-10), and never its first holder
      * once they are not that person.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, MembershipStatus>
      */
     public function getMembershipStatusesAt(array $memberships, \DateTimeImmutable $at): array
@@ -367,11 +343,9 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * The standing of each of some memberships at one moment as memberships, leaving their holders'
      * suspensions out, by their row keys: the one answer to whether a membership still covers what it
-     * covers (MEM-2, D187). A suspended holder's membership that has ended has ended, and one that has
+     * covers (MEM-2). A suspended holder's membership that has ended has ended, and one that has
      * not still covers its household, so a suspension never changes which plan a household is on.
      *
-     * @param  list<Membership>  $memberships  The memberships.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, MembershipStatus>
      */
     #[\Override]
@@ -389,9 +363,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
 
     /**
      * Whether a membership that covers a person at a moment is pending, good or in grace as a membership.
-     *
-     * @param  Person  $person  The person.
-     * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
     public function isCoveredAt(Person $person, \DateTimeImmutable $at): bool
@@ -409,11 +380,10 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * The facts of each of some memberships, by their row keys: their spans, each by its latest
      * correction, less a span of each term whose dues were given back, once for each line given back
-     * (R567, {@see RefundedMembershipTerms}), their plan's grace days, the admins' extensions of their grace (PAY-26,
+     * (PAY-10, {@see RefundedMembershipTerms}), their plan's grace days, the admins' extensions of their grace (PAY-26,
      * {@see GraceExtensions}), their end and the day they were canceled. The extensions are read in the
      * statement that reads the spans, so they cost no statement of their own.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipDetails>
      */
     #[\Override]
@@ -424,7 +394,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
         }
         $byKey = [];
         foreach ($memberships as $membership) {
-            // A membership not yet saved, or changed and not saved, is read as it is given, and never kept.
+            // A membership unsaved, or changed and unsaved, is read as it is given, and never kept.
             if (! $membership->exists || $membership->isDirty()) {
                 return $this->readDetails($memberships);
             }
@@ -490,7 +460,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
             $paidThrough = $period->paid_through === null ? null : (string) $period->paid_through;
             $term = $startsOn.'/'.($paidThrough ?? '');
             if (($givenBack[$membershipKey][$term] ?? 0) > 0) {
-                // The span of a term given back no longer counts, the earliest first.
+                // The span of a term given back counts for nothing, the earliest first.
                 $givenBack[$membershipKey][$term]--;
 
                 continue;
@@ -560,8 +530,8 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * The plan a membership was on on a day, by its timeline; null for an empty one.
      *
-     * @param  list<array{from: ?string, planKey: int}>  $timeline  Its plans over time, the oldest first.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<array{from: ?string, planKey: int}>  $timeline  Its plans over time, the oldest first.
      */
     private static function planKeyOn(array $timeline, string $day): ?int
     {
@@ -580,7 +550,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * extension of grace made after it, earlier the same day included, is left out.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, MembershipDetails>
      */
     private function getDetailsAt(array $memberships, \DateTimeImmutable $at): array
@@ -595,7 +564,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * asked once for every person.
      *
      * @param  array<int, list<Membership>>  $covering  The memberships that cover each person, by the people's row keys.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @param  array<int, MembershipDetails>  $details  The facts of every membership in `covering`, by row key ({@see getDetailsByMembership()}).
      * @return array{0: array<int, array<int, MembershipStatus>>, 1: array<int, list<int>>} The standings by the people's row keys, then by the memberships'; and the memberships whose first term waits for each person ({@see waitingOn()}).
      */
@@ -692,9 +660,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * had a place in it where that is later. None while no span is recorded, when it stands pending
      * already, and none for a membership the import source bills, which no condition holds (MIG-25).
      *
-     * @param  int  $personKey  The person's row key.
-     * @param  Membership  $membership  The membership.
-     * @param  MembershipDetails  $details  The membership's facts.
      * @param  array<int, array<int, string>>  $placesBegan  The day each person first had a place in each household, by people then households ({@see HouseholdRepository::getMemberSinceDates()}).
      */
     private static function coverOf(int $personKey, Membership $membership, MembershipDetails $details, array $placesBegan): ?CoverStart
@@ -714,8 +679,8 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * kept within the days the membership was on it, beginning with the grace that held on the day it moved
      * to it.
      *
-     * @param  non-empty-list<array{from: ?string, planKey: int}>  $timeline  Its plans over time, the oldest first.
      * @param  array<int, GracePeriods>  $grace  Each plan's grace periods, by its row key.
+     * @param  non-empty-list<array{from: ?string, planKey: int}>  $timeline  Its plans over time, the oldest first.
      */
     private static function graceOver(array $timeline, array $grace): GracePeriods
     {
@@ -767,7 +732,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * answers it.
      *
      * @param  list<int>  $personIds  The people's row keys.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, bool>
      */
     public function suspendedAt(array $personIds, \DateTimeImmutable $at): array
@@ -815,7 +779,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * The memberships that cover a person on a day, as {@see coveringEach()} answers for one.
      *
-     * @param  Person  $person  The person.
      * @param  string  $day  The day, `Y-m-d`.
      * @return list<Membership>
      */
@@ -829,13 +792,13 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * The memberships that cover each of some people on a day, by the people's row keys: those of one
      * person they hold, and those that cover a household they were in on that day. A membership that
-     * covers a household belongs to the household (R207): it reaches a person only through their place in
+     * covers a household belongs to the household (MEM-2): it reaches a person only through their place in
      * it on the day asked, its holder's and its payer's places included, so one who has left it stands
      * through it no more and nothing is re-homed. {@see covers()} is the one test of it, for a list as for
      * one person.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, list<Membership>>
      */
     private function coveringEach(array $personKeys, string $day): array
@@ -881,8 +844,6 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * one person covers its holder, and one that covers a household covers whoever had a place in it
      * then, and nobody else, its holder included.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  int  $personKey  The person's row key.
      * @param  list<int>  $householdKeys  The households they were in on the day, by row key.
      */
     private static function covers(Membership $membership, int $personKey, array $householdKeys): bool

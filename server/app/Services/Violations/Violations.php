@@ -41,7 +41,7 @@ use Psr\Log\LoggerInterface;
  * The violations recorded on people (VIO-2 to VIO-10), and the one home of whether a violation
  * counts and of a person's points (VIO-3), each worked out when asked and never stored (P6).
  *
- * A violation counts from the moment it happened for the days it keeps, and then no longer; one withdrawn
+ * A violation counts from the moment it happened for the days it keeps, and then stops; one withdrawn
  * counts for nothing. A person's points are the sum of the points of their counting violations, and the
  * threshold they reach is read against the two settings as they stand now. Recording a violation, withdrawing
  * one and recording a review each run in one transaction that holds the person's row, so two recordings for
@@ -89,8 +89,6 @@ final readonly class Violations
 
     /**
      * The moment a violation stops counting: when it happened and its days after.
-     *
-     * @param  Violation  $violation  The violation.
      */
     public static function countsUntil(Violation $violation): CarbonImmutable
     {
@@ -98,9 +96,8 @@ final readonly class Violations
     }
 
     /**
-     * Where a violation stands at a moment: withdrawn, counting, or no longer counting.
+     * Where a violation stands at a moment: withdrawn, counting, or counting no more.
      *
-     * @param  Violation  $violation  The violation.
      * @param  \DateTimeInterface  $at  The moment.
      */
     public static function statusAt(Violation $violation, \DateTimeInterface $at): ViolationStatus
@@ -115,7 +112,6 @@ final readonly class Violations
     /**
      * Whether a violation counts at a moment, as {@see statusAt()} judges it.
      *
-     * @param  Violation  $violation  The violation.
      * @param  \DateTimeInterface  $at  The moment.
      */
     public static function countsAt(Violation $violation, \DateTimeInterface $at): bool
@@ -135,8 +131,6 @@ final readonly class Violations
 
     /**
      * A person's tally now.
-     *
-     * @param  Person  $person  The person.
      */
     public function tallyOf(Person $person): ViolationTally
     {
@@ -191,8 +185,8 @@ final readonly class Violations
     /**
      * A query held to the violations that count at a moment: the one SQL rule of {@see countsAt()}.
      *
-     * @param  Builder<Violation>  $query  The query.
      * @param  \DateTimeInterface  $at  The moment.
+     * @param  Builder<Violation>  $query  The query.
      * @return Builder<Violation>
      */
     public static function counting(Builder $query, \DateTimeInterface $at): Builder
@@ -427,7 +421,6 @@ final readonly class Violations
     /**
      * One page of the list of every violation the caller reaches, the newest that happened first.
      *
-     * @param  ViolationFilters  $filters  The filters.
      * @param  ?list<int>  $areaKeys  Only those whose place is under these areas; null for every one.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<Violation>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
@@ -448,9 +441,7 @@ final readonly class Violations
     /**
      * A violation's place in the list as {@see Page()} gives it, from the same query.
      *
-     * @param  ViolationFilters  $filters  The filters.
      * @param  ?list<int>  $areaKeys  Only those whose place is under these areas; null for every one.
-     * @param  Violation  $violation  The violation.
      * @return Neighbors<Violation>
      */
     public function neighbors(ViolationFilters $filters, ?array $areaKeys, Violation $violation): Neighbors
@@ -488,8 +479,6 @@ final readonly class Violations
     /**
      * Move each violation that names the person a merge merges away to the person kept, through the audit path
      * (MEM-14).
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     public function moveReferences(PersonMerge $merge): void
     {
@@ -504,7 +493,6 @@ final readonly class Violations
     /**
      * The list's query: the newest that happened first, under the filters and the caller's reach.
      *
-     * @param  ViolationFilters  $filters  The filters.
      * @param  ?list<int>  $areaKeys  Only those whose place is under these areas; null for every one.
      * @return Builder<Violation>
      */
@@ -562,8 +550,8 @@ final readonly class Violations
      * A query held to the violations whose place is under some areas: an area among them, or a tool that
      * belongs to one. One that names no place is under none (VIO-9).
      *
-     * @param  Builder<Violation>  $query  The query.
      * @param  list<int>  $areaKeys  The areas' row keys, every area inside each included.
+     * @param  Builder<Violation>  $query  The query.
      */
     private static function underAreas(Builder $query, array $areaKeys): void
     {
@@ -582,8 +570,6 @@ final readonly class Violations
 
     /**
      * How far a threshold reaches, so a rise is told from no change.
-     *
-     * @param  ViolationThreshold  $threshold  The threshold.
      */
     private static function rank(ViolationThreshold $threshold): int
     {
@@ -596,8 +582,6 @@ final readonly class Violations
 
     /**
      * A text kept as it was sent, or null for one empty.
-     *
-     * @param  ?string  $text  The text.
      */
     private static function orNull(?string $text): ?string
     {

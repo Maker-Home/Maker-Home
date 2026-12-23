@@ -45,7 +45,6 @@ final readonly class GuardiansOfSignAgainDue implements NotificationReceivers
      * again by the hook's day.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  HookAnnouncement  $hook  The hook.
      *
      * @throws \LogicException When the hook names no person, agreement or day.
      */

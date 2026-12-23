@@ -25,7 +25,7 @@ use App\Support\SignIn\TokenChoiceWords;
  * `signInSessions` and `personalTokens` ({@see PersonPageRecord}), and a later page, where the address asks
  * for one, from its list (listSignInSessions, listPersonalTokens), asked with the page's other reads
  * ({@see self::ask()}) and only where the read offers the include. Each is its refusal, as the card shows
- * it, where it was refused, so that the rest of the card is still drawn. The read offers neither where the
+ * it, where that read was refused, so that the rest of the card is still drawn. The read offers neither where the
  * admin is not shown the person's sign-in, and then nothing of the person's sign-ins is drawn.
  */
 final readonly class PersonSignIns

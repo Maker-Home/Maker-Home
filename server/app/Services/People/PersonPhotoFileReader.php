@@ -55,8 +55,6 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
 
     /**
      * The photo a person gave.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function downloadGivenPhoto(Person $person): StoredFileDownload|Refusal

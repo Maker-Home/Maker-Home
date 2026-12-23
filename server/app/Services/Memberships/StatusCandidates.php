@@ -16,14 +16,14 @@ use App\Models\People\Person;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Who could stand so, in SQL (MEM-6, API-5, SEC-48): the people, and the memberships, that
- * a standing could hold for now, so that a list kept to a standing asks the one function that decides it
- * ({@see MembershipStatuses}) of these alone, {@see BATCH} at a time, before its page is cut. Each query
- * is a superset of those who stand so and never decides: standing is still derived when asked (P6).
+ * Who could stand so, in SQL (MEM-6, API-5, SEC-48): the people, and the memberships, that a standing could
+ * hold for now, so that a list kept to a standing asks the one function that decides it
+ * ({@see MembershipStatuses}) of these alone, {@see BATCH} at a time, before its page is cut.
  *
- * A person stands through the memberships that cover them: one of one person covers its holder, and one
- * that covers a household covers whoever has a place in it today. Good and grace need a membership with a
- * span paid to no earlier than today less a day more than the longest grace any plan has had, by the
+ * Each query is a superset of those who stand so and never decides: standing is still derived when asked
+ * (P6). A person stands through the memberships that cover them: one of one person covers its holder, and
+ * one that covers a household covers whoever has a place in it today. Good and grace need a membership with
+ * a span paid to no earlier than today less a day more than the longest grace any plan has had, by the
  * span's own day or a correction of it, or a span with no end, or an admin's extension of its grace whose
  * last day is today or later (PAY-26). Pending, lapsed and ended need any membership. Suspended is the
  * people suspended now, whatever covers them, and no other standing holds for one of them.
@@ -63,8 +63,6 @@ final readonly class StatusCandidates
      * then for suspended, and for any other standing the people a membership of it could cover then who
      * are not suspended.
      *
-     * @param  MembershipStatus  $status  The standing.
-     * @param  \DateTimeImmutable  $now  The moment.
      * @return Builder<Person> Unordered.
      */
     public function people(MembershipStatus $status, \DateTimeImmutable $now): Builder
@@ -94,8 +92,6 @@ final readonly class StatusCandidates
      * The memberships a standing could hold for at a moment: for good and grace, those with a span paid
      * late enough, a correction of one, or an extension of grace in force; for any other, every one.
      *
-     * @param  MembershipStatus  $status  The standing.
-     * @param  \DateTimeImmutable  $now  The moment.
      * @return Builder<Membership> Unordered.
      */
     public function memberships(MembershipStatus $status, \DateTimeImmutable $now): Builder

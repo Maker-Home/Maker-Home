@@ -11,7 +11,7 @@ use App\Support\Contract\JudgedAsPath;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of assigning a membership (MEM-11, D309): the person, the plan, and whether it
+ * The input of assigning a membership (MEM-11): the person, the plan, and whether it
  * is sponsored, without charge, or to be paid. A sponsored one takes a reason and, where it has one, an
  * end date, which is today or later; one to be paid takes neither. Whether the person and the plan exist
  * is the operation's to answer, with `unknownReference`; the input is well formed either way.

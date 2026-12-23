@@ -32,7 +32,7 @@ use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the people part offers search (ADM-13, D212): the group People, found by an admin
+ * What the people part offers search (ADM-13): the group People, found by an admin
  * who may list everyone, as the list of people decides.
  *
  * A document holds the person's two names and, where recorded, the email address and the phone number
@@ -125,7 +125,6 @@ final readonly class PeopleSearchSource implements SearchSource
      * names nobody any more: the people part marks its person changed as it removes one, so the person's
      * document is written again all the same.
      *
-     * @param  ChangedRecord  $record  The record.
      * @return list<string>
      */
     #[\Override]
@@ -199,7 +198,6 @@ final readonly class PeopleSearchSource implements SearchSource
      * everyone's, for a caller who may list people and holds the permission to view people; null for anyone else.
      *
      * @param  Caller  $caller  Who asked.
-     * @param  string  $words  The words.
      * @param  int  $limit  The most to ask for.
      * @param  int  $offset  The place to start from.
      */

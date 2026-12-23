@@ -21,8 +21,7 @@ final readonly class PersonPages
     /**
      * A person's page.
      *
-     * @param  string  $personId  The person's id.
-     * @param  array<string, string>  $query  What its query carries, such as where it was opened from or the run a refresh started.
+     * @param  array<string, string>  $query  What its query carries, such as the list the page was opened from or the run a refresh started.
      */
     public function person(string $personId, array $query = []): string
     {
@@ -56,7 +55,6 @@ final readonly class PersonPages
     /**
      * The Access section of a person's page.
      *
-     * @param  string  $personId  The person's id.
      * @param  array<string, string>  $query  What its query carries: where the page was opened from.
      */
     public function access(string $personId, array $query = []): string
@@ -67,7 +65,6 @@ final readonly class PersonPages
     /**
      * The Messages section of a person's page.
      *
-     * @param  string  $personId  The person's id.
      * @param  array<string, string>  $query  What its query carries: where the page was opened from.
      */
     public function messages(string $personId, array $query = []): string

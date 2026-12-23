@@ -13,8 +13,7 @@ use App\Support\Violations\ViolationFileInPath;
 use Illuminate\Http\Request;
 
 /**
- * Remove a file kept as evidence of a violation (VIO-2, VIO-8), from Remove on its row in the
- * Evidence card. A withdrawn violation is not changed.
+ * Remove a file kept as evidence of a violation (VIO-2, VIO-8). A withdrawn violation is not changed.
  */
 final readonly class RemoveViolationFile
 {

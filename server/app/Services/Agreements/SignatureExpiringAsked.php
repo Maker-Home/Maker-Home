@@ -18,8 +18,8 @@ use App\Support\Memberships\MembershipDetails;
  * Whom the hook `agreement.signatureExpiring` still tells, read again as each of its notices is sent
  * (AGR-10, AGR-8, NTF-4): by the one reading of whose signature runs out
  * ({@see AgreementSignatures::expiringOfEach()}), as things stand now, so nobody is told while the setting
- * `agreementsExpiringNoticesEnabled` is off, of a person no longer there or merged, of one who has signed
- * again since, one no longer current, or of a day other than the hook's, and nothing goes once the day has
+ * `agreementsExpiringNoticesEnabled` is off, of a person gone or merged, of one who has signed
+ * again since, one not current now, or of a day other than the hook's, and nothing goes once the day has
  * come. It gives the notices of the hook what each fills its words with: the agreement, the day in words,
  * the version current now, whether the person is under 18, and which parts run out, the person's own and,
  * for a person under 18, a parent or guardian's.
@@ -46,7 +46,6 @@ final readonly class SignatureExpiringAsked
     /**
      * Whom the hook still tells, or null where nobody's signature runs out on its day now.
      *
-     * @param  HookAnnouncement  $hook  The hook.
      * @return ?array{person: Person, agreement: Document, title: string, expiresOn: string, currentNumber: int, under18: bool, toSign: non-empty-list<AgreementSigner>} The title the agreement stands at, and the day in words.
      *
      * @throws \LogicException When the hook names no person, agreement or day.

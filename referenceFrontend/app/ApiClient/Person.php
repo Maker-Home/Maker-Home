@@ -25,7 +25,7 @@ final readonly class Person
      * @param  PostalAddress|null  $postalAddress  Where they live.
      * @param  EmergencyContact|null  $emergencyContact  Who to call in an emergency.
      * @param  list<ContactPoint>|null  $contactPoints  Each way the person can be reached and whether it works. Derived.
-     * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). Other people's details, worked out at each read.
+     * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8). Other people's details, worked out at each read.
      * @param  list<PersonReference>|null  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool|null  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
@@ -60,9 +60,9 @@ final readonly class Person
      * @param  ViolationTally|null  $violations  Their tally of violations: how many count now, their points and the threshold they reach, worked out at each read (VIO-3). Given only to a caller who reads violations.
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
      * @param  PersonProgramFields|null  $programFields  Which of the fields the program the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonProgramFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no program.
-     * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  list<PersonInclude|string>|null  $includable  Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  list<PersonInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<PersonInclude|string>|null  $includable  Every include this caller may be given for this person, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<PersonInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

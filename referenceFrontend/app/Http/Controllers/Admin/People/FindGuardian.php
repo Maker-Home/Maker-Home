@@ -31,7 +31,6 @@ final readonly class FindGuardian
      * The page.
      *
      * @param  Request  $request  The request, with the words and the cursor in its query, or the words in its body for a POST.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
     {

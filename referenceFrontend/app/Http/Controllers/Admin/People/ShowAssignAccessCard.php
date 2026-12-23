@@ -54,7 +54,6 @@ final readonly class ShowAssignAccessCard
     /**
      * The page.
      *
-     * @param  string  $personId  The person's id, from the path.
      * @param  ?string  $accessCardId  The id of the card it replaces, from the path; null for none.
      */
     public function __invoke(string $personId, ?string $accessCardId = null): Response
@@ -76,9 +75,6 @@ final readonly class ShowAssignAccessCard
 
     /**
      * The person's current card of this id, read from their cards, or the page that says it is not one.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $accessCardId  The card's id.
      */
     private function current(string $personId, string $accessCardId): AccessCard|Response
     {

@@ -72,7 +72,6 @@ final readonly class ReferralSettling
      * @param  LedgerReader  $ledgerReader  The organization's currency.
      * @param  MembershipDays  $days  The moment now.
      * @param  Dispatcher  $jobs  Pushes the notice.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -119,7 +118,6 @@ final readonly class ReferralSettling
     /**
      * Settle one qualified referral, in a transaction of its own.
      *
-     * @param  Referral  $referral  The referral.
      * @return bool Whether this call settled it: false for one settled already, or a reward refused for a reason that settles nothing.
      */
     private function settle(Referral $referral): bool
@@ -211,7 +209,6 @@ final readonly class ReferralSettling
      * Whether the referrer and the person referred are of one household, or one membership covers both now:
      * the referral's own, or one that covers the referrer.
      *
-     * @param  Referral  $referral  The referral.
      * @param  Person  $referrer  The referring member.
      * @param  Person  $referred  The person referred.
      * @param  PersonStatus  $status  Where the referrer stands now, with the memberships that cover them.

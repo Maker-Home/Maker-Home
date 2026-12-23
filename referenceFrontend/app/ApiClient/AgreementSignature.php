@@ -21,11 +21,11 @@ final readonly class AgreementSignature
      * @param  int  $versionNumber  The number of the version signed.
      * @param  string|null  $guardianPersonId  The guardian on record who signed for a child; null where the person signed, or a parent or guardian not on record did.
      * @param  AgreementSigner|string  $signer  Who signed it: `person` for the person themselves, `guardian` for a parent or guardian of a person under 18, on record or not. A person under 18 is current only once both have signed.
-     * @param  AgreementSigningPlace|string  $place  Where it was signed.
+     * @param  AgreementSigningPlace|string  $place  The place it was signed at.
      * @param  AccessCredentialType|string|null  $credentialType  At a check-in tablet, the type of credential the person showed to be checked in, kept as it was at signing: `badge`, `sessionPass` or `accessCard`; null where none was shown, and at every other place.
      * @param  string|null  $nameAsSigned  The name as typed by whoever signed: the legal name, given only to a caller who sees the person's profile.
      * @param  \DateTimeImmutable  $signedAt  When it was signed.
-     * @param  bool  $voided  Whether it no longer counts: a merge voided it, because it was typed while registering before the email address was confirmed (D214). It is still shown, and never makes the person current.
+     * @param  bool  $voided  Whether a merge voided it, so that it counts no more, because it was typed while registering before the email address was confirmed (MEM-14). It is still shown, and never makes the person current.
      * @param  bool  $hasScan  Whether the scan of the paper it was signed on is kept, to be read with readSignatureScan. Only a signature on paper has one, and only once it is attached.
      * @param  bool  $counts  Whether it counts toward its person being current now, by the one rule of current: not voided, of a version that still counts, not run out, and given as the part the person's age now takes, so a person who has turned 18 since counts neither their own signature of when they were under 18 nor a guardian's. The guardian who signed is named from a signature that counts.
      * @param  PersonReference|null  $pointedBy  At a check-in tablet, the person who had pointed the tablet at the session at the moment of signing, kept as it was then, named as their record says now; null where nobody on record had, and at every other place. Given only to a caller who sees what admins record of the person, and left out where the caller may not see the name of the person who pointed it.

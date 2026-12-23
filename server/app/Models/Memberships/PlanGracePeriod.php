@@ -17,8 +17,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A grace period a plan had before the one it has now, with the day it began to apply (docs/design.md
- * MEM-3, MEM-17): it held from that day until the next one began. The plan holds the grace that
+ * A grace period a plan had before the one it has now, with the day it began to apply (MEM-3, MEM-17):
+ * it held from that day until the next one began. The plan holds the grace that
  * applies now and the day it began; each change of the grace keeps the one it replaces here, so
  * standing for a past day reads the grace that held on it. Only ever added, through {@see PlanService}.
  *

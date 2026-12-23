@@ -87,8 +87,6 @@ final readonly class ReferralNotices
 
     /**
      * The reward in words, as the notice gives it: "1 free month", "{n} free months" or the credit's amount.
-     *
-     * @param  ReferralReward  $reward  The reward.
      */
     public static function rewardWords(ReferralReward $reward): string
     {

@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * it and whether a member may show their value in the website directory. Who sees a value changes for the values
  * set before as well, so a class wider than the field's is refused while it has values: the people who
  * wrote them chose fewer readers, and the field is retired and a new one made instead. A narrower class
- * goes through. A field no longer offered in the website directory stops showing there at once, the members'
+ * goes through. A field taken out of the website directory's offer stops showing there at once, the members'
  * choices kept. The choices of a field of a type that has them are replaced whole; a choice taken off stays
  * on each person who has it.
  */

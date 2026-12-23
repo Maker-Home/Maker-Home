@@ -22,7 +22,7 @@ use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * The price quote (INT-10, PAY-65 to PAY-70, D103; the plan's decisions 3, 14 and 15): the
+ * The price quote (INT-10, PAY-65 to PAY-70): the
  * one place a thing to bill is priced, and the pricing part's fulfilment of the contract {@see PriceQuotes}.
  *
  * Every thing is first held to the organization's currency, and a thing in another is refused. Then, line

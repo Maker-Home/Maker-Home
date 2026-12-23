@@ -177,7 +177,6 @@ final readonly class ViolationNotices
      * The secret parameters both notices carry, which go into the message and are kept nowhere else (MSG-8),
      * so the copy kept to the person holds neither the type nor the day.
      *
-     * @param  Violation  $violation  The violation.
      * @param  ViolationType  $type  Its type.
      * @return array<string, string>
      */
@@ -193,7 +192,6 @@ final readonly class ViolationNotices
      * Send one notice to the person and to each guardian while they are under 18.
      *
      * @param  string  $key  The notice.
-     * @param  Person  $person  The person.
      * @param  array<string, string>  $parameters  Its plain parameters.
      * @param  array<string, string>  $secrets  Its secret parameters.
      * @param  Violation  $violation  The violation, which makes each message once.
@@ -209,8 +207,6 @@ final readonly class ViolationNotices
 
     /**
      * A moment's day in the organization's time zone, in words.
-     *
-     * @param  \DateTimeInterface  $moment  The moment.
      */
     private function day(\DateTimeInterface $moment): string
     {

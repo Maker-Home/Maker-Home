@@ -29,17 +29,16 @@ use App\Support\System\AlertHandler;
 use Psr\Log\LoggerInterface;
 
 /**
- * A new member invited to the chat workspace at joining (SLK-3, SLK-2, P8): the person's
- * chat account is first looked for by their email address, as when they gain a sign-in address; where a
- * chat transport is in use and the person still has no account there, the holders of the membership role
- * are sent a notice with the person's name and email address, to invite them by hand. No invitation is
- * made through a transport. Once the person accepts, the run that matches accounts every ten minutes ties
- * their account.
+ * A new member invited to the chat workspace at joining (SLK-3, SLK-2, P8): the person's chat account is
+ * first looked for by their email address, as when they gain a sign-in address, and where a chat transport
+ * is in use and the person still has no account there, the holders of the membership role are sent a
+ * notice with the person's name and email address, to invite them by hand.
  *
- * With no chat transport in use nothing is asked and nothing is sent. The notice goes as a notice to a
- * role does (R211): to every holder but the person who caused the joining, then to the other system
- * admins where none of them can be reached. Each holder is told once for one joining at one transport,
- * so a joining handed over twice tells nobody twice.
+ * No invitation is made through a transport; once the person accepts, the run that matches accounts every
+ * ten minutes ties their account. With no chat transport in use nothing is asked and nothing is sent. The
+ * notice goes as a notice to a role does: to every holder but the person who caused the joining, then to
+ * the other system admins where none of them can be reached. Each holder is told once for one joining at
+ * one transport, so a joining handed over twice tells nobody twice.
  */
 final readonly class ChatInvitations
 {
@@ -73,7 +72,6 @@ final readonly class ChatInvitations
      * Look the person's chat accounts up, then ask the membership role to invite them at each chat
      * transport in use where they still have none.
      *
-     * @param  Person  $person  The person who joined.
      * @param  string  $origin  The public id of the joining's hook: what makes a repeat a repeat.
      * @param  ?string  $causedBy  The public id of the person who caused the joining, who is not told; null for none.
      * @return ?int How many transports the role was asked to invite the person at; null when a transport at
@@ -111,11 +109,6 @@ final readonly class ChatInvitations
      * Send the notice about the person at one transport to every holder of the membership role who is
      * told.
      *
-     * @param  Person  $person  The person who joined.
-     * @param  string  $email  The address they are known by.
-     * @param  InstalledPlugin  $plugin  The transport.
-     * @param  string  $origin  The joining's hook.
-     * @param  ?string  $causedBy  The person who caused the joining.
      * @return bool Whether every holder told was handed it.
      */
     private function askRole(Person $person, string $email, InstalledPlugin $plugin, string $origin, ?string $causedBy): bool
@@ -150,9 +143,6 @@ final readonly class ChatInvitations
 
     /**
      * Whether a holder can be reached on any of the notice's channels.
-     *
-     * @param  NotificationEntry  $entry  The notice.
-     * @param  Person  $holder  The holder.
      */
     private function reaches(NotificationEntry $entry, Person $holder): bool
     {
@@ -181,8 +171,6 @@ final readonly class ChatInvitations
     /**
      * The link to the person's page at the frontend, where an admin ties an account by hand; empty while
      * no first-party frontend is registered.
-     *
-     * @param  Person  $person  The person.
      */
     private function link(Person $person): string
     {

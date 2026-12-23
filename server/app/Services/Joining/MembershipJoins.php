@@ -37,19 +37,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starting to join online (MEM-4, D224, SEC-13, SEC-14): a purchase of one plan's first
- * term, which saves the card entered and stays payable for a setting's seconds. Nothing of a person is
- * made until it is paid ({@see MembershipPurchaseType}).
+ * Starting to join online (MEM-4, SEC-13, SEC-14): a purchase of one plan's first term, which saves the card
+ * entered and stays payable for a setting's seconds; nothing of a person is made until it is paid
+ * ({@see MembershipPurchaseType}).
  *
  * A visitor gives a name, an email and a date of birth, and may give a phone, a postal address and an
  * emergency contact; a person on record, signed in or on a screen handed over to them, gives nothing and
  * joins as themselves, giving only a date of birth where their record holds none. Only a plan the public
  * can buy, and that needs no approval, is joined online. A person under 18 is refused, since a guardian
  * signs for them. An earlier purchase is let go only by who started it: a caller not signed in who proves
- * its secret, or a buyer signed in, whose own open purchases of the plan go (SEC-13). The email typed is counted as a target,
- * under the one count every mail to a typed address shares, before it is looked at; an address on file is
- * refused `accountExists` and written as a refused credential against the caller's address, and the rate
- * limit step counts the refusal once, as a failure of the operation's class.
+ * its secret, or a buyer signed in, whose own open purchases of the plan go (SEC-13). The email typed is
+ * counted as a target, under the one count every mail to a typed address shares, before it is looked at;
+ * an address on file is refused `accountExists` and written as a refused credential against the caller's
+ * address, and the rate limit step counts the refusal once, as a failure of the operation's class.
  */
 final readonly class MembershipJoins
 {
@@ -87,8 +87,6 @@ final readonly class MembershipJoins
 
     /**
      * Whether a plan is joined online: one the public can buy and that needs no approval.
-     *
-     * @param  Plan  $plan  The plan.
      */
     public static function joinsOnline(Plan $plan): bool
     {
@@ -101,7 +99,6 @@ final readonly class MembershipJoins
      * plan, are let go; then the checks; then the purchase. A refusal after an earlier purchase was let go
      * undoes letting it go.
      *
-     * @param  Plan  $plan  The plan.
      * @param  ?Person  $buyer  The person on record who joins as themselves; null for a visitor.
      * @param  ?VisitorDetails  $visitor  What a visitor typed; null for a person on record.
      * @param  string  $callerAddress  The caller's address.
@@ -142,14 +139,11 @@ final readonly class MembershipJoins
      * Opening, inside its own transaction. Where a refusal comes after an earlier purchase was let go, it
      * is thrown, so letting it go is undone with the rest.
      *
-     * @param  Plan  $plan  The plan.
      * @param  ?Person  $buyer  The buyer on record; null for a visitor.
      * @param  ?VisitorDetails  $visitor  What a visitor typed.
      * @param  string  $callerAddress  The caller's address.
-     * @param  ?Purchase  $replacing  The earlier purchase proved.
      * @param  bool  $buyerSignedIn  Whether the buyer on record is signed in.
      * @param  ?\DateTimeImmutable  $buyerDateOfBirth  The date of birth a buyer on record gave.
-     * @param  ?string  $referralCode  The referral code sent, as typed.
      *
      * @throws JoiningRefused For a refusal after an earlier purchase was let go.
      */
@@ -201,8 +195,6 @@ final readonly class MembershipJoins
      * Why a person on record may not join; null where they may: as {@see MembershipPurchaseType::refusalForBuyer()}
      * says, or under 18 by the date of birth they gave where their record holds none.
      *
-     * @param  ?Person  $buyer  The buyer on record.
-     * @param  Plan  $plan  The plan.
      * @param  ?\DateTimeImmutable  $dateOfBirth  The date of birth they gave; null for none.
      *
      * @throws \LogicException For no buyer, which only a visitor's call is.
@@ -221,8 +213,6 @@ final readonly class MembershipJoins
 
     /**
      * Whether a person born on a day is under 18 today.
-     *
-     * @param  \DateTimeImmutable  $dateOfBirth  The day.
      */
     private function underAdultAge(\DateTimeImmutable $dateOfBirth): bool
     {
@@ -247,7 +237,6 @@ final readonly class MembershipJoins
      * with an address on file, which is written as a refused credential against the caller's address; the
      * rate limit step counts the refusal once, as a failure of the operation's class.
      *
-     * @param  VisitorDetails  $visitor  What they typed.
      * @param  string  $callerAddress  The caller's address.
      */
     private function refusalForVisitor(VisitorDetails $visitor, string $callerAddress): Refusal|RefusalResponse|null
@@ -274,7 +263,6 @@ final readonly class MembershipJoins
      * kept with the purchase so that one signed after it was started is still shown, as signed.
      *
      * @param  ?Person  $buyer  The buyer on record; null for a visitor.
-     * @param  \DateTimeImmutable  $now  The time now.
      * @return list<string>
      */
     private function idsToSign(?Person $buyer, \DateTimeImmutable $now): array

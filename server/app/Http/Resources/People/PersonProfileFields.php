@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * A person's values of the fields the organization defines (MEM-13, SEC-10), in two
  * lists by who sees them: those seen as contact details are, and those only admins who record for their
  * own work see. A caller is given only the lists whose session they see of the person, beside the person's
- * id (D187). Each list holds the values set, of fields in use, in the fields' key order.
+ * id. Each list holds the values set, of fields in use, in the fields' key order.
  */
 final readonly class PersonProfileFields implements PersonRecordResource
 {

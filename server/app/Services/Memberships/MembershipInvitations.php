@@ -61,34 +61,24 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Invitations to take a place on a plan that covers more than one person (MEM-2, D271,
- * AGE-1, PRM-10, SEC-16): the one place one is made, sent again, canceled and answered.
+ * The one writer of invitations to take a place on a plan that covers more than one person (MEM-2, AGE-1,
+ * PRM-10, SEC-16).
  *
- * An adult the payer adds is sent an invitation, which holds a place until it runs out, after the setting
- * `membershipInvitationSeconds` from when it was last sent. Inviting an address that has one waiting, or one
- * run out, sends that one again with a new time. Its link proves the address. Accepting gives the place to the
- * record that signs in with the address, whose address is then confirmed, or else to a new person made from the
- * legal name given, with the address as their confirmed sign-in address and their set-up link asked for. They give their date of birth as they
- * accept, which is written where their record holds none: it is held to the band they were invited in, on the
- * day they were invited (`ageBandMismatch`), and to the date on record (`dateOfBirthConflict`). A person
- * already on a plan is `householdConflict`. A person who pays for a membership of their own that has not
- * ended ends it as they accept (MEM-2, D272): it ends yesterday and the place starts today, so no day is paid
- * twice and none is lost. What is left of its present term from today ({@see PresentTerms::unused()}) is voided
- * off the term's line, which gives it back to them as credit, and as much of that as the payment that paid the
- * term can take is refunded to its method in their own name, in the same act; the rest stays as their credit,
- * which pays what they are invoiced later and never the other payer's plan. Nobody chooses between the two:
- * credit is kept only where the money cannot go back. The read of the invitation says first what accepting
- * ends and gives back, and the accept sends the refund it was shown. A membership an admin gave is not
- * theirs to end, and one the import source bills is ended there. The payer is told of the answer.
- *
- * Every change holds the payer, and the person accepting where one is on file, then the membership's row; an
- * accept then takes the lock of the address as a sign-in address and reads again who signs in with it, so two
- * accepts of one address on two plans take turns and the second finds the person the first made; then the
- * invitation's row. Two answers of one invitation take turns, so it is answered once, and two accepts of the
- * last place on a plan cannot both take it. The order is the one adding a child takes. An accept by a person on
- * file takes the payer's and the person's ledger locks before any of these rows, the ledger's one order
- * ({@see Ledger}), so an accept that ends a membership of the person's own and a change of its plan or a
- * renewal's charge take turns.
+ * An invitation holds a place until it runs out, the setting `membershipInvitationSeconds` after it was last
+ * sent; inviting an address that has one waiting or run out sends that one again with a new time. Its link
+ * proves the address, so accepting gives the place to the record that signs in with it, whose address is
+ * then confirmed, or to a new person made from the legal name given with the address as their confirmed
+ * sign-in address. The date of birth given is written where the record holds none and is held to the band
+ * invited in, on the day of the invitation, and to the date on record. A person who pays for a membership of
+ * their own that has not ended ends it as they accept: it ends yesterday and the place starts today; what is
+ * left of its present term is voided off the term's line, as much of that as the payment that paid the term
+ * can take goes back to its method in the person's own name, and the rest stays as their credit, which never
+ * pays the other payer's plan. The read of the invitation says first what accepting ends and gives back, and
+ * the accept is refused where that has changed. Every change holds the payer, and the person accepting where
+ * one is on file, then the membership's row; an accept then takes the lock of the address as a sign-in
+ * address and reads again who signs in with it, then the invitation's row, so two answers of one invitation
+ * and two accepts of the last place take turns. An accept by a person on file takes the payer's and the
+ * person's ledger locks before any of these rows, the ledger's one order ({@see Ledger}).
  */
 final readonly class MembershipInvitations
 {
@@ -160,8 +150,6 @@ final readonly class MembershipInvitations
 
     /**
      * An invitation by its public id.
-     *
-     * @param  string  $publicId  The id as it arrived.
      */
     public function find(string $publicId): ?MembershipInvitation
     {
@@ -177,7 +165,6 @@ final readonly class MembershipInvitations
      * it names the membership of their own that the person who signs in with its address would end by accepting,
      * read now and not under a lock: the accept reads it again under its locks and holds the refund to it.
      *
-     * @param  MembershipInvitation  $invitation  The invitation.
      * @param  bool  $forItsLink  Whether the invitation's own link reads it.
      *
      * @throws \LogicException When its membership is not on file.
@@ -201,7 +188,6 @@ final readonly class MembershipInvitations
      * locked until the transaction ends; null where there is none.
      *
      * @param  Membership  $stored  The membership, under its lock.
-     * @param  string  $email  The address, ignoring case.
      */
     public function openFor(Membership $stored, string $email): ?MembershipInvitation
     {
@@ -214,7 +200,6 @@ final readonly class MembershipInvitations
      * transaction, which holds the membership.
      *
      * @param  Membership  $stored  The membership, under its lock.
-     * @param  PlanPersonAsk  $ask  What the payer gave, with an email.
      * @param  ActedBy  $by  Who invites: a person, or an integration key.
      * @param  ?MembershipInvitation  $before  The invitation the address has that was not answered, under its lock.
      *
@@ -249,7 +234,6 @@ final readonly class MembershipInvitations
     /**
      * Cancel an invitation that has not been answered. One answered or canceled already is left as it is.
      *
-     * @param  MembershipInvitation  $invitation  The invitation the path named.
      * @param  ActedBy  $by  Who cancels it: a person, or an integration key; recorded nowhere but the audit trail.
      * @return true|Refusal A refusal with code `inChargeElsewhere` while the import source bills the membership.
      *
@@ -276,7 +260,6 @@ final readonly class MembershipInvitations
     /**
      * Accept an invitation.
      *
-     * @param  MembershipInvitation  $invitation  The invitation the path named.
      * @param  ?string  $dateOfBirth  The date of birth given, `Y-m-d`; null where none was, which is refused.
      * @param  ?Money  $refundAmount  What the read showed is refunded of the person's own membership that the
      *                                accept ends, an amount of nothing where nothing is; null where none was sent.
@@ -312,7 +295,6 @@ final readonly class MembershipInvitations
     /**
      * Decline an invitation: it is answered, the payer is told, and nothing else is written.
      *
-     * @param  MembershipInvitation  $invitation  The invitation the path named.
      * @return InvitationView|Refusal The invitation as it now stands; or a refusal with code `linkRefused` for
      *                                one answered, canceled or run out, or what holding the membership refuses
      *                                (`membershipEnded`, `inChargeElsewhere`). Nothing is written where it
@@ -326,10 +308,8 @@ final readonly class MembershipInvitations
     }
 
     /**
-     * Answer an invitation inside the transaction {@see respond()} opens.
+     * Answer an invitation inside the transaction an accept or a decline opens.
      *
-     * @param  MembershipInvitation  $invitation  The invitation the path named.
-     * @param  MembershipInvitationResponse  $response  The answer.
      * @param  string  $dateOfBirth  The date of birth given, `Y-m-d`, for an accept.
      * @param  ?Money  $refundAmount  What the read showed is refunded, as sent.
      *
@@ -396,9 +376,6 @@ final readonly class MembershipInvitations
      * An invitation accepted already, as its accept answered: with the membership of their own it ended, read
      * from the invitation, and what the void of what was left of that membership's present term gave the
      * person back and what of that went back to the payment method, read from the ledger.
-     *
-     * @param  MembershipInvitation  $invitation  The invitation, accepted.
-     * @param  Person  $person  The person who took the place.
      */
     private function acceptedView(MembershipInvitation $invitation, Person $person): InvitationView
     {
@@ -424,7 +401,6 @@ final readonly class MembershipInvitations
      * Take the ledger locks of the plan's payer and the person accepting, then hold each as a person written
      * about is held, each in the order of their keys, inside the transaction.
      *
-     * @param  Membership  $membership  The plan's membership.
      * @param  Person  $accepting  The person who signs in with the address.
      *
      * @throws RecordGone When either was merged into another person.
@@ -449,7 +425,6 @@ final readonly class MembershipInvitations
      * ({@see MembershipService::heldForPeople()}). An accept, a decline and a cancellation then take these again at no cost. What
      * the check of their `If-Match` takes first (API-26).
      *
-     * @param  MembershipInvitation  $invitation  The invitation.
      * @param  ?Person  $by  The person who acts; null for none.
      *
      * @throws RecordGone When one of them was merged into another person.
@@ -479,8 +454,6 @@ final readonly class MembershipInvitations
 
     /**
      * Who pays for a plan now: its household's payer, or its own.
-     *
-     * @param  Membership  $membership  The plan's membership.
      */
     private function payerOf(Membership $membership): Person
     {
@@ -494,7 +467,6 @@ final readonly class MembershipInvitations
      * people and the membership, as adding a child takes them; one who came to hold it since the first reading,
      * as another accept made them, is held as well.
      *
-     * @param  string  $email  The address.
      * @param  ?Person  $read  Who held it at the first reading, held already.
      *
      * @throws \RuntimeException When another change holds the address for longer than the wait.
@@ -556,7 +528,6 @@ final readonly class MembershipInvitations
         if ($this->places->left($stored, $household, false) < 1) {
             return $this->places->full();
         }
-        // The place names whoever sent the invitation, a person or an integration key.
         $inviter = $invitation->invited_by_integration_key_id === null
             ? ActedBy::person(Person::query()->whereKey($invitation->invited_by_person_id)->firstOrFail())
             : ActedBy::key(IntegrationKey::query()->whereKey($invitation->invited_by_integration_key_id)->firstOrFail());
@@ -624,7 +595,7 @@ final readonly class MembershipInvitations
             throw new InvitationAcceptRefused(new Refusal(
                 RefusalCode::RefundUnderWay,
                 'A refund of your membership\'s present term is still going through, so you can\'t take this place yet. Try again once it has.',
-                'What is left of the present term is worked from its line, which a refund under way may give back (R645, MEM-2).',
+                'What is left of the present term is worked from its line, which a refund under way may give back (PAY-38, MEM-2).',
             ));
         }
         $ending = $this->ending($stored, $person);
@@ -667,9 +638,7 @@ final readonly class MembershipInvitations
      * a term half refunded already included. Answers the credits it gave the person from a payment, by the
      * payment's row key.
      *
-     * @param  InvoiceLine  $line  The present term's line.
      * @param  int  $unused  What is left, tax included, above nothing.
-     * @param  Person  $person  The person.
      * @return array<int, Credit>
      *
      * @throws InvitationAcceptRefused Where the ledger refuses the void.
@@ -702,8 +671,6 @@ final readonly class MembershipInvitations
      * credit it was, and a line that gives back to the payer the line's invoice was raised for. Read under
      * the ledger locks of the line's payers to be relied on.
      *
-     * @param  InvoiceLine  $line  The line.
-     * @param  int  $amount  What the void gives back.
      * @param  Person  $person  The person whose credit from anything but a payment is counted.
      * @return array{0: array<int, int>, 1: int} What goes back of each payment, and the person's credit from the rest.
      */
@@ -767,10 +734,8 @@ final readonly class MembershipInvitations
     }
 
     /**
-     * Whether a charge of a membership is not yet settled: one that pays any of its term's lines, or a change
+     * Whether a charge of a membership is unsettled: one that pays any of its term's lines, or a change
      * of its plan waiting on its charge. Read under the holder's ledger lock to be relied on.
-     *
-     * @param  Membership  $membership  The membership.
      */
     private function paymentUnderWay(Membership $membership): bool
     {
@@ -786,7 +751,6 @@ final readonly class MembershipInvitations
      * credit: what of each of their payments its method cannot take, with what the void gives them back of
      * anything else that paid the term. Read under the person's ledger lock to be relied on.
      *
-     * @param  Membership  $membership  The membership.
      * @param  Person  $person  The person who pays for it.
      */
     private function ending(Membership $membership, Person $person): OwnMembershipEnding
@@ -818,9 +782,6 @@ final readonly class MembershipInvitations
     /**
      * A new person made from the legal name given, with the address as their confirmed sign-in address and the
      * one messages go to: the invitation's link proved it.
-     *
-     * @param  MembershipInvitation  $invitation  The invitation.
-     * @param  \DateTimeImmutable  $dateOfBirth  The date of birth given.
      */
     private function newPerson(MembershipInvitation $invitation, \DateTimeImmutable $dateOfBirth): Person
     {
@@ -833,9 +794,6 @@ final readonly class MembershipInvitations
 
     /**
      * The refusal for a date of birth outside the band the person was invited in, on the day they were.
-     *
-     * @param  MembershipInvitation  $invitation  The invitation.
-     * @param  \DateTimeImmutable  $dateOfBirth  The date of birth.
      */
     private function bandMismatch(MembershipInvitation $invitation, \DateTimeImmutable $dateOfBirth): ?Refusal
     {
@@ -846,7 +804,7 @@ final readonly class MembershipInvitations
             return null;
         }
 
-        return new Refusal(RefusalCode::AgeBandMismatch, 'That date of birth is not in the age group you were invited in. Ask the person who invited you to invite you again in the right age group.', 'The age on the day of the invitation falls outside its age band (MEM-2, D271).', ['dateOfBirth' => 'Not in the age group you were invited in.']);
+        return new Refusal(RefusalCode::AgeBandMismatch, 'That date of birth is not in the age group you were invited in. Ask the person who invited you to invite you again in the right age group.', 'The age on the day of the invitation falls outside its age band (MEM-2).', ['dateOfBirth' => 'Not in the age group you were invited in.']);
     }
 
     /**
@@ -854,8 +812,6 @@ final readonly class MembershipInvitations
      * household already is refused, and of a membership they pay for themselves that has not ended, one an
      * admin gave is theirs to keep until an admin ends it, and one the import source bills is ended there.
      * Null where they pay for none.
-     *
-     * @param  Person  $person  The person.
      */
     private function refusalFor(Person $person): Membership|Refusal|null
     {
@@ -868,10 +824,8 @@ final readonly class MembershipInvitations
 
     /**
      * The membership a person pays for themselves whose own standing is pending, good or grace, which taking a
-     * place on another payer's plan ends (MEM-2, D272); a refusal where it is not theirs to end here, or while
+     * place on another payer's plan ends (MEM-2); a refusal where it is not theirs to end here, or while
      * the change that records the end has not run; null where they pay for none.
-     *
-     * @param  Person  $person  The person.
      */
     private function ownToEnd(Person $person): Membership|Refusal|null
     {
@@ -888,7 +842,7 @@ final readonly class MembershipInvitations
             return new Refusal(RefusalCode::AlreadyMember, 'You have more than one membership of your own. Ask an admin to end one first.', 'A person who pays for more than one membership in force is not moved onto another payer\'s plan: which to end is an admin\'s to say (MEM-2).');
         }
         if (! $this->columns->isThere()) {
-            return new Refusal(RefusalCode::AlreadyMember, 'You pay for a membership of your own, so you cannot take this place yet. Ask an admin to end your membership first.', 'A person who pays for a membership that has not ended is not moved onto another payer\'s plan until the change that records its end has run (D272).');
+            return new Refusal(RefusalCode::AlreadyMember, 'You pay for a membership of your own, so you cannot take this place yet. Ask an admin to end your membership first.', 'A person who pays for a membership that has not ended is not moved onto another payer\'s plan until the change that records its end has run (MEM-2).');
         }
         foreach ($inForce as $membership) {
             if ($membership->isSponsored()) {

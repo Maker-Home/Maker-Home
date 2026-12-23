@@ -23,25 +23,21 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one writer of the free months given to memberships (PAY-73, REF-4): it gives them, by an
- * admin's act or through the one door the system gives them by for a record of its own, and takes a grant
- * back. Giving writes one row and moves nothing else: no invoice, no charge, no credit and no day of the
- * membership. A free month is not money, so it is never refunded, never paid out and never becomes credit.
+ * The one writer of the free months given to memberships (PAY-73, REF-4).
  *
+ * Giving writes one row and moves nothing else: no invoice, no charge, no credit and no day of the
+ * membership; a free month is not money, so it is never refunded, never paid out and never becomes credit.
  * Giving takes the membership's row `FOR UPDATE`, as every admin's act on one membership does, and refuses a
  * membership that does not renew, sponsored or canceled, one lapsed or ended, and one that covers the person
- * answerable for the act, the maker of a key among them, or that they pay for, as its payer or its household's:
- * nobody gives free months to a membership they would gain from. A
- * giving for a record elsewhere names that record, and a repeat that names it answers the first grant. The
- * payer is told once, by a notice pushed in the giving's transaction, where an admin or a key gave them; what
- * the system gives for a record of its own is told by the part that owns the record.
- *
- * Taking back takes the payer's lock of the billing schedule first, as a run does, and then the grant's row
- * `FOR UPDATE` ({@see holdToTakeBack()}), so a run and a taking back take turns and the later sees the
- * earlier's lines. A grant with a month used is refused; one with none is taken back whole and kept on record,
- * marked. A grant taken back already is answered as it stands. It gives nothing to anyone.
- *
- * The reason is written for the member, but is a person's words about them, so it is never logged.
+ * answerable for the act, the maker of a key among them, or that they pay for: nobody gives free months to
+ * a membership they would gain from. A giving for a record elsewhere names that record, and a repeat that
+ * names it answers the first grant. The payer is told once, by a notice pushed in the giving's transaction,
+ * where an admin or a key gave them; what the system gives for a record of its own is told by the part that
+ * owns the record. Taking back takes the payer's lock of the billing schedule first, as a run does, and then
+ * the grant's row `FOR UPDATE`, so a run and a taking back take turns; a grant with a month used is refused,
+ * one with none is taken back whole and kept on record, marked, and one taken back already is answered as
+ * it stands. The reason is written for the member, but is a person's words about them, so it is never
+ * logged.
  */
 final readonly class FreeMonthService implements FreeMonths
 {
@@ -85,8 +81,6 @@ final readonly class FreeMonthService implements FreeMonths
     /**
      * Give a membership free months.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  int  $months  How many, 1 to 12.
      * @param  string  $reason  Why, written for the member; up to 500 characters.
      * @param  ActedBy  $grantedBy  Who or what gives them.
      * @param  ?string  $sourceRecord  The record they are given for; null for an admin's act.
@@ -136,7 +130,6 @@ final readonly class FreeMonthService implements FreeMonths
     /**
      * Take a grant back, where none of its months is used.
      *
-     * @param  FreeMonthGrant  $grant  The grant.
      * @param  ActedBy  $by  Who takes it back: an admin, or an integration key.
      * @return FreeMonthGrant|Refusal The grant as it now stands. A refusal with code `freeMonthsUsed` for one
      *                                with a month used, or `unavailable` while a run of the payer's account holds
@@ -165,7 +158,6 @@ final readonly class FreeMonthService implements FreeMonths
      * Take, inside the caller's transaction, the locks a taking back takes, in its order: the billing
      * schedule's lock of the payer of the grant's membership, and then the grant's row `FOR UPDATE`.
      *
-     * @param  FreeMonthGrant  $grant  The grant.
      * @return FreeMonthGrant|Refusal The grant as stored, under its lock. A refusal with code `unavailable`
      *                                while a run of the payer's account holds its lock past the wait.
      */
@@ -197,7 +189,6 @@ final readonly class FreeMonthService implements FreeMonths
      * Why a membership may not be given free months by who acts; null where it may.
      *
      * @param  Membership  $membership  The membership, under its lock.
-     * @param  ActedBy  $by  Who acts.
      */
     private function refusalToGive(Membership $membership, ActedBy $by): ?Refusal
     {

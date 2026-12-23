@@ -29,24 +29,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The start of a first term that waited for a program (MEM-24, MEM-6, PAY-33): the one writer
- * of it. A start is two records written once, in one transaction: a correction that ends the open span on the
+ * The one writer of the start of a first term that waited for a program (MEM-24, MEM-6, PAY-33).
+ *
+ * A start is two records written once, in one transaction: a correction that ends the open span on the
  * start day plus one term less a day, recorded by what started it, and the account's billing day begun from
- * the start day ({@see BillingDays::begin()}). From then on the membership reads as any other: paid through
- * that day, its next term due the day after, on that billing day.
- *
- * Two things start it, each announcing `membership.firstTermStarted`, which tells the payer: the holder's
- * completion of the plan's program, which the core listener of `certification.granted` brings with the day of the
- * grant ({@see startCompleted()}); and the daily job, which starts each term whose limit has run on the limit's
- * day, and any whose completion the listener missed on the day it runs, and with no limit set starts only those
- * ({@see startDue()}). A plan whose program is cleared during the wait counts as completed: the change of the plan
- * pushes the start of its waiting terms that day ({@see startCourseless()}), and the daily job starts any it missed. The payer's cancel during the wait starts nothing: the membership ends at once and the
- * first term's payment goes back whole ({@see cancel()}).
- *
- * Each start takes the membership's own lock first and reads the open span again under it, so two starts at
- * once write one, and a start of a term that started already writes nothing. The start day is never before
- * the first day of cover and never after today. A membership the import source bills is refused, as every
- * write of its dates is.
+ * the start day. From then on the membership reads as any other. Two things start it, each announcing
+ * `membership.firstTermStarted`: the holder's completion of the plan's program, brought by the core listener
+ * of `certification.granted` with the day of the grant, and the daily job, which starts each term whose
+ * limit has run on the limit's day and any completion the listener missed on the day it runs. A plan whose
+ * program is cleared during the wait counts as completed. The payer's cancel during the wait starts
+ * nothing: the membership ends at once and the first term's payment goes back whole. Each start takes the
+ * membership's own lock first and reads the open span again under it, so two starts at once write one and a
+ * start of a term that started already writes nothing; the start day is never before the first day of
+ * cover and never after today, and a membership the import source bills is refused.
  */
 final readonly class FirstTermStarts
 {
@@ -90,9 +85,6 @@ final readonly class FirstTermStarts
     /**
      * Whether a person has completed the program a plan's first term starts after, counting now, as the one
      * function that says who completed a program answers it (EVT-1). False for a plan that names none.
-     *
-     * @param  Plan  $plan  The plan.
-     * @param  Person  $person  The person.
      */
     public function completes(Plan $plan, Person $person): bool
     {
@@ -103,7 +95,6 @@ final readonly class FirstTermStarts
      * Whether the first term of a plan waits for its program, for a person who will hold it: the plan names a
      * program and the person, where one is on record, has not completed it.
      *
-     * @param  Plan  $plan  The plan.
      * @param  ?Person  $person  Who will hold it; null for a visitor not on record yet, who has completed nothing.
      */
     public function waitsFor(Plan $plan, ?Person $person): bool
@@ -116,7 +107,6 @@ final readonly class FirstTermStarts
      * listener's call when a certification is granted to them. Only the memberships they hold start, so on a
      * household's plan another person's completion starts nothing.
      *
-     * @param  Person  $person  The person granted a certification.
      * @param  string  $day  The day of the grant, `Y-m-d` in the organization's days.
      * @return int How many terms it started.
      *
@@ -228,7 +218,6 @@ final readonly class FirstTermStarts
      * membership as it stands, and nothing is written.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
-     * @param  ActedBy  $by  Who cancels it.
      * @return Membership|CanceledBeforeStart|Refusal As {@see MembershipRepository::cancel()} answers; for one that waits, the
      *                                                membership ended with what went back and what became credit, or as
      *                                                {@see MembershipRepository::cancelBeforeStart()} refuses; `refundUnderWay` while a refund of its first term is going
@@ -302,8 +291,6 @@ final readonly class FirstTermStarts
     /**
      * Take a membership's start lock for the transaction, so a start and a cancel of it take turns.
      *
-     * @param  Membership  $membership  The membership.
-     *
      * @throws FirstTermRefused With `unavailable` when another holds it past the wait.
      */
     private function lockStart(Membership $membership): void
@@ -317,8 +304,6 @@ final readonly class FirstTermStarts
      * Take the ledger locks a cancel of a membership whose first term waits takes before anything else, in the
      * ledger's one order: those of the payers of the first term's line, then the start's own lock. What the check of
      * the cancel's `If-Match` takes first (API-26); nothing for a membership whose first term does not wait.
-     *
-     * @param  Membership  $membership  The membership the path names.
      *
      * @throws RecordGone When a payer of the line was merged into another person meanwhile.
      */
@@ -344,7 +329,6 @@ final readonly class FirstTermStarts
     /**
      * Start one membership's first term on a day, where it still waits.
      *
-     * @param  Membership  $membership  The membership.
      * @param  string  $day  The day it starts, `Y-m-d`; brought to the first day of cover where earlier, and to today where later.
      * @param  MembershipWriter  $writer  What starts it: `programCompleted` or `limitReached`.
      * @return bool|Refusal Whether it was started: false where it does not wait, or the membership ends on or before
@@ -392,11 +376,6 @@ final readonly class FirstTermStarts
 
     /**
      * Announce a start, inside its transaction.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $startsOn  The day it started.
-     * @param  string  $paidThrough  The day it is now paid through.
-     * @param  MembershipWriter  $writer  What started it.
      */
     private function announce(Membership $membership, string $startsOn, string $paidThrough, MembershipWriter $writer): void
     {

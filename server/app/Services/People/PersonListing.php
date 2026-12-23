@@ -97,12 +97,11 @@ final readonly class PersonListing
     }
 
     /**
-     * Where a person stands in the list a filter keeps (ADM-1, R526): the people on either
+     * Where a person stands in the list a filter keeps (ADM-1, API-5): the people on either
      * side, their place and the total, placed by their own name or moment made whether or not the filter
      * keeps them now.
      *
      * @param  PersonFilter  $filter  Which people, in what order.
-     * @param  Person  $person  The person.
      * @return Neighbors<Person>
      */
     public function neighbors(PersonFilter $filter, Person $person): Neighbors
@@ -117,9 +116,8 @@ final readonly class PersonListing
     /**
      * One page of the people a person looks like, of those a caller may be given: the others are left
      * out before the page is cut, so a page is never short for them and no cursor is left for them
-     * (R129, API-5).
+     * (SEC-10, API-5).
      *
-     * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @param  \Closure(list<Person>): list<Person>  $given  The candidates that may be given to the caller, asked of them all at once.
      * @return Page<PossibleDuplicate>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
@@ -139,7 +137,6 @@ final readonly class PersonListing
      * the order is total. The people's report reads its rows through it (REP-3), so a view
      * of the list keeps to what the list does.
      *
-     * @param  PersonFilter  $filter  The filter.
      * @return Builder<Person>
      */
     public function query(PersonFilter $filter): Builder
@@ -206,7 +203,6 @@ final readonly class PersonListing
      * the condition, so the query holds exactly the people the list gives. The candidates and where each
      * stands are of one moment.
      *
-     * @param  PersonFilter  $filter  The filter.
      * @param  ?\DateTimeImmutable  $at  The moment a standing is judged at; now when null.
      * @return Builder<Person>
      */

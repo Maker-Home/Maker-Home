@@ -22,14 +22,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An adult invited to take a place on a plan that covers more than one person (MEM-2, D271):
- * the legal name, the address and the age band the payer gave, who invited them, when it runs out, and when it was
- * accepted, declined or canceled, with the person who took the place, and the membership of their own that
- * the accept ended, where it ended one. It holds a place on the plan while it
- * waits. Whether it waits, was answered or ran out is worked out from those moments when asked, never stored
- * (P6). Written only through {@see MembershipInvitations}.
+ * An adult invited to take a place on a plan that covers more than one person (MEM-2): the legal name, the
+ * address and the age band the payer gave, who invited them, when it runs out, and when it was accepted,
+ * declined or canceled, with the person who took the place and the membership of their own that the accept
+ * ended, where it ended one.
  *
- * It belongs to the person its membership belongs to now, the payer, whose relationship to a caller the
+ * It holds a place on the plan while it waits. Whether it waits, was answered or ran out is worked out from
+ * those moments when asked, never stored (P6). Written only through {@see MembershipInvitations}. It
+ * belongs to the person its membership belongs to now, the payer, whose relationship to a caller the
  * permission function reads (PRM-15); the link sent to the address reaches it as its subject alone.
  *
  * @property int $id
@@ -103,8 +103,8 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
     }
 
     /**
-     * The person its membership belongs to now: the household's payer (R207); 0, which names nobody, for a
-     * membership no longer on file.
+     * The person its membership belongs to now: the household's payer (MEM-2); 0, which names nobody, for a
+     * membership not on file.
      */
     #[\Override]
     public function personKey(): int
@@ -116,8 +116,6 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
 
     /**
      * Where it stands at a moment, worked out from its moments.
-     *
-     * @param  \DateTimeInterface  $at  The moment.
      */
     public function stateAt(\DateTimeInterface $at): MembershipInvitationState
     {

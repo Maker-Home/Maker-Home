@@ -2,7 +2,7 @@
     The Memberships card of a person's page (ADM-2): the memberships not ended, which the person's record
     carries ($person->memberships, null where the caller may not see them, which draws no card), or, where
     $allMemberships, every membership ever held ($memberships, read from listPersonMemberships a page at a
-    time by its cursor (ShowPerson::MEMBERSHIPS_CURSOR), a ShownRefusal where it was refused). Each row is the plan, linked to
+    time by its cursor (ShowPerson::MEMBERSHIPS_CURSOR), a ShownRefusal where that read was refused). Each row is the plan, linked to
     the membership, its standing and its days; under a plan another person pays, who pays it. Assign
     membership opens the assigned membership's form in a modal, drawn disabled for a caller who may not
     assign one (assignMembership). The foot shows the ended ones, drawn disabled for a caller who may

@@ -32,10 +32,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * A signature (AGR-2, AGR-8, CNT-7): the person it is for, the version of the document that
  * must be signed that was signed, where and when,
  * the name as signed, and, for a child, the guardian who signed, and the signature request it was given
- * through at a session's check-in (AGR-6), where it was, and, at a check-in tablet, the type of credential
+ * through at a session's check-in (AGR-6), the place it was signed at, and, at a check-in tablet, the type of credential
  * shown and who had pointed the tablet, each copied once at signing (HW-11). The text signed is the document version's,
  * kept as it was. A signature is evidence: it is never changed and never removed, a person's other details
- * deleted included (SEC-5, D147); a merge alone moves the people it names. Written only through
+ * deleted included (SEC-5); a merge alone moves the people it names. Written only through
  * {@see AgreementSignatures}.
  *
  * @property int $id

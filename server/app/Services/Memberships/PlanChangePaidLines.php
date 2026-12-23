@@ -22,8 +22,6 @@ final readonly class PlanChangePaidLines implements PaidLineHandler
 
     /**
      * Apply the change the line paid for.
-     *
-     * @param  PaidLine  $paid  The line paid in full.
      */
     #[\Override]
     public function handlePaid(PaidLine $paid): void

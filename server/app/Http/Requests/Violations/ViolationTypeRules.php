@@ -32,7 +32,7 @@ trait ViolationTypeRules
     }
 
     /**
-     * The fields sent, each null where it was left out; a text's spaces at the ends removed.
+     * The fields sent, each null for one not sent; a text's spaces at the ends removed.
      */
     public function fields(): ViolationTypeFields
     {

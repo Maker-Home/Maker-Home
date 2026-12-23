@@ -86,7 +86,6 @@ final readonly class ReferralResources
     /**
      * One referral, as a row of the list gives it.
      *
-     * @param  Referral  $referral  The referral.
      * @param  Caller  $caller  Who is asking.
      */
     public function one(Referral $referral, Caller $caller): ReferralResource
@@ -141,8 +140,8 @@ final readonly class ReferralResources
     /**
      * The answers for some referrals, in their order.
      *
-     * @param  list<Referral>  $referrals  The referrals.
      * @param  Caller  $caller  Who is asking.
+     * @param  list<Referral>  $referrals  The referrals.
      * @return list<ReferralResource>
      */
     private function getResources(array $referrals, Caller $caller): array

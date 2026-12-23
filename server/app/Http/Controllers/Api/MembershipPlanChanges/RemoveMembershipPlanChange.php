@@ -13,13 +13,13 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Remove a change of plan scheduled for the end of the paid term (MEM-7, PAY-41, D306): a
- * client calls it when the payer takes back a change waiting on their membership, such as one asked during a
+ * Remove a change of plan scheduled for the end of the paid term (MEM-7, PAY-41): the payer
+ * takes back a change waiting on their membership, such as one asked during a
  * term a free month covers, or an admin cancels a move down they let the member finish the paid term with.
  * The membership then renews at the plan it is on, and nothing is charged, credited or refunded. It is taken
  * from whoever may ask for a change of plan on that membership: its holder and its payer, and a caller who may
  * change another person's membership; anyone else is answered not found. One removed already, applied or failed
- * is answered as it stands, so the same press made twice is one. A change made at once cannot be removed while
+ * is answered as it stands, so a repeat is one. A change made at once cannot be removed while
  * its charge is under way. The answer is the membership as its read gives it.
  */
 final readonly class RemoveMembershipPlanChange

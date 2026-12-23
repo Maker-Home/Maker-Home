@@ -140,8 +140,6 @@ final readonly class PersonPrivatePhotos
      * Remove a private photo's files and then the record, inside the caller's transaction: for a
      * merge that keeps the other person's, and for nothing else.
      *
-     * @param  PersonPrivatePhoto  $photo  The photo.
-     *
      * @throws \LogicException When no transaction is open.
      */
     public function removeRecord(PersonPrivatePhoto $photo): void
@@ -152,8 +150,6 @@ final readonly class PersonPrivatePhotos
 
     /**
      * A person's private photo record, or null where they have none.
-     *
-     * @param  Person  $person  The person.
      */
     public function recordOf(Person $person): ?PersonPrivatePhoto
     {
@@ -162,8 +158,6 @@ final readonly class PersonPrivatePhotos
 
     /**
      * The file of a person's private photo, or null where they have none.
-     *
-     * @param  Person  $person  The person.
      */
     public function fileOf(Person $person): ?StoredFile
     {
@@ -177,7 +171,6 @@ final readonly class PersonPrivatePhotos
      * A person's private photo as an answer: an attachment that must not be stored, given by the API
      * layer only to a caller who sees the class its purpose declares of the person.
      *
-     * @param  Person  $person  The person.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where they have none;
      *                                    `unavailable` when the plugin that keeps it cannot give it now.
      */
@@ -196,7 +189,6 @@ final readonly class PersonPrivatePhotos
      * A person's private photo as an answer whose caller has been decided already, the person's own
      * or a roster's: naming no person, so no class of theirs is asked.
      *
-     * @param  Person  $person  The person.
      * @return StoredFileDownload|Refusal As {@see download()}.
      */
     public function shownDownload(Person $person): StoredFileDownload|Refusal

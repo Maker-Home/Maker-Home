@@ -71,7 +71,6 @@ final readonly class PersonPhotoInput
     /**
      * The photo group of the form, with its file taken out of the request.
      *
-     * @param  Request  $request  The form's request.
      * @param  bool  $may  Whether the person may change it: where not, nothing of it is read.
      * @param  FileUploads  $uploads  The one reader of a file a form sends.
      */
@@ -83,7 +82,6 @@ final readonly class PersonPhotoInput
     /**
      * The private photo group of the form, with its file taken out of the request.
      *
-     * @param  Request  $request  The form's request.
      * @param  bool  $may  Whether the person may set it: where not, nothing of it is read.
      * @param  FileUploads  $uploads  The one reader of a file a form sends.
      */
@@ -172,7 +170,6 @@ final readonly class PersonPhotoInput
     /**
      * Read one group.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $field  The form's field of the file.
      * @param  bool  $may  Whether the person may change it.
      * @param  bool  $remove  Whether the tick that removes it was set.

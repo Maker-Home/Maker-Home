@@ -76,7 +76,6 @@ final readonly class RecordPaperSignature
      * Send it.
      *
      * @param  Request  $request  The form's request, with the scan.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
@@ -126,7 +125,6 @@ final readonly class RecordPaperSignature
     /**
      * Back to the form, with the refusal beside it and what was typed put back.
      *
-     * @param  Request  $request  The form's request.
      * @param  ShownRefusal  $refusal  What is wrong.
      * @param  string  $backTo  The form's page.
      */

@@ -20,7 +20,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of a plan's other people (MEM-2, D271, MSG-2, SEC-14): the invitation, sent to
+ * The notices of a plan's other people (MEM-2, MSG-2, SEC-14): the invitation, sent to
  * the address invited with its link; its answer, accepted or declined, told to the payer; and a person's
  * taking off, told to that person. The invitation goes to an address nobody has proven yet, so it carries
  * nothing a person typed, not even the name the payer gave: the page its link opens shows who invited them.
@@ -148,7 +148,6 @@ final readonly class PlanPeopleNotices
     /**
      * Tell a person they were taken off a plan.
      *
-     * @param  string  $membershipId  The membership's public id.
      * @param  string  $cause  The person's public id and the day, joined by a dot.
      * @param  array<string, string>  $parameters  The parameters so far.
      */
@@ -170,10 +169,7 @@ final readonly class PlanPeopleNotices
     /**
      * One notice.
      *
-     * @param  string  $key  Its key.
      * @param  list<Channel>  $channels  Its channels, in the order they are tried.
-     * @param  string  $subject  Its email's subject.
-     * @param  string  $body  Its words.
      */
     private static function entry(string $key, array $channels, string $subject, string $body): NotificationEntry
     {

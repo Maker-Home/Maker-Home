@@ -13,15 +13,15 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What a directory sync's runs know of its members (SLK-4, D154): the working tables
+ * What a directory sync's runs know of its members (SLK-4): the working tables
  * `directory_sync_additions` and `directory_sync_refusals`, and the one way each is read and
  * written. Every row names the channel and the person by their row keys, and nothing is inferred from a
  * time.
  *
  * An addition says that a run found a qualifying person in the channel, or added them, by their account
- * there: a person with an addition who is no longer in the channel left by choice and is not put back.
+ * there: a person with an addition who is not in the channel left by choice and is not put back.
  * It is deleted when they stop qualifying. A refusal says the chat service did not allow a person to be
- * added or removed: the role was told of it once, and it is deleted once the change is no longer wanted,
+ * added or removed: the role was told of it once, and it is deleted once the change is not wanted any more,
  * or was made by hand.
  */
 final readonly class DirectorySyncMemberMarks
@@ -94,7 +94,6 @@ final readonly class DirectorySyncMemberMarks
      * The people a change was refused for in a channel, each with when it was first refused.
      *
      * @param  int  $channelKey  The channel's row key.
-     * @param  DirectorySyncChange  $change  The change.
      * @return array<int, CarbonImmutable> When, by the person's row key.
      */
     public function refusals(int $channelKey, DirectorySyncChange $change): array
@@ -112,7 +111,6 @@ final readonly class DirectorySyncMemberMarks
      *
      * @param  int  $channelKey  The channel's row key.
      * @param  int  $personKey  The person's row key.
-     * @param  DirectorySyncChange  $change  The change.
      * @return bool Whether it is newly recorded, so the role is told of it.
      */
     public function recordRefusal(int $channelKey, int $personKey, DirectorySyncChange $change): bool
@@ -133,7 +131,6 @@ final readonly class DirectorySyncMemberMarks
      * Forget refusals of a change for people in a channel.
      *
      * @param  int  $channelKey  The channel's row key.
-     * @param  DirectorySyncChange  $change  The change.
      * @param  list<int>  $personKeys  The people's row keys.
      */
     public function forgetRefusals(int $channelKey, DirectorySyncChange $change, array $personKeys): void

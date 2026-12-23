@@ -8,15 +8,13 @@ use App\Contracts\People\ContactDetailsOwnership;
 use App\Models\People\Person;
 
 /**
- * Whether the import source is in charge of a person's details, until the imports part binds its own:
- * never, since nothing has been imported.
+ * The stand-in for whether the import source is in charge of a person's details where the imports part
+ * binds none: never, since nothing is imported.
  */
 final readonly class NoContactDetailsOwnership implements ContactDetailsOwnership
 {
     /**
      * Never.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isManagedExternally(Person $person): bool
@@ -25,9 +23,7 @@ final readonly class NoContactDetailsOwnership implements ContactDetailsOwnershi
     }
 
     /**
-     * Never, since nothing has been imported.
-     *
-     * @param  Person  $person  The person.
+     * Never, since nothing is imported.
      */
     #[\Override]
     public function getLastImportedAt(Person $person): ?\DateTimeImmutable

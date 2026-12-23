@@ -10,8 +10,7 @@ use App\Services\Memberships\MembershipInvitations;
 use App\Support\Refusal;
 
 /**
- * Decline an invitation to take a place on a plan (MEM-2, D271): the page the invitation's link opens calls it, with the link's token, when the
- * person invited presses Decline. It takes no body. The payer is told the answer. An invitation is answered
+ * Decline an invitation to take a place on a plan (MEM-2), by the link's token. It takes no body. The payer is told the answer. An invitation is answered
  * once: after that, or a cancel, or its end, its link is refused. The answer is the invitation as it now stands.
  */
 final readonly class DeclineMembershipInvitation

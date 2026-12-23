@@ -16,7 +16,7 @@ use App\Support\Api\MergedBound;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The agreement lines of a person's activity (ADM-2, R525, AGR-3, AGR-8): each signature
+ * The agreement lines of a person's activity (ADM-2, AGR-3, AGR-8): each signature
  * for them, a voided one included and marked, at the moment it was signed, read in one statement with
  * its agreement and version. Lines at one moment come by the signature's id, the greater first, compared
  * byte by byte. A line names the agreement, the version, who signed and where, and never the name as
@@ -55,8 +55,6 @@ final readonly class AgreementActivitySource implements ActivitySource
 
     /**
      * The person's signatures, counted in one statement.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function count(Person $person): int
@@ -67,7 +65,6 @@ final readonly class AgreementActivitySource implements ActivitySource
     /**
      * The person's signatures, each with its version and document joined, in no order.
      *
-     * @param  Person  $person  The person.
      * @return Builder<AgreementSignature>
      */
     private static function signatures(Person $person): Builder
@@ -81,7 +78,6 @@ final readonly class AgreementActivitySource implements ActivitySource
     /**
      * The person's signatures that the bound lets through, in its direction, at most the limit.
      *
-     * @param  Person  $person  The person.
      * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */

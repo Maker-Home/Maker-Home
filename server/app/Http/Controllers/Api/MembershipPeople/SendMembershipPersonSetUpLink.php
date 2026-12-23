@@ -20,9 +20,9 @@ use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 
 /**
- * Send a person on a plan their link to set up their sign-in again (MEM-2, D273, MEM-20,
- * SEC-14, SEC-16): a client calls it when the payer, or an admin acting for them, presses Send again beside a
- * person who has not signed in yet, giving an address only to a child added to the plan who was never given
+ * Send a person on a plan their link to set up their sign-in again (MEM-2, MEM-20, SEC-14,
+ * SEC-16): the payer, or an admin acting for them, asks for it for a person who has not signed in,
+ * giving an address only to a child added to the plan who was never given
  * one; once a link was asked, it goes to the address on record and no address changes, and an adult's address
  * is their own (MEM-21). A person who has signed in already
  * is sent nothing. The answer, and the time it takes, are the

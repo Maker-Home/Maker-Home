@@ -5,7 +5,7 @@
     $privatePhoto: a data: address the page's policy allows, false for none, the read's refusal, or null where
     the caller may not read it and no picture is drawn), at the size the kit draws a person's photo on a form
     (mh-form-photo), then the kit's one picture field (<x-field :picture=...>, with Take a picture) with the refusal of that file beside it, and, under the photo where the person gave one
-    ($photoRemovable), the tick that removes it, ticked again after a refusal where it was ticked. Nothing
+    ($photoRemovable), the tick that removes it, ticked again after a refusal where it had been ticked. Nothing
     removes a private photo, so it has no tick. A group the caller may not change ($mayChangePhoto,
     $maySetPrivatePhoto false, or the caller's own private photo) is drawn disabled with the kit's sentence,
     and nothing of it is sent. The Photo card is drawn where the page read the photo or the caller may set it;

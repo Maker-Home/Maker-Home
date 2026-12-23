@@ -2,7 +2,7 @@
     The Sign-ins and tokens card of a person's page (SEC-21, API-18), drawn after the Sign-in card and
     wherever it is drawn ($signInShown). $signIns is what App\Http\Controllers\Admin\People\PersonSignIns
     read: a page of where the person is signed in and a page of their personal tokens, each its refusal
-    where it was refused, with $signIns['choices'] the words of what each token can do; or null where
+    where that read was refused, with $signIns['choices'] the words of what each token can do; or null where
     nothing was read. Each table is a page at a time by its own cursor, and its pager redraws every paged
     part of the page (ShowPerson::PAGED).
 

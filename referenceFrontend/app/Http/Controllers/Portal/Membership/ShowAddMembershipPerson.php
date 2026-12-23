@@ -46,7 +46,6 @@ final readonly class ShowAddMembershipPerson
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): Response
     {

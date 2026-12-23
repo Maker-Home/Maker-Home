@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Which plans a caller is given (MEM-3, MEM-4, ADM-1, R581): the one answer for the list of
+ * Which plans a caller is given (MEM-3, MEM-4, ADM-1): the one answer for the list of
  * plans, a plan's read and a plan's place in the list. A caller who holds `members.plan.view` is given every
  * plan made; any other caller, a visitor among them, the plans joined online, which the public can buy and
  * which need no approval, and is refused any other plan, naming that permission, the refusal counted as a
@@ -43,7 +43,6 @@ final readonly class PlanListVisibility
      * The refusal of a plan the caller is not given; null where they are given it.
      *
      * @param  Request  $request  The call.
-     * @param  Plan  $plan  The plan the path named.
      * @return ?Refusal A refusal with code `permissionMissing` naming `members.plan.view` for a plan not joined
      *                  online, to a caller who is not given every plan.
      */

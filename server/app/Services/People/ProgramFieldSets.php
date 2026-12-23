@@ -44,7 +44,6 @@ final readonly class ProgramFieldSets
     /**
      * Set what is sent, all of it or none.
      *
-     * @param  Person  $person  The person.
      * @param  bool  $setsDateOfBirth  Whether the date of birth is sent.
      * @param  ?\DateTimeImmutable  $dateOfBirth  The day; null removes it.
      * @param  bool  $setsEmergencyContact  Whether the emergency contact is sent.
@@ -106,7 +105,6 @@ final readonly class ProgramFieldSets
     /**
      * The person's emergency contact as stored, for comparing.
      *
-     * @param  Person  $person  The person.
      * @return array<string, mixed>
      */
     private function emergencyColumns(Person $person): array

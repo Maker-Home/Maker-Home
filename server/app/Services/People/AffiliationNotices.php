@@ -145,7 +145,7 @@ final readonly class AffiliationNotices
      * Claim the notice of one affiliation and, where it is new, push its job, in one transaction.
      *
      * @param  string  $affiliationId  The affiliation's public id.
-     * @return int 1 where it was claimed now, 0 where it was before.
+     * @return int 1 for a claim made now, 0 for one made before.
      */
     private function once(string $affiliationId): int
     {

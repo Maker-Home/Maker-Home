@@ -12,8 +12,7 @@ use App\Support\Refusal;
 
 /**
  * List the affiliation types for a lower price (MEM-23): by name, those offered, or the retired
- * ones alone where asked. The admins who name types read it, and so do those who record affiliations, and
- * the forms that offer a type, which offer only those offered.
+ * ones alone where asked.
  */
 final readonly class ListAffiliationTypes
 {

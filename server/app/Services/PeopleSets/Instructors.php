@@ -35,7 +35,6 @@ final readonly class Instructors implements PeopleSet
     /**
      * Whether the person was on the list of a program not retired at the moment.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  Always null: the set names no record.
      * @param  \DateTimeImmutable  $at  The moment.
      */

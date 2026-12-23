@@ -37,7 +37,6 @@ final readonly class AddGuardian
      * Send it.
      *
      * @param  Request  $request  The form's request, with the guardian's id.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

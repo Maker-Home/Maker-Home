@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
  * evidence and is never removed, so a merge refuses nothing and removes nothing.
  *
  * Before they move, each signature typed while registering by the record whose sign-in is not kept, for
- * itself or as a guardian, is voided (D214): it was typed before anyone proved that the address was the
+ * itself or as a guardian, is voided (EVT-4): it was typed before anyone proved that the address was the
  * typist's, so it never counts as the kept record's own, and stays on record as not counted. Where
  * neither record had a sign-in, neither is the one whose sign-in is lost, and nothing is voided.
  *
@@ -43,8 +43,6 @@ final readonly class AgreementReferenceHolder implements PersonReferenceHolder
 
     /**
      * Nothing of agreements stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -55,8 +53,6 @@ final readonly class AgreementReferenceHolder implements PersonReferenceHolder
     /**
      * Move the person each signature is for, and its guardian, and each claim of who was told to sign
      * again, to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

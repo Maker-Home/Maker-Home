@@ -1,6 +1,6 @@
 {{--
     Recording an agreement signed on paper (App\Http\Controllers\Admin\People\ShowRecordPaperSignature,
-    AGR-7, D317), an act's page that is its form, opened from the Agreements card of the person's page: the
+    AGR-7), an act's page that is its form, opened from the Agreements card of the person's page: the
     record head (<x-record-head>, the part #paperSignatureHead) with Back alone to the person's page ($steps,
     carrying the list that page was opened from, $fromList), Record where Save stands, and no More and no
     Discard. It is one section, so the head draws no links. The form (#paperSignatureForm) is sent as a page

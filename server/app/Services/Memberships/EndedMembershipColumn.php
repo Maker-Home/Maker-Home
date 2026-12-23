@@ -11,9 +11,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * Asks the database whether an invitation keeps the membership of their own that a person's accept ended yet
  * (MEM-2; docs/codingStandards.md, Code survives a pending migration), by asking for
  * `membership_invitations.ended_membership_id`, and keeps the answer once it is yes: a migration is never taken
- * back, so the column stays. Until the migration has run, a
- * person who pays for a membership of their own is refused the place as before and is shown no membership of
- * their own to end, so a server whose code is newer than its database keeps answering invitations.
+ * back, so the column stays. Until the migration has run, a person who pays for a membership of their own
+ * is refused the place and is shown no membership of their own to end, so a server whose code is newer than
+ * its database keeps answering invitations.
  */
 final class EndedMembershipColumn
 {

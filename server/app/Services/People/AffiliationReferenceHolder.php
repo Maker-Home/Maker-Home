@@ -22,8 +22,6 @@ final readonly class AffiliationReferenceHolder implements PersonReferenceHolder
 
     /**
      * Nothing of the affiliations stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -33,8 +31,6 @@ final readonly class AffiliationReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move the affiliations that name the merged person to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

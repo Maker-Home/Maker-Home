@@ -17,7 +17,7 @@ use App\Support\Memberships\PlanChangeView;
 use App\Support\PublicId;
 
 /**
- * A change of a membership's plan, as the API gives it (MEM-7, PAY-40, PAY-41, PAY-44, D306): the
+ * A change of a membership's plan, as the API gives it (MEM-7, PAY-40, PAY-41, PAY-44): the
  * plan it moves from and to, where it stands, and the day it takes effect. A change made at once is pending while
  * its charge is under way, which a client follows by `chargeId` with readCharge, and is applied when the charge
  * succeeds or failed when it does not, in which case the plan has not changed and its invoice is void; one that

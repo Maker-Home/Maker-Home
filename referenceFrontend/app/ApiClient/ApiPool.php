@@ -368,7 +368,7 @@ final class ApiPool
     }
 
     /**
-     * List a person's identity checks.
+     * List a person's identity checks, going on from the first page that the person's read gives in its include `identityChecks`.
      *
      * `GET /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.view.
      *
@@ -441,7 +441,7 @@ final class ApiPool
     }
 
     /**
-     * List a person's affiliations for a lower price.
+     * List a person's affiliations for a lower price, going on from the first page that the person's read gives in its include `affiliations`.
      *
      * `GET /api/v1/people/{personId}/affiliations`, permission members.affiliation.view.
      *
@@ -542,7 +542,7 @@ final class ApiPool
     }
 
     /**
-     * List the violations, the newest that happened first.
+     * List the violations, the newest that happened first, with its filters.
      *
      * `GET /api/v1/violations`, permission members.violation.view.
      *
@@ -615,7 +615,7 @@ final class ApiPool
     }
 
     /**
-     * Read a file kept as evidence of a violation, as the file, from the Evidence card of the violation's page.
+     * Read a file kept as evidence of a violation, as the file.
      *
      * `GET /api/v1/violations/{violationId}/files/{violationFileId}`, permission members.violation.view.
      *
@@ -892,7 +892,7 @@ final class ApiPool
     }
 
     /**
-     * Read an invitation to take a place on a plan.
+     * Read an invitation to take a place on a plan, by the link's token.
      *
      * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, built in for scopeSubject.
      *
@@ -906,7 +906,7 @@ final class ApiPool
     }
 
     /**
-     * Read the scan of an agreement signed on paper, as the file, called by a page that shows a person's agreements when its Scan is opened.
+     * Read the scan of an agreement signed on paper, as the file.
      *
      * `GET /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreementSignature.view.
      *
@@ -1388,7 +1388,7 @@ final class ApiPool
     }
 
     /**
-     * List the referrals a person made, the newest first.
+     * List the referrals a person made, the newest first, each with who joined, the day they joined and where it stands now.
      *
      * `GET /api/v1/people/{personId}/referrals`, permission members.personReferral.view.
      *
@@ -1420,7 +1420,7 @@ final class ApiPool
     }
 
     /**
-     * List every referral, the newest first.
+     * List every referral, the newest first, each with who referred whom, the day the new member joined, where it stands now, why one earned nothing and the reward one gave.
      *
      * `GET /api/v1/referrals`, permission members.referral.view.
      *

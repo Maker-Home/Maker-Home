@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of a person's place in a list of people (ADM-1, R526): the list's own words to
+ * The input of a person's place in a list of people (ADM-1): the list's own words to
  * search for, filters and order, each optional, as {@see PersonListFields} reads them, and no page.
  */
 #[Describes('Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.', field: 'search')]

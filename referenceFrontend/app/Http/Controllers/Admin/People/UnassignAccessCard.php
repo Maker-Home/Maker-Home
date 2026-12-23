@@ -35,10 +35,6 @@ final readonly class UnassignAccessCard
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $accessCardId  The access card's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $accessCardId): RedirectResponse
     {

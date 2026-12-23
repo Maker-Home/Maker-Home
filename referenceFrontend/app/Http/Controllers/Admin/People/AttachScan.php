@@ -46,8 +46,6 @@ final readonly class AttachScan
      * Send it.
      *
      * @param  Request  $request  The form's request, with the scan.
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $agreementSignatureId  The signature's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $agreementSignatureId): RedirectResponse
     {

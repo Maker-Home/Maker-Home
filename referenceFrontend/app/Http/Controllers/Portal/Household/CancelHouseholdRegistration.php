@@ -58,8 +58,6 @@ final readonly class CancelHouseholdRegistration
      * Cancel.
      *
      * @param  Request  $request  The form, with its idempotency key and the registration's version tag.
-     * @param  string  $personId  The person whose page it is, from the path.
-     * @param  string  $registrationId  The registration's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $registrationId): RedirectResponse
     {

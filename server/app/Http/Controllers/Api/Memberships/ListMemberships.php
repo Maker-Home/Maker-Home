@@ -53,7 +53,7 @@ final readonly class ListMemberships
         if ($may !== true) {
             return $may;
         }
-        // A membership is read by its own permission: its holder is a mention, which hides no row (R129).
+        // A membership is read by its own permission: its holder is a mention, which hides no row (SEC-10).
         $page = $this->memberships->page($request->filter(), $request->page());
         if ($page instanceof Refusal) {
             return $page;

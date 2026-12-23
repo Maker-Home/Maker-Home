@@ -23,7 +23,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * encrypted through the stored files under the purpose {@see PURPOSE}, whose files belong to the
  * signature. A signature on paper takes one scan, once: the scan is the evidence of what was signed, so it
  * is never replaced and never removed, as the signature is not, and it stays when the person's other
- * details are deleted (D147). A signature given any other way takes none.
+ * details are deleted (SEC-5). A signature given any other way takes none.
  *
  * The scan is part of the signature, which is given to whoever sees the person's name, so its purpose
  * declares the class `name`; the operation that reads it asks its own permission first.
@@ -66,7 +66,6 @@ final readonly class SignatureScans
      * Keep a signature's scan, under a lock on the signature, so that of two sent at once one is kept
      * and the other finds it there.
      *
-     * @param  AgreementSignature  $signature  The signature.
      * @param  \SplFileObject  $scan  The scan, read once from its start.
      * @return StoredFile|FileRefused|Refusal Refused for its type, its size or as empty; a refusal with
      *                                        code `scanNotTaken` for a signature that has its scan already
@@ -93,8 +92,6 @@ final readonly class SignatureScans
 
     /**
      * A signature's scan, if it has one.
-     *
-     * @param  AgreementSignature  $signature  The signature.
      */
     public function fileOf(AgreementSignature $signature): ?StoredFile
     {
@@ -124,7 +121,6 @@ final readonly class SignatureScans
      * A signature's scan as an answer: an attachment that must not be stored, naming the person the
      * signature is for and the class its purpose declares.
      *
-     * @param  AgreementSignature  $signature  The signature.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where it has no scan;
      *                                    `unavailable` when the plugin that keeps it cannot give it now.
      */

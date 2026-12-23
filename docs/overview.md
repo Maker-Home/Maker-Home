@@ -65,7 +65,7 @@ Built: 33 of 36.
 | Age and guardian presence enforced at doors, tools and registration; a door or tool with an age line asks for a date of birth, and registration takes a person with none on record as an adult | Launch | Asked | AGE-5, AGE-6, AGE-10 | ✓ |
 | Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 | ✓ |
 | The voting roll for any date | Launch | Hand | MEM-17 | ✓ |
-| Running board elections | Future | WA | `design.md` section 22.1 | |
+| Running board elections | Future | WA | VOT-1 | |
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 | |
 | Website directory, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed classes. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it. Its pages are out of the website for now, and come back later in a form the project lead decides | Later | Asked | DIR-1 to DIR-5, POR-14, question 101 | Part: built on the server and switched off: its operations are not offered until its form is decided again. As built: the list of names and the entry, with no email address and each field its person chose to show; the entry gives no completed classes yet, though completion is recorded; pronouns are not part of every entry; listing choices are not imported (DIR-5). No page of the website shows it |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 | Part: on the server, by name, skill or interest; not by certification. Switched off with the website directory |

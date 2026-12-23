@@ -62,7 +62,6 @@ final readonly class ShowReviewPlanChange
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $planId  The plan to move to, from the path.
      */
     public function __invoke(Request $request, string $planId): Response|RedirectResponse
     {

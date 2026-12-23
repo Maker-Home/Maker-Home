@@ -51,25 +51,23 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * A membership as a type of purchase (MEM-4, MEM-5, D224, PAY-29): what the joining part
- * answers the purchases part for it, added to the registry of types from its service provider.
+ * A membership as a type of purchase (MEM-4, MEM-5, PAY-29): what the joining part answers the purchases
+ * part for it, registered from its service provider.
  *
  * Before it is paid it is refused where the address typed is on file (`accountExists`), where the buyer on
- * record is covered by a membership that is pending, good or in grace (`alreadyMember`) or their
- * household is too large for a family plan (`stillDependedOn`), and while another joining of the same person,
- * or another visitor's purchase that gives the same address a sign-in, a joining or a recurring item, is
- * being paid (`paymentUnderWay`), which a lock on that person or address keeps to one at a time
- * ({@see SignInGrantingPurchases}). It asks
- * every agreement that holds memberships and that the buyer is not current in, each required.
- *
- * Placing it, in the charge's own transaction, writes the date of birth a buyer on record gave where
- * their record still holds none, and makes the person where a visitor joins, from what they typed, with the email as the address their messages go to and as their first sign-in address, not yet
- * confirmed, and pushes the job that sends their set-up link; where another record took that address in
- * the meantime the person keeps it for messages alone and is sent no link. It then opens the membership on
- * the plan with no paid span, covering the household on a family plan, and bills its first term from that
- * day: the payment records the span and the billing day. Where a referral code was typed, the join is
- * recorded as a referral, in the same transaction, where every rule of a referral holds (REF-1). Once paid,
- * the start of the membership is announced, which sends the welcome.
+ * record is covered by a membership that is pending, good or in grace (`alreadyMember`) or their household
+ * is too large for a family plan (`stillDependedOn`), and while another joining of the same person, or
+ * another visitor's purchase that gives the same address a sign-in, is being paid (`paymentUnderWay`),
+ * which a lock on that person or address keeps to one at a time ({@see SignInGrantingPurchases}). It asks
+ * every agreement that holds memberships and that the buyer is not current in, each required. Placing it,
+ * in the charge's own transaction, writes the date of birth a buyer on record gave where their record holds
+ * none, and makes the person where a visitor joins, from what they typed, with the email as the address
+ * their messages go to and as their unconfirmed first sign-in address, and pushes the job that sends their
+ * set-up link; where another record took that address meanwhile the person keeps it for messages alone and
+ * is sent no link. It then opens the membership on the plan with no paid span, covering the household on a
+ * family plan, and bills its first term from that day: the payment records the span and the billing day.
+ * A referral code typed records the join as a referral in the same transaction where every rule of a
+ * referral holds (REF-1). Once paid, the start of the membership is announced, which sends the welcome.
  */
 final readonly class MembershipPurchaseType implements PurchaseType
 {
@@ -129,7 +127,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * plan names a program its first term starts after and the person who will hold it has not completed it, that
      * day with no last day, the term starting when they complete it.
      *
-     * @param  Plan  $plan  The plan.
      * @param  string  $forId  The public id the line is for: the membership, or the plan before one is made.
      * @param  ?Person  $holder  Who will hold it; null for a visitor not on record yet.
      * @param  string  $firstDay  The first day of cover, `Y-m-d`.
@@ -145,7 +142,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Whether the membership can be given now: asked when the checkout is begun and again in the
      * transaction that orders the charge.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
      * @return ?Refusal A refusal with code `accountExists`, `alreadyMember`, `stillDependedOn` or
      *                  `paymentUnderWay`; null where it can be given.
      */
@@ -177,10 +173,9 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * Every agreement that holds memberships and that the buyer is not current in: those asked when it was
      * started and still asked of the buyer now (AGR-4), and any that came to hold memberships since. Each is
-     * required of the buyer while it holds memberships now; one kept that no longer holds them is asked and not
+     * required of the buyer while it holds memberships now; one kept that holds them no more is asked and not
      * required, and one narrowed since to a set the buyer is not in is dropped, so placing never fails on it.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<AskedAgreement>
      */
     #[\Override]
@@ -213,8 +208,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * ({@see SignInGrantingPurchases}), or of the buyer on record's joinings, so two of them are paid one at a
      * time.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
-     *
      * @throws \RuntimeException When another joining holds the lock for longer than the wait.
      */
     #[\Override]
@@ -233,8 +226,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * Whether a joining gives the address typed a sign-in: a visitor's, who is made with it as their first
      * sign-in address.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
     public function grantsSignIn(PurchaseContext $purchase): bool
@@ -246,7 +237,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Make the person where a visitor joins, or write the date of birth a buyer on record gave where their
      * record holds none; open the membership and bill its first term from today.
      *
-     * @param  PurchaseContext  $purchase  The purchase, with what was typed.
      * @return PlacedPurchase|PurchaseRefused Why not, where the membership is refused, with the person made.
      *
      * @throws \LogicException When a visitor's purchase holds no name or email.
@@ -278,8 +268,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Announce the start of the membership it made, once, and with it the joining, which sends the welcome and
      * the invitation to chat. A membership whose first term waits for a program stands pending until that term
      * starts, so only the joining is announced now, and its start then (MEM-24).
-     *
-     * @param  PurchaseContext  $purchase  The purchase, completed.
      */
     #[\Override]
     public function afterPlaced(PurchaseContext $purchase): void
@@ -297,8 +285,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
     /**
      * None: a membership is bought at no session.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
     public function getSessionId(PurchaseContext $purchase): ?string
@@ -308,8 +294,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
     /**
      * What the statement says: the plan joined.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
     public function description(PurchaseContext $purchase): string
@@ -318,11 +302,9 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * Whether an address is on file, so nobody joins with it as someone new (D224), as the one answer to
+     * Whether an address is on file, so nobody joins with it as someone new (MEM-4), as the one answer to
      * it gives ({@see AddressOnFile}): a record signs in with it, or it is the confirmed address of a record
      * the move brought that signs in with no address yet. An address typed elsewhere that nobody proved is not.
-     *
-     * @param  string  $email  The address typed.
      */
     public function onFile(string $email): bool
     {
@@ -333,12 +315,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Why a person on record may not join on a plan now; null where they may.
      *
      * A membership that covers them, as holder or through their household, refuses them while its own
-     * standing, their suspension left out, is pending, good or in grace (MEM-4, R320). One that lapsed or
+     * standing, their suspension left out, is pending, good or in grace (MEM-4). One that lapsed or
      * ended does not: they join again, with a new membership whose first term starts today, and the
      * lapsed one is left as it is (PAY-29).
      *
-     * @param  Person  $person  The person.
-     * @param  Plan  $plan  The plan.
      * @return ?Refusal A refusal with code `alreadyMember` where a membership that covers them is pending,
      *                  good or in grace; `stillDependedOn` where their household is larger than a family
      *                  plan covers.
@@ -378,8 +358,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * The plan a purchase joins.
      *
-     * @param  Purchase  $purchase  The purchase.
-     *
      * @throws \LogicException For a purchase of no plan.
      */
     public function planOf(Purchase $purchase): Plan
@@ -393,8 +371,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * Put a visitor on record from what they typed, with a first sign-in address where nobody took it,
      * and push their set-up link.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException When it holds no name or email.
      */
@@ -424,10 +400,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * Whether another membership purchase of the same email or the same buyer, open, has a charge not yet
-     * settled.
-     *
-     * @param  Purchase  $purchase  The purchase.
+     * Whether another membership purchase of the same email or the same buyer, open, has a charge unsettled.
      */
     private function anotherUnderWay(Purchase $purchase): bool
     {
@@ -445,8 +418,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
     /**
      * A day kept as `Y-m-d`, as a moment; null for none.
-     *
-     * @param  ?string  $day  What was kept.
      */
     private static function dayOf(?string $day): ?\DateTimeImmutable
     {

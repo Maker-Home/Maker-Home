@@ -21,12 +21,12 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The moment a person whose signature of an agreement runs out is told of it ahead (docs/design.md
- * AGR-10, NTF-4, P6), announced once for a person, an agreement and the day they are no longer current,
+ * The moment a person whose signature of an agreement runs out is told of it ahead (AGR-10,
+ * NTF-4, P6), announced once for a person, an agreement and the first day they are not current,
  * as the hook `agreement.signatureExpiring`: from the day that is as many days before it as the setting
  * `agreementsExpiringNoticeDays` gives, or, for a person first found inside those days, then.
  *
- * Who is told is {@see AgreementSignatures::expiringOfEach()}: current in the agreement now, and no longer
+ * Who is told is {@see AgreementSignatures::expiringOfEach()}: current in the agreement now, and not
  * current from a day still to come inside those days because a signature reaches the end of its lifetime;
  * a person under 18 among them. A run announces what is due when it runs, so nothing is told late, and
  * nothing from the day. A new signature gives a new day, and so a moment of its own.
@@ -123,11 +123,9 @@ final readonly class ExpiringSignatureMoments
     /**
      * Claim the moment for a person and announce it, once.
      *
-     * @param  Person  $person  The person.
-     * @param  Document  $agreement  The agreement.
-     * @param  string  $expiresOn  The first day they are no longer current, `Y-m-d`.
+     * @param  string  $expiresOn  The first day they are not current, `Y-m-d`.
      * @param  int  $versionNumber  The number of the version current now.
-     * @return bool Whether it was announced now; false where it was before.
+     * @return bool Whether it was announced now; false where it had been announced before.
      */
     private function announceOnce(Person $person, Document $agreement, string $expiresOn, int $versionNumber): bool
     {

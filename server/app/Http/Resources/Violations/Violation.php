@@ -33,7 +33,7 @@ final readonly class Violation implements PersonRecordResource, ShownForRecord
      * @param  Reference  $violationType  Its type, by id and name.
      * @param  \DateTimeInterface  $occurredAt  When it happened.
      * @param  ?string  $wordsForPerson  The words for the person; null for none.
-     * @param  ViolationStatus  $status  Where it stands now: counting, no longer counting, or withdrawn. Derived (VIO-3).
+     * @param  ViolationStatus  $status  Where it stands now: counting, expired, or withdrawn. Derived (VIO-3).
      * @param  \DateTimeInterface  $countsUntil  The moment it stops counting: when it happened and its days after. A withdrawn one counts for nothing from its withdrawal.
      * @param  ?\DateTimeInterface  $withdrawnAt  When it was withdrawn; null while it is not.
      * @param  ?int  $points  What it adds to its person's points while it counts, as its type gave them when it was recorded.

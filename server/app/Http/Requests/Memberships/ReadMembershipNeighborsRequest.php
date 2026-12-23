@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a membership's place in a list of memberships (ADM-1, R526): the list's own
+ * The input of a membership's place in a list of memberships (ADM-1): the list's own
  * plan, status, household and order, each optional, as {@see MembershipListFields} reads them, and no page.
  */
 #[Describes('Only memberships on this plan.', field: 'planId')]

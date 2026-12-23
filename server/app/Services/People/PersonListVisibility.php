@@ -39,7 +39,6 @@ final readonly class PersonListVisibility
      * Whether the caller may read the list, filtered and ordered on fields of these classes, and filtered
      * on what these permissions show.
      *
-     * @param  Caller  $caller  The caller.
      * @param  list<VisibilityClass>  $asked  The class of each field the call filters or sorts on.
      * @param  list<Permission>  $permissions  The permission each other filter asks for everyone.
      * @return true|Refusal A refusal with code `permissionMissing` naming the permission that would show
@@ -66,8 +65,6 @@ final readonly class PersonListVisibility
     /**
      * Whether words searched for may be found in the legal name and the address messages go to, which the
      * caller may search only where they may see them for everyone (MEM-13).
-     *
-     * @param  Caller  $caller  The caller.
      */
     public function searchesProfile(Caller $caller): bool
     {

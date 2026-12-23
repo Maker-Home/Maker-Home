@@ -56,7 +56,6 @@ final readonly class ShowLinkChatAccount
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
     {

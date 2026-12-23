@@ -24,8 +24,8 @@ use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 
 /**
- * Change a membership's plan (MEM-7, PAY-38 to PAY-44, D306): a client calls it when the
- * payer, or an admin acting for them, confirms the change its review page showed, with the plan and the day it
+ * Change a membership's plan (MEM-7, PAY-38 to PAY-44): the payer, or an admin acting for them,
+ * confirms the change the preview showed, with the plan and the day it
  * takes effect as the preview gave them. A move up, to a dearer plan or from monthly to yearly, and a move to
  * a plan of the same price and term length, are made at once: one invoice of two lines is raised, the credit
  * for the old plan's days still to come and the charge for the new plan over the same days, or over a whole
@@ -118,7 +118,7 @@ final readonly class ChangeMembershipPlan
         if ($preview instanceof Refusal) {
             return $preview;
         }
-        // A personal token its person narrowed pays and refunds only where it was given money's changing (API-18).
+        // A personal token its person narrowed pays and refunds only when given a scope over money (API-18).
         $unpaid = $preview->dueNow() > 0 ? TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true) : null;
         if ($unpaid !== null) {
             return $unpaid;

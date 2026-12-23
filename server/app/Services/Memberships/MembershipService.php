@@ -56,32 +56,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Memberships (MEM-2, MEM-6, MEM-11, MIG-14, MIG-25, R66): the one place a
- * membership is opened, given a paid span, a span corrected, ended early, canceled and kept, ended by the import, handed
- * to another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
- * given a correction, and everything that reads a span's last paid day reads its latest correction.
+ * The one writer of memberships and their paid spans (MEM-2, MEM-6, MEM-11, MIG-14, MIG-25).
  *
- * Every write of a membership's dates passes one guard, {@see guard()}, inside the write's transaction
- * and on the membership's row read again there under a shared lock, so it judges who bills the
- * membership as stored at that moment, never as a model loaded earlier says; handing a membership to
- * another biller takes the row for update, so the two take turns. While the import source bills the
- * membership only the import writes its dates, and the import never writes one this system bills.
- * Whether a write is the import's is decided from the actor, whose origin only an import run sets:
- * whatever writer a caller names, a write made by an import run is the import's, and a writer that
- * claims to be the import outside one is a bug. An admin settling a record the source no longer gives
- * writes as a settlement, in their own name, and is held to the import's side of the guard. The guard
- * sits on the unattended path and has no override. A merge moving a membership to the person kept changes no date and does not pass it.
- *
- * A membership keeps the day its present biller took charge of it, written when it is made and when it
- * is handed over (R66); nothing dated before that day is announced.
- *
- * The people a write names are read again under a lock inside its transaction, so nothing is written
- * about a person a merge has just folded into another; the plan a household is covered by is read under
- * a shared lock, so a change of its size waits for the opening and is judged with it. A list derives each row's standing as it is
- * read, never from a stored value; a list asked for one standing asks it of every membership the rest of
- * its filter keeps that the standing could hold for ({@see StatusCandidates}), before its page, and
- * keeps the row keys of those that stand so as a condition of its query, so its pages are full and it is
- * placed and counted as any other (API-5).
+ * A paid span is never changed: one that ends earlier than recorded is given a correction, and every read of
+ * a span's last paid day reads its latest correction. Every write of a membership's dates passes one biller
+ * guard, inside the write's transaction and on the membership's row read again there under a shared lock:
+ * while the import source bills the membership only the import writes its dates, and the import never
+ * writes one this system bills. Whether a write is the import's is decided from the actor, whose origin only
+ * an import run sets, whatever writer a caller names; an admin's settlement of a record gone from the source
+ * is held to the import's side of the guard, and the guard has no override. A merge moving a membership to
+ * the person kept changes no date and does not pass it. The membership keeps the day its present biller
+ * took charge of it, and nothing dated before that day is announced. The people a write names are read
+ * again under a lock inside its transaction, so nothing is written about a person a merge has just folded
+ * into another; the plan a household is covered by is read under a shared lock, so a change of its size
+ * waits for the opening. A list derives each row's standing as it is read, never from a stored value, and
+ * a list asked for one standing asks it of every membership the standing could hold for before its page
+ * is cut, so its pages are full and it is placed and counted as any other (API-5).
  */
 final readonly class MembershipService implements MembershipRepository
 {
@@ -156,8 +146,6 @@ final readonly class MembershipService implements MembershipRepository
 
     /**
      * Open a membership with no paid span.
-     *
-     * @param  NewMembership  $details  The facts.
      */
     #[\Override]
     public function create(NewMembership $details): Membership|Refusal
@@ -182,9 +170,6 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Assign a sponsored membership.
      *
-     * @param  Person  $holder  Who is given it.
-     * @param  Plan  $plan  The plan.
-     * @param  string  $reason  Why.
      * @param  ?string  $endsOn  Its last day, or null.
      * @param  ActedBy  $by  The admin, or the integration key.
      */
@@ -226,8 +211,6 @@ final readonly class MembershipService implements MembershipRepository
      * Assign a membership to be paid: opened pending, with its first term invoiced from today and
      * nothing charged, in one transaction that is undone whole where anything refuses.
      *
-     * @param  Person  $holder  Who is given it.
-     * @param  Plan  $plan  The plan.
      * @param  ActedBy  $by  The admin, or the integration key; recorded nowhere but the audit trail.
      */
     #[\Override]
@@ -267,8 +250,6 @@ final readonly class MembershipService implements MembershipRepository
      * the person held: a membership that covers them is pending, good or in grace (MEM-4, MEM-11), or
      * their household is larger than a family plan covers.
      *
-     * @param  Person  $holder  Who would be given it.
-     * @param  Plan  $plan  The plan.
      * @param  ?Household  $household  The household a family plan would cover; null on a plan for one.
      * @return ?Refusal A refusal with code `alreadyMember` or `stillDependedOn`; null where it can be assigned.
      */
@@ -293,7 +274,7 @@ final readonly class MembershipService implements MembershipRepository
      *
      * @param  ?Household  $household  The household; null on a plan for one person, which takes nothing.
      *
-     * @throws RecordGone When the household is no longer stored.
+     * @throws RecordGone When the household is not stored.
      */
     private function holdHousehold(?Household $household): void
     {
@@ -328,7 +309,6 @@ final readonly class MembershipService implements MembershipRepository
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
      * @param  ?string  $endsOn  Its new last day, or null for yesterday.
-     * @param  string  $reason  Why.
      * @param  ActedBy  $by  The admin, or the integration key; recorded nowhere but the audit trail.
      */
     #[\Override]
@@ -422,7 +402,6 @@ final readonly class MembershipService implements MembershipRepository
      * Cancel a membership whose first term waits, ending it at once.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
-     * @param  string  $reason  Why it ends.
      * @param  ActedBy  $by  Who cancels it: a person, or an integration key.
      */
     #[\Override]
@@ -483,7 +462,6 @@ final readonly class MembershipService implements MembershipRepository
      * people first, then the membership, the order a merge takes them in.
      *
      * @param  Membership  $membership  The membership as the caller holds it.
-     * @param  ActedBy  $by  Who acts.
      * @return array{0: Membership, 1: Person}
      *
      * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
@@ -503,11 +481,10 @@ final readonly class MembershipService implements MembershipRepository
 
     /**
      * A membership's stored row, locked until the transaction ends, for a change of the people on its plan
-     * (MEM-2, D271), inside the caller's transaction: the payer and the caller are held first, as a merge
+     * (MEM-2), inside the caller's transaction: the payer and the caller are held first, as a merge
      * takes people before their records. Refused while the import source bills it, and, where an end
      * refuses, once it has ended.
      *
-     * @param  Membership  $membership  The membership the path named.
      * @param  ?Person  $by  Who changes the people on it, or the person who takes a place on it; null for a link that names nobody.
      * @param  bool  $endedRefuses  Whether a membership that has ended is refused; taking a person off is not.
      * @return array{0: Membership, 1: Person}|Refusal The stored membership and its payer now, or a refusal with
@@ -540,10 +517,9 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Let a membership cover the household made for its plan's first other person, inside the caller's
      * transaction, where it covers none yet (MEM-2): it then belongs to the household, and is answered as
-     * its payer's (R207).
+     * its payer's (MEM-2).
      *
      * @param  Membership  $stored  The membership as stored, under its lock.
-     * @param  Household  $household  The household, of its payer alone.
      */
     public function coverHousehold(Membership $stored, Household $household): void
     {
@@ -618,10 +594,7 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Record a paid span.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $startsOn  Its first day.
      * @param  ?string  $paidThrough  Its last paid day, or null.
-     * @param  MembershipWriter  $writer  What records it.
      * @param  ?PeriodSource  $source  What the import worked it out from, where not the span it saw itself.
      */
     #[\Override]
@@ -655,10 +628,6 @@ final readonly class MembershipService implements MembershipRepository
 
     /**
      * Correct a paid span that ends earlier than recorded.
-     *
-     * @param  MembershipPeriod  $period  The span.
-     * @param  string  $paidThrough  The day it now ends.
-     * @param  MembershipWriter  $writer  What corrects it.
      */
     #[\Override]
     public function correctPeriod(MembershipPeriod $period, string $paidThrough, MembershipWriter $writer): MembershipPeriodCorrection|Refusal
@@ -688,8 +657,6 @@ final readonly class MembershipService implements MembershipRepository
 
     /**
      * The last paid day of a span as read now.
-     *
-     * @param  MembershipPeriod  $period  The span.
      */
     #[\Override]
     public function getPaidThrough(MembershipPeriod $period): ?string
@@ -719,7 +686,6 @@ final readonly class MembershipService implements MembershipRepository
      * Hand a membership to another biller.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
-     * @param  MembershipBiller  $to  Who bills it from today.
      * @param  ?string  $reason  Why, as the admin wrote it; null for none. While the column is pending it is not kept.
      */
     #[\Override]
@@ -743,8 +709,6 @@ final readonly class MembershipService implements MembershipRepository
 
     /**
      * A membership by its public id, or null.
-     *
-     * @param  string  $publicId  The id as it arrived.
      */
     #[\Override]
     public function find(string $publicId): ?Membership
@@ -768,7 +732,7 @@ final readonly class MembershipService implements MembershipRepository
         $details = $this->statuses->getDetailsByMembership($memberships);
         $statuses = $this->statuses->getMembershipStatusesAt($memberships, $now);
         $brought = $this->freshness->getLastImportedAt($memberships);
-        // A household's membership belongs to the household, and is answered as its payer's now (R207): the one answer standing reads too.
+        // A household's membership belongs to the household, and is answered as its payer's now (MEM-2): the one answer standing reads too.
         $answeredAs = $this->statuses->answeredAs($memberships);
         $personIds = array_values($answeredAs);
         foreach ($memberships as $membership) {
@@ -860,9 +824,6 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Whether the billing schedule renews a membership by itself, so that a hold on its renewal is asked:
      * billed here, neither sponsored nor canceled, and not ended.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  MembershipStatus  $standing  Its standing now.
      */
     private function renews(Membership $membership, MembershipStatus $standing): bool
     {
@@ -875,8 +836,6 @@ final readonly class MembershipService implements MembershipRepository
      * is read by its own permission, and its holder is a reference (SEC-10), so the list of memberships
      * asks for every holder.
      *
-     * @param  MembershipFilter  $filter  The filters and the order.
-     * @param  PageRequest  $page  The page asked for.
      * @param  ?list<Person>  $shownHolders  The only people a row may be answered as, its holder or a household's payer; null for every one.
      * @return Page<MembershipView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
@@ -886,13 +845,11 @@ final readonly class MembershipService implements MembershipRepository
     }
 
     /**
-     * Where a membership stands in the list a filter keeps (ADM-1, R526): the memberships
+     * Where a membership stands in the list a filter keeps (ADM-1): the memberships
      * on either side, its place and the total, kept to the holders asked for, as a page is.
      * It is placed by its own days of the order whether or not the filter keeps it now. Each neighbor is
      * answered with its holder, as a row of the list names it.
      *
-     * @param  MembershipFilter  $filter  The filters and the order.
-     * @param  Membership  $membership  The membership.
      * @param  ?list<Person>  $shownHolders  The holders it keeps to, as {@see Page()} takes them; null for every one.
      * @return Neighbors<MembershipView>
      */
@@ -918,7 +875,6 @@ final readonly class MembershipService implements MembershipRepository
      * standing could hold for, {@see StatusCandidates::BATCH} at a time in row-key order, and the row
      * keys of those that stand so now are the condition.
      *
-     * @param  MembershipFilter  $filter  The filters and the order.
      * @param  ?list<Person>  $shownHolders  The holders it keeps to; null for every one.
      * @return Builder<Membership>
      */
@@ -956,7 +912,6 @@ final readonly class MembershipService implements MembershipRepository
      * memberships' report reads its rows through it (REP-3), so a view of the list keeps
      * to what the list does.
      *
-     * @param  MembershipFilter  $filter  The filters and the order.
      * @param  ?list<Person>  $shownHolders  The holders it keeps to; null for every one.
      * @return Builder<Membership>
      */
@@ -965,7 +920,7 @@ final readonly class MembershipService implements MembershipRepository
         $inner = $this->ordered();
         if ($shownHolders !== null) {
             // The person a row is answered as: its holder, or for a household's membership the household's
-            // payer now (R207), so the row is kept to the person it names.
+            // payer now (MEM-2), so the row is kept to the person it names.
             $shown = array_map(static fn (Person $person): int => $person->id, $shownHolders);
             $inner->where(static function (Builder $named) use ($shown): void {
                 $named->where(static fn (Builder $own): Builder => $own->whereNull('memberships.household_id')->whereIn('memberships.person_id', $shown))
@@ -991,12 +946,10 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * One page of the memberships a person holds or has held, the newest first: each membership of one
      * person they hold, and each that covers a household they have a place in now. A household's
-     * membership belongs to the household (R207): it is listed for each person in it now, and for nobody
+     * membership belongs to the household (MEM-2): it is listed for each person in it now, and for nobody
      * who has left it, its first holder included, and each row is its payer's record (PRM-15), so the
      * others in it read it through their relationship to the payer, as any record of the payer's.
      *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<MembershipView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function pageForPerson(Person $person, PageRequest $page): Page|Refusal
@@ -1018,7 +971,6 @@ final readonly class MembershipService implements MembershipRepository
      * which the rules keep to a few, read in the same few statements however many a person ever held. A
      * membership past its end day is not read at all.
      *
-     * @param  Person  $person  The person.
      * @return list<MembershipView>
      */
     public function notEndedFor(Person $person): array
@@ -1039,7 +991,6 @@ final readonly class MembershipService implements MembershipRepository
      * One page of a query of memberships, each answered with its standing now.
      *
      * @param  Builder<Membership>  $query  The query, filtered and ordered by columns that end in `id`.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<MembershipView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     private function viewPage(Builder $query, PageRequest $page): Page|Refusal
@@ -1078,7 +1029,6 @@ final readonly class MembershipService implements MembershipRepository
      * The people who stand behind an act, beside the person it is about, for {@see UnmergedPeople::hold()}:
      * the person who acts, and nobody for an integration key or the system.
      *
-     * @param  ActedBy  $by  Who acts.
      * @return list<Person>
      */
     private static function acting(ActedBy $by): array
@@ -1089,12 +1039,6 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Write a membership's row.
      *
-     * @param  Person  $holder  Who holds it.
-     * @param  Plan  $plan  The plan.
-     * @param  Person  $payer  Who pays.
-     * @param  ?Household  $household  The household it covers.
-     * @param  MembershipBiller  $billedBy  Who bills it.
-     * @param  ?string  $endsOn  Its last day.
      * @param  array<string, mixed>  $assignment  The assignment's columns, where it is one.
      */
     private function save(Person $holder, Plan $plan, Person $payer, ?Household $household, MembershipBiller $billedBy, ?string $endsOn, array $assignment = []): Membership
@@ -1138,8 +1082,8 @@ final readonly class MembershipService implements MembershipRepository
 
     /**
      * The biller guard (MIG-14, MIG-25): whether a writer may write a membership's dates. While the
-     * import source bills it only the import does, and an admin's settlement of a record the source no
-     * longer gives; while this system bills it neither ever does.
+     * import source bills it only the import does, and an admin's settlement of a record gone from the
+     * source; while this system bills it neither ever does.
      *
      * @param  Membership  $membership  The membership as stored, read under a lock in the write's transaction.
      * @param  MembershipWriter  $writer  What writes, as {@see writerOf()} decided it.
@@ -1192,9 +1136,7 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Why a household cannot be covered by a membership on a plan, if it cannot.
      *
-     * @param  Plan  $plan  The plan.
      * @param  ?Household  $household  The household, or null for none.
-     * @param  Person  $holder  Who holds the membership.
      */
     private function householdRefusal(Plan $plan, ?Household $household, Person $holder): ?Refusal
     {

@@ -15,9 +15,7 @@ use App\Models\People\AffiliationType;
  */
 final readonly class AffiliationTypePathResolver implements PathRecordResolver
 {
-    /**
-     * @param  AffiliationTypes  $types  The types.
-     */
+    /** Takes what the resolver reads with. */
     public function __construct(private AffiliationTypes $types) {}
 
     /**

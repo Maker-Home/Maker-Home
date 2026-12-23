@@ -22,8 +22,6 @@ final readonly class PersonNoteReferenceHolder implements PersonReferenceHolder
 
     /**
      * Nothing of this stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -33,8 +31,6 @@ final readonly class PersonNoteReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move the merged person's note to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

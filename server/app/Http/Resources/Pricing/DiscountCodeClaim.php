@@ -19,8 +19,8 @@ final readonly class DiscountCodeClaim
     /**
      * @param  PublicId  $id  The claim's id.
      * @param  string  $discountCodeId  The id of the code it is a use of.
-     * @param  ?string  $payerId  The id of the person who pays; null for a purchase's buyer not yet on record, until the purchase is completed.
-     * @param  ?ClaimingOrderType  $orderType  The type of the order that claimed it; null for a claim made before claims named their type, which always counts.
+     * @param  ?string  $payerId  The id of the person who pays; null for a purchase's buyer who is not on record until the purchase is completed.
+     * @param  ?ClaimingOrderType  $orderType  The type of the order that claimed it; null for a claim with no type recorded, which always counts.
      * @param  string  $orderReference  The order's own reference, within its type.
      * @param  bool  $counts  Whether it counts as a use now: not released, and its order still live.
      * @param  \DateTimeInterface  $claimedAt  When it was claimed.

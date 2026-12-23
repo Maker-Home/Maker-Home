@@ -23,8 +23,6 @@ final readonly class DirectorySyncsReferenceHolder implements PersonReferenceHol
 
     /**
      * Nothing of the part stops a merge.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -34,8 +32,6 @@ final readonly class DirectorySyncsReferenceHolder implements PersonReferenceHol
 
     /**
      * Move the merged person's rows to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

@@ -42,8 +42,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * marked so (AGR-6, AGR-7, MEM-22). Both count alike as the guardian's part. Each signer's part is a
  * row of its own. On the child's eighteenth birthday neither counts any more, and they sign as an adult;
  * both stay on record, as every signature does. A version published to require everyone to sign again
- * keeps a day: from that day, in the organization's days, a signature of an earlier version no longer
- * counts.
+ * keeps a day: from that day, in the organization's days, a signature of an earlier version stops
+ * counting.
  */
 final readonly class AgreementSignatures implements AgreementRepository
 {
@@ -61,7 +61,6 @@ final readonly class AgreementSignatures implements AgreementRepository
      * @param  AgreementHolds  $holds  Which agreements a cover is held to.
      * @param  GuardianNotOnRecordColumn  $notOnRecord  Whether a signature keeps that a guardian not on record signed it yet.
      * @param  PeopleSets  $sets  Whether the person a signature is for is in the set an agreement is for.
-     * @param  AskedAgreements  $asked  Whether an agreement is asked of a person.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -108,8 +107,6 @@ final readonly class AgreementSignatures implements AgreementRepository
     /**
      * Whether a person is current in an agreement at a moment.
      *
-     * @param  Person  $person  The person.
-     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
@@ -123,9 +120,8 @@ final readonly class AgreementSignatures implements AgreementRepository
      * in one statement and their signatures of it in one more for them all, and judged for each as
      * {@see isCurrent()} judges them.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Person>  $people  The people.
      * @return array<int, bool>
      */
     #[\Override]
@@ -142,7 +138,6 @@ final readonly class AgreementSignatures implements AgreementRepository
     /**
      * Whether each of some agreements is asked of each of some people, as {@see AskedAgreements::ofEach()} reads it.
      *
-     * @param  list<Person>  $people  The people.
      * @param  list<Document>  $agreements  The agreements.
      * @return array<int, array<int, bool>> By the person's row key, then the agreement's.
      */
@@ -201,8 +196,8 @@ final readonly class AgreementSignatures implements AgreementRepository
      * alone for an adult, and `person` then `guardian` for a person under 18 as {@see Minors} answers it,
      * their ages read in at most one statement.
      *
-     * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Person>  $people  The people.
      * @return array<int, list<AgreementSigner>> By the people's row keys.
      */
     public function signersOfEach(array $people, \DateTimeImmutable $at): array
@@ -220,8 +215,6 @@ final readonly class AgreementSignatures implements AgreementRepository
      * the rule {@see isCurrent()} keeps: not voided, of a version that still counts, not expired, and given
      * as the part their age at the moment takes.
      *
-     * @param  Person  $person  The person.
-     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, true> By the signatures' row keys; one that does not count is left out.
      */
@@ -277,10 +270,9 @@ final readonly class AgreementSignatures implements AgreementRepository
      * it, and whether they were current when each of some of their signatures of them was given, as
      * {@see currentWhenSigned()} answers it, from the one reading of their signatures up to the moment.
      *
-     * @param  Person  $person  The person.
-     * @param  list<Document>  $agreements  The agreements.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  list<AgreementSignature>  $given  Some of their signatures of the agreements, given by the moment.
+     * @param  list<Document>  $agreements  The agreements.
      * @return array{current: array<int, bool>, whenSigned: array<int, bool>} By the agreements' row keys, and by the signatures' row keys; a signature voided or not of the agreements is not current.
      */
     public function currentNowAndWhenSigned(Person $person, array $agreements, \DateTimeImmutable $at, array $given): array
@@ -318,10 +310,9 @@ final readonly class AgreementSignatures implements AgreementRepository
      * is left out, and so is one the agreement is not asked of at all ({@see AskedAgreements}). The versions are
      * read in one statement and the signatures of them all in one more.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  ?AgreementReaders  $readers  Whom it is asked of, read once for a run over many batches; null to read it here.
+     * @param  list<Person>  $people  The people.
      * @return array<int, array{signAgainBy: string, versionNumber: int, under18: bool, toSignAgain: non-empty-list<AgreementSigner>}> By the people's row keys.
      */
     public function askedToSignAgain(array $people, Document $agreement, \DateTimeImmutable $at, ?AgreementReaders $readers = null): array
@@ -354,18 +345,17 @@ final readonly class AgreementSignatures implements AgreementRepository
      * longer current from a day after the moment's and on or before the last day, in the organization's
      * days, because a signature that counts for them reaches the end of the agreement's lifetime. For an
      * agreement whose signatures never expire it answers nobody. Each is given that day, the first on which
-     * they are no longer current, the number of the version current now, whether they are under 18 then,
+     * they are not current, the number of the version current now, whether they are under 18 then,
      * and the parts whose counting signature expires by the last day: for anyone not under 18 the person
      * alone; for a person under 18 their own part, a parent or guardian's, or both (AGR-8). A person is left
      * out where something else ends their being current on or before that day: a day to sign again by
      * (AGR-3), or turning 18 (AGE-7), and so is one the agreement is not asked of ({@see AskedAgreements}).
      * Nothing is stored. The versions are read in one statement and the signatures of them all in one more.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  string  $lastDay  The last day looked at, `Y-m-d`, in the organization's days.
      * @param  ?AgreementReaders  $readers  Whom it is asked of, read once for a run over many batches; null to read it here.
+     * @param  list<Person>  $people  The people.
      * @return array<int, array{expiresOn: string, versionNumber: int, under18: bool, toSign: non-empty-list<AgreementSigner>}> By the people's row keys.
      */
     public function expiringOfEach(array $people, Document $agreement, \DateTimeImmutable $at, string $lastDay, ?AgreementReaders $readers = null): array
@@ -423,7 +413,7 @@ final readonly class AgreementSignatures implements AgreementRepository
      *
      * @param  RecordSignatureRequest  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `documentId` for a document
-     *                                    that, under the lock, no longer must be signed or is retired;
+     *                                    that, under the lock, need not be signed or is retired;
      *                                    `versionNotCurrent` naming `versionNumber`;
      *                                    `audienceExcludes` naming the set for a person the agreement is not
      *                                    for, the child where a guardian signs, since an agreement is signed by
@@ -548,11 +538,10 @@ final readonly class AgreementSignatures implements AgreementRepository
      * which they must sign again, and their signatures, the newest first, a voided one among them, marked as not
      * counted.
      *
-     * @param  Person  $person  The person.
-     * @param  list<Document>  $agreements  The agreements.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  ?list<int>  $asked  The row keys of the agreements asked of the person, where the caller read them already
      *                             ({@see AskedAgreements::inUseAskedOf()}); null to read them here.
+     * @param  list<Document>  $agreements  The agreements.
      * @return list<PersonAgreementState> In the agreements' order.
      */
     public function statesOf(Person $person, array $agreements, \DateTimeImmutable $at, ?array $asked = null): array
@@ -581,9 +570,8 @@ final readonly class AgreementSignatures implements AgreementRepository
      * Of some people, those an agreement is asked of, as {@see AskedAgreements::readersOf()} reads it: everyone for
      * an agreement for everyone, with nothing read, and by the readers a run read once where it gives them.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  Document  $agreement  The agreement.
      * @param  ?AgreementReaders  $readers  Whom it is asked of, read once for a run; null to read it here.
+     * @param  list<Person>  $people  The people.
      * @return list<Person> In their order.
      */
     private function askedAmong(array $people, Document $agreement, ?AgreementReaders $readers): array
@@ -598,9 +586,8 @@ final readonly class AgreementSignatures implements AgreementRepository
     /**
      * Whether a person is current in each of some agreements at a moment.
      *
-     * @param  Person  $person  The person.
-     * @param  list<Document>  $agreements  The agreements.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Document>  $agreements  The agreements.
      * @return array<int, bool> By the agreements' row keys.
      */
     public function currentIn(Person $person, array $agreements, \DateTimeImmutable $at): array
@@ -643,9 +630,9 @@ final readonly class AgreementSignatures implements AgreementRepository
      * is still to sign, as {@see stillToSignOf()} reads it.
      *
      * @param  AgeOnRecord  $age  The person, with what is on record of their age.
-     * @param  list<Document>  $agreements  The agreements.
      * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}  $signatures  Their signatures up to the moment; the voided ones are not judged.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Document>  $agreements  The agreements.
      * @return array<int, bool> By the agreements' row keys.
      */
     private function judged(AgeOnRecord $age, array $agreements, array $signatures, \DateTimeImmutable $at): array
@@ -665,9 +652,9 @@ final readonly class AgreementSignatures implements AgreementRepository
      * Under 18 is asked of {@see Minors}, the one place it is decided.
      *
      * @param  AgeOnRecord  $age  The person, with what is on record of their age.
-     * @param  list<Document>  $agreements  The agreements.
      * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}  $signatures  Their signatures up to the moment; the voided ones are not judged.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Document>  $agreements  The agreements.
      * @return array<int, list<AgreementSigner>> By the agreements' row keys: the person first, then the guardian; empty where they are current.
      */
     private function stillToSignOf(AgeOnRecord $age, array $agreements, array $signatures, \DateTimeImmutable $at): array
@@ -704,7 +691,6 @@ final readonly class AgreementSignatures implements AgreementRepository
      * finds them.
      *
      * @param  AgeOnRecord  $age  The person, with what is on record of their age.
-     * @param  Document  $agreement  The agreement.
      * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}  $signatures  Their signatures up to the moment; the voided ones are not judged.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, true>
@@ -724,7 +710,6 @@ final readonly class AgreementSignatures implements AgreementRepository
      * {@see stillToSignOf()} counts them.
      *
      * @param  AgeOnRecord  $age  The person, with what is on record of their age.
-     * @param  Document  $agreement  The agreement.
      * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}  $signatures  Their signatures up to the moment.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  bool  $minor  Whether the person is known to be under 18 at the moment.
@@ -761,7 +746,6 @@ final readonly class AgreementSignatures implements AgreementRepository
      * @param  AgeOnRecord  $age  The person, with what is on record of their age.
      * @param  Document  $agreement  The agreement the signature is of.
      * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}  $signatures  Their signatures up to that moment or later; the later ones are left out.
-     * @param  AgreementSignature  $signature  The signature.
      */
     private function judgedWhenSigned(AgeOnRecord $age, Document $agreement, array $signatures, AgreementSignature $signature): bool
     {
@@ -786,9 +770,8 @@ final readonly class AgreementSignatures implements AgreementRepository
      * Each of some people's signatures of one agreement up to a moment, the voided ones left out, as
      * {@see judged()} takes them, as {@see signaturesOfAll()} reads them.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Person>  $people  The people.
      * @return array<int, array{age: AgeOnRecord, signatures: array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}}> By the people's row keys.
      */
     private function signaturesOfEach(array $people, Document $agreement, \DateTimeImmutable $at): array
@@ -809,9 +792,9 @@ final readonly class AgreementSignatures implements AgreementRepository
      * {@see judged()} takes them, with what is on record of each one's age: the agreements' versions read
      * in one statement, their signatures of them in one more for them all, and their ages in at most one.
      *
+     * @param  \DateTimeImmutable  $at  The moment.
      * @param  list<Person>  $people  The people.
      * @param  non-empty-list<Document>  $agreements  The agreements.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, array{age: AgeOnRecord, signatures: array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}}> By the people's row keys.
      */
     private function signaturesOfAll(array $people, array $agreements, \DateTimeImmutable $at): array
@@ -853,9 +836,8 @@ final readonly class AgreementSignatures implements AgreementRepository
      * each version and the days to sign again by, leaving out every one a merge voided, which are given
      * apart, read in the same statement.
      *
-     * @param  Person  $person  The person.
-     * @param  list<Document>  $agreements  The agreements.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Document>  $agreements  The agreements.
      * @return array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>} The signatures that count by the agreements' row keys, the versions' numbers by their row keys, the voided ones by the agreements' row keys, and each day to sign again by, by the agreements' row keys and the versions' numbers.
      */
     private function signaturesOf(Person $person, array $agreements, \DateTimeImmutable $at): array
@@ -1006,7 +988,6 @@ final readonly class AgreementSignatures implements AgreementRepository
      * Why the signer may not sign this, if they may not: a person signs their own part at any age, on
      * paper too (AGR-7); and a guardian signs only for a person under 18 they are on record for.
      *
-     * @param  RecordSignatureRequest  $signature  The signature.
      * @param  \DateTimeImmutable  $now  The moment of signing.
      */
     private function signerRefusal(RecordSignatureRequest $signature, \DateTimeImmutable $now): ?Refusal

@@ -20,7 +20,7 @@ use App\Support\Permissions\ProgramFieldAccess;
  * reaches the record is the permission function's, by the caller's roles or their relationship to the
  * person; the answer carries only the fields whose visibility class the caller may see.
  *
- * A caller names in `include` what to give beside the record (API-25, R577, R579): a person's messages,
+ * A caller names in `include` what to give beside the record (API-25): a person's messages,
  * their agreements and the people they look like, each the first page of its own list, which goes on
  * from the page's `nextCursor`. The answer then carries `included`, `includable` and `includeWaiting`.
  * An include the caller may not be given is left out, and the call is never refused for it. A call with

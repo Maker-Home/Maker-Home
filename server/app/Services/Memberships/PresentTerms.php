@@ -25,10 +25,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The present term of a membership billed here, as the ledger holds it (PAY-38, PAY-42,
- * PAY-43, R645): the one place the line that pays for the term holding today is found, what it still stands
+ * PAY-43): the one reader of the line that pays for the term holding today, what it still stands
  * at is read, the term it pays for is counted, and what is left of it from today is worked out. A change of
  * plan prices its credit from these, and a person who ends a membership of their own to take a place on
- * another payer's plan is given back {@see unused()}, so the same days are worked out by one piece of code
+ * another payer's plan is given back the same figure, so the same days are worked out by one piece of code
  * (P5). It writes nothing; a caller that relies on a figure reads it under the ledger locks of the line's
  * payers.
  */
@@ -53,7 +53,6 @@ final readonly class PresentTerms
      * a term is worked from the first change's charge line and never falls back to an earlier line; null
      * where none is on the ledger here.
      *
-     * @param  Membership  $membership  The membership.
      * @param  string  $today  Today, `Y-m-d`.
      */
     public function line(Membership $membership, string $today): ?InvoiceLine
@@ -65,7 +64,6 @@ final readonly class PresentTerms
      * The lines that may pay for the term holding today, the latest first, void or not: the membership's
      * term lines and the charge lines of its changes applied, whose days hold today.
      *
-     * @param  Membership  $membership  The membership.
      * @param  string  $today  Today, `Y-m-d`.
      * @return list<InvoiceLine>
      */
@@ -88,7 +86,7 @@ final readonly class PresentTerms
 
     /**
      * What the present term's line still stands at, tax included ({@see LineFigures::standing()}): nothing
-     * for no line, a line void, or one given back whole, so none of those gives anything back (PAY-42, R645).
+     * for no line, a line void, or one given back whole, so none of those gives anything back (PAY-42).
      *
      * @param  ?InvoiceLine  $line  The present term's line, or null for none.
      */
@@ -103,9 +101,6 @@ final readonly class PresentTerms
      * The term holding today, as the billing schedule counts it: from the present line's first day, a
      * billing day or the billing day before it; from today's where no line is on the ledger here.
      *
-     * @param  BillingDay  $billingDay  The account's billing day.
-     * @param  PlanTerm  $length  The plan's term length.
-     * @param  ?InvoiceLine  $line  The present term's line.
      * @param  string  $today  Today, `Y-m-d`.
      */
     public function term(BillingDay $billingDay, PlanTerm $length, ?InvoiceLine $line, string $today): Term
@@ -123,9 +118,6 @@ final readonly class PresentTerms
      * part of the term, as much for the whole term at the same rate. Each share rounded up, in the member's
      * favor (PAY-38).
      *
-     * @param  InvoiceLine  $line  The line.
-     * @param  Term  $term  The term it pays for.
-     * @param  string  $currency  The line's currency.
      * @return int In minor units.
      */
     public function wholeTermStanding(InvoiceLine $line, Term $term, string $currency): int
@@ -150,7 +142,6 @@ final readonly class PresentTerms
      * line here holds today (a term the import source billed), the line is void or given back whole, or
      * nothing of it was paid.
      *
-     * @param  Membership  $membership  The membership.
      * @param  string  $today  Today, `Y-m-d`: the first day not used.
      */
     public function unused(Membership $membership, string $today): ?UnusedPart

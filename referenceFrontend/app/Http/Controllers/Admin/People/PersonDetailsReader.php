@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 /**
  * The Details section of a person's page (ADM-2, MEM-1, MEM-13, AGE-1): the page's one form,
  * saved by the head's Save ({@see ChangePerson}). It holds the legal name, which only a caller who may correct
- * a person changes and which is drawn disabled for anyone else (D312); the display name, which a caller who
+ * a person changes and which is drawn disabled for anyone else (docs/codingStandards.md, Pages); the display name, which a caller who
  * may change a person's details changes and which is drawn disabled for anyone else; the date of birth where
  * the read gave it or the caller may correct it, drawn disabled for a caller who may not correct it; and the
  * contact details and the emergency contact where the read gave them, drawn disabled for a caller who may not
@@ -81,13 +81,13 @@ final class PersonDetailsReader implements PooledReader
     /** Whether the read was asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<ProfileFieldList> The fields the organization defines; null where it was not asked. */
+    /** @var ?PendingCall<ProfileFieldList> The fields the organization defines; null where none was asked. */
     private ?PendingCall $fields = null;
 
     /** The note on the person as the person's read gave it under its include `note`; null where it did not. */
     private ?PersonNote $includedNote = null;
 
-    /** @var ?PendingCall<PersonNote> The note on the person, read alone where the person's read did not give it; null where it was not asked. */
+    /** @var ?PendingCall<PersonNote> The note on the person, read alone where the person's read did not give it; null where none was asked. */
     private ?PendingCall $note = null;
 
     /**
@@ -174,8 +174,8 @@ final class PersonDetailsReader implements PooledReader
     }
 
     /**
-     * What the Notes card draws: the note as read, or the refusal of its read fit to show, or null where it was
-     * not read; whether the caller may read it and set it; and the note and its tag as the form carries them,
+     * What the Notes card draws: the note as read, or the refusal of its read fit to show, or null where none was
+     * read; whether the caller may read it and set it; and the note and its tag as the form carries them,
      * from what was sent where the form is drawn again from it.
      *
      * @param  Request  $request  The page's request, with what the last sending of the form left.

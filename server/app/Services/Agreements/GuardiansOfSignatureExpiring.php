@@ -37,7 +37,6 @@ final readonly class GuardiansOfSignatureExpiring implements NotificationReceive
      * Each guardian on record, where the person is under 18 and the guardian's part still runs out.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  HookAnnouncement  $hook  The hook.
      *
      * @throws \LogicException When the hook names no person, agreement or day.
      */

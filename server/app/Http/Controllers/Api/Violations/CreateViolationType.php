@@ -10,7 +10,7 @@ use App\Services\Violations\ViolationTypes;
 use App\Support\Refusal;
 
 /**
- * Make a violation type (VIO-1), from the Violation types page's New violation type. The install
+ * Make a violation type (VIO-1). The install
  * starts with none. The idempotency key is required, so a type sent twice is made once.
  */
 final readonly class CreateViolationType

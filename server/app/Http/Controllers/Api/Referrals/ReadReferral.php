@@ -11,9 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read a referral (REF-4): the admin's page of one, from the list of referrals or from a
- * person's record, which names the referral they joined by. It answers who referred whom, the day the new
- * member joined, where it stands now, why it earned nothing and the reward it gave, as a row of the list does.
+ * Read a referral (REF-4): who referred whom, the day the new member joined, where it stands now, why it earned nothing and the reward it gave, as a row of the list does.
  */
 final readonly class ReadReferral
 {

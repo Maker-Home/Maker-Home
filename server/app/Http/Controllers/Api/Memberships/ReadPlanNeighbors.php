@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 /**
  * Read where a plan stands in the list of plans (ADM-1, MEM-3): the plans before and after it
  * in the list's own order, the oldest first, as listing the plans gives them to the caller, its place and
- * the total, so that a plan's page can step through the list. Each neighbor is named by its name, as the
+ * the total, so that a client can step through the list. Each neighbor is named by its name, as the
  * list's row gives it. The list takes no filter, so the read takes no field. The list is worked out afresh
  * and nothing is kept.
  *

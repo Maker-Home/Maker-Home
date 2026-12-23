@@ -37,7 +37,7 @@ final readonly class AgreementSignature implements PersonRecordResource
      * @param  AgreementSigner  $signer  Who signed it: `person` for the person themselves, `guardian` for a
      *                                   parent or guardian of a person under 18, on record or not. A person
      *                                   under 18 is current only once both have signed.
-     * @param  AgreementSigningPlace  $place  Where it was signed.
+     * @param  AgreementSigningPlace  $place  The place it was signed at.
      * @param  ?AccessCredentialType  $credentialType  At a check-in tablet, the type of credential the
      *                                                 person showed to be checked in, kept as it was at
      *                                                 signing: `badge`, `sessionPass` or `accessCard`; null
@@ -45,8 +45,8 @@ final readonly class AgreementSignature implements PersonRecordResource
      * @param  string  $nameAsSigned  The name as typed by whoever signed: the legal name, given only to a
      *                                caller who sees the person's profile.
      * @param  \DateTimeInterface  $signedAt  When it was signed.
-     * @param  bool  $voided  Whether it no longer counts: a merge voided it, because it was typed while
-     *                        registering before the email address was confirmed (D214). It is still shown,
+     * @param  bool  $voided  Whether a merge voided it, so that it counts no more, because it was typed while
+     *                        registering before the email address was confirmed (MEM-14). It is still shown,
      *                        and never makes the person current.
      * @param  bool  $hasScan  Whether the scan of the paper it was signed on is kept, to be read with
      *                         readSignatureScan. Only a signature on paper has one, and only once it is

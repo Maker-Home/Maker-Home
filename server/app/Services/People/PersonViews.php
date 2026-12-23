@@ -59,7 +59,7 @@ use Psr\Clock\ClockInterface;
  * read here is only which other people the answer names: a guardian, a child or a household's person
  * is a reference, given as every reference to a person is ({@see PersonMentions}). Each
  * guardian comes with the ways to reach them, which leave only to a caller who may see the guardian's
- * contact details, their child among them (D186).
+ * contact details, their child among them (PRM-15).
  *
  * The ways to reach a person are the address messages go to by email and their chat accounts. The
  * sign-in address is not among them, since it is of another visibility class, and a phone number is no
@@ -107,7 +107,6 @@ final readonly class PersonViews
      * @param  PersonRepository  $people  The contact points.
      * @param  SignInAddressRepository  $signIns  The sign-in address.
      * @param  GuardianshipRepository  $guardianships  Guardians and the children they answer for.
-     * @param  HouseholdRepository  $households  The household.
      * @param  SuspensionRepository  $suspensions  The suspension that holds.
      * @param  ChatAccounts  $chatAccounts  Accounts at chat transports.
      * @param  SecondFactorStates  $secondFactors  Whether a second factor is set up.
@@ -123,13 +122,11 @@ final readonly class PersonViews
      * @param  ClockInterface  $clock  The time now.
      * @param  LegalNameLocks  $locks  Whose legal names are locked.
      * @param  PersonPrivatePhotos  $privatePhotos  When and by whom each private photo was taken.
-     * @param  Minors  $minors  Whether a person is under 18, the one place it is decided.
      * @param  IntegrationKeyService  $keys  The integration key that suspended a person, where a key did.
      * @param  PersonPhotoFiles  $photos  Who has given a photo.
      * @param  StudentAuthorization  $students  Whose instructor the caller is, who is given what a roster shows of them.
      * @param  ProgramFieldDecider  $programFields  Which fields a program the caller teaches the person in lets them set, and so read.
      * @param  RecordAuthorization  $authorization  Whether the caller may set the private photo, asked without counting as a use.
-     * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given: the guardians and children a row names.
      * @param  PictureUrls  $addresses  The address of each picture.
@@ -172,7 +169,6 @@ final readonly class PersonViews
      * Everything about one person, for a caller, whole: what their own read and every answer that gives
      * the record as its read does say.
      *
-     * @param  Person  $person  The person.
      * @param  Caller  $caller  Who is asking.
      */
     public function of(Person $person, Caller $caller): PersonView
@@ -225,9 +221,9 @@ final readonly class PersonViews
      * everyone's standing derived in one pass (MEM-6), and as rows, without what a person's own read
      * alone says.
      *
-     * @param  list<Person>  $people  The people.
      * @param  Caller  $caller  Who is asking.
      * @param  ?\DateTimeImmutable  $at  The moment their standing is shown at, the one their list judged it at; now when null.
+     * @param  list<Person>  $people  The people.
      * @return list<PersonView>
      */
     public function many(array $people, Caller $caller, ?\DateTimeImmutable $at = null): array
@@ -312,9 +308,9 @@ final readonly class PersonViews
      * given, whether an import source is in charge of them, their sign-in, second factor, household and the
      * suspension that holds now.
      *
-     * @param  list<Person>  $people  The people.
      * @param  list<Person>  $minors  Those of them under 18 now, as their page read it: the only ones who have guardians to name.
      * @param  Caller  $caller  Who is asking.
+     * @param  list<Person>  $people  The people.
      * @return array<int, PersonRowDetails> By the people's row keys.
      */
     private function getDetails(array $people, array $minors, Caller $caller): array
@@ -378,7 +374,6 @@ final readonly class PersonViews
     /**
      * Everything about one person, for a caller, with their standing as derived.
      *
-     * @param  Person  $person  The person.
      * @param  PersonStatus  $status  Where they stand now, with the membership it comes from.
      * @param  ?Plan  $plan  That membership's plan; null where none covers them.
      * @param  PersonRowDetails  $details  What the answer says of them beyond their standing, read with the page.
@@ -391,7 +386,7 @@ final readonly class PersonViews
      * @param  ?GivenPhoto  $photo  The picture they are shown by, the photo they gave or their Gravatar; null where they have none.
      * @param  ?list<VisibilityClass>  $visibleClasses  The classes the caller sees of them, read with a page; null where the answer writer asks.
      * @param  list<string>  $visibleOutsideClass  The fields the caller is given beyond their class.
-     * @param  ?PersonReferralDetails  $referrals  What their record says of their referrals; null where it was not read.
+     * @param  ?PersonReferralDetails  $referrals  What their record says of their referrals; null where the referrals were not read.
      * @param  list<string>  $withheldInClass  The fields of a class the caller sees that are left out for them all the same.
      */
     private function built(Person $person, PersonStatus $status, ?Plan $plan, PersonRowDetails $details, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $visibleClasses, array $visibleOutsideClass, ?PersonReferralDetails $referrals, array $withheldInClass = []): PersonView
@@ -435,7 +430,6 @@ final readonly class PersonViews
     /**
      * The address of the picture a person is shown by, or null where they have none.
      *
-     * @param  Person  $person  The person.
      * @param  ?GivenPhoto  $photo  Their picture; null for none.
      */
     private function photoUrl(Person $person, ?GivenPhoto $photo): ?string
@@ -447,8 +441,8 @@ final readonly class PersonViews
      * The people of a list the caller reaches as the list of people does, in its order ({@see PersonReads}): a
      * list that gives people whole, such as the possible duplicates of a person, keeps to them.
      *
-     * @param  list<Person>  $people  The people.
      * @param  Caller  $caller  Who is asking.
+     * @param  list<Person>  $people  The people.
      * @return list<Person>
      */
     public function reachable(array $people, Caller $caller): array
@@ -459,7 +453,6 @@ final readonly class PersonViews
     /**
      * Whether the caller may address a person a call names ({@see PersonReads}).
      *
-     * @param  Person  $person  The person.
      * @param  Caller  $caller  Who is asking.
      */
     public function mayAddress(Person $person, Caller $caller): bool

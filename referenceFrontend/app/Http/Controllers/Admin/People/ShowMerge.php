@@ -40,8 +40,6 @@ final readonly class ShowMerge
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $personId  The record kept, from the path.
-     * @param  string  $mergedPersonId  The record merged into it, from the path.
      */
     public function __invoke(Request $request, string $personId, string $mergedPersonId): Response
     {

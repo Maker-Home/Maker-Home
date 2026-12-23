@@ -37,7 +37,6 @@ final readonly class SendEmailConfirmationLink
      * Send it.
      *
      * @param  Request  $request  The form, with its idempotency key.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

@@ -35,7 +35,6 @@ final readonly class ViolationAuthorization
      * limits reach, every area inside each included, which is none where they name none.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
      * @return ?list<int>
      */
     public function areaKeys(Caller $caller, Permission $permission): ?array
@@ -50,8 +49,6 @@ final readonly class ViolationAuthorization
      * otherwise only a place under their areas.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
-     * @param  ViolationPlace  $place  The place.
      */
     public function isAuthorizedForPlace(Caller $caller, Permission $permission, ViolationPlace $place): bool
     {
@@ -76,8 +73,6 @@ final readonly class ViolationAuthorization
 
     /**
      * The row key of the area a tool belongs to; null for none.
-     *
-     * @param  Tool  $tool  The tool.
      */
     private static function toolArea(Tool $tool): ?int
     {

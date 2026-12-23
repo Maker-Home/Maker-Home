@@ -17,8 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The search of the roll that an act on one person starts from, Add guardian or Merge (docs/design.md
- * ADM-2, AGE-8, MEM-14): the person is read for their name, so one the caller may not see is answered as
+ * The search of the roll that an act on one person starts from, Add guardian or Merge (ADM-2, AGE-8, MEM-14): the person is read for their name, so one the caller may not see is answered as
  * on their page (SEC-10), and the roll is searched by the words of a name or an email address
  * (listPeople), ten at a time by its own cursor, only once enough is typed. The person themselves is
  * left out of what is found. A search the API refuses is shown in place of the rows. Its box is the kit's

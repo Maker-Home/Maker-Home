@@ -31,8 +31,6 @@ final readonly class ReferralReferenceHolder implements PersonReferenceHolder
 
     /**
      * Nothing here stops a merge.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -42,8 +40,6 @@ final readonly class ReferralReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move every reference to the person merged.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

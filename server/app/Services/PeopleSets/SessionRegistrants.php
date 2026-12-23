@@ -51,7 +51,6 @@ final readonly class SessionRegistrants implements PeopleSetOfRecords
      * Whether the person was registered for the session at the moment, or is a guardian of today of a person
      * under 18 who was; never at or after the moment the session was canceled.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  The session's public id.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -75,7 +74,6 @@ final readonly class SessionRegistrants implements PeopleSetOfRecords
      * 18 who was, as {@see contains()} answers it for one: the sessions read in one statement, the person's
      * registrations in one more, and their children's in two more where any session is left.
      *
-     * @param  Person  $person  The person.
      * @param  list<string>  $recordIds  The sessions' public ids.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string>

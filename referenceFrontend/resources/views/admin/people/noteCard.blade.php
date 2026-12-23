@@ -3,7 +3,7 @@
     ADM-2): the note admins keep on the person, one plain box inside the page's one form, saved by the head's
     Save (setPersonNote, App\Http\Controllers\Admin\People\ChangePerson). The person never sees it, and the
     portal never draws it. It carries the note as it was drawn ($noteDrawn) and the note's own version tag
-    ($noteTag), so a save sends the note only where it was typed otherwise, with its own tag. The box is drawn
+    ($noteTag), so a save sends the note only where typed otherwise, with its own tag. The box is drawn
     disabled with the kit's sentence where the caller may not set the note ($mayEditNote), and empty where they
     may not read it ($mayReadNote). A refused read ($note a refusal) is drawn in its place. A new person's page
     draws it empty in its own form ($noteForm), and the note is sent with the person.

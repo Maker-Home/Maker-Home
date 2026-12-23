@@ -22,15 +22,14 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The first term's payment given back whole when a member cancels while that term waits for a program
- * (MEM-24, MEM-9, PAY-10, EVT-7), by the one rule of a person's own cancel
- * ({@see OwnCancelGiveBacks}): to the method that paid, ordered and confirmed in the canceler's name, and as
- * credit the payer can spend at once only where it cannot go back there, and for what credit spent paid. A dispute
- * refuses the cancel, and so does a payment company that can't be reached now. The end of the membership is the
- * caller's.
+ * (MEM-24, MEM-9, PAY-10, EVT-7), by the one rule of a person's own cancel ({@see OwnCancelGiveBacks}).
  *
- * Called inside the cancel's transaction, before any row of the membership is locked: it takes the ledger locks
- * of the line's payers first, the ledger's one order, so a refund, a void or a payment of the line takes turns
- * with it.
+ * The money goes to the method that paid, ordered and confirmed in the canceler's name, and becomes credit
+ * the payer can spend at once only where it cannot go back there, and for what credit spent paid. A dispute
+ * refuses the cancel, and so does a payment company that can't be reached now; the end of the membership is
+ * the caller's. It runs inside the cancel's transaction, before any row of the membership is locked, and
+ * takes the ledger locks of the line's payers first, the ledger's one order, so a refund, a void or a
+ * payment of the line takes turns with it.
  */
 final readonly class FirstTermGiveBacks
 {
@@ -53,9 +52,6 @@ final readonly class FirstTermGiveBacks
     /**
      * The ledger's line of a membership's first term that waits: its term line from the first day of cover with no
      * last day, the latest where there are several. Null where none is on the ledger here.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  WaitingFirstTerm  $waiting  Its first term that waits.
      */
     public function lineOf(Membership $membership, WaitingFirstTerm $waiting): ?InvoiceLine
     {
@@ -70,8 +66,6 @@ final readonly class FirstTermGiveBacks
 
     /**
      * Take the ledger locks of the line's payers, the first act of the cancel's transaction.
-     *
-     * @param  InvoiceLine  $line  The first term's line.
      *
      * @throws FirstTermRefused With `notFound` where a payer was merged into another person meanwhile.
      */
@@ -88,8 +82,6 @@ final readonly class FirstTermGiveBacks
      * Give back whole what was paid of the first term's line, under the locks {@see lock()} took, by the one rule of
      * a person's own cancel ({@see OwnCancelGiveBacks}).
      *
-     * @param  Membership  $membership  The membership canceled.
-     * @param  InvoiceLine  $line  The first term's line.
      * @param  ActedBy  $by  Who cancels: the refund is ordered and confirmed in their name.
      * @return array{refunded: int, credited: int} What went back to the payment methods, and what became credit, in minor units.
      *

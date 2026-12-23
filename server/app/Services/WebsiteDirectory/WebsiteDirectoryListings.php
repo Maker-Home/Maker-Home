@@ -32,8 +32,8 @@ use Illuminate\Database\Eloquent\Builder;
  * A person shows only while they chose to be listed and stand in good standing or grace now (DIR-4), and
  * then shows their name and what they chose of the rest: their photo and their values of the fields
  * offered in the website directory that they chose, among them pronouns where the organization offers such a field.
- * It never shows an email address (D298). A person not known to be an adult, under 18 or with no date of
- * birth on record, shows nothing at all, whatever they chose (D231): {@see ageReasonOf()} says why, to them alone, and their choices are kept,
+ * It never shows an email address (DIR-1). A person not known to be an adult, under 18 or with no date of
+ * birth on record, shows nothing at all, whatever they chose (DIR-1): {@see ageReasonOf()} says why, to them alone, and their choices are kept,
  * so they show as they chose the day they are known to be 18. Anyone not shown is shown nowhere, and
  * nothing says they exist: a search leaves them out before a page is cut, and gives no count.
  *
@@ -67,8 +67,6 @@ final readonly class WebsiteDirectoryListings
 
     /**
      * A person's choices: those they made, or none.
-     *
-     * @param  Person  $person  The person.
      */
     public function choicesOf(Person $person): ListingChoices
     {
@@ -84,7 +82,6 @@ final readonly class WebsiteDirectoryListings
      * Make a person's choices, in place of those they had, under a lock on the person. The fields named
      * are those whose values show; every other value of theirs is not shown.
      *
-     * @param  Person  $person  The person.
      * @param  ListingChoices  $choices  Their choices.
      * @return ListingChoices|Refusal The choices as kept; a refusal with code `invalidArgument` naming, by its
      *                                place in `shownFields`, each field that is not offered in the
@@ -168,9 +165,8 @@ final readonly class WebsiteDirectoryListings
 
     /**
      * Why the person's age keeps them out of the website directory, whatever they chose: no date of birth on
-     * record, or under 18 today in the organization's time zone (D231).
+     * record, or under 18 today in the organization's time zone (DIR-1).
      *
-     * @param  Person  $person  The person.
      * @return ?WebsiteDirectoryAgeReason Null where they are known to be 18 or older.
      */
     public function ageReasonOf(Person $person): ?WebsiteDirectoryAgeReason
@@ -222,7 +218,6 @@ final readonly class WebsiteDirectoryListings
     /**
      * The keys of the fields offered in the website directory whose values a person chose to show, in key order.
      *
-     * @param  Person  $person  The person.
      * @return list<string>
      */
     private function shownKeys(Person $person): array
@@ -238,7 +233,6 @@ final readonly class WebsiteDirectoryListings
     /**
      * A person's values of the fields offered in the website directory, by the fields' keys.
      *
-     * @param  Person  $person  The person.
      * @return array<string, ProfileFieldValue>
      */
     private function offeredValues(Person $person): array

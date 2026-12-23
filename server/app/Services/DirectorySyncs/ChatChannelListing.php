@@ -20,8 +20,8 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The channels the chat transports in use can keep the members of (SLK-4, D288), for a
- * form that picks one: each transport's in the chat service's own order, the transports by name, each
+ * The channels the chat transports in use can keep the members of (SLK-4), for
+ * choosing one: each transport's in the chat service's own order, the transports by name, each
  * channel with whether it is synced here already.
  *
  * The list is what one request may read of the chat services: their pages, in order, to {@see MOST_CALLS}
@@ -29,7 +29,7 @@ use App\Support\Refusal;
  * a chat service still gave a cursor at the last call, the list's total says it holds more; nothing pages
  * past it. A chat service that cannot be asked does not stop the others: the channels of every one that
  * answers are listed, and the page after the last of them answers `unavailable`, naming the one that did
- * not, so a form that picks a channel lists all it can and then says which service is down.
+ * not, so whoever chooses a channel is given all that can be read and then which service is down.
  */
 final readonly class ChatChannelListing
 {
@@ -50,7 +50,6 @@ final readonly class ChatChannelListing
     /**
      * One page of the channels.
      *
-     * @param  PageRequest  $page  The page.
      * @param  ?string  $pluginId  Only this transport's; null for every one in use that keeps channels' members.
      * @return Page<ChatChannel>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give; `unavailable`,
      *                                   naming the chat service, for the page after the channels of every

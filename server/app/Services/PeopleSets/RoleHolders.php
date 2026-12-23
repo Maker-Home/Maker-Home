@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The holders of one role (PRM-4, PRM-6): a person whose holding of it counts at the
- * moment, given by then and not yet at its end, of a role not yet retired, and whose role's needed
+ * moment, given by then and before its end, of a role not retired, and whose role's needed
  * certifications counted for them that day (PRM-7). A holding that carries a limit is a holding of the
  * role all the same. A role that is not on record holds nobody.
  */
@@ -43,7 +43,6 @@ final readonly class RoleHolders implements PeopleSetOfRecords
     /**
      * Whether the person held the role at the moment.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  The role's public id.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -72,7 +71,6 @@ final readonly class RoleHolders implements PeopleSetOfRecords
      * Which of some roles the person held at the moment, as {@see contains()} answers it for one: the roles read in
      * one statement and the person's grants of them in one more.
      *
-     * @param  Person  $person  The person.
      * @param  list<string>  $recordIds  The roles' public ids.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string>

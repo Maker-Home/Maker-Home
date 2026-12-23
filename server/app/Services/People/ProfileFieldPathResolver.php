@@ -19,9 +19,7 @@ final readonly class ProfileFieldPathResolver implements PathRecordResolver
     /** The most characters a key has. */
     public const int KEY_MAX_LENGTH = 40;
 
-    /**
-     * @param  ProfileFields  $fields  The fields.
-     */
+    /** Takes what the resolver reads with. */
     public function __construct(private ProfileFields $fields) {}
 
     /**

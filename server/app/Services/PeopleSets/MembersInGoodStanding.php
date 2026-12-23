@@ -33,7 +33,6 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     /**
      * Whether the person's standing is good at the moment.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  Always null: the set names no record.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -46,7 +45,6 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     /**
      * Where a person stands at a moment.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]

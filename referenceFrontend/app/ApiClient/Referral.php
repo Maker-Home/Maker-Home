@@ -21,7 +21,7 @@ final readonly class Referral
      * @param  string  $code  The code as it was used.
      * @param  string  $joinedOn  The day they joined, in the organization's time zone: the day of the referral.
      * @param  ReferralStatus|string  $status  Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward.
-     * @param  ReferralDetail|string|null  $detail  Why it earned no reward; null while it is pending or where it was rewarded.
+     * @param  ReferralDetail|string|null  $detail  Why it earned no reward; null while it is pending, and for one rewarded.
      * @param  string|null  $qualifiesOn  The day it qualifies, in the organization's time zone, while it is pending and the day is known; null otherwise.
      * @param  \DateTimeImmutable|null  $settledAt  When it was settled; null until it is.
      * @param  ReferralReward|null  $reward  The reward it gave the referring member; null where it gave none.

@@ -262,8 +262,6 @@ final readonly class ProfileFields
     /**
      * How many people have a value of a field: counted with the field where a page read it, and counted now
      * otherwise. Derived, never stored.
-     *
-     * @param  ProfileField  $field  The field.
      */
     public function valueCount(ProfileField $field): int
     {
@@ -275,7 +273,6 @@ final readonly class ProfileFields
     /**
      * A person's values of the fields in use, in the fields' key order, each with its field.
      *
-     * @param  Person  $person  The person.
      * @return list<array{0: ProfileField, 1: ProfileFieldValue}>
      */
     public function valuesOf(Person $person): array
@@ -301,11 +298,10 @@ final readonly class ProfileFields
      * is cleared, and every other stays as it is. A value that changes keeps whether it is shown in the
      * website directory; a value set anew is not shown until its person chooses it.
      *
-     * @param  Person  $person  The person.
-     * @param  list<ProfileFieldValueToSet>  $values  The values.
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
      * @param  list<string>  $listed  The keys of the fields the caller may set beyond those classes, as a program they teach the person in lists them (EVT-1).
      * @param  string  $list  The name of the list the call sent the values in, which a refusal names each by its place in.
+     * @param  list<ProfileFieldValueToSet>  $values  The values.
      * @return true|Refusal A refusal with code `invalidArgument` naming, by its place in the list, each value of
      *                      a field not in use, of a class the caller does not see, or named twice, and
      *                      each value that does not fit its field's type; `notFound` where the person was
@@ -351,9 +347,6 @@ final readonly class ProfileFields
 
     /**
      * A person's stored value of a field, or null where they have none.
-     *
-     * @param  Person  $person  The person.
-     * @param  ProfileField  $field  The field.
      */
     public function valueOf(Person $person, ProfileField $field): ?ProfileFieldValue
     {

@@ -22,14 +22,12 @@ use App\Support\Refusal;
 /**
  * A person's affiliations for a lower price as an include of their read (API-25, MEM-23): the
  * first page of the list of their affiliations, ended ones included, newest first, at the list's own default
- * size, which listPersonAffiliations goes on from. Both build their page here, so a page and its cursor are the
- * same wherever they are read.
+ * size. The list of a person's affiliations goes on from it, and both build their page here, so a page and its
+ * cursor are the same wherever they are read.
  */
 final readonly class PersonAffiliationsInclude implements RecordInclude
 {
     /**
-     * @param  Affiliations  $affiliations  The affiliations.
-     * @param  AffiliationTypes  $types  Their types.
      * @param  IntegrationKeyService  $keys  The integration keys that recorded or ended affiliations.
      */
     public function __construct(
@@ -41,7 +39,6 @@ final readonly class PersonAffiliationsInclude implements RecordInclude
     /**
      * One page of the person's affiliations, newest first, each with its type and who recorded and ended it.
      *
-     * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<Affiliation>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
@@ -87,9 +84,7 @@ final readonly class PersonAffiliationsInclude implements RecordInclude
     }
 
     /**
-     * The answer for one affiliation, as the list gives it; null where its person is no longer on file.
-     *
-     * @param  AffiliationRecord  $affiliation  The affiliation.
+     * The answer for one affiliation, as the list gives it; null where its person was merged into another.
      */
     public function getResource(AffiliationRecord $affiliation): ?Affiliation
     {

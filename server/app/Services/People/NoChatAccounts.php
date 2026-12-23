@@ -10,15 +10,13 @@ use App\Support\People\ReachablePoint;
 use App\Support\People\UnlinkedChatAccountView;
 
 /**
- * The chat accounts until the messages part binds its own: nobody has one, because nothing can tie one
- * yet.
+ * The stand-in for the chat accounts where the messages part binds none: nobody has one.
  */
 final readonly class NoChatAccounts implements ChatAccounts
 {
     /**
      * None.
      *
-     * @param  Person  $person  The person.
      * @return list<ReachablePoint>
      */
     #[\Override]
@@ -30,7 +28,6 @@ final readonly class NoChatAccounts implements ChatAccounts
     /**
      * None.
      *
-     * @param  Person  $person  The person.
      * @return list<UnlinkedChatAccountView>
      */
     #[\Override]
@@ -54,7 +51,6 @@ final readonly class NoChatAccounts implements ChatAccounts
     /**
      * None.
      *
-     * @param  list<Person>  $people  The people.
      * @return array<int, list<UnlinkedChatAccountView>>
      */
     #[\Override]

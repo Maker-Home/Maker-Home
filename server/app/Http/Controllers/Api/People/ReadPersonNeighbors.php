@@ -15,14 +15,14 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read where a person stands in a list of people (ADM-1, R526): the people before and after
- * them under the list's own words, filters and order, their place and the total, so that a person's page
- * can step through the list it was opened from. The list is worked out afresh and nothing is kept. It is
+ * Read where a person stands in a list of people (ADM-1): the people before and after
+ * them under the list's own words, filters and order, their place and the total, so that a client
+ * can step through the list. The list is worked out afresh and nothing is kept. It is
  * read as the list is, by a caller who may list people, and a filter or an order on a field
- * the caller may not see is refused as the list refuses it. A person who is no longer in the list keeps
+ * the caller may not see is refused as the list refuses it. A person the list does not keep now holds
  * their place by their own name or moment made. A list kept to one standing answers a place and a total as
  * any list does. A caller who may not read the person the path names is answered not
- * found, as for an id that names nobody (R129). `hasComingRegistration` asks, as the list asks it, the
+ * found, as for an id that names nobody (SEC-10). `hasComingRegistration` asks, as the list asks it, the
  * permission to view every session's registrations.
  */
 final readonly class ReadPersonNeighbors

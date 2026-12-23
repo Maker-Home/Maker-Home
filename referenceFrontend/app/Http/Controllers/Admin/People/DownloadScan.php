@@ -36,9 +36,6 @@ final readonly class DownloadScan
 
     /**
      * The scan.
-     *
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $agreementSignatureId  The signature's id, from the path.
      */
     public function __invoke(string $personId, string $agreementSignatureId): Response
     {

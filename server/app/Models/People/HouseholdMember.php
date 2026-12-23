@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * with no last day, and a person holds at most one such place, which the database holds. Made and
  * closed only through {@see HouseholdService}; a closed place is kept. A place the payer of a plan gave
  * keeps the age band they added the person as, which is never the person's age (AGE-1), who added them, and
- * when a link to set up the person's own sign-in was first asked for (MEM-2, D271).
+ * when a link to set up the person's own sign-in was first asked for (MEM-2).
  *
  * @property int $id
  * @property string $public_id

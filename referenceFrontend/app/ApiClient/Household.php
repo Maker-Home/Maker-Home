@@ -18,7 +18,7 @@ final readonly class Household
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference  $payer  Who pays.
      * @param  list<PersonReference>  $people  Everyone in the household, the payer included.
-     * @param  Reference|null  $plan  The plan the household's account is on now. Null where no membership covers it now (D187).
+     * @param  Reference|null  $plan  The plan the household's account is on now. Null where no membership covers it now.
      */
     public function __construct(
         public string $id,

@@ -28,9 +28,6 @@ final readonly class MembershipCoverage
 
     /**
      * Whether the membership covers the person today.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  int  $personKey  The person's row key.
      */
     public function covers(Membership $membership, int $personKey): bool
     {
@@ -44,9 +41,6 @@ final readonly class MembershipCoverage
     /**
      * Whether the person gains when the membership's dues are not charged: it covers them today, or they pay
      * for it, as its own payer or as the payer of the household it covers.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  int  $personKey  The person's row key.
      */
     public function gainsFrom(Membership $membership, int $personKey): bool
     {

@@ -15,7 +15,7 @@ final readonly class MembershipPerson
      * The fields, as the contract names them.
      *
      * @param  PersonReference  $person  The person.
-     * @param  int|null  $ageBand  The age the age group the payer added them in starts at (AGE-2); null for a person who came onto the plan otherwise, as from the old system. It is never their age, which comes from a date of birth alone (AGE-1).
+     * @param  int|null  $ageBand  The age the age group the payer added them in starts at (AGE-2); null for a person who came onto the plan otherwise, as by the import. It is never their age, which comes from a date of birth alone (AGE-1).
      * @param  MembershipPersonState|string  $state  Where they stand with their own sign-in.
      */
     public function __construct(

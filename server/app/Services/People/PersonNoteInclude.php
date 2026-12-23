@@ -15,14 +15,12 @@ use App\Models\People\Person;
 use App\Support\Api\Caller;
 
 /**
- * The admins' note about a person, as an include of their read (API-25, R577, ADM-2): one object, given
- * whole, as readPersonNote reads it, under the note's own permission, which no relationship gives.
+ * The admins' note about a person, as an include of their read (API-25, ADM-2): one object, given
+ * whole, under the note's own permission, which no relationship gives.
  */
 final readonly class PersonNoteInclude implements RecordInclude
 {
-    /**
-     * @param  PersonNotes  $notes  The notes.
-     */
+    /** Takes what the include reads with. */
     public function __construct(
         private PersonNotes $notes,
     ) {}

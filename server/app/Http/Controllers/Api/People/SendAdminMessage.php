@@ -16,8 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Write to one person from their page (ADM-2, MSG-8): an admin's page of a person calls it
- * from the Messages section, with what to say and whom it is sent as. The message is kept with who wrote it
+ * Write to one person (ADM-2, MSG-8), with what to say and whom it is sent as. The message is kept with who wrote it
  * and the sender shown, and the person is told as the notification `person.messageFromAdmin`, on the channels
  * they chose, by email and chat direct message, naming the sender chosen, the admin by display name or the
  * organization's general sender, and carrying no address. A person who has no email address and no chat

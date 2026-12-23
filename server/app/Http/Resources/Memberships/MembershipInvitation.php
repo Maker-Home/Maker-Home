@@ -13,7 +13,7 @@ use App\Support\PublicId;
 
 /**
  * An invitation to take a place on a plan that covers more than one person, as the API gives it
- * (MEM-2, D271): the legal name, the address and the age group the payer gave, the payer and the
+ * (MEM-2): the legal name, the address and the age group the payer gave, the payer and the
  * plan, and where it stands. While it is pending it holds a place on the plan; it runs out at `expiresAt`, and
  * the payer can send it again. The link sent to the address reads it and answers it
  * (acceptMembershipInvitation, declineMembershipInvitation), once. The payer and an admin read it with the membership, and the link
@@ -28,7 +28,7 @@ final readonly class MembershipInvitation
      * @param  string  $legalName  The legal name the payer gave.
      * @param  string  $email  The address it was sent to.
      * @param  int  $ageBand  The age the age group the payer invited them in starts at (AGE-2): the date of birth given as they accept is held to it.
-     * @param  ?Reference  $payer  Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.
+     * @param  ?Reference  $payer  Who pays for the plan. Null where the caller is not given their name: the invitation's link, once it is answered.
      * @param  Reference  $plan  The plan the membership is on today.
      * @param  MembershipInvitationState  $state  Where it stands now.
      * @param  \DateTimeInterface  $expiresAt  When it runs out unanswered.

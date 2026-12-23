@@ -17,8 +17,8 @@ final readonly class DiscountCodeClaim
      * @param  string  $id  The claim's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $discountCodeId  The id of the code it is a use of.
-     * @param  string|null  $payerId  The id of the person who pays; null for a purchase's buyer not yet on record, until the purchase is completed.
-     * @param  ClaimingOrderType|string|null  $orderType  The type of the order that claimed it; null for a claim made before claims named their type, which always counts.
+     * @param  string|null  $payerId  The id of the person who pays; null for a purchase's buyer who is not on record until the purchase is completed.
+     * @param  ClaimingOrderType|string|null  $orderType  The type of the order that claimed it; null for a claim with no type recorded, which always counts.
      * @param  string  $orderReference  The order's own reference, within its type.
      * @param  bool  $counts  Whether it counts as a use now: not released, and its order still live.
      * @param  \DateTimeImmutable  $claimedAt  When it was claimed.

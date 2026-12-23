@@ -77,8 +77,6 @@ final readonly class MinorService implements Minors
 
     /**
      * What is on record of one person's age.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getAgeOnRecord(Person $person): AgeOnRecord
@@ -140,8 +138,6 @@ final readonly class MinorService implements Minors
 
     /**
      * Whether under 18 now.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isUnder18(Person $person): bool

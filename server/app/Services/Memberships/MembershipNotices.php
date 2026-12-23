@@ -89,7 +89,6 @@ final readonly class MembershipNotices
      * Send one notice about a membership to every adult on its plan, where its reason still holds.
      *
      * @param  string  $key  One of the keys.
-     * @param  string  $membershipId  The membership's public id.
      * @param  string  $canceledAt  The moment the cancellation it is about was made, in {@see MOMENT_FORMAT}.
      * @return bool Whether it was handed to the notifier: false for a membership gone, and for one that no
      *              longer stands as the notice says.
@@ -127,7 +126,6 @@ final readonly class MembershipNotices
      * Every adult on a membership's plan today: its payer, and each other person on it known to be 18 or
      * older. A membership of one person is its holder's, who is told where they pay for it or are an adult.
      *
-     * @param  Membership  $membership  The membership.
      * @return list<Person>
      */
     public function adultsOn(Membership $membership): array
@@ -147,10 +145,6 @@ final readonly class MembershipNotices
 
     /**
      * One notice to a person on the plan, by email or a direct chat message.
-     *
-     * @param  string  $key  Its key.
-     * @param  string  $subject  Its email's subject.
-     * @param  string  $body  Its words.
      */
     private static function entry(string $key, string $subject, string $body): NotificationEntry
     {

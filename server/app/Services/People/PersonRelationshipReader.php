@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The relationships of PRM-15 between two people (PRM-15, SEC-10, AGE-7, D142), read
+ * The relationships of PRM-15 between two people (PRM-15, SEC-10, AGE-7), read
  * from the guardianships, the households and the dates of birth at the moment asked. It decides no
  * permission: the permission function asks it, and the rows of PRM-15 say what each relationship
  * reaches.
@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
  * It is the one place a person's place on a household's account is judged by their age: another person
  * on the account is a household adult to the others unless {@see Minors} says they are under 18, by the
  * date of birth, else the age saved on them, else the band a plan added them as, so one with none of the
- * three on record is an adult; one under 18 sees what a person under 18 sees (D187, R75, AGE-1). A
+ * three on record is an adult; one under 18 sees what a person under 18 sees (PRM-15, AGE-1). A
  * guardian and their child each hold a relationship to the other while the child is under 18 as {@see Minors} decides it, by the date of birth, else the age saved
  * on them, else the band a plan added them as, and neither after (AGE-7).
  *
@@ -194,7 +194,6 @@ final readonly class PersonRelationshipReader implements PersonRelationships
      * Which of two people is on record as a guardian of the other, read in one statement.
      *
      * @param  Person  $one  One of the two.
-     * @param  Person  $other  The other.
      * @return list<int> The row keys of those of the two who are a guardian of the other.
      */
     private function guardiansBetween(Person $one, Person $other): array

@@ -14,14 +14,14 @@ use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 
 /**
- * The memberships' metrics (REP-1, MEM-6, P6): how many people stand good now, and how
- * many are in their grace period, both counted in one pass and asked with `members.membership.view`.
+ * The memberships' metrics (REP-1, MEM-6, P6): how many people stand good now and how many are in their
+ * grace period, counted in one pass and asked with `members.membership.view`.
  *
  * A person counts as the list of people kept to that standing would keep them: standing is decided for
- * each by the one answer to where people stand ({@see MembershipStatuses}), and a merged record counts
- * for nobody. Only the people a membership could make good or in grace are read, as
- * {@see StatusCandidates::people()} gives them, the query the list reads too. Their standing is decided a
- * batch at a time, and the counting stops at a ceiling: past it, both values say they are more.
+ * each by the one answer to where people stand ({@see MembershipStatuses}), and a merged record counts for
+ * nobody. Only the people a membership could make good or in grace are read, as
+ * {@see StatusCandidates::people()} gives them, the query the list reads too; their standing is decided a
+ * batch at a time, and the counting stops at a ceiling, past which both values say they are more.
  */
 final readonly class MembershipMetrics implements MetricSource
 {
@@ -76,7 +76,6 @@ final readonly class MembershipMetrics implements MetricSource
      * Count the people in good standing and in grace now, in one pass for both.
      *
      * @param  list<string>  $keys  The keys asked for.
-     * @param  \DateTimeImmutable  $now  The moment.
      * @return list<MetricValue>
      */
     #[\Override]

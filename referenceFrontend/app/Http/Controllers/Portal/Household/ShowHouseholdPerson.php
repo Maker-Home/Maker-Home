@@ -86,7 +86,6 @@ final readonly class ShowHouseholdPerson
      * The page.
      *
      * @param  Request  $request  The page's request, for the keys of the cancel boxes.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
     {
@@ -122,7 +121,6 @@ final readonly class ShowHouseholdPerson
      * session's terms and the key its box carries. Each session is read once.
      *
      * @param  list<Registration>  $registrations  The registrations drawn.
-     * @param  string  $ownId  The signed-in person.
      * @param  ?string  $whose  The name of the person whose page it is; null where it is the signed-in person's own.
      * @return array<string, array{givenBack: string, key: string}> By the registration's id.
      */

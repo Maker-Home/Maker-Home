@@ -59,7 +59,7 @@ final class PersonActivityReader implements PooledReader
     /** Whether the read was asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<PersonActivity> The activity; null where it was not asked. */
+    /** @var ?PendingCall<PersonActivity> The activity; null where none was asked. */
     private ?PendingCall $activity = null;
 
     /**
@@ -79,8 +79,6 @@ final class PersonActivityReader implements PooledReader
 
     /**
      * Take the type and the cursor the page's address carries, forgetting what was asked before.
-     *
-     * @param  Request  $request  The page's request.
      */
     public function open(Request $request): void
     {
@@ -131,8 +129,7 @@ final class PersonActivityReader implements PooledReader
      * (App\Services\Admin\Reauthentications), and opened again once it is answered. Opened without it, the
      * page never waits behind the dialog. Asked again after a dialog, it asks nothing.
      *
-     * @param  Request  $request  The page's request.
-     * @return RedirectResponse|ShownRefusal|null The way to sign in again, where the server no longer knows
+     * @return RedirectResponse|ShownRefusal|null The way to sign in again, where the server does not know
      *                                            the browser's sign-in; the API's refusal to begin the dialog,
      *                                            drawn in the card; or null where the dialog is drawn or
      *                                            nothing was asked.

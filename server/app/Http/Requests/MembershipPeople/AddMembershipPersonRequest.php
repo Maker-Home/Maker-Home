@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use App\Support\Memberships\PlanPersonAsk;
 
 /**
- * The input of adding a person to a plan (MEM-2, MEM-13, D271): their legal name, one line of
+ * The input of adding a person to a plan (MEM-2, MEM-13): their legal name, one line of
  * free text, their email address, and the age group they are added in. Whether the age group starts a band as the bands are
  * set now, and whether an adult was given an email, are the operation's to answer.
  */

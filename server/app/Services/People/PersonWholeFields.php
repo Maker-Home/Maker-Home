@@ -24,12 +24,12 @@ use App\Support\People\NoShowWarningView;
 use App\Support\People\PersonWhole;
 
 /**
- * Works out what a person's own read says of them beyond a row of a list (R581, R585,
+ * Works out what a person's own read says of them beyond a row of a list (MEM-13, SEC-10,
  * PRM-15), for one caller: each whole field only where the caller sees its visibility class of the
  * person, as the one permission function says, so a field the caller may not see is never read. Their
  * values of the organization's fields are of the classes profile and admin; the household and the
  * memberships not ended and the warning for a missed session not acknowledged (EVT-21), of the class account; the roles held now, of the class roles; and the balance,
- * of the class money, which is worked out only for a caller who sees it (D187). Each is read in a fixed
+ * of the class money, which is worked out only for a caller who sees it. Each is read in a fixed
  * number of statements, none of them a call to an outside system.
  */
 final readonly class PersonWholeFields
@@ -70,7 +70,6 @@ final readonly class PersonWholeFields
      * The whole fields of one person the caller sees, and the values of the organization's fields the
      * caller is given beyond their classes: those a program they teach the person in lists (EVT-1).
      *
-     * @param  Person  $person  The person.
      * @param  Caller  $caller  Who is asking.
      * @param  list<string>  $listedKeys  The keys of the organization's fields the caller is given beyond their classes.
      */
@@ -114,8 +113,6 @@ final readonly class PersonWholeFields
 
     /**
      * The person's warning for a missed session not acknowledged, with its class; null for none.
-     *
-     * @param  Person  $person  The person.
      */
     private function warningOf(Person $person): ?NoShowWarningView
     {

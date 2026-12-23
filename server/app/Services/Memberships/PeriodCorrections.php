@@ -10,10 +10,10 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 
 /**
- * The corrections of paid spans, read (MEM-6, R125, R140): the one place standing and the
+ * The corrections of paid spans, read (MEM-6): the one place standing and the
  * lists read the day a span now ends, its latest correction's. The code survives a pending migration
  * (codingStandards, Database changes): while the corrections' table is not there, as when the code is in
- * place and its migration not yet applied or stopped behind one that failed, no span is corrected and
+ * place and its migration unapplied or stopped behind one that failed, no span is corrected and
  * each is read by its own day. A read inside a transaction runs under a savepoint of its own, so a
  * missing table leaves the transaction around it usable.
  */
@@ -30,6 +30,7 @@ final readonly class PeriodCorrections
     /**
      * The day each of some spans now ends by its latest correction, by the span's row key; a span never
      * corrected is left out, and so is every span while the table's migration is pending.
+     *
      *
      * @param  list<int>  $periodIds  The spans' row keys.
      * @return array<int, string> Each day, `Y-m-d`.

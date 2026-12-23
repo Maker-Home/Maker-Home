@@ -60,10 +60,10 @@ final class PersonViolationsReader implements PooledReader
     /** Whether the reads were asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<ViolationList> The page of violations; null where it was not asked. */
+    /** @var ?PendingCall<ViolationList> The page of violations; null where none was asked. */
     private ?PendingCall $violations = null;
 
-    /** @var ?PendingCall<ViolationList> The first page, which the Last review reads where a later page is shown, read alone where the person's read did not give it; null where it was not asked. */
+    /** @var ?PendingCall<ViolationList> The first page, which the Last review reads where a later page is shown, read alone where the person's read did not give it; null where none was asked. */
     private ?PendingCall $firstPage = null;
 
     /** The first page as the person's read gave it under its include `violations`; null where it did not. */
@@ -84,8 +84,6 @@ final class PersonViolationsReader implements PooledReader
 
     /**
      * Take the cursor the page's address carries, forgetting what was asked before.
-     *
-     * @param  Request  $request  The page's request.
      */
     public function open(Request $request): void
     {

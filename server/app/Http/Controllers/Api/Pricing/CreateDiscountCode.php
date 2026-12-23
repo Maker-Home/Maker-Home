@@ -10,7 +10,7 @@ use App\Services\Pricing\DiscountCodes;
 use App\Support\Refusal;
 
 /**
- * Make a discount code (PAY-17, R187): the code, its words, what it takes off, an amount or
+ * Make a discount code (PAY-17): the code, its words, what it takes off, an amount or
  * a share, and its limits. What it takes off never changes after; a lower price for one sponsored member
  * is a code for that one person. Two requests making one code at once make it once, and the other is
  * answered that it is taken.

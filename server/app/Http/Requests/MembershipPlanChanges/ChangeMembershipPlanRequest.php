@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a membership's plan (MEM-7, PAY-16, PAY-40, PAY-41, PAY-44, D306): the
+ * The input of changing a membership's plan (MEM-7, PAY-16, PAY-40, PAY-41, PAY-44): the
  * plan it moves to, for a move down how it takes effect, the day the change takes effect as the preview gave
  * it, what it charges as the preview gave it, and for a move down made now what is refunded to the payment
  * method, so a change is made only as it was shown. Whether the caller may choose that plan, whether the change is a

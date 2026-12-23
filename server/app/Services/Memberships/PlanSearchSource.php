@@ -76,7 +76,6 @@ final readonly class PlanSearchSource implements SearchSource
     /**
      * The plan itself.
      *
-     * @param  ChangedRecord  $record  A plan.
      * @return list<string>
      */
     #[\Override]
@@ -89,7 +88,6 @@ final readonly class PlanSearchSource implements SearchSource
      * Every plan, in the byte order of the ids.
      *
      * @param  ?string  $after  The last id of the page before.
-     * @param  int  $limit  The most to answer.
      * @return list<string>
      */
     #[\Override]
@@ -124,11 +122,6 @@ final readonly class PlanSearchSource implements SearchSource
 
     /**
      * The name, for a caller who may view plans.
-     *
-     * @param  Caller  $caller  Who asked.
-     * @param  string  $words  The words.
-     * @param  int  $limit  The most to ask for.
-     * @param  int  $offset  The place to start from.
      */
     #[\Override]
     public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
@@ -143,7 +136,6 @@ final readonly class PlanSearchSource implements SearchSource
     /**
      * A line for each plan found, by its name as it is now.
      *
-     * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
      * @return list<SearchResult>
      */
@@ -167,8 +159,6 @@ final readonly class PlanSearchSource implements SearchSource
 
     /**
      * Whether the caller may view plans.
-     *
-     * @param  Caller  $caller  Who asked.
      */
     private function mayView(Caller $caller): bool
     {

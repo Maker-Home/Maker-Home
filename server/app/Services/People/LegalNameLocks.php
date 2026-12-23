@@ -25,8 +25,6 @@ final readonly class LegalNameLocks
 
     /**
      * Whether one person's legal name is locked.
-     *
-     * @param  Person  $person  The person.
      */
     public function isLocked(Person $person): bool
     {

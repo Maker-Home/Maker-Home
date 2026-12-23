@@ -22,21 +22,20 @@ use Illuminate\Routing\Route;
 
 /**
  * A membership as its read gives it to the caller, built again under the locks its writes take, in the
- * ledger's one order ({@see Ledger}), for the check of a write's `If-Match`
- * (API-26, MEM-6, MEM-9, PAY-26): what {@see ReadMembership} answers, and nothing to a caller
- * the read's permission does not reach for that membership ({@see ReadPermission}), who so drew no version.
+ * ledger's one order ({@see Ledger}), for the check of a write's `If-Match` (API-26, MEM-6, MEM-9, PAY-26):
+ * what {@see ReadMembership} answers, and nothing to a caller the read's permission does not reach for that
+ * membership ({@see ReadPermission}), who so drew no version.
  *
  * The check is the first act of the write's transaction, so it takes the rows its writers take, in their
  * order: the people first, then the membership, the order a merge takes them in. Its holder is held as the
- * person written about and the caller's own person beside them, as a cancellation, its taking back and an end
- * hold them, through {@see UnmergedPeople::hold()} in row-key order; then the membership's row `FOR UPDATE`,
- * the lock every write of it takes, an extension of its grace and a change of how it renews among them, which
- * take no person. For a change of its plan, the write the request's route is ({@see ChangeMembershipPlan}), it
- * takes what that change takes before any row ({@see MembershipPlanChanges::holdToChange()}): the payer's
- * payment-methods lock and the ledger locks, then the people, then the membership. For a cancel
- * ({@see CancelMembership}) of one whose first term waits, it takes the ledger locks of that term's payers first
- * ({@see FirstTermStarts::holdToCancel()}), since the cancel gives the term's payment back (MEM-24). Either way
- * the record is the membership, so the tag is the one its read gives.
+ * person written about and the caller's own person beside them, through {@see UnmergedPeople::hold()} in
+ * row-key order; then the membership's row `FOR UPDATE`, the lock every write of it takes. For a change of
+ * its plan, the write the request's route is ({@see ChangeMembershipPlan}), it takes what that change takes
+ * before any row ({@see MembershipPlanChanges::holdToChange()}): the payer's payment-methods lock and the
+ * ledger locks, then the people, then the membership. For a cancel ({@see CancelMembership}) of one whose
+ * first term waits, it takes the ledger locks of that term's payers first
+ * ({@see FirstTermStarts::holdToCancel()}), since the cancel gives the term's payment back (MEM-24). Either
+ * way the record is the membership, so the tag is the one its read gives.
  */
 final readonly class MembershipRecordResource implements PathRecordResource
 {
@@ -90,7 +89,6 @@ final readonly class MembershipRecordResource implements PathRecordResource
     /**
      * The membership's holder and the caller's own person held, then its row locked.
      *
-     * @param  Membership  $membership  The membership the path names.
      * @param  Caller  $caller  Who is calling.
      *
      * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.

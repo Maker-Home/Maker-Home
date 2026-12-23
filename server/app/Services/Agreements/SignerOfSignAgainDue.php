@@ -46,7 +46,6 @@ final readonly class SignerOfSignAgainDue implements NotificationReceivers
      * The person, where they are 18 or older and still asked to sign the agreement by the hook's day.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  HookAnnouncement  $hook  The hook.
      *
      * @throws \LogicException When the hook names no person, agreement or day.
      */

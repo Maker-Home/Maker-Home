@@ -12,11 +12,10 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List a person's identity checks (MEM-18): an admin's page of a person shows that
- * the person's ID was checked, and the person's own Sign-in and security page shows it to them, each
- * going on from the first page that the person's read gives in its include `identityChecks`. Each check's
+ * List a person's identity checks (MEM-18), going on from the first page that the person's read gives
+ * in its include `identityChecks`. Each check's
  * type of document, who checked it, where the caller is signed in or is an integration key, and when; the newest first.
- * A person the caller may not see is refused, exactly as an id that names nobody is (R129).
+ * A person the caller may not see is refused, exactly as an id that names nobody is (SEC-10).
  */
 final readonly class ListIdentityChecks
 {

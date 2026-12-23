@@ -128,7 +128,7 @@ final readonly class PersonProgramFilters
     }
 
     /**
-     * A filter kept to the programs named: the one place the filter for a program is built, for the list, a
+     * A filter kept to the programs named: the one place the filter for a program is made, for the list, a
      * person's place in it and the people's report. Whether the caller may ask it is the caller's to check
      * first.
      *

@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The directory syncs (SLK-4, D96, D288, INT-15): the one way one is made, found, listed,
+ * The directory syncs (SLK-4, INT-15): the one way one is made, found, listed,
  * changed and deleted.
  *
  * A channel is made a directory sync at a chat transport in use that keeps the members of its channels, for a
@@ -87,7 +87,6 @@ final readonly class DirectorySyncs
     /**
      * One page of the directory syncs, by their channels' names.
      *
-     * @param  PageRequest  $page  The page.
      * @param  ?PeopleSetKey  $set  Only those that follow this set; null for any.
      * @param  ?string  $recordId  Only those whose set names this plan or role; null for any.
      * @return Page<DirectorySync>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
@@ -146,8 +145,6 @@ final readonly class DirectorySyncs
 
     /**
      * The chat transport a directory sync is at, as installed now; null where it is installed no more.
-     *
-     * @param  DirectorySync  $channel  The channel.
      */
     public function pluginOf(DirectorySync $channel): ?InstalledPlugin
     {
@@ -162,8 +159,6 @@ final readonly class DirectorySyncs
 
     /**
      * Who a set is, in words a person reads: "members", "members on the plan Monthly".
-     *
-     * @param  PeopleSetChoice  $set  The set.
      */
     public function peopleWords(PeopleSetChoice $set): string
     {
@@ -263,8 +258,6 @@ final readonly class DirectorySyncs
     /**
      * Delete a directory sync, inside the caller's transaction: the channel and everyone in it stay,
      * and nobody is added or removed any more.
-     *
-     * @param  DirectorySync  $channel  The channel.
      */
     public function delete(DirectorySync $channel): void
     {

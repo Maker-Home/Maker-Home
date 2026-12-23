@@ -20,7 +20,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's identity checks as an include of their read (API-25, R577, MEM-18): the first
+ * A person's identity checks as an include of their read (API-25, MEM-18): the first
  * page of the list of their checks, newest first, at the list's own default size, which
  * listIdentityChecks goes on from. Both build their page here, so a page and its cursor are the same
  * wherever they are read.
@@ -28,7 +28,6 @@ use App\Support\Refusal;
 final readonly class PersonIdentityChecksInclude implements RecordInclude
 {
     /**
-     * @param  IdentityChecks  $checks  The checks.
      * @param  IntegrationKeyService  $keys  The integration keys that recorded checks.
      */
     public function __construct(
@@ -39,7 +38,6 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
     /**
      * One page of the person's checks, newest first, each with who made it: an admin, or an integration key.
      *
-     * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<IdentityCheck>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */

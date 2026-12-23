@@ -53,8 +53,8 @@ final readonly class SetItemTaxClass
      * @param  Item  $itemId  The item the path names.
      * @return ItemResource|Refusal The item as reading it gives it to the caller now. A refusal:
      *                              `permissionMissing` naming `members.item.edit` for an item not offered to a
-     *                              caller who may not manage every item; `notFound` for one gone, or no longer
-     *                              offered to such a caller, by the time it is locked; `unknownReference` naming `taxClassKey` for a key
+     *                              caller who may not manage every item; `notFound` for one gone, or not offered
+     *                              any more to such a caller, by the time it is locked; `unknownReference` naming `taxClassKey` for a key
      *                              no class has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
      *                              advice.
      */

@@ -49,7 +49,6 @@ final readonly class JoiningPurchase
     /**
      * The purchase this session keeps under that id.
      *
-     * @param  string  $purchaseId  The purchase's id, from the path.
      * @return ?KeptPurchase Null where this session did not start it.
      */
     public function kept(string $purchaseId): ?KeptPurchase

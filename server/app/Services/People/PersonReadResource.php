@@ -66,7 +66,6 @@ final readonly class PersonReadResource implements PathRecordResource
      * Whether the person's read gives the caller this person.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Person  $person  The person.
      */
     public function readsFor(Caller $caller, Person $person): bool
     {

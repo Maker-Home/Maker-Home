@@ -84,8 +84,6 @@ final readonly class HouseholdService implements HouseholdRepository
     /**
      * Add a person.
      *
-     * @param  Household  $household  The household.
-     * @param  Person  $person  The person.
      * @param  ?string  $startDate  The first day of their place; null for today.
      *
      * @throws RecordGone When the person was merged into another.
@@ -108,8 +106,6 @@ final readonly class HouseholdService implements HouseholdRepository
     /**
      * Give a person a place on a plan's household, as its payer added them.
      *
-     * @param  Household  $household  The household.
-     * @param  Person  $person  The person.
      * @param  int  $ageBand  The age the band they were added as starts at.
      * @param  ActedBy  $by  Who added them: a person, or an integration key.
      *
@@ -131,9 +127,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * Note the first time a link to set up a person's sign-in was asked for.
-     *
-     * @param  Household  $household  The household.
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function noteLinkAsked(Household $household, Person $person): void
@@ -170,8 +163,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * The place a person holds now.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function findMember(Person $person): ?HouseholdMember
@@ -181,9 +172,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * Take a person out.
-     *
-     * @param  Household  $household  The household.
-     * @param  Person  $person  The person.
      *
      * @throws RecordGone When the person was merged into another.
      */
@@ -209,8 +197,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * Close a household whose only person is its payer.
-     *
-     * @param  Household  $household  The household.
      *
      * @throws RecordGone When the household or its payer is not stored, or the payer was merged into another person.
      */
@@ -275,8 +261,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * A household by public id.
-     *
-     * @param  string  $publicId  The id.
      */
     #[\Override]
     public function find(string $publicId): ?Household
@@ -290,8 +274,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * The household a person is in.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function findForPerson(Person $person): ?Household
@@ -334,8 +316,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * Who pays.
-     *
-     * @param  Household  $household  The household.
      */
     #[\Override]
     public function getPayer(Household $household): Person
@@ -370,7 +350,6 @@ final readonly class HouseholdService implements HouseholdRepository
     /**
      * Everyone in it.
      *
-     * @param  Household  $household  The household.
      * @return list<Person>
      */
     #[\Override]
@@ -384,7 +363,6 @@ final readonly class HouseholdService implements HouseholdRepository
     /**
      * Everyone who was in it on a day.
      *
-     * @param  Household  $household  The household.
      * @param  string  $date  The day, `Y-m-d`.
      * @return list<Person>
      */
@@ -501,7 +479,6 @@ final readonly class HouseholdService implements HouseholdRepository
     /**
      * The households a person was in on a day.
      *
-     * @param  Person  $person  The person.
      * @param  string  $date  The day, `Y-m-d`.
      * @return list<Household>
      */
@@ -532,8 +509,6 @@ final readonly class HouseholdService implements HouseholdRepository
 
     /**
      * The person's place in a household, if they have one.
-     *
-     * @param  Person  $person  The person.
      */
     private function membership(Person $person): ?HouseholdMember
     {
@@ -544,8 +519,6 @@ final readonly class HouseholdService implements HouseholdRepository
      * Give a person a place in a household from a day: today unless an earlier day is given, and never
      * before the last day of their last place, so no two places of theirs overlap but on the day they move.
      *
-     * @param  Household  $household  The household.
-     * @param  Person  $person  The person.
      * @param  ?string  $firstDay  The first day, `Y-m-d`; null for today.
      * @param  ?int  $ageBand  The age the band starts at that a payer added them as; null for a place given otherwise.
      * @param  ?ActedBy  $by  Who added them to a plan, a person or an integration key; the system for a place given otherwise.

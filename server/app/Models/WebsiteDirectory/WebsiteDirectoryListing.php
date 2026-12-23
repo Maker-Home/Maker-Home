@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id Whose choices they are.
  * @property bool $listed
  * @property bool $show_photo
- * @property bool $show_certifications Kept for the certifications a later phase shows; nothing reads it yet.
+ * @property bool $show_certifications Whether their certifications are shown; nothing reads it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

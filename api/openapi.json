@@ -11691,7 +11691,7 @@
                 "tags": [
                     "people"
                 ],
-                "summary": "Find a person by a scan of their badge, called by the onboarding tool when an admin scans the badge a new member shows on their phone",
+                "summary": "Find a person by a scan of their badge",
                 "description": "It takes a badge's code alone and uses it once, so the same code shown again is refused as used already.\n\nA code that is nobody's, a credential of another type, or a badge that does not work now is answered `credentialNotAccepted` with its reason, and names nobody. Each such refusal is a failure of the check-in class, and past its number every scan of the caller is answered `overLimit` with the time to wait, whoever's code it is, until the minute ends. It says who the person is, never whether they may come in, and writes nothing but the code's one use. It is read by a caller who may read the list of people, and the person is answered as a row of that list shows them, with the fields the caller may see there: their whole record is read by readPerson, which records the read. Each refused scan writes a log line with its refusal's code, and never anything of the code scanned.",
                 "operationId": "identifyPerson",
                 "x-permission": "members.person.identify",
@@ -12365,8 +12365,8 @@
                 "tags": [
                     "people"
                 ],
-                "summary": "Write to one person from their page",
-                "description": "An admin's page of a person calls it from the Messages section, with what to say and whom it is sent as. The message is kept with who wrote it and the sender shown, and the person is told as the notification `person.messageFromAdmin`, on the channels they chose, by email and chat direct message, naming the sender chosen, the admin by display name or the organization's general sender, and carrying no address. A person who has no email address and no chat account that works is refused, and nothing is kept. Every message is sent, the same words twice in a day included. An integration key given the permission writes as the key, named \"An admin\" where it is sent as the admin. A repeat under the same `Idempotency-Key` writes nothing more.",
+                "summary": "Write to one person, with what to say and whom it is sent as",
+                "description": "The message is kept with who wrote it and the sender shown, and the person is told as the notification `person.messageFromAdmin`, on the channels they chose, by email and chat direct message, naming the sender chosen, the admin by display name or the organization's general sender, and carrying no address. A person who has no email address and no chat account that works is refused, and nothing is kept. Every message is sent, the same words twice in a day included. An integration key given the permission writes as the key, named \"An admin\" where it is sent as the admin. A repeat under the same `Idempotency-Key` writes nothing more.",
                 "operationId": "sendAdminMessage",
                 "x-permission": "members.adminMessage.create",
                 "x-rateLimitClass": "admin",
@@ -13673,7 +13673,7 @@
                     "people"
                 ],
                 "summary": "Read where a person stands in a list of people",
-                "description": "The people before and after them under the list's own words, filters and order, their place and the total, so that a person's page can step through the list it was opened from. The list is worked out afresh and nothing is kept. It is read as the list is, by a caller who may list people, and a filter or an order on a field the caller may not see is refused as the list refuses it. A person who is no longer in the list keeps their place by their own name or moment made. A list kept to one standing answers a place and a total as any list does. A caller who may not read the person the path names is answered not found, as for an id that names nobody. `hasComingRegistration` asks, as the list asks it, the permission to view every session's registrations.",
+                "description": "The people before and after them under the list's own words, filters and order, their place and the total, so that a client can step through the list. The list is worked out afresh and nothing is kept. It is read as the list is, by a caller who may list people, and a filter or an order on a field the caller may not see is refused as the list refuses it. A person the list does not keep now holds their place by their own name or moment made. A list kept to one standing answers a place and a total as any list does. A caller who may not read the person the path names is answered not found, as for an id that names nobody. `hasComingRegistration` asks, as the list asks it, the permission to view every session's registrations.",
                 "operationId": "readPersonNeighbors",
                 "x-permission": "members.personList.view",
                 "x-rateLimitClass": "admin",
@@ -13954,7 +13954,7 @@
                     "people"
                 ],
                 "summary": "Read an admin's note on a person",
-                "description": "The free text admins keep for their own work, read by the person's page in the admin screens. Only a holder of the note's permission reads it, on any person, their own record included; no relationship gives it, so the person is never given their own note.",
+                "description": "The free text admins keep for their own work. Only a holder of the note's permission reads it, on any person, their own record included; no relationship gives it, so the person is never given their own note.",
                 "operationId": "readPersonNote",
                 "x-permission": "members.personNote.view",
                 "x-rateLimitClass": "admin",
@@ -14058,7 +14058,7 @@
                 "tags": [
                     "people"
                 ],
-                "summary": "Set an admin's note on a person whole, from the Save of the person's page in the admin screens",
+                "summary": "Set an admin's note on a person whole",
                 "description": "The text in place of the one before, and null for none. Only a holder of the note's permission sets it, and every change is in the audit trail; the same text sent again changes nothing.",
                 "operationId": "setPersonNote",
                 "x-permission": "members.personNote.edit",
@@ -14734,7 +14734,7 @@
                     "people"
                 ],
                 "summary": "List the people a person looks like",
-                "description": "People already on record who share their name and date of birth, an email address, a phone number or a postal address, for an admin to review and merge. It decides nothing. A person the caller may not read is in no page and no count, and a caller who may not read the person the path names is refused, as for an id that names nobody. It is read only by a caller who lists every person: an instructor, who reaches their students through the relationship `student`, is refused it as the list of every person refuses them. An admin asks for it when adding a person or merging two records, and not each time a person's page opens.",
+                "description": "People already on record who share their name and date of birth, an email address, a phone number or a postal address, for an admin to review and merge. It decides nothing. A person the caller may not read is in no page and no count, and a caller who may not read the person the path names is refused, as for an id that names nobody. It is read only by a caller who lists every person: an instructor, who reaches their students through the relationship `student`, is refused it as the list of every person refuses them.",
                 "operationId": "listPossibleDuplicates",
                 "x-permission": "members.personList.view",
                 "x-rateLimitClass": "admin",
@@ -15891,7 +15891,7 @@
                     "people"
                 ],
                 "summary": "Ask again for the link that confirms the address a person's messages go to",
-                "description": "For an address whose link was lost, used up or ran out, so it can still be confirmed. While the address is not known to be the person's (`emailConfirmed` on the person is false), a new link is sent to it from the worker, and an older one keeps working; otherwise nothing is sent. The answer is the same either way, and the same for an address another person signs in with, which is never sent one. What one person can ask for is bounded by the day's number of asks (the setting `messageAddressLinksPerPersonPerDay`): each ask for an address not yet confirmed is counted, whether a link is sent or not, and a try of the same ask again after a transport could not take it is not counted again. What one address can be sent is bounded by the cap on an address nobody confirmed. The link lands on the first-party frontend that made the call.",
+                "description": "For an address whose link was lost, used up or ran out, so it can still be confirmed. While the address is not known to be the person's (`emailConfirmed` on the person is false), a new link is sent to it from the worker, and an older one keeps working; otherwise nothing is sent. The answer is the same either way, and the same for an address another person signs in with, which is never sent one. What one person can ask for is bounded by the day's number of asks (the setting `messageAddressLinksPerPersonPerDay`): each ask for an address that is not confirmed is counted, whether a link is sent or not, and a try of the same ask again after a transport could not take it is not counted again. What one address can be sent is bounded by the cap on an address nobody confirmed. The link lands on the first-party frontend that made the call.",
                 "operationId": "sendEmailConfirmationLink",
                 "x-permission": "members.person.edit",
                 "x-builtIn": {
@@ -16482,7 +16482,7 @@
                     "people"
                 ],
                 "summary": "Change a field the organization defines",
-                "description": "Its name, who sees a value of it and whether a member may show their value in the website directory. Who sees a value changes for the values set before as well, so a class wider than the field's is refused while it has values: the people who wrote them chose fewer readers, and the field is retired and a new one made instead. A narrower class goes through. A field no longer offered in the website directory stops showing there at once, the members' choices kept. The choices of a field of a type that has them are replaced whole; a choice taken off stays on each person who has it.",
+                "description": "Its name, who sees a value of it and whether a member may show their value in the website directory. Who sees a value changes for the values set before as well, so a class wider than the field's is refused while it has values: the people who wrote them chose fewer readers, and the field is retired and a new one made instead. A narrower class goes through. A field taken out of the website directory's offer stops showing there at once, the members' choices kept. The choices of a field of a type that has them are replaced whole; a choice taken off stays on each person who has it.",
                 "operationId": "changeProfileField",
                 "x-permission": "members.profileField.edit",
                 "x-rateLimitClass": "admin",
@@ -16811,7 +16811,7 @@
                     "people"
                 ],
                 "summary": "Read where a profile field stands in the list of profile fields",
-                "description": "The fields before and after it in the list's own order, by key, its place and the total, so that a field's page can step through the list. Each neighbor is named by its key, as the field's path names it, and by its name, as the list's row gives it. The list takes no filter, so the read takes no field.\n\nIt is read as the list is, by anyone, under the list's one sight: the fields of the class admins keep for their own work are given only to a caller who sees that class of every person or who manages the fields, and to anyone else such a field is never a neighbor, never counted in the place or the total, and asked for by its key is answered as a key that names no field is. A deleted field is in no list and is not found. The list is worked out afresh and nothing is kept.",
+                "description": "The fields before and after it in the list's own order, by key, its place and the total, so that a client can step through the list. Each neighbor is named by its key, as the field's path names it, and by its name, as the list's row gives it. The list takes no filter, so the read takes no field.\n\nIt is read as the list is, by anyone, under the list's one sight: the fields of the class admins keep for their own work are given only to a caller who sees that class of every person or who manages the fields, and to anyone else such a field is never a neighbor, never counted in the place or the total, and asked for by its key is answered as a key that names no field is. A deleted field is in no list and is not found. The list is worked out afresh and nothing is kept.",
                 "operationId": "readProfileFieldNeighbors",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -17178,8 +17178,8 @@
                 "tags": [
                     "identityChecks"
                 ],
-                "summary": "List a person's identity checks",
-                "description": "An admin's page of a person shows that the person's ID was checked, and the person's own Sign-in and security page shows it to them, each going on from the first page that the person's read gives in its include `identityChecks`. Each check's type of document, who checked it, where the caller is signed in or is an integration key, and when; the newest first. A person the caller may not see is refused, exactly as an id that names nobody is.",
+                "summary": "List a person's identity checks, going on from the first page that the person's read gives in its include `identityChecks`",
+                "description": "Each check's type of document, who checked it, where the caller is signed in or is an integration key, and when; the newest first. A person the caller may not see is refused, exactly as an id that names nobody is.",
                 "operationId": "listIdentityChecks",
                 "x-permission": "members.identityCheck.view",
                 "x-builtIn": {
@@ -17295,8 +17295,8 @@
                 "tags": [
                     "identityChecks"
                 ],
-                "summary": "Record an identity check",
-                "description": "An admin's page of a person, or the onboarding tool, calls it, by a role alone, once the person's identity document has been looked at in person, before an access card is handed over. It records the type of document, that the caller looked at it, and when; nothing the document says, and no image. Recording a check is a permission of its own. Nobody records a check of their own: a person's ID is checked by somebody else, so nobody accepts their own legal name. An integration key given the permission records a check, which names the key as who recorded it, and a key never records its maker's, since it acts within its maker's authority. A key's check counts as an admin's does. Until the migration that keeps the key has run, a key is refused as unavailable. Where the government ID shows another legal name than the one on record, the checker sends it, and it is written before the check, needing no other permission; the import source's charge of the details does not refuse it, since the person was seen with the ID. A repeat sent with the same idempotency key answers the first check, and records one.",
+                "summary": "Record an identity check, by a role alone, once the person's identity document has been looked at in person, before an access card is handed over",
+                "description": "It records the type of document, that the caller looked at it, and when; nothing the document says, and no image. Recording a check is a permission of its own. Nobody records a check of their own: a person's ID is checked by somebody else, so nobody accepts their own legal name. An integration key given the permission records a check, which names the key as who recorded it, and a key never records its maker's, since it acts within its maker's authority. A key's check counts as an admin's does. Until the migration that keeps the key has run, a key is refused as unavailable. Where the government ID shows another legal name than the one on record, the checker sends it, and it is written before the check, needing no other permission; the import source's charge of the details does not refuse it, since the person was seen with the ID. A repeat sent with the same idempotency key answers the first check, and records one.",
                 "operationId": "recordIdentityCheck",
                 "x-permission": "members.identityCheck.create",
                 "x-rateLimitClass": "admin",
@@ -17460,7 +17460,7 @@
                     "affiliations"
                 ],
                 "summary": "List the affiliation types for a lower price",
-                "description": "By name, those offered, or the retired ones alone where asked. The admins who name types read it, and so do those who record affiliations, and the forms that offer a type, which offer only those offered.",
+                "description": "By name, those offered, or the retired ones alone where asked.",
                 "operationId": "listAffiliationTypes",
                 "x-permission": "members.affiliationType.view",
                 "x-rateLimitClass": "admin",
@@ -18219,8 +18219,8 @@
                 "tags": [
                     "affiliations"
                 ],
-                "summary": "List a person's affiliations for a lower price",
-                "description": "An admin's page of a person shows them, and the person's own profile, each going on from the first page that the person's read gives in its include `affiliations`. Ended ones are listed too, the newest first. Who recorded and ended each, and why, are given only to a caller who reads people's affiliations. A person the caller may not see is refused, exactly as an id that names nobody is.",
+                "summary": "List a person's affiliations for a lower price, going on from the first page that the person's read gives in its include `affiliations`",
+                "description": "Ended ones are listed too, the newest first. Who recorded and ended each, and why, are given only to a caller who reads people's affiliations. A person the caller may not see is refused, exactly as an id that names nobody is.",
                 "operationId": "listPersonAffiliations",
                 "x-permission": "members.affiliation.view",
                 "x-builtIn": {
@@ -18336,8 +18336,8 @@
                 "tags": [
                     "affiliations"
                 ],
-                "summary": "Record an affiliation for a lower price",
-                "description": "An admin's page of a person calls it once the organization has confirmed the person holds an affiliation of a type, such as student, with the day it expires. Nothing of the document is kept. Nobody records their own: another person looks at the document, so nobody gives themselves a lower price. An integration key given the permission records one, which names the key as who recorded it, and a key never records its maker's. A repeat sent with the same idempotency key answers the affiliation it first recorded, and records no other.",
+                "summary": "Record an affiliation for a lower price, once the organization has confirmed the person holds an affiliation of a type, such as student, with the day it expires",
+                "description": "Nothing of the document is kept. Nobody records their own: another person looks at the document, so nobody gives themselves a lower price. An integration key given the permission records one, which names the key as who recorded it, and a key never records its maker's. A repeat sent with the same idempotency key answers the affiliation it first recorded, and records no other.",
                 "operationId": "recordAffiliation",
                 "x-permission": "members.affiliation.create",
                 "x-rateLimitClass": "admin",
@@ -18509,7 +18509,7 @@
                     "affiliations"
                 ],
                 "summary": "End an affiliation for a lower price early, with a reason",
-                "description": "The person no longer holds the affiliation. From today its holder's lower price no longer applies, and a purchase kept at it is priced again before it is paid. An integration key given the permission ends one, which names the key.",
+                "description": "From today the person holds it no more, the lower price it gave stops, and a purchase kept at it is priced again before it is paid. An integration key given the permission ends one, which names the key.",
                 "operationId": "endAffiliation",
                 "x-permission": "members.affiliation.end",
                 "x-rateLimitClass": "admin",
@@ -18704,7 +18704,7 @@
                     "violations"
                 ],
                 "summary": "List a person's violations, the newest that happened first",
-                "description": "The person page's Violations tab draws it. A caller who reads violations for every record is given every one whole; a steward whose holding is limited to an area, those whose place is under it. The person, and a guardian of a child, are given only the violations whose type told the person, and of each only the fields for the person (the mine key, built in). Anyone else is answered as for a person who does not exist.",
+                "description": "A caller who reads violations for every record is given every one whole; a steward whose holding is limited to an area, those whose place is under it. The person, and a guardian of a child, are given only the violations whose type told the person, and of each only the fields for the person (the mine key, built in). Anyone else is answered as for a person who does not exist.",
                 "operationId": "listPersonViolations",
                 "x-permission": "members.violation.view",
                 "x-builtIn": {
@@ -18825,7 +18825,7 @@
                     "violations"
                 ],
                 "summary": "Record a violation on a person",
-                "description": "The person page's Record violation calls it, with the type, when it happened, what happened, the words for the person, what follows, where and links; the files follow, each added by addViolationFile. Nobody records one on themselves, and a key never on its maker. A retired type is refused. A steward whose holding is limited to an area records only a violation whose place is under it. The person is told where the type says so, and a threshold reached puts them on the board's task list; nothing is applied by itself. A repeat sent with the same idempotency key answers the violation it first recorded, and records no other.",
+                "description": "The type, when it happened, what happened, the words for the person, what follows, where and links; the files follow, each added by addViolationFile. Nobody records one on themselves, and a key never on its maker. A retired type is refused. A steward whose holding is limited to an area records only a violation whose place is under it. The person is told where the type says so, and a threshold reached puts them on the board's task list; nothing is applied by itself. A repeat sent with the same idempotency key answers the violation it first recorded, and records no other.",
                 "operationId": "recordViolation",
                 "x-permission": "members.violation.create",
                 "x-rateLimitClass": "admin",
@@ -19015,7 +19015,7 @@
                     "violations"
                 ],
                 "summary": "List the violation types",
-                "description": "By name, those offered, or the retired ones alone where asked. The Violation types page reads it, and so does the form that records a violation, which offers only those offered.",
+                "description": "By name, those offered, or the retired ones alone where asked.",
                 "operationId": "listViolationTypes",
                 "x-permission": "members.violationType.view",
                 "x-rateLimitClass": "admin",
@@ -19132,7 +19132,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Make a violation type, from the Violation types page's New violation type",
+                "summary": "Make a violation type",
                 "description": "The install starts with none. The idempotency key is required, so a type sent twice is made once.",
                 "operationId": "createViolationType",
                 "x-permission": "members.violationType.create",
@@ -19303,7 +19303,6 @@
                     "violations"
                 ],
                 "summary": "Read a violation type, retired or not",
-                "description": "The type's own page reads it to draw its form.",
                 "operationId": "readViolationType",
                 "x-permission": "members.violationType.view",
                 "x-rateLimitClass": "admin",
@@ -19404,7 +19403,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Change a violation type, retired or not, from its page's Save",
+                "summary": "Change a violation type, retired or not",
                 "description": "Any of its fields. Nothing recorded changes: each violation keeps the points, the days and whether the person is told as its type had them when it was recorded.",
                 "operationId": "changeViolationType",
                 "x-permission": "members.violationType.edit",
@@ -19591,7 +19590,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Retire a violation type, the Delete of its row on the Violation types page",
+                "summary": "Retire a violation type",
                 "description": "From now on it is offered on no form. It is kept, and the violations of it keep it and go on counting as they did.",
                 "operationId": "retireViolationType",
                 "x-permission": "members.violationType.delete",
@@ -19770,8 +19769,8 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "List the violations, the newest that happened first",
-                "description": "The Violations list under People draws it, with its filters and built-in views. A caller who reads violations for every record is given every one; a steward whose holding is limited to an area, those whose place is under it, and none that names no place. It reads personal data. Read from the one query a violation's place in it is read from too.",
+                "summary": "List the violations, the newest that happened first, with its filters",
+                "description": "A caller who reads violations for every record is given every one; a steward whose holding is limited to an area, those whose place is under it, and none that names no place. It reads personal data. Read from the one query a violation's place in it is read from too.",
                 "operationId": "listViolations",
                 "x-permission": "members.violation.view",
                 "x-rateLimitClass": "admin",
@@ -19973,7 +19972,7 @@
                     "violations"
                 ],
                 "summary": "Read a violation whole",
-                "description": "A violation's own page reads it, with its type as a reference, its points, until when it counts, where it stands, who recorded it, its review, its withdrawal, its files and its links. Read by the permission that reads violations, which a steward holds for the violations under their area; anyone else is refused as for a violation that does not exist.",
+                "description": "Its type as a reference, its points, until when it counts, where it stands, who recorded it, its review, its withdrawal, its files and its links. Read by the permission that reads violations, which a steward holds for the violations under their area; anyone else is refused as for a violation that does not exist.",
                 "operationId": "readViolation",
                 "x-permission": "members.violation.view",
                 "x-rateLimitClass": "admin",
@@ -20074,7 +20073,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Change a violation, from its page's Save",
+                "summary": "Change a violation",
                 "description": "What happened, the words for the person, what follows, where and the links, and nothing else. A wrong type or a wrong day is withdrawn and recorded again. A withdrawn violation is not changed. A steward whose holding is limited to an area moves a violation only to a place under it.",
                 "operationId": "changeViolation",
                 "x-permission": "members.violation.edit",
@@ -20290,7 +20289,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Add a picture or a PDF as evidence of a violation, from Add in the Evidence card of the violation's page, or right after Record violation",
+                "summary": "Add a picture or a PDF as evidence of a violation",
                 "description": "A violation has at most ten. The file's type is read from its bytes and it is kept encrypted. A withdrawn violation takes none.",
                 "operationId": "addViolationFile",
                 "x-permission": "members.violation.edit",
@@ -20491,7 +20490,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Read a file kept as evidence of a violation, as the file, from the Evidence card of the violation's page",
+                "summary": "Read a file kept as evidence of a violation, as the file",
                 "description": "An attachment that nothing along the way may keep, given to a caller who reads the violation.",
                 "operationId": "readViolationFile",
                 "x-permission": "members.violation.view",
@@ -20616,7 +20615,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Remove a file kept as evidence of a violation, from Remove on its row in the Evidence card",
+                "summary": "Remove a file kept as evidence of a violation",
                 "description": "A withdrawn violation is not changed.",
                 "operationId": "removeViolationFile",
                 "x-permission": "members.violation.edit",
@@ -20763,7 +20762,7 @@
                     "violations"
                 ],
                 "summary": "Read where a violation stands in the list of violations",
-                "description": "The violations before and after it under the list's own filters, its place and the total, so a violation's page can step through the list it was opened from. Each neighbor is named by its type and its person's name, as `Safety violation, <their name>`. It is read as the list is, under the list's permission and the caller's reach, from the one query both call. The violation the path names is refused as reading it refuses it.",
+                "description": "The violations before and after it under the list's own filters, its place and the total, so a client can step through the list. Each neighbor is named by its type and its person's name, as `Safety violation, <their name>`. It is read as the list is, under the list's permission and the caller's reach, from the one query both call. The violation the path names is refused as reading it refuses it.",
                 "operationId": "readViolationNeighbors",
                 "x-permission": "members.violation.view",
                 "x-rateLimitClass": "admin",
@@ -20958,7 +20957,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Record the board's review of a violation, from Review on the person page's Tally or on the violation's page",
+                "summary": "Record the board's review of a violation",
                 "description": "The board's decision in its words, such as \"warned, no further act\". One review is recorded on a violation, and only on one that counts. A review on a person's newest counting violation takes them off the board's task list Violations to review. Suspending and ending a membership stay their own acts.",
                 "operationId": "reviewViolation",
                 "x-permission": "members.violation.review",
@@ -21175,7 +21174,7 @@
                 "tags": [
                     "violations"
                 ],
-                "summary": "Withdraw a violation with a reason, from Withdraw on its row or in its page's More",
+                "summary": "Withdraw a violation with a reason",
                 "description": "It counts for nothing from now, stays on the record as withdrawn with who, when and why, is never deleted and is not undone. The person is told where its type told them. A repeat sent with the same idempotency key answers the first withdrawal.",
                 "operationId": "withdrawViolation",
                 "x-permission": "members.violation.withdraw",
@@ -21844,8 +21843,8 @@
                 "tags": [
                     "memberships"
                 ],
-                "summary": "Assign a membership, from the admin's form for a person",
-                "description": "A sponsored one, without charge, with a recorded reason and an optional end, started today with no invoice; or one to be paid, opened pending with an invoice for its first term from today raised to whoever pays for the person, the payer's credit spent on it and nothing charged. On a plan that needs approval the admin's assignment is the approval. A person whom a membership that is pending, good or in grace already covers is refused with `alreadyMember`. A person who has never signed in is sent the link that sets up their sign-in. It is refused without an `Idempotency-Key`, since one to be paid raises an invoice: a second press or a retry after an unsure answer is answered with the first membership and assigns no second one.\n\nA person or a plan that does not exist, or a person merged into another, is `unknownReference`. So is a person of whom the caller may not see what a membership needs, exactly as one that does not exist, before anything is written: the answer would hold that person whole, and what it needs of them is what the step for records asks of a membership. An integration key given the permission assigns one as an admin does: a sponsored membership names the key as who assigned it, and until the migration that keeps the key has run, a key's sponsored membership is refused as unavailable. On a family plan the person's household must fit: it is covered only by a plan that covers at least as many people as it holds, and is refused with `stillDependedOn` otherwise. An end before today is refused.",
+                "summary": "Assign a membership",
+                "description": "A sponsored one, without charge, with a recorded reason and an optional end, started today with no invoice; or one to be paid, opened pending with an invoice for its first term from today raised to whoever pays for the person, the payer's credit spent on it and nothing charged. On a plan that needs approval the admin's assignment is the approval. A person whom a membership that is pending, good or in grace already covers is refused with `alreadyMember`. A person who has never signed in is sent the link that sets up their sign-in. It is refused without an `Idempotency-Key`, since one to be paid raises an invoice: a repeat, or a retry after an unsure answer, is answered with the first membership and assigns no second one.\n\nA person or a plan that does not exist, or a person merged into another, is `unknownReference`. So is a person of whom the caller may not see what a membership needs, exactly as one that does not exist, before anything is written: the answer would hold that person whole, and what it needs of them is what the step for records asks of a membership. An integration key given the permission assigns one as an admin does: a sponsored membership names the key as who assigned it, and until the migration that keeps the key has run, a key's sponsored membership is refused as unavailable. On a family plan the person's household must fit: it is covered only by a plan that covers at least as many people as it holds, and is refused with `stillDependedOn` otherwise. An end before today is refused.",
                 "operationId": "assignMembership",
                 "x-permission": "members.membership.create",
                 "x-rateLimitClass": "admin",
@@ -22914,7 +22913,7 @@
                     "memberships"
                 ],
                 "summary": "Read where a membership stands in a list of memberships",
-                "description": "The memberships before and after it under the list's own filters and order, its place and the total, so that a membership's page can step through the list it was opened from. Each neighbor is named by its holder, as a row of the list names it. The list is worked out afresh and nothing is kept. It is read as the list is: refused to a caller who may not see the fields of every membership; its holder is a mention, which hides no neighbor. A membership that is no longer in the list keeps its place by its own days of the order. A list kept to one standing answers a place and a total as any list does.",
+                "description": "The memberships before and after it under the list's own filters and order, its place and the total, so that a client can step through the list. Each neighbor is named by its holder, as a row of the list names it. The list is worked out afresh and nothing is kept. It is read as the list is: refused to a caller who may not see the fields of every membership; its holder is a mention, which hides no neighbor. A membership the list does not keep now holds its place by its own days of the order. A list kept to one standing answers a place and a total as any list does.",
                 "operationId": "readMembershipNeighbors",
                 "x-permission": "members.membership.view",
                 "x-rateLimitClass": "admin",
@@ -23399,7 +23398,7 @@
                     "memberships"
                 ],
                 "summary": "List the plans, the oldest first",
-                "description": "The admins' plans page lists them all, and the join form lists those a visitor may join.\n\nAnyone may call it. A caller who holds `members.plan.view` is given every plan made, those the public cannot buy among them, since a plan is never removed. Any other caller is given, in the same shape, the plans joined online, which the public can buy and which need no approval, and no other. The price of a plan's first term is `quotePrice`'s to answer.",
+                "description": "Anyone may call it. A caller who holds `members.plan.view` is given every plan made, those the public cannot buy among them, since a plan is never removed. Any other caller is given, in the same shape, the plans joined online, which the public can buy and which need no approval, and no other. The price of a plan's first term is `quotePrice`'s to answer.",
                 "operationId": "listPlans",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -23659,7 +23658,7 @@
                     "memberships"
                 ],
                 "summary": "Read one plan",
-                "description": "The admins' plan page, and the join form once a plan is chosen.\n\nAnyone may call it. A caller who holds `members.plan.view` may read every plan, since a plan is never removed and the plan a membership names can always be read. Any other caller is refused a plan that is not joined online, one the public cannot buy or that needs approval, naming `members.plan.view`. An id that names no plan is not found.",
+                "description": "Anyone may call it. A caller who holds `members.plan.view` may read every plan, since a plan is never removed and the plan a membership names can always be read. Any other caller is refused a plan that is not joined online, one the public cannot buy or that needs approval, naming `members.plan.view`. An id that names no plan is not found.",
                 "operationId": "readPlan",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -23965,7 +23964,7 @@
                     "memberships"
                 ],
                 "summary": "Read where a plan stands in the list of plans",
-                "description": "The plans before and after it in the list's own order, the oldest first, as listing the plans gives them to the caller, its place and the total, so that a plan's page can step through the list. Each neighbor is named by its name, as the list's row gives it. The list takes no filter, so the read takes no field. The list is worked out afresh and nothing is kept.\n\nAnyone may call it, as anyone may list the plans. The plan the path names is refused as reading it is, before anything of the list is read, and counted the same. The list is the one the caller is given: to a caller who does not hold `members.plan.view`, only the plans joined online, so a plan they are not given is never a neighbor and never counted.",
+                "description": "The plans before and after it in the list's own order, the oldest first, as listing the plans gives them to the caller, its place and the total, so that a client can step through the list. Each neighbor is named by its name, as the list's row gives it. The list takes no filter, so the read takes no field. The list is worked out afresh and nothing is kept.\n\nAnyone may call it, as anyone may list the plans. The plan the path names is refused as reading it is, before anything of the list is read, and counted the same. The list is the one the caller is given: to a caller who does not hold `members.plan.view`, only the plans joined online, so a plan they are not given is never a neighbor and never counted.",
                 "operationId": "readPlanNeighbors",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -24061,8 +24060,8 @@
                 "tags": [
                     "memberships"
                 ],
-                "summary": "Start to join online on a plan",
-                "description": "The join form calls it once the person has chosen a plan and, where they are not on record, typed their details. It answers a purchase of the plan's first term and its secret, given this once; the form then has each agreement the purchase asks read and signed, with `signPurchaseAgreement`, and pays it with `startPurchaseCheckout`. The card entered is saved for the renewals. Nothing of a person is made until the payment succeeds.\n\nA visitor with no record sends their legal name, email and date of birth, and may send a display name, a phone, a postal address and an emergency contact. A person on record, signed in or on a screen handed over to them, sends nothing and joins as themselves, but for their date of birth where their record holds none, which is then asked of them and written to their record once paid; they sign the agreements on their own record with `signAgreement`. This asks `members.joining.mine.create` of them for their own record. Only a plan the public can buy, and that needs no approval, is joined online. The plan is judged first, as its read judges it: a caller without `members.plan.view` is refused any other naming that permission, and one who holds it is answered that the plan is not found, since it is not joined online.\n\nOpening a purchase cancels no other by itself, so a stranger who types an address stops no joining of its owner. A visitor who goes back sends `replacementFor`, the id and the secret of the purchase of the same plan they started before, and that one is canceled first; a buyer signed in has their own open purchases of the plan canceled. Either stays open where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does not exist, written as a refused credential against the caller's address, and counted once, as a failure of the class by the rate limit step.\n\nAn email on file is refused `accountExists` before anything is made: the form then offers to sign the person in, with a password or a link, and they join as themselves. So the form tells whoever types an address that it is on file, which D224 accepts for joining alone. Every call is counted against the caller by a setting of its own, whatever it answers, the email typed is counted as a target under the count every mail to a typed address shares, and each address on file is written as a refused credential against the caller's address and counted once, as a failure of the class by the rate limit step: together these hold how many addresses one caller can try. A person under 18 is refused `guardianNeeded`, since a guardian signs for them, and joins at the space.\n\nAnyone who joins may send the referral code they were given. It is kept with the purchase, never answered and never refused, so the answer says nothing of whether it belongs to anyone; once the join is paid, it is recorded as a referral where every rule of a referral holds.",
+                "summary": "Start to join online on a plan, once the person has chosen a plan and, where they are not on record, typed their details",
+                "description": "It answers a purchase of the plan's first term and its secret, given this once; the client then has each agreement the purchase asks read and signed, with `signPurchaseAgreement`, and pays it with `startPurchaseCheckout`. The card entered is saved for the renewals. Nothing of a person is made until the payment succeeds.\n\nA visitor with no record sends their legal name, email and date of birth, and may send a display name, a phone, a postal address and an emergency contact. A person on record, signed in or on a screen handed over to them, sends nothing and joins as themselves, but for their date of birth where their record holds none, which is then asked of them and written to their record once paid; they sign the agreements on their own record with `signAgreement`. This asks `members.joining.mine.create` of them for their own record. Only a plan the public can buy, and that needs no approval, is joined online. The plan is judged first, as its read judges it: a caller without `members.plan.view` is refused any other naming that permission, and one who holds it is answered that the plan is not found, since it is not joined online.\n\nOpening a purchase cancels no other by itself, so a stranger who types an address stops no joining of its owner. A visitor who goes back sends `replacementFor`, the id and the secret of the purchase of the same plan they started before, and that one is canceled first; a buyer signed in has their own open purchases of the plan canceled. Either stays open where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does not exist, written as a refused credential against the caller's address, and counted once, as a failure of the class by the rate limit step.\n\nAn email on file is refused `accountExists` before anything is made, so that the person signs in and joins as themselves. So the answer tells whoever types an address that it is on file, which SEC-16 allows for joining alone. Every call is counted against the caller by a setting of its own, whatever it answers, the email typed is counted as a target under the count every mail to a typed address shares, and each address on file is written as a refused credential against the caller's address and counted once, as a failure of the class by the rate limit step: together these hold how many addresses one caller can try. A person under 18 is refused `guardianNeeded`, since a guardian signs for them, and joins at the space.\n\nAnyone who joins may send the referral code they were given. It is kept with the purchase, never answered and never refused, so the answer says nothing of whether it belongs to anyone; once the join is paid, it is recorded as a referral where every rule of a referral holds.",
                 "operationId": "startMembershipPurchase",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -24248,7 +24247,7 @@
                     "membershipPeople"
                 ],
                 "summary": "Add a person to a plan that covers more than one person",
-                "description": "A client calls it when the payer, or an admin acting for them, gives a person's legal name, email address and age group on Manage membership. A child, in an age group that ends by 18, is on the plan at once, with the payer as their guardian; an address given becomes the one they sign in with, and the link to set up their sign-in is sent to it. An adult is sent an invitation to accept, which holds a place on the plan until it runs out; an address invited before is sent its invitation again, with a new time. No money moves. The answer, and the time it takes, are the same whether or not the address is on file, and the address is counted against its own limit as any mail to an address a person typed is. The people on the plan and the invitations that wait fill it, under its plan and a change of plan that waits. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission adds a person as an admin does: the invitation, and the place a child is given or an invitation is taken up into, name the key, and an address of the key's maker is refused as the caller's own. Until the migrations that keep the key have run, a key is refused as unavailable.",
+                "description": "The payer, or an admin acting for them, gives a person's legal name, email address and age group. A child, in an age group that ends by 18, is on the plan at once, with the payer as their guardian; an address given becomes the one they sign in with, and the link to set up their sign-in is sent to it. An adult is sent an invitation to accept, which holds a place on the plan until it runs out; an address invited before is sent its invitation again, with a new time. No money moves. The answer, and the time it takes, are the same whether or not the address is on file, and the address is counted against its own limit as any mail to an address a person typed is. The people on the plan and the invitations that wait fill it, under its plan and a change of plan that waits. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission adds a person as an admin does: the invitation, and the place a child is given or an invitation is taken up into, name the key, and an address of the key's maker is refused as the caller's own. Until the migrations that keep the key have run, a key is refused as unavailable.",
                 "operationId": "addMembershipPerson",
                 "x-permission": "members.membershipPerson.create",
                 "x-builtIn": {
@@ -24432,7 +24431,7 @@
                     "membershipPeople"
                 ],
                 "summary": "Take a person off a plan",
-                "description": "A client calls it when the payer, or an admin acting for them, presses Remove beside a person on Manage membership. Today is the last day of the person's place, which is kept, so who was on the plan on any day is still answered, and the person is told. No money moves. The payer stays on their own plan. A person not on it is answered as one not on file. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission takes a person off as an admin does.",
+                "description": "The payer, or an admin acting for them, takes them off. Today is the last day of the person's place, which is kept, so who was on the plan on any day is still answered, and the person is told. No money moves. The payer stays on their own plan. A person not on it is answered as one not on file. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission takes a person off as an admin does.",
                 "operationId": "removeMembershipPerson",
                 "x-permission": "members.membershipPerson.delete",
                 "x-builtIn": {
@@ -24597,7 +24596,7 @@
                     "membershipPeople"
                 ],
                 "summary": "Send a person on a plan their link to set up their sign-in again",
-                "description": "A client calls it when the payer, or an admin acting for them, presses Send again beside a person who has not signed in yet, giving an address only to a child added to the plan who was never given one; once a link was asked, it goes to the address on record and no address changes, and an adult's address is their own. A person who has signed in already is sent nothing. The answer, and the time it takes, are the same whether or not the address is on file: one another record signs in with is not given, and nothing goes to it. An address given is counted against its own limit as any mail to an address a person typed is. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission asks for one as an admin does, and an address of the key's maker is refused as the caller's own.",
+                "description": "The payer, or an admin acting for them, asks for it for a person who has not signed in, giving an address only to a child added to the plan who was never given one; once a link was asked, it goes to the address on record and no address changes, and an adult's address is their own. A person who has signed in already is sent nothing. The answer, and the time it takes, are the same whether or not the address is on file: one another record signs in with is not given, and nothing goes to it. An address given is counted against its own limit as any mail to an address a person typed is. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission asks for one as an admin does, and an address of the key's maker is refused as the caller's own.",
                 "operationId": "sendMembershipPersonSetUpLink",
                 "x-permission": "members.membershipPerson.create",
                 "x-builtIn": {
@@ -24774,7 +24773,7 @@
                     "membershipPlanChanges"
                 ],
                 "summary": "Change a membership's plan",
-                "description": "A client calls it when the payer, or an admin acting for them, confirms the change its review page showed, with the plan and the day it takes effect as the preview gave them. A move up, to a dearer plan or from monthly to yearly, and a move to a plan of the same price and term length, are made at once: one invoice of two lines is raised, the credit for the old plan's days still to come and the charge for the new plan over the same days, or over a whole year from today for monthly to yearly, and the difference is charged to the payer's saved payment method by the worker. The change is pending until the charge settles, which the client follows by `chargeId` with readCharge: the plan changes when it succeeds, and when it fails or is dropped the plan stays, the invoice is voided whole and the payer is told why. A change that owes nothing is applied at once. A move down, to a cheaper plan or from yearly to monthly, is made only by a caller who may change another person's membership, and the person themselves is refused `permissionMissing`; the caller chooses `takesEffect`: `termEnd` schedules it for the day after the paid-through day, with nothing given back, that renewal at the new price, and it can be removed until then (removeMembershipPlanChange); `now` applies it at once, and what its invoice gives back is refunded, as far as it can be, to the payment method that paid the present term, in the same act, and the rest is left to the payer as credit. The caller sends `refundAmount`, the amount the preview's `now.refundAmount` showed, and the change is refused as invalidArgument where that has moved. The refund is ordered and confirmed with the change and followed by `refundOrderId` with readRefundOrder; while it is under way the credit it pays out is held, and where it fails the credit stays as the payer's credit and the plan stays changed. A change of term length made at once makes today the account's billing day. The payer is asked no reauthentication, since the change is shown first; an admin is asked a recent one, and an admin who orders a charge for the payer holds the permission to charge any invoice as well. Where anything is refunded, the caller holds the permission to refund a payment and has given a recent reauthentication, on their own membership as well. A change sends what the preview showed it charges, `expectedTotal`: its `price.total` where that is above nothing, and 0 for a move down or a change that charges nothing; where what it would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is written or charged. A repeat with the same idempotency key answers the first change.",
+                "description": "The payer, or an admin acting for them, confirms the change the preview showed, with the plan and the day it takes effect as the preview gave them. A move up, to a dearer plan or from monthly to yearly, and a move to a plan of the same price and term length, are made at once: one invoice of two lines is raised, the credit for the old plan's days still to come and the charge for the new plan over the same days, or over a whole year from today for monthly to yearly, and the difference is charged to the payer's saved payment method by the worker. The change is pending until the charge settles, which the client follows by `chargeId` with readCharge: the plan changes when it succeeds, and when it fails or is dropped the plan stays, the invoice is voided whole and the payer is told why. A change that owes nothing is applied at once. A move down, to a cheaper plan or from yearly to monthly, is made only by a caller who may change another person's membership, and the person themselves is refused `permissionMissing`; the caller chooses `takesEffect`: `termEnd` schedules it for the day after the paid-through day, with nothing given back, that renewal at the new price, and it can be removed until then (removeMembershipPlanChange); `now` applies it at once, and what its invoice gives back is refunded, as far as it can be, to the payment method that paid the present term, in the same act, and the rest is left to the payer as credit. The caller sends `refundAmount`, the amount the preview's `now.refundAmount` showed, and the change is refused as invalidArgument where that has moved. The refund is ordered and confirmed with the change and followed by `refundOrderId` with readRefundOrder; while it is under way the credit it pays out is held, and where it fails the credit stays as the payer's credit and the plan stays changed. A change of term length made at once makes today the account's billing day. The payer is asked no reauthentication, since the change is shown first; an admin is asked a recent one, and an admin who orders a charge for the payer holds the permission to charge any invoice as well. Where anything is refunded, the caller holds the permission to refund a payment and has given a recent reauthentication, on their own membership as well. A change sends what the preview showed it charges, `expectedTotal`: its `price.total` where that is above nothing, and 0 for a move down or a change that charges nothing; where what it would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is written or charged. A repeat with the same idempotency key answers the first change.",
                 "operationId": "changeMembershipPlan",
                 "x-permission": "members.membershipPlanChange.create",
                 "x-builtIn": {
@@ -25067,8 +25066,8 @@
                 "tags": [
                     "membershipPlanChanges"
                 ],
-                "summary": "Ask what changing a membership's plan would do",
-                "description": "A client's review page calls it once the payer, or an admin acting for them, has chosen a plan, before they confirm. It answers which way the change goes, and for the change made today the credit for the old plan's days still to come, the charge for the new plan over the same days, or over a whole new term where the term length changes, and their total. A move up or the same takes effect today, and the total is charged now. A move down is answered both ways, for an admin to choose: the day it takes effect at the end of the paid term, with nothing given back, and what a change made today gives back and where it goes. Then the next renewal and its price. Nothing is written and nothing is charged. It refuses as changeMembershipPlan does: a move down asked by a caller who may not change another person's membership is refused `permissionMissing`.",
+                "summary": "Ask what changing a membership's plan would do, once the payer, or an admin acting for them, has chosen a plan and before they confirm",
+                "description": "It answers which way the change goes, and for the change made today the credit for the old plan's days still to come, the charge for the new plan over the same days, or over a whole new term where the term length changes, and their total. A move up or the same takes effect today, and the total is charged now. A move down is answered both ways, for an admin to choose: the day it takes effect at the end of the paid term, with nothing given back, and what a change made today gives back and where it goes. Then the next renewal and its price. Nothing is written and nothing is charged. It refuses as changeMembershipPlan does: a move down asked by a caller who may not change another person's membership is refused `permissionMissing`.",
                 "operationId": "previewMembershipPlanChange",
                 "x-permission": "members.membershipPlanChange.create",
                 "x-builtIn": {
@@ -25274,7 +25273,7 @@
                     "membershipPlanChanges"
                 ],
                 "summary": "Remove a change of plan scheduled for the end of the paid term",
-                "description": "A client calls it when the payer takes back a change waiting on their membership, such as one asked during a term a free month covers, or an admin cancels a move down they let the member finish the paid term with. The membership then renews at the plan it is on, and nothing is charged, credited or refunded. It is taken from whoever may ask for a change of plan on that membership: its holder and its payer, and a caller who may change another person's membership; anyone else is answered not found. One removed already, applied or failed is answered as it stands, so the same press made twice is one. A change made at once cannot be removed while its charge is under way. The answer is the membership as its read gives it.",
+                "description": "The payer takes back a change waiting on their membership, such as one asked during a term a free month covers, or an admin cancels a move down they let the member finish the paid term with. The membership then renews at the plan it is on, and nothing is charged, credited or refunded. It is taken from whoever may ask for a change of plan on that membership: its holder and its payer, and a caller who may change another person's membership; anyone else is answered not found. One removed already, applied or failed is answered as it stands, so a repeat is one. A change made at once cannot be removed while its charge is under way. The answer is the membership as its read gives it.",
                 "operationId": "removeMembershipPlanChange",
                 "x-permission": "members.membershipPlanChange.delete",
                 "x-builtIn": {
@@ -25436,8 +25435,8 @@
                 "tags": [
                     "membershipInvitations"
                 ],
-                "summary": "Read an invitation to take a place on a plan",
-                "description": "The page the invitation's link opens calls it, with the link's token, to say who invited the person, to which plan, in which age group, and whether it still waits for an answer. Where the person who signs in with the address pays for a membership of their own, `ownMembership` says first that accepting ends it, what is left of its present term, and how much of that is refunded to the payment method that paid it; the rest is kept as their credit. Opening it changes nothing.",
+                "summary": "Read an invitation to take a place on a plan, by the link's token",
+                "description": "Who invited the person, to which plan, in which age group, and whether it still waits for an answer. Where the person who signs in with the address pays for a membership of their own, `ownMembership` says first that accepting ends it, what is left of its present term, and how much of that is refunded to the payment method that paid it; the rest is kept as their credit. Opening it changes nothing.",
                 "operationId": "readMembershipInvitation",
                 "x-builtIn": {
                     "for": [
@@ -25541,7 +25540,7 @@
                     "membershipInvitations"
                 ],
                 "summary": "Cancel an invitation to take a place on a plan",
-                "description": "A client calls it when the payer, or an admin acting for them, presses Remove beside an invited adult on Manage membership. Its link stops working and its place is free again. One answered or canceled already is left as it is, so the same press made twice is one. Nothing is left to show, so the answer has no body. An integration key given the permission cancels one as an admin does.",
+                "description": "The payer, or an admin acting for them, cancels it. Its link stops working and its place is free again. One answered or canceled already is left as it is, so a repeat is one. Nothing is left to show, so the answer has no body. An integration key given the permission cancels one as an admin does.",
                 "operationId": "cancelMembershipInvitation",
                 "x-permission": "members.membershipInvitation.delete",
                 "x-builtIn": {
@@ -25722,8 +25721,8 @@
                 "tags": [
                     "membershipInvitations"
                 ],
-                "summary": "Accept an invitation to take a place on a plan",
-                "description": "The page the invitation's link opens calls it, with the link's token, when the person invited presses Accept. They give their date of birth, which is held to the age group they were invited in on the day they were invited, and to the date on their record. Accepting gives the place to the person who signs in with the address invited, or else to a new person made from the names given, whose address is then confirmed and who is sent the link to set up their sign-in. A person already on a plan with others is refused. A person who pays for a membership of their own ends it by accepting: it ends yesterday and the place starts today, what is left of its present term is refunded at once, as far as it can be, to the payment method that paid it, in their own name, and the rest is kept as their credit. They send `refundAmount`, the amount readMembershipInvitation's `ownMembership.refundAmount` showed, and the accept is refused as invalidArgument where that has moved; it is refused while a payment or a refund of that membership is going through. A membership an admin gave them is refused `alreadyMember`, to be ended by an admin first. The payer is told the answer. An invitation is answered once: after that, or a cancel, or its end, its link is refused, and a repeat is refused as answered. The answer is the invitation as it now stands, with `ownMembership` saying what accepting ended and refunded.",
+                "summary": "Accept an invitation to take a place on a plan, by the link's token",
+                "description": "The person invited gives their date of birth, which is held to the age group they were invited in on the day they were invited, and to the date on their record. Accepting gives the place to the person who signs in with the address invited, or else to a new person made from the names given, whose address is then confirmed and who is sent the link to set up their sign-in. A person already on a plan with others is refused. A person who pays for a membership of their own ends it by accepting: it ends yesterday and the place starts today, what is left of its present term is refunded at once, as far as it can be, to the payment method that paid it, in their own name, and the rest is kept as their credit. They send `refundAmount`, the amount readMembershipInvitation's `ownMembership.refundAmount` showed, and the accept is refused as invalidArgument where that has moved; it is refused while a payment or a refund of that membership is going through. A membership an admin gave them is refused `alreadyMember`, to be ended by an admin first. The payer is told the answer. An invitation is answered once: after that, or a cancel, or its end, its link is refused, and a repeat is refused as answered. The answer is the invitation as it now stands, with `ownMembership` saying what accepting ended and refunded.",
                 "operationId": "acceptMembershipInvitation",
                 "x-builtIn": {
                     "for": [
@@ -25971,8 +25970,8 @@
                 "tags": [
                     "membershipInvitations"
                 ],
-                "summary": "Decline an invitation to take a place on a plan",
-                "description": "The page the invitation's link opens calls it, with the link's token, when the person invited presses Decline. It takes no body. The payer is told the answer. An invitation is answered once: after that, or a cancel, or its end, its link is refused. The answer is the invitation as it now stands.",
+                "summary": "Decline an invitation to take a place on a plan, by the link's token",
+                "description": "It takes no body. The payer is told the answer. An invitation is answered once: after that, or a cancel, or its end, its link is refused. The answer is the invitation as it now stands.",
                 "operationId": "declineMembershipInvitation",
                 "x-builtIn": {
                     "for": [
@@ -26198,7 +26197,7 @@
                 "tags": [
                     "agreements"
                 ],
-                "summary": "Read the scan of an agreement signed on paper, as the file, called by a page that shows a person's agreements when its Scan is opened",
+                "summary": "Read the scan of an agreement signed on paper, as the file",
                 "description": "An attachment that nothing along the way may keep. It holds the legal name as signed, so it is given as the person's contact details are: to the person, a guardian, and a role or key that reads the person's agreements and views people; anyone else is refused exactly as a signature that does not exist is refused them, and one with no scan is answered not found.",
                 "operationId": "readSignatureScan",
                 "x-permission": "members.agreementSignature.view",
@@ -26332,7 +26331,7 @@
                 "tags": [
                     "agreements"
                 ],
-                "summary": "Attach the scan of an agreement signed on paper, called by an admin's page of the person right after the paper signature is recorded",
+                "summary": "Attach the scan of an agreement signed on paper",
                 "description": "A signature on paper takes one scan, once, and it is never replaced or removed; its type is read from its bytes, whatever it is said to be, and it is kept encrypted. The signature is answered as the list of its person's agreements now gives it, with its new tag.",
                 "operationId": "setSignatureScan",
                 "x-permission": "members.agreementSignature.edit",
@@ -26853,8 +26852,8 @@
                 "tags": [
                     "agreements"
                 ],
-                "summary": "Record an agreement signed on paper against a person, called by an admin's page of the person when a paper form is entered, or by a key that brings forms already on file across",
-                "description": "Each signature on it is one more signature, with the place `paper`, the day on the paper as its moment, and the name as written there, and it is announced as any other. Any version of the agreement may be named, and any day up to today: the paper, whose scan is attached next, is the evidence.\n\nA person under 18 has two parts on the paper: their own, and a parent or guardian's, the guardian on record named, or one not on record by the name alone, recorded as the door's signature is. Either may be left out, so an old form with one name comes across as the one part it is, and the person is current only once both parts count. Both given are recorded in the one transaction, each a signature of its own, the person's first. A part that counts already is refused, as signing in the portal refuses it. For a person 18 or older the paper carries their own signature alone, as it always has. Who recorded it, and when, is in the audit trail. Nothing recorded is ever changed or removed.",
+                "summary": "Record an agreement signed on paper against a person, by an admin who enters a paper form, or by a key that brings forms already on file across",
+                "description": "Each signature on it is one more signature, with the place `paper`, the day on the paper as its moment, and the name as written there, and it is announced as any other. Any version of the agreement may be named, and any day up to today: the paper, whose scan is attached next, is the evidence.\n\nA person under 18 has two parts on the paper: their own, and a parent or guardian's, the guardian on record named, or one not on record by the name alone, recorded as the door's signature is. Either may be left out, so an old form with one name comes across as the one part it is, and the person is current only once both parts count. Both given are recorded in the one transaction, each a signature of its own, the person's first. A part that counts already is refused, as signing in the portal refuses it. For a person 18 or older the paper carries their own signature alone. Who recorded it, and when, is in the audit trail. Nothing recorded is ever changed or removed.",
                 "operationId": "recordPaperSignature",
                 "x-permission": "members.paperSignature.create",
                 "x-rateLimitClass": "admin",
@@ -27136,8 +27135,8 @@
                 "tags": [
                     "agreements"
                 ],
-                "summary": "Show a code to sign, or email the link, at onboarding",
-                "description": "Make a signature request for a person to sign one agreement on their own phone, never on the admin's device. A code is shown on the admin's screen for the person to scan, and its answer carries the code's secret, this once; a new code for the same person and agreement ends the one before it. The link goes by email to the address the person's messages go to, or to one the admin typed for this one message. A person under 18 signs their own part and a parent or guardian theirs through the one request. A person with no age on record is refused until their age is saved (changePerson's statedAge). A typed address is counted under the one count every message to a typed address shares.\n\nAn integration key given the permission makes a request as an admin does, and the request records the key as who made it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "summary": "Make a signature request for a person to sign one agreement on their own phone at onboarding, by a code or by an emailed link",
+                "description": "A code is for the person to scan, and the answer carries the code's secret, this once; a new code for the same person and agreement ends the one before it. The link goes by email to the address the person's messages go to, or to one the admin typed for this one message. A person under 18 signs their own part and a parent or guardian theirs through the one request. A person with no age on record is refused until their age is saved (changePerson's statedAge). A typed address is counted under the one count every message to a typed address shares.\n\nAn integration key given the permission makes a request as an admin does, and the request records the key as who made it. Until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "createPersonSignatureRequest",
                 "x-permission": "members.signatureRequest.create",
                 "x-rateLimitClass": "admin",
@@ -32270,7 +32269,7 @@
                     "referrals"
                 ],
                 "summary": "Get a person's referral code",
-                "description": "The member's portal calls it when the member presses to get their link. It makes the person's code where they have none, and answers the one they have otherwise, with the link to the join page that carries it. A repeat makes nothing and answers the same code, so it takes no version tag and no idempotency key. The code is random and tells nothing of the person. A member in good standing or grace gets their own; a role or an integration key that carries the permission gets anyone's. Another person's id is answered as one that names nobody.",
+                "description": "It makes the person's code where they have none, and answers the one they have otherwise, with the link to the join page that carries it. A repeat makes nothing and answers the same code, so it takes no version tag and no idempotency key. The code is random and tells nothing of the person. A member in good standing or grace gets their own; a role or an integration key that carries the permission gets anyone's. Another person's id is answered as one that names nobody.",
                 "operationId": "setReferralCode",
                 "x-permission": "members.referralCode.edit",
                 "x-builtIn": {
@@ -32407,8 +32406,8 @@
                 "tags": [
                     "referrals"
                 ],
-                "summary": "List the referrals a person made, the newest first",
-                "description": "The member's portal draws them on its referrals page, each with who joined, the day they joined and where it stands now. Why one earned nothing, the day one qualifies and the reward one gave are given only to a caller who lists every membership. A member in good standing or grace lists their own; a role or an integration key that carries the permission lists anyone's. Another person's id is answered as one that names nobody.",
+                "summary": "List the referrals a person made, the newest first, each with who joined, the day they joined and where it stands now",
+                "description": "Why one earned nothing, the day one qualifies and the reward one gave are given only to a caller who lists every membership. A member in good standing or grace lists their own; a role or an integration key that carries the permission lists anyone's. Another person's id is answered as one that names nobody.",
                 "operationId": "listPersonReferrals",
                 "x-permission": "members.personReferral.view",
                 "x-builtIn": {
@@ -32538,8 +32537,8 @@
                 "tags": [
                     "referrals"
                 ],
-                "summary": "List every referral, the newest first",
-                "description": "The admin's memberships page draws them, each with who referred whom, the day the new member joined, where it stands now, why one earned nothing and the reward one gave. Kept to one member's referrals, to one new member's, or to some statuses, where asked. A person is named only to a caller signed in or an integration key.",
+                "summary": "List every referral, the newest first, each with who referred whom, the day the new member joined, where it stands now, why one earned nothing and the reward one gave",
+                "description": "Kept to one member's referrals, to one new member's, or to some statuses, where asked. A person is named only to a caller signed in or an integration key.",
                 "operationId": "listReferrals",
                 "x-permission": "members.referral.view",
                 "x-rateLimitClass": "admin",
@@ -32688,7 +32687,7 @@
                     "referrals"
                 ],
                 "summary": "Read a referral",
-                "description": "The admin's page of one, from the list of referrals or from a person's record, which names the referral they joined by. It answers who referred whom, the day the new member joined, where it stands now, why it earned nothing and the reward it gave, as a row of the list does.",
+                "description": "Who referred whom, the day the new member joined, where it stands now, why it earned nothing and the reward it gave, as a row of the list does.",
                 "operationId": "readReferral",
                 "x-permission": "members.referral.view",
                 "x-rateLimitClass": "admin",
@@ -47848,7 +47847,7 @@
                     "pricing"
                 ],
                 "summary": "Read where a discount code stands in the list of discount codes",
-                "description": "The codes before and after it in the list's own order, the newest first, its place and the total, so that a code's page can step through the list. The list takes no filter and shows every caller who may read it every code, ended ones included, so the read takes no field and is read as the list is, under its permission, from the one query both call. Each neighbor is named by its code, as the list's row gives it. The list is worked out afresh and nothing is kept.",
+                "description": "The codes before and after it in the list's own order, the newest first, its place and the total, so that a client can step through the list. The list takes no filter and shows every caller who may read it every code, ended ones included, so the read takes no field and is read as the list is, under its permission, from the one query both call. Each neighbor is named by its code, as the list's row gives it. The list is worked out afresh and nothing is kept.",
                 "operationId": "readDiscountCodeNeighbors",
                 "x-permission": "money.discountCode.view",
                 "x-rateLimitClass": "admin",
@@ -48546,7 +48545,7 @@
                     "pricing"
                 ],
                 "summary": "Ask the price of a thing, or of several",
-                "description": "A type of thing and its id, or the amount the payer chose, or several such things in `items`, each as many times as its quantity, and a discount code, priced for today as they would be invoiced together, with each discount and each tax by name, and the total. Several things are one request to the price quote, as one invoice's lines are, so an amount off is shared across them as the invoice shares it, and the page that registers a member for a seat and its materials shows the price the invoice charges. Prices are before tax, and tax is shown as its own amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is ordered. A signed-in caller is priced as the payer, so a code for one person works for that person; a token issued for one record, such as a single-purpose link's, signs nobody in, and is priced as no caller. A seat at a session, and its materials, are priced as registering charges them, for whom each is: the caller signed in, or a child the caller may register named by `personId`, at the member's price for a person in good standing or in grace and at the nonmember's otherwise; a caller signed in as nobody is quoted the member's price. A signed-in caller is also told what of their credit would come off the total and what their saved method would be charged, the amount a page that registers them shows and sends back; a caller signed in as nobody has none.\n\nA wrong discount code is a guess at a secret. A code that is unknown, used up, ended, not yet begun, not for this caller or for nothing asked is one answer, `codeRefused`, in the same words, and each is counted once, as a failure of its class by the rate limit step. A guess, a code that is unknown or that this caller may not use today, is also written as a refused credential against the caller's address; a real code that takes nothing off what was asked is not; an address past the class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. It names no target, since it takes no address.",
+                "description": "A type of thing and its id, or the amount the payer chose, or several such things in `items`, each as many times as its quantity, and a discount code, priced for today as they would be invoiced together, with each discount and each tax by name, and the total. Several things are one request to the price quote, as one invoice's lines are, so an amount off is shared across them as the invoice shares it, and what registers a member for a seat and its materials can show the price the invoice charges. Prices are before tax, and tax is shown as its own amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is ordered. A signed-in caller is priced as the payer, so a code for one person works for that person; a token issued for one record, such as a single-purpose link's, signs nobody in, and is priced as no caller. A seat at a session, and its materials, are priced as registering charges them, for whom each is: the caller signed in, or a child the caller may register named by `personId`, at the member's price for a person in good standing or in grace and at the nonmember's otherwise; a caller signed in as nobody is quoted the member's price. A signed-in caller is also told what of their credit would come off the total and what their saved method would be charged, the amount a client that registers them sends back; a caller signed in as nobody has none.\n\nA wrong discount code is a guess at a secret. A code that is unknown, used up, ended, not begun, not for this caller or for nothing asked is one answer, `codeRefused`, in the same words, and each is counted once, as a failure of its class by the rate limit step. A guess, a code that is unknown or that this caller may not use today, is also written as a refused credential against the caller's address; a real code that takes nothing off what was asked is not; an address past the class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. It names no target, since it takes no address.",
                 "operationId": "quotePrice",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -54819,8 +54818,8 @@
                 "tags": [
                     "membershipRenewals"
                 ],
-                "summary": "Let a membership renew again whose last term was refunded whole or voided whole",
-                "description": "An admin's page calls it from a membership whose renewal is held for that reason, once the admin has decided the member goes on. From then on the billing schedule invoices the term at its next run. A membership not held for a term given back is answered as it stands, and nothing is written, so the same press made twice is one resumption. The answer is the membership as its read gives it. An integration key given the permission resumes one too, and the resumption names the key; until the migration that keeps the key has run, a key is refused as unavailable.",
+                "summary": "Let a membership renew again whose last term was refunded whole or voided whole, once an admin has decided the member goes on",
+                "description": "From then on the billing schedule invoices the term at its next run. A membership not held for a term given back is answered as it stands, and nothing is written, so a repeat is one resumption. The answer is the membership as its read gives it. An integration key given the permission resumes one too, and the resumption names the key; until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "resumeRenewal",
                 "x-permission": "money.membershipRenewal.delete",
                 "x-rateLimitClass": "admin",
@@ -135724,7 +135723,7 @@
                     "senderShown",
                     "createdAt"
                 ],
-                "description": "A message an admin wrote to one person from the person's page, as the API gives it: to whom, who wrote it, its words, whom it was sent as, the words the person was shown as its sender, and when.",
+                "description": "A message an admin wrote to one person, as the API gives it: to whom, who wrote it, its words, whom it was sent as, the words the person was shown as its sender, and when.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -136116,7 +136115,7 @@
                     },
                     "place": {
                         "$ref": "#/components/schemas/agreementSigningPlace",
-                        "description": "Where it was signed."
+                        "description": "The place it was signed at."
                     },
                     "credentialType": {
                         "oneOf": [
@@ -136141,7 +136140,7 @@
                     },
                     "voided": {
                         "type": "boolean",
-                        "description": "Whether it no longer counts: a merge voided it, because it was typed while registering before the email address was confirmed (D214). It is still shown, and never makes the person current."
+                        "description": "Whether a merge voided it, so that it counts no more, because it was typed while registering before the email address was confirmed (MEM-14). It is still shown, and never makes the person current."
                     },
                     "hasScan": {
                         "type": "boolean",
@@ -141571,7 +141570,7 @@
                             }
                         },
                         "maxItems": 25,
-                        "description": "The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type's field, it is refused with invalidArgument, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan's units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role's units are for each person who holds it, everywhere or for one area, while they hold it, and a certification's for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role's holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding's term names is kept as no longer offered, gives no room, and is no longer listed here; the holding's includedWith still names what it was included with. Sending that record again makes a new row."
+                        "description": "The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type's field, it is refused with invalidArgument, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan's units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role's units are for each person who holds it, everywhere or for one area, while they hold it, and a certification's for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role's holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding's term names is kept as not offered, gives no room, and is not listed here; the holding's includedWith still names what it was included with. Sending that record again makes a new row."
                     }
                 }
             },
@@ -145595,7 +145594,7 @@
                             }
                         },
                         "maxItems": 25,
-                        "description": "The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type's field, it is refused with invalidArgument, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan's units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role's units are for each person who holds it, everywhere or for one area, while they hold it, and a certification's for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role's holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding's term names is kept as no longer offered, gives no room, and is no longer listed here; the holding's includedWith still names what it was included with. Sending that record again makes a new row."
+                        "description": "The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type's field, it is refused with invalidArgument, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan's units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role's units are for each person who holds it, everywhere or for one area, while they hold it, and a certification's for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role's holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding's term names is kept as not offered, gives no room, and is not listed here; the holding's includedWith still names what it was included with. Sending that record again makes a new row."
                     }
                 }
             },
@@ -147746,8 +147745,7 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "The id of the one person who may use it; null for anyone."
+                        ]
                     },
                     "usesAllowed": {
                         "type": [
@@ -147764,8 +147762,7 @@
                         "description": "How many uses one person has; null for no limit."
                     },
                     "uses": {
-                        "type": "integer",
-                        "description": "How many times it is used: the uses claimed by orders, less those released and those of an order no longer live."
+                        "type": "integer"
                     },
                     "startsOn": {
                         "type": "string",
@@ -147797,7 +147794,6 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The affiliation type it is limited to, by id and name; null for anyone.",
                         "x-references": "affiliationType"
                     },
                     "appliesByItself": {
@@ -147849,7 +147845,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The id of the person who pays; null for a purchase's buyer not yet on record, until the purchase is completed."
+                        "description": "The id of the person who pays; null for a purchase's buyer who is not on record until the purchase is completed."
                     },
                     "orderType": {
                         "oneOf": [
@@ -147860,7 +147856,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The type of the order that claimed it; null for a claim made before claims named their type, which always counts."
+                        "description": "The type of the order that claimed it; null for a claim with no type recorded, which always counts."
                     },
                     "orderReference": {
                         "type": "string",
@@ -148061,7 +148057,7 @@
                     },
                     "uses": {
                         "type": "integer",
-                        "description": "How many times it is used: the uses claimed by orders, less those released and those of an order no longer live."
+                        "description": "How many times it is used: the uses claimed by orders, less those released and those of an order that is not live."
                     },
                     "startsOn": {
                         "type": "string",
@@ -151517,7 +151513,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The plan the household's account is on now. Null where no membership covers it now (D187).",
+                        "description": "The plan the household's account is on now. Null where no membership covers it now.",
                         "x-visibility": "account",
                         "x-references": "plan"
                     }
@@ -156838,7 +156834,7 @@
                     },
                     "person": {
                         "$ref": "#/components/schemas/personReference",
-                        "description": "Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).",
+                        "description": "Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (MEM-2).",
                         "x-visibility": "account",
                         "x-references": "person"
                     },
@@ -156915,7 +156911,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.",
+                        "description": "When it was canceled, while the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.",
                         "x-visibility": "account"
                     },
                     "status": {
@@ -157052,7 +157048,6 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Null but in the answer of a cancel while the first term waits (MEM-24): what of the first term's payment went back to the methods that paid, tax included.",
                         "x-visibility": "money"
                     },
                     "heldAsCredit": {
@@ -157064,7 +157059,6 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Null but in the answer of a cancel while the first term waits (MEM-24): what of it became credit the payer can spend, where it could not go back to the method.",
                         "x-visibility": "money"
                     }
                 }
@@ -157223,7 +157217,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.",
+                        "description": "Who pays for the plan. Null where the caller is not given their name: the invitation's link, once it is answered.",
                         "x-references": "person"
                     },
                     "plan": {
@@ -157331,7 +157325,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The age the age group the payer added them in starts at (AGE-2); null for a person who came onto the plan otherwise, as from the old system. It is never their age, which comes from a date of birth alone (AGE-1).",
+                        "description": "The age the age group the payer added them in starts at (AGE-2); null for a person who came onto the plan otherwise, as by the import. It is never their age, which comes from a date of birth alone (AGE-1).",
                         "x-visibility": "account"
                     },
                     "state": {
@@ -161736,7 +161730,7 @@
                         "items": {
                             "$ref": "#/components/schemas/guardian"
                         },
-                        "description": "The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). Other people's details, worked out at each read.",
+                        "description": "The guardians on record for this person while they are under 18, with each one's contact details (AGE-8). Other people's details, worked out at each read.",
                         "x-visibility": "profile"
                     },
                     "guardianOf": {
@@ -162056,21 +162050,21 @@
                     },
                     "included": {
                         "$ref": "#/components/schemas/personIncluded",
-                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given."
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given."
                     },
                     "includable": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/personInclude"
                         },
-                        "description": "Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`."
+                        "description": "Every include this caller may be given for this person, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/personInclude"
                         },
-                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`."
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`."
                     }
                 }
             },
@@ -162239,7 +162233,7 @@
                     },
                     "asked": {
                         "type": "boolean",
-                        "description": "Whether it is asked of the person now: true while they may read it as its audience, everyone or the people in its set. A page offers to sign it only where this is true. False for an agreement no longer in use, and for one listed because the person signed it while it was asked of them."
+                        "description": "Whether it is asked of the person now: true while they may read it as its audience, everyone or the people in its set. It is signed only where this is true. False for a retired agreement, and for one listed because the person signed it while it was asked of them."
                     },
                     "current": {
                         "type": "boolean",
@@ -169323,7 +169317,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Why it earned no reward; null while it is pending or where it was rewarded.",
+                        "description": "Why it earned no reward; null while it is pending, and for one rewarded.",
                         "x-shownWith": [
                             "members.referral.view"
                         ]
@@ -169575,7 +169569,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The member who referred them; null where they are no longer on file.",
+                        "description": "The member who referred them; null where they are not on file.",
                         "x-references": "person"
                     },
                     "status": {
@@ -184244,7 +184238,7 @@
                     },
                     "status": {
                         "$ref": "#/components/schemas/violationStatus",
-                        "description": "Where it stands now: counting, no longer counting, or withdrawn. Derived (VIO-3)."
+                        "description": "Where it stands now: counting, expired, or withdrawn. Derived (VIO-3)."
                     },
                     "countsUntil": {
                         "type": "string",

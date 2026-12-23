@@ -17,9 +17,8 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Ask what changing a membership's plan would do (MEM-7, PAY-39, PAY-41, PAY-42, D306): a
- * client's review page calls it once the payer, or an admin acting for them, has chosen a plan, before they
- * confirm. It answers which way the change goes, and for the change made today the credit for the old plan's
+ * Ask what changing a membership's plan would do (MEM-7, PAY-39, PAY-41, PAY-42), once the
+ * payer, or an admin acting for them, has chosen a plan and before they confirm. It answers which way the change goes, and for the change made today the credit for the old plan's
  * days still to come, the charge for the new plan over the same days, or over a whole new term where the term
  * length changes, and their total. A move up or the same takes effect today, and the total is charged now. A
  * move down is answered both ways, for an admin to choose: the day it takes effect at the end of the paid term,

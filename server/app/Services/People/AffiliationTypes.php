@@ -130,8 +130,6 @@ final readonly class AffiliationTypes
 
     /**
      * A type by its name, in any case, retired or not; null for none.
-     *
-     * @param  string  $name  The name.
      */
     public function named(string $name): ?AffiliationType
     {
@@ -178,7 +176,6 @@ final readonly class AffiliationTypes
     /**
      * The refusal of a name another type has in any case, taken under the name's lock for the transaction.
      *
-     * @param  string  $name  The name.
      * @param  ?int  $except  The row key of the type being renamed; null for a new one.
      *
      * @throws \RuntimeException When another request taking the same name holds it past the wait.

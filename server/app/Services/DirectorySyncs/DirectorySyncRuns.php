@@ -29,12 +29,12 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each directory sync to its set of people (SLK-4, D96, SLK-9, SLK-11, P8, P14).
+ * Keeps each directory sync to its set of people (SLK-4, SLK-9, SLK-11, P8, P14).
  *
  * A run reads the channel's members from its chat transport, then:
  * - records an addition for every qualifying person who has none, and adds, in one call for each
  *   thousand, those of them who are not in the channel. Qualifying is being in the set now with an
- *   account tied to the person at that transport. A person with an addition who is no longer in the
+ *   account tied to the person at that transport. A person with an addition who is not in the
  *   channel left by choice and is not put back; their addition goes when they stop qualifying, so they
  *   are added again once they qualify again.
  * - removes every account in the channel tied to a person on record who does not qualify, whoever was
@@ -46,7 +46,7 @@ use Psr\Log\LoggerInterface;
  * - leaves alone every account tied to nobody here, the app's own among them.
  *
  * Where the chat service does not allow an addition or a removal, the membership role is told, once for
- * that person and channel until the change is no longer wanted or was made by hand. The notices go by a
+ * that person and channel until the change is not wanted any more or was made by hand. The notices go by a
  * queued job each, so one that cannot be handed over now is tried again. Nothing is posted in the channel,
  * and no person's standing is told to anyone but the person removed and the role.
  *
@@ -67,7 +67,6 @@ final readonly class DirectorySyncRuns
     public const string PERSON_PAGE_PATH = FrontendPaths::ADMIN_PERSON;
 
     /**
-     * @param  DirectorySyncs  $channels  The channels.
      * @param  PluginRegistry  $registry  The chat transports.
      * @param  PeopleSets  $sets  Who qualifies.
      * @param  DirectorySyncMemberMarks  $marks  The additions and refusals.
@@ -75,7 +74,6 @@ final readonly class DirectorySyncRuns
      * @param  NamedLock  $locks  Keeps two runs of a channel apart.
      * @param  SettingsReader  $settings  The bound on removals.
      * @param  Dispatcher  $jobs  Pushes the notices.
-     * @param  LoggerInterface  $log  The log.
      * @param  ClockInterface  $clock  When a person was removed, which names the notice.
      */
     public function __construct(
@@ -117,7 +115,6 @@ final readonly class DirectorySyncRuns
      * Keep one channel to its set, unless another run is at work on it. Outside any transaction: each
      * change is written as it is made, so a run that dies leaves what it did.
      *
-     * @param  DirectorySync  $channel  The channel.
      * @return bool Whether this run worked on it; false when another run holds its claim.
      */
     public function sync(DirectorySync $channel): bool
@@ -142,7 +139,6 @@ final readonly class DirectorySyncRuns
     /**
      * The work of one run on a channel.
      *
-     * @param  DirectorySync  $channel  The channel.
      * @return ?DirectorySyncProblem What stopped it or held part of it over; null for nothing.
      */
     private function work(DirectorySync $channel): ?DirectorySyncProblem
@@ -178,7 +174,6 @@ final readonly class DirectorySyncRuns
     /**
      * Every member of a channel, page by page.
      *
-     * @param  GuardedMessageTransportPlugin  $transport  The transport.
      * @param  string  $channelId  The channel's id there.
      * @return list<string>|DirectorySyncProblem The accounts; the problem when it could not be read whole.
      */
@@ -205,7 +200,6 @@ final readonly class DirectorySyncRuns
     /**
      * The people who qualify now: in the set, with an account tied to them at the transport.
      *
-     * @param  DirectorySync  $channel  The channel.
      * @param  int  $pluginRecordId  The transport's row key.
      * @return array<int, string> The account, by the person's row key.
      */
@@ -225,7 +219,6 @@ final readonly class DirectorySyncRuns
     /**
      * Record an addition for every qualifying person who has none, and add those not in the channel.
      *
-     * @param  DirectorySync  $channel  The channel.
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  GuardedMessageTransportPlugin  $transport  It, guarded.
      * @param  array<int, string>  $qualifying  Who qualifies, with their accounts.
@@ -266,7 +259,6 @@ final readonly class DirectorySyncRuns
      * Remove the accounts in the channel tied to a person on record who does not qualify, at most the
      * setting's number, the removals refused before last.
      *
-     * @param  DirectorySync  $channel  The channel.
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  GuardedMessageTransportPlugin  $transport  It, guarded.
      * @param  array<int, string>  $qualifying  Who qualifies, with their accounts.
@@ -319,10 +311,8 @@ final readonly class DirectorySyncRuns
     /**
      * Record that the chat service did not allow a change for a person, and tell the role the first time.
      *
-     * @param  DirectorySync  $channel  The channel.
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  int  $personKey  The person's row key.
-     * @param  DirectorySyncChange  $change  The change.
      */
     private function refused(DirectorySync $channel, InstalledPlugin $plugin, int $personKey, DirectorySyncChange $change): void
     {
@@ -342,7 +332,6 @@ final readonly class DirectorySyncRuns
     /**
      * Push the job that sends a notice about a person.
      *
-     * @param  DirectorySync  $channel  The channel.
      * @param  string  $key  The notice.
      * @param  int  $personKey  The person's row key.
      * @param  array<string, string>  $values  The channel's values.

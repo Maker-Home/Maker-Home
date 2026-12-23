@@ -43,8 +43,6 @@ final readonly class SendMembershipPersonSetUpLink
      * Send it.
      *
      * @param  Request  $request  The form: an email, where one is typed.
-     * @param  string  $membershipId  The membership's id, from the path.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId, string $personId): RedirectResponse
     {

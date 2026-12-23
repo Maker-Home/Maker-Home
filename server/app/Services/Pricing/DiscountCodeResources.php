@@ -17,7 +17,6 @@ use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
 final readonly class DiscountCodeResources
 {
     /**
-     * @param  DiscountCodes  $codes  The codes.
      * @param  DiscountRedemptions  $redemptions  The code's claims.
      */
     public function __construct(
@@ -27,8 +26,6 @@ final readonly class DiscountCodeResources
 
     /**
      * The code with its claims that stand.
-     *
-     * @param  DiscountCodeRecord  $code  The code.
      */
     public function one(DiscountCodeRecord $code): DiscountCodeWithClaims
     {

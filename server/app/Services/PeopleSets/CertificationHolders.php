@@ -38,7 +38,6 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
     /**
      * Whether the person's holding of the certification counted at the moment.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  The certification's public id.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -51,7 +50,6 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
     /**
      * Whether the person's holding of the certification could still be renewed at the moment.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  The certification's public id.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -66,7 +64,6 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
      * {@see containsWhileRenewable()} answers it for one, the longer reading a document's set takes: the
      * certifications read in one statement and the person's holdings of them in the statements one person's take.
      *
-     * @param  Person  $person  The person.
      * @param  list<string>  $recordIds  The certifications' public ids.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string>
@@ -139,7 +136,6 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
     /**
      * Whether the person's holding of the certification stood at the moment as one reading of the set asks.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  The certification's public id.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  bool  $whileRenewable  True to read it while it can still be renewed; false for while it counts.

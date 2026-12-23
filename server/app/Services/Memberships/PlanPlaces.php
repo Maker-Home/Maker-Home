@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Support\Refusal;
 
 /**
- * The places on a plan that covers more than one person (MEM-2, MEM-3, D271): how many more
+ * The places on a plan that covers more than one person (MEM-2, MEM-3): how many more
  * people it takes, worked out each time from the plan it is on, a change of plan that waits, the people on it
  * and the invitations that hold a place (P6); and the announcement of a person put on it. The caller holds
  * the membership's row, so a count is never raced.
@@ -76,8 +76,6 @@ final readonly class PlanPlaces
 
     /**
      * The household a membership covers; null where it covers none yet.
-     *
-     * @param  Membership  $stored  The membership.
      */
     public function householdOf(Membership $stored): ?Household
     {
@@ -88,9 +86,6 @@ final readonly class PlanPlaces
      * Announce a person put on a plan the way joining announces a new member, while the membership stands as
      * a member's: `membership.started`, naming them, once for their place, with the joining. While its first
      * term waits for a program, the joining alone, and the start when the term starts (MEM-24).
-     *
-     * @param  Membership  $stored  The membership.
-     * @param  Person  $person  The person, who holds their place.
      */
     public function announceJoined(Membership $stored, Person $person): void
     {

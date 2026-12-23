@@ -37,8 +37,8 @@ final readonly class AskedAgreements
      * @template T of Document
      *
      * @param  ?Person  $person  The person; null for one not on record, who is asked only what is for everyone.
-     * @param  list<T>  $agreements  The agreements.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<T>  $agreements  The agreements.
      * @return list<T>
      */
     public function of(?Person $person, array $agreements, \DateTimeImmutable $at): array
@@ -122,7 +122,6 @@ final readonly class AskedAgreements
      * The row keys of the agreements in use, each a document that must be signed and is not retired, that are
      * asked of a person at a moment: the short list a page of the person's agreements is read within.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<int>
      */

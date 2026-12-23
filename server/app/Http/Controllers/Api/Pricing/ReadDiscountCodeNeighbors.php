@@ -11,8 +11,8 @@ use App\Services\Pricing\DiscountCodes;
 
 /**
  * Read where a discount code stands in the list of discount codes (ADM-1, PAY-17): the codes
- * before and after it in the list's own order, the newest first, its place and the total, so that a code's
- * page can step through the list. The list takes no filter and shows every caller who may read it every
+ * before and after it in the list's own order, the newest first, its place and the total, so that a client
+ * can step through the list. The list takes no filter and shows every caller who may read it every
  * code, ended ones included, so the read takes no field and is read as the list is, under its permission,
  * from the one query both call ({@see DiscountCodes::neighbors()}). Each neighbor is named by its code, as
  * the list's row gives it. The list is worked out afresh and nothing is kept.

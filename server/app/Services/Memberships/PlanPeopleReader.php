@@ -17,7 +17,7 @@ use App\Support\Memberships\OwnMembershipEnding;
 use App\Support\Memberships\PlanPersonView;
 
 /**
- * Reads the other people on memberships' plans and their invitations (MEM-2, D271, D273), for
+ * Reads the other people on memberships' plans and their invitations (MEM-2), for
  * the membership's read: each person who holds a place in its household now beside its payer, with the band
  * they were added as and where they stand with their own sign-in, worked out each time (P6); and each
  * invitation pending, declined or run out, the latest sent to each address. It reads every membership asked
@@ -39,9 +39,9 @@ final readonly class PlanPeopleReader
     /**
      * The people and the invitations of each membership, by its row key.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @param  array<int, Person>  $payers  The person each belongs to now, its payer, by the membership's row key.
      * @param  array<int, Plan>  $plans  The plan each is on today, by the membership's row key.
+     * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, array{people: list<PlanPersonView>, invitations: list<InvitationView>}>
      */
     public function read(array $memberships, array $payers, array $plans): array
@@ -101,10 +101,7 @@ final readonly class PlanPeopleReader
     /**
      * One invitation with what its answer names.
      *
-     * @param  MembershipInvitation  $invitation  The invitation.
-     * @param  Membership  $membership  Its membership.
      * @param  Person  $payer  The person the membership belongs to now.
-     * @param  Plan  $plan  The plan it is on today.
      * @param  ?OwnMembershipEnding  $ownMembership  The membership of their own that the person invited ends by
      *                                               accepting, for the invitation's own link; null otherwise.
      */
@@ -115,8 +112,6 @@ final readonly class PlanPeopleReader
 
     /**
      * Whether an invitation still holds its place: it waits for its answer and has not run out.
-     *
-     * @param  MembershipInvitation  $invitation  The invitation.
      */
     public function holdsPlace(MembershipInvitation $invitation): bool
     {

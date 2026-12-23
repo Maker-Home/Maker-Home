@@ -15,9 +15,7 @@ use App\Models\People\Person;
  */
 final readonly class PersonPathResolver implements PathRecordResolver
 {
-    /**
-     * @param  PersonRepository  $people  The people.
-     */
+    /** Takes what the resolver reads with. */
     public function __construct(private PersonRepository $people) {}
 
     /**

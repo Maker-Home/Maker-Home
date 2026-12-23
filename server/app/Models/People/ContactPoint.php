@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * working, if it did. Made and changed only through {@see PersonRecordService} and
  * {@see SignInAddressService}.
  *
- * The database holds the rules of D124 and MEM-20: a person has at most one sign-in address, it is an
+ * The database holds the rules of MEM-20: a person has at most one sign-in address, it is an
  * email address, and no two points that are sign-in addresses share an address ignoring case. A person
  * has at most one point of each type that messages go to. Whether a point works is derived: it works
  * while it has no reason to say otherwise.
@@ -40,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $for_messages Whether messages of its type go to it.
  * @property bool $for_sign_in Whether the person signs in with it.
  * @property ?CarbonImmutable $confirmed_at When the person proved they receive at it.
- * @property ?SuppressionReason $suppression_reason Why it no longer works; null while it does.
+ * @property ?SuppressionReason $suppression_reason Why messages to it stopped; null while it works.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

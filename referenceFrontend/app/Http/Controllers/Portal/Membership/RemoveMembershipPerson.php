@@ -32,8 +32,6 @@ final readonly class RemoveMembershipPerson
      * Send it.
      *
      * @param  Request  $request  The form, which carries nothing but its token.
-     * @param  string  $membershipId  The membership's id, from the path.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId, string $personId): RedirectResponse
     {

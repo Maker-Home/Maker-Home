@@ -43,7 +43,6 @@ final readonly class CompletedProgram implements PeopleSetOfRecords
      * Whether the person's completion of a session of the program had taken effect by the moment, with its
      * mark standing now.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  The program's public id.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -59,7 +58,6 @@ final readonly class CompletedProgram implements PeopleSetOfRecords
      * Which of some programs the person is in the set of completers of at the moment, as {@see contains()} answers
      * it for one: the programs read in one statement and those they completed in one more.
      *
-     * @param  Person  $person  The person.
      * @param  list<string>  $recordIds  The programs' public ids.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string>

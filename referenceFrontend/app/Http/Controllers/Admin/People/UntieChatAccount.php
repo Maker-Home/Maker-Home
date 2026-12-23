@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
  * `POST /admin/people/{personId}/chat-accounts/{pluginId}/removal`: untie a person from their account at
  * a chat transport (SLK-2), by `untieChatAccount`, behind a dialog on the Messages section of the person's page,
  * which the browser goes back to.
- * Messages no longer reach them there until an account is tied again or found by their email address.
+ * Messages do not reach them there until an account is tied again or found by their email address.
  */
 final readonly class UntieChatAccount
 {
@@ -32,10 +32,6 @@ final readonly class UntieChatAccount
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $pluginId  The chat transport's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $pluginId): RedirectResponse
     {

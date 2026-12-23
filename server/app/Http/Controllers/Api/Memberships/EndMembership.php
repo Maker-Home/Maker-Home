@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * End a membership early (MEM-9, MEM-11, R197): whoever may assign a membership ends
+ * End a membership early (MEM-9, MEM-11): whoever may assign a membership ends
  * one, assigned or paid for and billed here, before the end it has, at once or from a later day, with a
  * reason that is for admins only. A wrong assignment is ended and assigned again. Ending moves no money:
  * a refund is an act of its own. The end is announced as `membership.ended`.

@@ -18,16 +18,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
- * The plan a membership is on, on a day (MEM-7, PAY-41, P6): the plan it was opened on, then
- * each change of plan in effect by that day, the latest winning. A change is in effect from its day once it
- * is applied, and a change scheduled for the next billing day is in effect from that day whether or not the
- * daily job has marked it yet; a change pending its charge, failed or removed never is. Nothing stores the
- * present plan a second time: this is the one place that reads `memberships.plan_id`, and a test fails any
- * other read of it under the server's code.
+ * The plan a membership is on, on a day (MEM-7, PAY-41, P6): the plan it was opened on, then each change of
+ * plan in effect by that day, the latest winning.
  *
- * It answers the billing schedule which plan a term is billed at ({@see TermPlans}): the plan on the day the
- * term begins, so a change scheduled for the next billing day prices that renewal at the new plan. It reads
- * and writes nothing.
+ * A change is in effect from its day once it is applied, and a change scheduled for the next billing day is
+ * in effect from that day whether or not the daily job has marked it yet; a change pending its charge,
+ * failed or removed never is. Nothing stores the present plan a second time: this is the one reader of
+ * `memberships.plan_id`, and a test fails any other read of it under the server's code. It answers the
+ * billing schedule which plan a term is billed at ({@see TermPlans}): the plan on the day the term begins,
+ * so a change scheduled for the next billing day prices that renewal at the new plan. It writes nothing.
  */
 final readonly class MembershipPlans implements TermPlans
 {
@@ -55,8 +54,6 @@ final readonly class MembershipPlans implements TermPlans
 
     /**
      * The plan a membership is on today.
-     *
-     * @param  Membership  $membership  The membership.
      */
     public function now(Membership $membership): Plan
     {
@@ -89,7 +86,6 @@ final readonly class MembershipPlans implements TermPlans
     /**
      * The plan the term beginning on a day is billed at: the plan on that day.
      *
-     * @param  Membership  $membership  The membership.
      * @param  string  $termStartsOn  The term's first day, `Y-m-d` in the organization's time zone.
      */
     #[\Override]
@@ -102,7 +98,6 @@ final readonly class MembershipPlans implements TermPlans
      * The plans the terms of some memberships are billed at, in two statements: their plans over time, and
      * every plan those name. The plan of a term is the plan on the day it begins, as {@see getPlan()} reads it.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @return \Closure(Membership, string): Plan Given one of the memberships and a term's first day, `Y-m-d`.
      */
     #[\Override]
@@ -127,7 +122,6 @@ final readonly class MembershipPlans implements TermPlans
     /**
      * The plan a membership is on, on a day.
      *
-     * @param  Membership  $membership  The membership.
      * @param  string  $day  The day, `Y-m-d`.
      */
     public function on(Membership $membership, string $day): Plan
@@ -138,8 +132,8 @@ final readonly class MembershipPlans implements TermPlans
     /**
      * The plan each of some memberships is on, on a day, by the membership's row key.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, Plan>
      */
     public function plansOn(array $memberships, string $day): array
@@ -159,8 +153,8 @@ final readonly class MembershipPlans implements TermPlans
     /**
      * The row key of the plan each of some memberships is on, on a day, by the membership's row key.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, int>
      */
     public function keysOn(array $memberships, string $day): array
@@ -178,7 +172,6 @@ final readonly class MembershipPlans implements TermPlans
      * plan on that moment's day in the organization's time zone.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @param  \DateTimeInterface  $at  The moment.
      * @return array<int, int>
      */
     public function keysAt(array $memberships, \DateTimeInterface $at): array
@@ -215,8 +208,8 @@ final readonly class MembershipPlans implements TermPlans
     /**
      * The plan of a timeline on a day: the latest entry that began on or before it.
      *
-     * @param  non-empty-list<array{from: ?string, planKey: int}>  $timeline  The plans over time, the oldest first.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  non-empty-list<array{from: ?string, planKey: int}>  $timeline  The plans over time, the oldest first.
      */
     public static function keyOn(array $timeline, string $day): int
     {
@@ -255,7 +248,6 @@ final readonly class MembershipPlans implements TermPlans
     /**
      * A query of the memberships with a change to a plan waiting to take effect, by their row keys.
      *
-     * @param  Plan  $plan  The plan.
      * @return Builder<MembershipPlanChange>
      */
     public function movingTo(Plan $plan): Builder
@@ -271,8 +263,8 @@ final readonly class MembershipPlans implements TermPlans
      * The change waiting to take effect for each of some memberships, by its row key: one pending its charge,
      * or one scheduled for a day after today. A membership with none is left out.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @param  string  $today  Today, `Y-m-d`.
+     * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipPlanChange>
      */
     public function waiting(array $memberships, string $today): array

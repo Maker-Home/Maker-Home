@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ReferralCodes
 {
-    /** The path and query of the frontend's join page that carry a code, after the frontend's address. */
+    /** The path and query that carry a code to the first-party frontend's joining pages, after its address. */
     public const string JOIN_PATH = FrontendPaths::JOIN_WITH_REFERRAL;
 
     /** The lock of one person's code, followed by the person's row key. */
@@ -46,7 +46,6 @@ final readonly class ReferralCodes
      * @param  RandomSource  $random  The system's random source.
      * @param  SettingsReader  $settings  Whether referrals are offered.
      * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -60,7 +59,6 @@ final readonly class ReferralCodes
     /**
      * The person's code, made where they have none.
      *
-     * @param  Person  $person  The person.
      * @return ReferralCode|Refusal A refusal with code `referralsOff` while referrals are not offered.
      *
      * @throws \RuntimeException When another ask of the person held the lock past the wait, or no free code was drawn.
@@ -96,8 +94,6 @@ final readonly class ReferralCodes
 
     /**
      * The person's code; null where they have none.
-     *
-     * @param  Person  $person  The person.
      */
     public function of(Person $person): ?ReferralCode
     {
@@ -117,10 +113,8 @@ final readonly class ReferralCodes
     }
 
     /**
-     * The link that carries a code: the frontend's join page with the code; null while no first-party
+     * The link that carries a code: the first-party frontend's joining address with the code; null while no first-party
      * frontend is registered.
-     *
-     * @param  string  $code  The code.
      */
     public function linkOf(string $code): ?string
     {

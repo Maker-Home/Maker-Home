@@ -52,16 +52,14 @@ final class PersonAccessReader implements PooledReader
     /** Whether the reads were asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<AccessCardList> A later page of access cards; null where it was not asked. */
+    /** @var ?PendingCall<AccessCardList> A later page of access cards; null where none was asked. */
     private ?PendingCall $accessCards = null;
 
-    /** @var ?PendingCall<BadgeEnrollmentList> A later page of the badge's phones; null where it was not asked. */
+    /** @var ?PendingCall<BadgeEnrollmentList> A later page of the badge's phones; null where none was asked. */
     private ?PendingCall $phones = null;
 
     /**
      * The name of the form of a row's act on the page, which its refusal is drawn beside.
-     *
-     * @param  string  $id  The access card's or the phone's id.
      */
     public static function formFor(string $id): string
     {
@@ -80,8 +78,6 @@ final class PersonAccessReader implements PooledReader
     /**
      * Take the cursors the page's address carries, forgetting what was asked before, and name the includes
      * of the first pages the cards draw.
-     *
-     * @param  Request  $request  The page's request.
      */
     public function open(Request $request): void
     {

@@ -49,7 +49,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * has not qualified earned nothing where a refund was recorded on one of its term lines, its membership ended
  * or it lapsed, in that order, and as a lapse where a gap broke its run, which no payment can mend; else it
  * is pending, with the day it will qualify if each coming term is paid. A settled referral
- * stands as its settlement says. A qualified referral not yet settled stays pending until the job settles it.
+ * stands as its settlement says. A qualified referral stays pending until the job settles it.
  * The reward is found by its source record, `referral:{public id}`, among the grants of free months and the
  * credits, whatever the setting of the reward says now.
  */
@@ -84,8 +84,6 @@ final readonly class ReferralStatusService
 
     /**
      * The source record a referral's reward names.
-     *
-     * @param  Referral  $referral  The referral.
      */
     public static function sourceRecordOf(Referral $referral): string
     {
@@ -126,6 +124,7 @@ final readonly class ReferralStatusService
 
     /**
      * The reward each referral gave, by the source record it names, in two statements.
+     *
      *
      * @param  list<Referral>  $referrals  The referrals.
      * @return array<string, ReferralReward> By the source record; one with no reward is left out.

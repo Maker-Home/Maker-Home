@@ -18,7 +18,6 @@ final readonly class PlanChangePathResolver implements PathRecordResolver
     /**
      * The change an id names, of the membership before it.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it: `membershipId`, the membership.
      */
     #[\Override]

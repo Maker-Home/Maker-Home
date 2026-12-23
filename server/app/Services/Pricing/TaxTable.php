@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The tax table (PAY-65 to PAY-67, PAY-72, D95): the one place a tax class is set, a type
+ * The tax table (PAY-65 to PAY-67, PAY-72): the one place a tax class is set, a type
  * of line put in one, a rate added, and the taxes on a line found for a day. Who may change it is the
  * permission function's; each change is audited, with the person who made it.
  *
@@ -72,7 +72,6 @@ final readonly class TaxTable
      * Every rate of a class that stands, by the tax's name and then its first day: for each tax and day the
      * newest rate, a rate a newer one corrected being left out.
      *
-     * @param  TaxClass  $class  The class.
      * @return list<Tax>
      */
     public function ratesOf(TaxClass $class): array
@@ -173,8 +172,6 @@ final readonly class TaxTable
      * Take the lock a type of line is put in a class under, for the open transaction, as
      * {@see putTypeInClass()} takes it first: every write of the type's row is made under it.
      *
-     * @param  InvoiceLineType  $type  The type.
-     *
      * @throws \RuntimeException When another request placing the same type holds it past the wait.
      */
     public function lockTypeToPlace(InvoiceLineType $type): void
@@ -186,7 +183,6 @@ final readonly class TaxTable
      * Put a type of line in a class, or in none, on whose advice. A change that changes nothing writes
      * nothing.
      *
-     * @param  InvoiceLineType  $type  The type.
      * @param  ?TaxClass  $class  The class; null for none, so it is not taxed.
      * @param  ?string  $advisedBy  On whose advice (PAY-72): required where the class is taxed, as it is read
      *                              under its lock, and kept on the type's row; null where nobody's was given.
@@ -250,7 +246,6 @@ final readonly class TaxTable
     /**
      * Add a rate of a tax to a class.
      *
-     * @param  TaxClass  $class  The class.
      * @param  string  $name  The tax's name: a rate of a name the class has takes over from its day, and one
      *                        for a day a rate of it already starts on corrects that rate.
      * @param  int  $rateMillionths  The rate, in millionths: 7.5% is 75000.

@@ -21,8 +21,6 @@ final readonly class ViolationReferenceHolder implements PersonReferenceHolder
 
     /**
      * Nothing of the violations stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -32,8 +30,6 @@ final readonly class ViolationReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move the violations that name the merged person to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

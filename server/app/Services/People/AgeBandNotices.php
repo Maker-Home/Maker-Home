@@ -135,8 +135,8 @@ final readonly class AgeBandNotices
      * @param  string  $personId  The person's public id.
      * @param  int  $turns  The age they turn, the first of the band.
      * @return bool Whether it was handed to the notifier: false for a person gone or merged, a date of
-     *              birth that no longer makes the birthday come within the setting's days, and an age
-     *              that no longer starts a band.
+     *              birth whose birthday does not come within the setting's days any more, and an age
+     *              that starts no band.
      *
      * @throws \LogicException When a transaction is open.
      */
@@ -169,7 +169,6 @@ final readonly class AgeBandNotices
      * The day a person turns an age, in the organization's zone at its midnight: a birthday on 29
      * February comes on 1 March in a year without one, as their age is counted.
      *
-     * @param  Person  $person  The person.
      * @param  int  $age  The age, above 0.
      * @return ?\DateTimeImmutable Null with no date of birth on record.
      */
@@ -197,7 +196,6 @@ final readonly class AgeBandNotices
      * before another. The dates of birth are read a day wider on each side, and each birthday is then
      * counted as the age is.
      *
-     * @param  int  $age  The age.
      * @param  \DateTimeImmutable  $after  The day after which.
      * @param  \DateTimeImmutable  $through  The last day.
      * @return list<Person>
@@ -223,7 +221,7 @@ final readonly class AgeBandNotices
      *
      * @param  string  $personId  The person's public id.
      * @param  int  $turns  The age.
-     * @return int 1 where it was claimed now, 0 where it was before.
+     * @return int 1 for a claim made now, 0 for one made before.
      */
     private function once(string $personId, int $turns): int
     {
@@ -260,8 +258,6 @@ final readonly class AgeBandNotices
 
     /**
      * A band in words: "16 to 17", "18 and over", or one age alone.
-     *
-     * @param  AgeBand  $band  The band.
      */
     private static function bandWords(AgeBand $band): string
     {

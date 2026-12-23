@@ -13,8 +13,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * Attach the scan of an agreement signed on paper (AGR-2, AGR-7, SEC-17), called by an
- * admin's page of the person right after the paper signature is recorded. A signature on paper takes one
+ * Attach the scan of an agreement signed on paper (AGR-2, AGR-7, SEC-17). A signature on paper takes one
  * scan, once, and it is never replaced or removed; its type is read from its bytes, whatever it is said to
  * be, and it is kept encrypted. The signature is answered as the list of its person's agreements now gives it,
  * with its new tag (API-26).

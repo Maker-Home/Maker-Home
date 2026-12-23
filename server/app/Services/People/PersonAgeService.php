@@ -37,7 +37,6 @@ final readonly class PersonAgeService implements PersonAges
     /**
      * The age in whole years on a day.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $date  The day.
      */
     #[\Override]
@@ -58,8 +57,6 @@ final readonly class PersonAgeService implements PersonAges
 
     /**
      * The age today.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getAge(Person $person): ?int
@@ -69,8 +66,6 @@ final readonly class PersonAgeService implements PersonAges
 
     /**
      * The band today.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getBand(Person $person): ?AgeBand
@@ -81,7 +76,6 @@ final readonly class PersonAgeService implements PersonAges
     /**
      * The band on the organization's day of a moment.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
@@ -130,8 +124,6 @@ final readonly class PersonAgeService implements PersonAges
 
     /**
      * Whether 18 or older by a recorded date of birth.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isKnownAdult(Person $person): bool
@@ -143,8 +135,6 @@ final readonly class PersonAgeService implements PersonAges
 
     /**
      * Whether under 18 by a recorded date of birth.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isKnownUnder18(Person $person): bool

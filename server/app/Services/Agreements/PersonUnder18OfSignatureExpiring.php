@@ -41,7 +41,6 @@ final readonly class PersonUnder18OfSignatureExpiring implements NotificationRec
      * The person, where they are under 18, their own part still runs out, and they have an address on a channel of the notice.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  HookAnnouncement  $hook  The hook.
      *
      * @throws \LogicException When the hook names no person, agreement or day.
      */

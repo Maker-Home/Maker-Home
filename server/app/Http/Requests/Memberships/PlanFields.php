@@ -83,7 +83,7 @@ final class PlanFields
     }
 
     /**
-     * The id of the program a plan's first term starts after, as sent; null for none, or where it was not sent.
+     * The id of the program a plan's first term starts after, as sent; null for none, and for one not sent.
      *
      * @param  ApiRequest  $request  The request, validated by {@see firstTermProgramRules()}.
      */

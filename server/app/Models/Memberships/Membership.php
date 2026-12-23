@@ -27,15 +27,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One person's holding of a plan over time (MEM-6, MEM-11, MIG-14): who holds it, who
- * pays, the household it covers where the plan is a family plan, and who bills it. Its paid spans are
- * {@see MembershipPeriod} rows; its start, its paid-through
- * day and its standing are derived from them when asked and are never stored (P6). A sponsored
- * membership carries its reason and who assigned it, and any membership the reason it was ended
- * early, where an admin ended it. Made and changed only
- * through {@see MembershipService}, which refuses a write of its dates by any writer but the import
- * while the import source bills it (MIG-25). It keeps the day its present biller took charge of it
- * (R66).
+ * One person's holding of a plan over time (MEM-6, MEM-11, MIG-14): who holds it, who pays, the household it
+ * covers where the plan is a family plan, and who bills it.
+ *
+ * Its paid spans are {@see MembershipPeriod} rows; its start, its paid-through day and its standing are
+ * derived from them when asked and are never stored (P6). A sponsored membership carries its reason and who
+ * assigned it, and any membership the reason it was ended early, where an admin ended it. Made and changed
+ * only through {@see MembershipService}, which refuses a write of its dates by any writer but the import
+ * while the import source bills it (MIG-25). It keeps the day its present biller took charge of it.
  *
  * @property int $id
  * @property string $public_id
@@ -47,7 +46,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $biller_since The day its present biller took charge of it, `Y-m-d`.
  * @property ?string $biller_reason Why its biller last changed: as the admin wrote it, or Switched automatically where the automatic switch changed it; null where none was given.
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
- * @property ?CarbonImmutable $canceled_at When it was canceled, where it was and the cancellation stands.
+ * @property ?CarbonImmutable $canceled_at When it was canceled, while the cancellation stands; null otherwise.
  * @property ?int $canceled_by_person_id Who canceled it: its payer, or an admin acting for them.
  * @property ?int $canceled_by_integration_key_id The integration key that canceled it, where a key called alone; null otherwise.
  * @property ?string $assignment_reason Why an admin sponsored it, as they wrote it; null for one that is paid for.
@@ -132,7 +131,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * Whether it is a sponsored membership (MEM-11, D309): one an admin assigned without charge, which holds
+     * Whether it is a sponsored membership (MEM-11): one an admin assigned without charge, which holds
      * the reason and who assigned it. A membership an admin assigned to be paid holds neither, and is
      * paid for as one joined online is.
      */
@@ -187,7 +186,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
      * The person it belongs to now, whose relationship to the caller the permission function reads
      * (PRM-15): its holder for a membership of one person, and for one that covers a
      * household the person who pays for the household now, since a household's membership belongs to
-     * the household and not to whoever held it first (R207). So its payer reads it as their own and
+     * the household and not to whoever held it first (MEM-2). So its payer reads it as their own and
      * another adult of the household as the payer's account, and one who has left the household reaches
      * it no more. The holder written on the row is never rewritten.
      */

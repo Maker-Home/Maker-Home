@@ -204,7 +204,7 @@ final class Person extends Model implements AuditedRecord, AuditedTogether, Refe
     }
 
     /**
-     * Whether the person was merged into another, so stands no longer.
+     * Whether the person was merged into another, and so does not stand.
      */
     public function isMerged(): bool
     {

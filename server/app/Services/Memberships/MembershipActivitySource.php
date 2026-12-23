@@ -26,22 +26,21 @@ use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The membership lines of a person's activity (ADM-2, R525, MEM-2, MEM-6, MEM-7, MEM-10,
- * MEM-17, P6): each membership that covers them starting, changing plan, being canceled, ending and
- * lapsing, and each suspension of the person and its end. Its memberships are those the list of the
- * person's memberships gives: held by them, or covering a household they are in.
+ * The membership lines of a person's activity (ADM-2, MEM-2, MEM-6, MEM-7, MEM-10, MEM-17, P6): each
+ * membership that covers them starting, changing plan, being canceled, ending and lapsing, and each
+ * suspension of the person and its end; its memberships are those the list of the person's memberships
+ * gives, held by them or covering a household they are in.
  *
  * Nothing is stored. A start, an end and a lapse are worked out from the facts standing reads, through
  * {@see MembershipDetails}, the one function that decides: a membership started on its first span's day, or
  * on the day the person's place in its household began where that is later; it ended the day after its
  * last day; and it lapsed on each day the function answers lapsed where the day before it answered good or
  * in grace. A day is a line at the moment the day begins in the organization's time zone, and a line is
- * given once its moment has come. A plan change is read once it took effect, a cancellation while it
- * stands, a suspension from its start and its end once that has come.
- *
- * Lines at one moment come by their record's public id, the greater first, compared byte by byte. The page
- * is read in a fixed number of statements however many memberships, spans and suspensions the person has.
- * No reason an admin wrote is a fact of a line.
+ * given once its moment has come: a plan change once it took effect, a cancellation while it stands, a
+ * suspension from its start and its end once that has come. Lines at one moment come by their record's
+ * public id, the greater first, compared byte by byte. The page is read in a fixed number of statements
+ * however many memberships, spans and suspensions the person has, and no reason an admin wrote is a fact
+ * of a line.
  */
 final readonly class MembershipActivitySource implements ActivitySource
 {
@@ -99,8 +98,6 @@ final readonly class MembershipActivitySource implements ActivitySource
 
     /**
      * The lines it derives of the memberships that cover the person, and their suspensions begun and ended, each counted in one statement.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function count(Person $person): int
@@ -115,10 +112,6 @@ final readonly class MembershipActivitySource implements ActivitySource
 
     /**
      * The person's membership and suspension lines that the bound lets through, in its direction, at most the limit.
-     *
-     * @param  Person  $person  The person.
-     * @param  MergedBound  $bound  Where the lines begin.
-     * @param  int  $limit  The most lines to give.
      */
     #[\Override]
     public function listLines(Person $person, MergedBound $bound, int $limit): array
@@ -135,8 +128,6 @@ final readonly class MembershipActivitySource implements ActivitySource
      * Every line of the memberships that cover the person whose moment has come: read and worked out from
      * their facts, all of them read together.
      *
-     * @param  Person  $person  The person.
-     * @param  \DateTimeImmutable  $now  The moment now.
      * @return list<ActivityLine>
      */
     private function membershipLines(Person $person, \DateTimeImmutable $now): array
@@ -225,10 +216,6 @@ final readonly class MembershipActivitySource implements ActivitySource
      * The person's suspensions and their ends that the bound lets through and whose moment has come,
      * in its direction, at most the limit of each.
      *
-     * @param  Person  $person  The person.
-     * @param  MergedBound  $bound  Where the lines begin.
-     * @param  int  $limit  The most lines to give.
-     * @param  \DateTimeImmutable  $now  The moment now.
      * @return list<ActivityLine>
      */
     private function suspensionLines(Person $person, MergedBound $bound, int $limit, \DateTimeImmutable $now): array
@@ -253,7 +240,6 @@ final readonly class MembershipActivitySource implements ActivitySource
      * The days by today on which a membership lapsed: each day its own standing is lapsed where the day
      * before it was good or in grace, found by asking the facts on the days its standing can change.
      *
-     * @param  MembershipDetails  $facts  The membership's facts.
      * @param  string  $today  Today, `Y-m-d`.
      * @return list<string>
      */
@@ -283,9 +269,9 @@ final readonly class MembershipActivitySource implements ActivitySource
      * The span whose paid-through day ran out when a membership lapsed: of those begun by the day, the
      * latest whose last paid day, by its latest correction, is the last paid day the facts give.
      *
-     * @param  list<array{period: MembershipPeriod, paidThrough: ?string}>  $spans  The membership's spans, in row order.
      * @param  ?string  $lastPaid  The last paid day of the spans begun by the day.
      * @param  string  $day  The day it lapsed, `Y-m-d`.
+     * @param  list<array{period: MembershipPeriod, paidThrough: ?string}>  $spans  The membership's spans, in row order.
      */
     private static function spanRunOut(array $spans, ?string $lastPaid, string $day): ?MembershipPeriod
     {
@@ -302,7 +288,6 @@ final readonly class MembershipActivitySource implements ActivitySource
     /**
      * The facts every membership line carries: the membership, and the plan it was on.
      *
-     * @param  Membership  $membership  The membership.
      * @param  ?Plan  $plan  The plan it was on at the line's moment.
      * @return array<string, string>
      */
@@ -313,8 +298,6 @@ final readonly class MembershipActivitySource implements ActivitySource
 
     /**
      * A moment as the database is given it.
-     *
-     * @param  \DateTimeImmutable  $moment  The moment.
      */
     private static function moment(\DateTimeImmutable $moment): string
     {

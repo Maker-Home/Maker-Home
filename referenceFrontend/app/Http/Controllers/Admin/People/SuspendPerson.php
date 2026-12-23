@@ -14,8 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/suspension`: suspend a person at once, with a reason (docs/design.md
- * MEM-10, suspendPerson). The API asks a reauthentication each time, so the first answer draws the dialog
+ * `POST /admin/people/{personId}/suspension`: suspend a person at once, with a reason (MEM-10, suspendPerson). The API asks a reauthentication each time, so the first answer draws the dialog
  * that confirms it is you over the person's page, and its one answer sends the kept form again. A person
  * already suspended is refused, in the API's words. It goes with the person's version tag the box was drawn with
  * ({@see RecordTags}), so a person changed since the page was drawn is refused in the server's words.
@@ -40,7 +39,6 @@ final readonly class SuspendPerson
      * Send it.
      *
      * @param  Request  $request  The form's request, with the reason.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

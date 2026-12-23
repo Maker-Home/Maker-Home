@@ -33,10 +33,6 @@ final readonly class EndPersonSignInSession
 
     /**
      * End the session.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $signInSessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $signInSessionId): RedirectResponse
     {

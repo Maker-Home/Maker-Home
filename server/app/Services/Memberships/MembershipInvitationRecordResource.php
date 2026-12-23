@@ -22,15 +22,15 @@ use App\Support\Audit\RecordGone;
 /**
  * An invitation to take a place on a plan, as the caller was given it, built again under the locks its
  * writes take ({@see MembershipInvitations::holdToChange()}), for the check of a write's `If-Match`
- * (API-26, MEM-2): the ledger locks of the plan's payer and of the person who signs in with its
- * address, those people and the caller's own, then the membership's row, under which every write of its
- * invitations is made.
+ * (API-26, MEM-2).
  *
- * Two reads give it: its own link reads it alone ({@see ReadMembershipInvitation}), and the plan's payer, or an
- * admin acting for them, is given it among the membership's invitations ({@see MembershipResource::$invitations})
- * while it is listed there. Both give the same fields to the tag, since what differs, the person's own
- * membership the link names, is worked out at each read. Nothing to a caller given it by neither, who so drew
- * no version, as for one canceled, which neither gives any more.
+ * The locks are the ledger locks of the plan's payer and of the person who signs in with its address, those
+ * people and the caller's own, then the membership's row, under which every write of its invitations is
+ * made. Two reads give it: its own link reads it alone ({@see ReadMembershipInvitation}), and the plan's
+ * payer, or an admin acting for them, is given it among the membership's invitations
+ * ({@see MembershipResource::$invitations}) while it is listed there. Both give the same fields to the tag,
+ * since what differs, the person's own membership the link names, is worked out at each read. Nothing to a
+ * caller given it by neither, who so drew no version, as for one canceled, which neither gives any more.
  */
 final readonly class MembershipInvitationRecordResource implements PathRecordResource
 {
@@ -91,7 +91,6 @@ final readonly class MembershipInvitationRecordResource implements PathRecordRes
      * caller who reads the membership and may add people to its plan.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Membership  $membership  The invitation's membership.
      */
     private function givenWithMembership(Caller $caller, Membership $membership): bool
     {

@@ -37,8 +37,6 @@ final readonly class ViolationResources
 
     /**
      * The answer for one violation, with its files.
-     *
-     * @param  Violation  $violation  The violation.
      */
     public function one(Violation $violation): ViolationResource
     {
@@ -48,8 +46,8 @@ final readonly class ViolationResources
     /**
      * The answers for some violations, read together.
      *
-     * @param  list<Violation>  $violations  The violations.
      * @param  bool  $withFiles  Whether their files are read: for a read of one, and not for a row.
+     * @param  list<Violation>  $violations  The violations.
      * @return list<ViolationResource>
      */
     public function of(array $violations, bool $withFiles = false): array

@@ -1,5 +1,5 @@
 {{--
-    A new person's page (App\Http\Controllers\Admin\People\ShowCreatePerson, MEM-1, D317), which the list's New
+    A new person's page (App\Http\Controllers\Admin\People\ShowCreatePerson, MEM-1), which the list's New
     person leads to: the person's page empty, a page that is its form, under the record head (<x-record-head>,
     the part #personHead) with Back alone to the list ($steps), Create where Save stands, and no More and no
     Discard. Its one section is the Details section of a person's page with no person

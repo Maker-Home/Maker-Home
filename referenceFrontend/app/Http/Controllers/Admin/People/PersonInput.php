@@ -103,7 +103,7 @@ final readonly class PersonInput
     }
 
     /**
-     * The details to change: the display name where it was typed otherwise than the page was drawn with,
+     * The details to change: the display name where typed otherwise than the page was drawn with,
      * and each part of the contact details the form carries that was (changePerson). The legal name is
      * not among them: an admin sets it apart (setPersonLegalName).
      *

@@ -22,8 +22,9 @@ use Psr\Log\LoggerInterface;
  * day it was made and the days before read as they did. Extending moves only the day standing lapses: it
  * collects nothing, raises nothing and creates nothing owed. The same day and reason again is answered
  * as it stands and adds nothing. Grace is extended only while the membership stands in grace; a
- * membership that has ended is refused, and so is one that covers the person answerable for the act, the maker of a key among them: nobody extends their own grace. The
- * reason is the admin's own words about a person, so it is never logged.
+ * membership that has ended is refused, and so is one that covers the person answerable for the act, the
+ * maker of a key among them: nobody extends their own grace. The reason is the admin's own words about a
+ * person, so it is never logged.
  */
 final readonly class GraceExtensionWriter
 {
@@ -51,10 +52,8 @@ final readonly class GraceExtensionWriter
     /**
      * Extend a membership's grace to a day.
      *
-     * @param  Membership  $membership  The membership.
      * @param  ActedBy  $by  Who extends it: an admin, or an integration key.
      * @param  string  $until  The last day of grace, `Y-m-d`, today or later.
-     * @param  string  $reason  Why, in the admin's words.
      * @return GraceExtension|Refusal The extension in force. A refusal with code `membershipEnded` for a
      *                                membership that has ended, `notInGrace` for one pending, in good
      *                                standing or lapsed, or `ownRecord` for one that covers the person answerable for
@@ -79,7 +78,6 @@ final readonly class GraceExtensionWriter
     /**
      * Clear the extension of a membership's grace, so its plan's grace stands again from today.
      *
-     * @param  Membership  $membership  The membership.
      * @param  ActedBy  $by  Who clears it: an admin, or an integration key.
      * @return GraceExtension|Refusal The clearing. A refusal with code `noGraceExtension` where the newest
      *                                row is no extension, `membershipEnded` for a membership that has ended,
@@ -104,8 +102,6 @@ final readonly class GraceExtensionWriter
      * The membership as stored, under its lock, where it may be changed: not ended, not covering the person
      * answerable for the act, and, for an extension, standing in grace today by the one decider's answer.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  ActedBy  $by  Who acts.
      * @param  bool  $extending  Whether grace is being extended, not cleared.
      */
     private function held(Membership $membership, ActedBy $by, bool $extending): Membership|Refusal
@@ -130,7 +126,6 @@ final readonly class GraceExtensionWriter
      * Add a row, inside the caller's transaction.
      *
      * @param  Membership  $membership  The membership, under its lock.
-     * @param  ActedBy  $by  Who did it.
      * @param  ?string  $until  The last day of grace; null for a clearing.
      * @param  ?string  $reason  Why; null for a clearing.
      */

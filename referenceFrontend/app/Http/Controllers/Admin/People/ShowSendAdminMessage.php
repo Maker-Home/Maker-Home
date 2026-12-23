@@ -55,7 +55,6 @@ final readonly class ShowSendAdminMessage
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
     {
@@ -77,7 +76,7 @@ final readonly class ShowSendAdminMessage
     }
 
     /**
-     * The choice the form starts on: the one the organization set; the organization where it was not read.
+     * The choice the form starts on: the one the organization set; the organization where none was read.
      *
      * @param  ?Organization  $organization  The organization's read.
      */

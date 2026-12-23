@@ -51,7 +51,6 @@ final readonly class AssignAccessCard
      * Send it.
      *
      * @param  Request  $request  The form, with `cardNumber` and `name`.
-     * @param  string  $personId  The person's id, from the path.
      * @param  ?string  $accessCardId  The id of the card it replaces, from the path; null for none.
      */
     public function __invoke(Request $request, string $personId, ?string $accessCardId = null): RedirectResponse

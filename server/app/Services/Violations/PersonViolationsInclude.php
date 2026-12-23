@@ -22,7 +22,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * A person's violations, as an include of their read (API-25, R577, VIO-7, VIO-9): the first page of
+ * A person's violations, as an include of their read (API-25, VIO-7, VIO-9): the first page of
  * the list of them, the newest that happened first, twenty-five to a page, which listPersonViolations goes on from. Both
  * build their page here, so a page and its cursor are the same wherever they are read: a steward limited to an area
  * is given those whose place is under it, and the person and a guardian only those whose type told the person. A
@@ -34,7 +34,6 @@ final readonly class PersonViolationsInclude implements GrantedToSome, RecordInc
     public const int SIZE = 25;
 
     /**
-     * @param  Violations  $violations  The violations.
      * @param  ViolationAuthorization  $authorization  The areas a limited caller reaches.
      * @param  Authorizer  $permissions  Whether the caller reaches the person by a relationship.
      * @param  ViolationResources  $resources  Each row.
@@ -51,7 +50,6 @@ final readonly class PersonViolationsInclude implements GrantedToSome, RecordInc
     /**
      * One page of the person's violations the caller is given.
      *
-     * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
      * @return Page<Violation>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give, or
@@ -157,7 +155,7 @@ final readonly class PersonViolationsInclude implements GrantedToSome, RecordInc
     }
 
     /**
-     * Twenty-five, the page a person's page shows.
+     * Twenty-five, the include's page.
      */
     #[\Override]
     public function size(): int

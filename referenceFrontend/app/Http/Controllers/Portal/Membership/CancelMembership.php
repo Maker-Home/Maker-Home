@@ -42,7 +42,6 @@ final readonly class CancelMembership
      * Send it.
      *
      * @param  Request  $request  The form, which carries nothing but its token.
-     * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {

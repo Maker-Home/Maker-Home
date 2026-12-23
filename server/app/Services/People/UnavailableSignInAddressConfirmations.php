@@ -11,16 +11,15 @@ use App\Models\People\SignInAddressCheck;
 use App\Support\Refusal;
 
 /**
- * Asking a new sign-in address to confirm a change, until the sign-in pages bind their own: refused as
- * unavailable, since there is no page yet to confirm it on, so the operation changes nothing and keeps no
- * ID check.
+ * The stand-in for asking a new sign-in address to confirm a change where the sign-in pages bind none:
+ * refused as unavailable, since no page confirms it, so the operation changes nothing and keeps no ID
+ * check.
  */
 final readonly class UnavailableSignInAddressConfirmations implements SignInAddressConfirmations
 {
     /**
      * Refused.
      *
-     * @param  Person  $person  The person.
      * @param  string  $address  The new address.
      * @param  SignInAddressCheck  $check  The ID check.
      */

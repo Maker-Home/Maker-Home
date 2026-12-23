@@ -21,7 +21,7 @@ use App\Support\Refusal;
 
 /**
  * The chat channels synced with the people who completed a program, as an include of its read (API-25,
- * R577, SLK-4): the first page of the list of directory syncs with the set completedProgram and the program as its
+ * SLK-4): the first page of the list of directory syncs with the set completedProgram and the program as its
  * filters, by the channel's name, fifty to a page, which listDirectorySyncs goes on from with the same filters.
  */
 final readonly class ProgramDirectorySyncsInclude implements KeptByFilter, RecordInclude

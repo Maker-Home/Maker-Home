@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A discount code (PAY-17, R187): the code a payer types, kept in capitals, its words, and
+ * A discount code (PAY-17): the code a payer types, kept in capitals, its words, and
  * what it takes off a line of one type, or of any type but a donation: an amount in minor units of a
  * currency, or a share in millionths, never both. Its limits: one person or anyone, how many uses in all
  * and for one person, and the days it may be used on, both ends included; and the affiliation type it

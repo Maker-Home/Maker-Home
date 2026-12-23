@@ -17,10 +17,9 @@ use Illuminate\Http\Request;
 
 /**
  * Let a membership renew again whose last term was refunded whole or voided whole (PAY-6,
- * PAY-10, R567): an admin's page calls it from a membership whose renewal is held for that reason, once
- * the admin has decided the member goes on. From then on the billing schedule invoices the term at its
+ * PAY-10), once an admin has decided the member goes on. From then on the billing schedule invoices the term at its
  * next run. A membership not held for a term given back is answered as it stands, and nothing is written,
- * so the same press made twice is one resumption. The answer is the membership as its read gives it. An
+ * so a repeat is one resumption. The answer is the membership as its read gives it. An
  * integration key given the permission resumes one too, and the resumption names the key (API-22); until
  * the migration that keeps the key has run, a key is refused as unavailable.
  */

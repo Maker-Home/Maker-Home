@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A signature that no longer counts (AGR-2, MEM-14, D214): the signature and why. The
+ * A signature that has stopped counting (AGR-2, MEM-14, EVT-4): the signature and why. The
  * signature stays as it was written and is still shown, as not counted; whether a person is current is
  * worked out from their signatures without it. Written only by a merge ({@see AgreementReferenceHolder}),
  * at most once for a signature, and never changed or removed.

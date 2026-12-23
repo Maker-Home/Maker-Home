@@ -41,7 +41,6 @@ final readonly class JoinReferralService implements JoinReferrals
      * @param  HouseholdRepository  $households  The household each is in.
      * @param  MembershipCoverage  $coverage  Whether the holder gains from a membership that covers the joiner.
      * @param  MembershipDays  $days  Today.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ReferralCodes $codes,
@@ -115,7 +114,6 @@ final readonly class JoinReferralService implements JoinReferrals
      * Every membership but the one the join opened that covers or covered the joiner: one they held alone,
      * and one of a household they ever had a place in.
      *
-     * @param  Person  $joiner  The joiner.
      * @param  Membership  $opened  The membership the join opened.
      * @return list<Membership>
      */
@@ -164,7 +162,6 @@ final readonly class JoinReferralService implements JoinReferrals
      * Whether the joiner is of the holder's household, or is covered by a membership that has not ended and
      * that covers the holder or that the holder pays for.
      *
-     * @param  Person  $joiner  The joiner.
      * @param  Person  $holder  The code's holder.
      * @param  list<Membership>  $joinersMemberships  The memberships that cover or covered the joiner, the one opened among them.
      */

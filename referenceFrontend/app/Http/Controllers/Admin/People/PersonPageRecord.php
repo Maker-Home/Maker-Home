@@ -33,7 +33,7 @@ final class PersonPageRecord implements PooledReader
     /** @var list<PersonInclude> The includes the page draws, in the order named. */
     private array $includes = [];
 
-    /** @var ?PendingCall<Person> readPerson added to the request's pool; null where it was not. */
+    /** @var ?PendingCall<Person> readPerson added to the request's pool; null where none was. */
     private ?PendingCall $pending = null;
 
     /**
@@ -47,8 +47,6 @@ final class PersonPageRecord implements PooledReader
 
     /**
      * Say which person the page shows, forgetting what was asked before.
-     *
-     * @param  string  $personId  The person's id, from the path.
      */
     public function open(string $personId): void
     {

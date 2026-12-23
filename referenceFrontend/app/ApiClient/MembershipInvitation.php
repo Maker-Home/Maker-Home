@@ -20,7 +20,7 @@ final readonly class MembershipInvitation
      * @param  string  $legalName  The legal name the payer gave.
      * @param  string  $email  The address it was sent to.
      * @param  int  $ageBand  The age the age group the payer invited them in starts at (AGE-2): the date of birth given as they accept is held to it.
-     * @param  PersonReference|null  $payer  Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.
+     * @param  PersonReference|null  $payer  Who pays for the plan. Null where the caller is not given their name: the invitation's link, once it is answered.
      * @param  Reference  $plan  The plan the membership is on today.
      * @param  MembershipInvitationState|string  $state  Where it stands now.
      * @param  \DateTimeImmutable  $expiresAt  When it runs out unanswered.

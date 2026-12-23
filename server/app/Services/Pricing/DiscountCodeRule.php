@@ -17,8 +17,8 @@ use App\Support\Money\Allocation;
 use App\Support\Pricing\Millionths;
 
 /**
- * The price rule of discounts (PAY-17, MEM-23, INT-10): it takes off, before tax (the plan's
- * decision 15), what one discount gives from each line it applies to: the code the request carries, or a
+ * The price rule of discounts (PAY-17, MEM-23, INT-10): it takes off, before tax, what one
+ * discount gives from each line it applies to: the code the request carries, or a
  * discount that applies by itself to people with an affiliation, whichever takes more off across the request,
  * never both, a tie going to the typed code. It is the one place "never both" is decided.
  *
@@ -105,8 +105,6 @@ final readonly class DiscountCodeRule implements PriceRule
 
     /**
      * Whether an adjustment is one this rule made: a typed code's, or a discount's that applied by itself.
-     *
-     * @param  PriceAdjustment  $adjustment  The adjustment.
      */
     public static function made(PriceAdjustment $adjustment): bool
     {
@@ -117,7 +115,6 @@ final readonly class DiscountCodeRule implements PriceRule
      * The discount the request is priced with: the typed code or the discount that applies by itself that
      * takes more off, a tie to the typed code; the denial of a typed code that cannot be used; null for none.
      *
-     * @param  PriceRequest  $request  The request.
      * @return PriceVerdict|array{rule: string, words: string, offs: array<int, int>}|null
      */
     private function choose(PriceRequest $request): PriceVerdict|array|null
@@ -160,7 +157,6 @@ final readonly class DiscountCodeRule implements PriceRule
      * What a discount takes off each line it applies to, by position, in minor units.
      *
      * @param  DiscountCode  $code  The discount.
-     * @param  PriceRequest  $request  The request.
      * @param  array<int, ?int>  $holders  Each line's person's row key, by position.
      * @return ?array<int, int> By position, only the lines it applies to; empty where it applies to none; null
      *                          where its amount is in another currency from a line's.
@@ -188,8 +184,6 @@ final readonly class DiscountCodeRule implements PriceRule
 
     /**
      * Whether a code can apply to a type of line at all: any type but those never discounted.
-     *
-     * @param  InvoiceLineType  $type  The type.
      */
     public static function canApplyTo(InvoiceLineType $type): bool
     {
@@ -201,7 +195,6 @@ final readonly class DiscountCodeRule implements PriceRule
      * to, of the code's type where it names one, and not one a free month covers, which the free month
      * takes off whole.
      *
-     * @param  DiscountCode  $code  The code.
      * @param  DueItem  $item  The line.
      */
     private static function appliesTo(DiscountCode $code, DueItem $item): bool
@@ -216,7 +209,6 @@ final readonly class DiscountCodeRule implements PriceRule
     /**
      * What a code takes off the line at one position, in minor units, never more than the line's price.
      *
-     * @param  DiscountCode  $code  The code.
      * @param  DueItem  $item  The line.
      * @param  int  $position  The line's position.
      * @param  array<int, DueItem>  $applies  Every line of the request the code applies to, by position, the

@@ -11,7 +11,7 @@ use App\Services\Violations\ViolationTypes;
 use App\Support\Refusal;
 
 /**
- * Change a violation type (VIO-1), retired or not, from its page's Save: any of its fields. Nothing
+ * Change a violation type (VIO-1), retired or not: any of its fields. Nothing
  * recorded changes: each violation keeps the points, the days and whether the person is told as its type had
  * them when it was recorded.
  */

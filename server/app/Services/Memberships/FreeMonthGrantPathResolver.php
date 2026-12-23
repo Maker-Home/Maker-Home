@@ -16,7 +16,6 @@ final readonly class FreeMonthGrantPathResolver implements PathRecordResolver
     /**
      * The grant an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it, which do not narrow one.
      */
     #[\Override]

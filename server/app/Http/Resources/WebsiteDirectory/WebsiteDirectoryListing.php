@@ -19,8 +19,8 @@ use App\Support\WebsiteDirectory\ShownEntry;
 /**
  * A person's choices for the website directory, and what it shows of them now (DIR-1,
  * DIR-4). The name shows whenever the listing does. A person whose age keeps them out of the website directory
- * is told why, and keeps their choices for the day it no longer does (D231). Certifications are chosen
- * now and shown once a later phase records them.
+ * is told why, and keeps their choices for the day it does not (DIR-1). Certifications are chosen, and
+ * the entry carries none.
  */
 final readonly class WebsiteDirectoryListing implements PersonRecordResource
 {
@@ -31,7 +31,6 @@ final readonly class WebsiteDirectoryListing implements PersonRecordResource
      * @param  bool  $showCertifications  Whether their certifications show.
      * @param  list<string>  $shownFields  The keys of the fields whose values they chose to show, in key order: fields offered in the website directory now that they have a value of.
      * @param  bool  $shown  Whether the website directory shows them now: listed, and in good standing or grace.
-     * @param  ?WebsiteDirectoryAgeReason  $ageReason  Why their age keeps them out of the website directory, whatever they chose; null where it does not.
      */
     public function __construct(
         #[AlwaysPresent] public PublicId $personId,

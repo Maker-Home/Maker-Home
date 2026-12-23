@@ -53,8 +53,6 @@ final readonly class ViolationActivitySource implements ActivitySource
 
     /**
      * The person's recordings and withdrawals, counted in two statements.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function count(Person $person): int
@@ -65,7 +63,6 @@ final readonly class ViolationActivitySource implements ActivitySource
     /**
      * The person's recordings and withdrawals that the bound lets through, in its direction, at most the limit.
      *
-     * @param  Person  $person  The person.
      * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
@@ -91,7 +88,6 @@ final readonly class ViolationActivitySource implements ActivitySource
     /**
      * The person's violations, each with its type joined, in no order.
      *
-     * @param  Person  $person  The person.
      * @return Builder<Violation>
      */
     private static function recorded(Person $person): Builder
@@ -102,7 +98,6 @@ final readonly class ViolationActivitySource implements ActivitySource
     /**
      * The person's withdrawn violations, each with its type joined, in no order.
      *
-     * @param  Person  $person  The person.
      * @return Builder<Violation>
      */
     private static function withdrawn(Person $person): Builder

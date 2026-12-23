@@ -23,19 +23,19 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Refusal;
 
 /**
- * Assign a membership (MEM-11, MEM-5, D309), from the admin's form for a person: a
+ * Assign a membership (MEM-11, MEM-5): a
  * sponsored one, without charge, with a recorded reason and an optional end, started today with no
  * invoice; or one to be paid, opened pending with an invoice for its first term from today raised to
  * whoever pays for the person, the payer's credit spent on it and nothing charged. On a plan that needs
  * approval the admin's assignment is the approval. A person whom a membership that is pending, good or in
  * grace already covers is refused with `alreadyMember`. A person who has never signed in is sent the link
  * that sets up their sign-in (API-13). It is refused without an `Idempotency-Key`, since one to be paid
- * raises an invoice: a second press or a retry after an unsure answer is answered with the first
- * membership and assigns no second one (API-4, R64).
+ * raises an invoice: a repeat, or a retry after an unsure answer, is answered with the first
+ * membership and assigns no second one (API-4).
  *
  * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. So is
  * a person of whom the caller may not see what a membership needs, exactly as one that does not exist,
- * before anything is written (R129, SEC-10): the answer would hold that person whole, and what it needs
+ * before anything is written (SEC-10): the answer would hold that person whole, and what it needs
  * of them is what the step for records asks of a membership ({@see FieldPresence::classesToGive()}). An
  * integration key given the permission assigns one as an admin does: a sponsored membership names the key
  * as who assigned it (API-22), and until the migration that keeps the key has run, a key's sponsored

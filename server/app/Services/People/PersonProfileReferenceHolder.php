@@ -42,8 +42,6 @@ final readonly class PersonProfileReferenceHolder implements PersonReferenceHold
 
     /**
      * Nothing of these stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -54,8 +52,6 @@ final readonly class PersonProfileReferenceHolder implements PersonReferenceHold
     /**
      * Move, or remove where the kept person has one already, each value, the two photos and the listing, and
      * remove the merged person's Gravatar.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

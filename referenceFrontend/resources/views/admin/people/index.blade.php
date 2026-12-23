@@ -1,6 +1,5 @@
 {{--
-    The one list of people on the admin screens (App\Http\Controllers\Admin\People\ListPeople, ADM-1,
-    D238), at the full width: memberships have no list of their own, so this list is the one filtered by
+    The one list of people on the admin screens (App\Http\Controllers\Admin\People\ListPeople, ADM-1), at the full width: memberships have no list of their own, so this list is the one filtered by
     standing and by plan. Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list
     declares: Views, with its built-in views and the saved views of the list's report; then one form with
     the search, the filters shown from the start, Sort and Add filter, sent by its one Apply, with script

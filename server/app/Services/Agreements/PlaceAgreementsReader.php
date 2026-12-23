@@ -41,7 +41,6 @@ final readonly class PlaceAgreementsReader implements AccessAgreements
      * The agreements a place requires, asked of a person, that the person is not current in at a moment, in the
      * place's order.
      *
-     * @param  Person  $person  The person.
      * @param  AreaChain  $chain  The place's chain, nearest first; empty for a place in no area.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<AgreementNotCurrent>

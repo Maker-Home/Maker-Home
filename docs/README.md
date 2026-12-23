@@ -38,7 +38,8 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `reference/messages.md` | How messages work: transports and channels, a notification's path from the event to the person, preferences, mailing lists, broadcasts and announcements, and Slack as one transport among them. Read to learn the mechanism |
 | `workflows/messages.md` | The Messages workflows step by step. Read to check that a requirement is complete |
 | `requirements/migration.md` | The requirements of leaving Wild Apricot: the import and its checks, billing changing hands, what each system is in charge of while both run, the inventory of the account and the legacy PayPal subscribers, one row an id. Read to check a rule by its id |
-| `workflows/README.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/migration.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
+| `requirements/members.md` | The requirements of people and memberships: joining, households, status, the names and the profile, the identity check, onboarding, agreements and the liability waiver, the website directory, age, referrals and violations, one row an id. Read to check a rule by its id |
+| `workflows/README.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -50,13 +51,13 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `SSO-12` to `SSO-20` | What is prepared for sign-in for the hackerspace's other services | `requirements/api.md` |
 | `APP-` | Building on the API | `requirements/api.md` |
 | `INT-` | Plugins, hooks and rules | `requirements/integrations.md` |
-| `MEM-` | People and memberships | `design.md` section 7 |
-| `AGR-` | Agreements and the liability waiver | `design.md` section 7.1 |
+| `MEM-` | People and memberships | `requirements/members.md` |
+| `AGR-` | Agreements and the liability waiver | `requirements/members.md` |
 | `SVC-` | The Store's items | `requirements/store.md` |
-| `DIR-` | The website directory | `design.md` section 7.3 |
-| `AGE-` | Age | `design.md` section 7.4 |
-| `REF-` | Referrals | `design.md` section 7.5 |
-| `VIO-` | Violations | `design.md` section 7.6 |
+| `DIR-` | The website directory | `requirements/members.md` |
+| `AGE-` | Age | `requirements/members.md` |
+| `REF-` | Referrals | `requirements/members.md` |
+| `VIO-` | Violations | `requirements/members.md` |
 | `PAY-` | Payments | `requirements/payments.md` |
 | `QBO-` | The QuickBooks Online plugin | `requirements/payments.md` |
 | `CERT-` | Certifications | `requirements/certifications.md` |
@@ -87,4 +88,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the moved workflows in `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/migration.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the moved workflows in `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md`, and the index, `workflows/README.md` |

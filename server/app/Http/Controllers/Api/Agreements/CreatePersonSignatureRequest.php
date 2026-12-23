@@ -28,9 +28,9 @@ use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 
 /**
- * Show a code to sign, or email the link, at onboarding: make a signature request for a person to sign one
- * agreement on their own phone, never on the admin's device (MEM-22, AGR-6). A code is shown
- * on the admin's screen for the person to scan, and its answer carries the code's secret, this once; a new
+ * Make a signature request for a person to sign one agreement on their own phone at onboarding, by a
+ * code or by an emailed link (MEM-22, AGR-6). A code is for the person to scan, and the answer carries
+ * the code's secret, this once; a new
  * code for the same person and agreement ends the one before it. The link goes by email to the address the
  * person's messages go to, or to one the admin typed for this one message. A person under 18 signs their
  * own part and a parent or guardian theirs through the one request (AGR-8). A person with no age on record
@@ -47,7 +47,7 @@ final readonly class CreatePersonSignatureRequest
      * @param  SignatureRequests  $requests  Makes a code.
      * @param  SignatureRequestEmails  $emails  Sends the link.
      * @param  SignatureRequestResources  $resources  The answer.
-     * @param  ActedByCaller  $actors  Who presses: the admin, or an integration key.
+     * @param  ActedByCaller  $actors  Who makes it: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a request keeps the key that made it yet.
      * @param  AgreementDocuments  $repository  The agreement to sign.
      * @param  TargetLimit  $targets  Counts the address typed.
@@ -71,8 +71,8 @@ final readonly class CreatePersonSignatureRequest
      * @param  Person  $personId  The person the path names.
      * @return SignatureRequestResource|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is
      *                                                          neither a person signed in nor a key;
-     *                                                          `permissionMissing` for a maker who no longer
-     *                                                          may, as the permission step answers one;
+     *                                                          `permissionMissing` for a maker whose permission
+     *                                                          went, as the permission step answers one;
      *                                                          `unavailable` for a key while the update that
      *                                                          keeps it has not run; `invalidArgument` for an address
      *                                                          sent with a code; `unknownReference` naming
@@ -108,7 +108,7 @@ final readonly class CreatePersonSignatureRequest
         if ($delivery === SignatureRequestDelivery::Code) {
             $made = $this->requests->makePersonCode($personId, $agreement, $by);
             if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::MembersSignatureRequestCreate) {
-                // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
+                // A maker whose permission went between the permission step and the records: refused at the records, and counted as that step counts it.
                 return RecordPermissions::notPermitted($request, Permission::MembersSignatureRequestCreate);
             }
 
@@ -127,7 +127,7 @@ final readonly class CreatePersonSignatureRequest
         }
         $sent = $this->emails->sendToPerson($personId, $agreement, $by, $email);
         if ($sent instanceof Refusal && $sent->code === RefusalCode::PermissionMissing && $sent->permission === Permission::MembersSignatureRequestCreate) {
-            // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
+            // A maker whose permission went between the permission step and the records: refused at the records, and counted as that step counts it.
             return RecordPermissions::notPermitted($request, Permission::MembersSignatureRequestCreate);
         }
 

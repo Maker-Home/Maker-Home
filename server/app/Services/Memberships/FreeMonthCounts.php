@@ -125,7 +125,6 @@ final readonly class FreeMonthCounts
      * The months used of each of some grants of one membership, the used months of the membership counted
      * against its grants not taken back, the oldest first. A grant taken back has none used.
      *
-     * @param  Membership  $membership  The membership.
      * @param  list<FreeMonthGrant>  $grants  Some of its grants.
      * @return array<int, int> By the grant's row key.
      */

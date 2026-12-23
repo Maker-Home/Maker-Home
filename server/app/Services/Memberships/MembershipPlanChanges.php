@@ -73,42 +73,27 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Changes of a membership's plan (MEM-7, PAY-38 to PAY-44, D306): the one place a change is
- * previewed, made, removed, applied and failed.
+ * The one writer of changes of a membership's plan (MEM-7, PAY-38 to PAY-44).
  *
- * Every change is prorated for today by {@see Proration::change()}, and which way it goes is worked out from
- * that by {@see PlanChangeDirection::of()}. The credit is the present term's line as it stands before tax, by
- * the day from today to the term's end, and never more than the old plan's price gives; the charge is the new
- * plan's price for those days, or for a whole new term from today where the term length changes; the
- * difference is rounded once in the member's favor. A move up or the same takes effect at once, for the
- * member or an admin: the change, one invoice of type `planChange` with its two lines, and where something is
- * owed the charge's order to the payer's saved method, are written in one transaction, and the plan changes
- * when the charge line is paid in full ({@see recordPaid()}). A charge that fails or is dropped voids the
- * invoice whole, so no debt, credit or recovery case is left, marks the change failed, and tells the payer
- * why ({@see chargeEnded()}). A move down is made only by a caller who may change another person's
- * membership, who chooses how it takes effect: at the end of the paid term, when only the change is written,
- * nothing is given back, the billing schedule prices that renewal at the new plan, the daily job marks it
- * applied, and until then it can be removed; or now, when its invoice is raised as for a move up, its credit
- * line pays its charge line at once, and the rest is left to the payer as credit, of which as much as the
- * payment that paid the present term can take is refunded to its method in the same act: the refund's order
- * is made and confirmed with the change, it pays out that credit and not the term's line, the credit is held
- * while it is under way, and a refund that fails leaves the credit to spend and the plan as changed. Canceling or ending the
- * membership removes a change scheduled ({@see ScheduledPlanChanges}). While a free month covers the present
- * term, any change, up, down or the same, of plan or of term, is taken as a change at the end of that term,
- * whatever way was asked, and charges and gives back nothing, so a free month is never charged for and never
- * becomes credit (PAY-73); the months left wait for the renewals after it. A change of term length made at once
- * starts the new term today: that day becomes the account's billing day, and the membership is paid through
- * the new term's last day.
- *
- * Every write takes the people first and then the membership's row for update, the order a merge and a
- * cancellation take them in, so two changes asked at once take turns and the second is refused as waiting
- * behind the first, and a change and a cancel never cross. The database holds one waiting change for one
- * membership as well. A change takes the ledger lock of every payer of the lines that may pay for the
- * present term before those rows, the ledger's one order ({@see Ledger}), and reads no figure of them
- * before it, so a void, a refund or a refund's confirmation of the present line never lands between its
- * pricing and its invoice. The credit line names the present line it
- * gives back part of, which then stands at that much less, so the same days are never given back twice by a
- * void, a refund or a second change in the term, which is worked from the first change's charge line.
+ * Every change is prorated for today by {@see Proration::change()}: the credit is the present term's line
+ * as it stands before tax, by the day from today to the term's end, never more than the old plan's price
+ * gives; the charge is the new plan's price for those days, or for a whole new term from today where the
+ * term length changes; and the difference is rounded once in the member's favor. A move up or the same takes
+ * effect at once: the change, one invoice of type `planChange` with its two lines and, where something is
+ * owed, the charge's order to the payer's saved method are written in one transaction, the plan changes
+ * when the charge line is paid in full, and a charge that fails or is dropped voids the invoice whole, marks
+ * the change failed and tells the payer. A move down is made only by a caller who may change another
+ * person's membership, at the end of the paid term, when only the change is written and it can be removed
+ * until then, or now, when its credit line pays its charge line at once and as much of the rest as the
+ * payment that paid the present term can take is refunded to its method in the same act, the credit held
+ * while the refund is under way. While a free month covers the present term every change waits for the
+ * term's end and charges and gives back nothing (PAY-73). A change of term length made at once starts the
+ * new term today, which becomes the account's billing day. Every write takes the people first and then the
+ * membership's row for update, the order a merge and a cancellation take them in, and the database holds
+ * one waiting change for one membership; a change takes the ledger lock of every payer of the lines that
+ * may pay for the present term before those rows, the ledger's one order ({@see Ledger}), and reads no
+ * figure of them before it. The credit line names the present line it gives back part of, which then
+ * stands at that much less, so the same days are never given back twice.
  */
 final readonly class MembershipPlanChanges
 {
@@ -132,13 +117,13 @@ final readonly class MembershipPlanChanges
      * @param  MembershipRepository  $memberships  The paid spans a change of term length moves.
      * @param  HookAnnouncer  $hooks  Announces a change in effect.
      * @param  Dispatcher  $jobs  Pushes the notice of a change whose charge failed.
-     * @param  MembershipDays  $days  Today.
      * @param  LoggerInterface  $log  The log.
      * @param  RefundOrders  $refunds  How much of a move down made now goes back to the payment method, and its refund's order.
      * @param  RefundsUnderWay  $underWay  Whether a refund of the present term's line is under way.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      * @param  PresentTerms  $terms  The present term's line, what it stands at, and the term it pays for.
      * @param  FirstTerms  $firstTerms  Whether its first term waits for a program.
+     * @param  MembershipDays  $days  Today.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -166,8 +151,6 @@ final readonly class MembershipPlanChanges
     /**
      * What a change of plan would do, written nowhere (PAY-39).
      *
-     * @param  Membership  $membership  The membership.
-     * @param  Plan  $to  The plan it would move to.
      * @param  bool  $anyPlan  Whether the caller may choose any plan, as one who may assign memberships may;
      *                         otherwise only a plan sold online.
      * @param  true|Refusal  $mayMoveDown  True where the caller may change another person's membership, and
@@ -196,8 +179,6 @@ final readonly class MembershipPlanChanges
      * Change a membership's plan: at once, with its charge ordered where something is owed, or, for a move
      * down an admin lets the member finish the paid term, on the day after the paid-through day.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  Plan  $to  The plan it moves to.
      * @param  ?PlanChangeTimeframe  $takesEffect  How a move down takes effect, as the caller chose; null for any other change.
      * @param  string  $effectiveOn  The day it takes effect, as the preview gave it for that way, `Y-m-d`.
      * @param  ?Money  $refundAmount  For a move down made now, what the review showed is refunded to the
@@ -242,8 +223,6 @@ final readonly class MembershipPlanChanges
      * free month covers the present term. One removed,
      * applied or failed already is answered as it stands, and nothing is written.
      *
-     * @param  Membership  $membership  The membership the path named.
-     * @param  MembershipPlanChange  $change  The change, of that membership.
      * @return MembershipPlanChange|Refusal A refusal: `inChargeElsewhere` for a membership the import source
      *                                      bills; `membershipEnded` for one that has ended; `paymentUnderWay`
      *                                      for a change whose charge is not settled yet: once it is, the change
@@ -283,8 +262,6 @@ final readonly class MembershipPlanChanges
      * pending is left as it is. Run by the ledger's handler, inside the payment's transaction, or the
      * invoice's where its credit line paid it; it writes, announces, and refuses nothing.
      *
-     * @param  PaidLine  $paid  The line paid in full.
-     *
      * @throws \RuntimeException When the billing day or the paid span of a change of term length is refused:
      *                           the ledger then keeps the money as it does for any handler that throws.
      */
@@ -310,8 +287,6 @@ final readonly class MembershipPlanChanges
      * so nothing is owed, nothing is credited and no recovery case is opened, the change is marked failed, and
      * the payer is told why. A charge that succeeded is followed by the handler of its line. Told by the charge
      * worker inside the transaction that records the outcome.
-     *
-     * @param  Charge  $charge  The charge, settled.
      */
     public function chargeEnded(Charge $charge): void
     {
@@ -366,13 +341,9 @@ final readonly class MembershipPlanChanges
     /**
      * The change made inside its transaction.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  Plan  $to  The plan it moves to.
      * @param  ?PlanChangeTimeframe  $takesEffect  How a move down takes effect; null for any other change.
-     * @param  string  $effectiveOn  The day asked.
      * @param  ?Money  $refundAmount  What a move down made now refunds to the payment method, as asked.
      * @param  Money  $shown  What the change charges, as the caller was shown it.
-     * @param  ActedBy  $by  Who asks.
      * @param  true|Refusal  $mayMoveDown  True where the caller may make a move down.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      *
@@ -492,10 +463,7 @@ final readonly class MembershipPlanChanges
      * invoice left through the payment that paid the present term, and is not a refund of that term's line,
      * which stays paid in full. The credit is held while the refund is under way.
      *
-     * @param  Invoice  $invoice  The change's invoice, raised.
      * @param  Payment  $payment  The payment that paid the present term.
-     * @param  Money  $amount  What goes back to its method.
-     * @param  Plan  $to  The plan it moves to.
      * @param  ActedBy  $by  The admin or the integration key who makes the change.
      *
      * @throws PlanChangeRefused Where the refunds part refuses, so every write of the change is undone.
@@ -531,7 +499,6 @@ final readonly class MembershipPlanChanges
      * where that is later than it was paid through, or by correcting each span that ran past it where it is
      * earlier (PAY-44).
      *
-     * @param  Membership  $membership  The membership.
      * @param  InvoiceLine  $line  The charge line, which names the new term's days.
      *
      * @throws \RuntimeException When the day or a span is refused.
@@ -571,8 +538,6 @@ final readonly class MembershipPlanChanges
      * Why a membership's plan is not changed to a plan now, if it is not: the biller, an end, a cancel or an
      * assignment, its own standing, a first term not started (MEM-24), a change waiting, then the plan.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  Plan  $to  The plan asked.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      */
     private function refusal(Membership $membership, Plan $to, bool $anyPlan): ?Refusal
@@ -646,7 +611,6 @@ final readonly class MembershipPlanChanges
      * the rest as credit.
      *
      * @param  Membership  $membership  The membership, which nothing refuses.
-     * @param  Plan  $to  The plan it moves to.
      * @param  ?string  $changeId  The change the lines are for, by public id; null for a preview, whose lines name the membership.
      * @return PlanChangePreview|Refusal What the price quote refuses.
      *
@@ -663,7 +627,7 @@ final readonly class MembershipPlanChanges
         $line = $this->terms->line($membership, $today);
         // Only the latest line holding today gives back, and only while it stands above nothing: a line void,
         // one given back whole, or none at all (a term paid at the import source) gives back nothing and is
-        // not named, and no earlier line and no plan's price stands in for it (PAY-42, R645).
+        // not named, and no earlier line and no plan's price stands in for it (PAY-42).
         $standing = $this->terms->standing($line);
         $named = $standing > 0 ? $line : null;
         $term = $this->terms->term($billingDay, $from->term, $line, $today);
@@ -741,7 +705,6 @@ final readonly class MembershipPlanChanges
      * and the later lines that give back part of it have not returned yet, and the rest as its price
      * ({@see LedgerReader::taxLeftOf()}).
      *
-     * @param  InvoiceLine  $line  The line it gives back part of.
      * @param  int  $standing  What the line still stands at, above nothing.
      * @param  \Closure(int): DueItem  $creditItem  The credit item, given its price before tax.
      * @param  PricedLine  $quoted  The credit line as the price quote priced it.
@@ -768,7 +731,7 @@ final readonly class MembershipPlanChanges
 
     /**
      * Take the ledger lock of every payer of the lines that may pay for the term holding today, and of the
-     * membership's payer, in the order of their keys, before any figure of them is read (R645, PAY-16): so
+     * membership's payer, in the order of their keys, before any figure of them is read (PAY-16): so
      * no void, refund or refund's confirmation of those lines lands between the change's reading of what the
      * present line stands at and its invoice.
      *
@@ -839,8 +802,6 @@ final readonly class MembershipPlanChanges
 
     /**
      * Who pays for a membership now: its household's payer, or its own.
-     *
-     * @param  Membership  $membership  The membership.
      */
     private function payerOf(Membership $membership): Person
     {
@@ -851,8 +812,6 @@ final readonly class MembershipPlanChanges
 
     /**
      * Announce a change in effect.
-     *
-     * @param  MembershipPlanChange  $change  The change, applied.
      */
     private function announce(MembershipPlanChange $change): void
     {
@@ -870,10 +829,7 @@ final readonly class MembershipPlanChanges
     /**
      * What a line of a change says, with the days and the rate it was worked from (PAY-42).
      *
-     * @param  string  $what  What it is for.
-     * @param  int  $days  How many days.
      * @param  string  $firstDay  The first of them, `Y-m-d`; they run to the term's last day.
-     * @param  Term  $term  The term those days are of.
      * @param  Money  $termPrice  The price of a whole term it was worked from.
      * @param  PlanTerm  $length  Monthly or yearly.
      */

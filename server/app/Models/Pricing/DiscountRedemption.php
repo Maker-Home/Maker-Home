@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One use of a discount code, claimed by an order (PAY-17; the plan's decision 11): the
+ * One use of a discount code, claimed by an order (PAY-17): the
  * code, the person who pays, and the order's type and own reference, one claim an order and a code. A
  * claim not released is a use while its order is live; one released, because its order was dropped or
  * failed or an admin freed it, is not. The changes a row takes are its release, its payer given when the
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $discount_code_id
- * @property ?int $person_id The person who pays; null for a purchase's buyer not yet on record, until the purchase
+ * @property ?int $person_id The person who pays; null for a purchase's buyer not on record, until the purchase
  *                           is completed.
  * @property ?ClaimingOrderType $order_type The type of the order that claimed it; null for a claim made
  *                                          before claims named their type, which always counts.

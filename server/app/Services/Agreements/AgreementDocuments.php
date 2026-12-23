@@ -116,9 +116,6 @@ final readonly class AgreementDocuments
 
     /**
      * One version of an agreement by its number, or null.
-     *
-     * @param  Document  $agreement  The agreement.
-     * @param  int  $number  The number.
      */
     public function findVersion(Document $agreement, int $number): ?DocumentVersion
     {
@@ -127,8 +124,6 @@ final readonly class AgreementDocuments
 
     /**
      * The agreement a version is of.
-     *
-     * @param  DocumentVersion  $version  The version.
      */
     public function agreementOf(DocumentVersion $version): Document
     {
@@ -138,6 +133,7 @@ final readonly class AgreementDocuments
     /**
      * The current version of each of some agreements, the one with the highest number, as
      * {@see VERSION_DETAILS} reads it, in one statement.
+     *
      *
      * @param  list<Document>  $agreements  The agreements.
      * @return array<int, DocumentVersion> By the agreements' row keys.
@@ -172,8 +168,6 @@ final readonly class AgreementDocuments
      * published, signing cleared or the document retired among them. The caller asks the row it is given
      * whether the document is still one to sign.
      *
-     * @param  Document  $agreement  The agreement.
-     *
      * @throws \LogicException When no transaction is open, where the lock would end at once.
      */
     public function lockToSign(Document $agreement): Document
@@ -191,7 +185,6 @@ final readonly class AgreementDocuments
      * every one the person has a signature of, so what they signed stays on their record. The agreements asked
      * are worked out before the page is read, so the page is full and counted.
      *
-     * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @param  list<int>  $asked  The row keys of the agreements in use asked of the person ({@see AskedAgreements::inUseAskedOf()}).
      * @return Page<Document>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
@@ -219,7 +212,6 @@ final readonly class AgreementDocuments
      * statement that opens a version to its signer for as long as the signature is on record, whoever the document
      * is for now.
      *
-     * @param  DocumentVersion  $version  The version.
      * @param  PublicId  $personId  The person, by their public id.
      */
     public function signedBy(DocumentVersion $version, PublicId $personId): bool
@@ -237,8 +229,6 @@ final readonly class AgreementDocuments
      * Whether anyone has signed a version, whatever has become of the signature since: a signature that ran out,
      * was voided or was given by a guardian is still a signature of it (AGR-1, AGR-2). A version so signed is never
      * deleted.
-     *
-     * @param  DocumentVersion  $version  The version.
      */
     public function signedByAnyone(DocumentVersion $version): bool
     {

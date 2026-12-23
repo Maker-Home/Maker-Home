@@ -39,8 +39,6 @@ final readonly class FreeMonthGrantResources
     /**
      * One page of a membership's grants, the newest first.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<FreeMonthGrantResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Membership $membership, PageRequest $page): Page|Refusal
@@ -58,8 +56,6 @@ final readonly class FreeMonthGrantResources
 
     /**
      * One grant, as a row of its membership's list gives it.
-     *
-     * @param  FreeMonthGrant  $grant  The grant.
      */
     public function one(FreeMonthGrant $grant): FreeMonthGrantResource
     {
@@ -71,7 +67,6 @@ final readonly class FreeMonthGrantResources
     /**
      * The answers for some grants of one membership, in their order.
      *
-     * @param  Membership  $membership  The membership.
      * @param  list<FreeMonthGrant>  $grants  Its grants.
      * @return list<FreeMonthGrantResource>
      */

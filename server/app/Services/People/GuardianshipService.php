@@ -62,7 +62,6 @@ final readonly class GuardianshipService implements GuardianshipRepository
      * by the one they have.
      *
      * @param  Person  $guardian  The payer.
-     * @param  Person  $child  The child.
      *
      * @throws RecordGone When either was merged into another person.
      */
@@ -107,7 +106,6 @@ final readonly class GuardianshipService implements GuardianshipRepository
     /**
      * Untie a guardian.
      *
-     * @param  Person  $guardian  The guardian.
      * @param  Person  $person  The child.
      *
      * @throws RecordGone When either was merged into another person.
@@ -130,7 +128,6 @@ final readonly class GuardianshipService implements GuardianshipRepository
     /**
      * The guardians on record, while the person is under 18.
      *
-     * @param  Person  $person  The person.
      * @return list<Person>
      */
     #[\Override]
@@ -180,7 +177,6 @@ final readonly class GuardianshipService implements GuardianshipRepository
     /**
      * The children under 18 a person is a guardian of, whether each is under 18 read for them all at once.
      *
-     * @param  Person  $guardian  The guardian.
      * @return list<Person>
      */
     #[\Override]
@@ -225,7 +221,6 @@ final readonly class GuardianshipService implements GuardianshipRepository
     /**
      * The tie between two people, if there is one.
      *
-     * @param  Person  $guardian  The guardian.
      * @param  Person  $person  The child.
      */
     private function tie(Person $guardian, Person $person): ?Guardianship
@@ -250,8 +245,6 @@ final readonly class GuardianshipService implements GuardianshipRepository
 
     /**
      * Whether any guardian is tied to a person on record, whatever their age reads now.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function hasGuardianOnRecord(Person $person): bool

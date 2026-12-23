@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Support\People\AgeBand;
 
 /**
- * The children a payer added to a plan (MEM-2, D273): read from the place they hold now, which
+ * The children a payer added to a plan (MEM-2, ACC-18): read from the place they hold now, which
  * keeps the band they were added as, and from whether they have signed in, which the sign-in part answers.
  * Nothing is stored about it, so a first sign-in ends it by itself (P6).
  */
@@ -34,8 +34,6 @@ final readonly class PlanChildService implements PlanChildren
 
     /**
      * Whether a person is a child a payer added who has never signed in.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isPendingSignIn(Person $person): bool
@@ -68,7 +66,6 @@ final readonly class PlanChildService implements PlanChildren
      * Whether a date of birth puts a person outside the age band they were added to their place in. A band
      * that starts no band now runs from its start with no end, as the accept reads it.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
      */
     #[\Override]
@@ -89,8 +86,6 @@ final readonly class PlanChildService implements PlanChildren
 
     /**
      * Whether the place a person holds now was added in a child's age band.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isAddedAsChild(Person $person): bool

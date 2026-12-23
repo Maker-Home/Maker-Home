@@ -20,9 +20,8 @@ use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 
 /**
- * Add a person to a plan that covers more than one person (MEM-2, D271, D124, AGE-1, R166,
- * SEC-14, SEC-16): a client calls it when the payer, or an admin acting for them, gives a person's legal name,
- * email address and age group on Manage membership. A child, in an age group that ends by 18, is on
+ * Add a person to a plan that covers more than one person (MEM-2, AGE-1, SEC-14, SEC-16): the
+ * payer, or an admin acting for them, gives a person's legal name, email address and age group. A child, in an age group that ends by 18, is on
  * the plan at once, with the payer as their guardian; an address given becomes the one they sign in with, and
  * the link to set up their sign-in is sent to it. An adult is sent an invitation to accept, which holds a place
  * on the plan until it runs out; an address invited before is sent its invitation again, with a new time. No

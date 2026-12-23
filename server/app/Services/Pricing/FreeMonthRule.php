@@ -38,7 +38,6 @@ final readonly class FreeMonthRule implements PriceRule
      *
      * @param  DueItem  $item  The line, at its list price.
      * @param  int  $position  The line's position among the request's items.
-     * @param  PriceRequest  $request  The request.
      */
     #[\Override]
     public function adjust(DueItem $item, int $position, PriceRequest $request): PriceVerdict

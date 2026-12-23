@@ -30,8 +30,6 @@ final readonly class DirectorySyncResources
 
     /**
      * The answer of one channel.
-     *
-     * @param  DirectorySyncRecord  $channel  The channel.
      */
     public function one(DirectorySyncRecord $channel): DirectorySync
     {
@@ -40,6 +38,7 @@ final readonly class DirectorySyncResources
 
     /**
      * The answers of some channels, in their order.
+     *
      *
      * @param  list<DirectorySyncRecord>  $channels  The channels.
      * @return list<DirectorySync>

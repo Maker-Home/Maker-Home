@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  * A person has at most one email address and one phone number that messages go to. Changing one to an
  * address the person already has another point for moves the mark to that point, so a sign-in address
  * is also where messages go when the person says so; a point that is the sign-in address is never
- * removed or rewritten here, only no longer used for messages. For a person who signs in, an email
+ * removed or rewritten here, only unmarked for messages. For a person who signs in, an email
  * address of their own for messages is a separate one: until it is confirmed their messages still go
  * to the sign-in address, and removing it puts them back there (MEM-21). Changing an address in place clears its confirmation
  * and its reason for not working, which belonged to the old address. An address typed here is
@@ -177,7 +177,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Change the details sent.
      *
-     * @param  Person  $person  The person.
      * @param  UpdateDetailsRequest  $change  What to change.
      * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name;
      *                        `dateOfBirthOnRecord` for an age saved beside a date of birth, asked of the
@@ -259,7 +258,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Mark the address a person's messages go to as confirmed.
      *
-     * @param  Person  $person  The person.
      * @param  string  $address  The address the link was sent to, ignoring case.
      *
      * @throws RecordGone When the person was merged into another.
@@ -285,7 +283,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Mark the phone number a person's messages go to as confirmed.
      *
-     * @param  Person  $person  The person.
      * @param  string  $number  The number as it is on record, compared exactly.
      *
      * @throws RecordGone When the person was merged into another.
@@ -312,8 +309,6 @@ final readonly class PersonRecordService implements PersonRepository
      * Set a person's legal name, with no reason. The display name follows it while the two were the same.
      * Whether the name is locked is read under the person's lock, so a check recorded meanwhile is seen.
      *
-     * @param  Person  $person  The person.
-     * @param  string  $legalName  The legal name.
      * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name.
      *
      * @throws RecordGone When the person was merged into another.
@@ -336,8 +331,6 @@ final readonly class PersonRecordService implements PersonRepository
      * Correct a person's legal name, with the reason given. Every refusal is decided under the person's
      * lock, so a check recorded meanwhile is seen.
      *
-     * @param  Person  $person  The person.
-     * @param  string  $legalName  The legal name.
      * @param  ?string  $reason  Why it changes; null for none.
      * @param  ?PublicId  $by  The person answerable for the correction: the person correcting it, or the maker of the integration key that does; null for none.
      * @return Person|Refusal A refusal with code `ownRecord` or `invalidArgument`.
@@ -375,7 +368,6 @@ final readonly class PersonRecordService implements PersonRepository
      * changed.
      *
      * @param  Person  $person  The person, held.
-     * @param  string  $legalName  The legal name.
      * @param  ?string  $reason  Why it changes; null for none.
      */
     private function writeLegalName(Person $person, string $legalName, ?string $reason): Person
@@ -392,7 +384,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Correct or remove a person's date of birth.
      *
-     * @param  Person  $person  The person.
      * @param  ?\DateTimeImmutable  $dateOfBirth  The day; null removes it.
      *
      * @throws RecordGone When the person was merged into another.
@@ -406,7 +397,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Write a date of birth the person gave, where none is held.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $dateOfBirth  The day.
      *
      * @throws RecordGone When the person was merged into another.
@@ -431,7 +421,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Write the date of birth a person gives on their own record, once.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
      * @param  \Closure(Person): ?Refusal  $check  The refusal the day is given under, asked of the held record; null for none.
      *
@@ -464,7 +453,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Every way to reach the person.
      *
-     * @param  Person  $person  The person.
      * @return list<ContactPoint>
      */
     #[\Override]
@@ -495,8 +483,6 @@ final readonly class PersonRecordService implements PersonRepository
 
     /**
      * The address messages go to.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getEmail(Person $person): ?ContactPoint
@@ -506,8 +492,6 @@ final readonly class PersonRecordService implements PersonRepository
 
     /**
      * The address the person set for their messages, confirmed or not.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getMessageEmail(Person $person): ?ContactPoint
@@ -519,7 +503,6 @@ final readonly class PersonRecordService implements PersonRepository
      * The address messages go to of each of some people: the point marked for messages, where it is
      * confirmed, is the sign-in address, or the person has no sign-in address; else the sign-in address.
      *
-     * @param  list<Person>  $people  The people.
      * @return array<int, ContactPoint> By the people's row keys.
      */
     #[\Override]
@@ -557,8 +540,6 @@ final readonly class PersonRecordService implements PersonRepository
 
     /**
      * The phone number.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getPhone(Person $person): ?ContactPoint
@@ -569,7 +550,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * The address each of some people set for their messages, confirmed or not.
      *
-     * @param  list<Person>  $people  The people.
      * @return array<int, ContactPoint> By the people's row keys.
      */
     #[\Override]
@@ -581,7 +561,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * The phone number of each of some people.
      *
-     * @param  list<Person>  $people  The people.
      * @return array<int, ContactPoint> By the people's row keys.
      */
     #[\Override]
@@ -593,7 +572,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Write one corrected column, announcing the change when there is one.
      *
-     * @param  Person  $person  The person.
      * @param  string  $column  `date_of_birth`.
      * @param  string  $field  The API's name of that column, which the hook names as changed.
      * @param  ?string  $value  Its new value.
@@ -662,9 +640,6 @@ final readonly class PersonRecordService implements PersonRepository
 
     /**
      * The person's point of a type that messages go to.
-     *
-     * @param  Person  $person  The person.
-     * @param  ContactPointType  $type  Its type.
      */
     private function messagePoint(Person $person, ContactPointType $type): ?ContactPoint
     {
@@ -675,7 +650,6 @@ final readonly class PersonRecordService implements PersonRepository
      * Each of some people's point of a type that messages go to, in one read.
      *
      * @param  list<Person>  $people  The people.
-     * @param  ContactPointType  $type  Its type.
      * @return array<int, ContactPoint> By the people's row keys; a person with none is not there.
      */
     private function messagePointsOf(array $people, ContactPointType $type): array
@@ -710,7 +684,7 @@ final readonly class PersonRecordService implements PersonRepository
             return $this->setMessagePoint($person, ContactPointType::Email, $value, $confirmed);
         }
         if ($confirmed && $signIn->confirmed_at === null) {
-            // The import vouches for the address it gives, which then counts as confirmed (R120).
+            // The import vouches for the address it gives, which then counts as confirmed (SEC-14).
             $signIn->confirmed_at = CarbonImmutable::instance($this->clock->now())->utc();
         }
         $current = $this->messagePoint($person, ContactPointType::Email);
@@ -738,7 +712,7 @@ final readonly class PersonRecordService implements PersonRepository
      * @param  ?string  $value  The address; null for none.
      * @param  bool  $confirmed  Whether the address counts as confirmed, as one an import brought does: a new
      *                           one, or the one stored already, which is then marked confirmed with
-     *                           nothing announced (R120).
+     *                           nothing announced (SEC-14).
      * @return bool Whether the address changed.
      */
     private function setMessagePoint(Person $person, ContactPointType $type, ?string $value, bool $confirmed = false): bool
@@ -801,9 +775,9 @@ final readonly class PersonRecordService implements PersonRepository
     }
 
     /**
-     * Stop sending messages to a point: a sign-in address stays, as one no longer for messages; any
-     * other point is removed, and the person is marked changed with it, since a removed point names its
-     * person no longer and what follows a change (the search copy among it) must still hear of the person.
+     * Stop sending messages to a point: a sign-in address stays, as one not for messages; any
+     * other point is removed, and the person is marked changed with it, since a removed point stops naming
+     * its person and what follows a change (the search copy among it) must still hear of the person.
      *
      * @param  Person  $person  Whose point it is.
      * @param  ContactPoint  $point  The point messages go to now.
@@ -823,7 +797,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Put a postal address, or none, on the person's columns.
      *
-     * @param  Person  $person  The person.
      * @param  ?PostalAddress  $address  The address; null for none.
      */
     private function fillPostalAddress(Person $person, ?PostalAddress $address): void
@@ -842,7 +815,6 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * Put an emergency contact, or none, on the person's columns.
      *
-     * @param  Person  $person  The person.
      * @param  ?EmergencyContact  $contact  The contact; null for none.
      */
     private function fillEmergencyContact(Person $person, ?EmergencyContact $contact): void

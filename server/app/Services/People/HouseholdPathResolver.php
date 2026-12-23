@@ -13,9 +13,7 @@ use App\Models\People\Household;
  */
 final readonly class HouseholdPathResolver implements PathRecordResolver
 {
-    /**
-     * @param  HouseholdRepository  $households  The households.
-     */
+    /** Takes what the resolver reads with. */
     public function __construct(private HouseholdRepository $households) {}
 
     /**

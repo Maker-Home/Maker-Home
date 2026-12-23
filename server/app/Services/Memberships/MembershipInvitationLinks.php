@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The single-purpose link of an invitation to take a place on a plan (MEM-2, D271, SEC-32): it
+ * The single-purpose link of an invitation to take a place on a plan (MEM-2, SEC-32): it
  * reads that one invitation and accepts or declines it. It goes to the address invited, never to a person on
  * record, so opening it proves the address and tells nobody whether that address is on file (SEC-16). It
  * works while the invitation waits for its answer and has not run out: after an answer, a cancel or its end
@@ -43,8 +43,6 @@ final readonly class MembershipInvitationLinks
 
     /**
      * The address of the link of an invitation, made now; null where no first-party frontend is registered.
-     *
-     * @param  MembershipInvitation  $invitation  The invitation.
      */
     public function link(MembershipInvitation $invitation): ?string
     {
@@ -59,8 +57,6 @@ final readonly class MembershipInvitationLinks
 
     /**
      * An invitation a link is issued for, with the address it goes to.
-     *
-     * @param  string  $invitationId  The invitation's public id.
      */
     public function subject(string $invitationId): ?LinkSubject
     {
@@ -71,8 +67,6 @@ final readonly class MembershipInvitationLinks
 
     /**
      * Whether the link of an invitation still works: it waits for its answer and has not run out.
-     *
-     * @param  string  $invitationId  The invitation's public id.
      */
     public function stands(string $invitationId): bool
     {

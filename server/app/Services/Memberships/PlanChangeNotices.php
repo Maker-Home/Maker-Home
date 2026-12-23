@@ -81,8 +81,6 @@ final readonly class PlanChangeNotices
     /**
      * Send the notice of a change whose charge did not go through, where the change still stands as failed.
      *
-     * @param  string  $key  The notice's key, {@see FAILED}.
-     * @param  string  $planChangeId  The change's public id.
      * @return bool Whether it was handed to the notifier.
      *
      * @throws \LogicException For another key.

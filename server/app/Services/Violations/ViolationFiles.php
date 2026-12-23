@@ -63,7 +63,6 @@ final readonly class ViolationFiles
     /**
      * Add a file to a violation.
      *
-     * @param  Violation  $violation  The violation.
      * @param  \SplFileObject  $content  The file, read once from its start.
      * @return StoredFile|FileRefused|Refusal The file kept; refused for its type, its size or as empty; a
      *                                        refusal with code `violationFileLimitReached` where the violation
@@ -96,7 +95,6 @@ final readonly class ViolationFiles
     /**
      * The files of a violation, oldest first.
      *
-     * @param  Violation  $violation  The violation.
      * @return list<StoredFile>
      */
     public function of(Violation $violation): array
@@ -118,7 +116,6 @@ final readonly class ViolationFiles
     /**
      * One file of a violation, by its id; null for none of this violation's.
      *
-     * @param  Violation  $violation  The violation.
      * @param  string  $fileId  The file's id as it arrived.
      */
     public function find(Violation $violation, string $fileId): ?StoredFile
@@ -135,7 +132,6 @@ final readonly class ViolationFiles
     /**
      * A file, as a download that nothing along the way may keep.
      *
-     * @param  Violation  $violation  The violation.
      * @param  StoredFile  $file  One of its files.
      * @return StoredFileDownload|Refusal A refusal with code `unavailable` when it cannot be given now.
      */
@@ -147,7 +143,6 @@ final readonly class ViolationFiles
     /**
      * Remove a file of a violation not withdrawn.
      *
-     * @param  Violation  $violation  The violation.
      * @param  StoredFile  $file  One of its files.
      * @return true|Refusal A refusal with code `violationWithdrawn` where it is withdrawn, or `notFound` for a file gone meanwhile.
      */

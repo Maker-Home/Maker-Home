@@ -27,12 +27,12 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * Discount codes (PAY-17, R187): the one place a code is made, changed, found and listed.
+ * Discount codes (PAY-17): the one place a code is made, changed, found and listed.
  * Who may make or change one is the permission function's; each change is audited.
  *
  * A code is kept in capitals, so a payer may type it in any case, and two codes never differ only by case.
- * What it takes off is fixed when it is made, in the organization's currency where it is an amount (the
- * plan's decision 3); its words, its limits and its end can change, and it can be ended at once, for
+ * What it takes off is fixed when it is made, in the organization's currency where it is an amount; its
+ * words, its limits and its end can change, and it can be ended at once, for
  * good. How many times it is used is counted from its claims ({@see DiscountRedemptions}), never stored.
  *
  * A code is made under a named lock on its kept form, taken for the transaction before the check that it
@@ -214,7 +214,6 @@ final readonly class DiscountCodes
      * place and the total, as {@see listQuery()} lists them for a page, so nothing is filtered after the
      * rows are read and the read cannot show a code the list would not.
      *
-     * @param  DiscountCode  $code  The code.
      * @return Neighbors<DiscountCode>
      */
     public function neighbors(DiscountCode $code): Neighbors
@@ -250,8 +249,6 @@ final readonly class DiscountCodes
 
     /**
      * The public id of the one person a code is for; null for anyone.
-     *
-     * @param  DiscountCode  $code  The code.
      */
     public function forPersonPublicId(DiscountCode $code): ?string
     {
@@ -260,8 +257,6 @@ final readonly class DiscountCodes
 
     /**
      * The affiliation type a code is limited to; null for anyone.
-     *
-     * @param  DiscountCode  $code  The code.
      */
     public function affiliationTypeOf(DiscountCode $code): ?AffiliationType
     {

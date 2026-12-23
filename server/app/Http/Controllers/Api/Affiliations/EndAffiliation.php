@@ -16,9 +16,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * End an affiliation for a lower price early, with a reason (MEM-23): the person no longer holds
- * the affiliation. From today its holder's lower price no longer applies, and a purchase kept at it is
- * priced again before it is paid. An integration key given the permission ends one, which names the key.
+ * End an affiliation for a lower price early, with a reason (MEM-23): from today the person holds
+ * it no more, the lower price it gave stops, and a purchase kept at it is priced again before it is paid. An integration key given the permission ends one, which names the key.
  */
 final readonly class EndAffiliation
 {

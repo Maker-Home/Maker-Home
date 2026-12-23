@@ -19,7 +19,7 @@ final readonly class PersonAgreement
      * @param  string  $documentId  The document that must be signed, the agreement, by which its versions are read.
      * @param  string  $title  The title of the version the agreement stands at.
      * @param  int  $currentVersionNumber  The number of the version the person signs now.
-     * @param  bool  $asked  Whether it is asked of the person now: true while they may read it as its audience, everyone or the people in its set. A page offers to sign it only where this is true. False for an agreement no longer in use, and for one listed because the person signed it while it was asked of them.
+     * @param  bool  $asked  Whether it is asked of the person now: true while they may read it as its audience, everyone or the people in its set. It is signed only where this is true. False for a retired agreement, and for one listed because the person signed it while it was asked of them.
      * @param  bool  $current  Whether the person is current in it now, whether or not it is asked of them.
      * @param  list<AgreementSigner|string>  $stillToSign  Who still signs it before the person is current now: `person` for the person themselves, `guardian` for a parent or guardian of a person under 18. Empty where they are current, and where it is not asked of them; for an adult never more than `person`.
      * @param  list<AgreementSigner|string>  $signers  The parts it takes for the person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed.

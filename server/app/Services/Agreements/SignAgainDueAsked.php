@@ -16,8 +16,8 @@ use App\Support\Hooks\HookAnnouncement;
 /**
  * Who the hook `agreement.signAgainDue` still asks, read again as each of its notices is sent
  * (AGR-3, AGR-8, NTF-4): by the one reading of who is asked
- * ({@see AgreementSignatures::askedToSignAgain()}), as things stand now, so nobody is told of a person no
- * longer there, of one who has signed the version since, one no longer current, or of a day other than
+ * ({@see AgreementSignatures::askedToSignAgain()}), as things stand now, so nobody is told of a person
+ * gone, of one who has signed the version since, one not current now, or of a day other than
  * the hook's, and nothing goes once the day has come. It gives the notices of the hook what each fills
  * its words with: the agreement, the day in words, the version current now, whether the person is under
  * 18, and which parts are still to sign again, the person's own and, for a person under 18, a parent or
@@ -46,7 +46,6 @@ final readonly class SignAgainDueAsked
     /**
      * Whom the hook still asks, or null where nobody is asked by its day now.
      *
-     * @param  HookAnnouncement  $hook  The hook.
      * @return ?array{person: Person, agreement: Document, title: string, signAgainBy: string, currentNumber: int, under18: bool, toSignAgain: non-empty-list<AgreementSigner>} The title the agreement stands at, and the day in words.
      *
      * @throws \LogicException When the hook names no person, agreement or day.

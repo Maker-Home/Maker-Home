@@ -33,9 +33,6 @@ final readonly class RevokeBadgeEnrollment
 
     /**
      * Send it.
-     *
-     * @param  string  $personId  The person's id, from the path.
-     * @param  string  $badgeEnrollmentId  The phone's enrollment's id, from the path.
      */
     public function __invoke(Request $request, string $personId, string $badgeEnrollmentId): RedirectResponse
     {

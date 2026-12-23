@@ -12,24 +12,21 @@ use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Continuous good standing, worked out from the periods on record when asked and never stored
- * (MEM-17, VOT-2, MEM-6, P6): who a membership covers on a day, and since when each person
- * has been in good standing without a break up to a day.
+ * Continuous good standing, worked out from the periods on record when asked and never stored (MEM-17,
+ * VOT-2, MEM-6, P6): who a membership covers on a day, and since when each person has been in good standing,
+ * or a member, without a break up to a day.
  *
  * A day counts as good standing when a paid or assigned period of a membership that covers the person
  * covers that day, as the periods are recorded now, each read by its latest correction, and the person is
- * not suspended at the moment that day is asked about: its last moment, or now for today. So a renewal
- * paid late, inside grace, leaves no gap once its period is recorded from the day after the last one, and
- * a day in grace does not count. A membership covers its holder, and one that covers a household covers
- * each person on the days of their place in it, the holder and the payer included (R207). A membership
- * past its end, or canceled and past its last paid day, covers no day after it.
- *
- * Continuous membership is asked the same way, a day counting where a membership that covers the person
- * stands good or in grace on it by its own standing, and the person is not suspended: so a day in grace
- * keeps the run, as it keeps the person a member, and a lapse breaks it.
- *
- * Each question reads the memberships, their facts, the places in households and the suspensions once
- * for every person asked about, so what it costs does not grow with each person's history.
+ * not suspended at the moment that day is asked about: its last moment, or now for today. So a renewal paid
+ * late, inside grace, leaves no gap once its period is recorded from the day after the last one, and a day
+ * in grace does not count. A membership covers its holder, and one that covers a household covers each
+ * person on the days of their place in it, the holder and the payer included (MEM-2); a membership past
+ * its end, or canceled and past its last paid day, covers no day after it. Continuous membership is asked
+ * the same way, a day counting where a membership that covers the person stands good or in grace on it by
+ * its own standing and the person is not suspended, so a day in grace keeps the run and a lapse breaks it.
+ * Each question reads the memberships, their facts, the places in households and the suspensions once for
+ * every person asked about, so what it costs does not grow with each person's history.
  */
 final readonly class ContinuousStatus
 {
@@ -99,8 +96,8 @@ final readonly class ContinuousStatus
      * Since when each of some people has been in good standing on every day up to a day, that day
      * included: the first day of the unbroken run of days in good standing that reaches it.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, ?string> By the people's row keys: the first day, `Y-m-d`; null for one not in
      *                             good standing on the day.
      */
@@ -115,8 +112,8 @@ final readonly class ContinuousStatus
      * gives it, and not suspended. So a day in grace does not break the run, and a lapse, an end and a
      * suspension do.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, ?string> By the people's row keys: the first day, `Y-m-d`; null for one who is
      *                             not a member on the day.
      */
@@ -129,8 +126,8 @@ final readonly class ContinuousStatus
      * Since when each of some people has been covered without a break up to a day, by the days each
      * membership counts, a suspension breaking the run.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<int>  $personKeys  The people's row keys.
      * @param  \Closure(MembershipDetails): list<array{0: string, 1: ?string}>  $counted  The days a membership counts.
      * @return array<int, ?string> By the people's row keys; null for one not covered on the day.
      */
@@ -160,6 +157,7 @@ final readonly class ContinuousStatus
     /**
      * The days a period covers each person, as runs of days that neither overlap nor touch, the earliest
      * first.
+     *
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @param  \Closure(MembershipDetails): list<array{0: string, 1: ?string}>  $counted  The days a membership counts.
@@ -214,7 +212,6 @@ final readonly class ContinuousStatus
     /**
      * The days a membership's periods cover, each period cut at the last day the membership runs.
      *
-     * @param  MembershipDetails  $details  The membership's facts.
      * @return list<array{0: string, 1: ?string}> Each period's first and last day, null for one with no end.
      */
     private static function paidDays(MembershipDetails $details): array
@@ -235,7 +232,6 @@ final readonly class ContinuousStatus
      * The days a membership's own standing is good or grace, as runs, the earliest first: its standing
      * changes only on its boundary days, so each run is read from them.
      *
-     * @param  MembershipDetails  $details  The membership's facts.
      * @return list<array{0: string, 1: ?string}> Each run's first and last day, null for one with no end.
      */
     private static function memberDays(MembershipDetails $details): array
@@ -296,10 +292,10 @@ final readonly class ContinuousStatus
 
     /**
      * The last day up to a day on which each of some people was suspended at the moment that day is asked
-     * about, by the people part's one rule: a suspension holds from its start, and its end no longer holds.
+     * about, by the people part's one rule: a suspension holds from its start until its end.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, string> By the people's row keys, `Y-m-d`; a person never suspended by then is left out.
      */
     private function lastSuspendedDays(array $personKeys, string $day): array

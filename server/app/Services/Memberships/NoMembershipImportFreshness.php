@@ -28,7 +28,6 @@ final readonly class NoMembershipImportFreshness implements MembershipImportFres
     /**
      * Never.
      *
-     * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, ?\DateTimeImmutable>
      */
     #[\Override]

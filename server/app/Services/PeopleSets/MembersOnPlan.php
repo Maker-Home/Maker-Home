@@ -49,7 +49,6 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
     /**
      * Whether the person is a member at the moment through a membership on the plan.
      *
-     * @param  Person  $person  The person.
      * @param  ?string  $recordId  The plan's public id.
      * @param  \DateTimeImmutable  $at  The moment.
      */
@@ -65,7 +64,6 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      * Which of some plans the person is a member on at the moment, as {@see contains()} answers it for one: at most
      * one, the plan of the membership that makes them a member, their standing read once.
      *
-     * @param  Person  $person  The person.
      * @param  list<string>  $recordIds  The plans' public ids.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string>
@@ -83,7 +81,6 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
     /**
      * Where a person stands at a moment.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
@@ -153,8 +150,6 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
     /**
      * Whether the person's standing at a moment comes from a membership on the plan, and makes them a member.
      *
-     * @param  Person  $person  The person.
-     * @param  Plan  $plan  The plan.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     private function onPlan(Person $person, Plan $plan, \DateTimeImmutable $at): bool

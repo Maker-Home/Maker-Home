@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/people/{personId}/identity-checks`: record a check of the person's identity document
  * (MEM-13, MEM-18, recordIdentityCheck). It sends the document type, and the legal name as
- * the ID shows it only where it was typed otherwise than the form was drawn with and the document is a
+ * the ID shows it only where typed otherwise than the form was drawn with and the document is a
  * government ID; a locked legal name is drawn disabled and never sent. A form with no document type
  * chosen is sent back before anything is recorded. The check is sent with the idempotency key the form's
  * page drew, so a second press records no second check (API-4). A refusal goes back to the form, in the
@@ -47,9 +47,6 @@ final readonly class RecordIdentityCheck
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

@@ -78,9 +78,6 @@ final class PersonMessagesReader implements PooledReader
 
     /**
      * Read the list's query from the page's address, forgetting what was asked before.
-     *
-     * @param  Request  $request  The page's request.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function open(Request $request, string $personId): void
     {

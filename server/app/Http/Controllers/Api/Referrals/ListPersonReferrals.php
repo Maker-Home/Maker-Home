@@ -13,8 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the referrals a person made (REF-4, SEC-10), the newest first: the member's portal
- * draws them on its referrals page, each with who joined, the day they joined and where it stands now. Why
+ * List the referrals a person made (REF-4, SEC-10), the newest first, each with who joined, the day they joined and where it stands now. Why
  * one earned nothing, the day one qualifies and the reward one gave are given only to a caller who lists
  * every membership. A member in good standing
  * or grace lists their own; a role or an integration key that carries the permission lists anyone's. Another

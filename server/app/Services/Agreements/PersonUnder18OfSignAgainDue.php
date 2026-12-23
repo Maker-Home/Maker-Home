@@ -48,7 +48,6 @@ final readonly class PersonUnder18OfSignAgainDue implements NotificationReceiver
      * they have an address on a channel of the notice.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  HookAnnouncement  $hook  The hook.
      *
      * @throws \LogicException When the hook names no person, agreement or day.
      */

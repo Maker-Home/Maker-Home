@@ -12,7 +12,7 @@ use App\Support\Agreements\AgreementsSettings;
 
 /**
  * The one answer to which agreements a membership's cover is held to (MEM-4, MEM-6,
- * MIG-24, the plan's decision 44): what joining asks to be signed and what the standing condition holds a
+ * MIG-24): what joining asks to be signed and what the standing condition holds a
  * cover at pending for both ask it here.
  *
  * A cover that began on a day is held to each agreement that was required on that day: one that holds

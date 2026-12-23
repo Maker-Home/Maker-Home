@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The catalogue of violation types (VIO-1): made, changed and retired by an admin, and read by
- * the forms that record a violation, which offer only the types not retired. A name is unique among the types
+ * The catalogue of violation types (VIO-1): made, changed and retired by an admin; a violation is
+ * recorded only of a type not retired. A name is unique among the types
  * not retired, in any case, taken under a lock of its own so that two requests do not take it at once. A
  * change to a type changes nothing recorded: each violation keeps its own copy of what it needs.
  */
@@ -127,7 +127,7 @@ final readonly class ViolationTypes
     }
 
     /**
-     * Retire a type now: it is offered on no form, and the violations of it keep it.
+     * Retire a type now: no new violation takes it, and the violations of it keep it.
      *
      * @param  ViolationType  $type  The type; it is given the stored values after the change.
      * @return ViolationType|Refusal A refusal with code `alreadyRetired` for a type retired already, which stays as it is.
@@ -159,8 +159,6 @@ final readonly class ViolationTypes
 
     /**
      * A type not retired by its name, in any case; null for none.
-     *
-     * @param  string  $name  The name.
      */
     public function named(string $name): ?ViolationType
     {
@@ -169,8 +167,6 @@ final readonly class ViolationTypes
 
     /**
      * Whether any violation of a type is on record.
-     *
-     * @param  ViolationType  $type  The type.
      */
     public function inUse(ViolationType $type): bool
     {
@@ -227,7 +223,6 @@ final readonly class ViolationTypes
     /**
      * The refusal of a name another type not retired has in any case, taken under the name's lock for the transaction.
      *
-     * @param  string  $name  The name.
      * @param  ?int  $except  The row key of the type being changed; null for a new one.
      *
      * @throws \RuntimeException When another request taking the same name holds it past the wait.

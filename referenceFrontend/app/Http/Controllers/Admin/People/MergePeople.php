@@ -41,7 +41,6 @@ final readonly class MergePeople
      * Send it.
      *
      * @param  Request  $request  The form's request, with the merged record's id and the sign-in kept.
-     * @param  string  $personId  The record kept, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

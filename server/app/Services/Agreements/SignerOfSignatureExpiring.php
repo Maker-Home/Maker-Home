@@ -36,7 +36,6 @@ final readonly class SignerOfSignatureExpiring implements NotificationReceivers
      * The person, where they are 18 or older and their signature still runs out on the hook's day.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  HookAnnouncement  $hook  The hook.
      *
      * @throws \LogicException When the hook names no person, agreement or day.
      */

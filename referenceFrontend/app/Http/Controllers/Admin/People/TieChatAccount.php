@@ -43,7 +43,6 @@ final readonly class TieChatAccount
      * Send it.
      *
      * @param  Request  $request  The form, with `pluginId` and `account`.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

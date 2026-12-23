@@ -32,7 +32,7 @@ use App\Support\Refusal;
  * removed. Two people in different households are not merged here: which household a person is paid
  * for in is not this part's choice.
  *
- * The person kept takes from the merged row what it lacks itself (R74): a date of birth, a postal
+ * The person kept takes from the merged row what it lacks itself (MEM-14): a date of birth, a postal
  * address and an emergency contact, each whole, saved through the person's own audit path. Where both
  * hold a date of birth and the two differ the merge is refused, because age decides access and a
  * guardian's reach and nothing is guessed. Where the legal names differ and an ID check accepted the
@@ -66,8 +66,6 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     /**
      * Refused when the two are in different households, hold different dates of birth, or hold different
      * legal names where an ID check accepted the merged person's.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -90,8 +88,6 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move every reference.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

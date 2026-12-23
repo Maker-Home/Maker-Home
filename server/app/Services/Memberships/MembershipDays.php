@@ -57,8 +57,6 @@ final readonly class MembershipDays
 
     /**
      * The day a moment falls on, `Y-m-d`.
-     *
-     * @param  \DateTimeInterface  $moment  The moment.
      */
     public function dayOf(\DateTimeInterface $moment): string
     {

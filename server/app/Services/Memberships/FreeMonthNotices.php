@@ -79,7 +79,6 @@ final readonly class FreeMonthNotices
     /**
      * Tell the payer of a grant's membership of it, where the grant still stands.
      *
-     * @param  string  $grantId  The grant's public id.
      * @return bool Whether it was handed to the notifier: false for a grant gone or taken back.
      */
     public function send(string $grantId): bool

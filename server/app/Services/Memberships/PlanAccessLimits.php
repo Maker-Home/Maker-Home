@@ -15,10 +15,10 @@ use App\Support\Hours\WeeklyPeriod;
 use App\Support\Refusal;
 
 /**
- * The areas a plan grants and its weekly hours (MEM-3, ACC-16): the one place either is
- * written, as a fact of the plan that making or changing it gives ({@see PlanService}), and the one reading
- * of them. Who may set them is the permission function's, as for any change of a plan (PRM-2); each change
- * is a change of a record, in the audit trail, a line of its own beside the plan's.
+ * The one writer and the one reader of the areas a plan grants and its weekly hours (MEM-3, ACC-16), each a
+ * fact of the plan that making or changing it gives ({@see PlanService}); who may set them is the
+ * permission function's, as for any change of a plan (PRM-2), and each change is a change of a record in
+ * the audit trail, a line of its own beside the plan's.
  *
  * Both are set whole. A plan with no area grants every area, and a plan with no hours grants every hour, so
  * `[]` clears either. An area granted covers every area inside it and every tool in them. An area granted

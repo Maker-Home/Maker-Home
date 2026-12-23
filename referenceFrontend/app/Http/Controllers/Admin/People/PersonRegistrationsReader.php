@@ -49,10 +49,10 @@ final class PersonRegistrationsReader implements PooledReader
     /** Whether the reads were asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<RegistrationList> A later page of registrations; null where it was not asked. */
+    /** @var ?PendingCall<RegistrationList> A later page of registrations; null where none was asked. */
     private ?PendingCall $registrations = null;
 
-    /** @var ?PendingCall<PersonNoShowList> A later page of no-shows; null where it was not asked. */
+    /** @var ?PendingCall<PersonNoShowList> A later page of no-shows; null where none was asked. */
     private ?PendingCall $noShows = null;
 
     /** @var PendingCall<RegistrationBlockList>|RegistrationBlockList|null The blocks, as the person's read gave them or read alone; null where they were not asked. */
@@ -72,8 +72,6 @@ final class PersonRegistrationsReader implements PooledReader
     /**
      * Take the cursors the page's address carries, forgetting what was asked before, and name the includes
      * of the first pages the cards draw.
-     *
-     * @param  Request  $request  The page's request.
      */
     public function open(Request $request): void
     {

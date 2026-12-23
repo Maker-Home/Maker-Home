@@ -22,7 +22,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * A person's one photo (MEM-13, SEC-17, decision 51 of the plan): kept, replaced, removed
+ * A person's one photo (MEM-13, SEC-17): kept, replaced, removed
  * and given through the stored files, under the purpose {@see PURPOSE}, whose files belong to the
  * person's {@see PersonPhoto} record and are kept encrypted. The picture's type is decided from its
  * bytes, and its width and height are read from its own header: a picture whose header gives none, or
@@ -156,8 +156,6 @@ final readonly class PersonPhotos
      * Remove a photo's files and then the record, inside the caller's transaction: for a merge that keeps
      * the other person's photo.
      *
-     * @param  PersonPhoto  $photo  The photo.
-     *
      * @throws \LogicException When no transaction is open.
      */
     public function removeRecord(PersonPhoto $photo): void
@@ -168,8 +166,6 @@ final readonly class PersonPhotos
 
     /**
      * A person's photo record, or null where they have none.
-     *
-     * @param  Person  $person  The person.
      */
     public function recordOf(Person $person): ?PersonPhoto
     {
@@ -178,8 +174,6 @@ final readonly class PersonPhotos
 
     /**
      * The file of a person's photo, or null where they have none.
-     *
-     * @param  Person  $person  The person.
      */
     public function fileOf(Person $person): ?StoredFile
     {
@@ -193,7 +187,6 @@ final readonly class PersonPhotos
      * A person's photo as an answer: an attachment that must not be stored. Where they gave none, their
      * Gravatar, where one is given.
      *
-     * @param  Person  $person  The person.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where they have no picture;
      *                                    `unavailable` when the plugin that keeps it cannot give it now.
      */
@@ -212,7 +205,6 @@ final readonly class PersonPhotos
      * A person's photo as the website directory gives it, by the person's own choice, or as it is given to their
      * instructor, which the operation has decided: an attachment that must not be stored, naming no person, so no class of theirs is asked.
      *
-     * @param  Person  $person  The person.
      * @return StoredFileDownload|Refusal As {@see download()}.
      */
     public function shownDownload(Person $person): StoredFileDownload|Refusal

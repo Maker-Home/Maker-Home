@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Change a violation (VIO-8, VIO-9), from its page's Save: what happened, the words for the
+ * Change a violation (VIO-8, VIO-9): what happened, the words for the
  * person, what follows, where and the links, and nothing else. A wrong type or a wrong day is withdrawn and
  * recorded again. A withdrawn violation is not changed. A steward whose holding is limited to an area moves a
  * violation only to a place under it.

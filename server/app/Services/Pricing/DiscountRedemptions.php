@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The uses of discount codes (PAY-17; the plan's decision 11): whether a code may be used
+ * The uses of discount codes (PAY-17): whether a code may be used
  * by a payer on a day, its use claimed by an order, and a claim released where that order is dropped or
  * fails, or by an admin. It is the one judge of a code's limits and of what counts as a use, for the
  * price rule, the claim and the count a code is answered with alike.
@@ -41,12 +41,12 @@ use Psr\Clock\ClockInterface;
  * and the claim both read, so they never disagree. A claim that stands, its order live, holds its use
  * whatever changed since: a limit lowered below the uses claimed or the code ended leaves it, and claiming
  * first and pricing after answers the price the claim was made at. An order whose claim was released, or
- * whose order is no longer live, has had its use and is refused the code. Only an order that has made no
+ * whose order is dead, has had its use and is refused the code. Only an order that has made no
  * claim is judged afresh, by the code's limits.
  *
  * A claim is made in the transaction that orders the charge, under a lock on the code's row, so of two
  * orders that claim a code's last use one is refused when it is ordered, and the charge is never made at
- * a price the code no longer gives. One order claims a code once: the same claim made again answers the
+ * a price the code has stopped giving. One order claims a code once: the same claim made again answers the
  * claim it made, so a repeated order uses the code once. A released claim is no use; nothing is deleted.
  *
  * Whatever makes a code unusable, the answer is the one refusal `codeRefused`, with the same words, so a
@@ -106,7 +106,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * transaction, so a use another order claims at that moment is counted, and none is claimed until the
      * caller's transaction ends.
      *
-     * @param  int  $codeKey  The row key of the code the order keeps; one no longer on record holds for nobody.
+     * @param  int  $codeKey  The row key of the code the order keeps; one not on record holds for nobody.
      * @param  ?Person  $payer  Who would pay; null for a payer not on record.
      * @param  string  $day  The day, `Y-m-d`.
      * @param  ClaimingOrder  $order  The order that keeps it.
@@ -214,7 +214,6 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * Of some lines' people, those who hold the affiliation a code is limited to on a day, by the lines' positions;
      * every line's person where the code is for anyone.
      *
-     * @param  DiscountCode  $code  The code.
      * @param  array<int, ?int>  $holders  Each line's person's row key, by position; null for nobody on record.
      * @param  string  $day  The day, `Y-m-d`.
      * @return array<int, bool> By position.
@@ -270,10 +269,9 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
 
     /**
      * A code's claims not released, the newest first, at most {@see self::CLAIMS_SHOWN}, each with whether
-     * it counts as a use: one whose order is no longer live does not. Every claim, past the newest, is
+     * it counts as a use: one whose order is dead does not. Every claim, past the newest, is
      * paged by {@see self::claimsPage()}.
      *
-     * @param  DiscountCode  $code  The code.
      * @return list<array{claim: DiscountRedemption, counts: bool}>
      */
     public function standingClaims(DiscountCode $code): array
@@ -289,7 +287,6 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * One page of a code's claims, released ones included, the newest first, each with whether it counts as
      * a use now; or only one order's. A cursor this list did not give is refused with code `invalidArgument`.
      *
-     * @param  DiscountCode  $code  The code.
      * @param  ?string  $orderReference  The reference of the one order whose claims are wanted, of any
      *                                   type; null for every claim.
      * @param  PageRequest  $page  The page asked for.
@@ -326,9 +323,10 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     /**
      * The public ids each claim names: its payer's and its code's, read in two queries for any number.
      *
+     *
      * @param  list<DiscountRedemption>  $claims  The claims.
      * @return array<int, array{payer: ?string, code: string}> By the claims' row keys; the payer null for a
-     *                                                         purchase's buyer not yet on record.
+     *                                                         purchase's buyer not on record.
      */
     public function publicIdsOf(array $claims): array
     {
@@ -345,18 +343,18 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     /**
      * Claim one use of a code for an order, in the transaction that orders it. The same order claiming the
      * same code again is answered the claim it made while it counts. An order of a type that claims again
-     * whose claim no longer counts, or was released, is judged afresh, and where a use is left its claim
+     * whose claim has stopped counting, or was released, is judged afresh, and where a use is left its claim
      * counts once more.
      *
      * @param  string  $typed  The code as the payer typed it.
-     * @param  ?Person  $payer  Who pays; null for a buyer not yet on record, who is given the code only where
+     * @param  ?Person  $payer  Who pays; null for a buyer not on record, who is given the code only where
      *                          it is for anyone, and whose claim is given its payer later ({@see givePayer()}).
      * @param  ClaimingOrder  $order  The order, by its type and its own reference.
      * @param  string  $day  The day the price was worked out for, `Y-m-d`.
      * @return DiscountRedemption|Refusal A refusal with code `codeRefused` where the code is unknown, ended,
      *                                    outside its days, not for this payer or used up, or where this order
-     *                                    claimed it and the claim was released or the order is no longer
-     *                                    live.
+     *                                    claimed it and the claim was released or the order is
+     *                                    dead.
      *
      * @throws \LogicException When no transaction is open: a claim stands or falls with its order.
      */
@@ -415,7 +413,6 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * cleared after an earlier charge failed frees what that charge claimed, in the transaction that orders
      * its next charge. A claim released already is left as it is.
      *
-     * @param  ClaimingOrder  $order  The order.
      * @param  ?int  $keptCodeId  The row key of the code whose claim is kept; null to release every claim.
      * @return int How many claims were released now.
      *
@@ -443,7 +440,6 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * Give each claim an order made with no payer its payer, once the order puts them on record: in the
      * transaction that completes a purchase whose buyer was not on record.
      *
-     * @param  ClaimingOrder  $order  The order.
      * @param  Person  $payer  Who paid.
      * @return int How many claims were given their payer.
      *
@@ -488,8 +484,6 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
 
     /**
      * Nothing here stops a merge.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -499,8 +493,6 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
 
     /**
      * Move the person a code is for, and the payer of each claim, to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
@@ -527,11 +519,9 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     /**
      * What an order is owed by the claim it made of a code: the one decision the price and the claim both
      * read. A claim not released whose order is live holds its use, whatever changed since; a claim
-     * released, or one whose order is no longer live, leaves the order no use of the code, unless its type
+     * released, or one whose order is dead, leaves the order no use of the code, unless its type
      * claims again ({@see ClaimingOrders::claimsAgain()}), when the order is judged afresh.
      *
-     * @param  DiscountCode  $code  The code.
-     * @param  ClaimingOrder  $order  The order.
      * @return DiscountRedemption|Refusal|null The claim it holds; the refusal `codeRefused` where it has had its
      *                                         use; null where it has made no claim of the code, or where its
      *                                         type claims again and its claim does not count now.
@@ -552,9 +542,6 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
 
     /**
      * The one claim an order made of a code, whether it counts or not; null for none.
-     *
-     * @param  DiscountCode  $code  The code.
-     * @param  ClaimingOrder  $order  The order.
      */
     private function claimOf(DiscountCode $code, ClaimingOrder $order): ?DiscountRedemption
     {
@@ -567,9 +554,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * database, and the types are asked about them only where the count of those not released reaches the
      * limit, since otherwise no answer can tip it.
      *
-     * @param  DiscountCode  $code  The code.
      * @param  ?Person  $payer  The payer whose claims are counted; null for every claim.
-     * @param  int  $limit  The limit.
      */
     private function usedUp(DiscountCode $code, ?Person $payer, int $limit): bool
     {

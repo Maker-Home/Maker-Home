@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * Every change first reads the person's row, and the row of the person who acts, under a lock: two
  * suspensions at once take turns, and a person merged into another is not written about
  * ({@see RecordGone}). A person who is suspended is not suspended again, whatever the new reason or
- * end, so no reason is dropped unseen: the suspension that holds stays as it is (R77). A merge can still
+ * end, so no reason is dropped unseen: the suspension that holds stays as it is. A merge can still
  * bring a second one, so reinstating lifts every one that holds. Who suspends and who lifts is a person or
  * an integration key that calls alone, kept in a pair of columns of which one is set; a suspension that
  * runs out by itself names nobody who lifted it.
@@ -54,7 +54,6 @@ final readonly class SuspensionService implements SuspensionRepository
     /**
      * Suspend a person from now.
      *
-     * @param  Person  $person  The person.
      * @param  string  $reason  Why.
      * @param  ActedBy  $by  Who suspends them: a person, or an integration key.
      * @param  ?\DateTimeImmutable  $until  When it ends by itself; null to hold until lifted.
@@ -93,7 +92,6 @@ final readonly class SuspensionService implements SuspensionRepository
     /**
      * Lift every suspension that holds now.
      *
-     * @param  Person  $person  The person.
      * @param  ActedBy  $by  Who lifts it: a person, or an integration key.
      *
      * @throws RecordGone When either person was merged into another.
@@ -120,8 +118,6 @@ final readonly class SuspensionService implements SuspensionRepository
 
     /**
      * The suspension that holds now.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function findCurrent(Person $person): ?Suspension
@@ -152,8 +148,6 @@ final readonly class SuspensionService implements SuspensionRepository
 
     /**
      * Whether the person is suspended now.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isSuspended(Person $person): bool
@@ -163,8 +157,6 @@ final readonly class SuspensionService implements SuspensionRepository
 
     /**
      * When the latest suspension that has begun began.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getLastBeganAt(Person $person): ?CarbonImmutable
@@ -178,7 +170,6 @@ final readonly class SuspensionService implements SuspensionRepository
     /**
      * Every suspension of one person, as a query.
      *
-     * @param  Person  $person  The person.
      * @return Builder<Suspension>
      */
     #[\Override]
@@ -245,7 +236,6 @@ final readonly class SuspensionService implements SuspensionRepository
     /**
      * The person's suspensions that hold now.
      *
-     * @param  Person  $person  The person.
      * @return Builder<Suspension>
      */
     private function holding(Person $person): Builder
@@ -255,7 +245,7 @@ final readonly class SuspensionService implements SuspensionRepository
 
     /**
      * The suspensions of a query that hold at a moment: begun by then, and not ended or lifted by then,
-     * the moment of their end counting as no longer held. The one predicate of being suspended.
+     * the moment of their end counting as not held. The one predicate of being suspended.
      *
      * @param  Builder<Suspension>  $query  The suspensions to look among.
      * @param  \DateTimeImmutable  $at  The moment.

@@ -17,8 +17,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Record an affiliation for a lower price (MEM-23, PRM-10): an admin's page of a person calls it
- * once the organization has confirmed the person holds an affiliation of a type, such as student, with the day it expires. Nothing of
+ * Record an affiliation for a lower price (MEM-23, PRM-10), once the organization has confirmed the
+ * person holds an affiliation of a type, such as student, with the day it expires. Nothing of
  * the document is kept. Nobody records their own: another person looks at the document, so nobody gives
  * themselves a lower price. An integration key given the permission records one, which names the key as
  * who recorded it (API-22), and a key never records its maker's. A repeat sent with the same idempotency

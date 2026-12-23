@@ -44,7 +44,6 @@ final readonly class ReactivateMembership
      * Send it.
      *
      * @param  Request  $request  The form, with the page it is on.
-     * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {

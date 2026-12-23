@@ -27,7 +27,7 @@ use App\Support\PublicId;
  * A membership, as the API gives it (MEM-6, MEM-11, MIG-25): one person's holding of a
  * plan over time. Its dates are records; its start and paid-through day are derived from its spans and
  * its status from them, its plan's grace period and its holder's suspensions, when it is
- * asked. A household's membership is the household's, and is answered as its payer's now (R207). Every
+ * asked. A household's membership is the household's, and is answered as its payer's now (MEM-2). Every
  * field is that person's account; whether it is sponsored is too, and why it was sponsored and who
  * did it are the admin class (SEC-10), and so are why an admin ended it early, why its renewal is held (PAY-6) and an admin's extension of its grace (PAY-26); how it renews, by invoice or charged, is money (PAY-13). Its
  * plan is the plan it is on today, as the changes of plan in effect make it (MEM-7).
@@ -36,7 +36,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The membership's id.
-     * @param  Reference  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
+     * @param  Reference  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (MEM-2).
      * @param  Reference  $plan  Its plan.
      * @param  ?PublicId  $householdId  The household it covers, where it covers one.
      * @param  ?string  $startedOn  The day the membership started. Null while it is pending.
@@ -44,7 +44,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
      * @param  ?Reference  $firstTermStartsAfterProgram  The program its holder completes before its first term starts, and the day it is paid through counts from (MEM-24). Null once the first term has started, and for a membership whose plan names none.
      * @param  ?string  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the program by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
      * @param  ?string  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
-     * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
+     * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, while the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  MembershipStatus  $status  Where it stands now.
      * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
      * @param  ?MembershipAssignment  $assignment  Why an admin or an integration key sponsored it and who did. Null for a membership that is paid for.
@@ -61,8 +61,6 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  ?MembershipRecord  $record  The membership itself, which the permission of those two is asked of; not a field of the answer.
-     * @param  ?Money  $givenBack  Null but in the answer of a cancel while the first term waits (MEM-24): what of the first term's payment went back to the methods that paid, tax included.
-     * @param  ?Money  $heldAsCredit  Null but in the answer of a cancel while the first term waits (MEM-24): what of it became credit the payer can spend, where it could not go back to the method.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,

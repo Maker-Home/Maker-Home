@@ -29,7 +29,6 @@ final readonly class PeopleStatusReader
     /**
      * Where a person stands at a moment.
      *
-     * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     public function at(Person $person, \DateTimeImmutable $at): PersonStatus

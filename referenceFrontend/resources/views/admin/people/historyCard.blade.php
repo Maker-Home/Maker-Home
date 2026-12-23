@@ -2,7 +2,7 @@
     The History card of the Activity section of a person's page (ADM-2, AUD-7), under the Activity card: two links to the trail's screen, the changes made to
     this person and the changes this person made, each drawn disabled for a caller who may not read the
     audit trail (listAuditTransactions). The trail is
-    read on that screen, when it is opened, so the page reads no entry of it (R582).
+    read on that screen, when it is opened, so the page reads no entry of it.
 --}}
 <section class="card" aria-labelledby="historyTitle" data-testid="history">
         <div class="card-header"><h2 class="card-title" id="historyTitle">History</h2></div>
