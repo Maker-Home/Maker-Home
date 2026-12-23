@@ -18,12 +18,12 @@ use App\Support\Ledger\PayoutOrderView;
 use App\Support\PublicId;
 
 /**
- * An order to pay a person's credit out to them outside the system, as the API gives it (docs/design.md
- * PAY-41): the amount, how it is paid, the note, and where it stands: confirmed, waiting, or lapsed once
+ * An order to pay a person's credit out to them outside the system, as the API gives it (PAY-41):
+ * the amount, how it is paid, the note, and where it stands: confirmed, waiting, or lapsed once
  * it has waited too long, worked out when it is read. The credit is spent when it is confirmed, and not
- * before. Every field is the payer's money (D187), and who ordered and who confirmed
+ * before. Every field is the payer's money (PRM-15), and who ordered and who confirmed
  * it are the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a
- * caller who may see both (R129).
+ * caller who may see both.
  */
 final readonly class LedgerPayoutOrder implements PersonRecordResource
 {
@@ -68,9 +68,7 @@ final readonly class LedgerPayoutOrder implements PersonRecordResource
         return new self($order->publicId(), Reference::of($view->payer), new Money($order->amount, $order->currency), $order->method, $order->note, $view->state, $order->created_at, $view->payout?->created_at, $view->orderedBy, $view->orderedByIntegrationKey, $view->confirmedBy, $view->confirmedByIntegrationKey);
     }
 
-    /**
-     * The person whose credit is paid out.
-     */
+    /** The person whose credit is paid out. */
     #[\Override]
     public function personId(): PublicId
     {

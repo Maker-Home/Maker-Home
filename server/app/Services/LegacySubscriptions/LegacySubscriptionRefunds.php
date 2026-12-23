@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Records a refund or a reversal a payment company reports of a payment it took for a subscription it runs
- * itself (PAY-56, PAY-10, PAY-11, D223, INT-16). Nothing here orders a refund: the money has
+ * itself (PAY-56, PAY-10, PAY-11, INT-16). Nothing here orders a refund: the money has
  * already gone back, so it is recorded.
  *
  * The payment is found by the payment company's own id for it. Where the ledger holds it, the refund is
@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * names, and the paid-through day stays where it is. A held payment is marked given back, or, where an
  * admin assigned it, the ledger's payment it became is refunded. While the import source bills the
  * membership, a shadow row says what would have been recorded (MIG-37). A refund that arrives before its
- * payment is kept in the subscription's history, and recorded when the payment is ({@see afterPayment()}).
+ * payment is kept in the subscription's history, and recorded when the payment is.
  */
 final readonly class LegacySubscriptionRefunds
 {

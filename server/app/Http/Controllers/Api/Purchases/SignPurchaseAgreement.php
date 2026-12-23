@@ -12,8 +12,8 @@ use App\Services\Purchases\Purchases;
 use App\Support\Refusal;
 
 /**
- * Sign an agreement a purchase asks (AGR-2, D243): the page that shows the agreement's whole
- * text, on a page of its own, calls it once the person has read it and typed their name. The signature is
+ * Sign an agreement a purchase asks (AGR-2, AGR-5), once the person has read its whole text on a page of
+ * its own and typed their name. The signature is
  * kept with the purchase, with the moment it was signed, and becomes the person's own when completing the
  * purchase puts them on record. It is for a person the purchase will put on record: a buyer on record signs
  * on their own record with signAgreement, and the purchase reads it there.
@@ -37,7 +37,7 @@ final readonly class SignPurchaseAgreement
      * @param  SignPurchaseAgreementRequest  $request  The secret, the agreement and version, the name and for whom.
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
-     *                                  a purchase no longer open; `versionNotCurrent` for a version that is
+     *                                  a purchase that is not open; `versionNotCurrent` for a version that is
      *                                  not the current one; `invalidArgument` for an agreement the purchase does not
      *                                  ask for that person, or one a buyer on record signs on their own record.
      */

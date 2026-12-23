@@ -16,8 +16,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /checkout/return`: where a payment company's own page sends the payer back after they went
- * through with it, one of the two fixed addresses the frontend's client holds (decision 23 of the phase 2
- * plan). The checkout is named by the `state` in the query, which must be one this browser's session
+ * through with it (PAY-2). The checkout is named by the `state` in the query, which must be one this browser's session
  * started, and never by the path. It is completed with the whole query it came back with, passed on
  * unread, and the browser goes on to the checkout page, which waits for the payment and says what came of
  * it. A `state` this session did not start is not found.

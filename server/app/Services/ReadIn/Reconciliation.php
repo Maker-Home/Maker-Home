@@ -40,11 +40,11 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Sets the payouts read from the payment companies beside the ledger, and names each difference
- * (PAY-14, P6, P7). Everything it answers is worked out when it is asked, from the payouts,
- * the charges taken here, the payments on the ledger and the reports the payment companies sent, and
- * nothing is stored or written.
+ * (PAY-14, P6, P7).
  *
- * A charge a payout carried is a payment here when the company's id for it is the id of a charge taken
+ * Everything it answers is worked out when it is asked, from the payouts, the charges taken here, the
+ * payments on the ledger and the reports the payment companies sent, and nothing is stored or written. A
+ * charge a payout carried is a payment here when the company's id for it is the id of a charge taken
  * here through the same plugin whose payment is on the ledger, the id given for a payment the import
  * brought, or the id of a payment of a subscription the company runs itself that the ledger holds under
  * the same plugin ({@see LegacySubscriptionPayments::reference()}). A payment of such a subscription held
@@ -55,9 +55,8 @@ use Illuminate\Database\Eloquent\Builder;
  * is never named as not paid out, since a sale paid in cash at the register is in no payout. A payout is
  * in a period when it was paid out on one of its days, in the organization's time zone. A run for a past period reads the payouts read and the payments recorded by that period's end;
  * the reports kept, those that contradict, the marks and the plugins in use are as they stand now, since
- * nothing records them at a past moment.
- *
- * A payment company whose plugin lists its own charges and refunds one by one (`reportsTransactions`) is
+ * nothing records them at a past moment. A payment company whose plugin lists its own charges and refunds
+ * one by one (`reportsTransactions`) is
  * also compared payment by payment while its plugin is on, whatever the payment settings offer at checkout,
  * so one that takes no new payment is compared too. A listed transaction is of the period its own moment is in, and is compared in any run made after
  * it was read in, whenever that was, while the ledger is read as it stood at the run's moment, but for a

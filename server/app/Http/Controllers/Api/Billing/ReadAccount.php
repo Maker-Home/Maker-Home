@@ -19,7 +19,7 @@ use App\Support\Api\Caller;
  * for anyone else.
  *
  * The account is the one of the payer, read by the payer's path and one segment more. A caller names in
- * `include` what to give beside it (API-25, R577, R579): the payer's saved methods, invoices and payments,
+ * `include` what to give beside it (API-25): the payer's saved methods, invoices and payments,
  * each the first page of its own list under the payer, which goes on from the page's `nextCursor`. The answer
  * then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left
  * out, and the call is never refused for it. Without `include` the account alone is answered.

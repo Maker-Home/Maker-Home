@@ -23,24 +23,22 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The automatic switch (MIG-16, MIG-14, MIG-7): the work of the hourly job that switches to
- * this system every membership the import source bills that is ready. It decides nothing of its own:
- * {@see BillerSwitchReadiness} decides, with no reason given, and {@see BillerSwitches} switches, under
- * its locks, as an admin's switch with no reason does ({@see BillerSwitches::setAutomatically()}).
+ * The automatic switch (MIG-16, MIG-14, MIG-7): the work of the hourly job that switches to this system
+ * every membership the import source bills that is ready.
  *
- * A membership whose only refusal is that the source has not brought it in the last 15 minutes is
- * refreshed first, its holder brought up to date from the source they are linked to, as the admin's
- * Refresh does, but worked at once in this process ({@see ImportEngine::runNow()}); then it is asked again.
- * No other is refreshed. A refresh that does not finish, because the source cannot be reached or a run of
- * it is at work, ends the work until the next hour. A membership that is not ready is left for a person,
- * and so is one that needs a reason, since the work gives none, and one an admin handed back, which carries
- * the admin's reason, since only a person knows whether its renewal there was started again. Each switch
- * is given the reason {@see self::REASON}.
- *
- * It works only where an admin has turned it on ({@see BillingSwitchSettings::AUTOMATIC_SWITCH_ENABLED}),
- * and that setting is read on a site named production alone (MIG-42). It holds a claim while it works, so
- * a second run meets it and ends at once. A switch already made is not made again, so it is safe to run
- * twice and to stop part way.
+ * It decides nothing of its own: {@see BillerSwitchReadiness} decides, with no reason given, and
+ * {@see BillerSwitches} switches, under its locks, as an admin's switch with no reason does. A membership
+ * whose only refusal is that the source has not brought it in the last 15 minutes is refreshed first, its
+ * holder brought up to date from the source they are linked to, as the admin's Refresh does, but worked at
+ * once in this process ({@see ImportEngine::runNow()}); then it is asked again. No other is refreshed. A
+ * refresh that does not finish, because the source cannot be reached or a run of it is at work, ends the
+ * work until the next hour. A membership that is not ready is left for a person, and so is one that needs
+ * a reason, since the work gives none, and one an admin handed back, which carries the admin's reason,
+ * since only a person knows whether its renewal there was started again. Each switch is given the reason
+ * {@see self::REASON}. It works only where an admin has turned it on
+ * ({@see BillingSwitchSettings::AUTOMATIC_SWITCH_ENABLED}), and that setting is read on a site named
+ * production alone (MIG-42). It holds a claim while it works, so a second run meets it and ends at once. A
+ * switch already made is not made again, so it is safe to run twice and to stop part way.
  */
 final readonly class AutomaticBillerSwitches
 {

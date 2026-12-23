@@ -24,11 +24,10 @@ use App\Support\Refusal;
  * neighbor is named by what the list's row shows of it: its payer's name and its amount, as `<their name>, $25.00`.
  * The list is worked out afresh and nothing is kept.
  *
- * It is read as the list is, from the one query both call ({@see RefundOrderList::neighbors()}): under the
- * list's permission, and only to a caller the list is given, who sees the money and the name of every payer
- * ({@see PayerListVisibility}); any other is refused in the list's words and counted as the list counts it. An
+ * It is read as the list is, from the one query both call: under the list's permission, and only to a
+ * caller the list is given, who sees the money and the name of every payer; any other is refused in the list's words and counted as the list counts it. An
  * order whose payer the caller may not be given is refused before anything of the list is read, as reading
- * the order refuses it and as an id that names nothing is (R129). An order the filters do not keep now holds
+ * the order refuses it and as an id that names nothing is (SEC-10). An order the filters do not keep now holds
  * its place.
  */
 final readonly class ReadRefundOrderNeighbors

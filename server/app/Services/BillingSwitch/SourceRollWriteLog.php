@@ -20,17 +20,16 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the hourly write of the import source's roll did for each person (MIG-42, QUE-2),
- * in the working table `source_roll_writes`, for the task list Out of step with the source to show on each
- * item: written, what would have been written while writing is off, refused by the source, or left for
- * the membership role, with why. A row is written once for one state: where the person's last row of the
- * source says the same, nothing is written, so an hour that meets the same again adds nothing. It holds
- * the person's id and never an address or a name; what the source should show is never read from here
- * (P6).
+ * What the hourly write of the import source's roll did for each person (MIG-42, QUE-2), in the working
+ * table `source_roll_writes`, for the task list Out of step with the source to show on each item: written,
+ * what would have been written while writing is off, refused by the source, or left for the membership
+ * role, with why.
  *
- * Code that ran before the table was made reads it now (codingStandards, Database changes: code survives
- * a pending migration): while the table is not there, nothing is written and every person reads as one
- * the job has done nothing for. It holds people, so a merge moves the rows to the person kept.
+ * A row is written once for one state: where the person's last row of the source says the same, nothing
+ * is written, so an hour that meets the same again adds nothing. It holds the person's id and never an
+ * address or a name; what the source should show is never read from here (P6). While the table is not
+ * there, nothing is written and every person reads as one the job has done nothing for. It holds people,
+ * so a merge moves the rows to the person kept.
  */
 final readonly class SourceRollWriteLog implements PersonReferenceHolder
 {
@@ -60,7 +59,7 @@ final readonly class SourceRollWriteLog implements PersonReferenceHolder
      * @param  SourceRollWanted  $wanted  What their record there was to show.
      * @param  ?string  $paidThrough  The last day paid the write carried, `Y-m-d`; null for none.
      * @param  SourceRollWriteOutcome  $outcome  What came of it.
-     * @param  ?string  $detail  Why, where it was refused or left; no address and no name.
+     * @param  ?string  $detail  Why a refused or a left write ended so; no address and no name.
      * @return bool Whether a row was written: false where it says what the last one did, or the table is not there yet.
      */
     public function record(int $pluginId, Person $person, Membership $membership, SourceRollWanted $wanted, ?string $paidThrough, SourceRollWriteOutcome $outcome, ?string $detail): bool

@@ -52,17 +52,13 @@ final class EndLegacySubscriptionRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The day it ended, `Y-m-d`.
-     */
+    /** The day it ended, `Y-m-d`. */
     public function endedOn(): string
     {
         return (string) $this->validated('endedOn');
     }
 
-    /**
-     * The admin's note.
-     */
+    /** The admin's note. */
     public function note(): string
     {
         return (string) $this->validated('note');

@@ -13,8 +13,8 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of recording by hand money of a payment that went back outside the system (docs/design.md
- * PAY-10, PAY-11): how much, the day it went back, why, and the dispute it answers where there is one.
+ * The input of recording by hand money of a payment that went back outside the system (PAY-10,
+ * PAY-11): how much, the day it went back, why, and the dispute it answers where there is one.
  */
 #[Describes('How much went back: at most the payment less what its refunds gave back, or it is refused with refundTooLarge. Where lines are named it comes off those lines alone; left out, what the payment left as credit is taken first, then what it paid of its lines.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
@@ -64,25 +64,19 @@ final class RecordExternalRefundRequest extends ApiRequest
         ];
     }
 
-    /**
-     * How much went back.
-     */
+    /** How much went back. */
     public function amount(): Money
     {
         return LedgerFields::money((array) $this->validated('amount'));
     }
 
-    /**
-     * The day it went back, `Y-m-d`.
-     */
+    /** The day it went back, `Y-m-d`. */
     public function givenBackOn(): string
     {
         return (string) $this->validated('givenBackOn');
     }
 
-    /**
-     * Why.
-     */
+    /** Why. */
     public function reason(): string
     {
         return (string) $this->validated('reason');
@@ -100,9 +94,7 @@ final class RecordExternalRefundRequest extends ApiRequest
         return LedgerFields::refundLines(is_array($lines) ? $lines : null);
     }
 
-    /**
-     * The public id of the dispute it answers; null for none.
-     */
+    /** The public id of the dispute it answers; null for none. */
     public function disputeId(): ?string
     {
         $id = $this->validated('disputeId');

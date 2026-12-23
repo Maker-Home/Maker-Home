@@ -15,12 +15,11 @@ use App\Support\Refusal;
 
 /**
  * List the charges (PAY-16, ADM-1): every one, or only those that stand in some states, or
- * only those stuck at their payment company, the newest first, each as its read gives it. The admin's
- * page of stuck charges calls it when it opens, to settle each by hand. A charge is its payer's money and
- * names them whole, so the list is refused to a caller who may not see the money and the name of
- * everyone, naming the permission that would show the first it lacks (R129), and the refusal is counted
- * as a security event once the operation's transaction has ended (SEC-10, SEC-28): the one answer
- * {@see PayerListVisibility} gives it and a record's place in it alike.
+ * only those stuck at their payment company, the newest first, each as its read gives it. A charge is its
+ * payer's money and names them whole, so the list is refused to a caller who may not see the money and the
+ * name of everyone, naming the permission that would show the first it lacks, and the refusal is counted
+ * as a security event once the operation's transaction has ended (SEC-10, SEC-28), in the one answer
+ * given for the list and for a record's place in it alike.
  */
 final readonly class ListCharges
 {

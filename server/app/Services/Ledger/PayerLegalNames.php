@@ -14,14 +14,10 @@ use App\Models\People\Person;
  * person the row is written for into the row, in the statement that writes it, and nothing changes it
  * afterwards: not a change of the legal name, not an ID check that locks it, not a merge that moves the
  * row to the person kept. Every answer and report that gives the name reads it from the row, never from
- * the person, but for a row written without it, before the name was kept or by older code while an update
- * finishes, which has none and is read with that person's legal name as it is now.
- *
- * A kept name is that person's field: it is shown only to a caller who may see that person's profile,
- * which is not always the profile of whoever pays the invoice now ({@see self::keptFor()}).
- *
- * While the migration that adds the columns is pending ({@see PayerLegalNameColumns}), a row is written
- * without the name.
+ * the person; a row without one is read with that person's legal name as it is now. A kept name is that
+ * person's field: it is shown only to a caller who may see that person's profile, which is not always the
+ * profile of whoever pays the invoice now. While the migration that adds the columns is pending
+ * ({@see PayerLegalNameColumns}), a row is written without the name.
  */
 final readonly class PayerLegalNames
 {
@@ -49,8 +45,8 @@ final readonly class PayerLegalNames
     }
 
     /**
-     * The legal name an invoice or a payment keeps of the person it was written for; for a row written
-     * before the name was kept, that person's legal name as it is now.
+     * The legal name an invoice or a payment keeps of the person it was written for; for a row without
+     * one, that person's legal name as it is now.
      *
      * @param  Invoice|Payment  $row  The invoice or the payment.
      * @param  Person  $writtenFor  The person it was written for: who it was raised for, or who paid.

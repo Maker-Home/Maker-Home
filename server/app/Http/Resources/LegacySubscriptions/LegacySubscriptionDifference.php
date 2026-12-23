@@ -56,9 +56,7 @@ final readonly class LegacySubscriptionDifference implements PersonRecordResourc
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public int $paymentsAtProvider,
     ) {}
 
-    /**
-     * The person it pays for; null for a subscription no record here has.
-     */
+    /** The person it pays for; null for a subscription no record here has. */
     #[\Override]
     public function personId(): ?PublicId
     {

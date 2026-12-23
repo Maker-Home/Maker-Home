@@ -1,6 +1,6 @@
 {{--
-    The Billing runs page (App\Http\Controllers\Admin\Money\Billing\ListBillingRuns, PAY-6, PAY-33,
-    R636, ADM-1): $runs a page of the API's list, or null where the API refused, with $refusal then, shown
+    The Billing runs page (App\Http\Controllers\Admin\Money\Billing\ListBillingRuns, PAY-6, PAY-7, PAY-33,
+    ADM-1): $runs a page of the API's list, or null where the API refused, with $refusal then, shown
     above the rows; $from and $until the days it covers; $cursor the page's cursor and $kept the address's
     filters, for the pager. Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list
     declares (App\Http\Controllers\Admin\Money\Billing\BillingRunList): one form with Ran, sent by its

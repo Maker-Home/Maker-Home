@@ -8,23 +8,21 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\IncomingWebhooks\KeptFields;
 
 /**
- * What is kept of a notification PayPal posted (PAY-1, PAY-3, LOG-3), by its type, as this
- * plugin's processing tells them apart.
+ * What is kept of a notification PayPal posted, by its type as this plugin's processing tells them apart
+ * (PAY-1, PAY-3, LOG-3).
  *
  * A signed notification keeps only what its processing reads ({@see SignedNotice}): its id, its event's
  * type and when it was made, and of its resource its id, where it stands, its times, the system's
  * reference, its amount, the bank's response and advice codes of a capture's processor response (and
- * none of its address or security code checks), the link to the capture a refund gives back from, and of a dispute its id, the
- * charge it disputes, its amount and its outcome. A notification of PayPal's carries the payer's name and
- * address, and none of that is kept.
- *
- * A legacy notification is confirmed by sending it back to PayPal byte for byte
- * ({@see LegacyConfirmation}), so it is kept whole. It is a form of a subscription's payment and carries
- * no card: PayPal sends the payer's name and email address and no card's details in it. Its receipt id,
- * which PayPal writes in groups of digits, is set apart from the card check as PayPal's own id
- * ({@see PayPalPayments::companyIdFields()}), and every other value is held to the check alone. A call
- * that carries PayPal's signature is kept as a signed one, whatever its type, so no form's payer name or
- * address is kept whole on a signature's word.
+ * none of its address or security code checks), the link to the capture a refund gives back from, and of
+ * a dispute its id, the charge it disputes, its amount and its outcome. A notification of PayPal's
+ * carries the payer's name and address, and none of that is kept. A legacy notification is confirmed by
+ * sending it back to PayPal byte for byte ({@see LegacyConfirmation}), so it is kept whole: it is a form
+ * of a subscription's payment and carries no card, since PayPal sends the payer's name and email address
+ * and no card's details in it. Its receipt id, which PayPal writes in groups of digits, is set apart from
+ * the card check as PayPal's own id ({@see PayPalPayments::providerIdFields()}), and every other value is
+ * held to the check alone. A call that carries PayPal's signature is kept as a signed one, whatever its
+ * type, so no form's payer name or address is kept whole on a signature's word.
  */
 final readonly class KeptNotice
 {

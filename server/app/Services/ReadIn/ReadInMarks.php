@@ -11,11 +11,11 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * How far each read of a payment company's reports has come (SEC-45, D226): for a plugin
- * and a type of read, the moment up to which everything was read whole, so the next read goes on from
- * there, and, for a read that keeps it, the moment it started from. Working state, in `read_in_marks`,
- * written through the working store. A mark moves forward, and goes back only where its read starts again
- * from an earlier moment than it started from ({@see startAgainFrom()}).
+ * How far each read of a payment company's reports has come (SEC-45, AUD-1): for a plugin and a type of
+ * read, the moment up to which everything was read whole, so the next read goes on from there, and, for a
+ * read that keeps it, the moment it started from. Working state, in `read_in_marks`, written through the
+ * working store. A mark moves forward, and goes back only where its read starts again from an earlier
+ * moment than it started from.
  */
 final readonly class ReadInMarks
 {
@@ -32,7 +32,7 @@ final readonly class ReadInMarks
     ) {}
 
     /**
-     * The moment a plugin's read of a type is read whole up to; null where it was never read whole.
+     * The moment a plugin's read of a type is read whole up to; null for a read never made whole.
      *
      * @param  int  $pluginKey  The plugin's row key.
      * @param  ReadInType  $type  The type of read.
@@ -45,7 +45,7 @@ final readonly class ReadInMarks
     }
 
     /**
-     * The moment a plugin's read of a type started from; null where it was never read whole, or its read
+     * The moment a plugin's read of a type started from; null for a read never made whole, or its read
      * keeps no such moment.
      *
      * @param  int  $pluginKey  The plugin's row key.

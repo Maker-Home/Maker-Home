@@ -1,10 +1,10 @@
 {{--
     The cards of the main column of the Billing section of one person's page (App\Http\Controllers\Admin\People\ShowPerson,
-    App\Http\Controllers\Admin\Money\Billing\PayerBillingReader, PAY-32, ADM-2, PAY-6, PAY-33, MIG-27, R636):
+    App\Http\Controllers\Admin\Money\Billing\PayerBillingReader, PAY-32, ADM-2, PAY-6, PAY-7, PAY-33, MIG-27):
     their billing whole, as the member's own Billing page shows it, in the admin's words. $person and
     $account as read, and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read, $freeMonths the free months each membership read has left, by its id, $terms the plan's term of each with any left, and $tags each membership's version tag as read, by its id, which its
-    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The Balance card stands above these cards
+    row's presses carry (App\Support\Admin\RecordTags), null for a membership not read. The Balance card stands above these cards
     (admin.money.billing.balanceCard), the Recovery cases and Credit paid out cards under them (admin.money.billing.casesCard,
     admin.money.billing.payoutsCard), and the saved card after those (admin.money.billing.payerSummary). The saved card ($method): the hints the payment company gave, the payment company that keeps it,
     when it expires and whether that is before the next renewal, or that none is saved. Each thing billed
@@ -23,7 +23,7 @@
     $morePayments), the invoices and the payments with a link to the admin's list of them, drawn disabled
     for a person who may not list them; each row is a link to its record's admin page, and none of these cards
     has a press. A list the API refused is drawn in its card's place: the sentence that the caller can't see it
-    where it was withheld, or the server's refusal ($methodsRefused, $recurringRefused, $invoicesRefused,
+    where it is withheld, or the server's refusal ($methodsRefused, $recurringRefused, $invoicesRefused,
     $paymentsRefused).
 --}}
 @use('App\ApiClient\InvoiceLineType')

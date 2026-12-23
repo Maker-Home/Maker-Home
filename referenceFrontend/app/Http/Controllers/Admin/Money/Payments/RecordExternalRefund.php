@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
  * registration's line of the same payment. Saved there, the browser goes back to the list, as the
  * request's Referer from this frontend says ({@see RefererPage}), so the modal closes and the list's tasks
  * are drawn again in place (public/assets/parts.js); from anywhere else it goes back to the payment's page,
- * where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back
+ * the page it opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back
  * and its stepping stand.
  */
 final readonly class RecordExternalRefund
@@ -88,7 +88,6 @@ final readonly class RecordExternalRefund
             return $this->outcome->refused($request, $recorded, 'recordExternalRefund', ShowExternalRefundForm::FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
-        // Back to the list, or to the payment's page as it was opened, its way back and its stepping kept.
         $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
 
         return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::taskList($this->urls)) ?? $page, 'Refund recorded');

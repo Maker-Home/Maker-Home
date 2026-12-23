@@ -14,23 +14,20 @@ use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 
 /**
- * The gateway's records in the system's own terms (its API reference): a transaction, whose `type` is
- * `CHARGE` or `REFUND`, as a charge or a refund, and a saved card as a saved method.
+ * The gateway's records in the system's own terms (its API reference): a transaction of `type` `CHARGE`
+ * or `REFUND` as a charge or a refund, and a saved card as a saved method.
  *
- * A transaction's `status` is `AUTHORIZED`, `COMPLETED`, `PENDING`, `VOIDED` or `FAILED`. A charge made
- * to be taken is taken by the gateway each day once it is authorized, so an authorized charge with
- * `auto_capture` true has succeeded, and one with it false is a hold not yet taken; completed has
- * succeeded; pending waits on the processor and is read again later; failed says why in `failure_code`.
- * A charge that was taken and then voided at the gateway, by an admin in its dashboard, stands as taken,
- * and its void is what was given back of it, in full: a refund of the charge ({@see voidedRefund()}), never
- * a failure, so nothing takes it again. A hold voided was let go. Each code of the reference's list of
- * messages is one reason ({@see reasonOf()}); a code it does not give is a payment company fault, since
- * nothing is then known of the method. Where a transaction stands is read without the system's
- * reference ({@see standing()}), since the gateway also holds what this system did not make: a refund in
- * the dashboard, another application's charge.
- *
- * A saved card's token is its id. Its hints are its `card_type`, the last four digits of its masked
- * `number`, and `exp_month` with `exp_year`; nothing else of it is kept.
+ * A transaction's `status` is `AUTHORIZED`, `COMPLETED`, `PENDING`, `VOIDED` or `FAILED`. The gateway
+ * takes an authorized charge each day, so an authorized charge with `auto_capture` true has succeeded
+ * and one with it false is a hold the gateway has not taken; completed has succeeded; pending waits on
+ * the processor and is read again later; failed says why in `failure_code`. A charge taken and then
+ * voided in the gateway's dashboard stands as taken, and its void is a refund of it in full, never a
+ * failure, so nothing takes it again; a hold voided was let go. Each code of the reference's list of
+ * messages is one of the fixed reasons (PAY-21), and a code it does not give is a payment company fault,
+ * since nothing is then known of the method. Where a transaction stands is read without the system's
+ * reference, since the gateway also holds what this system did not make. A saved card's token is its id,
+ * and its hints are its `card_type`, the last four digits of its masked `number`, and `exp_month` with
+ * `exp_year`; nothing else of it is kept.
  */
 final class GatewayRecords
 {

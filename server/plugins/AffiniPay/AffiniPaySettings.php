@@ -9,13 +9,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (INT-6): the
- * account's secret key, which every call to the gateway is made with; its public key, which the hosted
- * fields are started with and which the page may read; and, where the account has more than one, the
- * card account a charge goes to. Nothing here comes from Laravel's configuration or the environment.
+ * The plugin's settings as saved, read and checked once for each call (INT-6).
  *
- * A setting that is not set, or is not of the form the gateway gives it, is a refusal that names the
- * setting and never its value. The secret key is never shown in a dump.
+ * The secret key is what every call to the gateway is made with; the public key starts the hosted fields
+ * and may be read by the checkout page; the card account is where a charge goes when the merchant has
+ * more than one. A setting that is not set, or not of the form the gateway gives it, is a refusal that
+ * names the setting and never its value. The secret key is hidden in a dump.
  */
 final readonly class AffiniPaySettings
 {

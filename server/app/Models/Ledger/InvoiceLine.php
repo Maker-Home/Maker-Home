@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One line of an invoice (PAY-5, PAY-42, PAY-70): its type, the public id of what it is
- * for, its words, its price before tax after its price changes, the days it pays for, and the tax class
- * it was set apart in where it was (PAY-67). A line below
+ * for, its words, its price before tax after its price changes, the days it pays for, and, where it is set apart,
+ * its tax class (PAY-67). A line below
  * nothing gives back, and is spent on the invoice's other lines as it is raised; one that gives back part of a
  * line already charged names that line, which then stands at that much less. Its price changes are
  * {@see InvoiceLinePriceChange} rows and its taxes {@see InvoiceLineTax} rows. Written only through

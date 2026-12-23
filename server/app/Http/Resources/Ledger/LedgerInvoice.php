@@ -28,9 +28,9 @@ use App\Support\PublicId;
  * An invoice, as the API gives it (PAY-5, PAY-13, PAY-19, MEM-2, P6): whose it is, where it came
  * from, why, its lines, what paid it, and what it comes to now, worked out from the ledger's rows when it
  * is read: its total, its tax, what was paid, what is still owed, where it stands and whether it is
- * overdue. Every field is the payer's money (D187): a person under 18 on the account reads none of it,
+ * overdue. Every field is the payer's money (PRM-15): a person under 18 on the account reads none of it,
  * and the admin who raised it by hand is the admin class (SEC-10). The payer is named whole, by id and
- * name, so it is given only to a caller who may see both (R129). Read alone, it also says what of the payer's
+ * name, so it is given only to a caller who may see both. Read alone, it also says what of the payer's
  * credit would come off paying it with the saved method now, and what the method would be charged (PAY-32),
  * which payInvoiceWithSavedMethod is sent as `expectedTotal`.
  */
@@ -127,9 +127,7 @@ final readonly class LedgerInvoice implements PersonRecordResource
         );
     }
 
-    /**
-     * The person it belongs to now.
-     */
+    /** The person it belongs to now. */
     #[\Override]
     public function personId(): PublicId
     {

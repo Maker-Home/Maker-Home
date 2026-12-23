@@ -22,20 +22,19 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The sales taken at a payment company outside this system, read in (PAY-61 to PAY-63,
- * PAY-18, P7): each written once, through the audit path, and never changed, and what was given back of it
- * later written as its own refund rows, each once. Nothing here writes to the ledger: a sale pays no
- * invoice and counts for nobody's standing.
+ * The sales taken at a payment company outside this system, read in (PAY-61 to PAY-63, PAY-18, P7): each
+ * written once, through the audit path, and never changed, and what was given back of it later written as
+ * its own refund rows, each once.
  *
- * A payment the ledger holds already is never written (PAY-62): one that carries the system's reference,
- * or whose company id the ledger holds for a payment of the same plugin, of any type: a charge taken here,
- * a payment of a subscription the company runs itself, or a payment the import brought. A sale read again
- * is the one already written, whatever it says the second time, but for what was given back of it, which
- * can only grow; where its amount, tax, donation, location or channel now differ, a warning says so.
- *
- * The person a sale belongs to is found once, when it is first written, from the customer's address the
- * company gives: the one person on file for it who holds a membership at the sale's moment (PAY-61, MEM-6).
- * The address is asked and dropped: no address, customer id or name of the company's is kept or logged.
+ * Nothing here writes to the ledger: a sale pays no invoice and counts for nobody's standing. A payment the
+ * ledger holds already is never written (PAY-62): one that carries the system's reference, or whose company
+ * id the ledger holds for a payment of the same plugin, of any type: a charge taken here, a payment of a
+ * subscription the company runs itself, or a payment the import brought. A sale read again is the one
+ * already written, whatever it says the second time, but for what was given back of it, which can only
+ * grow; where its amount, tax, donation, location or channel now differ, a warning says so. The person a
+ * sale belongs to is found once, when it is first written, from the customer's address the company gives:
+ * the one person on file for it who holds a membership at the sale's moment (MEM-6). The address is asked
+ * and dropped: no address, customer id or name of the company's is kept or logged.
  */
 final readonly class ExternalSales
 {
@@ -79,7 +78,7 @@ final readonly class ExternalSales
      *
      * @param  int  $pluginKey  The row key of the plugin that reported it.
      * @param  ExternalPayment  $payment  The payment, as the plugin reported it.
-     * @return list<ExternalSale|ExternalSaleRefund> The rows written, the sale first where it was new; none
+     * @return list<ExternalSale|ExternalSaleRefund> The rows written, the sale first when it is new; none
      *                                               where the payment is this system's own, or nothing of it
      *                                               is new.
      *

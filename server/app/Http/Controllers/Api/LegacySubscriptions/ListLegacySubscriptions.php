@@ -13,8 +13,7 @@ use App\Support\Refusal;
 
 /**
  * List the subscriptions that payment companies run themselves for memberships (PAY-53,
- * PAY-58, MIG-35): the treasurer's page of subscriptions reads it to set them beside the payment company's
- * own list and to follow up the late ones. It is kept to a person, a status, how each was linked and
+ * PAY-58, MIG-35), to set beside the payment company's own list and to follow up the late ones. It is kept to a person, a status, how each was linked and
  * whether its payment is late, each if wanted, and is ordered by the name of the person each pays for. A
  * row names its person whole with their money, so it is given only to a caller who may see both.
  */

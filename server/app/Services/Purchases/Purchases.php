@@ -60,14 +60,14 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Purchases (PAY-2, SEC-13, AGR-2): what a person buys before any invoice exists. The part
- * that sells a type opens one ({@see open()}); the ground keeps its secret, its price, the signatures given
- * before its person is on record, its time limit and the bounds on how many stand open; and where it
- * stands is worked out each time ({@see stateOf()}), never stored.
+ * Purchases (PAY-2, SEC-13, AGR-2): what a person buys before any invoice exists.
  *
- * A purchase is reached by its secret alone: its id is no credential, and it carries no field of a person.
- * What was typed is working state ({@see PurchaseDetailsStore}). Paying it is the checkouts part's, and
- * placing it, when its charge succeeds or when it has nothing to pay, is {@see PurchasePlacing}'s.
+ * The part that sells a type opens one; the ground keeps its secret, its price, the signatures given
+ * before its person is on record, its time limit and the bounds on how many stand open; and where it
+ * stands is worked out each time, never stored. A purchase is reached by its secret alone: its id is no
+ * credential, and it carries no field of a person. What was typed is working state
+ * ({@see PurchaseDetailsStore}). Paying it is the checkouts part's, and placing it, when its charge
+ * succeeds or when it has nothing to pay, is {@see PurchasePlacing}'s.
  */
 final readonly class Purchases
 {
@@ -270,7 +270,7 @@ final readonly class Purchases
     }
 
     /**
-     * Whether a charge for a purchase is ordered and not yet settled.
+     * Whether a charge for a purchase is ordered and unsettled.
      *
      * @param  Purchase  $purchase  The purchase.
      */
@@ -353,9 +353,9 @@ final readonly class Purchases
     }
 
     /**
-     * A purchase as read now. An open purchase whose discount no longer holds today is priced again, as
+     * A purchase as read now. An open purchase whose discount does not hold today is priced again, as
      * paying it would be ({@see self::withoutDeadCode()}), and answers that no code is applied where its code
-     * is the one that no longer holds, or where no line carries its discount because a discount that applied
+     * is the one that does not hold, or where no line carries its discount because a discount that applied
      * by itself took more off; where that quote refuses, it answers the price it was kept at.
      *
      * @param  Purchase  $purchase  The purchase.
@@ -398,7 +398,7 @@ final readonly class Purchases
      * What of its buyer's credit comes off a purchase as read now (PAY-32), worked out as its
      * checkout and its completion work it out ({@see PurchaseCredits}): what it holds, no more than its total;
      * for one open that holds none, the least of what the buyer may spend now and its total; nothing for a
-     * buyer not on record, for one no longer open that held none, and while the column is pending.
+     * buyer not on record, for one not open that held none, and while the column is pending.
      *
      * @param  Purchase  $purchase  The purchase.
      * @param  PurchaseState  $state  Where it stands.
@@ -418,9 +418,9 @@ final readonly class Purchases
     }
 
     /**
-     * A purchase's kept lines priced again where a discount on them no longer holds today (docs/design.md
-     * PAY-17, MEM-23): the one rule, "a discount that no longer holds", by which every place that prices or
-     * charges a purchase judges its kept lines. The code kept with it no longer holds where its last use went
+     * A purchase's kept lines priced again where a discount on them does not hold today (PAY-17, MEM-23):
+     * the one rule of a discount that does not hold, by which every place that prices or
+     * charges a purchase judges its kept lines. The code kept with it stops holding where its last use went
      * to another order, it ended, its days are past, it is not for this buyer, no line's person holds
      * the affiliation it is limited to, or this purchase's claim of it was released: the lines are priced without it.
      * A line that carries a discount that applied by itself is judged again too, since the affiliation it rests on
@@ -534,7 +534,7 @@ final readonly class Purchases
      * @param  int  $versionNumber  The version read and signed.
      * @param  string  $nameAsSigned  The name as typed.
      * @param  int  $attendee  For whom: 0 for the buyer.
-     * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for a purchase no longer open;
+     * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for a purchase that is not open;
      *                              `invalidArgument` for an agreement it does not ask for that attendee, or one a
      *                              buyer on record signs on their own record; `guardianNeeded` for one a
      *                              parent or guardian signs; `versionNotCurrent` for a
@@ -584,7 +584,7 @@ final readonly class Purchases
     }
 
     /**
-     * Cancel a purchase not yet paid, and delete what was typed. Inside the caller's transaction. One
+     * Cancel an unpaid purchase, and delete what was typed. Inside the caller's transaction. One
      * that is not open is answered as it stands.
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
@@ -768,7 +768,7 @@ final readonly class Purchases
     }
 
     /**
-     * The refusal of a purchase that is no longer open, in words that say why: paid already, canceled, or its
+     * The refusal of a purchase that is not open, in words that say why: paid already, canceled, or its
      * time ran out.
      *
      * @param  PurchaseState  $state  Where it stands; any state but open.
@@ -793,7 +793,7 @@ final readonly class Purchases
     }
 
     /**
-     * The states of a charge not yet settled.
+     * The states of an unsettled charge.
      *
      * @return list<string>
      */
@@ -822,7 +822,7 @@ final readonly class Purchases
 
     /**
      * Replace an earlier purchase, inside the caller's transaction and under its lock, before a new one is
-     * opened: one open is canceled, and one no longer open is left as it is. The caller has proven its
+     * opened: one open is canceled, and one that is not open is left as it is. The caller has proven its
      * secret, or the purchase is the signed-in buyer's own ({@see openOfBuyer()}).
      *
      * @param  Purchase  $purchase  The earlier purchase.
@@ -860,8 +860,8 @@ final readonly class Purchases
     /**
      * Of some purchases by their public ids, those whose claim of a discount code counts as a use now: the
      * answer for a claim a purchase made (PAY-17), worked out when asked and never stored. A purchase
-     * completed keeps its use. One open keeps it only while a checkout of it can still be paid: one not yet
-     * completed whose time at the payment company has not run out, or one whose charge is not settled. A
+     * completed keeps its use. One open keeps it only while a checkout of it can still be paid: one
+     * uncompleted whose time at the payment company has not run out, or one whose charge is not settled. A
      * claim made when a checkout was begun so stops counting the moment that checkout expires or its charge
      * fails or is dropped, and when the purchase expires, is canceled or ends unfulfilled, whichever comes
      * first, with no sweep. A purchase can be live again: a checkout begun or tried again claims under the

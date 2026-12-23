@@ -19,17 +19,15 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A charge of older lines by the payer's saved method, the payer's credit spent first (docs/design.md
- * PAY-16, PAY-32): an older invoice paid by its payer's press, a case's retry and a renewal's charge ordered
- * again. Every charge spends credit by the one rule: under the payer's ledger lock, what they may spend now
- * comes off what the method would be charged ({@see Ledger::creditToApply()}), the one spender spends it on
- * those lines ({@see Ledger::spendCredit()}), and the method is charged what is left; where the credit pays
- * every line, nothing is charged.
+ * A charge of older lines by the payer's saved method, the payer's credit spent first (PAY-16, PAY-32).
  *
- * The lines credit pays are those the charge would charge: of an invoice in the currency the organization
- * charges in, billed here, and for a term that has not ended, as {@see PayableLines} answers. An order a charge was
- * made for before, under its origin key, or one whose lines a charge not yet settled pays, is answered as the
- * charger answers it, and nothing is spent, so a repeat never spends credit beside a charge on its way.
+ * Every charge spends credit by the one rule: under the payer's ledger lock, what they may spend now comes
+ * off what the method would be charged, the one spender spends it on those lines, and the method is
+ * charged what is left; where the credit pays every line, nothing is charged. The lines credit pays are
+ * those the charge would charge: of an invoice in the currency the organization charges in, billed here,
+ * and for a term that has not ended. An order a charge was made for before, under its origin key, or one
+ * whose lines an unsettled charge pays, is answered as the charger answers it, and nothing is spent, so a
+ * repeat never spends credit beside a charge on its way.
  */
 final readonly class CreditFirstCharges
 {
@@ -39,7 +37,7 @@ final readonly class CreditFirstCharges
      * @param  LedgerReader  $reader  What each line owes, and the organization's currency.
      * @param  Charger  $charger  Orders the charge of what is left.
      * @param  PayableLines  $payable  Which lines may be paid here now.
-     * @param  ChargesUnderWay  $underWay  Whether a charge not yet settled pays a line already.
+     * @param  ChargesUnderWay  $underWay  Whether an unsettled charge pays a line already.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -129,7 +127,6 @@ final readonly class CreditFirstCharges
             return $spent;
         }
         if ($spent > 0 && $this->owedOf($this->chargeable($order->lines)) === 0) {
-            // The credit paid every line it would charge: nothing is charged.
             return new CreditFirstCharge(null, $spent);
         }
         $charge = $this->charger->chargeSavedPaymentMethod($order);
@@ -139,7 +136,7 @@ final readonly class CreditFirstCharges
 
     /**
      * Whether an order is answered as the charger answers it, with nothing spent: a charge was ordered under
-     * its origin key before, or a charge not yet settled pays one of its lines.
+     * its origin key before, or an unsettled charge pays one of its lines.
      *
      * @param  ChargeOrder  $order  The charge.
      */

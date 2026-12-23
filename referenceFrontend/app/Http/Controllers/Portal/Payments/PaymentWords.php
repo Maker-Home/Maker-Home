@@ -12,7 +12,7 @@ use App\Support\Admin\MoneyWords;
 /**
  * The words the Billing page shows for the API's values (POR-6): a saved method by
  * what the payment company said of it, an invoice's status and how a payment was made. A value this
- * frontend does not know yet is shown by a plain word that fits any.
+ * frontend does not know is shown by a plain word that fits any.
  */
 final class PaymentWords
 {

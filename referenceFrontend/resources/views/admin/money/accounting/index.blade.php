@@ -5,7 +5,7 @@
     with a link that clears it, and the list's bar (<x-list-bar>, $bar): Views, with Failed and Waits for a person, the Status and Type
     filters and Clear all; the bar and the list redraw in place and the address follows. Each row: the
     record's type, a link to its page where the admin screens have one, its reference in the books and,
-    where it was posted, Open in the books; the
+    where it is posted, Open in the books; the
     day and the amount; the person, a link to their page, with the customer or vendor it posts to in the
     books under it ("QuickBooks customer 58"); the status, with the books' own words of the last fault under
     it; the tries and the next try; and, last, Retry or Post again where it offers one
@@ -13,7 +13,7 @@
     for a person whose customer or vendor is not in the books yet, Set vendor or Set customer, named by the
     accounting plugin ($booksPlugin, where known), which opens the pick in a modal with the list's address
     ($listUrl) so its save redraws the list. $booksName names the books. Under the list, Clearing balances (admin.money.accounting.balances), where the person may
-    read them (where they were read, $balances or their refusal). On a phone the table is a stack of blocks.
+    read them ($balances or their refusal). On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\AccountingWords')
 @use('App\Support\Admin\Lists\ListUrl')

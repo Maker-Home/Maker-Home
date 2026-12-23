@@ -46,7 +46,6 @@ final readonly class AddDisputeNote
      */
     public function __invoke(Request $request, string $disputeId): RedirectResponse
     {
-        // Back to the page as it was opened, its way back and its stepping kept; a refusal on the form's own page.
         $page = $this->urls->route('admin.disputes.show', ['disputeId' => $disputeId]);
         $backTo = RefererPage::at($request, $page) ?? $page;
         $form = $this->urls->route('admin.disputes.note', ['disputeId' => $disputeId]);

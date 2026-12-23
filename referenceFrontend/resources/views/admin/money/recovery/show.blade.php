@@ -1,6 +1,6 @@
 {{--
     One case of a failed payment (App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase, PAY-21 to
-    PAY-26, PAY-35, R647, R172, ADM-1), a record's page with no field of its own, under its head
+    PAY-26, PAY-35, ADM-1), a record's page with no field of its own, under its head
     (<x-record-head>, the part #caseHead), which stays in view: the way back and stepping ($steps), the payer,
     and in the head's line where the case stands, in its tone, and On hold where it is held. It has no Save.
     An open case's one main act, Log a contact, a form in a modal, stands where Save would. More holds the
@@ -24,9 +24,8 @@
     link was opened. The notes say who wrote each and when, and Contact where it is one; their words are plain
     text. Add note stands in the notes' card head and opens the form that adds one in the modal
     (admin.money.recovery.note), drawn disabled for a person who may not add one; a note is a record of its
-    own, attached to the case. Each pager keeps the place the page was opened from ($kept).
-
-    Every press acts in place (public/assets/parts.js) and comes back to the page as it was opened. The
+    own, attached to the case. Each pager keeps the place the page was opened from ($kept). Every press
+    acts in place (public/assets/parts.js) and comes back to the page as it was opened. The
     page's parts, each drawn always, empty where it shows nothing: the head (#caseHead), the notices under it
     (#caseActs), the summary (#caseSummary), the messages (#messagesList) and the notes (#notesList). The
     head's presses and modals name them the head first (ShowRecoveryCase::HEAD), Add note the notes first

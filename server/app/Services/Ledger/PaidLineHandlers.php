@@ -9,7 +9,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use Closure;
 
 /**
- * Which handler follows a paid line of each type (PAY-24, decision 11 of the plan): one
+ * Which handler follows a paid line of each type (PAY-24): one
  * for a type at most, registered by the part that owns what lines of that type are for, from its
  * service provider's `boot()`:
  *

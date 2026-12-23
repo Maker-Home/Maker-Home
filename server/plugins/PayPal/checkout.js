@@ -1,46 +1,22 @@
-// The PayPal plugin's own checkout script (docs/design.md section 8.2, PAY-1, PAY-2, D228): the frontend
-// serves it from its own origin, after PayPal's JavaScript SDK, which the checkout's presentation names
-// with its buttons and card fields components and which sets window.paypal. It sets
-// window.mhCheckoutPlugin.
+// The PayPal plugin's own checkout script (PAY-1, PAY-2, SEC-19): the frontend serves it from its own
+// origin, after PayPal's JavaScript SDK, which the checkout's presentation names with its buttons and
+// card fields components and which sets window.paypal. It sets window.mhCheckoutPlugin.
 //
-// mount() draws, into the element it is given, PayPal's button for the order or the setup token the plugin
-// made at PayPal for it, and, where PayPal says the card fields can be used here, the four card fields for
-// the order or the setup token made for them, as the settings carry their ids. It draws what it can, and
-// fails only when it can draw neither. The page's own button sends the card fields. When the payer
-// approves in PayPal's window, the script asks the page's form to submit, as the page's button does.
-// submit() answers, as a promise, the object the frontend passes to completeCheckout unread:
+// mount() draws, into the element it is given, PayPal's button for the order or the setup token the
+// plugin made at PayPal for it, and, where PayPal says the card fields can be used here, the four card
+// fields for the order or the setup token made for them, as the settings carry their ids. It draws what
+// it can, and fails only when it can draw neither. The page's own button sends the card fields. When the
+// payer approves in PayPal's window, the script asks the page's form to submit, as the page's button
+// does. submit() answers, as a promise, the object the frontend passes to completeCheckout unread:
 // { checkout: <the checkout's id, as the settings carry it>, orderId: <the order PayPal approved> } for a
-// checkout that charges, or { checkout, setupToken } for one that only saves, so the entry completes only
-// the checkout it was entered for. Closing PayPal's window, or the check of the card's bank, leaves the
-// page as it was and says nothing was charged. No card number passes through this script: the fields
-// and the window are PayPal's own. It writes no inline script and no inline style: a line is shown or
-// hidden by the hidden attribute, and spaced by the page's own classes.
-//
-// PayPal's script lays out its button and its fields' frames with style attributes on the elements it
-// puts into the mount, and sizes each card field with a style element that carries no nonce, inside the
-// mount or in the document's head. The page's policy, which allows no inline style, blocks both, and the
-// browser reports each one it blocks. A script the page trusts may set an element's styles through its
-// style object, and may adopt a stylesheet it constructs, and the policy allows both. So this script
-// carries each style attribute PayPal's script writes in the mount, as it adds or changes it, onto that
-// element's style object; and it takes the text of each style element PayPal's script adds that the policy
-// blocked into a constructed stylesheet of its own, which it adopts, and drops when the element goes or
-// its text changes. It adopts a text only where every selector in it begins with the id of an element
-// inside the mount, so nothing else on the page is styled by it. Where the browser has no constructed
-// stylesheets, the rules of a text whose selectors are each such an id alone are set on those elements'
-// style objects. What PayPal's script asks for is then what is laid out, however it changes from one
-// version to the next.
-//
-// The card fields are drawn in the page's own look. Before drawing them the script reads the computed
-// style of a form field of the page's own kit, drawn unseen for a moment in the mount, and of the same
-// field marked invalid, and passes its colours, border, corners, shadow, type, padding, height and
-// placeholder colour to PayPal as the card fields' style option; where the field's background is
-// transparent, it passes the background of the nearest element around the fields that has one, so it
-// follows the page's light and dark theme with nothing written twice. It reads them before the mount
-// asks for the light color scheme, since the kit's colours follow the scheme and the field would
-// otherwise be read in its light look. The mount then asks for the light color scheme, which is what
-// PayPal's frames are drawn in: a browser paints a frame whose scheme differs from its element's with an
-// opaque background, which on a dark page shows as white boxes and a white strip between PayPal's
-// buttons. Nothing the script puts in the mount draws a background of its own.
+// checkout that charges, or { checkout, setupToken } for one that only saves, so the entry completes
+// only the checkout it was entered for. Closing PayPal's window, or the check of the card's bank, leaves
+// the page as it was and says nothing was charged. No card number passes through this script: the
+// fields and the window are PayPal's own. It writes no inline script and no inline style: a line is
+// shown or hidden by the hidden attribute, and spaced by the page's own classes; the styles PayPal's
+// script writes are carried within the page's policy (watchStyles), and the card fields are drawn in
+// the page's own look (pageFieldStyle). Nothing the script puts in the mount draws a background of its
+// own.
 (function () {
     'use strict';
 
@@ -74,7 +50,7 @@
     /** The blocked style elements taken in, each with the text taken and the sheet adopted for it. */
     var adopted = typeof Map === 'function' ? new Map() : null;
 
-    /** The blocked style elements whose text names an element not yet inside the mount. */
+    /** The blocked style elements whose text names an element the mount does not hold so far. */
     var waitingStyles = [];
 
     /** The class of the page's own form field, whose look the card fields take. */
@@ -345,6 +321,19 @@
     /**
      * Watch the mount for the style attributes and the style elements PayPal's script writes there, and
      * the document's head for the style elements it writes there, and drop all that was taken in before.
+     * PayPal's script lays out its button and its fields' frames with style attributes on the elements it
+     * puts into the mount, and sizes each card field with a style element that carries no nonce, inside
+     * the mount or in the document's head. The page's policy, which allows no inline style, blocks both,
+     * and the browser reports each one it blocks. A script the page trusts may set an element's styles
+     * through its style object, and may adopt a stylesheet it constructs, and the policy allows both. So
+     * each style attribute PayPal's script writes in the mount is carried, as it is added or changed, onto
+     * that element's style object (carryStyle), and the text of each style element PayPal's script adds
+     * that the policy blocked goes into a constructed stylesheet of this script's own, which it adopts,
+     * and drops when the element goes or its text changes (takeStyle). A text is adopted only where every
+     * selector in it begins with the id of an element inside the mount, so nothing else on the page is
+     * styled by it. Where the browser has no constructed stylesheets, the rules of a text whose selectors
+     * are each such an id alone are set on those elements' style objects (setSimpleRules). What PayPal's
+     * script asks for is then what is laid out, however it changes from one version to the next.
      *
      * @param {HTMLElement} element The mount.
      */
@@ -596,10 +585,14 @@
 
     /**
      * The card fields' style option: the look of the page's own form field, its placeholder's colour, and
-     * its colour, border and shadow when what was typed is refused. Focus keeps the field's border and
-     * shadow, refused or not, as the page's own field does; PayPal's own focus is a black ring. Each frame's
-     * body loses PayPal's own padding around its field, so the field is as wide and as tall as its frame,
-     * like the page's own fields beside it. Null where the browser computes no style.
+     * its colour, border and shadow when what was typed is refused, read from the computed style of a
+     * form field of the page's own kit, drawn unseen for a moment in the holder, and of the same field
+     * marked invalid, so the fields follow the page's light and dark theme with nothing written twice;
+     * where the field's background is transparent, the background of the nearest element around the
+     * fields that has one is passed. Focus keeps the field's border and shadow, refused or not, as the
+     * page's own field does; PayPal's own focus is a black ring. Each frame's body loses PayPal's own
+     * padding around its field, so the field is as wide and as tall as its frame, like the page's own
+     * fields beside it. Null where the browser computes no style.
      *
      * @param {HTMLElement} holder Where the field is drawn for as long as it is read, in the page's own scheme.
      * @return {Object|null}
@@ -674,9 +667,12 @@
                 return Promise.reject(new Error(WORDS.notStarted));
             }
             element.textContent = '';
-            // The page's field is read first, in the page's own scheme: the kit's colours follow the scheme.
+            // The page's field is read first, in the page's own scheme: the kit's colours follow the scheme, and
+            // it would otherwise be read in its light look.
             var style = settings.card ? pageFieldStyle(element) : null;
-            // PayPal's frames are drawn in the light scheme; a mount of the same scheme lets them show the page behind them.
+            // PayPal's frames are drawn in the light scheme, and a browser paints a frame whose scheme differs from
+            // its element's with an opaque background, which on a dark page shows as white boxes and a white strip
+            // between PayPal's buttons; a mount of the same scheme lets them show the page behind them.
             element.style.colorScheme = 'light';
             watchStyles(element);
             type = String(settings.type);

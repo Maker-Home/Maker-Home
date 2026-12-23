@@ -14,11 +14,10 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The lists of the Waiting and All tabs of the page Reimbursements as they declare themselves (docs/design.md
- * ADM-1, PAY-78, listReimbursementRequests): Waiting by person and by way, All by person, by where it stands and
- * by way, each filter shown from the start. Neither has a search, orders, built-in views, a report or stepping,
- * since the operation takes none of them. Each asks the API for a page of the requests with the query as the
- * list's reader kept it, the oldest first.
+ * The lists of the Waiting and All tabs of the page Reimbursements as they declare themselves (ADM-1, PAY-78,
+ * listReimbursementRequests): Waiting by person and by way, All by person, by where it stands and by way, each
+ * filter shown from the start. Neither has a search, orders, built-in views, a report or stepping, since the
+ * operation takes none of them. Each is the oldest first.
  */
 final readonly class ReimbursementLists
 {

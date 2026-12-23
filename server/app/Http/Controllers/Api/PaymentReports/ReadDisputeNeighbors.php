@@ -24,11 +24,11 @@ use App\Support\Refusal;
  * its payer's name and the amount its newest report named, as `<their name>, $18.00`, or the name alone where
  * no report named one. The list is worked out afresh and nothing is kept.
  *
- * It is read as the list is, from the one query both call ({@see Disputes::neighbors()}): under the list's
- * permission, and only to a caller the list is given, who sees the money and the name of every payer
- * ({@see PayerListVisibility}); any other is refused in the list's words and counted as the list counts it. A
+ * It is read as the list is, from the one query both call: under the list's
+ * permission, and only to a caller the list is given, who sees the money and the name of every payer;
+ * any other is refused in the list's words and counted as the list counts it. A
  * dispute whose payer the caller may not be given is refused before anything of the list is read, as reading
- * the dispute refuses it and as an id that names nothing is (R129). A dispute the filter does not keep now
+ * the dispute refuses it and as an id that names nothing is (SEC-10). A dispute the filter does not keep now
  * holds its place.
  */
 final readonly class ReadDisputeNeighbors
@@ -58,7 +58,7 @@ final readonly class ReadDisputeNeighbors
             return $refused;
         }
         $neighbors = $this->disputes->neighbors($request->openOnly(), $disputeId);
-        // The two neighbors are read as the list's rows are, together.
+        // Read in one query, as the list's rows are, so a neighbor shows what its row shows.
         $views = [];
         foreach ($this->disputes->views(array_values(array_filter([$neighbors->previous, $neighbors->next]))) as $view) {
             $views[$view->dispute->id] = $view;

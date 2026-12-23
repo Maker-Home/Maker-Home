@@ -22,7 +22,10 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `systemsInUse.md` | The other systems in use, and what happens to each. Read with the migration plan |
 | `requirements/access.md` | The requirements of access to tools and areas and of hardware, one row an id. Read to check a rule by its id |
 | `requirements/portal.md` | The requirements of the member portal, the public pages, and documents and files, one row an id. Read to check a rule by its id |
+| `requirements/payments.md` | The requirements of payments: no card data, the plugins, the ledger, billing, failed payments, proration, moving between payment companies, legacy subscriptions, sales read in, sales tax, reimbursements and the QuickBooks Online plugin, one row an id. Read to check a rule by its id |
+| `workflows/README.md`,  | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 | `reference/accessDecision.md` | How the access decision works: the one decider and its steps, the credentials, the badge, the access check, tool sessions, and a reader an admin can build. Read to learn the mechanism |
+| `reference/ledger.md` | How money works: the append-only ledger and why, a payer's billing derived from it, the payment plugin contract, a renewal's path, proration, failed payments and recovery, sales tax and reimbursements. Read to learn the mechanism |
 | `reference/hardware.md` | How hardware works: one thing with types, set-up and the key, the heartbeat and the hook, releases, unlocking by hand, the wall display and the camera barcode reader. Read to learn the mechanism |
 | `requirements/store.md` | The requirements of the Store, its items, units and recurring items, one row an id. Read to check a rule by its id |
 | `requirements/admin.md` | The requirements of the admin screens, the task lists, the reports and permissions, one row an id. Read to check a rule by its id |
@@ -53,8 +56,8 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `AGE-` | Age | `design.md` section 7.4 |
 | `REF-` | Referrals | `design.md` section 7.5 |
 | `VIO-` | Violations | `design.md` section 7.6 |
-| `PAY-` | Payments | `design.md` sections 8.1 to 8.11 |
-| `QBO-` | The QuickBooks Online plugin | `design.md` section 8.12 |
+| `PAY-` | Payments | `requirements/payments.md` |
+| `QBO-` | The QuickBooks Online plugin | `requirements/payments.md` |
 | `CERT-` | Certifications | `requirements/certifications.md` |
 | `ACC-` | Access to tools and areas | `requirements/access.md` |
 | `HW-` | Hardware | `requirements/access.md` |

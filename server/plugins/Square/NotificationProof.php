@@ -10,19 +10,17 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * Proves a notification Square posted (SEC-26), as Square documents it: the header
- * `x-square-hmacsha256-signature` carries the base64 of the HMAC-SHA256, under the webhook
+ * Proves a notification Square posted (SEC-26), as Square documents the signature.
+ *
+ * The header `x-square-hmacsha256-signature` carries the base64 of the HMAC-SHA256, under the webhook
  * subscription's signature key, of the subscription's notification address followed by the body exactly
- * as it arrived. The address is the one in the settings, as Square holds it, and never one read from the
- * call. The signatures are compared in constant time, and nothing is fetched.
- *
- * The signature covers no time of its own, so the time a notification was made, in its signed body, must
- * be recent: Square retries a notification for up to a day after it was made, so one made more than a
- * little over a day before it arrives, or more than a few minutes after, is refused. A copy sent again
- * within that window carries the same event id, and the door takes it once.
- *
- * When the settings are not complete nothing can be told, and the answer is a refusal with code
- * `unavailable`, so Square sends the notification again later.
+ * as it arrived. The address is the one in the settings, as Square holds it, never one read from the call;
+ * the signatures are compared in constant time, and nothing is fetched. The signature covers no time of
+ * its own, so the time the signed body says the notification was made must be recent: Square retries a
+ * notification for up to a day, so one made more than a little over a day before it arrives, or more than
+ * a few minutes after, is refused. A copy sent again carries the same event id, and the door takes it
+ * once. With the settings not complete nothing can be told, and the refusal has code `unavailable`, so
+ * Square sends the notification again later.
  */
 final readonly class NotificationProof
 {

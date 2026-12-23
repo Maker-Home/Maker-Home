@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Settings\AnyValue;
 
 /**
- * The input of completing a checkout (PAY-1, PAY-2; decision 24 of the plan): the
+ * The input of completing a checkout (PAY-1, PAY-2): the
  * checkout's secret, which is its credential, and what the payer's entry gave, passed on unread: for a
  * plugin's own fields, the object its script's `submit()` answered; for a payer sent away, the query they
  * came back with. The entry is the plugin's own, so whatever lies inside it is not a field of the request.
@@ -40,9 +40,7 @@ final class CompleteCheckoutRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The checkout's secret.
-     */
+    /** The checkout's secret. */
     public function secret(): string
     {
         return (string) $this->validated('secret');

@@ -20,8 +20,8 @@ use App\Support\Refusal;
  * that took the payment once the order is confirmed, by a second call that asks for a reauthentication naming the
  * amount and the person (SEC-59). An order nobody confirms lapses after the setting
  * `paymentReportsRefundOrderDays`. A payment that the import brought is given back through its payment
- * company's plugin where it carries the company's id for its charge (D217). The admin answers whether the
- * member's paid-through day moves back, no where it is left out (D223): a yes is taken only for the whole
+ * company's plugin where it carries the company's id for its charge. The admin answers whether the
+ * member's paid-through day moves back, no where it is left out: a yes is taken only for the whole
  * of a term's dues. Ending the membership too is a second act. A refund names the admin who ordered it, or
  * the integration key given the permission that ordered it (API-22); until the migration that keeps the key
  * has run, a key is refused as unavailable. It is refused without an `Idempotency-Key`, so a second press

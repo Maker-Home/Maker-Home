@@ -7,7 +7,7 @@ namespace App\Http\Resources\Checkouts;
 use App\Support\Checkouts\StartedCheckout;
 
 /**
- * A checkout just begun (decision 24 of the plan): the checkout with how it is shown, and its secret,
+ * A checkout just begun (PAY-2): the checkout with how it is shown, and its secret,
  * given this once. The secret is the credential with which it is completed, read and tried again, and is
  * kept by the client that began it: the server keeps only its fingerprint.
  */

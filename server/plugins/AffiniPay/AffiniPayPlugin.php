@@ -39,67 +39,33 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Card payments through the AffiniPay gateway (docs/design.md section 8.2, PAY-1, PAY-2, PAY-16, PAY-20,
- * D137), whose developer reference is published under the name 8am: the first payment plugin.
+ * Card payments through the AffiniPay gateway, whose developer reference is published under the name
+ * 8am (PAY-1, PAY-2, PAY-16, PAY-20, PAY-50).
  *
- * A checkout shows the gateway's hosted fields, framed from its own host and started with the account's
- * public key, so the card's number and security code are typed into the gateway's frames and never reach
- * this system (PAY-1, PAY-2); the expiry and the postal code are typed into plain fields that the
- * plugin's script draws beside them, and the gateway's script sends all four to the gateway alone.
- * Beginning one asks the gateway nothing and remembers nothing: the plugin names the checkout with an
- * id of its own, a digest of its reference and what it was begun for keyed with the secret key, which
- * its script (`checkout.js`) hands back beside the one-time token the fields give. A completion is taken
- * only under the id that reference and what it is for give, and with an entry that names it, so an
- * entry brought back from another checkout, or one begun otherwise, completes nothing. Completing turns the
- * token, which lives five minutes and works once, into a charge, or into a saved card (`POST /v1/cards`
- * with `token_id`) that is then charged, or into a saved card alone. A saved card is the method's token,
- * and is charged later with the payer away (`POST /v1/charges` with the card's id as `method`), refunded
- * in full or in part (`POST /v1/charges/{id}/refund`), and deleted (`DELETE /v1/cards/{id}`). It does not
- * hold without taking: the gateway's reference has a capture take the whole of what was held and no
- * less, where the contract's capture takes what was held or less.
- *
- * The gateway documents no idempotency key. It documents `source_id`, an id of the caller's own that is
- * unique for the account, so a second transaction under one is refused with `resource_exists`, and a
- * transaction is read by it (`GET /v1/transactions/source-id`). So every charge and refund carries the
- * system's own id as its `source_id`, and as `systemReference` in its `data`, which the gateway hands back
- * in its events, and names its currency; a saved card carries its checkout's reference as its own
- * `reference`, or a digest of it where it is longer than the gateway keeps, which its list is filtered
- * by. A repeat reads first, by those, the card and the charge alike, and acts only when it finds
- * nothing; a charge the gateway refuses as made already is read again, and one it cannot then find has
- * an outcome not known. So a charge is taken once however often it is asked, a lost answer is found by
- * the system's own id alone, and a refund asked again is answered as it now stands. Two completions of one
- * checkout at once are kept apart by a claim on its reference, taken before the first act: the one that
- * does not get it is unavailable, and does nothing.
- *
- * A decline is a failed charge with one of the four reasons ({@see GatewayRecords::reasonOf()}); a card
- * it does not hold, and a refund past what is left of its charge, fail for good. A fault of the
- * merchant's own setup, a card account it does not have or a method its accounts do not take, is never
- * the member's card failing: it is `unavailable`, logged as an error for an admin. A card is read as gone
- * on `resource_not_found` only when the gateway, asked for the card, has none. It refuses as
- * `unavailable` only when nothing was done: a read that was not answered, settings that do not let it
- * call, or a call the gateway refused with a code its reference gives for a refusal before acting
- * ({@see REFUSED_BEFORE_ACTING}). A call that acts and is answered with anything else at 400 to 499 (a
- * proxy's refusal looks like the gateway's), with the gateway's own failure, or with what cannot be read,
- * throws, and the gateway out of reach is a time-out: either way the outcome is not known, and the
- * charge is read again, or asked again under the same id. A card saved for a charge that is declined, or
- * that the gateway refuses before acting, is deleted again, and a deletion the gateway does not make
- * throws, so the repeat deletes it; a card the gateway declines to save is kept as that decline in the
- * plugin's own store, so a repeat answers it again. Every transaction read by the system's id is held to
- * that id by the reference it carries, and a refund to the charge it was asked of. A key refused and a
- * currency the account does not take last until an admin acts, so they are logged as errors.
- *
- * Its events are signed by nothing, so each is stored unproven and proven by asking the gateway for it by
- * its id, at the one fixed address, with the account's key ({@see verifyWithSender()}): the gateway answers only
- * this account's events, and a call is proven where the gateway holds an event of its id and its type,
- * whether or not this system made what it is about. Of a call only its event's id and type are kept
- * ({@see KeptEvent}, R351); processing reads the event from the gateway again and answers what the
- * gateway's copy reports, never the caller's ({@see GatewayEvent}), for the core to take. A 404 is
- * believed to say that the gateway has no such thing only when its body is the gateway's own and names
- * `resource_not_found`; any other is the gateway out of reach, and nothing is read as none from it. The listing of the cards saved in the account is written apart ({@see SavedCards}), and
- * adopting them is not declared until it is proven (MIG-10, MIG-12). The account's charges and refunds are
- * listed one by one for the reconciliation, a period at a time ({@see TransactionReading}), since the
- * gateway reports no payout to the bank and no fee. No card number, token, key or call body is ever
- * logged.
+ * The card's number and security code are typed into the gateway's hosted fields, framed from its own
+ * host, and the expiry and the postal code into plain fields the plugin's script draws beside them; the
+ * gateway's script sends all four to the gateway alone, so none reaches this system. A checkout's id is
+ * a digest of its reference and what it is for, keyed with the secret key, so beginning one asks the
+ * gateway nothing and an entry brought back from another checkout completes nothing; the one-time token
+ * lives five minutes and works once. The gateway documents no idempotency key but `source_id`, an id of
+ * the caller's own that is unique for the account, refused with `resource_exists` when repeated and read
+ * by `GET /v1/transactions/source-id`: every charge and refund carries the system's own id there and as
+ * `systemReference` in its `data`, a saved card carries its checkout's reference (or a digest of one
+ * longer than the gateway keeps), and a repeat reads by those first and acts only when it finds nothing,
+ * so a charge is taken once however often it is asked (PAY-16). Two completions of one checkout at once
+ * are kept apart by a claim on its reference. The gateway's capture takes the whole of a hold and never
+ * less, so the plugin never holds without taking. The plugin refuses as `unavailable` only when nothing
+ * was done: a read not answered, settings that do not let it call, or a code the reference gives for a
+ * refusal before acting; any other answer to a call that acts leaves the outcome unknown and throws, so
+ * the charge is read again under the same id. A fault of the merchant's own setup is never the payer's
+ * card failing, and is logged as an error, as are a key refused and a currency the account does not
+ * take, which last until an admin acts. A 404 says the gateway has no such thing only when its body
+ * names `resource_not_found`. Every transaction read by the system's id is held to that id by the
+ * reference it carries, and a refund to the charge it was asked of. The gateway signs nothing it posts,
+ * so an event is stored unproven and proven by asking the gateway for it by its id, with the account's
+ * key, and what is reported is the gateway's copy, never the caller's (INT-9). The gateway reports no
+ * payout and no fee, so its charges and refunds are listed one by one for the reconciliation (PAY-14).
+ * No card number, token, key or call body is ever logged.
  */
 final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterface, TransactionReports, WebhookReceiver
 {
@@ -476,7 +442,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
 
     /**
      * Whether a charge made before this system may be given back by a refund: it was taken, it is not
-     * voided, and it took exactly what the refund says it charged (N6).
+     * voided, and it took exactly what the refund says it charged (PAY-10).
      *
      * @param  array<string, mixed>  $charge  The charge, as the gateway answers it.
      * @param  PaymentRefundRequest  $request  The refund.
@@ -493,8 +459,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     }
 
     /**
-     * Read one page of the charges and refunds the gateway made over a period, one by one, with the
-     * settings read once for the call ({@see TransactionReading}).
+     * Read one page of the charges and refunds the gateway made over a period, one by one.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      *
@@ -509,8 +474,8 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     }
 
     /**
-     * Delete a saved card. One the gateway no longer has, or one that is no card's id at all, is deleted
-     * already.
+     * Delete a saved card. One the gateway does not have, or one that is no card's id at all, counts as
+     * deleted.
      *
      * @param  string  $token  The card's id.
      *
@@ -584,7 +549,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     }
 
     /**
-     * What is kept of a call: its event's id and type alone ({@see KeptEvent}).
+     * What is kept of a call: its event's id and type alone.
      *
      * @param  IncomingWebhook  $call  The call as it arrived.
      *
@@ -634,10 +599,10 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     }
 
     /**
-     * Answer what a verified event reports, for the core to take: the event is read from the gateway again
-     * by its id, and what is reported is the gateway's copy, never the caller's. A refund is reported only
-     * where the charge it names, read from the gateway, is one the system made (R363). A read that cannot
-     * be made now is unavailable, and the call is tried again.
+     * Answer what a verified event reports: the event is read from the gateway again by its id, and what
+     * is reported is the gateway's copy, never the caller's. A refund is reported only where the charge it
+     * names, read from the gateway, is one the system made (PAY-61). A read that cannot be made now is
+     * unavailable, and the call is tried again.
      *
      * @param  IncomingWebhook  $call  The call as it was stored: its event's id and type.
      *
@@ -683,10 +648,11 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
 
     /**
      * The hosts a checkout page allows for the hosted fields: the gateway's script and its frames, and
-     * the one host of the gateway's API that the fields call to make the token; the address this server
-     * calls is not one the browser does. The manifest declares the same. The hosted fields page names the
-     * script's host alone: the frame host and the connect host are still to confirm, by the browser test
-     * of the checkout page that fails on a frame or a request outside the policy (R359, R365).
+     * the one host of the gateway's API that the fields call to make the token (PAY-2); the address this
+     * server calls is not one the browser does. The manifest declares the same. The hosted fields page
+     * names the script's host alone; to confirm against a real account, by the browser test of the
+     * checkout page that fails on a frame or a request outside the policy: the frame host and the connect
+     * host.
      */
     public static function checkoutHosts(): PaymentCheckoutHosts
     {
@@ -782,7 +748,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     }
 
     /**
-     * What a charge whose method the gateway no longer has stands at: the charge made under the system's
+     * What a charge whose method the gateway does not have stands at: the charge made under the system's
      * id, where a repeat finds the token used by its own first call, whose answer was lost and which a
      * first read missed; null when there is none, so nothing was charged.
      *
@@ -1250,7 +1216,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     }
 
     /**
-     * The refusal of a one-time token the gateway no longer has: used once already, or run out.
+     * The refusal of a one-time token the gateway does not have: used once already, or run out.
      */
     private static function entryUsed(): Refusal
     {

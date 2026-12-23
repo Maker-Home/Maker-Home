@@ -22,8 +22,8 @@ use App\Support\PublicId;
  * A charge of a person's money, as the API gives it (PAY-16, PAY-21): whose, where it
  * stands and whether it is stuck, how much, what it pays, and, once it is settled, the payment it made
  * or why it failed. A client
- * that ordered one reads it until it is settled. Every field is the payer's money (D187), the payer is
- * named whole, and the admin who ordered it for the payer is the admin class (SEC-10, D197). A purchase's
+ * that ordered one reads it until it is settled. Every field is the payer's money (PRM-15), the payer is
+ * named whole, and the admin who ordered it for the payer is the admin class (SEC-10, PAY-19). A purchase's
  * charge names its purchase, and names no payer until the purchase's buyer is on record: such a charge is
  * read only by a caller who may read any charge, and each field is given as that caller sees every person's.
  */
@@ -32,7 +32,7 @@ final readonly class PaymentsCharge implements PersonRecordResource
     /**
      * @param  PublicId  $id  The charge's id.
      * @param  ?Reference  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
-     * @param  PaymentsChargeState  $state  Where it stands: ordered, sending and pending are not yet settled.
+     * @param  PaymentsChargeState  $state  Where it stands: ordered, sending and pending are still to settle.
      * @param  bool  $stuck  Whether it is stuck: sent or pending at its payment company past the setting's age since it was first sent, so an admin may settle it by hand.
      * @param  Money  $amount  How much.
      * @param  string  $description  What it is for, as the payer's statement may show it.
@@ -95,9 +95,7 @@ final readonly class PaymentsCharge implements PersonRecordResource
         );
     }
 
-    /**
-     * The person whose money it is; null for a purchase's charge whose buyer is not on record yet.
-     */
+    /** The person whose money it is; null for a purchase's charge whose buyer is not on record yet. */
     #[\Override]
     public function personId(): ?PublicId
     {

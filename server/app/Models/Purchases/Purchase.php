@@ -22,14 +22,13 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A purchase (PAY-2, MEM-4, EVT-3): what a person buys before any invoice exists, from an
- * session or a plan, paid at a checkout or completed with nothing to pay. It is named outside by its public
- * id with a secret of its own, of which only the fingerprint is kept: the id is no credential. It holds no
- * person's details. What was typed waits beside it as working state, under the keyring, until it is
- * completed.
+ * A purchase (PAY-2, MEM-4, EVT-3): what a person buys before any invoice exists, from a
+ * session or a plan, paid at a checkout or completed with nothing to pay.
  *
- * Where it stands is worked out ({@see Purchases::stateOf()}) and never stored. A merge moves its buyer
- * and the person who started it.
+ * It is named outside by its public id with a secret of its own, of which only the fingerprint is kept:
+ * the id is no credential. It holds no person's details. What was typed waits beside it as working state,
+ * under the keyring, until it is completed. Where it stands is worked out ({@see Purchases::stateOf()})
+ * and never stored. A merge moves its buyer and the person who started it.
  *
  * @property int $id
  * @property string $public_id

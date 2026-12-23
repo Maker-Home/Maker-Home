@@ -17,7 +17,7 @@ final readonly class LedgerPaymentRefundOrder
 {
     /**
      * @param  PublicId  $id  The order's id.
-     * @param  PaymentReportsRefundState  $state  Where it stands now: waiting for its confirmation, or confirmed and not yet settled at the payment company.
+     * @param  PaymentReportsRefundState  $state  Where it stands now: waiting for its confirmation, or confirmed and still to settle at the payment company.
      * @param  Money  $amount  What goes back in all, tax included.
      * @param  \DateTimeInterface  $orderedAt  When it was ordered.
      */

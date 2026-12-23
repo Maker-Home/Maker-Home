@@ -8,7 +8,6 @@ use App\Enums\CheckoutGuard\CheckoutGuardClaimType;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -28,13 +27,10 @@ use Illuminate\Database\QueryException;
  * claims, each inserted once: that an attempt's outcome was counted, so an outcome noted again for the
  * same attempt is counted once, and that a change was alerted or logged in a window, so it is told once
  * however many calls see it together. An outcome's claim and its counts are written in one transaction of
- * their own, so neither stands without the other.
- *
- * A count or a claim is a fact of a call that was made, so it is written outside any transaction of the
- * caller's, and the write throws inside one (codingStandards, Answers, failures and guards): the guard
- * hands its writes to {@see AfterTransactions}. Reads are of the counts as they stand. While a table's
- * migration is pending nothing is written and a read answers that it cannot tell, which the guard takes
- * as refused.
+ * their own, so neither stands without the other. A count or a claim is a fact of a call that was made,
+ * so it is written outside any transaction of the caller's, and the write throws inside one. Reads are of
+ * the counts as they stand. While a table's migration is pending nothing is written and a read answers
+ * that it cannot tell, which the guard takes as refused.
  */
 final readonly class CheckoutAttemptCounts
 {

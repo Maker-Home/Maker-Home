@@ -187,7 +187,8 @@ final readonly class AccountingPostings implements PersonReferenceHolder
     public function posted(AccountingPostingRow $posting, AccountingPosted $posted, string $company = ''): void
     {
         $now = CarbonImmutable::instance($this->clock->now());
-        // The people's ids are kept first, and the posting marked posted with them in one transaction.
+        // A posting marked posted without the people's ids the books made would lose them, so both are kept in
+        // one transaction.
         $this->connections->connection()->transaction(function () use ($posting, $posted, $company, $now): void {
             foreach ($posted->payees as $payee) {
                 $this->keepPayee($posting->pluginKey, $company, $payee);

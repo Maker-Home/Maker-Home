@@ -19,39 +19,25 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The charges and refunds the gateway made over a period, one by one, read for the core's reconciliation
- * (PAY-14) from its search of transactions (`GET /v1/transactions`), a page at a time. The
- * gateway reports no payout to the bank and no fee, so this list is all it gives to set beside the ledger.
- * It only reads.
+ * The charges and refunds the gateway made over a period, read one by one from its search of
+ * transactions (`GET /v1/transactions`) a page at a time, for the reconciliation (PAY-14); the gateway
+ * reports no payout and no fee, so this list is all it gives to set beside the ledger.
  *
- * One call asks one page: `start_date` and `end_date` the period's ends in UTC, written as the reference
- * writes a moment, `page` and `page_size`, and `order_by` `created`; no `account_id`, so every card
- * account of the merchant is read. The size asked is half the limit, at most half the reference's 100 and
- * never less than one, since one record can report two transactions (a charge taken and then voided), and
- * a page never reports more than the limit. The cursor names the next page's number and how many records
- * the pages read so far held. A page follows while those hold fewer than the search's `total_entries`, or,
- * where the search gives no total, while the last page held any; an empty page ends the period. So a
- * gateway that answers pages smaller than asked loses nothing: the next page follows what came back, not
- * the size asked. Only a transaction created at or after the period's start and before its end is
- * reported, since the reference does not say whether its dates are inclusive (to confirm), at the moment
- * it was created.
- *
- * Each record is read as the plugin reads a charge ({@see GatewayRecords::standing()}). A charge that
- * succeeded and was taken is a charge; a hold not taken, a hold let go and a failed charge are nothing. A
- * charge taken and then voided is a charge, and its void a refund of it ({@see GatewayRecords::voidedRefund()}).
- * A refund that succeeded is a refund of the charge it names (`charge_id`, to confirm that every refund
- * gives one); a credit (`CREDIT`) that succeeded is a refund that names no charge. A pending one is not
- * reported, and the call counts them in one warning. The period still counts as read, so one still pending
- * a week after its period ended is skipped for good: the reading never stalls on one transaction, and the
- * reconciliation shows a ledger payment that has no transaction at the company, so nothing is lost from
- * sight. A record of a type the plugin does not know is not reported, and one warning names the type. The system's own id is
- * reported where the record carries it as a charge this system made does, in its `data`. Nothing of a
- * record's `method` is read, and the log names codes and counts, never an amount, an id or a payer.
- *
- * A period that ended less than seven days ago is refused `unavailable`, so a transaction still pending is
- * read once it has settled (to confirm how long one stays pending). The key refused (401) or not allowed
- * (403), and settings an admin must complete, are refused `settingsNeeded`; the gateway over its rate (429)
- * or failing on its side is `unavailable`, and so is any other refusal, with its code in the detail.
+ * The size asked is half the limit, at most half the reference's 100 and never less than one, since one
+ * record can report two transactions, a charge taken and then voided, and a page never reports more than
+ * the limit. The cursor names the next page's number and how many records the pages before it held, and
+ * a page follows while those hold fewer than the search's `total_entries`, or while the last page held
+ * any where the search gives no total; so a gateway that answers pages smaller than asked loses nothing.
+ * The reference does not say whether `start_date` and `end_date` are inclusive (to confirm), so only a
+ * transaction created at or after the period's start and before its end is reported, at the moment it was
+ * created. No `account_id` is sent, so every card account of the merchant is read. A hold not taken, a
+ * hold let go and a failed charge report nothing; a charge taken and then voided reports itself and its
+ * void as a refund; a credit (`CREDIT`) is a refund that names no charge (to confirm that every `REFUND`
+ * carries a `charge_id`). A pending transaction is not reported and the period still counts as read, so
+ * one pending a week after its period ended is skipped for good, and the reconciliation shows its ledger
+ * payment with no transaction at the company; a period that ended less than seven days ago is refused
+ * until its transactions have settled (to confirm how long one stays pending). The log names codes and
+ * counts, never an amount, an id or a payer, and nothing of a record's `method` is read.
  */
 final readonly class TransactionReading
 {
@@ -157,7 +143,7 @@ final readonly class TransactionReading
                 continue;
             }
             if ($read === PaymentStatus::Pending) {
-                // Skipped for good and counted in the warning; the reconciliation shows its ledger payment with no transaction.
+                // The period counts as read, so this transaction is never reported; the reconciliation shows its ledger payment with no transaction.
                 $pending++;
 
                 continue;
@@ -193,9 +179,9 @@ final readonly class TransactionReading
     }
 
     /**
-     * What a charge reports: itself where it was taken and succeeded, with its void as a refund where it
-     * was taken and then voided; nothing for a hold not taken, a hold let go or a failed charge; and
-     * pending for one the gateway has not settled.
+     * What a charge reports: itself when it succeeded and was taken, with its void as a refund when it was
+     * then voided; nothing for a hold not taken, a hold let go or a failed charge; and pending for one the
+     * gateway has not settled.
      *
      * @param  array<string, mixed>  $record  The transaction, as the gateway lists it.
      * @param  \DateTimeImmutable  $created  When it was made.

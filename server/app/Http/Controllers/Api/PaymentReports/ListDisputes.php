@@ -16,9 +16,9 @@ use App\Support\Refusal;
  * List the disputes payment companies reported (PAY-11, ADM-1): every one, or only those
  * opened and not decided, the newest first. A dispute is its payer's money and names them whole, so the
  * list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission
- * that would show the first it lacks (R129), and the refusal is counted as a security event once the
- * operation's transaction has ended (SEC-10, SEC-28): the one answer a dispute's place in the list asks too
- * ({@see PayerListVisibility}).
+ * that would show the first it lacks, and the refusal is counted as a security event once the
+ * operation's transaction has ended (SEC-10, SEC-28), in the one answer given for the list and for a
+ * dispute's place in it alike.
  */
 final readonly class ListDisputes
 {

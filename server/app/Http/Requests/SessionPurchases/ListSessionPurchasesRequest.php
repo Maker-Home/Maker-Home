@@ -35,9 +35,7 @@ final class ListSessionPurchasesRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The state asked for: open where none was sent.
-     */
+    /** The state asked for: open where none was sent. */
     public function state(): PurchaseState
     {
         $state = $this->validated('state');

@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What was given back of one {@see ExternalSale} since it was last read (PAY-61): the
- * amount, and the tax and the donation given back with it, in the sale's currency, and when it went back.
+ * What was given back of one {@see ExternalSale} since it was last read (PAY-61), in the sale's currency.
+ *
  * A sale given back in parts has a row for each part, so what was given back of it is the sum of its rows.
  * Written once, by the reading job, through {@see ExternalSales}, and never changed.
  *

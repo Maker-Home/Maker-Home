@@ -9,15 +9,13 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Purchases\SetPurchaseDiscountCodeRequest;
 use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
-use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\PurchasePrices;
 use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
- * Keep a discount code with a purchase (PAY-17, R622): the purchase's own page calls it when
- * the buyer types a code and presses Apply, before the checkout page. Every line is priced again, and the
+ * Keep a discount code with a purchase (PAY-17), before its checkout: every line is priced again, and the
  * answer shows each line's discount by the code's words and the new total. It claims nothing: the code's use
  * is claimed when the purchase's charge is ordered, or when it is completed with nothing to pay, and a
  * checkout begun before the code changed is refused when completed. A code set again replaces the one kept.
@@ -26,7 +24,7 @@ use App\Support\Refusal;
  * person's, for one named person where the buyer is not on record, or for nothing the purchase bills is one
  * answer, `codeRefused`, in the same words, and each is counted once, as a failure of its class by the
  * rate limit step. A guess, a code that is unknown or that this buyer may not use today, is also written
- * as a refused credential against the caller's address ({@see DiscountRedemptions::isGuess()}); a real
+ * as a refused credential against the caller's address; a real
  * code that takes nothing off the purchase, or whose last use another call took meanwhile, is not; an address past the
  * class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. A
  * buyer not on record is priced as a new person, so a limit for each person does not bind them until they
@@ -53,7 +51,7 @@ final readonly class SetPurchaseDiscountCode
      * @param  SetPurchaseDiscountCodeRequest  $request  The secret and the code.
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
-     *                                  one no longer open; `paymentUnderWay` while a charge for it is not
+     *                                  one that is not open; `paymentUnderWay` while a charge for it is not
      *                                  settled; `codeRefused` for a code that cannot be used; `currencyRefused`
      *                                  or `priceUnavailable` where the price cannot be worked out.
      */

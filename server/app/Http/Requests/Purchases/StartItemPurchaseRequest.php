@@ -57,17 +57,13 @@ final class StartItemPurchaseRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The public id of the price bought.
-     */
+    /** The public id of the price bought. */
     public function itemPriceId(): string
     {
         return (string) $this->validated('itemPriceId');
     }
 
-    /**
-     * The amount the giver chose; null where none was sent.
-     */
+    /** The amount the giver chose; null where none was sent. */
     public function amount(): ?int
     {
         $amount = $this->validated('amount');
@@ -75,9 +71,7 @@ final class StartItemPurchaseRequest extends ApiRequest
         return is_int($amount) ? $amount : null;
     }
 
-    /**
-     * The name typed; null where none was sent.
-     */
+    /** The name typed; null where none was sent. */
     public function name(): ?string
     {
         $name = $this->validated('name');
@@ -85,9 +79,7 @@ final class StartItemPurchaseRequest extends ApiRequest
         return is_string($name) ? $name : null;
     }
 
-    /**
-     * The email typed; null where none was sent.
-     */
+    /** The email typed; null where none was sent. */
     public function email(): ?string
     {
         $email = $this->validated('email');
@@ -122,9 +114,7 @@ final class StartItemPurchaseRequest extends ApiRequest
         return $missing;
     }
 
-    /**
-     * The earlier purchase this one replaces, as sent; null where none was.
-     */
+    /** The earlier purchase this one replaces, as sent; null where none was. */
     public function replacementFor(): ?PurchaseReplacement
     {
         $id = $this->validated('replacementFor.purchaseId');

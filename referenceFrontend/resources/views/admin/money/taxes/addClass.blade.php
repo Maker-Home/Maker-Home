@@ -1,7 +1,7 @@
 {{--
     The form that adds a tax class (App\Http\Controllers\Admin\Money\Taxes\ShowAddTaxClass, PAY-66). It asks
     the name; a new class is not taxed, and the line says how it is switched on. It is a form's own page
-    (<x-modal-page>). A class not yet made has no version, so the form carries an empty tag
+    (<x-modal-page>). A new class has no version, so the form carries an empty tag
     (App\Support\Admin\RecordTags), and a class made under the same key meanwhile is refused.
 --}}
 @use('App\Http\Controllers\Admin\Money\Taxes\ShowAddTaxClass')

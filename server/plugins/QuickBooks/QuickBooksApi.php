@@ -14,13 +14,13 @@ use Illuminate\Http\Client\Response;
 use Psr\Log\LoggerInterface;
 
 /**
- * QuickBooks Online's Accounting API and Intuit's OAuth endpoints, as this plugin calls them (docs/design.md
- * QBO-1, QBO-10; section 21, Intuit's developer documentation): one checked call each, over https to Intuit's
- * own fixed hosts, with the certificate checked and no redirect followed. A refusal is read from the body's
- * `Fault` ({@see QuickBooksFault}), and Intuit's id of the request, `intuit_tid`, goes to the log.
+ * QuickBooks Online's Accounting API and Intuit's OAuth endpoints, as this plugin calls them (QBO-1,
+ * QBO-10; Intuit's developer documentation, `sources.md`).
  *
- * Money is never a float here (docs/codingStandards.md): an amount is written into a request as the decimal
- * text of its minor units ({@see amount()}), and an amount read back is read from the body's text.
+ * Each call goes over https to Intuit's own fixed hosts, with the certificate checked and no redirect
+ * followed. A refusal is read from the body's `Fault`, and Intuit's id of the request, `intuit_tid`, goes
+ * to the log. Money is never a float here (the coding standards, Database and data): an amount is written
+ * into a request as decimal text, and an amount read back is kept as the body's text.
  */
 final readonly class QuickBooksApi
 {
@@ -246,7 +246,7 @@ final readonly class QuickBooksApi
     }
 
     /**
-     * Send one request with the checks every call takes.
+     * Send one request.
      *
      * @param  string  $what  What is asked, for the log.
      * @param  \Closure(PendingRequest): Response  $request  Makes the request.

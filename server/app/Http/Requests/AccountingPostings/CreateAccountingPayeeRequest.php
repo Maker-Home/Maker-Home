@@ -36,25 +36,19 @@ final class CreateAccountingPayeeRequest extends ApiRequest
         ];
     }
 
-    /**
-     * Customer or vendor.
-     */
+    /** Customer or vendor. */
     public function payeeType(): AccountingPayeeType
     {
         return AccountingPayeeType::from((string) $this->validated('type'));
     }
 
-    /**
-     * The books' id.
-     */
+    /** The books' id. */
     public function reference(): string
     {
         return (string) $this->validated('reference');
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     public function payeeName(): string
     {
         return (string) $this->validated('name');

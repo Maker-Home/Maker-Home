@@ -44,9 +44,7 @@ trait ChargeListFields
         return array_values(array_filter(PaymentsChargeState::cases(), static fn (PaymentsChargeState $state): bool => in_array($state->value, $named, true)));
     }
 
-    /**
-     * Whether only charges stuck, or only those not; null for both.
-     */
+    /** Whether only charges stuck, or only those not; null for both. */
     public function stuck(): ?bool
     {
         return $this->has('stuck') ? $this->boolean('stuck') : null;

@@ -6,7 +6,7 @@
     plugin's list expenseAccounts, drawn disabled with the kit's words for a person who may not read its lists, and the reason, needed where the amount is changed,
     which the person is told. It is a form's own page (<x-modal-page>), carrying
     $idempotencyKey, the request's version tag as it was drawn, the currency, the amount and the way asked, and
-    where it was opened from. A fault of the amount is drawn beside Amount.
+    the page it opened from. A fault of the amount is drawn beside Amount.
 --}}
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
 @use('App\Http\Controllers\Admin\Reimbursements\ApproveReimbursement')

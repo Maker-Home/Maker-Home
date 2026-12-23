@@ -14,9 +14,9 @@ use App\Support\Purchases\PurchaseTypes;
 
 /**
  * The one rule of a visitor's purchase that gives the address typed a sign-in, whatever its type
- * (MEM-4, SVC-8, SEC-16): a joining, or an item at a recurring price. Each such type takes
- * {@see lock()} first in its own lock order and asks {@see RefusalCode()} before a charge is ordered, so of
- * two such purchases of one address, of one type or of two, only one is ever charged at a time: the other
+ * (MEM-4, SVC-8, SEC-16): a joining, or an item at a recurring price. Each such type takes the address's
+ * lock first in its own lock order and asks the refusal before a charge is ordered, so of two such
+ * purchases of one address, of one type or of two, only one is ever charged at a time: the other
  * is refused while that one's charge is out, and once it has given the address a sign-in the address is on
  * file and the other is refused for that. Which purchases give a sign-in is each type's own answer
  * ({@see PurchaseType::grantsSignIn()}), so this names no type.
@@ -61,7 +61,7 @@ final readonly class SignInGrantingPurchases
     /**
      * Why the purchase may not be charged now, as a code its type puts in its own words: `accountExists`
      * where its address is on file, `paymentUnderWay` while another open visitor's purchase of the same
-     * address that gives a sign-in, of any type, has a charge not yet settled; null where it may.
+     * address that gives a sign-in, of any type, has an unsettled charge; null where it may.
      *
      * @param  PurchaseContext  $purchase  A purchase that gives a sign-in, its lock taken.
      */
@@ -76,8 +76,8 @@ final readonly class SignInGrantingPurchases
     }
 
     /**
-     * Whether another open visitor's purchase of the same address that gives a sign-in has a charge not yet
-     * settled.
+     * Whether another open visitor's purchase of the same address that gives a sign-in has an unsettled
+     * charge.
      *
      * @param  Purchase  $purchase  The purchase.
      */

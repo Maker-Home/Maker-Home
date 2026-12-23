@@ -1,6 +1,6 @@
 {{--
     The form that closes a case of a failed payment (App\Http\Controllers\Admin\Money\Recovery\ShowCloseRecoveryCase,
-    PAY-22, R647): $case as read. It names the payer and what the case owes, says that closing stops its
+    PAY-22): $case as read. It names the payer and what the case owes, says that closing stops its
     messages and retries and leaves what it owes owed, and asks why; the payer is not shown the reason. It
     is a form's own page (<x-modal-page>).
 --}}

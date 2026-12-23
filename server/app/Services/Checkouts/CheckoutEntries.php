@@ -8,7 +8,6 @@ use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Models\Checkouts\Checkout;
 use App\Models\Payments\Charge;
-use App\Services\Payments\ChargeWorker;
 use App\Support\Memberships\Money;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -19,10 +18,9 @@ use App\Support\Secrets\Keyring;
  * as a completion, and cleared once what it was given for is settled. It is in no job's payload, no log
  * line, no audit entry (the column is a secret's) and no kept answer: the operation that completes a
  * checkout answers the checkout, never the entry. The entry was asked of
- * {@see PaymentCheckoutCompletion::refusalOfEntry()} before it was kept.
- *
- * The {@see ChargeWorker} reads a charge's completion here, by the reference the charge shares with its
- * checkout, and clears it in the transaction that records the charge's outcome.
+ * {@see PaymentCheckoutCompletion::refusalOfEntry()} before it was kept. A charge's completion is read by
+ * the reference the charge shares with its checkout, and cleared in the transaction that records the
+ * charge's outcome.
  */
 final readonly class CheckoutEntries
 {

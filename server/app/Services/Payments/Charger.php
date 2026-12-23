@@ -33,28 +33,23 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one place a payment plugin is told to charge (PAY-16, MIG-14; decisions 19 and 21
- * of the plan). Code that wants money taken orders the charge here, inside the transaction of whatever
- * else it changes: the order is a charge row with its lines and the job that carries it out
+ * The one place a payment plugin is told to charge (PAY-16, MIG-14).
+ *
+ * Code that wants money taken orders the charge here, inside the transaction of whatever else it
+ * changes: the order is a charge row with its lines and the job that carries it out
  * ({@see ChargeWorker}), on the queue of calls to a payment company, so the charge exists if and only if
- * that transaction commits, and no transaction waits on a payment company.
- *
- * An order charges each of its lines what it owes when it is made, in its invoice's currency, and
- * refuses a line of an invoice in another currency than the organization charges in now, a line for
- * something another system bills ({@see BilledElsewhere}) and a line of an invoice an import brought that
- * its source still bills, with no override; the worker asks the same again before it sends
- * ({@see isBilledElsewhere()}). The same order made twice is one charge: an order whose origin key was
- * ordered before answers that charge, and an order of a line that a charge not yet settled is already
- * paying answers that charge, so a double press, a retried job and two admins at once never charge a line
- * twice; but an order of a saved method made without the payer and not yet sent gives way to the payer's
- * own payment, and is dropped as replaced. Every order takes the payer's lock for its transaction, and reads the payer's row under a shared
- * lock, as the ledger's writes do, so an order and a merge of its payer never overlap: one that meets a
- * merge waits for it and is refused (MEM-14).
- *
- * An order is of one of two types: of the payer's saved method ({@see chargeSavedPaymentMethod()}), or with what
- * a payer's entry gave at a checkout ({@see chargeEntry()}), which names no saved method and takes the id
- * the checkout was begun under, so the worker completes that checkout at its plugin. Both keep the same
- * guards.
+ * that transaction commits, and no transaction waits on a payment company. An order charges each of its
+ * lines what it owes when it is made, in its invoice's currency, and refuses a line of an invoice in
+ * another currency than the organization charges in now, a line for something another system bills and a
+ * line of an invoice an import brought that its source still bills, with no override. The same order made
+ * twice is one charge: an order whose origin key was ordered before answers that charge, and an order of
+ * a line that an unsettled charge already pays answers that charge; but an order of a saved method made
+ * without the payer and still unsent gives way to the payer's own payment, and is dropped as replaced.
+ * Every order takes the payer's lock for its transaction and reads the payer's row under a shared lock,
+ * as the ledger's writes do, so an order and a merge of its payer never overlap: one that meets a merge
+ * waits for it and is refused (MEM-14). An order with what a payer's entry gave at a checkout names no
+ * saved method and takes the id the checkout was begun under, so the worker completes that checkout at
+ * its plugin; it keeps every guard of an order of a saved method.
  */
 final readonly class Charger
 {
@@ -178,7 +173,7 @@ final readonly class Charger
      * through the checkout's plugin (PAY-2, PAY-24): the charge takes the id the checkout was begun under,
      * and charges each line the part fixed when it was begun, so it is for the amount the plugin was begun
      * with. It keeps every guard of an order of a saved method: the payer's lock, a payer merged away, the
-     * currency, a line billed elsewhere, and a charge not yet settled that already pays a line, which it
+     * currency, a line billed elsewhere, and an unsettled charge that already pays a line, which it
      * answers. The payer is always there, so an order never sent is dropped past its life.
      *
      * @param  EntryChargeOrder  $order  The order.
@@ -373,7 +368,7 @@ final readonly class Charger
     /**
      * Save a charge with its lines and push the job that carries it out.
      *
-     * @param  Charge  $charge  The charge, not yet saved.
+     * @param  Charge  $charge  The charge, unsaved.
      * @param  list<array{0: InvoiceLine, 1: int}>  $parts  Each line it pays with the part of it.
      */
     private function order(Charge $charge, array $parts): Charge
@@ -389,8 +384,8 @@ final readonly class Charger
     }
 
     /**
-     * The charge not yet settled that pays one of the lines; null for none. Where the payer is there, an
-     * order of a saved method made without them and not yet sent gives way to their own payment: it is
+     * The unsettled charge that pays one of the lines; null for none. Where the payer is there, an
+     * unsent order of a saved method made without them gives way to their own payment: it is
      * dropped as replaced, under its row's lock, and its follow-up told, so a renewal waiting on its
      * payment company never blocks the payer for days.
      *
@@ -419,7 +414,7 @@ final readonly class Charger
 
     /**
      * The currency of the invoice a line is on, every amount of which is in it (PAY-5), stopping at a line
-     * that is not on an invoice the payer pays now: a household's present payer pays its invoice (D218).
+     * that is not on an invoice the payer pays now: a household's present payer pays its invoice (MEM-2).
      *
      * @param  InvoiceLine  $line  The line.
      * @param  int  $payerKey  The payer's row key.

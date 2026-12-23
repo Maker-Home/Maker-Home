@@ -19,14 +19,14 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Bill an account now for what is due today (PAY-6, PAY-33, D197): what the schedule would
+ * Bill an account now for what is due today (PAY-6, PAY-33, PAY-19): what the schedule would
  * bill today is invoiced and its charge to the payer's saved method ordered now, carried out afterwards by
- * a worker, so the answer is the invoice and the charge, not yet settled, or no charge where none was
+ * a worker, so the answer is the invoice and the charge, still to settle, or no charge where none was
  * ordered. It is the schedule's own run for that payer and day, so a run of the job and a press of this
  * make one invoice and one charge. A saved method charged by a hand that is not its payer's: every caller
  * is asked for the permission to charge a saved method for every record, as an admin's role gives it, and
  * the charge is recorded under that admin, or under the integration key given the permission that calls
- * alone (API-22, R306). It asks a recent reauthentication, and is refused without an `Idempotency-Key`
+ * alone (API-22). It asks a recent reauthentication, and is refused without an `Idempotency-Key`
  * (API-4, PAY-16). Until the migration that keeps the key has run, a key is refused as unavailable.
  */
 final readonly class ChargeAccountNow

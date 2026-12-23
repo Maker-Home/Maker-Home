@@ -14,14 +14,14 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Voids what is left of each term that has ended unpaid (PAY-5, PAY-29, D269): the invoice
+ * Voids what is left of each term that has ended unpaid (PAY-5, PAY-29): the invoice
  * stays on the ledger, and a void of its own drops what is left of the line, so the member is not asked for
  * the term they were shut out of and comes back by a new term. A line is voided whole, by what is left of
  * it: what was paid of it comes back to whoever paid it as credit, as any void whole gives back, and the
  * line runs no handler, so no part of the term is recorded as paid.
  *
  * Which term has ended is {@see EndedTerms::hasEndedForGood()}'s to decide; this only carries it out. A
- * line that a charge not yet settled pays waits for the charge, and one the ledger refuses (a refund of it
+ * line that an unsettled charge pays waits for the charge, and one the ledger refuses (a refund of it
  * on its way, a payer merged) is logged and met again at the next run. A line voided is owed no more, so
  * a second run voids nothing twice.
  */

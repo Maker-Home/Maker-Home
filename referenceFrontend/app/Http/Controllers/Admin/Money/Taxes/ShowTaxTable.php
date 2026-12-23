@@ -21,8 +21,7 @@ use Illuminate\Http\Response;
  * (listItems), which give it only to a person who may manage services, so for anyone else the page
  * says so in place of the services. It offers Add a class, Edit and Add a rate on each class, and Edit
  * on each type and service, each a form in a modal, drawn disabled for a person who may not manage the
- * table. It makes one call,
- * and a second, the services, for a person who may manage them.
+ * table.
  */
 final readonly class ShowTaxTable
 {

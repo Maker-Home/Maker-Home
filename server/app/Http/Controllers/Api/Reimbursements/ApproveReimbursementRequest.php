@@ -45,7 +45,7 @@ final readonly class ApproveReimbursementRequest
      * @param  ReimbursementRequestRecord  $reimbursementRequestId  The request the path names.
      * @return ReimbursementRequest|Refusal A refusal: `noCredential` for a caller who is neither a person on
      *                                      record nor an integration key; `reimbursementRequestEnded` for a
-     *                                      request that no longer waits; `invalidArgument` for an amount below
+     *                                      request that does not wait; `invalidArgument` for an amount below
      *                                      nothing or in another currency, or one that differs from what was
      *                                      asked with no reason, or of nothing as credit; `notFound` for a person
      *                                      merged into another while the credit was on its way.

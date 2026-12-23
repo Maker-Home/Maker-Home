@@ -13,10 +13,8 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the postings of records of money to the books (PAY-15, QBO-6, W-150): the posting log,
- * reached from the accounting plugin's page and from a task of the list Accounting postings, and a record's page
- * for its own posting, by its id. The newest first.
- * A record that waits and was never tried has no posting yet: the job makes one within minutes.
+ * List the postings of records of money to the books (PAY-15, QBO-6, W-150): the posting log, or one
+ * record's own posting by its id. The newest first. A record that waits and was never tried has no posting yet: the job makes one within minutes.
  */
 final readonly class ListAccountingPostings
 {

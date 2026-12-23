@@ -12,9 +12,9 @@ use App\Services\PaymentReports\ProviderReferences;
 use App\Support\Refusal;
 
 /**
- * Give the payment company's own id for the charge of a payment the import brought (docs/design.md
- * PAY-10, PAY-50, D217): the admin's payment page sets it, copied from the company's dashboard, so a
- * payment that the old system took can be given back from here. The plugin named for the payment's
+ * Give the payment company's own id for the charge of a payment the import brought (PAY-10, PAY-50):
+ * the id is copied from the company's dashboard, so a payment that the import source took can be given
+ * back from here. The plugin named for the payment's
  * source reads that charge from the company first, and the id is kept only where the charge matches the
  * payment: taken and not voided, made before this system, of the payment's amount and currency, within a
  * day of it, and on the same card where both give its digits. Nothing the company answered is kept. The

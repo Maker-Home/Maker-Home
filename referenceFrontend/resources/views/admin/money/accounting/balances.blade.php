@@ -1,7 +1,7 @@
 {{--
     Each payment company's clearing balance here beside the books' own (QBO-8, W-150): a card
     of the accounting plugin's page and of the page Accounting postings. $balances is listAccountingBalances'
-    items, null where it was refused ($balancesRefusal, drawn in the server's words). Each row: the payment
+    items, null where the read is refused ($balancesRefusal, drawn in the server's words). Each row: the payment
     plugin by its name, what it holds here and has not paid out, and the books' balance of its clearing
     account, "Not read" where the books gave none. $booksName names the books in the heading: the plugin's
     own name on its page, "the books" elsewhere. $cardId is the card's id.

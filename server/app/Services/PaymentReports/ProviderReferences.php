@@ -25,14 +25,13 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The payment company's own id for the charge of a payment (PAY-10, PAY-50, D217): the
- * charge's own for a payment taken here, and, for one the import brought, the id an admin gives once,
- * copied from the company's dashboard, so the payment can be given back through the plugin the setting
- * names for its source. The id is held to the payment before it is kept: the plugin reads that charge from the company,
- * and it must have been taken, not be voided, carry none of the system's ids, take the payment's amount in
- * its currency, be taken within a day of the payment, and, where both give them, on a card of the same
- * last four digits. Nothing the company answered is kept but the id, where the import would have put it;
- * who gave it, and when, is the audit entry.
+ * The payment company's own id for the charge of a payment (PAY-10, PAY-50): the charge's own for a payment
+ * taken here, and, for one the import brought, the id an admin gives once so the payment can be given back
+ * through the plugin the setting names for its source.
+ *
+ * An id given is held to the payment before it is kept: the plugin reads that charge from the company, and
+ * the id is kept only where the charge matches the payment as PAY-10 says. Nothing the company answered is
+ * kept but the id, where the import would have put it; who gave it, and when, is the audit entry.
  */
 final readonly class ProviderReferences
 {
@@ -98,7 +97,7 @@ final readonly class ProviderReferences
         }
         $named = $this->refunds->importedPaymentsPlugin($payment);
         if ($named === null || ! $named->can(PaymentAbility::RefundsExternalCharges)) {
-            return new Refusal(RefusalCode::NotRefundableHere, 'The payment company this payment was charged through is not set up here to refund payments.', 'No plugin is named for the payment\'s import source, or the one named does not refund a charge made elsewhere (PAY-50, D217).');
+            return new Refusal(RefusalCode::NotRefundableHere, 'The payment company this payment was charged through is not set up here to refund payments.', 'No plugin is named for the payment\'s import source, or the one named does not refund a charge made elsewhere (PAY-50).');
         }
         $plugin = $this->registry->paymentPlugin($named);
         if (! $plugin instanceof GuardedPaymentPlugin) {

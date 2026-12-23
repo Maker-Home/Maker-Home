@@ -8,14 +8,13 @@
     $confirmKey; its refusal stands inside the box, which opens again where it comes back refused.
 
     Under the head, in the part #payoutActs: a refusal of the confirmation as a notice wherever its box is
-    not drawn, the order no longer waiting or the person not allowed to confirm it ($confirmRefusedAsNotice); while it waits, that nothing is spent yet, and what to hand over
-    before confirming it in More; once lapsed, that it can no longer be confirmed, with the way to order it
-    again from the Billing tab of the person's page. Then the page's one section, the summary (#payoutFacts).
-
-    Confirm the payout acts in place (public/assets/parts.js), behind its "are you sure": it redraws the
-    page's parts, each drawn always, where it is made first (ShowPayoutOrder::ACTS): what waits
-    (#payoutActs), the head (#payoutHead) and the summary (#payoutFacts). A press the API asks a
-    reauthentication of loads the page with the dialog that confirms it is you, as before.
+    not drawn, the order past waiting or the person not allowed to confirm it ($confirmRefusedAsNotice);
+    while it waits, that nothing is spent yet, and what to hand over before confirming it in More; once
+    lapsed, that it is too old to confirm, with the way to order it again from the Billing tab of the
+    person's page. Then the page's one section, the summary (#payoutFacts). Confirm the payout acts in place
+    (public/assets/parts.js), behind its "are you sure", and redraws every part, what waits first
+    (ShowPayoutOrder::ACTS); a press the API asks a reauthentication of loads the page with the dialog that
+    confirms it is you.
 --}}
 @use('App\ApiClient\LedgerPayoutOrderState')
 @use('App\Enums\Tone')

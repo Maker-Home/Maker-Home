@@ -13,9 +13,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/recovery-cases/{recoveryCaseId}/close`: the form that closes a case of a failed payment with
- * a reason (PAY-22, R647, closeRecoveryCase), a form's own page that opens in a modal. It
- * says what closing does: the messages stop and no retry follows, and what is owed stays owed. It makes
- * one call, the case, to name the payer and the amount.
+ * a reason (PAY-22, closeRecoveryCase), a form's own page that opens in a modal. It says what closing
+ * does: the messages stop and no retry follows, and what is owed stays owed. It names the payer and the
+ * amount.
  */
 final readonly class ShowCloseRecoveryCase
 {

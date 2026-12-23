@@ -24,14 +24,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * The legacy subscriptions on record (docs/design.md section 8.8, PAY-53, PAY-55, INT-16): each found by
- * its plugin and the payment company's own id for it, or, where none has that id, by the payer's email
- * address when exactly one person is known by it, as their sign-in address or as the address the import
- * brought for the subscription (R242). That match keeps the company's id on the record, marked as linked by
- * email, so the next notice matches directly, and the audit trail has it. It records the subscription an
- * import source names for a person, linked by the import, and brings it up to date (MIG-36). It works out what a
- * subscription's history says of it now, whether a payment on record is newer than a report, and whether
- * one is a second subscription of its membership.
+ * The legacy subscriptions on record (PAY-53, PAY-55, INT-16): each found by its plugin and the payment
+ * company's own id for it, or, where none has that id, by the payer's email address when exactly one person
+ * is known by it (MIG-3).
+ *
+ * A match by email keeps the company's id on the record, marked as linked by email, so the next notice
+ * matches directly, and the audit trail has it. A subscription an import source names for a person is
+ * recorded as linked by the import and kept up to date with the source (MIG-36).
  */
 final readonly class LegacySubscriptions
 {
@@ -64,7 +63,7 @@ final readonly class LegacySubscriptions
     }
 
     /**
-     * Link a subscription no record has the id of by the payer's email address (PAY-55, D90, D132): where
+     * Link a subscription no record has the id of by the payer's email address (PAY-55): where
      * exactly one person is known by it, the subscription the import brought for them with no id yet takes
      * the id, and otherwise a record is made for the membership in force that covers them. Either is linked
      * by email. Must be called inside a transaction.
@@ -302,7 +301,7 @@ final readonly class LegacySubscriptions
     }
 
     /**
-     * The people an email address is known to belong to (R242): those who sign in with it, and those the
+     * The people an email address is known to belong to (MIG-3): those who sign in with it, and those the
      * import brought a subscription of this plugin for with it as the payer's address. An address a person
      * typed for their own messages matches nobody, confirmed or not.
      *

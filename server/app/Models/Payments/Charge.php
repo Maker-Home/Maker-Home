@@ -26,13 +26,13 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A charge of a person's money through a payment plugin (PAY-16, docs/design.md section 8.2): ordered in
+ * A charge of a person's money through a payment plugin (PAY-16, `reference/ledger.md`): ordered in
  * the transaction of whatever wanted the money, with what ordered it, the method it is charged to, the
  * amount, and whether the payer was there, and then carried out by a worker. Its public id is the
  * reference the payment company keeps for it, and the idempotency key of every call about it is made from that
  * id, so a repeat charges once and a lost answer is found by reading it. What it pays is its
  * {@see ChargeLine} rows. Written only through {@see Charger} and its worker; the admin who ordered it
- * for a payer is named on it (D197).
+ * for a payer is named on it (PAY-19, AUD-1).
  *
  * @property int $id
  * @property string $public_id

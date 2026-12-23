@@ -56,9 +56,7 @@ final class RaiseInvoiceRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The payer, by public id.
-     */
+    /** The payer, by public id. */
     public function personId(): string
     {
         return (string) $this->validated('personId');
@@ -80,17 +78,13 @@ final class RaiseInvoiceRequest extends ApiRequest
         return $lines;
     }
 
-    /**
-     * Why.
-     */
+    /** Why. */
     public function reason(): string
     {
         return (string) $this->validated('reason');
     }
 
-    /**
-     * The day it is due; null for today.
-     */
+    /** The day it is due; null for today. */
     public function dueOn(): ?string
     {
         $day = $this->validated('dueOn');

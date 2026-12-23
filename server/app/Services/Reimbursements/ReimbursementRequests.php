@@ -35,17 +35,10 @@ use Psr\Log\LoggerInterface;
 /**
  * Reimbursement requests (PAY-74 to PAY-77): the one place a request is made, answered and ended.
  *
- * A person asks to be paid back for something they bought for the organization, with the amount, what it was
- * for, the way they ask for it, paid out or credit, and one to three pictures of the receipt, kept in the same
- * transaction, so a request never stands without its receipt ({@see self::create()}). A request may name a class
- * the person is named on as an instructor, canceled or submitted or not. The request waits until one of three
- * ends it, under its row's lock: the treasurer approves it, for the amount asked or another not below nothing
- * with a reason, the way prefilled with the person's, which writes in the same transaction either one
- * `reimbursement` line owed to the person ({@see PersonEarnings::reimburse()}) or a credit on the ledger
- * that names the request ({@see Ledger::giveCredit()}); the treasurer declines it with a reason; or the person
- * withdraws it. An approved request is voided with a reason: a line not paid by the negating line
- * ({@see PersonEarnings::voidReimbursement()}), a credit none of which is spent by the void that takes it
- * back whole ({@see Ledger::voidCredit()}); the request is then voided, worked out from those. A request of the
+ * A request and its receipts are kept in one transaction, so a request never stands without its receipt. It
+ * ends once, under its row's lock, and an approval writes in the same transaction either the one
+ * `reimbursement` line owed to the person or the credit on the ledger that names the request; a void is
+ * worked out from the negating line or the credit's void, never stored apart (P6). A request of the
  * treasurer's own is answered as anyone's. Each act is announced, and the person is told of an approval, a
  * decline and a void by those hooks.
  */
@@ -159,8 +152,8 @@ final readonly class ReimbursementRequests
      * @param  ?ReimbursementMethod  $method  The way it is paid back; null for the way the person asked.
      * @param  ActedBy  $by  Who approves it: a person or a key.
      * @param  ?SettingChoice  $expenseAccount  The receipt's expense account in the books (PAY-76); null for none named.
-     * @return ReimbursementRequest|Refusal A refusal: `reimbursementRequestEnded` for a request that no longer
-     *                                      waits; `invalidArgument` naming `amount` for an amount below nothing, in
+     * @return ReimbursementRequest|Refusal A refusal: `reimbursementRequestEnded` for a request that has
+     *                                      ended; `invalidArgument` naming `amount` for an amount below nothing, in
      *                                      another currency, or of nothing as credit, or naming `reason` for an
      *                                      amount that differs from what was asked with no reason; `notFound` for
      *                                      a person merged into another while the credit was on its way.
@@ -213,7 +206,7 @@ final readonly class ReimbursementRequests
      * @param  ReimbursementRequest  $request  The request.
      * @param  string  $reason  Why, as the person reads it.
      * @param  ActedBy  $by  Who declines it: a person or a key.
-     * @return ReimbursementRequest|Refusal A refusal with code `reimbursementRequestEnded` for a request that no longer waits.
+     * @return ReimbursementRequest|Refusal A refusal with code `reimbursementRequestEnded` for a request that has ended.
      */
     public function decline(ReimbursementRequest $request, string $reason, ActedBy $by): ReimbursementRequest|Refusal
     {
@@ -297,7 +290,7 @@ final readonly class ReimbursementRequests
     }
 
     /**
-     * The refusal of an act on a request that no longer waits, or is not approved for a void.
+     * The refusal of an act on a request that has ended, or is not approved for a void.
      *
      * @param  'approve'|'decline'|'withdraw'|'void'  $act  What was asked.
      * @param  string  $state  Where the request stands, in a word: approved, declined, withdrawn, voided or waiting.

@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $payer_person_id Who it was raised for, as written; who pays it now is {@see presentPayerKey()}, and whose it is {@see personKey()}.
+ * @property int $payer_person_id Who it was raised for, as written; who pays it now, and whose it is, are worked out from the rows (MEM-2).
  * @property ?string $payer_legal_name The payer's legal name as it was when the row was written, never changed afterwards; null for a row written without it, before the name was kept or by older code while an update finishes, which is read with the person's legal name as it is now.
  * @property LedgerInvoiceType $type
  * @property ?string $origin_key What it was raised for, given by the code that raised it, so a second raise for the same thing answers this one; null where none was given.
@@ -138,7 +138,7 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
     /**
      * The row key of who pays it now, by the one rule of {@see PresentPayer}: a household's present
      * payer for one of a household's membership, the payer it was raised for otherwise. The payer written
-     * on the row is never rewritten (R207, D218). It is who owes it and whom it is charged to, which every
+     * on the row is never rewritten (R207, P7). It is who owes it and whom it is charged to, which every
      * write asks; whose it is to read is {@see personKey()}.
      */
     public function presentPayerKey(): int

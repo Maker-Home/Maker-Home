@@ -19,8 +19,7 @@ use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
 
 /**
- * The pauses of public checkout (SEC-12, SEC-29): the one place one is made, found and
- * resumed.
+ * The pauses of public checkout (SEC-12, SEC-29): the one place one is made, found and resumed.
  *
  * At most one pause holds at a time; the database holds that with a unique index, so a second pause
  * asked for while one holds is the one that holds, whoever made either, and however close together they
@@ -28,14 +27,11 @@ use Psr\Clock\ClockInterface;
  * admin's pause is saved in a savepoint, so a pause that landed beside it is read and answered, never a
  * server error. A pause the guard makes by itself is made in a transaction of its own, as the system,
  * with its cause (AUD-4), and only outside any transaction, since the guard makes it once a count is
- * written and that is after the outermost transaction has ended.
- *
- * The guard, which the application keeps for the life of a process, holds this class, so Laravel's
- * Context is asked for at each pause the guard makes and never kept: a worker is given a new Context for
- * each job it takes, and the pause names the request it was made in.
- *
- * While the table's migration is pending checkout counts as paused: the guard's own default refuses, and
- * so does its record that cannot be read.
+ * written and that is after the outermost transaction has ended. The guard, which the application keeps
+ * for the life of a process, holds this class, so Laravel's Context is asked for at each pause the guard
+ * makes and never kept: a worker is given a new Context for each job it takes, and the pause names the
+ * request it was made in. While the table's migration is pending checkout counts as paused: the guard's
+ * own default refuses, and so does its record that cannot be read.
  */
 final readonly class CheckoutPauses
 {

@@ -15,10 +15,10 @@ use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationEntry;
 
 /**
- * The person whose payment a `payment.disputed` hook is about, as its `personId` names them (docs/design.md
- * PAY-11, NTF-9), with the payment's amount and its day: the payment on the ledger where its charge made one,
- * and the charge itself otherwise, on the day it was ordered in the organization's time zone. Nobody is told
- * about a charge whose payer is not on record, a person who no longer stands, or a dispute no longer there.
+ * The person whose payment a `payment.disputed` hook is about, as its `personId` names them (PAY-11,
+ * NTF-9), with the payment's amount and its day: the payment on the ledger where its charge made one, and
+ * the charge itself otherwise, on the day it was ordered in the organization's time zone. Nobody is told
+ * about a charge whose payer is not on record, or a dispute that is not on file.
  * The payer is told as {@see PersonOfHook} tells a person, at their address for messages and, by email, at
  * the address they sign in with where that is another, since a separate address can be one they stopped reading.
  */

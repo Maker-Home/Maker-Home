@@ -60,25 +60,19 @@ final class SettleRefundByHandRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The company's id for the refund; null for one not given back.
-     */
+    /** The company's id for the refund; null for one not given back. */
     public function providerReference(): ?string
     {
         return $this->givenBack() ? (string) $this->validated('providerReference') : null;
     }
 
-    /**
-     * The day it went back, `Y-m-d`; null for one not given back.
-     */
+    /** The day it went back, `Y-m-d`; null for one not given back. */
     public function givenBackOn(): ?string
     {
         return $this->givenBack() ? (string) $this->validated('givenBackOn') : null;
     }
 
-    /**
-     * Whether the admin states that the company gave it back.
-     */
+    /** Whether the admin states that the company gave it back. */
     private function givenBack(): bool
     {
         return $this->input('outcome') === PaymentReportsRefundHandSettlement::GivenBack->value;

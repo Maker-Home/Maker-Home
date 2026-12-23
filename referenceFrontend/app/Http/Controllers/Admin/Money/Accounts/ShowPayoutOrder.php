@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
  * (PAY-41, SEC-59, readCreditPayoutOrder), the second step of a payout. While it waits it
  * names the amount, the person and how it is paid, and offers the press that confirms the money was
  * handed over ({@see ConfirmPayout}), which asks a reauthentication; until then nothing is spent. Once
- * confirmed, or lapsed, it says so. It makes one call, and two when opened from the person's page.
+ * confirmed, or lapsed, it says so.
  *
  * The order has no field of its own, so its page stands under the record head with no Save, and Confirm
  * the payout stands in More. Opened from the Credit paid out card of the person's page, whose address its
@@ -83,9 +83,8 @@ final readonly class ShowPayoutOrder
         return new Response($this->views->make('admin.money.accounts.payoutOrder', [
             'order' => $order,
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),
-            // Confirm's box is not drawn for an order that no longer waits, nor for a person who may not confirm it (its line is then disabled), so its refusal stands as a notice.
+            // Confirm's box is not drawn for an order past waiting, nor for a person who may not confirm it (its line is then disabled), so its refusal stands as a notice.
             'confirmRefusedAsNotice' => ! ($order->state === LedgerPayoutOrderState::Waiting && $this->access->mayCall('confirmCreditPayout')),
-            // The neighbors are read once the order is given, and only where the person's page opened it.
             'steps' => PayerBillingReader::toBilling(self::toThePerson($this->stepping->steps($request, PayoutOrderList::ROUTE, PayoutOrderList::OPERATION, $creditPayoutOrderId, 'admin.creditPayouts.show', 'creditPayoutOrderId'), $order->payer->name)
                 ?? OpenedFrom::backAlone($request, $this->urls->route(PayoutOrderList::ROUTE, [PayoutOrderList::PARAMETER => $order->payer->id]), $order->payer->name)),
             'kept' => OpenedFrom::kept($request),

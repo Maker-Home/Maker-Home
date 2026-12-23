@@ -22,11 +22,10 @@ use App\Support\Refusal;
  * can step through the list it was opened from. Each neighbor is named by its short reference, as the list's
  * row names it. The list is worked out afresh and nothing is kept.
  *
- * It is read as the list is, from the one query both call ({@see LedgerReader::paymentNeighbors()}): under
- * the list's permission, and only to a caller the list is given, who sees the money and the name of every
- * payer ({@see PayerListVisibility}); any other is refused in the list's words and counted as the list counts
+ * It is read as the list is, from the one query both call: under the list's permission, and only to a
+ * caller the list is given, who sees the money and the name of every payer; any other is refused in the list's words and counted as the list counts
  * it. A payment whose payer the caller may not be given is refused before anything of the list is read,
- * as reading the payment refuses it and as an id that names nothing is (R129). A payer not on file keeps
+ * as reading the payment refuses it and as an id that names nothing is (SEC-10). A payer not on file keeps
  * every payment out. A payment the filter does not keep holds its place.
  */
 final readonly class ReadPaymentNeighbors

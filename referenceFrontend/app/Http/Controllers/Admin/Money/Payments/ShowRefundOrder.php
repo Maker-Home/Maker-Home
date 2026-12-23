@@ -27,9 +27,8 @@ use Illuminate\Http\Response;
  * what goes back of each line, and offers the press that confirms it ({@see ConfirmRefundOrder}), which
  * asks a reauthentication; until then nothing moves. Once confirmed it says where the refund stands at
  * the payment company. One sent or pending with no answer, or one a later report of the company
- * contradicts, is settled by hand ({@see ShowSettleRefund}). It makes two calls: the order, and its
- * payment, which names each line's words and the payment's reference; and with them, where the page was
- * opened from the list of stuck refunds, the order's neighbors there.
+ * contradicts, is settled by hand ({@see ShowSettleRefund}). Its payment gives each line's words and the
+ * payment's reference.
  *
  * The order has no field of its own, so its page stands under the record head with no Save: its acts stand
  * in More. Opened from the list of stuck refunds, whose address its link carries ({@see StuckRefundList}),
@@ -89,7 +88,6 @@ final readonly class ShowRefundOrder
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }
-        // The neighbors are read once the order is given, and only where the list of stuck refunds opened it.
         $steps = $this->stepping->steps($request, StuckRefundList::ROUTE, StuckRefundList::OPERATION, $refundOrderId, 'admin.refundOrders.show', 'refundOrderId');
         $fromTaskList = $request->query(RefundOfItem::FROM) === RefundOfItem::TASK_LIST;
         $words = [];

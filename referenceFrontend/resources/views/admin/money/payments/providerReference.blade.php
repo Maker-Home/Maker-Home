@@ -1,6 +1,6 @@
 {{--
     The form that gives the payment company's own id for the charge of a payment the import brought
-    (App\Http\Controllers\Admin\Money\Payments\ShowProviderReferenceForm, PAY-10, D217): $payment is the
+    (App\Http\Controllers\Admin\Money\Payments\ShowProviderReferenceForm, PAY-10): $payment is the
     payment. It asks the charge's id, and carries the payment's version tag as the form was drawn
     (App\Support\Admin\RecordTags) and where the payment's page was opened from. After a refusal it offers
     to refund the payment at the company and record that here. A form's own page (<x-modal-page>), which

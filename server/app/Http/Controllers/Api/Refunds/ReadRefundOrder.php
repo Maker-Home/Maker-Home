@@ -12,7 +12,7 @@ use App\Services\PaymentReports\RefundOrders;
  * Read one order to give money back (PAY-10): its amount and lines, its payer, and where it
  * stands, from waiting for its confirmation, or lapsed, to given back or failed at the payment company. It
  * is how a refund under way is followed until it settles. It names its payer whole and is their money, so a
- * payer the caller may not be given is refused, as an id that names nothing is (R129), and its admins are named
+ * payer the caller may not be given is refused, as an id that names nothing is (SEC-10), and its admins are named
  * only to a caller who sees the admin class of that payer.
  */
 final readonly class ReadRefundOrder

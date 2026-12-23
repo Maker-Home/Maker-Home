@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/recovery-cases/{recoveryCaseId}/closure`: close a case of a failed payment with a reason
- * (PAY-22, R647, closeRecoveryCase): its messages stop and it is retried no more, and what
+ * (PAY-22, closeRecoveryCase): its messages stop and it is retried no more, and what
  * it still owes stays owed. A reason left empty sends nothing, and the form says so. On to the case's
  * page as it was opened; a refusal goes back to the form in the API's words, with what was typed put
  * back, and a person known not to be allowed the call is refused there before anything is sent.

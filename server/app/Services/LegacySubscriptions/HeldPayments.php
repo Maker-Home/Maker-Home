@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The payments a payment company took for a subscription it runs itself that matched no member here
- * (PAY-55, QUE-3, R308): found by their ids, given as the API gives them, and assigned by
+ * (PAY-55, QUE-3, PRM-14): found by their ids, given as the API gives them, and assigned by
  * an admin to the membership they were for.
  *
  * Assigning one records it as a payment matched to that membership is recorded, once

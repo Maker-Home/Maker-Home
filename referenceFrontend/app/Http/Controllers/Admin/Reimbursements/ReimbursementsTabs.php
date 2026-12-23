@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 /**
  * The tabs of the treasurer's page Reimbursements (PAY-78): Waiting, To pay and All, each a page
  * of its own, and the operation each one's list is read by. A tab whose permission the person does not hold is
- * drawn disabled and says so (docs/codingStandards.md, Pages). The page opens on Waiting. A request that names a
+ * drawn disabled and says so. The page opens on Waiting. A request that names a
  * class is also on the page Instructor pay, and the answers' forms go back to the page they were opened from
  * ({@see self::FROM}).
  */

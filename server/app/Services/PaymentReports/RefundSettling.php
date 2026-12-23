@@ -48,7 +48,7 @@ final readonly class RefundSettling
     ) {}
 
     /**
-     * How many refunds a plugin has confirmed and not yet settled, for whether it may be switched off.
+     * How many refunds a plugin has confirmed and not settled, for whether it may be switched off.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */

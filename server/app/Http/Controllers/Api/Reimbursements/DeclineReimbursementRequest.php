@@ -38,7 +38,7 @@ final readonly class DeclineReimbursementRequest
      * @param  ReimbursementRequestRecord  $reimbursementRequestId  The request the path names.
      * @return ReimbursementRequest|Refusal A refusal: `noCredential` for a caller who is neither a person on
      *                                      record nor an integration key; `reimbursementRequestEnded` for a
-     *                                      request that no longer waits.
+     *                                      request that does not wait.
      */
     public function __invoke(DeclineReimbursementRequestRequest $request, ReimbursementRequestRecord $reimbursementRequestId): ReimbursementRequest|Refusal
     {

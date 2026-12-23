@@ -94,9 +94,7 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The name typed; null where none was sent.
-     */
+    /** The name typed; null where none was sent. */
     public function name(): ?string
     {
         $name = $this->validated('name');
@@ -104,9 +102,7 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
         return is_string($name) ? $name : null;
     }
 
-    /**
-     * The buyer's day of birth; null where none was sent.
-     */
+    /** The buyer's day of birth; null where none was sent. */
     public function dateOfBirth(): ?\DateTimeImmutable
     {
         $day = $this->validated('dateOfBirth');
@@ -114,9 +110,7 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
         return is_string($day) ? self::day($day) : null;
     }
 
-    /**
-     * Whether the buyer takes a seat themselves.
-     */
+    /** Whether the buyer takes a seat themselves. */
     public function attends(): bool
     {
         return $this->validated('attends', InputDefault::of(self::class, 'attends')) === true;
@@ -174,9 +168,7 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
         return \DateTimeImmutable::createFromFormat('!Y-m-d', $day, new \DateTimeZone('UTC')) ?: null;
     }
 
-    /**
-     * How many guests the first person registered brings; 0 where none was sent.
-     */
+    /** How many guests the first person registered brings; 0 where none was sent. */
     public function guestCount(): int
     {
         $count = $this->validated('guestCount');

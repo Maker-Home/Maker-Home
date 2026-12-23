@@ -25,11 +25,11 @@ use App\Support\Refusal;
  * the list's row shows of it: its payer's name and its amount, as `<their name>, $25.00`, or its amount alone for a
  * charge whose payer is not on record yet. The list is worked out afresh and nothing is kept.
  *
- * It is read as the list is, from the one query both call ({@see ChargeList::neighbors()}): under the list's
- * permission, and only to a caller the list is given, who sees the money and the name of every payer
- * ({@see PayerListVisibility}); any other is refused in the list's words and counted as the list counts it. A
+ * It is read as the list is, from the one query both call: under the list's
+ * permission, and only to a caller the list is given, who sees the money and the name of every payer;
+ * any other is refused in the list's words and counted as the list counts it. A
  * charge whose payer the caller may not be given is refused before anything of the list is read, as reading
- * the charge refuses it and as an id that names nothing is (R129). A charge the filters do not keep now holds
+ * the charge refuses it and as an id that names nothing is (SEC-10). A charge the filters do not keep now holds
  * its place.
  */
 final readonly class ReadChargeNeighbors

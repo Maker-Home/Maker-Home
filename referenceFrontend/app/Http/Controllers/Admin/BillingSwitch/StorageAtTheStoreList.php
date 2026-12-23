@@ -24,8 +24,7 @@ use App\Support\Admin\Lists\ListReader;
  * who may call `listMemberships`, which asks the permission the contract shows it with. It has no search, no orders, no stepping and no
  * built-in views, since the operation takes no search or order and the server has no read of a holding's
  * neighbors. Its report, `recurringItemList`, takes its filters by the same names, so its Views menu holds
- * the person's own saved views and those others share. It asks the API for a page of
- * the list with the query as the list's reader kept it.
+ * the person's own saved views and those others share.
  */
 final readonly class StorageAtTheStoreList
 {

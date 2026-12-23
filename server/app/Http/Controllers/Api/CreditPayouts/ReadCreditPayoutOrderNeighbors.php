@@ -22,11 +22,10 @@ use Illuminate\Http\Request;
  * total, so that an order's page can step through the orders on the person's account. It stands under the
  * list's own path, beside it, and the list takes no filter, so the read takes no field.
  *
- * It is read as the list is, under its permission, from the one query both call
- * ({@see LedgerReader::payoutOrderNeighbors()}) with the one sight both ask ({@see PayerVisibility::forPayersList()}):
+ * It is read as the list is, under its permission, from the one query both call, with the one sight both ask:
  * a person whose money and name the caller may not be given is refused, as the list refuses them and as an
- * id that names nobody is (R129). The order the path names is answered or refused exactly as reading it is,
- * and one of another person is refused as an id that names nothing is (SEC-10). Each neighbor is named by its
+ * id that names nobody is (SEC-10). The order the path names is answered or refused exactly as reading it is,
+ * and one of another person is refused as an id that names nothing is. Each neighbor is named by its
  * amount, which the list's row gives the same caller; every order of the list is the one payer's. The list is
  * worked out afresh and nothing is kept.
  */

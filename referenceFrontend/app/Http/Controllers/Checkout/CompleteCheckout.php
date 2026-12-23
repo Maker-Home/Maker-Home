@@ -23,14 +23,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /checkout/{checkoutId}/completions`: the press that pays (decisions 23 and 58 of the phase 2
- * plan, PAY-2, D222). The checkout page's script puts what the payment company's fields gave
- * into the form's one field, `entry`, as the plugin's own script answered it, and this passes it on to
- * `completeCheckout` unread, with the checkout's secret from this browser's session. The browser goes back
- * to the checkout page, which waits for the payment and says what came of it. The entry is kept nowhere and
- * drawn back nowhere; it never holds a card's number, since card details are typed only into the payment
- * company's own fields. A checkout this browser's session did not start is not found. The same press twice
- * completes it once: the API answers a checkout completed already as it stands.
+ * `POST /checkout/{checkoutId}/completions`: the press that pays (PAY-2, PAY-16). The checkout page's
+ * script puts what the payment company's fields gave into the form's one field, `entry`, as the plugin's
+ * own script answered it, and this passes it on to `completeCheckout` unread, with the checkout's secret
+ * from this browser's session. The browser goes back to the checkout page, which waits for the payment and
+ * says what came of it. The entry is kept nowhere and drawn back nowhere; it never holds a card's number,
+ * since card details are typed only into the payment company's own fields (PAY-1). A checkout this
+ * browser's session did not start is not found. The same press twice completes it once: the API answers a
+ * checkout completed already as it stands.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class CompleteCheckout

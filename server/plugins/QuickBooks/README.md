@@ -1,7 +1,7 @@
 # QuickBooks Online
 
 Posts each record of money to the treasurer's QuickBooks Online company once it is recorded
-(PAY-15 and section 8.12, QBO-1 to QBO-10).
+(PAY-15, QBO-1 to QBO-10).
 
 ## Install
 

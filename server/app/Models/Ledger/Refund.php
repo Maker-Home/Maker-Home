@@ -22,11 +22,11 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Money of one payment given back (PAY-10, PAY-11, PAY-69): the system's own reference for
- * it, why, the admin who made it, the dispute it answers, and the day the money went back where it was
+ * it, why, the admin who made it, the dispute it answers, and the day the money went back, when it was
  * recorded by hand. What went back of each line, and of each tax with the amount it belonged to, is its
  * {@see RefundLine} rows; what it took back of a credit the payment left is its {@see RefundCredit} rows;
  * what neither could take is its amount not applied, so money that went back is always recorded whole. A
- * refund moves no paid-through day by itself (R164).
+ * refund moves no paid-through day by itself (PAY-10).
  * Written only through {@see Ledger}.
  *
  * @property int $id

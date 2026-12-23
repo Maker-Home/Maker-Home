@@ -19,7 +19,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A payer's payments as an include of the read of their account (API-25, R577, PAY-5, PAY-32):
+ * A payer's payments as an include of the read of their account (API-25, PAY-5, PAY-32):
  * the first page of the list of the payments they made, the newest first, each with its receipt, at the list's
  * own default size, which listPersonPayments goes on from. Both build their page here, so a page and its cursor
  * are the same wherever they are read. A caller given the account is shown the payer's money, which the list

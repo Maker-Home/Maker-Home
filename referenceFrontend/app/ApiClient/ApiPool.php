@@ -2671,7 +2671,7 @@ final class ApiPool
     }
 
     /**
-     * List the subscriptions that payment companies run themselves for memberships.
+     * List the subscriptions that payment companies run themselves for memberships, to set beside the payment company's own list and to follow up the late ones.
      *
      * `GET /api/v1/legacySubscriptions`, permission money.legacySubscription.view.
      *
@@ -2799,7 +2799,7 @@ final class ApiPool
     }
 
     /**
-     * List what this system would have charged while the import source bills, beside what the source charged.
+     * List what this system would have charged while the import source bills, beside what the source charged, so every difference can be seen and explained before a membership is switched.
      *
      * `GET /api/v1/shadowCharges`, permission money.billerSwitch.view.
      *
@@ -3211,7 +3211,7 @@ final class ApiPool
     }
 
     /**
-     * List every reimbursement request.
+     * List every reimbursement request, oldest first.
      *
      * `GET /api/v1/reimbursementRequests`, permission money.reimbursementRequest.view.
      *

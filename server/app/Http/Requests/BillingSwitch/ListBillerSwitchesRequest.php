@@ -47,9 +47,7 @@ final class ListBillerSwitchesRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What the list is kept to, and its order.
-     */
+    /** What the list is kept to, and its order. */
     public function filter(): BillerSwitchFilter
     {
         $billedBy = $this->validated('billedBy');

@@ -26,43 +26,31 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The checkout guard (SEC-12, SEC-15, SEC-29, SEC-63, W-69): the one answer to whether a
- * checkout may start, judged by the starts and the outcomes counted before it.
+ * The checkout guard (SEC-12, SEC-15, SEC-29, SEC-63, W-69): the one answer to whether a checkout may
+ * start, judged by the starts and the outcomes counted before it.
  *
- * Two types of count, and each acts on its own people ({@see CheckoutAttemptCounts}). One source's own
- * count holds that source alone: a public attempt's address (an IPv6 one by its /64), the email address
- * typed and the link it came through, and a signed-in payer paying their own invoice. Once one of them
- * has the number of declines for one source in the window, or has started the number of checkouts for
- * one source, an attempt from it is refused `overLimit` until the window passes, and nobody else is
- * touched; it posts no alert, and is listed and logged as a warning. A payment method's fingerprint,
- * known only at the outcome, and an event are counted and listed and hold nobody. The count of every
- * public form together holds every public outcome once: at its pause's number, counted since checkout was
- * last resumed, public checkout pauses by itself, and posts one alert for the pause; a pause whose alert
- * cannot be posted is logged at error ({@see CheckoutConditions}).
- *
+ * Two types of count, and each acts on its own people. One source's own count holds that source alone: a
+ * public attempt's address (an IPv6 one by its /64), the email address typed and the link it came
+ * through, and a signed-in payer paying their own invoice. Once one of them has the number of declines
+ * for one source in the window, or has started the number of checkouts for one source, an attempt from it
+ * is refused `overLimit` until the window passes, and nobody else is touched; it posts no alert, and is
+ * listed and logged as a warning. A payment method's fingerprint, known only at the outcome, and an event
+ * are counted and listed and hold nobody. The count of every public form together holds every public
+ * outcome once: at its pause's number, counted since checkout was last resumed, public checkout pauses by
+ * itself, and posts one alert for the pause; a pause whose alert cannot be posted is logged at error.
  * While a challenge plugin is on, every checkout a caller who is nobody starts asks the challenge first,
- * through the challenge plugin ({@see CheckoutChallenges}), from the first attempt (SEC-15); how often a
- * visitor is asked to do anything is the service's own setting.
- *
- * What it costs an honest person (SEC-63): while a challenge plugin is on, the check on the page, which
- * most people pass without doing anything; while public checkout is paused, no public payment; and while their own address, email address or link
- * shares a source with a tester's declines, no payment from that source until the window passes. A
- * signed-in member paying their own invoice is not on a public form: their outcomes are counted against
- * them alone and add nothing to the count of every public form, and they are refused only by their own
- * count, never challenged or paused. A caller who is somebody, a person signed in, a personal token or an
- * integration key calling for itself, is counted as a public attempt and paused with it, and never asked a
- * challenge, which is for a caller who is nobody. Anyone else meets the guard failing closed: a challenge that cannot
- * be judged, and counts or a pause that cannot be read, answer that checkout is paused.
- *
- * The part that starts and completes a checkout asks {@see self::checkStart()} before each start and
- * {@see self::checkComplete()} before each completion, where a card is tried, and tells
- * {@see self::recordResult()} each outcome.
- *
- * It may be asked inside a transaction. It reads the counts as they stand, and writes each count, claim,
- * pause and alert once the outermost transaction has ended, committed or rolled back
- * ({@see AfterTransactions}), so a decline noted in a call that rolls back is still counted, and an
- * outcome noted again for the same attempt is counted once. The alerts go to the admins' destination and
- * name no value: a number and a window, never an address, an email address, a card or a person.
+ * from the first attempt (SEC-15); how often a visitor is asked to do anything is the service's own
+ * setting. A signed-in member paying their own invoice is not on a public form: their outcomes are
+ * counted against them alone and add nothing to the count of every public form, and they are refused
+ * only by their own count, never challenged or paused. A caller who is somebody, a person signed in, a
+ * personal token or an integration key calling for itself, is counted as a public attempt and paused
+ * with it, and never asked a challenge, which is for a caller who is nobody (SEC-63). The guard fails
+ * closed: a challenge that cannot be judged, and counts or a pause that cannot be read, answer that
+ * checkout is paused. It may be asked inside a transaction. It reads the counts as they stand, and
+ * writes each count, claim, pause and alert once the outermost transaction has ended, committed or rolled
+ * back, so a decline noted in a call that rolls back is still counted, and an outcome noted again for the
+ * same attempt is counted once. The alerts go to the admins' destination and name no value: a number and
+ * a window, never an address, an email address, a card or a person.
  */
 final readonly class CountingCheckoutGuard implements CheckoutGuard
 {

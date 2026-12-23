@@ -1,13 +1,13 @@
 # QuickBooks plugin: what the sandbox must still confirm
 
-The plugin is built to Intuit's published documentation (`docs/design.md` section 21) and tested against a
+The plugin follows Intuit's published documentation (`docs/sources.md`) and is tested against a
 recorded company (`Tests/RecordedQuickBooks.php`). Six claims rest on sources that are not Intuit's API
 reference, so they are checked in a QuickBooks sandbox company before the plugin posts to real books. Each
 has a test named `test_sandbox_pending_...` in `Tests/QuickBooksPluginTest.php` and a case in
 `Tests/QuickBooksSandboxTest.php`, run with `mh test sandbox` once `MH_SANDBOX_QUICKBOOKS` holds the app's
 development keys and a connected sandbox company (that test's header says how).
 
-Where a claim decides a shape, the plugin is built to hold either way: a payout is a Transfer, never a
+Where a claim decides a shape, the plugin holds either way: a payout is a Transfer, never a
 deposit with a line below nothing, and the short key is in DocNumber and in the private note both.
 
 Every request below goes to `https://sandbox-quickbooks.api.intuit.com/v3/company/<realmId>/<path>?minorversion=75`

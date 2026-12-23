@@ -9,10 +9,10 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether an invoice and a payment keep their payer's legal name as it was when each
- * was written yet (MEM-13, PAY-5), and keeps the answer once it is yes: a migration is
- * never taken back, so the columns stay. Until the migration that adds them has run, an invoice and a
- * payment are written without the name and read with their payer's legal name as it is now, as they
- * were before, and the migration then fills each of them with that same name.
+ * was written (MEM-13, PAY-5), and keeps the answer once it is yes: a migration is never taken back, so
+ * the columns stay. While the migration that adds them is pending, an invoice and a payment are written
+ * without the name and read with their payer's legal name as it is now, and the migration then fills
+ * each of them with that same name.
  */
 final class PayerLegalNameColumns
 {

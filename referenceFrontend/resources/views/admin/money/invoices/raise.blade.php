@@ -1,6 +1,6 @@
 {{--
     The form that raises an invoice by hand (App\Http\Controllers\Admin\Money\Invoices\ShowRaiseInvoice,
-    PAY-19, D268): $person is who pays it, $currency the organization's, which amounts are typed in. Its
+    PAY-19): $person is who pays it, $currency the organization's, which amounts are typed in. Its
     lines, a table, none to start, under the headings Type, Description and the amount before tax in
     $currency, with Remove on each and "+ Add line" under them (<x-repeater>, admin.money.invoices.raiseLine,
     which says what a line holds), and the refusal of a form sent with no

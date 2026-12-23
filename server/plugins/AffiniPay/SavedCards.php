@@ -14,17 +14,14 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The cards already saved in the account, read a page at a time (`GET /v1/cards`, with `page` and
- * `page_size`, which answers `results` and `total_entries`), each with who it belongs to as far as the
- * card says: its `reference`, or, where it carries none, a digest of its id, since its id is the method's
- * token and is carried by nothing but the method itself; and the `name` and `email` it was saved with.
- * It only reads.
+ * The cards saved in the account, read a page at a time (`GET /v1/cards` with `page` and `page_size`,
+ * answering `results` and `total_entries`), and only read.
  *
- * This is the call adopting the saved cards would make (MIG-12). The plugin does not
- * declare that ability, and does not offer this call through the contract, until the saved-card proof and
- * the gateway's written answers say the cards saved by another application can be charged with the
- * account's own key (MIG-10, MIG-11); declaring it is then the manifest's line and the contract's
- * PHP interface for that ability on the plugin, calling this.
+ * Each card is listed with who it belongs to as far as the card says: its `reference`, or, where it
+ * carries none, a digest of its id, since the id is the method's token and is carried by nothing but the
+ * method itself; and the `name` and `email` it was saved with. The plugin declares no ability that
+ * offers this list through the contract: the cards another application saved in the account are not
+ * taken over (PAY-50).
  */
 final readonly class SavedCards
 {

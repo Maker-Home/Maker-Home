@@ -11,15 +11,14 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The plugin's connection to one QuickBooks company by OAuth (QBO-1, INT-17; section 21,
- * Intuit's OAuth documentation): the address an admin grants access at, the exchange of the code that comes
- * back, the renewal of the access token, and the revocation.
+ * The plugin's connection to one QuickBooks company by OAuth (QBO-1, INT-17; Intuit's OAuth
+ * documentation, `sources.md`).
  *
  * The plugin's store keeps the realm id, and as secrets the refresh token and the access token with the
- * moment it ends. An access token lasts an hour and is renewed a minute before it ends. Each renewal answers a
- * new refresh token, which replaces the old: the core holds the plugin's connection lock around every call that
- * may renew, so two never race. A refresh token unused for 100 days ends, so the core renews weekly. A refused
- * renewal is kept, so the page says to connect again, and forgotten once one passes.
+ * moment it ends. Each renewal answers a new refresh token, which replaces the old, so the plugin's
+ * connection lock is held around every call that may renew and two never race. A refused renewal is kept,
+ * so the page says to connect again, and forgotten once one passes. The company first connected is kept
+ * through a Disconnect, since the mappings are that company's, and another company is refused.
  */
 final readonly class QuickBooksConnection
 {

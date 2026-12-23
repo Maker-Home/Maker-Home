@@ -10,7 +10,7 @@ use App\Support\Contract\Filter;
 
 /**
  * The input of a payment's place in the list of payments (ADM-1, PAY-5): the list's own
- * filter, optional, as {@see PaymentListFields} reads it for the list, and no page.
+ * filter, optional, and no page.
  */
 #[Describes('Only payments this person made.', field: 'personId')]
 #[Filter('personId', reads: 'payer')]

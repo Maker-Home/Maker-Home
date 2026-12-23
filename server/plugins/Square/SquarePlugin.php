@@ -71,49 +71,38 @@ use Square\Types\RefundPaymentResponse;
 use Square\Types\SearchCustomersResponse;
 
 /**
- * Payments through a Square seller account (docs/design.md section 8.2, section 8.9, PAY-61 to PAY-64,
- * D88): the third payment plugin, and the receiver of the notifications Square posts. Every call it
- * makes goes through Square's official SDK ({@see SquareSdk}), by the SDK's request types, and reads the
- * SDK's typed answers.
+ * Payments through a Square seller account, and the receiver of the notifications Square posts (PAY-1,
+ * PAY-2, PAY-16, PAY-61 to PAY-64, INT-9).
  *
- * Its checkout shows Square's own card fields, which its payment form loads from Square's host and which
- * hand back a single-use token; its own small script (`checkout.js`) mounts them and hands that token
- * over, so no card reaches the system. Square has no checkout of its own for its card fields, so a
- * checkout's id is this plugin's: a keyed digest of what the checkout was begun with, which the script
- * hands back beside the token, so a completion is made only of a checkout it began, as it was begun, from
- * that checkout's own entry. Completing a checkout charges the token first, and then saves the card on
- * file where asked: a customer is made for it, and the card is saved from the payment, or from the token
- * where nothing is charged. A customer that ends up holding no card is deleted, as it is when its card is
- * taken off file, so nothing of a payer is left in the seller's directory. A card that cannot be saved
- * after the charge was taken leaves the charge as taken, with no method saved and a warning in the log.
- * A saved card is charged later with no payer present; one it does not hold fails for good. Every call that acts carries Square's idempotency key, made from the system's own key and the
- * step, so a repeat answers as the first did and moves money once, and every payment carries the
- * system's own id as its `reference_id` ({@see SquareTerms::squareReference()}), so a charge whose answer
- * was lost is found again by that id ({@see getCharge()}), which always asks Square before it answers a
- * failure it remembers. It keeps in its own store the first and the last moment it sent a charge under a
- * reference, before Square is asked, so the look reads only the payments made in that stretch, whatever
- * the charge's age, and answers that there is none only once it has read the stretch whole, and not
- * while the charge was sent too lately for Square's list, which shows a payment some seconds late. A
- * single-use token Square says was used is answered with the charge already made under the reference,
- * or the card already saved under the checkout, where there is one, and refused only where there is
- * none.
- *
- * It answers `unavailable` only where Square turned the call away undone, or it was never sent; an answer
- * that cannot say whether Square acted is thrown, so the core holds the outcome as unknown, and so is a
- * 2xx answer that carries no payment or refund, since Square took the call. It refunds in full and in
- * part, never past what is left of a payment, and only a payment of its own application that carries the
- * charge's reference; a repeat is answered by the refund the payment already lists under the refund's
- * reference, so it never rests on Square's key alone; a refund Square will never make fails for good. A
- * saved card's charge fails for good only where Square says it has not the card or its customer; a
- * not-found about anything else is the account's set-up, and unavailable. It reads what Square paid out with its fees
- * ({@see SquareReading}), and reads the payments taken at the seller's register, each with the tax its
- * order collected and its customer where there is one; a payment this plugin made is marked with the
- * system's own reference, so it is never read in twice. Notifications are proven at the door
- * ({@see NotificationProof}) and translated into reports that processing answers: a payment of its own
- * application; a refund and a dispute of one, the payment each names read once from Square to tell; and
- * a card on file this application saved that Square updated or removed. What is about a payment taken at
- * the register is read in by the read of outside payments, and is reported here as nothing. Nothing of a
- * call's body, a card or a token is ever logged.
+ * Every call goes through Square's official SDK, by its request types and typed answers. The card fields
+ * are Square's own, loaded by its payment form from Square's host, and hand back a single-use token, so
+ * no card reaches the system. Square has no checkout of its own for its card fields, so a checkout's id is
+ * this plugin's, a keyed digest of what the checkout was begun with, which the script hands back beside
+ * the token: a completion is made only of a checkout it began, as it was begun, from that checkout's own
+ * entry. Completing charges the token first and then saves the card on file where asked, under a customer
+ * made for it; a customer that ends up holding no card is deleted, as it is when its card is taken off
+ * file, so nothing of a payer is left in the seller's directory, and a card that cannot be saved after the
+ * charge was taken leaves the charge as taken, with no method saved and a warning in the log. Every call
+ * that acts carries Square's idempotency key, made from the system's own key and the step, so a repeat
+ * answers as the first did and moves money once (PAY-16); every payment carries the system's own id as
+ * its `reference_id`, so a charge whose answer was lost is found again by that id, which is always asked
+ * of Square before a remembered failure is answered. The first and the last moment a charge was sent
+ * under a reference are kept in the plugin's own store before Square is asked, so the look reads only the
+ * payments made in that stretch, whatever the charge's age, and says there is none only once it has read
+ * the stretch whole and not while the charge was sent too lately for Square's list, which shows a payment
+ * some seconds late; a single-use token Square says was used is answered with the charge already made or
+ * the card already saved under the checkout, where there is one. The plugin answers `unavailable` only
+ * where Square turned the call away undone or it was never sent; an answer that cannot say whether
+ * Square acted is thrown, and so is a 2xx answer that carries no payment or refund. A refund is made
+ * only of a payment of its own application that carries the charge's reference, since Square refunds any
+ * payment of the seller's; a repeat is answered by the refund the payment already lists under the
+ * refund's reference, never by Square's key alone. A saved card's charge fails for good only where Square
+ * says it has not the card or its customer, and a not-found about anything else is the account's set-up.
+ * A notification is proven at the door and reports a payment of its own application, a refund or a
+ * dispute of one, the payment each names read once from Square to tell, or a card on file this
+ * application saved that Square updated or removed; what is about a payment taken at the register is
+ * read in by the read of outside payments and reports nothing here. Nothing of a call's body, a card or
+ * a token is ever logged.
  */
 final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInterface, SettlementReports, WebhookReceiver
 {
@@ -193,7 +182,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
 
     /**
      * Ask Square for the location payments are taken at, which proves the token and changes nothing, and
-     * say what it is and what of the settings is not yet right.
+     * say what it is and what of the settings is not right.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -346,8 +335,8 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
      * any payment of the seller's, so a register sale's id, or another charge's, is never given back from.
      * A repeat never rests on Square's key alone, which Square keeps for no time it states: each refund
      * the payment lists is read first, and one that carries this refund's reference in its reason, and
-     * did not fail, is the answer, with nothing given back again. A refund Square has not yet settled is
-     * read again, so a repeat answers it as it now stands.
+     * did not fail, is the answer, with nothing given back again. A refund Square has not settled is read
+     * again, so a repeat answers it as it now stands.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      * @return PaymentRefund|Refusal A failed refund that never works for more than is left of the payment,
@@ -416,7 +405,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
 
     /**
      * Take a card off file, and delete the customer it was kept under, who holds nothing else. A card
-     * Square no longer has, or one already taken off, is done already; a customer that cannot be deleted
+     * Square does not have, or one already taken off, counts as done; a customer that cannot be deleted
      * once its card is off is left with a warning in the log, since the card is off either way.
      *
      * @param  string  $token  The saved method's token.
@@ -476,9 +465,9 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
     }
 
     /**
-     * A charge by the system's own reference ({@see getCharge()}). Where it is asked after Square said a
-     * token was used, or a key was used another way, the charge it looks for was sent long before, since
-     * Square answers a repeat within that time by its key: so its absence there is not waited for.
+     * A charge by the system's own reference. Where it is asked after Square said a token was used, or a
+     * key was used another way, the charge it looks for was sent long before, since Square answers a
+     * repeat within that time by its key: so its absence there is not waited for.
      *
      * @param  string  $reference  The system's own id for the charge.
      * @param  bool  $waitForList  Whether a charge sent too lately for Square's list to show it is
@@ -548,7 +537,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
     }
 
     /**
-     * What is kept of a call ({@see KeptNotification}).
+     * What is kept of a call: only what this plugin's processing reads.
      *
      * @param  IncomingWebhook  $call  The call as it arrived.
      *
@@ -628,7 +617,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
      * @param  Money  $amount  What to charge.
      * @param  string  $description  What it is for.
      * @param  SquareSettings  $settings  The settings, which can call.
-     * @param  bool  $onFile  Whether the source is a card on file, which Square may no longer have.
+     * @param  bool  $onFile  Whether the source is a card on file, which Square may have deleted.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit, or cannot say whether Square acted.
@@ -659,9 +648,9 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
         $codes = $refused === null ? SquareTerms::errorCodes($response->getErrors()) : SquareTerms::refusedCodes($refused);
         $entryGone = array_intersect($codes, SquareTerms::ENTRY_UNUSABLE) !== [] || (! $onFile && $refused !== null && $refused->getStatusCode() === 404 && SquareTerms::notFoundOfNoField($refused));
         if ($payment === null && $entryGone) {
-            // A token is used by the payment it made, so the one that says it was used, or that Square no
-            // longer knows, may have made this charge already, its answer lost and its key no longer kept:
-            // that charge is the answer.
+            // A token is used by the payment it made, so one that says it was used, or that Square does not
+            // know, may have made this charge already, its answer lost and its key not kept: that charge is
+            // the answer.
             $made = $this->chargeUnder($reference, false);
             if ($made instanceof Refusal) {
                 throw new PluginFailure('Square says the card details were used, and whether a payment carries the system\'s reference could not be read.');
@@ -701,7 +690,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
     }
 
     /**
-     * Whether Square no longer has a customer: it answers a payment of a card whose customer was deleted
+     * Whether Square has deleted a customer: it answers a payment of a card whose customer was deleted
      * with a not-found that names no field, so the customer is read to tell that from anything else.
      * Anything but Square's own not-found of the customer is not gone.
      *
@@ -805,8 +794,8 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
     }
 
     /**
-     * Delete a customer this plugin made, which holds no card it keeps. One Square no longer has is
-     * gone already. It never fails the call it follows: a refusal or a fault is a warning in the log.
+     * Delete a customer this plugin made, which holds no card it keeps. One Square does not have counts
+     * as deleted. It never fails the call it follows: a refusal or a fault is a warning in the log.
      *
      * @param  string  $customer  The customer's id.
      * @param  SquareSettings  $settings  The settings, which can call.
@@ -830,7 +819,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
 
     /**
      * Save a card from a payment it made, or from a single-use token, under its customer and marked as
-     * this application's ({@see SquareTerms::cardMark()}).
+     * this application's.
      *
      * @param  string  $source  The payment's id, or the token.
      * @param  string  $customer  The customer it is kept under.
@@ -888,8 +877,8 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
             return new PaymentCheckoutResult(null, $saved);
         }
         if ($saved instanceof SquareApiException && array_intersect(SquareTerms::refusedCodes($saved), SquareTerms::ENTRY_UNUSABLE) !== []) {
-            // A token is used by the card it saved, so the one that says it was used may have saved this
-            // checkout's card already, its answer lost and its key no longer kept: that card is the answer.
+            // A token is used by the card it saved, so one that says it was used may have saved this
+            // checkout's card already, its answer lost and its key not kept: that card is the answer.
             $kept = $this->cardSavedFor($reference, $settings);
             if ($kept instanceof Refusal) {
                 throw new PluginFailure('Square says the card details were used, and whether a card is saved under the checkout\'s reference could not be read.');

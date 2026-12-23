@@ -35,9 +35,8 @@ use App\Support\Refusal;
 use App\Support\Registrations\SessionPurchaseAsk;
 
 /**
- * Buy seats at a session (EVT-4, EVT-6, AGE-6, R419, R524): the page that registers a person
- * who is not signed in calls it, and so does a member's panel to pay with a card that is not saved. It
- * opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no
+ * Buy seats at a session (EVT-4, EVT-6, AGE-6), for a person who is not signed in, or for a member who
+ * pays with a card that is not saved. It opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no
  * person, no registration and no invoice: paying the purchase at a checkout, or completing it where there
  * is nothing to pay, does that, with the purchase's own operations.
  *
@@ -70,7 +69,7 @@ use App\Support\Registrations\SessionPurchaseAsk;
  * the seats of the buyer where they attend and of the people they name with it, signed in or not, and
  * no guest: it lifts, for each of them, registration that has closed, a session that has started, a full
  * session, a certification the program requires and a session for members, and the bounds on the seats of one
- * address are not asked. A code that is wrong, of another session or no longer open is
+ * address are not asked. A code that is wrong, of another session or closed is
  * refused as one, and a wrong one is written as a refused credential against the caller's address and
  * counted once, as a failure of the class by the rate limit step. A wrong secret of an earlier purchase
  * named is the same.

@@ -13,15 +13,14 @@
 
     Under the head, in the part #refundActs: what a later report of the payment company says; while it waits
     for its confirmation, that nothing has gone back yet, and a refusal of Confirm the refund as a notice
-    where the order no longer waits, so its box is not drawn; once
+    where the order is past waiting, so its box is not drawn; once
     confirmed, where the refund stands, why it failed where it did, or that it is stuck, with Check again, which
     reads the page as it was opened ($kept) again and redraws every part in place. Then the part #refundFacts holds the page's one section,
-    Refund, so the head draws no links: the summary beside the lines refunded.
-
-    Every press acts in place (public/assets/parts.js) and redraws every part, the part it is made in first:
-    Confirm the refund by ShowRefundOrder::ACTS, Settle manually by ShowRefundOrder::HEAD. A press the API
-    asks a reauthentication of loads the page with the dialog that confirms it is you, as before. Opened
-    from the treasurer's list, Back alone goes back to the list, and Confirm the refund goes back there too.
+    Refund, so the head draws no links: the summary beside the lines refunded. Every press acts in place
+    (public/assets/parts.js) and redraws every part, the part it is made in first: Confirm the refund by
+    ShowRefundOrder::ACTS, Settle manually by ShowRefundOrder::HEAD. A press the API asks a reauthentication
+    of loads the page with the dialog that confirms it is you. Opened from the treasurer's list, Back alone
+    goes back to the list, and Confirm the refund goes back there too.
 --}}
 @use('App\ApiClient\PaymentReportsRefundState')
 @use('App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder')

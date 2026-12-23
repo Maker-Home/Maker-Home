@@ -9,9 +9,7 @@ use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
-/**
- * The input of listing disputes (PAY-11): whether only those not decided, and the page.
- */
+/** The input of listing disputes (PAY-11): whether only those not decided, and the page. */
 #[Describes('Whether to list only the disputes opened and not decided. Left out, every dispute is listed.', field: 'open')]
 #[Filter('open', reads: 'state')]
 final class ListDisputesRequest extends ApiRequest

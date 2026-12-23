@@ -14,12 +14,11 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\RefundedTerms;
 
 /**
- * The terms of memberships that are no longer paid because what paid them went back (PAY-7,
- * PAY-10, MEM-6, R567, P6): a term refunded whole with the paid-through day moved back
+ * The terms of memberships whose payment went back (PAY-7, PAY-10, MEM-6, P6): a term refunded whole with the paid-through day moved back
  * ({@see RefundedTerms}), and a term paid in full and then given back whole with a void among what gave it
  * back, by voids alone or by voids and refunds together ({@see LedgerReader::givenBackWhole()}). Standing
  * takes the span of each such term off, the same way whichever gave the money back. A term given back in
- * part keeps its span, as does a term refunded whole with the day left where it was. A first term that waited
+ * part keeps its span, as does a term refunded whole with the day left unmoved. A first term that waited
  * for a program has no last day on its line, and is given back with none, so the span its payment recorded with
  * no end is the one taken off (MEM-24). Each line counts once,
  * and nothing is stored: it is worked out each time it is asked.

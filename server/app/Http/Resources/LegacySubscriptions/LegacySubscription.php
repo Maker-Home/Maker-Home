@@ -19,8 +19,8 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A subscription that a payment company runs itself for a membership, as the API gives it (docs/design.md
- * section 8.8, PAY-53, PAY-58, PAY-59): what the company reports of it, how it was linked, and where the
+ * A subscription that a payment company runs itself for a membership, as the API gives it (PAY-53,
+ * PAY-58, PAY-59): what the company reports of it, how it was linked, and where the
  * member's move to a saved method stands, in its three steps, each a day once it is done. Where it stands
  * is worked out when it is read, from its record, its history and the payer's saved method, and nothing is
  * stored for it (P6). How a payer cancels it at the company comes from its plugin, since the core names
@@ -74,9 +74,7 @@ final readonly class LegacySubscription implements PersonRecordResource
         #[Visibility(VisibilityClass::Admin)] public ?string $endNote,
     ) {}
 
-    /**
-     * The person it pays for.
-     */
+    /** The person it pays for. */
     #[\Override]
     public function personId(): PublicId
     {

@@ -34,7 +34,7 @@ use Carbon\CarbonImmutable;
  * than one term of its price after today, which the store never bills ahead; and a holding
  * that has ended, or whose unit was found empty. One billed here already is answered as it is, and
  * nothing is written. It takes no billing lock of the payer, as a membership's switch does: it only
- * hands a holding to this system ({@see RecurringItems::switchToHere()}). The answer is the holding, as reading it answers. An integration key given the
+ * hands a holding to this system. The answer is the holding, as reading it answers. An integration key given the
  * permission switches as an admin does, and the trail names the key.
  */
 final readonly class SwitchRecurringItemBiller

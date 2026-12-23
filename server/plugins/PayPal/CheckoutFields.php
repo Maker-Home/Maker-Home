@@ -9,26 +9,25 @@ use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PluginNonsense;
 
 /**
- * PayPal's button and its card fields on the checkout page (PAY-1, PAY-2, SEC-18): the
- * page loads PayPal's JavaScript SDK with its buttons and card fields components under the REST app's
- * client id, at the one address PayPal's sandbox and live system share, with Pay Later and PayPal Credit turned off, and the plugin's own small script
- * (`checkout.js`) draws them and hands back what PayPal approved. A card is typed into PayPal's frames
- * alone, and the client secret never reaches the page.
+ * PayPal's button and its card fields on the checkout page, drawn by PayPal's JavaScript SDK and the
+ * plugin's own script, `checkout.js` (PAY-1, PAY-2, SEC-18).
  *
- * The instruction to save a method belongs to an order's payment source, so a checkout that charges is
- * two orders the plugin made at PayPal before the page is drawn: one with PayPal as its payment source,
- * which the button approves, and one with a card as its source, which the card fields attach the card to.
- * One that only saves is two setup tokens likewise. PayPal takes an order for the button with no way back
- * only where it saves nothing, so a checkout given no way back that saves draws the card fields alone. The
- * script is told the checkout's id, which is PayPal's id for the button's order or setup token where there
- * is one and the card's otherwise, and PayPal's id for each, and hands back the checkout's id and the id
- * PayPal approved, so a completion is made only of the checkout it was entered for.
- *
- * PayPal's script writes a style element and the first frame of the button and of each card field into
- * the page, each with the nonce it reads from the `data-csp-nonce` attribute of its own script tag, so the
- * presentation names that attribute. The page lets in PayPal's hosts as PayPal's guide to a page's policy
- * lists them for its SDK: every host under `paypal.com` and under `paypalobjects.com`, for scripts,
- * frames, calls, pictures and style sheets. That guide names no host for fonts.
+ * The page loads the SDK with its buttons and card fields components under the REST app's client id, at
+ * the one address PayPal's sandbox and live system share, with Pay Later and PayPal Credit turned off; a
+ * card is typed into PayPal's frames alone, and the client secret never reaches the page. The instruction
+ * to save a method belongs to an order's payment source, so a checkout that charges is two orders made at
+ * PayPal before the page is drawn, one with PayPal as its source, which the button approves, and one with
+ * a card as its source, which the card fields attach the card to; one that only saves is two setup tokens
+ * likewise. PayPal takes an order for the button with no way back only where it saves nothing, so a
+ * checkout given no way back that saves draws the card fields alone. The script is told the checkout's
+ * id, which is PayPal's id for the button's order or setup token where there is one and the card's
+ * otherwise, and PayPal's id for each, and hands back the checkout's id and the id PayPal approved, so a
+ * completion is made only of the checkout it was entered for. PayPal's script writes a style element and
+ * the first frame of the button and of each card field into the page, each with the nonce it reads from
+ * the `data-csp-nonce` attribute of its own script tag, so the presentation names that attribute. The
+ * page lets in the hosts PayPal's guide to a page's policy lists for its SDK, every host under
+ * `paypal.com` and under `paypalobjects.com`, for scripts, frames, calls, pictures and style sheets; that
+ * guide names no host for fonts.
  */
 final class CheckoutFields
 {

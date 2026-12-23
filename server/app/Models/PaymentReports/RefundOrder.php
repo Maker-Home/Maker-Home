@@ -35,9 +35,8 @@ use Illuminate\Database\Eloquent\Model;
  * payment company keeps and the key every call about it is made under, so a repeat gives money back once
  * and a lost answer is found by sending it again. A payment that the import brought has no charge here: its
  * order keeps instead the payment company's own id for the charge, as it was ordered. Whether the member's
- * paid-through day moves back is the admin's answer at the order (D223), which counts only once the money
- * went back. What it gives back of each line is its
- * {@see RefundOrderLine} rows, and once the money went back the ledger's refund under the same reference.
+ * paid-through day moves back is the admin's answer at the order, which counts only once the money went
+ * back. What it gives back of each line is its {@see RefundOrderLine} rows, and once the money went back the ledger's refund under the same reference.
  * Its payer is its payment's. Written only through {@see RefundOrders} and {@see RefundWorker}.
  *
  * @property int $id
@@ -68,8 +67,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $provider_reference The payment company's own id for it.
  * @property ?PaymentFailureReason $failure_reason Why it failed; only of a failed one.
  * @property ?string $detail The payment company's own code or words for its outcome, for an admin.
- * @property bool $moves_paid_through_back Whether the term it gives back the whole of no longer counts toward the paid-through day once it succeeded.
- * @property ?bool $credit_on_failure Whether what it would give back becomes credit the payer can spend where it fails: true on an order a person's own cancel of a registration made (EVT-7); null while the column's migration is pending, read as false.
+ * @property bool $moves_paid_through_back Whether the term it gives back the whole of stops counting toward the paid-through day once it succeeded.
+ * @property ?bool $credit_on_failure Whether what it would give back becomes credit the payer can spend where it fails: true on an order a person's own cancel of a registration made (EVT-7); null where the column is not there, read as false.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

@@ -61,25 +61,19 @@ final class SettleChargeByHandRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The company's id for the charge it took; null for one not taken.
-     */
+    /** The company's id for the charge it took; null for one not taken. */
     public function providerReference(): ?string
     {
         return $this->taken() ? (string) $this->validated('providerReference') : null;
     }
 
-    /**
-     * The day it was taken, `Y-m-d`; null for one not taken.
-     */
+    /** The day it was taken, `Y-m-d`; null for one not taken. */
     public function takenOn(): ?string
     {
         return $this->taken() ? (string) $this->validated('takenOn') : null;
     }
 
-    /**
-     * Whether the admin states that the company took it.
-     */
+    /** Whether the admin states that the company took it. */
     private function taken(): bool
     {
         return self::statesTaken($this);

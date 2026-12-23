@@ -55,33 +55,25 @@ final class RecordExternalPaymentRequest extends ApiRequest
         }];
     }
 
-    /**
-     * How it was paid.
-     */
+    /** How it was paid. */
     public function howPaid(): LedgerExternalMethod
     {
         return LedgerExternalMethod::from((string) $this->validated('method'));
     }
 
-    /**
-     * How much.
-     */
+    /** How much. */
     public function amount(): Money
     {
         return LedgerFields::money((array) $this->validated('amount'));
     }
 
-    /**
-     * The day it was received, `Y-m-d`.
-     */
+    /** The day it was received, `Y-m-d`. */
     public function receivedOn(): string
     {
         return (string) $this->validated('receivedOn');
     }
 
-    /**
-     * The note; null for none.
-     */
+    /** The note; null for none. */
     public function note(): ?string
     {
         $note = $this->validated('note');

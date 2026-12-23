@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of signing an agreement a purchase asks (AGR-2, D243): the purchase's secret,
+ * The input of signing an agreement a purchase asks (AGR-2, AGR-5): the purchase's secret,
  * the agreement and the version read, the name as typed, and for whom.
  */
 #[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]
@@ -41,41 +41,31 @@ final class SignPurchaseAgreementRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The purchase's secret.
-     */
+    /** The purchase's secret. */
     public function secret(): string
     {
         return (string) $this->validated('secret');
     }
 
-    /**
-     * The id of the document that must be signed.
-     */
+    /** The id of the document that must be signed. */
     public function documentId(): string
     {
         return (string) $this->validated('documentId');
     }
 
-    /**
-     * The version signed.
-     */
+    /** The version signed. */
     public function versionNumber(): int
     {
         return (int) $this->validated('versionNumber');
     }
 
-    /**
-     * The name as typed.
-     */
+    /** The name as typed. */
     public function nameAsSigned(): string
     {
         return (string) $this->validated('nameAsSigned');
     }
 
-    /**
-     * For whom.
-     */
+    /** For whom. */
     public function attendee(): int
     {
         $value = $this->validated('attendee', InputDefault::of(self::class, 'attendee'));

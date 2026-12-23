@@ -38,26 +38,24 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Records a payment a payment company reports it took for a subscription it runs itself (docs/design.md
- * PAY-55, PAY-56, PAY-57, PAY-59, MIG-14): against the member it is found for, as received, on the payment
- * company's own day, or held whole where it matches nobody.
+ * Records a payment a payment company reports it took for a subscription it runs itself (PAY-55, PAY-56,
+ * PAY-57, PAY-59, MIG-14): against the member it is found for, as received, on the payment company's own
+ * day, or held whole where it matches nobody.
  *
  * A payment of an active subscription pays the oldest line of its membership's terms raised here that is
- * unpaid. Where none is, the membership's next term is invoiced first, from the day after its last day paid
+ * unpaid; where none is, the membership's next term is invoiced first, from the day after its last day paid
  * for, at the price its plan is quoted at, telling nobody, since the payment is recorded with it. The
  * payment is recorded by {@see Ledger::recordPayment()}, so a line it pays in full moves the paid-through
  * day. Less than the line owes: where the setting honors the old rate, the difference is waived first, and
- * otherwise it stays owed. More: the rest is credit. A receipt is sent where its setting says.
- *
- * A payment of a subscription that ended, or a second one of a membership another
- * still pays for, is recorded by {@see Ledger::recordAwaitingDecision()}: a credit in the treasurer's list,
- * since a membership has one biller. So is one whose membership has no term to invoice, since a payment
- * received is never dropped. A payment that matches nobody, several people, or no membership in force, or
- * that is in another currency than the organization's, is held whole, a task of the same list.
- *
- * While the import source still bills the membership, nothing is recorded here: the report stays in the
- * subscription's history, and a shadow row says what it would have recorded (MIG-37). Every write happens
- * in the transaction of the call that carried it.
+ * otherwise it stays owed. More: the rest is credit. A receipt is sent where its setting says. A payment of
+ * a subscription that ended, or a second one of a membership another still pays for, is recorded by
+ * {@see Ledger::recordAwaitingDecision()}, a credit in the treasurer's list, since a membership has one
+ * biller; so is one whose membership has no term to invoice, since a payment received is never dropped. A
+ * payment that matches nobody, several people, or no membership in force, or that is in another currency
+ * than the organization's, is held whole, a task of the same list. While the import source still bills the
+ * membership, nothing is recorded here: the report stays in the subscription's history, and a shadow row
+ * says what it would have recorded (MIG-37). Every write happens in the transaction of the call that
+ * carried it.
  */
 final readonly class LegacySubscriptionPayments
 {
@@ -141,7 +139,7 @@ final readonly class LegacySubscriptionPayments
     /**
      * Record a payment of a subscription matched to a membership billed here and in force, in the
      * organization's currency: against the membership's term line, or as a credit awaiting a decision where
-     * the subscription no longer bills it. The payment a matched report records and the payment a held one
+     * the subscription is not the one that bills it. The payment a matched report records and the payment a held one
      * an admin assigns both go this way, once, since the ledger's reference names the payment. Must be
      * called inside a transaction.
      *

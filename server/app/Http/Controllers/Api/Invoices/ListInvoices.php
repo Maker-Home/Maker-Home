@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * from the ledger's rows in the query that lists it, never stored. Every field of an invoice is of the
  * visibility class `money`, and its payer is named whole, so the list is refused, filtered or not, to a
  * caller who may not see the money of everyone or does not hold the permission to view people, as the permission function says, naming the
- * permission that would show the first it lacks (SEC-10, API-5, R129): its rows would otherwise be left
+ * permission that would show the first it lacks (SEC-10, API-5): its rows would otherwise be left
  * out one by one, and their count would tell what the rows do not. The refusal is
  * counted as a security event once the operation's transaction has ended (SEC-28). A payer not on file
  * keeps every invoice out.

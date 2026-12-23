@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * (PAY-26, PAY-35, addRecoveryCaseNote), from one of two forms, named in the field `form`.
  * The form Add note opens on the case's Notes card ({@see ShowAddRecoveryCaseNote}) records a contact where
  * "I contacted the payer" is ticked, and goes back to the case's page as it was opened; Log a contact ({@see ShowLogContact}) always records one, and goes back
- * to the payments board where it was opened from there ({@see CaseForms}). A contact is the case's last
+ * to the payments board where it opened from there ({@see CaseForms}). A contact is the case's last
  * contact, so the case leaves the list of payments to recover. A note left empty sends nothing, and the
  * form says so. The form carries its idempotency key, so a second press writes nothing more. A refusal
  * goes back to the form in the API's words, with what was typed put back; a person known not to be allowed

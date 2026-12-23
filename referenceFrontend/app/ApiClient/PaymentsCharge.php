@@ -17,7 +17,7 @@ final readonly class PaymentsCharge
      * @param  string  $id  The charge's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference|null  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
-     * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are not yet settled.
+     * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are still to settle.
      * @param  bool  $stuck  Whether it is stuck: sent or pending at its payment company past the setting's age since it was first sent, so an admin may settle it by hand.
      * @param  Money  $amount  How much.
      * @param  string  $description  What it is for, as the payer's statement may show it.

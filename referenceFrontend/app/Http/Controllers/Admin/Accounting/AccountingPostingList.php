@@ -22,8 +22,7 @@ use App\Support\Admin\Lists\ListQuery;
  * shown from the start, the record's id, which a task of the list Accounting postings sets with its type so the list holds
  * that record's one posting, and the built-in views Failed and Waits for a person. It has no search, no
  * orders, no report and no stepping, since the operation takes none of them and a posting has no page of
- * its own. It asks the API for a page of the list, the newest first, with the query as the list's reader
- * kept it.
+ * its own. The list is the newest first.
  */
 final readonly class AccountingPostingList
 {

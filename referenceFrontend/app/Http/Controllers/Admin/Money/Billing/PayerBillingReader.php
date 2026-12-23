@@ -38,21 +38,16 @@ use App\Support\Portal\MembershipChoices;
 use Illuminate\Http\Request;
 
 /**
- * The reads of the Billing section of a person's page (App\Http\Controllers\Admin\People\ShowPerson), once
- * the person is read ({@see PersonPageRecord}). First, together, the account (`readAccount`) with the first
- * page of its saved methods, invoices and payments included; every case of a failed payment, a page at a
- * time (listPersonRecoveryCases), where the caller may list them; and every order to pay their credit out, a
- * page at a time (listPersonCreditPayoutOrders), where the caller may list them. Then, once the account is
- * given and only then, each membership billed to the person, which the account names, where the caller may
- * read memberships: taken from the person's read where it carries it, since it holds the memberships that
- * cover the person, and read alone otherwise, as one the person pays for and is not covered by (a child's);
- * with the plan of a membership taken from the read that has free months left
- * ({@see self::askAfterAccount()}). Then the plan of each membership read alone that has free months left
- * ({@see self::askPlans()}). A caller the account is refused, or whose read of it fails, has nothing more
+ * The reads of the Billing section of a person's page (PAY-32), once the person is read
+ * ({@see PersonPageRecord}). The account comes with the first page of its saved methods, invoices and
+ * payments included, and beside it a page of the person's recovery cases and a page of the orders to pay
+ * their credit out, each only where the caller may list them. Each membership the account names as billed
+ * is taken from the person's read where it carries it, since that holds the memberships that cover the
+ * person, and read alone otherwise, as one the person pays for and is not covered by (a child's), only where
+ * the caller may read memberships; the plan of a membership with free months left is read for its term.
+ * Nothing is asked that the caller would be refused, and a caller the account is refused has nothing more
  * read. The recurring items are the page's one read of them, included with the person, which the Overview
- * draws too.
- *
- * It is bound for the request, and opening it forgets what an earlier opening asked.
+ * draws too. It is bound for the request, and opening it forgets what an earlier opening asked.
  */
 final class PayerBillingReader implements PooledReader
 {
@@ -74,16 +69,16 @@ final class PayerBillingReader implements PooledReader
     /** The cursor of the page of orders to pay credit out; null for the first. */
     private ?string $payoutsCursor = null;
 
-    /** @var ?PendingCall<RecoveryCaseDetailList> A page of every case; null where it was not asked. */
+    /** @var ?PendingCall<RecoveryCaseDetailList> A page of every case; null until asked, or where the caller may not list them. */
     private ?PendingCall $allCases = null;
 
-    /** @var ?PendingCall<LedgerPayoutOrderList> A page of the orders to pay credit out; null where they were not asked. */
+    /** @var ?PendingCall<LedgerPayoutOrderList> A page of the orders to pay credit out; null until asked, or where the caller may not list them. */
     private ?PendingCall $payouts = null;
 
     /** Whether the first round was asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<BillingAccountSummary> The account; null where it was not asked. */
+    /** @var ?PendingCall<BillingAccountSummary> The account; null until asked. */
     private ?PendingCall $account = null;
 
     /** The extra items, as the person's read included them; null where the caller may not be given them. */
@@ -302,7 +297,7 @@ final class PayerBillingReader implements PooledReader
      *
      * @template T of object
      *
-     * @param  T|Refusal|null  $answer  The page as the API answered it; null where it was not asked.
+     * @param  T|Refusal|null  $answer  The page as the API answered it; null where it is not asked.
      * @param  string  $operation  The operation that was called, for the log.
      * @param  string  $what  What the list holds, as the sentence names it: "recovery cases".
      * @return T|ShownRefusal|string|null
@@ -335,9 +330,9 @@ final class PayerBillingReader implements PooledReader
     }
 
     /**
-     * What a card draws in place of a list the API refused: null where it was answered; the sentence that
-     * the caller can't see it, where it was answered not found or refused at the records, since the person
-     * was read, so only a caller who may not see their money is answered so; otherwise the server's refusal
+     * What a card draws in place of a list the API refused: null for a list answered; the sentence that
+     * the caller can't see it, for a list answered not found or refused at the records, since the person
+     * is read, so only a caller who may not see their money is answered so; otherwise the server's refusal
      * as a person reads it.
      *
      * @param  object  $result  The list's answer, or its refusal.

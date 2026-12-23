@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
  * imported payments (ADM-18, PAY-10): the payment plugin the source's payments are refunded
  * through, or none. The setting is kept by the source's name, so the row's entry alone is sent, by
  * changeSetting, under the version tag the card was drawn with, which asks a reauthentication each time
- * (SEC-59). None removes the entry. The server checks the plugin, and a refusal or a tag that no longer
- * matches is drawn beside the row in its words, with the card drawn from a fresh read.
+ * (SEC-59). None removes the entry. The server checks the plugin, and a refusal or a tag that does not
+ * match is drawn beside the row in its words, with the card drawn from a fresh read.
  */
 final readonly class SetImportedPaymentsPlugin
 {

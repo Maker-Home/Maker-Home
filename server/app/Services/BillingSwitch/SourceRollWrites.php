@@ -37,34 +37,32 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Writes the import source's roll to match what {@see SourceRoll} decides, while the roll is still read
- * (MIG-42, MIG-29, QUE-2): the work of the hourly job. It decides nothing of what the
- * source should show: each item of the task list Out of step with the source is asked of the roll again,
- * and what is written is what the roll says. Only a source that declares it writes the roll is written,
- * through its guard, which refuses every write outside production before the source is asked (OPS-6).
+ * (MIG-42, MIG-29, QUE-2): the work of the hourly job.
  *
- * For each such source it takes the source's run lock, as a starter of a run does, so it never writes
- * while a run of that source is at work, and stops for this hour where one is. It reads the task list's
- * items, oldest first, and asks the roll again for each, under the lock. It leaves for the membership
- * role, writing nothing: a person on a household's plan who is not its payer, whom the source keeps
- * apart and who is added by hand; a person with no email address and no link to the source; a person
- * wanted added on a plan the import's plan map gives no single level of the source for; and one wanted in
- * force with no last day paid here.
- *
- * Writing is off until an admin turns it on ({@see BillingSwitchSettings::WRITES_ENABLED}), and that setting
- * is read on a site named production alone. While it is off the work does everything but send: it keeps,
- * for the task list to show, what it would write for each person, and sends nothing. A person linked to two
- * records at the source is left too, since which is theirs is a person's to settle. What was written,
- * refused, or left, and why, is kept once for each state of a person ({@see SourceRollWriteLog}).
- *
- * Each write the source makes, or finds already made, is followed by the person's link to the record it
- * names where they had no link to the source, and by a refresh of the person from the source at once, as
- * a run worked by the holder of the run lock, which links the membership as the import links one of that
- * source; so the item leaves when the mirror agrees. A write the source refuses is the plugin's fault,
- * which the guard records, and the next item is written; a source that cannot be reached, has no key to
- * write, or is refused outside production stops the work until the next hour. Each write finds the
- * record first and writes nothing where it already shows what is asked; a record found by the email
- * address is checked for a link to another person here before anything is written to it, so the work is safe to run
- * twice, safe to stop part way, and writes a record at most once for one state.
+ * It decides nothing of what the source should show: each item of the task list Out of step with the
+ * source is asked of the roll again, and what is written is what the roll says. Only a source that
+ * declares it writes the roll is written, through its guard, which refuses every write outside production
+ * before the source is asked (OPS-6). For each such source it takes the source's run lock, as a starter of
+ * a run does, so it never writes while a run of that source is at work, and stops for this hour where one
+ * is. It reads the task list's items, oldest first, and asks the roll again for each, under the lock. It
+ * leaves for the membership role, writing nothing: a person on a household's plan who is not its payer,
+ * whom the source keeps apart and who is added by hand; a person with no email address and no link to the
+ * source; a person wanted added on a plan the import's plan map gives no single level of the source for;
+ * one wanted in force with no last day paid here; and a person linked to two records at the source, since
+ * which is theirs is a person's to settle. Writing is off until an admin turns it on
+ * ({@see BillingSwitchSettings::WRITES_ENABLED}), and that setting is read on a site named production
+ * alone; while it is off the work does everything but send: it keeps, for the task list to show, what it
+ * would write for each person, and sends nothing. What was written, refused, or left, and why, is kept
+ * once for each state of a person ({@see SourceRollWriteLog}). Each write the source makes, or finds
+ * already made, is followed by the person's link to the record it names where they had no link to the
+ * source, and by a refresh of the person from the source at once, as a run worked by the holder of the run
+ * lock, which links the membership as the import links one of that source; so the item leaves when the
+ * mirror agrees. A write the source refuses is the plugin's fault, which the guard records, and the next
+ * item is written; a source that cannot be reached, has no key to write, or is refused outside production
+ * stops the work until the next hour. Each write finds the record first and writes nothing where it
+ * already shows what is asked; a record found by the email address is checked for a link to another
+ * person here before anything is written to it, so the work is safe to run twice, safe to stop part way,
+ * and writes a record at most once for one state.
  */
 final readonly class SourceRollWrites
 {
@@ -262,7 +260,7 @@ final readonly class SourceRollWrites
      * @param  SourceRollWanted  $wanted  What their record was to show.
      * @param  ?string  $paidThrough  The last day paid the write carried; null for none.
      * @param  SourceRollWriteOutcome  $outcome  What came of it.
-     * @param  ?string  $detail  Why, where it was refused or left.
+     * @param  ?string  $detail  Why a refused or a left write ended so.
      */
     private function keep(int $pluginId, SourceRollEntry $entry, SourceRollWanted $wanted, ?string $paidThrough, SourceRollWriteOutcome $outcome, ?string $detail): void
     {
@@ -270,8 +268,8 @@ final readonly class SourceRollWrites
     }
 
     /**
-     * Where an item's person stands against the roll now, while still out of step; null where they no
-     * longer are.
+     * Where an item's person stands against the roll now, while still out of step; null where they are in
+     * step now.
      *
      * @param  TaskDetails  $item  The item.
      */

@@ -32,10 +32,8 @@ use Psr\Log\LoggerInterface;
  * refused for a moment, installed and not off, refuses the cancel as `unavailable`, so the person tries again and the
  * money goes back to the method. A dispute, and every other refusal, refuses the cancel: the dispute decides
  * (PAY-11). The credit is the system's. Every payer of the lines is locked first, ledger locks and then rows in the
- * order of their keys, so what each source has left is read where nothing else gives the same money back.
- *
- * A registration's own cancel and change of option and a membership's cancel while its first term waits each give
- * back through it, inside their own transaction.
+ * order of their keys, so what each source has left is read where nothing else gives the same money back. It
+ * runs inside the caller's transaction.
  */
 final readonly class OwnCancelGiveBacks
 {
@@ -117,7 +115,8 @@ final readonly class OwnCancelGiveBacks
                 }
             }
         }
-        // Credit spent on the lines, by whose credit it was, less what was given back of it as credit before.
+        // What a credit spent paid of a line becomes credit again too, less what was given back of it already, so
+        // nothing is given back twice.
         $spent = [];
         $newest = [];
         $creditPayers = Credit::query()->whereKey(array_values(array_unique(array_filter($allocations->pluck('credit_id')->all()))))->pluck('payer_person_id', 'id')->all();

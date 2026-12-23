@@ -21,8 +21,7 @@ use Illuminate\Http\Response;
  * whose, how much, what it pays, where it stands and, once settled, the payment it made or why it failed.
  * It is the page an admin waits on after charging a saved card, and reads again until the charge
  * settles; and the page where a charge stuck at the payment company, or one a later report of the
- * payment company contradicts, is settled by hand ({@see ShowSettleCharge}). It makes one call, and with
- * it, where the page was opened from the list of stuck charges, the charge's neighbors there.
+ * payment company contradicts, is settled by hand ({@see ShowSettleCharge}).
  *
  * The charge has no field of its own, so its page stands under the record head with no Save: Settle
  * manually stands in More. Opened from the list of stuck charges, whose address its link carries
@@ -69,7 +68,6 @@ final readonly class ShowCharge
         if ($charge instanceof Refusal) {
             return $this->pages->refusedPage($charge, 'readCharge', 'Charge');
         }
-        // The neighbors are read once the charge is given, and only where the list of stuck charges opened it.
         $steps = $this->stepping->steps($request, StuckChargeList::ROUTE, StuckChargeList::OPERATION, $chargeId, 'admin.charges.show', 'chargeId');
 
         return new Response($this->views->make('admin.money.payments.charge', [

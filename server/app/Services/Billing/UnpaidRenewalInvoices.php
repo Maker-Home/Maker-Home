@@ -178,7 +178,7 @@ final readonly class UnpaidRenewalInvoices
     /**
      * Whether a renewal's charge of a line succeeded, its payment paid nothing of the line, and nothing of
      * that payment's credit awaits a decision any more: so the term is unpaid as a renewal by invoice is, the
-     * money is no longer held here, and it is followed up the same way, whatever way the membership renews.
+     * money is not held here, and it is followed up the same way, whatever way the membership renews.
      *
      * @param  InvoiceLine  $line  The line.
      */

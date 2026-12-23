@@ -1,6 +1,6 @@
 {{--
-    The form that adds a rate to a tax class (App\Http\Controllers\Admin\Money\Taxes\ShowAddTaxRate, PAY-66,
-    R343): $class as read, and $today the first day offered. The tax's name, its rate as a percentage and
+    The form that adds a rate to a tax class (App\Http\Controllers\Admin\Money\Taxes\ShowAddTaxRate, PAY-66):
+    $class as read, and $today the first day offered. The tax's name, its rate as a percentage and
     its first day, today or later. It says a rate is never edited. It is a form's own page (<x-modal-page>).
 --}}
 @use('App\Http\Controllers\Admin\Money\Taxes\ShowAddTaxRate')

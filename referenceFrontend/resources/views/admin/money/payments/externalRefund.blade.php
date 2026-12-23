@@ -7,8 +7,8 @@
     carrying $idempotencyKey and the currency; the API asks a recent reauthentication. Opened from an
     item of the treasurer's list ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
     holds the amount owed and carries the item's lines, so the amount comes off those lines alone. Where
-    the address named the item's lines and the item no longer owes any of them ($itemGone), it is the plain
-    form with a notice.
+    the address names the item's lines and the item owes none of them ($itemGone), it is the plain form
+    with a notice.
 --}}
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
 @use('App\Http\Controllers\Admin\Money\Payments\RefundOfItem')

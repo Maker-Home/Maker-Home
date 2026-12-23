@@ -11,10 +11,8 @@
     while it waits for its outcome that it waits, with Check again, which reads the page as it was opened
     ($kept) again and redraws every part in place, or why it failed, or that it was dropped. Then the part #chargeFacts holds the page's one
     section, Charge, so the head draws no links: the summary, which leads to the payment it made once
-    settled, beside what it pays, by invoice.
-
-    Settle manually's save redraws the page in place (public/assets/parts.js), naming its parts, each drawn
-    always, the head first (ShowCharge::HEAD).
+    settled, beside what it pays, by invoice. Settle manually's save redraws the page in place
+    (public/assets/parts.js), naming every part, the head first (ShowCharge::HEAD).
 --}}
 @use('App\ApiClient\PaymentsChargeState')
 @use('App\Support\Admin\MoneyWords')

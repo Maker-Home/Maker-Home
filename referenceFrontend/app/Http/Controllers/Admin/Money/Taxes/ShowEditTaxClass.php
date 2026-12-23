@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
  * `GET /admin/taxes/classes/{taxClassKey}/edit`: the form that edits a tax class (PAY-66,
  * PAY-72, changeTaxClass), a form's own page that opens in a modal: its name, whether its lines are taxed,
  * and on whose advice, which a taxed class needs. It says a class is switched to taxed only once it has a
- * rate. It makes one call, the table.
+ * rate.
  */
 final readonly class ShowEditTaxClass
 {

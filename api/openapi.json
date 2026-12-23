@@ -44936,7 +44936,7 @@
                     "invoices"
                 ],
                 "summary": "Read where an invoice stands in a list of invoices",
-                "description": "The invoices before and after it under the list's own filters, the newest first, its place and the total, so that an invoice's page can step through the list it was opened from. Each neighbor is named by its short reference. The list is worked out afresh and nothing is kept. It is read as the list is: refused to a caller who may not see the money and the name of every payer, naming the permission that would show the first it lacks, and counted as a security event once the operation's transaction has ended. A payer not on file keeps every invoice out. An invoice that is no longer in the list keeps its place.",
+                "description": "The invoices before and after it under the list's own filters, the newest first, its place and the total, so that an invoice's page can step through the list it was opened from. Each neighbor is named by its short reference. The list is worked out afresh and nothing is kept. It is read as the list is: refused to a caller who may not see the money and the name of every payer, naming the permission that would show the first it lacks, and counted as a security event once the operation's transaction has ended. A payer not on file keeps every invoice out. An invoice the filters do not keep now holds its place.",
                 "operationId": "readInvoiceNeighbors",
                 "x-permission": "money.invoice.view",
                 "x-rateLimitClass": "admin",
@@ -45267,7 +45267,7 @@
                     "invoiceAdjustments"
                 ],
                 "summary": "Create an adjustment of an invoice",
-                "description": "A void or an amount waived of part or all of one of its lines, a record of its own that names the line, which is never changed. An amount waived forgives no more than is still owed on the line. A void takes no more than is not yet voided of the line, and what was paid of the line beyond what it then stands at comes back to the payer as credit. It answers the adjustment made; the invoice as it now stands is read with readInvoice. It takes an `Idempotency-Key`, so a second press adjusts nothing twice. An integration key's adjustment records the key as who made it.",
+                "description": "A void or an amount waived of part or all of one of its lines, a record of its own that names the line, which is never changed. An amount waived forgives no more than is still owed on the line. A void takes no more than is still unvoided of the line, and what was paid of the line beyond what it then stands at comes back to the payer as credit. It answers the adjustment made; the invoice as it now stands is read with readInvoice. It takes an `Idempotency-Key`, so a second press adjusts nothing twice. An integration key's adjustment records the key as who made it.",
                 "operationId": "createInvoiceAdjustment",
                 "x-permission": "money.invoiceAdjustment.create",
                 "x-rateLimitClass": "admin",
@@ -45662,7 +45662,7 @@
                     "payments"
                 ],
                 "summary": "List payments",
-                "description": "Every payment, or one payer's, the newest first. Every field of a payment is of the visibility class `money`, and its payer is named whole, so the list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended: the one answer PayerListVisibility gives it and a payment's place in it alike. A payer not on file keeps every payment out.",
+                "description": "Every payment, or one payer's, the newest first. Every field of a payment is of the visibility class `money`, and its payer is named whole, so the list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended, in the one answer given for the list and for a payment's place in it alike. A payer not on file keeps every payment out.",
                 "operationId": "listPayments",
                 "x-permission": "money.payment.view",
                 "x-rateLimitClass": "admin",
@@ -45791,7 +45791,7 @@
                     "payments"
                 ],
                 "summary": "Read one payment",
-                "description": "What it paid, with the receipt's facts and each line's type, each refund of it and what it left as credit, what may be refunded of it now, which an admin's refund form offers, the charge that took it, the dispute of that charge, and each order to refund it that is not settled yet. The payer's receipt and the admin's payment page read it when they open. The payer reads their own, and the adults on their household's account read it too; who else may is the permission function's. A person under 18 on the account reads none of it.",
+                "description": "What it paid, with the receipt's facts and each line's type, each refund of it and what it left as credit, what may be refunded of it now, the charge that took it, the dispute of that charge, and each order to refund it that is not settled yet. The payer reads their own, and the adults on their household's account read it too; who else may is the permission function's. A person under 18 on the account reads none of it.",
                 "operationId": "readPayment",
                 "x-permission": "money.payment.view",
                 "x-builtIn": {
@@ -46036,7 +46036,7 @@
                     "payments"
                 ],
                 "summary": "Give the payment company's own id for the charge of a payment the import brought",
-                "description": "The admin's payment page sets it, copied from the company's dashboard, so a payment that the old system took can be given back from here. The plugin named for the payment's source reads that charge from the company first, and the id is kept only where the charge matches the payment: taken and not voided, made before this system, of the payment's amount and currency, within a day of it, and on the same card where both give its digits. Nothing the company answered is kept. The same id again changes nothing, and another takes its place by the same checks, until a refund of the payment is confirmed. It asks a recent reauthentication.",
+                "description": "The id is copied from the company's dashboard, so a payment that the import source took can be given back from here. The plugin named for the payment's source reads that charge from the company first, and the id is kept only where the charge matches the payment: taken and not voided, made before this system, of the payment's amount and currency, within a day of it, and on the same card where both give its digits. Nothing the company answered is kept. The same id again changes nothing, and another takes its place by the same checks, until a refund of the payment is confirmed. It asks a recent reauthentication.",
                 "operationId": "setPaymentProviderReference",
                 "x-permission": "money.payment.edit",
                 "x-rateLimitClass": "admin",
@@ -46256,8 +46256,8 @@
                 "tags": [
                     "payments"
                 ],
-                "summary": "Release a payment kept as credit awaiting a decision, so its payer may spend it",
-                "description": "The treasurer's screen calls it from the item of the list of payments with no member, where a payment could not be applied as it was ordered, when the money is to stay as credit rather than go back to where it came from. The payment leaves the list, and the credit is spent at once on what the payer already owes, the invoice due first first, and what is left of it on the next invoice. A payment with nothing awaiting is answered as it stands, and nothing is written. It takes an `Idempotency-Key`, so a second press is answered with the first answer. An integration key given the permission releases it too, and the release names the key; until the migration that keeps the key has run, a key is refused as unavailable.",
+                "summary": "Release a payment kept as credit awaiting a decision, so its payer may spend it, where a payment could not be applied as it was ordered and the money is to stay as credit rather than go back to where it came from",
+                "description": "The payment leaves the list of payments with no member, and the credit is spent at once on what the payer already owes, the invoice due first first, and what is left of it on the next invoice. A payment with nothing awaiting is answered as it stands, and nothing is written. It takes an `Idempotency-Key`, so a second press is answered with the first answer. An integration key given the permission releases it too, and the release names the key; until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "releasePaymentCredit",
                 "x-permission": "money.payment.releaseCredit",
                 "x-rateLimitClass": "admin",
@@ -47176,7 +47176,7 @@
                     "creditPayouts"
                 ],
                 "summary": "Read where an order to pay credit out stands in the list of its payer's orders",
-                "description": "The orders before and after it in the list's own order, the newest first, its place and the total, so that an order's page can step through the orders on the person's account. It stands under the list's own path, beside it, and the list takes no filter, so the read takes no field.\n\nIt is read as the list is, under its permission, from the one query both call with the one sight both ask: a person whose money and name the caller may not be given is refused, as the list refuses them and as an id that names nobody is. The order the path names is answered or refused exactly as reading it is, and one of another person is refused as an id that names nothing is. Each neighbor is named by its amount, which the list's row gives the same caller; every order of the list is the one payer's. The list is worked out afresh and nothing is kept.",
+                "description": "The orders before and after it in the list's own order, the newest first, its place and the total, so that an order's page can step through the orders on the person's account. It stands under the list's own path, beside it, and the list takes no filter, so the read takes no field.\n\nIt is read as the list is, under its permission, from the one query both call, with the one sight both ask: a person whose money and name the caller may not be given is refused, as the list refuses them and as an id that names nobody is. The order the path names is answered or refused exactly as reading it is, and one of another person is refused as an id that names nothing is. Each neighbor is named by its amount, which the list's row gives the same caller; every order of the list is the one payer's. The list is worked out afresh and nothing is kept.",
                 "operationId": "readCreditPayoutOrderNeighbors",
                 "x-permission": "money.creditPayoutOrder.view",
                 "x-rateLimitClass": "admin",
@@ -49348,7 +49348,7 @@
                     "charges"
                 ],
                 "summary": "List the charges",
-                "description": "Every one, or only those that stand in some states, or only those stuck at their payment company, the newest first, each as its read gives it. The admin's page of stuck charges calls it when it opens, to settle each by hand. A charge is its payer's money and names them whole, so the list is refused to a caller who may not see the money and the name of everyone, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended: the one answer PayerListVisibility gives it and a record's place in it alike.",
+                "description": "Every one, or only those that stand in some states, or only those stuck at their payment company, the newest first, each as its read gives it. A charge is its payer's money and names them whole, so the list is refused to a caller who may not see the money and the name of everyone, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended, in the one answer given for the list and for a record's place in it alike.",
                 "operationId": "listCharges",
                 "x-permission": "money.charge.view",
                 "x-rateLimitClass": "admin",
@@ -49977,7 +49977,7 @@
                     "charges"
                 ],
                 "summary": "Charge an invoice to its payer's saved payment method",
-                "description": "The charge is ordered now, for what each line still owes, and carried out afterwards by a worker, so the answer holds the charge, not yet settled, which the client reads until it is. The payer pays their own invoice with no reauthentication. Anyone else charges it only where they hold the permission for every record, as an admin's role gives it: a household's payer never charges another person's saved method, and is refused naming the permission to pay every invoice, as for an id that names nothing. That admin is asked for a recent reauthentication by the layer, as one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. An admin charges only for the matters their roles manage: each line that still owes asks the permission of its matter, a membership's or a service's the permission that assigns a membership, a session's the permission that registers a person for a session, and a donation or a general fee, which belong to no matter, the permission that bills an account now, which also stands for every matter. A line already paid is not asked. One the admin may not charge for refuses the whole invoice with `permissionMissing`, naming the permission, and nothing is charged, so an invoice with lines of more than one matter is charged only by one who may do each. An integration key given the permission is never the payer present: it charges any payer's saved method, its maker's included, as an admin charges another's, asked the same permissions, and the charge is recorded under the key; until the migration that keeps the key has run, a key is refused as unavailable. It is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet settled is already paying is answered with that charge, so a second press charges nothing more. The answer is 202 whether or not a charge was ordered.\n\nThe payer's credit is spent on the invoice first, under their ledger lock, and the charge is for what is left, by the rule every charge spends credit by: the answer says what the credit paid, `creditApplied`. Where it pays the invoice in full, no charge is ordered, `charge` is null, and the lines paid in full run their handlers at once. The amount the caller was shown, `expectedTotal`, which every call sends, is what the method is charged, worked out under the same lock, or the call is refused `priceChanged` and nothing is spent or charged: the credit is worked out at each read and stands outside the invoice's tag, so a credit spent elsewhere after the read is caught here.",
+                "description": "The charge is ordered now, for what each line still owes, and carried out afterwards by a worker, so the answer holds the charge, still to settle, which the client reads until it is. The payer pays their own invoice with no reauthentication. Anyone else charges it only where they hold the permission for every record, as an admin's role gives it: a household's payer never charges another person's saved method, and is refused naming the permission to pay every invoice, as for an id that names nothing. That admin is asked for a recent reauthentication by the layer, as one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. An admin charges only for the matters their roles manage: each line that still owes asks the permission of its matter, a membership's or a service's the permission that assigns a membership, a session's the permission that registers a person for a session, and a donation or a general fee, which belong to no matter, the permission that bills an account now, which also stands for every matter. A line already paid is not asked. One the admin may not charge for refuses the whole invoice with `permissionMissing`, naming the permission, and nothing is charged, so an invoice with lines of more than one matter is charged only by one who may do each. An integration key given the permission is never the payer present: it charges any payer's saved method, its maker's included, as an admin charges another's, asked the same permissions, and the charge is recorded under the key; until the migration that keeps the key has run, a key is refused as unavailable. It is refused without an `Idempotency-Key`, and an invoice whose lines a charge still to settle is already paying is answered with that charge, so a second press charges nothing more. The answer is 202 whether or not a charge was ordered.\n\nThe payer's credit is spent on the invoice first, under their ledger lock, and the charge is for what is left, by the rule every charge spends credit by: the answer says what the credit paid, `creditApplied`. Where it pays the invoice in full, no charge is ordered, `charge` is null, and the lines paid in full run their handlers at once. The amount the caller was shown, `expectedTotal`, which every call sends, is what the method is charged, worked out under the same lock, or the call is refused `priceChanged` and nothing is spent or charged: the credit is worked out at each read and stands outside the invoice's tag, so a credit spent elsewhere after the read is caught here.",
                 "operationId": "payInvoiceWithSavedMethod",
                 "x-permission": "money.invoice.pay",
                 "x-builtIn": {
@@ -50369,7 +50369,7 @@
                     "charges"
                 ],
                 "summary": "Remove a person's saved payment method",
-                "description": "It is no longer charged from now, and its removal at the payment company that keeps it is ordered and carried out afterwards by a worker, so the answer comes before the plugin is told. It asks the person for a standing reauthentication. Only the person themselves removes their own method.",
+                "description": "It is not charged from now on, and its removal at the payment company that keeps it is ordered and carried out afterwards by a worker, so the answer comes before the plugin is told. It asks the person for a standing reauthentication. Only the person themselves removes their own method.",
                 "operationId": "removePaymentMethod",
                 "x-builtIn": {
                     "for": [
@@ -51442,7 +51442,7 @@
                     "checkouts"
                 ],
                 "summary": "Start a checkout that replaces a person's saved payment method in one step, and charges nothing",
-                "description": "The new method is saved, and the old one is ended with its removal at its own payment company ordered, once the checkout is completed. Replacing a method asks a standing reauthentication; under a pay link's token the method entered at the checkout of what is overdue replaces it with none (startCheckout, D130). With none saved it saves the new one. It is refused without an `Idempotency-Key`.",
+                "description": "The new method is saved, and the old one is ended with its removal at its own payment company ordered, once the checkout is completed. Replacing a method asks a standing reauthentication; under a pay link's token the method entered at the checkout of what is overdue replaces it with none (startCheckout, PAY-24). With none saved it saves the new one. It is refused without an `Idempotency-Key`.",
                 "operationId": "replacePaymentMethod",
                 "x-builtIn": {
                     "for": [
@@ -51886,8 +51886,8 @@
                 "tags": [
                     "purchases"
                 ],
-                "summary": "Start to buy an item with a card entered",
-                "description": "The Store and the donate page call it for an item that anyone may take, for a visitor, or for a person signed in who has no saved method or would rather enter a card. It answers a purchase of one price of the item and its secret, given this once; the page then pays it with `startPurchaseCheckout`, where the card is entered at the payment plugin's checkout page and no card data reaches this server. Nothing of a person is made until the payment succeeds. A recurring price saves the card entered, as joining saves it, and makes a recurring item when paid; a price paid once makes one paid line and holds nothing. A donation's receipt follows its payment. A visitor who buys at a recurring price is sent the link to set up their sign-in once it is paid, so they stop it signed in.\n\nA caller nobody signed in types a name and an email; a caller signed in types neither and buys as themselves. The item is judged first, as its read judges it: a caller who may not manage items is refused an item that is not offered naming `members.item.edit`. An item offered that not everyone may take, or that hands out numbered units, and to a caller who manages items one not offered, is answered as an item that does not exist, so nothing of an item for members is told to a visitor. A price that is not the item's, or is not offered, is refused `unknownReference`. For a price paid once, the answer and its time are the same whatever is on file: no address typed is looked up. A visitor's recurring price with an address on file is refused `accountExists` and written as a refused credential, as joining refuses one. The email typed is counted under the one count every message to a typed address shares.\n\nOpening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of its owner. A caller not signed in who goes back sends `replacementFor`, the id and the secret of the purchase of the same item they started before, and that one is canceled first; a buyer signed in has their own open purchases of the item canceled. Either stays open where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does not exist, written as a refused credential against the caller's address, and counted once, as a failure of the class by the rate limit step.",
+                "summary": "Start to buy an item with a card entered, for an item that anyone may take",
+                "description": "For a visitor, or for a person signed in who has no saved method or would rather enter a card. It answers a purchase of one price of the item and its secret, given this once; the client then pays it with `startPurchaseCheckout`, where the card is entered at the payment plugin's checkout page and no card data reaches this server. Nothing of a person is made until the payment succeeds. A recurring price saves the card entered, as joining saves it, and makes a recurring item when paid; a price paid once makes one paid line and holds nothing. A donation's receipt follows its payment. A visitor who buys at a recurring price is sent the link to set up their sign-in once it is paid, so they stop it signed in.\n\nA caller nobody signed in types a name and an email; a caller signed in types neither and buys as themselves. The item is judged first, as its read judges it: a caller who may not manage items is refused an item that is not offered naming `members.item.edit`. An item offered that not everyone may take, or that hands out numbered units, and to a caller who manages items one not offered, is answered as an item that does not exist, so nothing of an item for members is told to a visitor. A price that is not the item's, or is not offered, is refused `unknownReference`. For a price paid once, the answer and its time are the same whatever is on file: no address typed is looked up. A visitor's recurring price with an address on file is refused `accountExists` and written as a refused credential, as joining refuses one. The email typed is counted under the one count every message to a typed address shares.\n\nOpening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of its owner. A caller not signed in who goes back sends `replacementFor`, the id and the secret of the purchase of the same item they started before, and that one is canceled first; a buyer signed in has their own open purchases of the item canceled. Either stays open where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does not exist, written as a refused credential against the caller's address, and counted once, as a failure of the class by the rate limit step.",
                 "operationId": "startItemPurchase",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -52065,7 +52065,7 @@
                     "purchases"
                 ],
                 "summary": "Read a purchase",
-                "description": "Where it stands, its price, the agreements it asks and what completing it made. The page that pays a purchase reads it on opening and after each step, and until a checkout of it is settled. While it is open, a discount code kept with it that no longer holds for its buyer today is left out of its price, which is then what paying it would charge, and `discountCodeApplied` is false.\n\nAnyone may read it with the purchase's secret, in the query: its id alone is answered as a purchase that does not exist, and a wrong secret is counted against the caller's address. It carries no field of a person.",
+                "description": "Where it stands, its price, the agreements it asks and what completing it made. A client that pays it reads it after each step, and until a checkout of it is settled. While it is open, a discount code kept with it that does not hold for its buyer today is left out of its price, which is then what paying it would charge, and `discountCodeApplied` is false.\n\nAnyone may read it with the purchase's secret, in the query: its id alone is answered as a purchase that does not exist, and a wrong secret is counted against the caller's address. It carries no field of a person.",
                 "operationId": "readPurchase",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicReading",
@@ -52168,8 +52168,8 @@
                 "tags": [
                     "purchases"
                 ],
-                "summary": "Sign an agreement a purchase asks",
-                "description": "The page that shows the agreement's whole text, on a page of its own, calls it once the person has read it and typed their name. The signature is kept with the purchase, with the moment it was signed, and becomes the person's own when completing the purchase puts them on record. It is for a person the purchase will put on record: a buyer on record signs on their own record with signAgreement, and the purchase reads it there.\n\nAnyone may call it with the purchase's secret. It keeps an idempotency key.",
+                "summary": "Sign an agreement a purchase asks, once the person has read its whole text on a page of its own and typed their name",
+                "description": "The signature is kept with the purchase, with the moment it was signed, and becomes the person's own when completing the purchase puts them on record. It is for a person the purchase will put on record: a buyer on record signs on their own record with signAgreement, and the purchase reads it there.\n\nAnyone may call it with the purchase's secret. It keeps an idempotency key.",
                 "operationId": "signPurchaseAgreement",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -52323,8 +52323,8 @@
                 "tags": [
                     "purchases"
                 ],
-                "summary": "Cancel a purchase not yet paid",
-                "description": "The page that pays a purchase calls it when the person turns back, so a seat it holds is let go at once. What was typed is deleted. One completed is answered as it stands: what it made is canceled by that record's own operation. One no longer open is answered as it stands too.\n\nAnyone may call it with the purchase's secret.",
+                "summary": "Cancel a purchase that is not paid, so a seat it holds is let go at once",
+                "description": "What was typed is deleted. One completed is answered as it stands: what it made is canceled by that record's own operation. One that is not open is answered as it stands too.\n\nAnyone may call it with the purchase's secret.",
                 "operationId": "cancelPurchase",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -52502,8 +52502,8 @@
                 "tags": [
                     "purchases"
                 ],
-                "summary": "Start a checkout of a purchase through a payment plugin",
-                "description": "The page that pays a purchase calls it once every required agreement is signed, and from there on pays it as it pays invoices, with completeCheckout, readCheckout and retryCheckout. The checkout is for the purchase's whole total, and nothing is charged until it is completed. A payer who wants another plugin starts another checkout. It is begun only at a plugin the payment settings offer for it: the recurring column where it saves a method, as the purchase's `checkoutUse` says, and the column of single payments otherwise. A purchase is reached by its secret, so it is always the buyer's own.\n\nAnyone may call it with the purchase's secret: a purchase is reached by its secret and by nobody's permission. It asks the checkout guard, counted by the caller's address, the email typed and the session the purchase is for; a buyer signed in and buying for themselves is counted as themselves alone. A caller who is somebody, a person signed in, a personal token or a key calling for itself, is never asked a challenge. The card entered is saved where the purchase's type saves it, unless the buyer on record has a saved method already, which they keep. It is refused without an `Idempotency-Key`. A discount code kept with the purchase that no longer holds is taken off, and the checkout is for the total without it. A buyer on record's credit comes off the total: the first checkout keeps it as the purchase's hold, so nothing else spends it, and the checkout is for the rest, `amountDue`; one the credit covers is completed instead. A start sends what is due as the purchase's read gave the caller, `expectedTotal`, and where what the checkout would be for now is not that amount it is refused `priceChanged` with the new amount, and nothing is written.",
+                "summary": "Start a checkout of a purchase through a payment plugin, once every required agreement is signed; from there on the client pays it as it pays invoices, with completeCheckout, readCheckout and retryCheckout",
+                "description": "The checkout is for the purchase's whole total, and nothing is charged until it is completed. A payer who wants another plugin starts another checkout. It is begun only at a plugin the payment settings offer for it: the recurring column where it saves a method, as the purchase's `checkoutUse` says, and the column of single payments otherwise. A purchase is reached by its secret, so it is always the buyer's own.\n\nAnyone may call it with the purchase's secret: a purchase is reached by its secret and by nobody's permission. It asks the checkout guard, counted by the caller's address, the email typed and the session the purchase is for; a buyer signed in and buying for themselves is counted as themselves alone. A caller who is somebody, a person signed in, a personal token or a key calling for itself, is never asked a challenge. The card entered is saved where the purchase's type saves it, unless the buyer on record has a saved method already, which they keep. It is refused without an `Idempotency-Key`. A discount code kept with the purchase that does not hold now is taken off, and the checkout is for the total without it. A buyer on record's credit comes off the total: the first checkout keeps it as the purchase's hold, so nothing else spends it, and the checkout is for the rest, `amountDue`; one the credit covers is completed instead. A start sends what is due as the purchase's read gave the caller, `expectedTotal`, and where what the checkout would be for now is not that amount it is refused `priceChanged` with the new amount, and nothing is written.",
                 "operationId": "startPurchaseCheckout",
                 "x-permission": "public",
                 "x-rateLimitClass": "checkout",
@@ -52727,8 +52727,8 @@
                 "tags": [
                     "purchases"
                 ],
-                "summary": "Complete a purchase that has nothing to pay",
-                "description": "The page that pays a purchase calls it in place of a checkout where nothing is due, as for a free session, or where the buyer's credit covers its total: that credit is then kept as its hold and spent on its invoice, with no checkout, charge or receipt, and its `amountDue` is nothing. What it bought is made at once, as a paid purchase's is when its charge succeeds, and the use of the discount code kept with it is claimed in the same transaction. A discount code kept with it that no longer holds is taken off first, so a purchase it made free is then one with something to pay, `paymentNeeded`, as is one whose code's last use another order claimed at that moment. A purchase with something to pay is completed by paying it, and one completed already is answered as it stands. Where what it buys cannot be given now, nothing of it is made, no person among it, and it stays open.\n\nAnyone may call it with the purchase's secret. It takes no payment, so it does not ask the checkout guard, and a pause of public checkout does not close it. It keeps an idempotency key.",
+                "summary": "Complete a purchase that has nothing to pay, in place of a checkout",
+                "description": "Where nothing is due, as for a free session, or where the buyer's credit covers its total: that credit is then kept as its hold and spent on its invoice, with no checkout, charge or receipt, and its `amountDue` is nothing. What it bought is made at once, as a paid purchase's is when its charge succeeds, and the use of the discount code kept with it is claimed in the same transaction. A discount code kept with it that does not hold now is taken off first, so a purchase it made free is then one with something to pay, `paymentNeeded`, as is one whose code's last use another order claimed at that moment. A purchase with something to pay is completed by paying it, and one completed already is answered as it stands. Where what it buys cannot be given now, nothing of it is made, no person among it, and it stays open.\n\nAnyone may call it with the purchase's secret. It takes no payment, so it does not ask the checkout guard, and a pause of public checkout does not close it. It keeps an idempotency key.",
                 "operationId": "completePurchase",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -52972,8 +52972,8 @@
                 "tags": [
                     "purchases"
                 ],
-                "summary": "Keep a discount code with a purchase",
-                "description": "The purchase's own page calls it when the buyer types a code and presses Apply, before the checkout page. Every line is priced again, and the answer shows each line's discount by the code's words and the new total. It claims nothing: the code's use is claimed when the purchase's charge is ordered, or when it is completed with nothing to pay, and a checkout begun before the code changed is refused when completed. A code set again replaces the one kept.\n\nA wrong code is a guess at a secret. A code that is unknown, used up, ended, outside its days, another person's, for one named person where the buyer is not on record, or for nothing the purchase bills is one answer, `codeRefused`, in the same words, and each is counted once, as a failure of its class by the rate limit step. A guess, a code that is unknown or that this buyer may not use today, is also written as a refused credential against the caller's address; a real code that takes nothing off the purchase, or whose last use another call took meanwhile, is not; an address past the class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. A buyer not on record is priced as a new person, so a limit for each person does not bind them until they are on record.\n\nAnyone may call it with the purchase's secret. A PUT, so sending it twice is the same as once.",
+                "summary": "Keep a discount code with a purchase, before its checkout",
+                "description": "Every line is priced again, and the answer shows each line's discount by the code's words and the new total. It claims nothing: the code's use is claimed when the purchase's charge is ordered, or when it is completed with nothing to pay, and a checkout begun before the code changed is refused when completed. A code set again replaces the one kept.\n\nA wrong code is a guess at a secret. A code that is unknown, used up, ended, outside its days, another person's, for one named person where the buyer is not on record, or for nothing the purchase bills is one answer, `codeRefused`, in the same words, and each is counted once, as a failure of its class by the rate limit step. A guess, a code that is unknown or that this buyer may not use today, is also written as a refused credential against the caller's address; a real code that takes nothing off the purchase, or whose last use another call took meanwhile, is not; an address past the class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. A buyer not on record is priced as a new person, so a limit for each person does not bind them until they are on record.\n\nAnyone may call it with the purchase's secret. A PUT, so sending it twice is the same as once.",
                 "operationId": "setPurchaseDiscountCode",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -53187,7 +53187,7 @@
                     "purchases"
                 ],
                 "summary": "Take the discount code off a purchase",
-                "description": "The purchase's own page calls it when the buyer presses Remove under an applied code. Every line is priced again without it. One with no code is answered as it stands. A use the purchase claimed at an earlier charge that failed is released when its next charge is ordered, or freed when it expires.\n\nAnyone may call it with the purchase's secret. A DELETE, so sending it twice is the same as once.",
+                "description": "Every line is priced again without it. One with no code is answered as it stands. A use the purchase claimed at an earlier charge that failed is released when its next charge is ordered, or freed when it expires.\n\nAnyone may call it with the purchase's secret. A DELETE, so sending it twice is the same as once.",
                 "operationId": "clearPurchaseDiscountCode",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -53407,8 +53407,8 @@
                 "tags": [
                     "purchases"
                 ],
-                "summary": "Add a donation to a purchase",
-                "description": "The purchase's own page calls it when the buyer types an amount under Add a donation, chooses what it goes toward, and presses Add, where a membership or a seat is bought. It goes toward a donation item that anyone may give, named by its price paid once, at that price's amount or, where the price has none, at the amount typed. The donation is one more line, of the type `donation`, after the purchase's own, and gives once. No discount code takes anything off it, and it is taxed as the tax table classes its type. Every line is priced again, and the answer shows the new total. A discount code kept with the purchase that no longer holds is taken off, and the lines are priced without it. A donation set again replaces the one added. It is recorded when the purchase is paid.\n\nAnyone may call it with the purchase's secret. A PUT, so sending it twice is the same as once.",
+                "summary": "Add a donation to a purchase, where a membership or a seat is bought",
+                "description": "It goes toward a donation item that anyone may give, named by its price paid once, at that price's amount or, where the price has none, at the amount typed. The donation is one more line, of the type `donation`, after the purchase's own, and gives once. No discount code takes anything off it, and it is taxed as the tax table classes its type. Every line is priced again, and the answer shows the new total. A discount code kept with the purchase that does not hold now is taken off, and the lines are priced without it. A donation set again replaces the one added. It is recorded when the purchase is paid.\n\nAnyone may call it with the purchase's secret. A PUT, so sending it twice is the same as once.",
                 "operationId": "setPurchaseDonation",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -53622,7 +53622,7 @@
                     "purchases"
                 ],
                 "summary": "Take the donation off a purchase",
-                "description": "The purchase's own page calls it when the buyer presses Remove beside an added donation. Every line is priced again without it, and without a discount code kept with it that no longer holds, which is taken off. One with no donation is answered as it stands.\n\nAnyone may call it with the purchase's secret. A DELETE, so sending it twice is the same as once.",
+                "description": "Every line is priced again without it, and without a discount code kept with it that does not hold now, which is taken off. One with no donation is answered as it stands.\n\nAnyone may call it with the purchase's secret. A DELETE, so sending it twice is the same as once.",
                 "operationId": "clearPurchaseDonation",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
@@ -54150,7 +54150,7 @@
                     "billing"
                 ],
                 "summary": "Bill an account now for what is due today",
-                "description": "What the schedule would bill today is invoiced and its charge to the payer's saved method ordered now, carried out afterwards by a worker, so the answer is the invoice and the charge, not yet settled, or no charge where none was ordered. It is the schedule's own run for that payer and day, so a run of the job and a press of this make one invoice and one charge. A saved method charged by a hand that is not its payer's: every caller is asked for the permission to charge a saved method for every record, as an admin's role gives it, and the charge is recorded under that admin, or under the integration key given the permission that calls alone. It asks a recent reauthentication, and is refused without an `Idempotency-Key`. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "What the schedule would bill today is invoiced and its charge to the payer's saved method ordered now, carried out afterwards by a worker, so the answer is the invoice and the charge, still to settle, or no charge where none was ordered. It is the schedule's own run for that payer and day, so a run of the job and a press of this make one invoice and one charge. A saved method charged by a hand that is not its payer's: every caller is asked for the permission to charge a saved method for every record, as an admin's role gives it, and the charge is recorded under that admin, or under the integration key given the permission that calls alone. It asks a recent reauthentication, and is refused without an `Idempotency-Key`. Until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "chargeAccountNow",
                 "x-permission": "money.account.chargeDue",
                 "x-alsoAsks": [
@@ -57447,7 +57447,7 @@
                     "refunds"
                 ],
                 "summary": "Record by hand money of a payment that went back outside the system and that no report brought",
-                "description": "Cash handed back, a refund made in the payment company's own pages, or a chargeback taken at the bank, with the day it went back and the dispute it answers. An admin's screen of a payment calls it. Where it names lines, as the treasurer's list does for a refund not made of a canceled session, the amount comes off those lines and no other. Otherwise what the payment left as credit is given back first, then what it paid of its lines, so a payment recorded twice by mistake is undone with no credit left to spend; what neither can take is kept on the refund as not applied. It moves no paid-through day and changes what is owed on no line. It is refused without an `Idempotency-Key`, so a second press records no second refund.\n\nAn integration key given the permission records one too, and the refund records the key as who made it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "Cash handed back, a refund made in the payment company's own pages, or a chargeback taken at the bank, with the day it went back and the dispute it answers. Where it names lines, the amount comes off those lines and no other. Otherwise what the payment left as credit is given back first, then what it paid of its lines, so a payment recorded twice by mistake is undone with no credit left to spend; what neither can take is kept on the refund as not applied. It moves no paid-through day and changes what is owed on no line. It is refused without an `Idempotency-Key`, so a second press records no second refund.\n\nAn integration key given the permission records one too, and the refund records the key as who made it. Until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "recordExternalRefund",
                 "x-permission": "money.refund.create",
                 "x-rateLimitClass": "admin",
@@ -57641,7 +57641,7 @@
                     "refunds"
                 ],
                 "summary": "List the orders to give money back",
-                "description": "Every one, or only those that stand in some states, or only those stuck at their payment company, the newest first, each as its read gives it. The admin's page of stuck refunds calls it when it opens, to settle each by hand. An order is its payer's money and names them whole, so the list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended: the one answer PayerListVisibility gives it and a record's place in it alike.",
+                "description": "Every one, or only those that stand in some states, or only those stuck at their payment company, the newest first, each as its read gives it. An order is its payer's money and names them whole, so the list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended, in the one answer given for the list and for a record's place in it alike.",
                 "operationId": "listRefundOrders",
                 "x-permission": "money.refundOrder.view",
                 "x-rateLimitClass": "admin",
@@ -58506,7 +58506,7 @@
                     "paymentReports"
                 ],
                 "summary": "List the disputes payment companies reported",
-                "description": "Every one, or only those opened and not decided, the newest first. A dispute is its payer's money and names them whole, so the list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended: the one answer a dispute's place in the list asks too.",
+                "description": "Every one, or only those opened and not decided, the newest first. A dispute is its payer's money and names them whole, so the list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would show the first it lacks, and the refusal is counted as a security event once the operation's transaction has ended, in the one answer given for the list and for a dispute's place in it alike.",
                 "operationId": "listDisputes",
                 "x-permission": "money.dispute.view",
                 "x-rateLimitClass": "admin",
@@ -59044,7 +59044,7 @@
                     "legacySubscriptions"
                 ],
                 "summary": "Read a payment that a payment company took for a subscription it runs itself and that matched no member here",
-                "description": "The treasurer opens it from its task on the list of unmatched payments. It answers what was taken, when, the payer's email address at the company and why it is held, and, once it was assigned, the membership and the payment it became, or when it was given back.",
+                "description": "What was taken, when, the payer's email address at the company and why it is held, and, once it was assigned, the membership and the payment it became, or when it was given back.",
                 "operationId": "readHeldPayment",
                 "x-permission": "money.heldPayment.view",
                 "x-rateLimitClass": "admin",
@@ -59153,7 +59153,7 @@
                     "legacySubscriptions"
                 ],
                 "summary": "Assign a held payment to the membership it was for",
-                "description": "The treasurer assigns it from the held payment's page. It is recorded as a payment matched to that membership is recorded, once, and its subscription is linked to the membership, so the next payment matches directly. It does nothing more: giving it back instead is a refund, asked under the permission to refund. A second press under the same key assigns it once.",
+                "description": "It is recorded as a payment matched to that membership is recorded, once, and its subscription is linked to the membership, so the next payment matches directly. It does nothing more: giving it back instead is a refund, asked under the permission to refund. A second press under the same key assigns it once.",
                 "operationId": "assignHeldPayment",
                 "x-permission": "money.heldPayment.assign",
                 "x-rateLimitClass": "admin",
@@ -59472,8 +59472,8 @@
                 "tags": [
                     "legacySubscriptions"
                 ],
-                "summary": "List the subscriptions that payment companies run themselves for memberships",
-                "description": "The treasurer's page of subscriptions reads it to set them beside the payment company's own list and to follow up the late ones. It is kept to a person, a status, how each was linked and whether its payment is late, each if wanted, and is ordered by the name of the person each pays for. A row names its person whole with their money, so it is given only to a caller who may see both.",
+                "summary": "List the subscriptions that payment companies run themselves for memberships, to set beside the payment company's own list and to follow up the late ones",
+                "description": "It is kept to a person, a status, how each was linked and whether its payment is late, each if wanted, and is ordered by the name of the person each pays for. A row names its person whole with their money, so it is given only to a caller who may see both.",
                 "operationId": "listLegacySubscriptions",
                 "x-permission": "money.legacySubscription.view",
                 "x-rateLimitClass": "admin",
@@ -59627,8 +59627,8 @@
                 "tags": [
                     "legacySubscriptions"
                 ],
-                "summary": "Make a subscription that a payment company runs itself by hand",
-                "description": "The treasurer's page of subscriptions makes one for a member whose subscription the import did not bring. It names the payment plugin whose company runs it and the membership it pays for, and holds that membership's renewal here from then on; the company's id for it, the payer's email address there, the amount and the interval may be left out, and the first notice that matches its payer by email gives the id. It is linked by an admin. A second press under the same key makes one.",
+                "summary": "Make a subscription that a payment company runs itself by hand, for a member whose subscription the import did not bring",
+                "description": "It names the payment plugin whose company runs it and the membership it pays for, and holds that membership's renewal here from then on; the company's id for it, the payer's email address there, the amount and the interval may be left out, and the first notice that matches its payer by email gives the id. It is linked by an admin. A second press under the same key makes one.",
                 "operationId": "createLegacySubscription",
                 "x-permission": "money.legacySubscription.create",
                 "x-rateLimitClass": "admin",
@@ -59798,7 +59798,7 @@
                     "legacySubscriptions"
                 ],
                 "summary": "Read a subscription that a payment company runs itself for a membership",
-                "description": "The admin's page of the subscription reads it when it opens, and the member's Billing page reads the one their move is about. It answers what the company reports of it, whether its payment is late, how a payer cancels it at the company, and where the member's move to a saved method stands, in its three steps, each a day once it is done and worked out when it is read. The member reads their own, and the payer and the adults on their household's account read it too.",
+                "description": "What the company reports of it, whether its payment is late, how a payer cancels it at the company, and where the member's move to a saved method stands, in its three steps, each a day once it is done and worked out when it is read. The member reads their own, and the payer and the adults on their household's account read it too.",
                 "operationId": "readLegacySubscription",
                 "x-permission": "money.legacySubscription.view",
                 "x-builtIn": {
@@ -59915,8 +59915,8 @@
                 "tags": [
                     "legacySubscriptions"
                 ],
-                "summary": "Record that a subscription a payment company runs itself ended there, where no report of the company said so",
-                "description": "The subscription's page records it once the admin has seen the end at the company. It does what the company's own report of an end does: it is marked ended, its hold on the membership's renewal lifts, and the membership is billed here from its next term. The day and the admin's note are kept. While the import source bills the membership, only a shadow row says it would have ended. One ended already is answered as it is. No admin moves a member to a saved method by it: the end is the company's.",
+                "summary": "Record that a subscription a payment company runs itself ended there, where no report of the company said so, once an admin has seen the end at the company",
+                "description": "It does what the company's own report of an end does: it is marked ended, its hold on the membership's renewal lifts, and the membership is billed here from its next term. The day and the admin's note are kept. While the import source bills the membership, only a shadow row says it would have ended. One ended already is answered as it is. No admin moves a member to a saved method by it: the end is the company's.",
                 "operationId": "endLegacySubscription",
                 "x-permission": "money.legacySubscription.end",
                 "x-rateLimitClass": "admin",
@@ -60113,8 +60113,8 @@
                 "tags": [
                     "legacySubscriptions"
                 ],
-                "summary": "Link a subscription that a payment company runs itself to another membership",
-                "description": "The subscription's page sets it where it was linked to the wrong member, or the member's membership changed. Its payments pay that membership from then on, and it holds that membership's renewal while it is active; it is linked by an admin. One that names the membership already is answered as it is.",
+                "summary": "Link a subscription that a payment company runs itself to another membership, where the link names the wrong member or the member's membership changed",
+                "description": "Its payments pay that membership from then on, and it holds that membership's renewal while it is active; it is linked by an admin. One that names the membership already is answered as it is.",
                 "operationId": "setLegacySubscriptionMembership",
                 "x-permission": "money.legacySubscription.edit",
                 "x-rateLimitClass": "admin",
@@ -60333,7 +60333,7 @@
                     "legacySubscriptions"
                 ],
                 "summary": "List what the payment company reported of a subscription it runs itself",
-                "description": "The subscription's own page reads its history when an admin opens it. Each report is kept once, in the system's own terms, and the newest by the company's own time comes first. A subscription the company has named by no id yet has none.",
+                "description": "Its history, the newest by the company's own time first. Each report is kept once, in the system's own terms. A subscription the company has named by no id yet has none.",
                 "operationId": "listLegacySubscriptionReports",
                 "x-permission": "money.legacySubscription.view",
                 "x-builtIn": {
@@ -61168,8 +61168,8 @@
                 "tags": [
                     "billingSwitch"
                 ],
-                "summary": "List what this system would have charged while the import source bills, beside what the source charged",
-                "description": "An admin's page of shadow billing reads it before any membership is switched, to see and explain every difference. Each row is one term of a membership as it fell due here, with what it would have cost before tax, its tax and its total, and the source's renewal invoice of the same payer raised nearest that day, within 15 days, with its own figures and what was paid of it. A row differs by `amount`, `tax` or `day`; by `notCharged` where a whole import run that ended after the day brought no renewal invoice for it; and a renewal invoice the source raised that nothing here expected is a row of its own, `notExpected`. Newest day first. Nothing is charged, invoiced or written by it. A row is given only to a caller who may see its payer's name and money.",
+                "summary": "List what this system would have charged while the import source bills, beside what the source charged, so every difference can be seen and explained before a membership is switched",
+                "description": "Each row is one term of a membership as it fell due here, with what it would have cost before tax, its tax and its total, and the source's renewal invoice of the same payer raised nearest that day, within 15 days, with its own figures and what was paid of it. A row differs by `amount`, `tax` or `day`; by `notCharged` where a whole import run that ended after the day brought no renewal invoice for it; and a renewal invoice the source raised that nothing here expected is a row of its own, `notExpected`. Newest day first. Nothing is charged, invoiced or written by it. A row is given only to a caller who may see its payer's name and money.",
                 "operationId": "listShadowCharges",
                 "x-permission": "money.billerSwitch.view",
                 "x-rateLimitClass": "admin",
@@ -63319,7 +63319,7 @@
                     "accountingPostings"
                 ],
                 "summary": "List each clearing account's balance, here and in the books",
-                "description": "For each payment company whose sales the accounting plugin posts, what it holds and has not paid out, worked out from what was posted, beside the books' own balance. The plugin's page and Accounting postings draw it for the check at month end. It asks the books for their balances, so it is read when a page opens and not kept. In the payment plugins' name order, held whole and paged by the shared pager.",
+                "description": "For each payment company whose sales the accounting plugin posts, what it holds and has not paid out, worked out from what was posted, beside the books' own balance, for the check at month end. It asks the books for their balances at each read, and nothing is kept. In the payment plugins' name order, held whole and paged.",
                 "operationId": "listAccountingBalances",
                 "x-permission": "money.accountingPosting.view",
                 "x-rateLimitClass": "admin",
@@ -63429,7 +63429,7 @@
                     "accountingPostings"
                 ],
                 "summary": "List the postings of records of money to the books",
-                "description": "The posting log, reached from the accounting plugin's page and from a task of the list Accounting postings, and a record's page for its own posting, by its id. The newest first. A record that waits and was never tried has no posting yet: the job makes one within minutes.",
+                "description": "The posting log, or one record's own posting by its id. The newest first. A record that waits and was never tried has no posting yet: the job makes one within minutes.",
                 "operationId": "listAccountingPostings",
                 "x-permission": "money.accountingPosting.view",
                 "x-rateLimitClass": "admin",
@@ -64069,7 +64069,7 @@
                     "accountingPostings"
                 ],
                 "summary": "Name a person's customer or vendor in the books",
-                "description": "Where a vendor of the person's name already exists, the plugin matches none by itself and waits; the treasurer picks it, or another, and presses Retry. It is kept at the accounting plugin the money settings name, for the company it posts to, in place of any kept before, and every later posting refers to it. One id of a company is one person's: an id another person holds is refused.",
+                "description": "Where a vendor of the person's name already exists, the plugin matches none by itself and waits for the treasurer to pick it, or another, and retry the posting. It is kept at the accounting plugin the money settings name, for the company it posts to, in place of any kept before, and every later posting refers to it. One id of a company is one person's: an id another person holds is refused.",
                 "operationId": "createAccountingPayee",
                 "x-permission": "money.accountingPosting.retry",
                 "x-rateLimitClass": "admin",
@@ -64218,7 +64218,7 @@
                     "reimbursements"
                 ],
                 "summary": "List one person's reimbursement requests, oldest first",
-                "description": "Billing reads all of theirs, the session's card a person's own on that class, and Your pay all of theirs, each with where it stands and the treasurer's reason. A person reads their own; a role that reads reimbursements reads anyone's. Another person is refused exactly as an id that names nobody is refused them.",
+                "description": "All of theirs, or those on one session, each with where it stands and the treasurer's reason. A person reads their own; a role that reads reimbursements reads anyone's. Another person is refused exactly as an id that names nobody is refused them.",
                 "operationId": "listPersonReimbursementRequests",
                 "x-permission": "money.reimbursementRequest.view",
                 "x-builtIn": {
@@ -64358,7 +64358,7 @@
                     "reimbursements"
                 ],
                 "summary": "Ask for a reimbursement",
-                "description": "A person asks to be paid back for something they bought for the organization, from their own Billing, with the amount, what it was for, the way they ask for it, paid out or credit, and one to three pictures of the receipt, all in one call, so no request stands without its receipt. A person asks for their own alone, which every person signed in may. Asked from a session's card, it names the session, which must name the person as an instructor, canceled or not and its attendance submitted or not. Nothing bounds the amount or how many a person asks: the treasurer reads each before anything is owed. The request waits, and the treasurer's role is told of it. A repeat with the same key answers the request the first call made.",
+                "description": "A person asks to be paid back for something they bought for the organization, with the amount, what it was for, the way they ask for it, paid out or credit, and one to three pictures of the receipt, all in one call, so no request stands without its receipt. A person asks for their own alone, which every person signed in may. Asked on a session, it names the session, which must name the person as an instructor, canceled or not and its attendance submitted or not. Nothing bounds the amount or how many a person asks: the treasurer reads each before anything is owed. The request waits, and the treasurer's role is told of it. A repeat with the same key answers the request the first call made.",
                 "operationId": "createReimbursementRequest",
                 "x-builtIn": {
                     "for": [
@@ -64551,8 +64551,8 @@
                 "tags": [
                     "reimbursements"
                 ],
-                "summary": "List every reimbursement request",
-                "description": "The treasurer's page Reimbursements reads those that wait on its Waiting tab and all of them on its All tab, oldest first, what waits being what is so now, and Instructor pay reads those on a session; a filter by person, by session, by way and by state narrows it. A role that reads reimbursements reads them.",
+                "summary": "List every reimbursement request, oldest first",
+                "description": "What waits is what is so now, and a filter by person, by session, by way and by state narrows it. A role that reads reimbursements reads them.",
                 "operationId": "listReimbursementRequests",
                 "x-permission": "money.reimbursementRequest.view",
                 "x-rateLimitClass": "admin",
@@ -79149,8 +79149,8 @@
                 "tags": [
                     "sessionPurchases"
                 ],
-                "summary": "Buy seats at a session",
-                "description": "The page that registers a person who is not signed in calls it, and so does a member's panel to pay with a card that is not saved. It opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no person, no registration and no invoice: paying the purchase at a checkout, or completing it where there is nothing to pay, does that, with the purchase's own operations.\n\nA caller nobody signed in types a name, an email, and the date of birth where the session asks it, and may register children along with themselves, each a name and a date of birth; a parent who only registers a child says they do not attend. A caller signed in types none of that and names the other people on record they register. The checks of registering run in their order, asked of the people as typed, and the first that refuses says what is missing. Each seat is priced at the member's price for a member in good standing or in grace, and at the nonmember's otherwise, with the materials fee. Of two people wanting the last seat at once, one holds it and the other is refused that the session is full.\n\nOpening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of its owner. A caller not signed in who goes back sends `replacementFor`, the id and the secret of the purchase of seats at this session they started before, and that one is canceled first, so its seats are not counted against the new one; a buyer signed in has their own canceled. Either stays open where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does not exist, and counted against the caller's address.\n\nThe session is judged first, as its read judges it: a caller who does not read every session is refused a draft or a private session naming `events.session.view`, and one who reads every session is answered that a draft or a private session is not found, since no seat of it is sold.\n\nThe email typed is looked up for one thing alone: an address on file for a person blocked from registering is refused in words that give no reason, and an email to it says why and until when. Every other answer is the same whatever is on file. The email typed is counted under the one count every message to a typed address shares, and one address is given only a few free seats at one session in a day.\n\nA person let in at the door sends the walk-in code the instructor's card showed, and buys the seats of the buyer where they attend and of the people they name with it, signed in or not, and no guest: it lifts, for each of them, registration that has closed, a session that has started, a full session, a certification the program requires and a session for members, and the bounds on the seats of one address are not asked. A code that is wrong, of another session or no longer open is refused as one, and a wrong one is written as a refused credential against the caller's address and counted once, as a failure of the class by the rate limit step. A wrong secret of an earlier purchase named is the same.",
+                "summary": "Buy seats at a session, for a person who is not signed in, or for a member who pays with a card that is not saved",
+                "description": "It opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no person, no registration and no invoice: paying the purchase at a checkout, or completing it where there is nothing to pay, does that, with the purchase's own operations.\n\nA caller nobody signed in types a name, an email, and the date of birth where the session asks it, and may register children along with themselves, each a name and a date of birth; a parent who only registers a child says they do not attend. A caller signed in types none of that and names the other people on record they register. The checks of registering run in their order, asked of the people as typed, and the first that refuses says what is missing. Each seat is priced at the member's price for a member in good standing or in grace, and at the nonmember's otherwise, with the materials fee. Of two people wanting the last seat at once, one holds it and the other is refused that the session is full.\n\nOpening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of its owner. A caller not signed in who goes back sends `replacementFor`, the id and the secret of the purchase of seats at this session they started before, and that one is canceled first, so its seats are not counted against the new one; a buyer signed in has their own canceled. Either stays open where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does not exist, and counted against the caller's address.\n\nThe session is judged first, as its read judges it: a caller who does not read every session is refused a draft or a private session naming `events.session.view`, and one who reads every session is answered that a draft or a private session is not found, since no seat of it is sold.\n\nThe email typed is looked up for one thing alone: an address on file for a person blocked from registering is refused in words that give no reason, and an email to it says why and until when. Every other answer is the same whatever is on file. The email typed is counted under the one count every message to a typed address shares, and one address is given only a few free seats at one session in a day.\n\nA person let in at the door sends the walk-in code the instructor's card showed, and buys the seats of the buyer where they attend and of the people they name with it, signed in or not, and no guest: it lifts, for each of them, registration that has closed, a session that has started, a full session, a certification the program requires and a session for members, and the bounds on the seats of one address are not asked. A code that is wrong, of another session or closed is refused as one, and a wrong one is written as a refused credential against the caller's address and counted once, as a failure of the class by the rate limit step. A wrong secret of an earlier purchase named is the same.",
                 "operationId": "startSessionPurchase",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -130198,7 +130198,7 @@
                     "checkoutGuard"
                 ],
                 "summary": "Read how public checkout stands",
-                "description": "Open, with the challenge to show where one is asked of the caller, or paused.\n\nAnyone may read it, so a payment form shows a challenge, or says that payments cannot be taken just now, before the payer types anything. While checkout is open and a challenge plugin is on, each read by a caller who is nobody issues a challenge for the form `checkout` and the caller's address; where none can be issued, checkout is paused for the public and the answer says so. A caller who is somebody, a person signed in, a personal token or an integration key calling for itself, is never asked one, so its read answers with no challenge, and the page it draws asks nothing (Caller::isSomebody()). It is how the public forms stand: a signed-in member paying their own invoice is neither asked a challenge nor paused.",
+                "description": "Open, with the challenge to show where one is asked of the caller, or paused.\n\nAnyone may read it, so a payment form shows a challenge, or says that payments cannot be taken just now, before the payer types anything. While checkout is open and a challenge plugin is on, each read by a caller who is nobody issues a challenge for the form `checkout` and the caller's address; where none can be issued, checkout is paused for the public and the answer says so. A caller who is somebody, a person signed in, a personal token or an integration key calling for itself, is never asked one, so its read answers with no challenge, and the page it draws asks nothing. It is how the public forms stand: a signed-in member paying their own invoice is neither asked a challenge nor paused.",
                 "operationId": "readCheckoutState",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicReading",
@@ -130451,7 +130451,7 @@
                     "checkoutGuard"
                 ],
                 "summary": "Resume public checkout, in one step",
-                "description": "The pause that holds ends now, whether an admin or the guard made it. Declines counted before the resume no longer count toward a new pause, so the resume opens public checkout. With no pause holding nothing changes. Who resumed is recorded in the audit trail. It is made from how checkout stood when the admin read it, and answers how it stands now, with its new tag.",
+                "description": "The pause that holds ends now, whether an admin or the guard made it. Declines counted before the resume do not count toward a new pause, so the resume opens public checkout. With no pause holding nothing changes. Who resumed is recorded in the audit trail. It is made from how checkout stood when the admin read it, and answers how it stands now, with its new tag.",
                 "operationId": "resumePublicCheckout",
                 "x-permission": "system.checkoutState.resume",
                 "x-rateLimitClass": "admin",
@@ -138365,7 +138365,7 @@
                     "receivedOn",
                     "amount"
                 ],
-                "description": "A payment the import source took from a payer and an import brought, received on or after the day the payer's membership was switched to this system: one the source should no longer have taken, listed so it is given back.",
+                "description": "A payment the import source took from a payer and an import brought, received on or after the day the payer's membership was switched to this system: one the source should not have taken, listed so it is given back.",
                 "properties": {
                     "paymentId": {
                         "$ref": "#/components/schemas/id",
@@ -143700,7 +143700,7 @@
                     },
                     "state": {
                         "$ref": "#/components/schemas/checkoutsState",
-                        "description": "Where it stands: open waits for the payer's entry, and pending is not yet settled."
+                        "description": "Where it stands: open waits for the payer's entry, and pending waits to be settled."
                     },
                     "purpose": {
                         "$ref": "#/components/schemas/checkoutPurpose",
@@ -143998,7 +143998,7 @@
                     "checkout",
                     "secret"
                 ],
-                "description": "A checkout just begun (decision 24 of the plan): the checkout with how it is shown, and its secret, given this once.",
+                "description": "A checkout just begun: the checkout with how it is shown, and its secret, given this once.",
                 "properties": {
                     "checkout": {
                         "$ref": "#/components/schemas/checkoutsCheckout",
@@ -154143,7 +154143,7 @@
                     },
                     "refunded": {
                         "$ref": "#/components/schemas/money",
-                        "description": "What refunds gave back of it. A refund takes the same off what the line charges, so it leaves what is owed where it was."
+                        "description": "What refunds gave back of it. A refund takes the same off what the line charges, so it leaves what is owed unchanged."
                     },
                     "owed": {
                         "$ref": "#/components/schemas/money",
@@ -154729,7 +154729,7 @@
                     },
                     "state": {
                         "$ref": "#/components/schemas/paymentReportsRefundState",
-                        "description": "Where it stands now: waiting for its confirmation, or confirmed and not yet settled at the payment company."
+                        "description": "Where it stands now: waiting for its confirmation, or confirmed and still to settle at the payment company."
                     },
                     "amount": {
                         "$ref": "#/components/schemas/money",
@@ -160715,7 +160715,7 @@
                     },
                     "state": {
                         "$ref": "#/components/schemas/paymentsChargeState",
-                        "description": "Where it stands: ordered, sending and pending are not yet settled.",
+                        "description": "Where it stands: ordered, sending and pending are still to settle.",
                         "x-visibility": "money"
                     },
                     "stuck": {
@@ -160956,7 +160956,7 @@
                     "charge",
                     "creditApplied"
                 ],
-                "description": "A payment of an older invoice by its payer's saved method, as the API gives it: what of the payer's credit was spent on it first, and the charge ordered for what the credit left, not yet settled, which the client reads until it is; none where the credit paid it in full.",
+                "description": "A payment of an older invoice by its payer's saved method, as the API gives it: what of the payer's credit was spent on it first, and the charge ordered for what the credit left, still to settle, which the client reads until it is; none where the credit paid it in full.",
                 "properties": {
                     "charge": {
                         "oneOf": [
@@ -161114,7 +161114,7 @@
                     "importedPayments",
                     "sources"
                 ],
-                "description": "The payment settings, as their page draws them: the matrix of what each payment plugin that is on is used for, and which payment plugin refunds each import source's payments, each with the setting it is saved to and that setting's version tag, so the page works out nothing.",
+                "description": "The payment settings, as the API gives them: the matrix of what each payment plugin that is on is used for, and which payment plugin refunds each import source's payments, each with the setting it is saved to and that setting's version tag, so a client works out nothing.",
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -167102,11 +167102,11 @@
                     },
                     "price": {
                         "$ref": "#/components/schemas/pricingQuote",
-                        "description": "Its lines with their discounts and taxes by name, and the total, as last priced; while it is open, priced without a discount code that no longer holds for its buyer today, which is what paying it would charge."
+                        "description": "Its lines with their discounts and taxes by name, and the total, as last priced; while it is open, priced without a discount code that does not hold for its buyer today, which is what paying it would charge."
                     },
                     "discountCodeApplied": {
                         "type": "boolean",
-                        "description": "Whether a discount code is kept with it and its price takes it; false where none is, or where the code kept no longer holds for its buyer today (used up, ended or past its days), which then is left out of the price and dropped at the next payment or change. The code itself is never given."
+                        "description": "Whether a discount code is kept with it and its price takes it; false where none is, or where the code kept does not hold for its buyer today (used up, ended or past its days), which then is left out of the price and dropped at the next payment or change. The code itself is never given."
                     },
                     "savesMethod": {
                         "type": "boolean",
@@ -167171,7 +167171,7 @@
                     },
                     "paymentUnderWay": {
                         "type": "boolean",
-                        "description": "Whether a charge for it is ordered and not yet settled: while it is, nothing else pays or cancels it."
+                        "description": "Whether a charge for it is ordered and still to settle: while it is, nothing else pays or cancels it."
                     },
                     "refund": {
                         "oneOf": [
@@ -172192,7 +172192,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The payment that stands that paid its line, whose posting to the books a page reads (PAY-15); null while it is not paid. Derived."
+                        "description": "The payment that stands that paid its line, whose posting to the books is listed by its id (PAY-15); null while it is not paid. Derived."
                     }
                 }
             },
@@ -180008,7 +180008,7 @@
                         "items": {
                             "$ref": "#/components/schemas/shadowChargeDifference"
                         },
-                        "description": "How the two differ; empty where they agree, or where the source's invoice is not yet known to be missing."
+                        "description": "How the two differ; empty where they agree, or where the source's invoice is not known to be missing."
                     }
                 }
             },

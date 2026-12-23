@@ -18,11 +18,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One item of a payout (PAY-14, PAY-51, INT-18): a payment, refund or dispute it carried, or
- * a fee or other change, by the payment company's own id for it, with what it moved the payout by and the fee
- * the company kept of it; for a plugin that reads no items, a charge it carried, with neither. Which payment
- * here it was is worked out when asked, and never kept. Written once, with its payout, through {@see Payouts},
- * and never changed.
+ * One item of a payout (PAY-14, PAY-51, INT-18): a payment, refund, dispute, fee or other change it
+ * carried, by the payment company's own id for it.
+ *
+ * For a plugin that reads no items, it is a charge the payout carried, with no amount and no fee. Which
+ * payment here it was is worked out when asked, and never kept. Written once, with its payout, through
+ * {@see Payouts}, and never changed.
  *
  * @property int $id
  * @property string $public_id

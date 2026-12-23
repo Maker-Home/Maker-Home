@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/invoices/{invoiceId}/charge`: charge what the invoice still owes to its payer's saved
- * card (PAY-19, PAY-16, D197, D268, payInvoiceWithSavedMethod), the second step after an
+ * card (PAY-19, PAY-16, payInvoiceWithSavedMethod), the second step after an
  * invoice is raised by hand, from the "are you sure" box on its page, which names the amount and the
  * person. The payer's credit is spent first (PAY-32): the box names what the card is charged, the invoice's
  * `amountDue`, and the press carries it back as `expectedTotal` ({@see AmountShown}), so the card is charged
@@ -37,7 +37,7 @@ use Illuminate\Http\Request;
  * change made since is refused in the server's words. A person known not to be allowed to charge the invoice, whose box is
  * drawn disabled, is refused here before anything is sent, where the press is posted anyway; the invoice is
  * read for its payer only where the person holds no permission to charge every invoice. Back on the
- * invoice's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and
+ * invoice's page, the page it opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and
  * stepping stay.
  */
 #[RespondsWith(PageReason::Payment)]
@@ -74,7 +74,7 @@ final readonly class ChargeInvoice
         if ($this->knownNotToCharge($invoiceId)) {
             return $this->outcome->notPermitted($request, ShowInvoice::CHARGE_FORM, $backTo);
         }
-        // The amount the box named, sent as it is: a form that carries none is drawn again, and nothing is called.
+        // A form that carries no shown amount is one the page did not draw, so nothing is called (PAY-19).
         $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
         if ($shown === null) {
             return new RedirectResponse($backTo, 303);
@@ -91,7 +91,6 @@ final readonly class ChargeInvoice
             return $this->outcome->done($request, $backTo, self::PAID_WITH_CREDIT);
         }
 
-        // The charge's page goes back to the invoice, as it was opened.
         $charge = OpenedFrom::on($request, $this->urls->route('admin.charges.show', ['chargeId' => $paid->charge->id]), $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId], false));
 
         return $this->outcome->done($request, $charge, 'Charge started');
@@ -99,7 +98,7 @@ final readonly class ChargeInvoice
 
     /**
      * Whether the person is known not to be allowed to charge the invoice, as its page draws the box: by no
-     * permission for every invoice, and not as its payer, where the operation is built in for them; the
+     * permission for every invoice, and not as its payer, whom the operation allows (PAY-19); the
      * invoice is read only for the second. Where the token in use could not be read nothing is known, and
      * the press is sent for the server to answer.
      *

@@ -12,8 +12,8 @@ use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
- * The person an invoice was raised for, with the legal name the invoice keeps of them (docs/design.md
- * MEM-13, SEC-10, PAY-5). It is a record of that person, not of whoever pays the invoice now: a
+ * The person an invoice was raised for, with the legal name the invoice keeps of them (MEM-13,
+ * SEC-10, PAY-5). It is a record of that person, not of whoever pays the invoice now: a
  * household's invoice is paid by the household's present payer, who may be someone else. So it is given
  * only to a caller who may see the profile of the person it was raised for, and is otherwise left out
  * whole.
@@ -30,9 +30,7 @@ final readonly class LedgerInvoiceRaisedFor implements PersonRecordResource
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $legalName,
     ) {}
 
-    /**
-     * The person it was raised for.
-     */
+    /** The person it was raised for. */
     #[\Override]
     public function personId(): PublicId
     {

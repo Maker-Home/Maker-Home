@@ -37,7 +37,7 @@ final readonly class LedgerPriceChange
     }
 
     /**
-     * The answer for a change a price rule makes to a line not yet invoiced, as a quote prices it.
+     * The answer for a change a price rule makes to a line still to be invoiced, as a quote prices it.
      *
      * @param  PriceAdjustment  $adjustment  The change.
      */

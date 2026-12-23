@@ -14,35 +14,26 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Proves a signed notification PayPal posted to the plugin's webhook (SEC-26), offline,
- * as PayPal documents it: the call carries `PAYPAL-TRANSMISSION-ID`, `PAYPAL-TRANSMISSION-TIME`,
- * `PAYPAL-TRANSMISSION-SIG`, `PAYPAL-AUTH-ALGO` and `PAYPAL-CERT-URL`, and the signature is SHA-256 with
- * RSA, by the key of the certificate the last names, over `<transmission id>|<transmission time>|<webhook
- * id>|<CRC32 of the body as it arrived, in decimal>`. The webhook's id is the one in the settings, so a
- * notification signed for another webhook does not verify. A transmission more than
- * {@see WINDOW_SECONDS} from the call's arrival, either way, is refused: PayPal's webhooks page says it
- * sends a notification again up to 25 times over three days, and does not say whether a retry carries a
- * new transmission time, which is still to confirm, so the window is those three days whichever it does
- * (R358). A recorded call played again inside it is stopped by its event's id, which the door keeps as the
- * sender's id for the call longer than any retry (R205, R353).
+ * Proves a signed notification PayPal posted to the plugin's webhook, offline, as PayPal documents it
+ * (SEC-26).
  *
- * The certificate's address is never fetched as the call names it. Its id alone is taken from it, when
- * the address is exactly `https://<the environment's certificate host>/v1/notifications/certs/<id>`, and
- * the certificate is fetched from that fixed host, which the environment in the settings names. One
- * fetched, which is public, is kept in the plugin's memory by its id, and is put again each time it
- * verifies a call, so it is kept for as long as PayPal goes on signing with it. What bounds the calls out
- * is a claim, taken at once and for every process before a fetch goes, which the door's transaction
- * neither delays nor undoes (SEC-45): one fetch at most in {@see FETCH_EVERY_SECONDS}, and an id that gave
- * no certificate is remembered for as long, so a stream of forged calls naming new ids makes no call out
- * each; meanwhile such a call cannot be proven now, and PayPal sends a genuine one again. An id whose
- * certificate has verified a call before is remembered for {@see VERIFIED_SECONDS} and has a claim of its
- * own, so forged calls naming ids never seen compete with nothing but a first fetch or a new
- * certificate, and never keep the certificate PayPal signs with from being fetched again (R204).
- *
- * A call naming the certificate host of PayPal's other environment is not answered as a forgery: the
- * environment in the settings may be out of date, so it cannot be proven now, PayPal sends it again, and
- * an error says so, at most once in {@see HOST_ERROR_EVERY_SECONDS} by a claim, so an admin looks (R102).
- * Any other address, on a host of PayPal's or not, is refused and counted as any forged call is.
+ * The call carries `PAYPAL-TRANSMISSION-ID`, `PAYPAL-TRANSMISSION-TIME`, `PAYPAL-TRANSMISSION-SIG`,
+ * `PAYPAL-AUTH-ALGO` and `PAYPAL-CERT-URL`, and the signature is SHA-256 with RSA, by the key of the
+ * certificate the last names, over `<transmission id>|<transmission time>|<webhook id>|<CRC32 of the body
+ * as it arrived, in decimal>`. The webhook's id is the one in the settings, so a notification signed for
+ * another webhook does not verify. A transmission more than {@see WINDOW_SECONDS} from the call's
+ * arrival, either way, is refused: PayPal's webhooks page says it sends a notification again up to 25
+ * times over three days, and does not say whether a retry carries a new transmission time, which is to
+ * confirm, so the window is those three days whichever it does (SEC-26). A recorded call played again
+ * inside it is stopped by its event's id, which is kept as the sender's id for the call longer than any
+ * retry (INT-9). The certificate's address is never fetched as the call names it: its id alone is taken
+ * from it, when the address is exactly `https://<the environment's certificate host>/v1/notifications/certs/<id>`,
+ * and the certificate is fetched from that fixed host, which the environment in the settings names
+ * ({@see certificate()}). A call naming the certificate host of PayPal's other environment is not
+ * answered as a forgery: the environment in the settings may be out of date, so it cannot be proven now,
+ * PayPal sends it again, and an error says so, at most once in {@see HOST_ERROR_EVERY_SECONDS} by a
+ * claim, so an admin looks (SEC-26). Any other address, on a host of PayPal's or not, is refused and
+ * counted as any forged call is.
  */
 final readonly class SignedNoticeProof
 {
@@ -167,7 +158,16 @@ final readonly class SignedNoticeProof
     }
 
     /**
-     * The certificate of an id, kept or fetched from the environment's own host.
+     * The certificate of an id, kept or fetched from the environment's own host. One fetched, which is
+     * public, is kept in the plugin's memory by its id, and is put again each time it verifies a call, so
+     * it is kept for as long as PayPal goes on signing with it. What bounds the calls out is a claim, taken
+     * at once and for every process before a fetch goes, which the transaction the call is stored in
+     * neither delays nor undoes (SEC-45): one fetch at most in {@see FETCH_EVERY_SECONDS}, and an id that
+     * gave no certificate is remembered for as long, so a stream of forged calls naming new ids makes no
+     * call out each; meanwhile such a call cannot be proven now, and PayPal sends a genuine one again. An
+     * id whose certificate has verified a call before is remembered for {@see VERIFIED_SECONDS} and has a
+     * claim of its own, so forged calls naming ids never seen compete with nothing but a first fetch or a
+     * new certificate, and never keep the certificate PayPal signs with from being fetched again (OPS-13).
      *
      * @param  string  $id  The certificate's id.
      * @param  PayPalSettings  $settings  The environment.

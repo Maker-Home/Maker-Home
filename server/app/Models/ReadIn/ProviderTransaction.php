@@ -20,11 +20,11 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One charge or refund a payment plugin reported its payment company made, read in one by one
- * (PAY-14): the company's own id for it, whether it took money or gave it back, the charge a
- * refund gave back from where the company named one, what moved and when. It names nobody and holds
- * nothing of a payment method (P4). It is not a payment of the ledger: it pays no invoice and counts for
- * nobody's standing. Written once, by the reading job, through {@see ProviderTransactions}, and never changed.
+ * One charge or refund a payment plugin reported its payment company made, read in one by one (PAY-14).
+ *
+ * It names nobody and holds nothing of a payment method (P4). It is not a payment of the ledger: it pays
+ * no invoice and counts for nobody's standing. Written once, by the reading job, through
+ * {@see ProviderTransactions}, and never changed.
  *
  * @property int $id
  * @property string $public_id

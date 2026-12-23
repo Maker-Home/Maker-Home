@@ -18,12 +18,12 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/payments/{paymentId}/provider-reference`: give the payment company's own id for the charge
- * of a payment the import brought (PAY-10, D217, setPaymentProviderReference), from its form
+ * of a payment the import brought (PAY-10, setPaymentProviderReference), from its form
  * ({@see ShowProviderReferenceForm}), so it can be given back from here. The server reads that charge from the
  * payment company and keeps the id only where it matches the payment; a refusal names what does not match,
  * and goes back to the form, which then offers to refund it at the company and record that here. The API
- * asks a recent reauthentication. Once saved, back on the payment's page,
- * where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and its stepping stand.
+ * asks a recent reauthentication. Once saved, back on the payment's page, the page it opened from kept as
+ * the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
@@ -50,7 +50,6 @@ final readonly class SetProviderReference
      */
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
-        // Back to the page as it was opened, its way back and its stepping kept.
         $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
         $backTo = $this->urls->route('admin.payments.providerReferenceForm', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('setPaymentProviderReference')) {

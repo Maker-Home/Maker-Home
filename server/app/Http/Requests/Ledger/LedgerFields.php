@@ -12,7 +12,7 @@ use Illuminate\Validation\Validator;
 /**
  * The shapes the ledger's inputs share (API-6): a public id, a day, a moment, and an amount
  * of money as a count of minor units with its currency, which the ledger then holds to the organization's
- * own (decision 3 of the plan).
+ * own.
  */
 final class LedgerFields
 {
@@ -52,7 +52,7 @@ final class LedgerFields
     /**
      * An amount as checked.
      *
-     * @param  array<array-key, mixed>  $money  Its fields, checked by {@see moneyRules()}.
+     * @param  array<array-key, mixed>  $money  Its fields, as the money rules checked them.
      */
     public static function money(array $money): Money
     {
@@ -97,9 +97,9 @@ final class LedgerFields
     }
 
     /**
-     * What goes back of each line named, as checked by {@see refundLineRules()}; null where none is named.
+     * What goes back of each line named, as the line rules checked it; null where none is named.
      *
-     * @param  ?array<array-key, mixed>  $lines  The validated `lines`: a list of lines, each with `lineId` and `amount`; null where it was left out.
+     * @param  ?array<array-key, mixed>  $lines  The validated `lines`: a list of lines, each with `lineId` and `amount`; null where none was sent.
      * @return ?list<array{lineId: string, amount: int}>
      */
     public static function refundLines(?array $lines): ?array

@@ -23,16 +23,17 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/invoices`: raise an invoice by hand from its form (PAY-19,
- * D268, raiseInvoice), and go on to the invoice's page, where it can be charged to the saved card. A line
+ * raiseInvoice), and go on to the invoice's page, where it can be charged to the saved card. A line
  * left empty is not sent; a line with words and no amount, or an amount that cannot be read, is marked and
  * nothing is sent, as is a form with no line. The due day is sent only where one was typed, and blocking
- * registrations only where it was ticked. The API asks a recent reauthentication, so the dialog may be
+ * registrations only where ticked. The API asks a recent reauthentication, so the dialog may be
  * drawn over the form's page; a role that may not raise this invoice is refused in the API's words. A
  * press of "+ Add line" or a line's Remove sent with script off saves nothing and draws the form again with
  * one line more or one line less ({@see FormOutcome::rowsChanged()}).
  * A person who may not create an invoice, whose Create an invoice is drawn disabled, is refused here before
  * anything is sent, where the form is posted anyway. Created, it goes on to the invoice's page, whose way
- * back is the Billing tab of the person's page, where it was made, as that page was opened ({@see OpenedFrom::on()}).
+ * back is the Billing tab of the person's page, the page the invoice was made on, as that page was opened
+ * ({@see OpenedFrom::on()}).
  */
 final readonly class RaiseInvoice
 {
@@ -115,7 +116,6 @@ final readonly class RaiseInvoice
             return $this->outcome->refused($request, $raised, 'raiseInvoice', ShowRaiseInvoice::FORM, $backTo, []);
         }
 
-        // The invoice's page goes back to the person's page, as it was opened.
         $invoice = OpenedFrom::on($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $raised->id]), $this->urls->route('admin.people.show', ['personId' => $personId], false));
 
         return $this->outcome->done($request, $invoice, 'Invoice created');

@@ -42,8 +42,8 @@ final readonly class ConfirmRefundOrder
      * @param  Request  $request  The call, which names the admin or the key.
      * @param  RefundOrder  $refundOrderId  The order the path named.
      * @return PaymentReportsRefundOrder|Refusal A refusal with code `refundOrderLapsed` for an order that has
-     *                                           lapsed, or `refundTooLarge` where what it gives back is no
-     *                                           longer left of its payment; `pluginNotOffered` where
+     *                                           lapsed, or `refundTooLarge` where what it gives back is more
+     *                                           than is left of its payment; `pluginNotOffered` where
      *                                           the plugin that took it is switched off; `noCredential`
      *                                           for a caller who is neither a person on file nor a key;
      *                                           `unavailable` for a key while the update that keeps it has

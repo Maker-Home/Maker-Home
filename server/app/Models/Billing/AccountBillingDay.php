@@ -20,8 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The day an account's billing day is counted from (PAY-33, PAY-29, PAY-44, D78, R186,
- * R245). An account is a household where its membership covers one, and otherwise the person who pays:
+ * The day an account's billing day is counted from (PAY-33, PAY-29, PAY-44). An account is a household where its membership covers one, and otherwise the person who pays:
  * exactly one of the two is named. A household's day is the household's, so a change of its payer moves
  * nothing here. Rows are only added: the first when the account's first paid membership term here begins,
  * a new one when a member comes back after their membership ended, when a membership the import source
@@ -36,8 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property ?int $person_id The person whose account it is; null for a household's.
  * @property ?int $household_id The household whose account it is; null for a person's.
- * @property ?int $membership_id The membership it was written for; null for a row written before rows
- *                               named one.
+ * @property ?int $membership_id The membership it was written for; null where the row names none.
  * @property string $counted_from The day the billing day is counted from, `Y-m-d`.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

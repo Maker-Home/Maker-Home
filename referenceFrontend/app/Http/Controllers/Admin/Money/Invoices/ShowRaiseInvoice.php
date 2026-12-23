@@ -17,11 +17,11 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/invoices/new`: the form that raises an invoice by hand for one person
- * (PAY-19, D268, raiseInvoice): a fee or a materials fee, each line with its words and
- * amount before tax, the reason the payer reads, and the day it is due. The payer is told of it. Charging it to their saved card is
- * a second step, on the invoice's page. The API asks a recent reauthentication. It makes one call, the
- * person, whom it names; amounts are typed in the organization's currency, which the page's frame
- * already read. A modal shows it; it is a page of its own with script off.
+ * (PAY-19, raiseInvoice): a fee or a materials fee, each line with its words and amount before tax, the
+ * reason the payer reads, and the day it is due. The payer is told of it. Charging it to their saved card
+ * is a second step, on the invoice's page. The API asks a recent reauthentication. It names the person,
+ * and amounts are typed in the organization's currency. A modal shows it; it is a page of its own with
+ * script off.
  */
 final readonly class ShowRaiseInvoice
 {

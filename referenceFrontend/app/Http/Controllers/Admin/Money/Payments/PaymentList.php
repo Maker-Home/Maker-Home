@@ -19,9 +19,8 @@ use App\Support\Admin\Lists\NeighborsRead;
  * readPaymentNeighbors): its one filter, the payer, which the Billing tab of a person's page sets, shown to a person
  * who may call `readAccount`, which asks the permission the contract shows it with. It has no search, no
  * orders and no built-in views, since the operation takes no more. Its report is `paymentList`, which takes
- * the payer by the same name. It asks the API for a page of the list with the query as the list's reader
- * kept it. A payment's page opened from it steps through it, its neighbors read from the server with the
- * same payer.
+ * the payer by the same name. A payment's page opened from it steps through it, its neighbors read from
+ * the server with the same payer.
  */
 final readonly class PaymentList implements NeighborsRead
 {

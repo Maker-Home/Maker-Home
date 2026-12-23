@@ -1,39 +1,29 @@
 {{--
     One discount code's page, which is its form (App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode,
-    PAY-17, ADM-1, D317), in two sections under its head (<x-record-head>, the part #codeHead), which stays in
-    view: the way back and stepping ($steps), the code's title with its status today ($today the
-    organization's day) beside it, on a narrow screen a mark in the status's colour, Save, which sends the
-    form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change
-    codes, and More, which holds End now for a code not ended, behind its "are you sure", drawn disabled where
-    the person may not change the code. The head links to Details and Claims. A refusal of End now stands
-    under the head as a notice, so it is said in the shell's place for notices when End now acts in place:
-    it stands in neither part End now redraws.
+    PAY-17, ADM-1, D317), in two sections under its head (<x-record-head>, the part #codeHead).
 
-    The part #codeDetails holds the form (#codeForm, PATCH to admin.discountCodes.change, acting in place
-    and redrawing ShowDiscountCode::DETAILS), with $etag, the code's version tag as the page read it, or the
-    one it was sent with where it comes back refused, and the form's refusal; these stand outside its one
-    section, Details. Its main column is the card Details: Description, Uses in all, Uses for each person,
-    First day and Last day (admin.money.discountCodes.limits), each drawn disabled with the kit's sentence
-    where the person may not change codes, and holding what was typed where the form comes back refused. Its
-    side is the card Discount, text: what it takes off, of which type of line, who may use it, a link to the
-    one person it is for, and when it was ended; and the part #codeUses, which holds no field: how many times
-    it is used against its limit, and that a limit lowered below the uses claimed leaves them standing.
-
-    After the form, the section Claims: every claim of the code, released ones included, the newest first,
-    the page's one list. Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list
-    declares (App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList), whose route is this
-    page, every address of it carrying the code's id: one form with Order, sent by its one Apply, then Clear
-    all. Under the bar the list's results (<x-list-bar.results>): $claims a page of the API's list, or a
-    ShownRefusal where the API refused, said over the rows, with a refusal of Release there too, and its
-    pager, $cursor its cursor and $kept the code's id, the address's filters and the list the page was
-    opened from.
-
-    Every press acts in place (public/assets/parts.js). Save, Discard and End now redraw the head and the
-    form (ShowDiscountCode::DETAILS), and End now asks first where the form holds changes not saved
-    (public/assets/recordHead.js); Release redraws the list, the head and the uses, never the form
-    (ShowDiscountCode::CLAIMS), since a claim released leaves the code's version tag as it was; Apply, Clear
-    all and the pager redraw the bar and the list. End now and Release keep their "are you sure", and a press
-    the API asks a reauthentication of loads the page with the dialog that confirms it is you, as before.
+    The head: the way back and stepping ($steps), the code's title with its status today ($today the
+    organization's day), Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with
+    $saveWhyOff where the person may not change codes, and More, which holds End now for a code not ended,
+    behind its "are you sure"; a refusal of End now stands under the head as a notice, in neither part End
+    now redraws. The part #codeDetails holds the form (#codeForm, PATCH to admin.discountCodes.change,
+    redrawing ShowDiscountCode::DETAILS) with $etag, the code's version tag as the page read it or the one
+    it was sent with where it comes back refused, and the form's refusal; its section Details is the card
+    Details, Description, Uses in all, Uses for each person, First day and Last day
+    (admin.money.discountCodes.limits), each drawn disabled with the kit's sentence where the person may not
+    change codes and holding what was typed where the form comes back refused, beside the card Discount as
+    text, what it takes off, of which type of line, who may use it and when it was ended, with the part
+    #codeUses, which holds no field, saying how many times it is used against its limit. After the form, the
+    section Claims: every claim of the code, released ones included, the newest first, under the list's bar
+    (<x-list-bar>, $bar, from App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList, whose
+    route is this page), one form with Order, then Clear all; $claims a page of the API's list or a
+    ShownRefusal said over the rows, with a refusal of Release there too, and its pager, $cursor its cursor
+    and $kept the code's id, the address's filters and the list the page was opened from. Every press acts
+    in place (public/assets/parts.js): Save, Discard and End now redraw the head and the form, End now asking
+    first where the form holds changes not saved (public/assets/recordHead.js); Release redraws the list, the
+    head and the uses, never the form (ShowDiscountCode::CLAIMS), since a claim released leaves the code's
+    version tag as it was; Apply, Clear all and the pager redraw the bar and the list. A press the API asks a
+    reauthentication of loads the page with the dialog that confirms it is you.
 --}}
 @use('App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode')
 @use('App\Support\Admin\BillingWords')

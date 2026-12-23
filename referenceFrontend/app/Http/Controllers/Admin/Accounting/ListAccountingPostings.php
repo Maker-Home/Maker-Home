@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * address the reader had to mend is answered with a redirect to the address as mended. Each row says the
  * record, linking to its page where the admin screens have one, its day and amount, the person with the
  * customer or vendor it posts to in the books (QBO-3), where it stands with the books' own words of its last
- * fault, its tries and next try, and "Open in" the books where it was posted. Retry stands on a posting that
+ * fault, its tries and next try, and "Open in" the books where it is posted. Retry stands on a posting that
  * failed or waits for a person ({@see RetryAccountingPosting}), Post again on one deleted in the books
  * ({@see RepostAccountingPosting}), each acting in place on the list, drawn disabled with the kit's words for
  * a person who may not retry. Beside Retry, on a posting that waits for a person whose customer or vendor is

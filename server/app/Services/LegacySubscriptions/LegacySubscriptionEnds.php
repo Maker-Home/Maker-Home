@@ -23,22 +23,17 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The end of a subscription the payment company runs itself, as the company reports it (docs/design.md
- * PAY-56, PAY-59, INT-16): the report that confirms a member's move to a saved method.
+ * The end of a subscription the payment company runs itself, as the company reports it or as an admin
+ * records it by hand (PAY-56, PAY-59, INT-16).
  *
- * The subscription is marked ended at the company's own time, so it no longer holds its membership's
+ * The subscription is marked ended at the company's own time, which lifts its hold on the membership's
  * renewal here ({@see LegacySubscriptionHold}). The membership runs to its paid-through day, and the end is
  * not taken as resigning. Where its payer has a saved method that can be charged, the billing schedule
- * renews the membership from its next term with it. Where they have none, nothing is sent at the end: they
- * are told ahead of the renewal that follows, as any payer with no method that can be charged is (PAY-20).
- * Whether a move is done is worked out from the saved method and the subscription's record, and nothing is
- * stored for it (P6).
- *
- * An end older than a payment on record changes nothing, and a second report of an end finds it ended.
- * While the import source bills the membership, a shadow row says it would have ended (MIG-37).
- *
- * An admin who records an end that no report gave, on a day they name and with a note, has it acted on in
- * the same steps ({@see endedByAdmin()}): it is the payment company's end, recorded by hand.
+ * renews the membership from its next term with it; where they have none, nothing is sent at the end, and
+ * they are told ahead of the renewal that follows as any payer with no such method is (PAY-20). Whether a
+ * move is done is worked out from the saved method and the subscription's record, and nothing is stored
+ * for it (P6). An end older than a payment on record changes nothing, a second report of an end finds it
+ * ended, and while the import source bills the membership a shadow row says it would have ended (MIG-37).
  */
 final readonly class LegacySubscriptionEnds
 {

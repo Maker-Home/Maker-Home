@@ -15,11 +15,11 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\PresetDays;
 
 /**
- * The billing runs as the list declares itself (ADM-1, PAY-6, R636, listBillingRuns): the
- * days the runs were on, the last included ("Until"), shown from the start. The operation asks both days,
- * so a day the address does not set is asked as {@see DAYS_BACK} days before today, for the first, and
- * today, for the last. It has no search, no orders, no built-in views, no report and no stepping. The
- * contract names no permission on its filter. It asks the API for a page of the list.
+ * The billing runs as the list declares itself (ADM-1, PAY-6, PAY-7, listBillingRuns): the days the runs
+ * were on, the last included ("Until"), or a preset, shown from the start. A list whose address sets
+ * neither is asked for this month, and where the address sets one day alone the other is asked as
+ * {@see DAYS_BACK} days before today, for the first, or today, for the last. It has no search, no orders,
+ * no built-in views, no report and no stepping. The contract names no permission on its filter.
  */
 final readonly class BillingRunList
 {

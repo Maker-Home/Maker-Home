@@ -16,7 +16,7 @@ final readonly class LedgerPaymentRefundOrder
      *
      * @param  string  $id  The order's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PaymentReportsRefundState|string  $state  Where it stands now: waiting for its confirmation, or confirmed and not yet settled at the payment company.
+     * @param  PaymentReportsRefundState|string  $state  Where it stands now: waiting for its confirmation, or confirmed and still to settle at the payment company.
      * @param  Money  $amount  What goes back in all, tax included.
      * @param  \DateTimeImmutable  $orderedAt  When it was ordered.
      */

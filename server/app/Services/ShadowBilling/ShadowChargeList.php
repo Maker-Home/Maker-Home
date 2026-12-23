@@ -22,7 +22,7 @@ use App\Support\ShadowBilling\ComparedCharge;
 use App\Support\ShadowBilling\ShadowChargeFilter;
 
 /**
- * The list of shadow billing's comparison (MIG-15, MIG-40, R129): each row as
+ * The list of shadow billing's comparison (MIG-15, MIG-40, PRM-8): each row as
  * {@see ShadowComparison} works it out, the newest day first, kept to a filter. A row tells what its payer
  * was charged, so a caller is given a row only where they may see the payer's name and money. The list is
  * worked out whole, so it is kept whole (API-5): every filter, then the cut to the payers

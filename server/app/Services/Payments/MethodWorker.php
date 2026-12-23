@@ -24,22 +24,21 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The worker's half of what {@see PaymentMethods} orders of a plugin (PAY-16, PAY-47,
- * PAY-48): removing a method's token at its payment company, and reading a method handed over by its new token.
- * Each holds the record's named lock for its whole work and calls the plugin outside any transaction.
+ * The worker's half of what {@see PaymentMethods} orders of a plugin (PAY-16, PAY-47, PAY-48): removing
+ * a method's token at its payment company, and reading a method handed over by its new token.
  *
- * A removal names a saved method, or the plugin and the token of one a checkout saved at the company and
- * that was refused here. A removal commits `sending` first and `done` once the plugin answers that the payment company no longer holds the
- * token. An outcome that is not known leaves it in `sending`, and it is sent again later, since removing a
- * token a payment company no longer holds answers the same. A refusal says nothing was done and puts it back as
- * ordered; one for any reason but `unavailable` is logged at error, for an admin, since it will not
- * clear by itself. A plugin that is off is handed nothing and leaves it waiting, so a removal not yet done
- * refuses Disable (INT-15): the plugin stays on until its removals are done.
- *
- * A method handed over that its new company does not hold yet waits, and is read again on each run of the
- * settling job, since the company may still be bringing its methods in; it is given up, at error, only
- * once the setting's time since it was recorded has passed, or at once where the method it was handed
- * over from is no longer the saved one.
+ * Each holds the record's named lock for its whole work and calls the plugin outside any transaction. A
+ * removal names a saved method, or the plugin and the token of one a checkout saved at the company and
+ * that was refused here. It commits `sending` first and `done` once the plugin answers that the payment
+ * company does not hold the token; an outcome that is not known leaves it in `sending`, to be sent again
+ * later, since removing a token the company does not hold answers the same. A refusal says nothing was
+ * done and puts it back as ordered; one for any reason but `unavailable` is logged at error, for an admin,
+ * since it will not clear by itself. A plugin that is off is handed nothing and leaves the removal
+ * waiting, and the plugin is not disabled while a removal of its waits (INT-15). A method handed over
+ * that its new company does not hold yet waits, and is read again on each run of the settling job, since
+ * the company may still be bringing its methods in; it is given up, at error, only once the setting's
+ * time since it was recorded has passed, or at once where the method it was handed over from has stopped
+ * being the saved one.
  */
 final readonly class MethodWorker
 {
@@ -196,7 +195,7 @@ final readonly class MethodWorker
     /**
      * An installed plugin, guarded; null, logged, where it is not handed out now.
      *
-     * @param  ?InstalledPlugin  $installed  The plugin; null where it is no longer installed.
+     * @param  ?InstalledPlugin  $installed  The plugin; null where it is not installed now.
      * @param  array<string, string>  $context  What the work is for, for the log.
      */
     private function handed(?InstalledPlugin $installed, array $context): ?GuardedPaymentPlugin

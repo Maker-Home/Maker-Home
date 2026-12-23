@@ -19,23 +19,21 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * What follows a membership's term paid in full (PAY-7, PAY-24, PAY-29, PAY-33, MEM-24; decisions
- * 11 and 29 of the plan): the one writer of a membership's paid span, the first one included. In the
- * transaction that leaves the line paid in full it first begins the account's billing day for the term,
- * before anything locks the membership ({@see BillingDays::begin()}), which writes a day only at a first
- * term here or when a member comes back after an end; then it records the span the line paid for, under
- * the writer `payment`, which the biller guard refuses while the import source bills the membership. A
- * term after the first is a renewal, and `membership.renewed` is announced; that a membership began is
- * phase 1's announcer's, from the dates (ruling AG-12).
+ * What follows a membership's term paid in full (PAY-7, PAY-24, PAY-29, PAY-33, MEM-24): the one writer
+ * of a membership's paid span, the first one included. In the transaction that leaves the line paid in
+ * full it first begins the account's billing day for the term, before anything locks the membership
+ * ({@see BillingDays::begin()}), which writes a day only at a first term here or when a member comes back
+ * after an end; then it records the span the line paid for, under the writer `payment`, which the biller
+ * guard refuses while the import source bills the membership. A term after the first is a renewal, and
+ * `membership.renewed` is announced; that a membership began is announced elsewhere, from the dates.
  *
- * A first term whose plan names a program has no last day on its line (MEM-24), and its span is recorded with
- * no end, which is cover with nothing due, so the span always matches its line. Paid by a holder who has
- * completed the program, the term is started at once from its first day ({@see FirstTermStarts::start()});
- * otherwise no billing day is begun and the term starts later.
- *
- * By then the payment company may have taken the money, so it never refuses: whatever stops it is thrown,
- * and the ledger then records the payment again without any handler, as a payment and a credit awaiting
- * the treasurer's decision. So money for a membership that cannot be recorded is never lost.
+ * A first term whose plan names a program has no last day on its line (MEM-24), and its span is recorded
+ * with no end, which is cover with nothing due, so the span always matches its line; paid by a holder who
+ * has completed the program, the term is started at once from its first day
+ * ({@see FirstTermStarts::start()}), and otherwise no billing day is begun and the term starts later. By
+ * then the payment company may have taken the money, so it never refuses: whatever stops it is thrown, and
+ * the ledger then records the payment again without any handler, as a payment and a credit awaiting the
+ * treasurer's decision, so money for a membership that cannot be recorded is never lost.
  */
 final readonly class MembershipTermPaid implements PaidLineHandler
 {

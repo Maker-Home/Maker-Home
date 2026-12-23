@@ -12,7 +12,7 @@ use App\Services\Checkouts\Checkouts;
 use App\Support\Refusal;
 
 /**
- * Read a checkout (PAY-24; decision 24 of the plan): open, pending, succeeded with the
+ * Read a checkout (PAY-24): open, pending, succeeded with the
  * payment it made, or failed with its reason. A client that completed one reads it until it is settled.
  *
  * Anyone may read it with the checkout's secret, in the query: its id alone is answered as a checkout

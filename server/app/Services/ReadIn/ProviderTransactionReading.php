@@ -22,19 +22,20 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads the charges and refunds, one by one, of every payment plugin that reports them (docs/design.md
- * PAY-14, SEC-45, INT-15, P8), so the ledger can be set beside each payment company's own list where the
- * company reports no payout. Every plugin that is on is read, whatever the payment settings offer at
- * checkout, so one kept for refunds alone is read too. For each, it reads from its mark up to now a
- * period at a time, each period a page at a time, writes each transaction once ({@see ProviderTransactions}), and moves the mark when a
- * period is read whole ({@see ReadInMarks}). A transaction listed on two pages of a period is counted once.
+ * Reads the charges and refunds, one by one, of every payment plugin that reports them (PAY-14, SEC-45,
+ * INT-15, P8), so the ledger can be set beside each payment company's own list where the company reports
+ * no payout.
  *
- * A plugin never read whole is read from the earlier of when it was installed and the start, in the
- * organization's time zone, of the day of the earliest payment on the ledger, so the whole history the
- * ledger could hold is compared. Its mark keeps the moment it was read from beside the moment it is read
- * to. Where the ledger comes to hold an earlier payment, as one brought in later with an earlier day, the
- * next run starts the reading again from that earlier day's start; a period read again writes nothing
- * twice, since a transaction is written once. A run reads at most {@see MOST_PERIODS} periods of a plugin, and the next
+ * Every plugin that is on is read, whatever the payment settings offer at checkout, so one kept for refunds
+ * alone is read too. For each, it reads from its mark up to now a period at a time, each period a page at a
+ * time, writes each transaction once ({@see ProviderTransactions}), and moves the mark when a period is
+ * read whole ({@see ReadInMarks}). A transaction listed on two pages of a period is counted once. A plugin
+ * never read whole is read from the earlier of when it was installed and the start, in the organization's
+ * time zone, of the day of the earliest payment on the ledger, so the whole history the ledger could hold
+ * is compared. Its mark keeps the moment it was read from beside the moment it is read to. Where the ledger
+ * comes to hold an earlier payment, as one brought in later with an earlier day, the next run starts the
+ * reading again from that earlier day's start; a period read again writes nothing twice, since a
+ * transaction is written once. A run reads at most {@see MOST_PERIODS} periods of a plugin, and the next
  * run goes on from its mark. A refusal of a page leaves the mark where the last whole period put it, so the
  * next run reads that period again from its start; one with code `unavailable`, as for a period whose
  * payments have not settled, is no error. A fault of a plugin or a slow answer is a refusal of its guard,

@@ -38,9 +38,7 @@ final class ListPersonReimbursementRequestsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The class asked for; null where none was sent.
-     */
+    /** The class asked for; null where none was sent. */
     public function sessionId(): ?string
     {
         $value = $this->validated('sessionId');

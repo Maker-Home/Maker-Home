@@ -20,23 +20,18 @@ use App\Support\Refusal;
 
 /**
  * The one decider of whether a membership the import source bills can be switched to this system now
- * (MIG-14, MIG-7, MIG-16): the list of the move and the switch both ask it, and nothing
- * else decides it. For a set of memberships it reads, in a fixed number of statements however many there
- * are, what each switch is decided from ({@see getDetails()}), and from those it answers the refusals a switch
- * would meet, in this order ({@see refusals()}):
+ * (MIG-14, MIG-7, MIG-16): the list of the move and the switch both ask it, and nothing else decides it.
  *
- * - `sourceRecordStale`: the source has not brought it in the last 15 minutes. A switch is made only on
- *   the source's word as it stands now, so the membership is refreshed from the source first;
- * - `runInProgress`: a run of the source waits or runs now, and may still write it;
- * - `sourceStillRenews`: the source's record says it renews automatically, or says nothing about it, so
- *   nothing proves the renewal there was stopped and both systems could charge it;
- * - `noSavedMethod`: its payer, a household's payer for a household's membership, holds no saved method
- *   that can be charged now, unless it renews by invoice, a subscription its payment company runs itself
- *   holds its renewal, or the admin gives a reason (MIG-7);
- * - `invalidArgument` naming `membership`: it has no paid span with a last day, so no billing day can be
- *   counted from the day after it.
- *
- * It writes nothing.
+ * For a set of memberships it reads, in a fixed number of statements however many there are, what each
+ * switch is decided from, and from those it answers the refusals a switch would meet, in this order:
+ * `sourceRecordStale`, the source has not brought it in the last 15 minutes, since a switch is made only
+ * on the source's word as it stands now; `runInProgress`, a run of the source waits or runs now, and may
+ * still write it; `sourceStillRenews`, the source's record says it renews automatically, or says nothing
+ * about it, so nothing proves the renewal there was stopped and both systems could charge it;
+ * `noSavedMethod`, its payer, a household's payer for a household's membership, holds no saved method that
+ * can be charged now, unless it renews by invoice, a subscription its payment company runs itself holds
+ * its renewal, or the admin gives a reason (MIG-7); `invalidArgument` naming `membership`, it has no paid
+ * span with a last day, so no billing day can be counted from the day after it. It writes nothing.
  */
 final readonly class BillerSwitchReadiness
 {

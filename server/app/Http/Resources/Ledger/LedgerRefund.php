@@ -17,7 +17,7 @@ use App\Support\PublicId;
 /**
  * A refund of a payment, as the API gives it (PAY-10, PAY-11): what it gave back, why and
  * when, the dispute it answers, and what of it neither the payment's lines nor its credit could take.
- * Every field is the payer's money (D187).
+ * Every field is the payer's money (PRM-15).
  */
 final readonly class LedgerRefund implements PersonRecordResource
 {
@@ -56,9 +56,7 @@ final readonly class LedgerRefund implements PersonRecordResource
         return new self($refund->publicId(), new Money($amount, $currency), $refund->reason, $refund->created_at, $refund->given_back_on, $disputeId, new Money($refund->unapplied_amount, $currency), $payerId);
     }
 
-    /**
-     * The payment's payer.
-     */
+    /** The payment's payer. */
     #[\Override]
     public function personId(): PublicId
     {

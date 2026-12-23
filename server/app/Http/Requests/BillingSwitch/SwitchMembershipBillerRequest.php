@@ -32,17 +32,13 @@ final class SwitchMembershipBillerRequest extends ApiRequest
         ];
     }
 
-    /**
-     * Who bills it from today.
-     */
+    /** Who bills it from today. */
     public function billedBy(): MembershipBiller
     {
         return MembershipBiller::from((string) $this->validated('billedBy'));
     }
 
-    /**
-     * Why, as the admin wrote it; null for none.
-     */
+    /** Why, as the admin wrote it; null for none. */
     public function reason(): ?string
     {
         $reason = $this->validated('reason');

@@ -12,9 +12,8 @@ use App\Services\Purchases\PurchasePrices;
 use App\Support\Refusal;
 
 /**
- * Take the donation off a purchase (PAY-18): the purchase's own page calls it when the buyer
- * presses Remove beside an added donation. Every line is priced again without it, and without a discount code
- * kept with it that no longer holds, which is taken off. One with no donation is answered as it stands.
+ * Take the donation off a purchase (PAY-18): every line is priced again without it, and without a
+ * discount code kept with it that does not hold now, which is taken off. One with no donation is answered as it stands.
  *
  * Anyone may call it with the purchase's secret. A DELETE, so sending it twice is the same as once.
  */
@@ -35,7 +34,7 @@ final readonly class ClearPurchaseDonation
      * @param  ClearPurchaseDonationRequest  $request  The secret.
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
-     *                                  one no longer open; `paymentUnderWay` while a charge for it is not
+     *                                  one that is not open; `paymentUnderWay` while a charge for it is not
      *                                  settled; `currencyRefused` or `priceUnavailable` where the price cannot
      *                                  be worked out.
      */

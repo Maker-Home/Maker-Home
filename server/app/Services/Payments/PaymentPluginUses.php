@@ -15,9 +15,10 @@ use App\Support\Payments\PaymentsSettings;
 /**
  * The one decider of what each payment plugin is used for (PAY-4, PAY-49, PAY-50, ADM-18,
  * INT-15): the matrix of the payment settings, a yes or a no for each payment plugin in each of the three
- * columns ({@see PaymentPluginUse}). Nothing else reads the setting ({@see PaymentsSettings::PLUGIN_USES}).
+ * columns.
  *
- * A plugin is on whatever its row says, and its row says nothing of its state: a plugin a column does not
+ * Nothing else reads the setting. A plugin is on whatever its row says, and its row says nothing of its
+ * state: a plugin a column does not
  * name is not used for it, and an empty column uses none. Three uses are not in the matrix and never ask it:
  * the system's own renewal, charged where the member's method is saved (PAY-46), a refund, which goes back
  * through the company that took the payment (PAY-50), and the refund of an import source's payments, which

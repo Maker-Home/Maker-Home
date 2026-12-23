@@ -11,10 +11,7 @@ use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
-/**
- * The input of listing invoices (ADM-1, PAY-5): the filters, each optional, and the page, as
- * {@see InvoiceListFields} reads them.
- */
+/** The input of listing invoices (ADM-1, PAY-5): the filters, each optional, and the page. */
 #[Describes('Only invoices this person pays.', field: 'personId')]
 #[Describes('Only invoices of this type.', field: 'type')]
 #[Describes('Only invoices that stand so now.', field: 'state')]

@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The shadow charges (MIG-15; the working table `shadow_charges`, D226): for each term of a
+ * The shadow charges (MIG-15; the working table `shadow_charges`, AUD-1): for each term of a
  * membership the import source bills, what this system would have charged, priced on the day the term fell
  * due. A term's charge is written once and never changed, so a second run writes nothing. A merge of two
  * people moves the merged person's charges to the person kept.

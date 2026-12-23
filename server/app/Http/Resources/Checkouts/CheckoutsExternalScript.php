@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Checkouts;
 
-/**
- * An outside script a checkout page loads for a payment plugin's fields (SEC-18, R360).
- */
+/** An outside script a checkout page loads for a payment plugin's fields (SEC-18). */
 final readonly class CheckoutsExternalScript
 {
     /**

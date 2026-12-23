@@ -1,6 +1,6 @@
 # The Square plugin: install notes
 
-The Square plugin takes payments through one Square seller account (`docs/design.md` section 8.2, section 8.9). It takes cards in Square's own card fields, charges a card on file, gives refunds, and reads Square's payouts, the seller's register payments and Square's notifications.
+The Square plugin takes payments through one Square seller account (`docs/reference/ledger.md`, PAY-64). It takes cards in Square's own card fields, charges a card on file, gives refunds, and reads Square's payouts, the seller's register payments and Square's notifications.
 
 Its settings are drawn on the plugin's page from its `manifest.json`. These notes say where each value comes from, and what the token can do.
 
@@ -8,7 +8,7 @@ Its settings are drawn on the plugin's page from its `manifest.json`. These note
 
 The access token comes from the application's Credentials page in Square's Developer Console: the production token, or the sandbox token when the sandbox setting is on.
 
-That token has full authority over the whole Square account: whoever holds it can take and give back payments, change the seller's items or change the account itself. Only a token given through Square's OAuth is limited to a list of permissions, and this plugin takes no such token (INT-6, R364).
+That token has full authority over the whole Square account: whoever holds it can take and give back payments, change the seller's items or change the account itself. Only a token given through Square's OAuth is limited to a list of permissions, and this plugin takes no such token (INT-6).
 
 So the application is made for this system alone, and no other tool takes payments under it. The token is stored encrypted and never shown again once it is entered. Of all that authority the plugin uses only what its manifest's `leastAuthority` lists. A scoped token is a later change.
 
@@ -29,7 +29,7 @@ The plugin cannot be switched on while a needed setting is unset. The refusal na
 
 ## Square's SDK and the API version
 
-Every call the plugin makes goes through Square's official PHP SDK, `square/square` (D291), over Laravel's HTTP client.
+Every call the plugin makes goes through Square's official PHP SDK, `square/square` (OPS-18), over Laravel's HTTP client.
 
 Each release of the SDK is written to one version of Square's API, and the server's `composer.lock` fixes the release, so the version is no setting. Make the webhook subscription under the same version: the last part of the SDK's own version number in `composer.lock`.
 

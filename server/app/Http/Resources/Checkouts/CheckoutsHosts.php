@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentCheckoutHosts;
 
 /**
  * The outside hosts a checkout page must allow for a payment plugin, by the directive of the page's
- * content policy each is for (SEC-18; decision 23 of the plan). A page that shows the
+ * content policy each is for (SEC-18). A page that shows the
  * plugin's fields allows these and no other host.
  */
 final readonly class CheckoutsHosts

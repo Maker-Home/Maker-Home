@@ -20,8 +20,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * (PAY-5, W-15 step 3, createInvoiceAdjustment): an amount waived, which forgives what is owed and
  * leaves the payer what the line was for, or a void, which takes the line, or part of it, back, and gives
  * back as credit what was paid of it beyond what it then stands at. It asks which, how much and why. The
- * line is never changed: the correction is a row of its own. The API asks a recent reauthentication. It
- * makes one call, the invoice. A modal shows it; it is a page of its own with script off.
+ * line is never changed: the correction is a row of its own (PAY-5). The API asks a recent
+ * reauthentication. A modal shows it; it is a page of its own with script off.
  */
 final readonly class ShowAdjustInvoice
 {

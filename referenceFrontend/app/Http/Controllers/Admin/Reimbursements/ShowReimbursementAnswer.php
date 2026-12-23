@@ -28,8 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * (PAY-15, {@see AccountingPlugin}) ({@see ApproveReimbursement}); Decline asks the
  * reason the person is told ({@see DeclineReimbursement}); Void asks the reason of the void
  * ({@see VoidReimbursement}). Each goes back to the tab of the page it was opened from ({@see self::tab()}):
- * Approve and Decline to Waiting, Void to All on Reimbursements or to Approved on Instructor pay. It reads the
- * request once.
+ * Approve and Decline to Waiting, Void to All on Reimbursements or to Approved on Instructor pay.
  */
 final readonly class ShowReimbursementAnswer
 {
@@ -53,7 +52,7 @@ final readonly class ShowReimbursementAnswer
     }
 
     /**
-     * The parameters of an answer's form's address: the request, and where it was opened from where that is
+     * The parameters of an answer's form's address: the request, and the page it opened from where that is
      * the page Instructor pay.
      *
      * @param  string  $reimbursementRequestId  The request.

@@ -38,25 +38,19 @@ final class OrderCreditPayoutRequest extends ApiRequest
         ];
     }
 
-    /**
-     * How much.
-     */
+    /** How much. */
     public function amount(): Money
     {
         return LedgerFields::money((array) $this->validated('amount'));
     }
 
-    /**
-     * How it is paid.
-     */
+    /** How it is paid. */
     public function howPaid(): LedgerExternalMethod
     {
         return LedgerExternalMethod::from((string) $this->validated('method'));
     }
 
-    /**
-     * The note; null for none.
-     */
+    /** The note; null for none. */
     public function note(): ?string
     {
         $note = $this->validated('note');

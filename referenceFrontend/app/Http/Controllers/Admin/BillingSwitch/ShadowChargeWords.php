@@ -12,7 +12,7 @@ use App\Support\Admin\Words;
 /**
  * The words of the Shadow billing page (MIG-15, MIG-40): each difference between what this
  * system would have charged and what the source charged, its badge, and what a row says where they agree
- * or where the source has not yet charged. The old software is "the source" and is never named. A value
+ * or where the source has not charged. The old software is "the source" and is never named. A value
  * a newer server sends that this frontend does not know is read as its key in words ({@see Words::of()}).
  */
 final class ShadowChargeWords

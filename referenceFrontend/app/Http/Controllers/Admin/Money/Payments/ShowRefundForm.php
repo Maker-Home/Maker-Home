@@ -21,19 +21,19 @@ use Illuminate\Http\Response;
  * `GET /admin/payments/{paymentId}/refund`: the first step of a refund (PAY-10, W-15
  * step 2, W-123 step 3, orderRefund): the amount, whole or part, why, and where the admin chooses, what
  * goes back of each line the payment paid. For a refund that may give back the whole of a term's dues
- * it asks whether the member's paid-through day moves back, with no chosen (D223). Nothing moves on
+ * it asks whether the member's paid-through day moves back, with no chosen. Nothing moves on
  * this step: the next page names the amount and the person, and the money goes back only once that is
  * confirmed ({@see ShowRefundOrder}). A payment waiting for the treasurer's decision paid no line, so
  * its refund is of its credit alone, and the form asks only the amount and why.
  *
  * Each line of the receipt names its type, so the form knows which are a membership's dues from the
- * payment alone: it makes one call. A modal shows it; it is a page of its own with script off.
+ * payment alone. A modal shows it; it is a page of its own with script off.
  *
  * Opened from a task of the treasurer's list for a refund of a canceled session that was not made, it
  * holds the amount owed and the item's lines, which it sends as the refund's lines, and asks neither
  * what goes back of each line nor about a paid-through day ({@see RefundOfItem}). It reads the payment's
  * item first and keeps only the lines the item names; where none is left it is the payment's plain form,
- * with a notice that the refund is no longer waiting.
+ * with a notice that the refund is not waiting.
  */
 final readonly class ShowRefundForm
 {

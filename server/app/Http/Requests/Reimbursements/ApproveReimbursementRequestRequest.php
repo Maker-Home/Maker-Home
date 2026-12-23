@@ -50,9 +50,7 @@ final class ApproveReimbursementRequestRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What is approved; null for the amount asked.
-     */
+    /** What is approved; null for the amount asked. */
     public function amount(): ?Money
     {
         $amount = $this->validated('amount');
@@ -60,9 +58,7 @@ final class ApproveReimbursementRequestRequest extends ApiRequest
         return is_array($amount) ? LedgerFields::money($amount) : null;
     }
 
-    /**
-     * Why the amount approved differs; null where none was sent.
-     */
+    /** Why the amount approved differs; null where none was sent. */
     public function reason(): ?string
     {
         $reason = $this->validated('reason');
@@ -70,9 +66,7 @@ final class ApproveReimbursementRequestRequest extends ApiRequest
         return is_string($reason) ? $reason : null;
     }
 
-    /**
-     * The way it is paid back; null for the way the person asked.
-     */
+    /** The way it is paid back; null for the way the person asked. */
     public function way(): ?ReimbursementMethod
     {
         $method = $this->validated('method');
@@ -80,9 +74,7 @@ final class ApproveReimbursementRequestRequest extends ApiRequest
         return is_string($method) ? ReimbursementMethod::from($method) : null;
     }
 
-    /**
-     * The receipt's expense account in the books; null where none was sent.
-     */
+    /** The receipt's expense account in the books; null where none was sent. */
     public function expenseAccount(): ?SettingChoice
     {
         $account = $this->validated('expenseAccount');

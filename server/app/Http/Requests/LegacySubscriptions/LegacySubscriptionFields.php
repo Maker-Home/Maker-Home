@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\LegacySubscriptions;
 
-/**
- * The rules the legacy subscriptions part's inputs share (PAY-53).
- */
+/** The rules the legacy subscriptions part's inputs share (PAY-53). */
 final class LegacySubscriptionFields
 {
     /** The longest id of a payment company's own a subscription is given. */

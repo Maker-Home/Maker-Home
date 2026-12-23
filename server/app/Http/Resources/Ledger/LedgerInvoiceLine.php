@@ -38,7 +38,7 @@ final readonly class LedgerInvoiceLine
      * @param  Money  $adjusted  What voids and amounts waived took off it.
      * @param  list<LedgerAdjustment>  $adjustments  Its voids and amounts waived, the oldest first.
      * @param  Money  $paid  What was paid of it, by payments, credit and the invoice's lines that give back.
-     * @param  Money  $refunded  What refunds gave back of it. A refund takes the same off what the line charges, so it leaves what is owed where it was.
+     * @param  Money  $refunded  What refunds gave back of it. A refund takes the same off what the line charges, so it leaves what is owed unchanged.
      * @param  Money  $owed  What is still owed on it.
      * @param  LedgerLineState  $state  Where it stands now.
      */

@@ -1,11 +1,9 @@
-// The AffiniPay plugin's own checkout script (docs/design.md section 8.2, PAY-1, PAY-2): the frontend
-// serves it from its own origin, after the gateway's hosted fields script, and it sets
-// window.mhCheckoutPlugin. mount() draws two places for the gateway's own fields, the card's number and
-// its security code, which the gateway frames from its own host, so neither is ever typed into this page;
-// beside them it draws plain fields for the expiry month and year and the postal code, which the gateway
-// asks with the token, in the browser: none of them is sent to the server. submit() asks the gateway for
-// a one-time token and answers, as a promise, the object the frontend passes to completeCheckout unread:
-// the token, and the id of the checkout the fields were mounted for, so the entry completes no other.
+// The AffiniPay plugin's checkout script (PAY-1, PAY-2), served from the frontend's own origin after the
+// gateway's hosted fields script; it sets window.mhCheckoutPlugin. The card's number and its security
+// code are typed into frames the gateway serves from its own host, never into this page; the expiry
+// month and year and the postal code are typed into plain fields here and sent, with the token, to the
+// gateway alone, in the browser. submit() answers, as a promise, the one-time token beside the id of the
+// checkout the fields were mounted for, so the entry completes no other checkout.
 (function () {
     'use strict';
 

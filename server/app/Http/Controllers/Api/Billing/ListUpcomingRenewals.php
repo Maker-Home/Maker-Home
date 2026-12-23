@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
  * due then at its list price, as things stand now, the soonest first. Each thing says whether it renews
  * by invoice; a membership whose renewal is held is listed on its day with the reasons that hold it, and
  * left out of the total. A payer is named whole only to a caller who may be given that person; the
- * renewal of anyone else is listed with no payer (R129).
+ * renewal of anyone else is listed with no payer (SEC-10).
  */
 final readonly class ListUpcomingRenewals
 {

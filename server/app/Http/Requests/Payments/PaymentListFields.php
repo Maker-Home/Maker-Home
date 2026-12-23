@@ -24,9 +24,7 @@ trait PaymentListFields
         ];
     }
 
-    /**
-     * The payer asked for, by public id; null for every payer.
-     */
+    /** The payer asked for, by public id; null for every payer. */
     public function personId(): ?string
     {
         $id = $this->validated('personId');

@@ -23,8 +23,7 @@ use Illuminate\Http\Response;
  * adds one in the modal ({@see ShowAddDisputeNote}), drawn disabled for a person who may not work disputes.
  * Nothing is done to the member: the page says so, and says that a payment whose dispute is open or lost is
  * not refunded here. It leads to the person, whose history and agreements the treasurer reads, and to the
- * payment. It makes one call, and with it, where the page was opened from the list of disputes, the
- * dispute's neighbors there.
+ * payment.
  *
  * The dispute has no field of its own, so its page stands under the record head with no Save: its one act,
  * Record a chargeback, stands where Save would. Opened from the list of disputes, whose address its link
@@ -80,7 +79,6 @@ final readonly class ShowDispute
 
         return new Response($this->views->make('admin.money.disputes.show', [
             'dispute' => $dispute,
-            // The neighbors are read once the dispute is given, and only where the list of disputes opened it.
             'steps' => $this->stepping->steps($request, DisputeList::ROUTE, DisputeList::OPERATION, $disputeId, 'admin.disputes.show', 'disputeId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(DisputeList::ROUTE), 'Disputes'),
             'kept' => OpenedFrom::kept($request),

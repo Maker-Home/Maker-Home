@@ -12,9 +12,8 @@ use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Support\Refusal;
 
 /**
- * List one person's reimbursement requests (PAY-78), oldest first: Billing reads all of theirs,
- * the session's card a person's own on that class, and Your pay all of theirs, each with where it stands and the
- * treasurer's reason. A person reads their own; a role that reads reimbursements reads anyone's. Another person is refused
+ * List one person's reimbursement requests (PAY-78), oldest first: all of theirs, or those on one session,
+ * each with where it stands and the treasurer's reason. A person reads their own; a role that reads reimbursements reads anyone's. Another person is refused
  * exactly as an id that names nobody is refused them (SEC-10).
  */
 final readonly class ListPersonReimbursementRequests

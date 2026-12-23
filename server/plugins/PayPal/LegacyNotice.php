@@ -10,37 +10,21 @@ use App\Enums\Integrations\SubscriptionReportType;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * One of PayPal's legacy notifications about a subscription it runs itself (docs/design.md section 8.8,
- * PAY-54, PAY-56), read from its form-encoded body as PayPal's variables reference gives it. It carries
- * no signature, so nothing here is believed until PayPal has confirmed the message ({@see
- * LegacyConfirmation}); before that only the record it says it is about is read, to order and hold it.
+ * One of PayPal's legacy notifications about a subscription it runs itself, read from its form-encoded
+ * body as PayPal's variables reference gives it (PAY-54, PAY-56).
  *
- * The body is split into its pairs here, by hand, and never by PHP's own parser, which stops at its limit
- * of variables, keeps the last of a name sent twice and rewrites a name that holds a dot, a space or a
- * bracket. What PayPal's check reads of such a body is not documented, so a body that names a variable
- * twice, or names one PHP would rewrite, is not one of PayPal's and is refused before PayPal is asked: what
- * is read here is then what PayPal confirmed. A value is kept as it was sent. Only values of a plain form
- * are read from it (ids, codes, amounts, times, an address), none of which depends on the character set
- * `charset` names, so none is converted.
- *
- * The record is the subscription, `subscr_id` or, for a recurring payments profile, `recurring_payment_id`,
- * so a subscription's messages are worked in order; a message that names neither is about its payment
- * (`parent_txn_id`, else `txn_id`). The sender's id for a message, which sets aside one posted again (PAY-54
- * step 4), is the payment's id with its status where it names both, and otherwise its type, its
- * subscription and a digest of its body, since PayPal confirms a message only byte for byte
- * ({@see eventId()}).
- *
- * What it reports, in the system's terms. A message that names a payment (`txn_id`) is judged by its
- * `payment_status`, whatever its type, so a payment of a type the plugin does not list is never lost:
- * `Completed` is a payment received; `Denied`, `Failed`, `Voided` or `Expired` a payment failed;
- * `Refunded` or `Reversed` a refund, of the payment `parent_txn_id` names, carrying the refund's own id
- * so two refunds of one payment are told apart. Otherwise the type says it: `subscr_failed`,
- * `recurring_payment_failed` and `recurring_payment_skipped` a payment failed; `subscr_cancel`,
- * `subscr_eot`, `recurring_payment_profile_cancel`, `recurring_payment_expired` and
- * `recurring_payment_suspended_due_to_max_failed_payment` the subscription ended; anything else, other.
- * A payment is named by its id with its status, since an id alone may come more than once. The time is
- * PayPal's own, `payment_date` or `subscr_date` in PayPal's time zone, so a subscription's reports are
- * ordered by when PayPal says each happened (INT-16). A message about no subscription reports nothing.
+ * It carries no signature, so nothing here is believed until PayPal has confirmed the message
+ * ({@see LegacyConfirmation}); before that only the record it says it is about is read, to order and hold
+ * it. The record is the subscription, `subscr_id` or, for a recurring payments profile,
+ * `recurring_payment_id`, so a subscription's messages are worked in order; a message that names neither
+ * is about its payment (`parent_txn_id`, else `txn_id`). The sender's id for a message, which sets aside
+ * one posted again, is {@see eventId()}. The body is split into its pairs here, by hand, and never by
+ * PHP's own parser, which stops at its limit of variables, keeps the last of a name sent twice and
+ * rewrites a name that holds a dot, a space or a bracket: what PayPal's check reads of such a body is not
+ * documented, so a body that names a variable twice, or names one PHP would rewrite, is not one of
+ * PayPal's and is refused before PayPal is asked, and what is read here is then what PayPal confirmed. A
+ * value is kept as it was sent, and only values of a plain form are read (ids, codes, amounts, times, an
+ * address), none of which depends on the character set `charset` names, so none is converted.
  */
 final readonly class LegacyNotice
 {
@@ -122,7 +106,7 @@ final readonly class LegacyNotice
      * The id of the message's event, the same each time PayPal posts it (PAY-54 step 4): a payment's id
      * with its status, since PayPal warns that the id alone may come more than once; for a message that
      * names no payment with a status, as a subscription's own events do not, its type, its subscription
-     * and a digest of its body.
+     * and a digest of its body, since PayPal confirms a message only byte for byte.
      */
     public function eventId(): string
     {
@@ -164,7 +148,14 @@ final readonly class LegacyNotice
     }
 
     /**
-     * What the message reports, once PayPal has confirmed it; null for a message about no subscription.
+     * What the message reports, in the system's terms, once PayPal has confirmed it; null for a message
+     * about no subscription. A message that names a payment (`txn_id`) is judged by its `payment_status`,
+     * whatever its type, so a payment of a type the plugin does not list is never lost: `Completed` is a
+     * payment received; {@see FAILED_STATUSES} a payment failed; {@see REFUNDED_STATUSES} a refund, of the
+     * payment `parent_txn_id` names, carrying the refund's own id so two refunds of one payment are told
+     * apart. Otherwise the type says it: {@see ENDED} the subscription ended, {@see FAILED} a payment
+     * failed, anything else other. The time is PayPal's own, `payment_date` or `subscr_date` in PayPal's
+     * time zone, so a subscription's reports are ordered by when PayPal says each happened (INT-16).
      *
      * @param  \DateTimeImmutable  $receivedAt  When it arrived, for a message that says no time.
      */

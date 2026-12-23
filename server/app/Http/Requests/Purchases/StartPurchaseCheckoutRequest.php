@@ -65,33 +65,25 @@ final class StartPurchaseCheckoutRequest extends ApiRequest
         return ExpectedTotalField::of($this) ?? throw new \LogicException('expectedTotal is required.');
     }
 
-    /**
-     * The purchase's secret.
-     */
+    /** The purchase's secret. */
     public function secret(): string
     {
         return (string) $this->validated('secret');
     }
 
-    /**
-     * The plugin's id.
-     */
+    /** The plugin's id. */
     public function pluginId(): string
     {
         return (string) $this->validated('pluginId');
     }
 
-    /**
-     * Whether the method entered is saved.
-     */
+    /** Whether the method entered is saved. */
     public function saveMethod(): bool
     {
         return $this->validated('saveMethod', InputDefault::of(self::class, 'saveMethod')) === true;
     }
 
-    /**
-     * A redirect's return address; null where none is given.
-     */
+    /** A redirect's return address; null where none is given. */
     public function returnUrl(): ?string
     {
         $value = $this->validated('redirect.returnUrl');
@@ -99,9 +91,7 @@ final class StartPurchaseCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * A redirect's cancel address; null where none is given.
-     */
+    /** A redirect's cancel address; null where none is given. */
     public function cancelUrl(): ?string
     {
         $value = $this->validated('redirect.cancelUrl');
@@ -109,9 +99,7 @@ final class StartPurchaseCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * A redirect's state; null where none is given.
-     */
+    /** A redirect's state; null where none is given. */
     public function returnState(): ?string
     {
         $value = $this->validated('redirect.state');
@@ -119,9 +107,7 @@ final class StartPurchaseCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * The answer to the guard's challenge; null where none is sent.
-     */
+    /** The answer to the guard's challenge; null where none is sent. */
     public function challengeAnswer(): ?string
     {
         $value = $this->validated('challengeAnswer');

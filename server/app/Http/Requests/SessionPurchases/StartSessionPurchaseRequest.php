@@ -25,7 +25,7 @@ use App\Support\Sessions\GuestRule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of buying seats at a session (EVT-4, AGE-6, R419, R524). A caller nobody signed
+ * The input of buying seats at a session (EVT-4, AGE-6). A caller nobody signed
  * in types who they are: a name, an email, and a date of birth where the session asks it, with each child they register along with themselves. A caller signed in types none of it,
  * since it is on record, and names the other people on record they register by id. Which of these the session asks, and
  * whether the caller may send them, is the operation's to answer.
@@ -133,9 +133,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The name typed; null where none was sent.
-     */
+    /** The name typed; null where none was sent. */
     public function name(): ?string
     {
         $name = $this->validated('name');
@@ -143,9 +141,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
         return is_string($name) ? $name : null;
     }
 
-    /**
-     * The email typed; null where none was sent.
-     */
+    /** The email typed; null where none was sent. */
     public function email(): ?string
     {
         $email = $this->validated('email');
@@ -153,9 +149,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
         return is_string($email) ? $email : null;
     }
 
-    /**
-     * The buyer's day of birth; null where none was sent.
-     */
+    /** The buyer's day of birth; null where none was sent. */
     public function dateOfBirth(): ?\DateTimeImmutable
     {
         $day = $this->validated('dateOfBirth');
@@ -163,9 +157,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
         return is_string($day) ? self::day($day) : null;
     }
 
-    /**
-     * Whether the buyer takes a seat themselves.
-     */
+    /** Whether the buyer takes a seat themselves. */
     public function attends(): bool
     {
         return $this->validated('attends', InputDefault::of(self::class, 'attends')) === true;
@@ -223,9 +215,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
         return \DateTimeImmutable::createFromFormat('!Y-m-d', $day, new \DateTimeZone('UTC')) ?: null;
     }
 
-    /**
-     * How many guests the first person registered brings; 0 where none was sent.
-     */
+    /** How many guests the first person registered brings; 0 where none was sent. */
     public function guestCount(): int
     {
         $count = $this->validated('guestCount');
@@ -233,9 +223,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
         return is_int($count) ? $count : 0;
     }
 
-    /**
-     * The earlier purchase this one replaces, as sent; null where none was.
-     */
+    /** The earlier purchase this one replaces, as sent; null where none was. */
     public function replacementFor(): ?PurchaseReplacement
     {
         $id = $this->validated('replacementFor.purchaseId');
@@ -244,9 +232,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
         return is_string($id) && is_string($secret) ? new PurchaseReplacement($id, $secret) : null;
     }
 
-    /**
-     * The walk-in code sent, its id and its secret; null where none was.
-     */
+    /** The walk-in code sent, its id and its secret; null where none was. */
     public function walkInCode(): ?WalkInCodeSent
     {
         /** @var array<string, mixed> $validated */

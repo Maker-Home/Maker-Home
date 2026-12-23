@@ -18,7 +18,7 @@ use App\Support\Api\MergedBound;
 use App\Support\Ledger\LedgerReferences;
 
 /**
- * The payment lines of a person's activity (ADM-2, R525, PAY-5, PAY-10, P6): a line for
+ * The payment lines of a person's activity (ADM-2, PAY-5, PAY-10, P6): a line for
  * each payment the person made, the payments of their list ({@see LedgerReader::paymentsOfPayer()}), at the
  * moment it was recorded, and a line for each refund of one of them, at the moment the refund was made.
  * Lines at one moment come by their record's id, the greater first, compared byte by byte. A payment's

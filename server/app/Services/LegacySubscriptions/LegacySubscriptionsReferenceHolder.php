@@ -10,8 +10,8 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * Moves the legacy subscriptions part's references to a person merged into another (docs/design.md
- * MEM-14): the person a subscription pays for. A held payment names nobody.
+ * Moves the legacy subscriptions part's references to a person merged into another (MEM-14): the person a
+ * subscription pays for. A held payment names nobody.
  */
 final readonly class LegacySubscriptionsReferenceHolder implements PersonReferenceHolder
 {

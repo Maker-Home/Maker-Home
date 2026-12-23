@@ -44,7 +44,6 @@ final readonly class ReleaseRecoveryCase
      */
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
-        // Back to the page as it was opened, its way back and its stepping kept.
         $backTo = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('releaseRecoveryCase')) {
             return $this->outcome->notPermitted($request, ShowRecoveryCase::RELEASE_FORM, $backTo);

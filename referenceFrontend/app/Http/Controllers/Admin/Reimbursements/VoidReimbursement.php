@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  * `POST /admin/reimbursements/{reimbursementRequestId}/void`: Void's save (PAY-77,
  * voidReimbursementRequest): the reason, with the key the form carries and the request's version tag as the form
  * drew it. No reason is marked and nothing is sent. Back to the All tab of Reimbursements, or the Approved tab of
- * Instructor pay where it was opened there, where the request reads voided: its line and the line that voids it
+ * Instructor pay where the form opened there, where the request reads voided: its line and the line that voids it
  * are owed by neither, or its credit is taken back. The API asks a recent reauthentication, so the dialog may be
  * drawn over the form's page; a refusal, as of a line paid or a credit spent, goes back to the form in the API's
  * words.

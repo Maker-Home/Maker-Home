@@ -24,8 +24,8 @@ use Illuminate\Http\Request;
  * settleChargeByHand), from its form. Taken sends the company's id for the charge and the day; not taken
  * sends neither, whatever was typed. A choice not made, or a day that is not one, is marked and nothing
  * is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's page.
- * Back on the charge's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its
- * way back and its stepping stand.
+ * Back on the charge's page, the page it opened from kept as the press carries it
+ * ({@see OpenedFrom::keptOrSent()}), so its way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */

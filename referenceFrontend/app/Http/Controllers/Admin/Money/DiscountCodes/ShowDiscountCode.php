@@ -29,39 +29,21 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/discount-codes/{discountCodeId}`: one discount code's page, which is its form (docs/design.md
- * PAY-17, ADM-1, D317, readDiscountCode), under its head, in two sections: Details, the form, and Claims,
- * after it. Opened from the list of codes, its head steps through that list ({@see Stepping}, with
- * readDiscountCodeNeighbors asked in the round after the code is given) and Back leads to the list as it
- * was paged; opened from another page of the admin screens, Back alone leads there ({@see OpenedFrom});
- * opened any other way, Back alone leads to the list, "Back to Discount codes". Every link and form of the
- * page that comes back to it carries where it was opened from ({@see self::fromList()}), so a press keeps its
- * stepping and its way back.
- *
- * Details holds the code's own fields, open and filled in, which the head's Save sends
- * ({@see ChangeDiscountCode}): its description, its uses in all and for each person, and its first and last
- * day. Beside them, as text, what never changes or is set elsewhere: what it takes off, of which type of
- * line, for whom, how many times it is used, in a part of its own that holds no field ({@see self::USES}),
- * and when it was ended. For a person who may not change codes every field and Save are drawn disabled
- * with the kit's sentence. The head's status is the code's today; More holds End now for a code not ended,
- * behind its "are you sure", drawn disabled with the kit's sentence for a person who may not change codes.
- *
- * Claims is every claim of the code, released ones included, the newest first, a page of the API's list at
- * a time, or only those of one order (listDiscountCodeClaims), so a claim stranded by an order that never
- * ended is found however old it is: the one list of the page, drawn from what the list declares
- * ({@see DiscountCodeClaimList}), whose route is this page, so the list's bar over it (one form with Order,
- * sent by its one Apply, then Clear all) and its pager under it lead to this page's own address with the
- * list's fields in its query. An address the list's reader had to mend is answered with a redirect to the
- * address as mended before anything is read, the list the page was opened from kept. A refusal of the
- * claims is shown over their rows in the API's words. A claim that counts offers Release, which asks a
- * reauthentication; it is a record of its own, and its press redraws the list, the head and the uses
- * ({@see self::CLAIMS}), never the form: a claim released does not move the code's version tag, so the
- * form stays as typed and its next Save is not refused for it.
- *
- * The page reads the organization, whose day gives the status and whose time zone the bar's days are in,
- * the code and the page of its claims in one round ({@see ApiPool}), then the list's neighbors where the
- * address carries the list. Drawn after a refusal of Save, the form holds what was typed and the tag it was
- * sent with.
+ * `GET /admin/discount-codes/{discountCodeId}`: one discount code's page, which is its form (PAY-17,
+ * ADM-1, D317, readDiscountCode), under its head, in two sections, Details and Claims. Details holds the
+ * code's own fields, which the head's Save sends, its description, its uses in all and for each person and
+ * its first and last day, and beside them as text what never changes or is set elsewhere: what it takes
+ * off, of which type of line, for whom, how many times it is used and when it was ended. The head's status
+ * is the code's today, and More holds End now for a code not ended, behind its "are you sure". Claims is
+ * every claim of the code, released ones included, the newest first, a page at a time or only those of one
+ * order, so a claim stranded by an order that never ended is found however old it is; a claim that counts
+ * offers Release, which asks a reauthentication and redraws the list, the head and the uses, never the
+ * form, since a claim released does not move the code's version tag. Every field, Save, End now and
+ * Release are drawn disabled with the kit's sentence for a person who may not do that. Opened from the list
+ * of codes its head steps through that list and Back leads to the list as it was paged; opened from another
+ * page Back alone leads there; opened any other way Back alone leads to the list. Every link and form of
+ * the page carries the page it opened from, so a press keeps its stepping and its way back. Drawn after a
+ * refusal of Save, the form holds what was typed and the tag it was sent with.
  */
 final readonly class ShowDiscountCode
 {
@@ -177,7 +159,6 @@ final readonly class ShowDiscountCode
         if ($read instanceof Refusal) {
             return $this->pages->refusedPage($read, 'readDiscountCode', 'Discount code');
         }
-        // The neighbors are read once the code is given.
         $steps = $this->stepping->ask($request, DiscountCodeList::ROUTE, DiscountCodeList::OPERATION, $discountCodeId, 'admin.discountCodes.show', 'discountCodeId');
         if ($steps !== null) {
             $this->pool->send();

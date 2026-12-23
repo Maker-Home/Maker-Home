@@ -47,48 +47,31 @@ use Square\Types\Payout;
 use Square\Types\PayoutEntry;
 
 /**
- * What Square reports over a period, read for the core (PAY-51, PAY-61, PAY-62, SEC-45),
- * through its Payouts, Payments, Orders, Customers and Locations APIs, each call made through Square's
- * SDK ({@see SquareSdk}) by its request types and read from its typed answers. It only reads.
+ * What Square reports over a period, read through its Payouts, Payments, Orders, Customers, Catalog and
+ * Locations APIs by Square's SDK (PAY-14, PAY-18, PAY-51, PAY-61, PAY-62, SEC-45), and only read.
  *
- * Payouts are read for every location the settings name, the payments location first. A payout is read
- * with its entries: what its charges came to is the charges' gross, what it took back the refunds' and
- * the disputes' gross, the fees the entries' fees with the entries that are themselves a fee (a deposit's
- * fee, a fee, the tax on a fee, a third party's fee) and any fee Square took from the payout itself, any
- * other entry an adjustment, and what it paid out the payout's own amount, which is below nothing where
- * it took more back than it carried. A payout Square says is paid is reported and one that failed is not;
- * a page that holds one still on its way is refused, so the core reads the period again once it is paid.
- *
- * The payments taken outside are those Square completed at each location the settings name for the
- * register, read twice over for each location: those made in the period, and then those changed in it
- * that were made before it, such as a sale given back later or one that completed late, each as it now
- * stands. Each carries the tax its order collected where it has an order, shared among the order's
- * payments by their amounts when it was paid in parts, what was given back of it and of its tax, the name
- * of its location, and its customer, with the customer's email address where the buyer gave none at the
- * register and Square knows one, and when Square last changed it. A payment this plugin's own application made carries the system's
- * reference where it is of the system's form, so the core reads it in only once; one whose reference
- * Square kept only as its digest is left out, since it is the system's own and cannot be marked so; any
- * other payment of the application is read in with no reference.
- *
- * A payment made on one of the seller's Square invoices is a payment at the invoice's location like any
- * other, so it is read with the rest where that location is one the settings name. It is reported on the
- * channel Invoice where Square says the product it was made through is its invoices
- * (`application_details.square_product`, INVOICES, as Square's reference of the payment's application
- * details documents it), and on the channel Register otherwise. Nothing of the invoice itself is read.
- *
- * Where the settings name the catalogue items or categories whose sales are donations (docs/design.md
- * PAY-18), a payment carries its share of its order's donation lines, shared as the tax is, and the
- * donation lines its own refunds' return orders gave back, held to its share and to what it gave back;
- * the tax given back is held so too, and neither is moved to a payment of the order that was not
- * refunded. A refund that names no line given back gives back nothing of a donation, and the read says
- * so in one warning. A line is a donation where the item of the
- * variation it names, as Square's catalogue reads it, is named, or one of the item's categories or its
- * reporting category is. A line that names no catalogue variation, such as a custom amount, never is.
- * Nothing is read of the catalogue where the setting is empty.
- *
- * A cursor it hands back is the place it reached, a colon and Square's own cursor there as Square gave
- * it; one it did not give is refused, and one Square no longer takes, since Square's live minutes, is
- * answered as unavailable, so the core begins the period again.
+ * Payouts are read for every location the settings name, the payments location first, each with its
+ * entries: the charges' gross is what was charged, the refunds' and disputes' gross what was taken back,
+ * the entries' fees with the entries that are themselves a fee and any fee Square took from the payout
+ * itself are the fees, any other entry is an adjustment, and the payout's own amount is what was paid
+ * out, below nothing where more was taken back than carried. A payout Square says is paid is reported, a
+ * failed one is not, and a page holding one still on its way is refused so the period is read again once
+ * it is paid. The payments taken outside are those Square completed at each register location, read
+ * twice over: those made in the period, then those changed in it that were made before it, each as it
+ * now stands. Each carries its share of its order's tax, shared among the order's payments by their
+ * amounts, what was given back of it and of its tax, its location's name, its customer with the
+ * customer's email address where the buyer gave none, and when Square last changed it; it is reported on
+ * the channel Invoice where `application_details.square_product` is INVOICES and on Register otherwise,
+ * and nothing of an invoice itself is read. A payment of this plugin's own application carries the
+ * system's reference where it is of the system's form, so it is read in only once; one whose reference
+ * Square kept only as its digest is left out, since it is the system's own and cannot be marked so. Where
+ * the settings name the catalogue items or categories whose sales are donations, a payment carries its
+ * share of its order's donation lines, shared as the tax is, and what its own refunds' return orders gave
+ * back of them, held to its share and to what it gave back, as the tax given back is; a refund that names
+ * no line given back gives back nothing of a donation, said in one warning, and a line that names no
+ * catalogue variation never is one. A cursor handed back is the place reached, a colon and Square's own
+ * cursor there; one Square has let lapse, since its cursors live minutes, is answered as unavailable, so
+ * the period begins again.
  */
 final readonly class SquareReading
 {
@@ -126,7 +109,7 @@ final readonly class SquareReading
      * @param  SquareSettings  $settings  The settings.
      * @return PaymentSettlementPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                       `unavailable` for settings that are not complete, Square
-     *                                       refusing the call or no longer taking the cursor, a payout of
+     *                                       refusing the call or having let the cursor lapse, a payout of
      *                                       the page still on its way, or a payout that does not add up.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
@@ -191,8 +174,8 @@ final readonly class SquareReading
      * @param  SquareSettings  $settings  The settings.
      * @return ExternalPaymentPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                     `unavailable` for settings that are not complete, or Square
-     *                                     refusing a call, its catalogue's among them, or no longer taking
-     *                                     the cursor.
+     *                                     refusing a call, its catalogue's among them, or having let the
+     *                                     cursor lapse.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -333,7 +316,7 @@ final readonly class SquareReading
      * One entry of a payout as an item of it (INT-18): a charge by its payment's id, a refund by its refund's
      * id, a dispute by its dispute's id, taken back or, above nothing, given back, a fee by the entry's id, and
      * any other entry as an adjustment by the entry's id; each with its gross and its fee. Square's own words
-     * for the entries and their details are its payout entries' (docs/design.md section 21, to confirm).
+     * for the entries and their details are its payout entries' (to confirm against Square's reference).
      *
      * @param  PayoutEntry  $entry  The entry, as Square's SDK reads it.
      * @param  string  $currency  The payout's currency, which {@see summed()} checked the entry is in.
@@ -462,7 +445,7 @@ final readonly class SquareReading
      * of it, what its own refunds' return orders gave back of the tax and of the donation as each return
      * was given out ({@see allotted()}), held to its share of each and to what it gave back
      * ({@see heldTo()}), its share of its order's donation, when Square last changed it, the buyer's
-     * address, else its customer's, and its channel: Invoice where it was made through Square's invoices.
+     * address, else its customer's, and its channel: Invoice for a payment made through Square's invoices.
      *
      * @param  SquarePayment  $payment  The payment, as Square's SDK reads it.
      * @param  array<string, array{id: string, amount: Money, tax: ?Money, donation: ?Money, givenBack: ?Money}>  $figures  What each payment of the page took, by its id ({@see figures()}).
@@ -1133,7 +1116,7 @@ final readonly class SquareReading
     }
 
     /**
-     * The refusal of a cursor Square no longer takes, since its cursors live minutes.
+     * The refusal of a cursor Square has let lapse, since its cursors live minutes.
      */
     private static function cursorLapsed(): Refusal
     {

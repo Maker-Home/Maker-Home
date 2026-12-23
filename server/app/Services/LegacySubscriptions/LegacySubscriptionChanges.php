@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * What an admin does to a legacy subscription by hand (PAY-53, PAY-55, PAY-56, R184): make
+ * What an admin does to a legacy subscription by hand (PAY-53, PAY-55, PAY-56): make
  * one, link one to another membership, or record that one ended at the payment company where no report said
  * so. No admin moves a member to a saved method: the move is the member's, and its read says where it stands
  * (PAY-59).
@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
  * Each runs inside the operation's transaction, under the lock a subscription's reports are taken under
  * where the company's id for it is known, so an admin's change and a report of the same subscription are
  * taken one after the other. A membership the body names is answered as one that does not exist where the
- * caller may not see its person's name (R129).
+ * caller may not see its person's name (PRM-8).
  */
 final readonly class LegacySubscriptionChanges
 {
@@ -166,8 +166,7 @@ final readonly class LegacySubscriptionChanges
 
     /**
      * The subscription, read again under the lock its reports are taken under and with its row locked: what
-     * each change takes before it writes, and what the check of its `If-Match` takes first (docs/design.md
-     * API-26).
+     * each change takes before it writes, and what the check of its `If-Match` takes first (API-26).
      *
      * @param  LegacySubscription  $subscription  The subscription.
      * @return LegacySubscription|Refusal A refusal with code `unavailable` while a report holds it past the wait.

@@ -19,8 +19,7 @@ use App\Support\Admin\Lists\ListQuery;
  * The Billing switch list as it declares itself (ADM-1, MIG-16, MIG-17,
  * listBillerSwitches): Biller, Ready and Renews at the source, each shown from the start, and the order
  * Paid through. It has no search, no built-in views, no report and no stepping. The contract names no
- * permission on any filter. It asks the API for a page of the list with the query as the list's reader
- * kept it, fifty memberships a page.
+ * permission on any filter. A page is fifty memberships.
  */
 final readonly class BillerSwitchList
 {

@@ -29,8 +29,8 @@ final readonly class Purchase
      * @param  \DateTimeInterface  $expiresAt  When it stops being payable; for a seat, when the seat is let go.
      * @param  PurchaseSubject  $subject  What it buys from.
      * @param  int  $quantity  Seats, or 1.
-     * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced; while it is open, priced without a discount code that no longer holds for its buyer today, which is what paying it would charge.
-     * @param  bool  $discountCodeApplied  Whether a discount code is kept with it and its price takes it; false where none is, or where the code kept no longer holds for its buyer today (used up, ended or past its days), which then is left out of the price and dropped at the next payment or change. The code itself is never given.
+     * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced; while it is open, priced without a discount code that does not hold for its buyer today, which is what paying it would charge.
+     * @param  bool  $discountCodeApplied  Whether a discount code is kept with it and its price takes it; false where none is, or where the code kept does not hold for its buyer today (used up, ended or past its days), which then is left out of the price and dropped at the next payment or change. The code itself is never given.
      * @param  bool  $savesMethod  Whether the card entered is saved for later charges.
      * @param  PaymentPluginUse  $checkoutUse  What its checkout is for, the use listPaymentPlugins is asked with: recurringCharges where it saves the card entered, and singlePayments otherwise. A checkout that asks to save the card asks recurringCharges whatever this says.
      * @param  list<PurchaseAgreement>  $agreements  Each agreement it asks, by agreement, then attendee; at most 25, and none once it is completed.
@@ -40,7 +40,7 @@ final readonly class Purchase
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $completedAt  When it was completed; null until then.
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled; null unless it was.
-     * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and not yet settled: while it is, nothing else pays or cancels it.
+     * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and still to settle: while it is, nothing else pays or cancels it.
      * @param  ?PurchaseRefund  $refund  Where the money of one that could not be given is: being refunded, refunded, held as credit until an admin decides, or released as credit to spend; null unless it is unfulfilled.
      * @param  Money  $creditApplied  What of the buyer's credit comes off its total: what it holds from its first checkout or its completion, no more than its total; while it is open and holds none, the least of the credit the buyer may spend now and its total; 0 for a buyer not on record.
      * @param  Money  $amountDue  What its checkout is for: its total less the credit that comes off, which startPurchaseCheckout is sent as expectedTotal; at 0 it is completed with completePurchase instead.

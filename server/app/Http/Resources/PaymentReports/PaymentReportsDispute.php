@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * A payer's dispute of a charge with their bank, as the API gives it (PAY-11): the charge
  * and the payment it disputes, where it stands, which is its newest report by the payment company's own
  * time, every report, and the notes admins wrote. Nothing was done to the member. It is the payer's money
- * (D187), and the notes, which name the admins who wrote them, are the admin class (SEC-10). The payer is
+ * (PRM-15), and the notes, which name the admins who wrote them, are the admin class (SEC-10). The payer is
  * a reference, given as every reference to a person is (SEC-10).
  */
 final readonly class PaymentReportsDispute implements PersonRecordResource
@@ -64,9 +64,7 @@ final readonly class PaymentReportsDispute implements PersonRecordResource
         );
     }
 
-    /**
-     * The payer who disputed.
-     */
+    /** The payer who disputed. */
     #[\Override]
     public function personId(): PublicId
     {

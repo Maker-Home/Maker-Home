@@ -19,8 +19,7 @@ use Illuminate\Http\Response;
  * payer of a case (PAY-26, PAY-35, addRecoveryCaseNote), a form's own page that opens in
  * a modal from the case's page or a row of the payments board. It takes a note of what was said, which
  * is kept as a note that records a contact, and says that the case then leaves the list of payments to
- * recover. With `return=board` the form goes back to the board's Open view. It makes one call, the case,
- * to name the payer.
+ * recover. With `return=board` the form goes back to the board's Open view. It names the payer.
  */
 final readonly class ShowLogContact
 {

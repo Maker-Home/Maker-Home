@@ -27,11 +27,11 @@ use Psr\Log\LoggerInterface;
  * {@see RefundOrders}'s, made in a savepoint, and carried out by {@see RefundWorker} as any refund is. Where
  * no refund can be made (a payment recorded by hand, an import with no company id, a plugin that cannot be
  * asked, a dispute, a company that refunds only the whole), nothing is ordered, it is logged at warning, and
- * the credit waits in the treasurer's list as before. While the order is under way it holds the credit, so a
+ * the credit waits in the treasurer's list. While the order is under way it holds the credit, so a
  * second call finds nothing left, a release is refused and another order is too large. Where it fails, the
  * credit awaits again and the payer is told so by `payment.unapplied`, which then reads that it is held.
  *
- * Whether an order is one made at once is worked out, never stored ({@see isAtOnce()}): ordered by nobody,
+ * Whether an order is one made at once is worked out, never stored: ordered by nobody,
  * naming no credit, its whole amount of the payment's credit awaiting a decision, and no lines.
  */
 final readonly class AutomaticRefunds
@@ -42,7 +42,7 @@ final readonly class AutomaticRefunds
     /**
      * @param  ConnectionResolverInterface  $connections  The savepoint the order and its confirmation are made in. Its default connection is asked at each call.
      * @param  RefundOrders  $orders  Orders and confirms the refund, and reads what of the credit is left.
-     * @param  RefundOrderedByColumn  $orderedByColumn  Whether an order may name nobody as its orderer yet.
+     * @param  RefundOrderedByColumn  $orderedByColumn  Whether an order may name nobody as its orderer.
      * @param  Dispatcher  $jobs  Pushes the message to the payer again where the refund failed.
      * @param  LoggerInterface  $log  The log.
      */
@@ -71,7 +71,8 @@ final readonly class AutomaticRefunds
             return null;
         }
         if (! $this->orderedByColumn->allowsNull()) {
-            // Until the migration that lets an order name nobody has run, the credit waits for the treasurer.
+            // An order the system makes names nobody, which the column must allow; where it does not, the credit
+            // waits for the treasurer (OPS-11).
             $this->log->warning('A payment could not be applied and is not refunded at once before the database is upgraded; it waits for the treasurer', ['paymentId' => $payment->public_id]);
 
             return null;

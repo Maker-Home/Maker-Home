@@ -11,17 +11,17 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * Proves a legacy notification by asking PayPal back (PAY-54 steps 2 and 3, SEC-26), as
- * PayPal documents it: the message is posted back to the confirmation address of the environment in the
- * settings, exactly as it came, after `cmd=_notify-validate&`, and PayPal answers `VERIFIED` or `INVALID`.
- * The address is never one the message names.
+ * Proves a legacy notification by asking PayPal back, as PayPal documents it (PAY-54 steps 2 and 3,
+ * SEC-26).
  *
- * One PayPal does not confirm is refused, and the core discards it and counts it against the address it
- * came from (SEC-28). One PayPal confirms is proven, named by the sender's id of its own
- * ({@see LegacyNotice::eventId()}), so one posted again is set aside. That holds for a message
- * meant for another account as well: anyone can have PayPal send their own account's messages here, and
- * a refusal would count them against PayPal's own address, which every account's messages come from, so
- * the account's own would be turned away (R204). Such a message is processed to nothing, which
+ * The message is posted back to the confirmation address of the environment in the settings, exactly as
+ * it came, after `cmd=_notify-validate&`, and PayPal answers `VERIFIED` or `INVALID`; the address is never
+ * one the message names. One PayPal does not confirm is refused, and so discarded and counted against the
+ * address it came from (SEC-28). One PayPal confirms is proven, named by the sender's id of its own
+ * ({@see LegacyNotice::eventId()}), so one posted again is set aside. That holds for a message meant for
+ * another account as well: anyone can have PayPal send their own account's messages here, and a refusal
+ * would count them against PayPal's own address, which every account's messages come from, so the
+ * account's own would be turned away (OPS-13). Such a message is processed to nothing, which
  * {@see PayPalPayments::handle()} decides. When PayPal cannot be asked now, or gives another answer,
  * nothing is told, and the message is asked about again later.
  */

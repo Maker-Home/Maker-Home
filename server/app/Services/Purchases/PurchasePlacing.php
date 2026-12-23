@@ -39,8 +39,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Placing a purchase (PAY-2, AGR-2; decision 11 of the plan): making what it bought, in the
- * transaction that records its charge as succeeded, or in the one that completes it with nothing to pay.
+ * Placing a purchase (PAY-2, AGR-2): making what it bought, in the transaction that records its charge
+ * as succeeded, or in the one that completes it with nothing to pay.
  *
  * The type's own locks are taken before any payer's, then the purchase's. Its type's part places it under
  * a savepoint and answers the payer, each person and one thing to bill for each line; each signature kept
@@ -48,25 +48,21 @@ use Psr\Log\LoggerInterface;
  * signed for by the buyer as their guardian; the invoice is raised to the payer from the purchase's own
  * lines, never priced again, so its total is the charge's amount; the charge is given its payer and its
  * lines; and the purchase is marked completed with what it made. A signature the purchase requires that
- * is refused, or whose version is gone, fails placing; any other such signature is said at error.
- *
- * A fault that passes, such as a deadlock, is not final. Where the type or a step after it throws on a try
- * that is not the last, placing throws {@see PlacingFailed}, so the whole transaction that records the
- * charge is rolled back and tried again; the worker tries it {@see TRIES} times in a row. Placing fails for
- * good only where the type answers that it cannot give it, or where it throws on the last try: then the
- * savepoint is rolled back, the buyer is put on record (from what was typed, with no sign-in, where none
- * is), the payment is recorded to them whole as a credit awaiting a decision, and the purchase reads
- * unfulfilled with the reason, which the ledger's one message to the payer tells them (PAY-24). A payment
- * received is never rolled back. A purchase canceled or run out before its payment arrived, as a charge
- * settled as not taken and later settled by hand as taken, is never placed: it ends unfulfilled the same
- * way, since its seat or its unit may be another's by then. A charge whose placing succeeded and whose
- * payment a handler of a paid line could not apply is recorded once more, by the worker, with nothing
- * placed, so a purchase is never both given and refunded. Each
- * failure is said at error with where it was thrown, and never with the words of a database's failure,
- * which can carry what was typed.
- *
- * A purchase with nothing to pay keeps nothing where it cannot be placed: no person, no record and no
- * change to it, so it stays open.
+ * is refused, or whose version is gone, fails placing; any other such signature is said at error. A fault
+ * that passes, such as a deadlock, is not final: where the type or a step after it throws on a try that is
+ * not the last, placing throws {@see PlacingFailed}, so the whole transaction that records the charge is
+ * rolled back and tried again, {@see TRIES} times in a row. Placing fails for good only where the type
+ * answers that it cannot give it, or where it throws on the last try: then the savepoint is rolled back,
+ * the buyer is put on record (from what was typed, with no sign-in, where none is), the payment is
+ * recorded to them whole as a credit awaiting a decision, and the purchase reads unfulfilled with the
+ * reason, which the ledger's one message to the payer tells them (PAY-24). A payment received is never
+ * rolled back. A purchase canceled or run out before its payment arrived, as a charge settled as not taken
+ * and later settled by hand as taken, is never placed: it ends unfulfilled the same way, since its seat or
+ * its unit may be another's by then. A charge whose placing succeeded and whose payment a handler of a
+ * paid line could not apply is recorded once more, by the worker, with nothing placed, so a purchase is
+ * never both given and refunded. Each failure is said at error with the place it was thrown, and never
+ * with the words of a database's failure, which can carry what was typed. A purchase with nothing to pay
+ * keeps nothing where it cannot be placed: no person, no record and no change to it, so it stays open.
  */
 final readonly class PurchasePlacing
 {
@@ -147,7 +143,7 @@ final readonly class PurchasePlacing
 
     /**
      * Place the purchase a charge that succeeded pays, inside the transaction that records it, before the
-     * payment is recorded: the charge is given its payer and, where it was placed, its lines. A purchase
+     * payment is recorded: the charge is given its payer and, if placed, its lines. A purchase
      * not completed that stands canceled or expired, as read before this charge's outcome is written, is not
      * placed and ends unfulfilled: its time to pay ran out. One still open while its charge is out is placed.
      *
@@ -212,8 +208,8 @@ final readonly class PurchasePlacing
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
      * @return PurchaseView|Refusal A refusal with code `paymentNeeded` where it has something to pay once the
-     *                              buyer's credit comes off, priced without a discount code that no longer
-     *                              holds, or where the code's use cannot be claimed; `notFound` for a buyer
+     *                              buyer's credit comes off, priced without a discount code that does not
+     *                              hold today, or where the code's use cannot be claimed; `notFound` for a buyer
      *                              merged into another person; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded`
      *                              or what its type answers; `priceUnavailable` or `currencyRefused` where the
      *                              price quote refuses to price it without that code; `unavailable` where its
@@ -235,7 +231,7 @@ final readonly class PurchasePlacing
                 if ($credit instanceof Refusal) {
                     return $credit;
                 }
-                // A code that no longer holds is taken off first, so a purchase it made free is now one to pay.
+                // A code that does not hold today is taken off first, so a purchase it made free is one to pay.
                 $refused = $this->purchases->refusalToPayFirst($fresh) ?? $this->prices->dropDeadCode($fresh);
                 if ($refused !== null) {
                     return $refused;
@@ -300,7 +296,7 @@ final readonly class PurchasePlacing
 
     /**
      * What follows a purchase's charge that was paid, once the payment is recorded, in that transaction:
-     * the type is told it was placed where it was, and what was typed is deleted. A purchase whose payment a
+     * the type is told it was placed, if it was, and what was typed is deleted. A purchase whose payment a
      * handler of a paid line could not apply was never left placed, so one placed was paid.
      *
      * @param  Checkout  $checkout  The checkout of the purchase, paid.
@@ -338,7 +334,7 @@ final readonly class PurchasePlacing
      * @param  ?Charge  $charge  The charge that pays it, locked; null for one with nothing to pay.
      * @param  int  $try  Which try this is, from 1.
      * @param  bool  $last  Whether it is the last try, on which a throw is answered as not given.
-     * @return Person|PurchaseRefused The payer where it was placed; why not otherwise.
+     * @return Person|PurchaseRefused The payer, if placed; why not otherwise.
      *
      * @throws PlacingFailed When it throws on a try that is not the last.
      */

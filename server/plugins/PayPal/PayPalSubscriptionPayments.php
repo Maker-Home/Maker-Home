@@ -16,30 +16,21 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * The payments PayPal took over a period for the subscriptions it runs itself, read for the core
- * (MIG-35) from PayPal's transaction search ({@see PayPalApi::searchTransactions()}), with
- * each record's payer asked for beside its details. It only reads.
+ * The payments PayPal took over a period for the subscriptions it runs itself, read from PayPal's
+ * transaction search ({@see PayPalApi::searchTransactions()}) with each record's payer asked for beside
+ * its details (MIG-35). It only reads.
  *
- * PayPal's search names, in `paypal_reference_id`, "the PayPal-generated base ID" of a record, and in
- * `paypal_reference_id_type` what that id is: `SUB` for a subscription. A record is kept when its id is of
- * that type, its event code is a payment received (T00xx), its amount is above nothing and its status is
- * the one the search gives a completed transaction, `S`; every other record (an order's or a transaction's
- * reference, a refund, a payment pending or denied) is left out. Each payment kept is named by the
- * subscription's id as its key and its own `transaction_id`, with its amount, its time, and the payer's
- * `email_address` where it is an email address. To confirm against PayPal's production account: that a
- * legacy subscription's payment carries its `I-` id there with the type `SUB`, which event code it
- * carries (any T00xx is taken, so the code need not be T0002), and that the payer is answered to a REST
- * app with Transaction search alone.
- *
- * The period is read in windows of at most {@see PayPalReading::WINDOW_DAYS} days, the oldest first. A page
- * is one page of PayPal's search, of as many records as the page asks; its cursor is `<window>:<page>`, the
- * window counted from 0 and the page from 1, and a cursor of any other shape, or of a window outside the
- * period, is refused. The pages of one reading share the access token the API keeps, asked for again
- * only as it nears its end ({@see PayPalApi::accessToken()}), and a 401 asks one more once.
- *
- * A search PayPal does not allow (403, or 401 again with a new token) is refused `settingsNeeded`, with words
- * that say to give the REST app Transaction search; PayPal failing on its side is refused `unavailable`. No
- * id, amount or address is logged, and none is in a refusal or an exception.
+ * The period is read in windows of at most {@see PayPalReading::WINDOW_DAYS} days, the oldest first. A
+ * page is one page of PayPal's search, of as many records as the page asks; its cursor is
+ * `<window>:<page>`, the window counted from 0 and the page from 1, and a cursor of any other shape, or
+ * of a window outside the period, is refused. The pages of one reading share the access token the API
+ * keeps, asked for again only as it nears its end ({@see PayPalApi::accessToken()}), and a 401 asks one
+ * more once. A search PayPal does not allow (403, or 401 again with a new token) is refused
+ * `settingsNeeded`, with words that say to give the REST app Transaction search; PayPal failing on its
+ * side is refused `unavailable`. No id, amount or address is logged, and none is in a refusal or an
+ * exception. To confirm against PayPal's production account: that a legacy subscription's payment
+ * carries its `I-` id there with the type `SUB`, which event code it carries (any T00xx is taken, so the
+ * code need not be T0002), and that the payer is answered to a REST app with Transaction search alone.
  */
 final readonly class PayPalSubscriptionPayments
 {
@@ -148,9 +139,14 @@ final readonly class PayPalSubscriptionPayments
     }
 
     /**
-     * A record of the search as a subscription's payment; null for a record that is not one: one whose
-     * reference is not a subscription's, whose event code is not a payment received, whose amount is not
-     * above nothing, or whose status is not completed.
+     * A record of the search as a subscription's payment; null for a record that is not one. PayPal's
+     * search names, in `paypal_reference_id`, the PayPal-generated base id of a record, and in
+     * `paypal_reference_id_type` what that id is: `SUB` for a subscription. A record is kept when its id is
+     * of that type, its event code is a payment received (T00xx), its amount is above nothing and its
+     * status is the one the search gives a completed transaction, `S`; every other record (an order's or a
+     * transaction's reference, a refund, a payment pending or denied) is left out. Each payment kept is
+     * named by the subscription's id as its key and its own `transaction_id`, with its amount, its time,
+     * and the payer's `email_address` where it is an email address.
      *
      * @param  array<array-key, mixed>|scalar|null  $detail  An item of `transaction_details`, as decoded.
      *

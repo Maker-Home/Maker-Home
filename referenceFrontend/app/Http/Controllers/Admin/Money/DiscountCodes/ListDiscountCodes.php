@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
  * line, its uses against its limit, its days, and its status today. Each row's code leads to its page with
  * the list's address, so that page steps through the list. New discount code leads to the new code's page,
  * and is drawn disabled for a person who may not make codes. An address the list's reader had to mend is
- * answered with a redirect to the address as mended. It makes one call.
+ * answered with a redirect to the address as mended.
  */
 final readonly class ListDiscountCodes
 {

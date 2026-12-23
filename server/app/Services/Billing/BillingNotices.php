@@ -29,13 +29,13 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The billing schedule's four notices to a payer, sent ahead of a renewal (PAY-20, R669,
+ * The billing schedule's four notices to a payer, sent ahead of a renewal (PAY-20,
  * MSG-2, NTF-9): a yearly renewal coming, with the day and the amount, since the amount is large and long
  * forgotten; a saved card that expires before the next renewal, with the way to save another; a saved card
  * that has expired, with the next day something would be charged to it and the way to save another; and a
  * payer who holds no saved method that can be charged, with the way to save one. Each is sent by a job the
  * announcer pushes once, and checks its reason when it is sent: a renewal that will not fall on that day
- * after all, a card no longer the saved one, and a payer who saved a method meanwhile, tell nothing. None
+ * after all, a card that is not the saved one now, and a payer who saved a method meanwhile, tell nothing. None
  * may be switched off, since each is about the person's own money (NTF-3), and the two about a card go on
  * every channel the payer has, whatever they chose, since missing one costs them their membership (NTF-9),
  * and so are told as {@see PersonOfHook} tells a person: by email at the address they sign in with as well,

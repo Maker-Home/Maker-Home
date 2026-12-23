@@ -6,9 +6,7 @@ namespace App\Http\Resources\Reimbursements;
 
 use App\Support\Contract\MayBeLeftOut;
 
-/**
- * A page of reimbursement requests (PAY-76, PAY-78), the oldest first.
- */
+/** A page of reimbursement requests (PAY-76, PAY-78), the oldest first. */
 final readonly class ReimbursementRequestList
 {
     /**

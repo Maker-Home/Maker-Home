@@ -10,16 +10,14 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (INT-6): the
- * seller's access token, the application's id that the payment form is loaded under, the location its
+ * The plugin's settings as saved, read and checked once for each call (INT-6).
+ *
+ * The seller's access token, the application's id the payment form is loaded under, the location its
  * payments are taken at, whether it is Square's sandbox, the webhook subscription's signature key and
  * notification address, the locations whose register payments are read in, and the catalogue items or
- * categories whose sales at the register are donations. Nothing here comes from
- * Laravel's configuration or the environment. The API version is no setting: Square's SDK names it
- * ({@see SquareSdk}), and a value stored under the setting it once was is never read.
- *
- * A setting that is not set, or is not of the form Square gives it, is a refusal that names the setting
- * and never its value. Neither secret is ever shown in a dump.
+ * categories whose sales at the register are donations. The API version is no setting: Square's SDK
+ * names it. A setting that is not set, or not of the form Square gives it, is a refusal that names the
+ * setting and never its value. Neither secret is shown in a dump.
  */
 final readonly class SquareSettings
 {

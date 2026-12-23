@@ -29,8 +29,8 @@ use App\Support\Refusal;
 /**
  * Raise an invoice to a person by hand (PAY-19, PAY-13, INT-10): a fee or a materials fee,
  * for a stated reason, due on a day. Its lines are priced through the price quote before anything is written, so a tax or a
- * rule applies to a line raised by hand as to any other, and a quote that cannot be given raises nothing
- * (D103). The payer is told of it, by a notice that cannot be switched off. Charging it to the payer's
+ * rule applies to a line raised by hand as to any other, and a quote that cannot be given raises nothing.
+ * The payer is told of it, by a notice that cannot be switched off. Charging it to the payer's
  * saved method is a second act of its own. It takes an `Idempotency-Key`, so a second press raises no
  * second invoice (API-4).
  *
@@ -40,7 +40,7 @@ use App\Support\Refusal;
  *
  * A person not on file, one merged into another, one the caller does not reach and one whose money the caller
  * may not be given are each `unknownReference`, in the same words and before anything is priced or written, so the answer
- * tells nobody whether the id is a person's (R129, SEC-10).
+ * tells nobody whether the id is a person's (SEC-10).
  *
  * An integration key given the permission raises one too, and the invoice records the key as who raised it (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
  */

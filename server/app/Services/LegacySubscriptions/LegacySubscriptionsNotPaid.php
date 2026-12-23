@@ -31,20 +31,18 @@ use Psr\Log\LoggerInterface;
 
 /**
  * A payment of a subscription the payment company runs itself that failed, was skipped, or did not come
- * (PAY-56, PAY-58, INT-16). The system cannot charge such a subscription, so nothing here
- * retries anything.
+ * (PAY-56, PAY-58, INT-16).
  *
- * The membership's term is invoiced if it is not, telling nobody, and a case of a failed payment opens for
- * its line under the cause `subscriptionNotPaid`, which runs the subscription's own sequence of messages:
- * fix it at the payment company, or pay here. A thing has one open case, so a second failure of the same
- * term adds nothing. The payment company retries a skipped payment itself, and one that arrives pays the
- * line, so the case is recovered. A failure older than a payment on record, and one of a subscription that
- * ended, change nothing. While the import source bills the membership, a shadow row says that a
- * case would have opened (MIG-37).
- *
- * Silence is news too ({@see openLate()}): a payment is expected one interval after the last, by the
- * interval the company last reported or else by the plan's term, and when it is some days late (a setting)
- * with nothing on record, the same is done, once for each term.
+ * The system cannot charge such a subscription, so nothing here retries anything. The membership's term is
+ * invoiced if it is not, telling nobody, and a case of a failed payment opens for its line under the cause
+ * `subscriptionNotPaid`, which runs the subscription's own sequence of messages: fix it at the payment
+ * company, or pay here. A thing has one open case, so a second failure of the same term adds nothing. The
+ * payment company retries a skipped payment itself, and one that arrives pays the line, so the case is
+ * recovered. A failure older than a payment on record, and one of a subscription that ended, change
+ * nothing. While the import source bills the membership, a shadow row says that a case would have opened
+ * (MIG-37). Silence is news too: a payment is expected one interval after the last, by the interval the
+ * company last reported or else by the plan's term, and when it is some days late (a setting) with nothing
+ * on record, the same is done, once for each term.
  */
 final readonly class LegacySubscriptionsNotPaid
 {

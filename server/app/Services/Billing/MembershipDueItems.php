@@ -47,15 +47,14 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
  * (MEM-11, which nothing bills, so nothing holds a reduced amount), one canceled (MEM-9,
  * which runs to the end of what is paid and is charged no more), one whose end falls before its next
  * term, one with no last day paid for, and one that is neither good nor in grace now and whose term does
- * not start on the day asked: lapsed, ended or not yet started, which a member comes back from by joining
+ * not start on the day asked: lapsed, ended or unstarted, which a member comes back from by joining
  * again (PAY-29). A term is billed on the day it falls due whatever the plan's grace, so a plan with no
  * grace renews. It leaves out, as due and held, each with its reason for the billing run: one under a
  * renewal hold ({@see RenewalHolds}); one whose last term raised here is still unpaid, which is not
  * invoiced again until that term is paid or the membership ends; and one that lapsed before its term was
  * invoiced, written once under the day that term fell due. A line of an invoice an import brought never
- * holds a renewal back. A term that its membership's end falls inside is billed up to that end.
- *
- * A membership billed here with a free month left has its next term marked with the reason of the month it
+ * holds a renewal back. A term that its membership's end falls inside is billed up to that end. A
+ * membership billed here with a free month left has its next term marked with the reason of the month it
  * uses, the oldest grant's first, and the price rule of free months takes it off whole (PAY-73). A monthly
  * term is the term it always is; a longer term is one month in its place, to the day before the billing
  * day after it, priced by the same proration, so each month left moves the next charge of a yearly term
@@ -93,7 +92,7 @@ final readonly class MembershipDueItems implements DueItemSource
     ) {}
 
     /**
-     * The payers with a membership's term due on a day, or before it and not yet invoiced.
+     * The payers with a membership's term due on a day, or before it and uninvoiced.
      *
      * @param  string  $date  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills the memberships asked about.
@@ -113,7 +112,7 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * The terms of one payer's memberships due on a day, or before it and not yet invoiced: what
+     * The terms of one payer's memberships due on a day, or before it and uninvoiced: what
      * {@see listItemsDueByPayer()} answers for that payer and day.
      *
      * @param  string  $payerPersonId  The payer's public id.
@@ -127,8 +126,8 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * The terms of some payers' memberships due on each day asked of each payer, or before it and not yet
-     * invoiced, in a number of statements that does not grow with the payers, the days or the memberships.
+     * The terms of some payers' memberships due on each day asked of each payer, or before it and
+     * uninvoiced, in a number of statements that does not grow with the payers, the days or the memberships.
      *
      * @param  array<string, list<string>>  $daysByPayer  The days asked of each payer, `Y-m-d`, by the payer's public id.
      * @param  MembershipBiller  $biller  Who bills the memberships asked about.

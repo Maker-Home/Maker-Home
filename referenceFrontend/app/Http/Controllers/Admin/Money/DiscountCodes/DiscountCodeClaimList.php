@@ -17,8 +17,7 @@ use App\Support\Admin\Lists\ListQuery;
  * code's page ({@see ShowDiscountCode}), whose section Claims draws it, so the list's filter and page stand
  * in the query of the code's own address; the route takes the code's id, the filter of the code, set
  * elsewhere, which the list's reader takes from the path. It has no search, no orders, no built-in views,
- * no report and no stepping. The contract names no permission on its filter. It asks the API for a page of
- * the list with the query as the list's reader kept it, in the round the code's page reads together.
+ * no report and no stepping. The contract names no permission on its filter.
  */
 final readonly class DiscountCodeClaimList
 {
@@ -55,7 +54,7 @@ final readonly class DiscountCodeClaimList
     }
 
     /**
-     * A page of the code's claims, added to the reads sent together and not yet sent.
+     * A page of the code's claims, added to the reads sent together.
      *
      * @param  string  $discountCodeId  The code's id.
      * @param  ListQuery  $query  The list's query, its page included.

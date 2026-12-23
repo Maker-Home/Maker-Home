@@ -12,17 +12,17 @@ use App\Support\Checkouts\CheckoutView;
 use App\Support\PublicId;
 
 /**
- * A checkout, as the API gives it (PAY-2, PAY-24, docs/design.md section 8.2; decision 24 of the plan):
+ * A checkout, as the API gives it (PAY-2, PAY-24, `reference/ledger.md`):
  * where it stands, what it charges and whether it saves the method entered, and, once it is settled, the
  * payment it made or why it failed. It carries no field of a person, so it is read with its secret alone.
- * A client that completed one reads it until it is settled. Its presentation is given where it was just
- * begun, or begun again, and is null on a read.
+ * A client that completed one reads it until it is settled. Its presentation is given in the answer that began
+ * it, or began it again, and is null on a read.
  */
 final readonly class CheckoutsCheckout
 {
     /**
      * @param  PublicId  $id  The checkout's id, which is no credential.
-     * @param  CheckoutsState  $state  Where it stands: open waits for the payer's entry, and pending is not yet settled.
+     * @param  CheckoutsState  $state  Where it stands: open waits for the payer's entry, and pending waits to be settled.
      * @param  CheckoutPurpose  $purpose  What it is for.
      * @param  ?PublicId  $purchaseId  The purchase it pays; null for one of invoices or one that only saves a method.
      * @param  PublicId  $pluginId  The payment plugin it is at.

@@ -17,9 +17,8 @@ use Illuminate\Http\Response;
  * `GET /admin/people/{personId}/credit-payouts/new`: the first step of paying out a person's credit
  * (PAY-41, SEC-59, orderCreditPayout): how much of it, how it is paid (cash, a check or a
  * bank transfer) and a note. Nothing is written on this step: the next page names the amount and the
- * person, and the credit is spent only once that is confirmed ({@see ShowPayoutOrder}). It makes two
- * calls, the person and the account, which says what they have in credit. A modal shows it; it is a
- * page of its own with script off.
+ * person, and the credit is spent only once that is confirmed ({@see ShowPayoutOrder}). It says what the
+ * person has in credit. A modal shows it; it is a page of its own with script off.
  */
 final readonly class ShowOrderPayout
 {
@@ -54,7 +53,6 @@ final readonly class ShowOrderPayout
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Pay out credit');
         }
-        // The person's account is read once the person is given.
         $account = $this->pool->readAccount($personId)->answer();
         if ($account instanceof Refusal) {
             return $this->pages->refusedPage($account, 'readAccount', 'Pay out credit');

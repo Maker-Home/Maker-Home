@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * What was typed for each purchase not yet completed (PAY-2, SEC-64, LOG-3): one row for an
+ * What was typed for each purchase still open (PAY-2, SEC-64, LOG-3): one row for an
  * open purchase in the working table `purchase_details`, holding under the keyring the name and email a
  * buyer not on record typed, the type's own typed details, the code as typed and each signature with its
  * moment. It is written only here, is deleted when the purchase is completed or ends unfulfilled, and is
@@ -92,8 +92,8 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
      * Whether a purchase still open keeps a signature of one version of an agreement, given before its person is on
      * record and recorded only when the purchase completes (AGR-1, AGR-2): such a version counts as signed, so it is
      * not deleted from under the checkout. A purchase is open while it is not completed, canceled or unfulfilled,
-     * and it has not run out, or a checkout of it can still be paid, or a charge of it is not yet settled; one that
-     * ended so can no longer record the signature. Only the open purchases' details are read and decrypted, which
+     * and it has not run out, or a checkout of it can still be paid, or a charge of it is unsettled; one that
+     * ended so cannot record the signature. Only the open purchases' details are read and decrypted, which
      * are few and short-lived, since what is kept is encrypted and cannot be asked by version in the database. What
      * is kept for an open purchase that does not decrypt with the keys this process holds may hold the signature, so
      * the version counts as signed, with a line in the log, and never fails the call.

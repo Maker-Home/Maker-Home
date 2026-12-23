@@ -12,12 +12,11 @@ use App\Services\Purchases\PurchasePlacing;
 use App\Support\Refusal;
 
 /**
- * Complete a purchase that has nothing to pay (PAY-2): the page that pays a purchase calls
- * it in place of a checkout where nothing is due, as for a free session, or where the buyer's credit covers its
- * total (PAY-32): that credit is then kept as its hold and spent on its invoice, with no checkout, charge or
+ * Complete a purchase that has nothing to pay (PAY-2), in place of a checkout: where nothing is due, as
+ * for a free session, or where the buyer's credit covers its total (PAY-32): that credit is then kept as its hold and spent on its invoice, with no checkout, charge or
  * receipt, and its `amountDue` is nothing. What it bought is made at
  * once, as a paid purchase's is when its charge succeeds, and the use of the discount code kept with it is
- * claimed in the same transaction (PAY-17). A discount code kept with it that no longer holds is taken off
+ * claimed in the same transaction (PAY-17). A discount code kept with it that does not hold now is taken off
  * first, so a purchase it made free is then one with something to pay, `paymentNeeded`, as is one whose
  * code's last use another order claimed at that moment. A purchase with something to pay is completed by
  * paying it, and one completed already is answered as it stands. Where what it buys cannot be given now,
@@ -44,11 +43,11 @@ final readonly class CompletePurchase
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret, or a buyer merged
      *                                  into another person; `paymentNeeded` where something is due once the
-     *                                  buyer's credit comes off; `purchaseExpired` for one no longer open;
+     *                                  buyer's credit comes off; `purchaseExpired` for one that is not open;
      *                                  `paymentUnderWay` while a charge for it is not settled;
      *                                  `agreementNeeded` naming each agreement still to sign;
      *                                  `priceUnavailable` or `currencyRefused` where it cannot be priced
-     *                                  without a code that no longer holds; `unavailable` where what it buys cannot be given now; and what its type
+     *                                  without a code that does not hold now; `unavailable` where what it buys cannot be given now; and what its type
      *                                  refuses now.
      */
     public function __invoke(CompletePurchaseRequest $request, Purchase $purchaseId): PurchaseResource|Refusal

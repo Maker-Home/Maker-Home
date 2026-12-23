@@ -56,28 +56,24 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Checkouts (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12, docs/design.md section 8.2; decisions 23 and
- * 24 of the plan): a checkout is begun at a payment plugin, completed with what the payer's entry gave,
- * read until it is settled, and tried again after a decline.
+ * Checkouts (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12, `reference/ledger.md`): a checkout is begun
+ * at a payment plugin, completed with what the payer's entry gave, read until it is settled, and tried
+ * again after a decline.
  *
  * Beginning one asks the checkout guard first, and refuses, before the plugin is asked, a redirect whose
  * addresses no registered client holds exactly, an invoice in another currency than the organization
  * charges in, a line billed elsewhere or of an invoice an import brought that its source still bills, and
  * invoices that owe nothing. It makes the id of the charge it will order and begins the checkout at the
  * plugin under it, inside the caller's transaction, before anything is written: the one call to a payment
- * company an operation waits on (decision 23), which moves no money, and a checkout begun there whose
- * transaction rolls back runs out there by itself. It then writes the checkout with the part of each line
- * it pays, and the fingerprint of a secret of at least 128 random bits, which is answered once.
- *
- * Completing one asks {@see PaymentCheckoutCompletion::refusalOfEntry()} of the entry before anything is
- * recorded, orders the charge under the checkout's reference through {@see Charger::chargeEntry()}, which
- * keeps every guard of a charge, and keeps the entry for the worker ({@see CheckoutEntries}); one that
- * only saves a method pushes its own worker's job. A checkout completed already answers as it stands, so
- * completing twice charges once. A checkout that failed is begun again at the plugin under a new
- * reference, after the guard is asked again, and keeps its secret.
- *
- * Where a checkout stands is derived ({@see stateOf()}), never stored. Each of its writes is in the
- * caller's transaction, or one of its own.
+ * company an operation waits on, which moves no money, and a checkout begun there whose transaction rolls
+ * back runs out there by itself. It then writes the checkout with the part of each line it pays, and the
+ * fingerprint of a secret of at least 128 random bits, which is answered once. Completing one asks the
+ * plugin's check of the entry before anything is recorded, orders the charge under the checkout's
+ * reference, which keeps every guard of a charge, and keeps the entry for the worker; one that only saves
+ * a method pushes its own worker's job. A checkout completed already answers as it stands, so completing
+ * twice charges once. A checkout that failed is begun again at the plugin under a new reference, after the
+ * guard is asked again, and keeps its secret. Where a checkout stands is derived, never stored. Each
+ * write is in the caller's transaction, or one of its own.
  */
 final readonly class Checkouts
 {
@@ -159,7 +155,7 @@ final readonly class Checkouts
     }
 
     /**
-     * Whether a secret is a checkout's own: its id alone is no credential (decision 24).
+     * Whether a secret is a checkout's own: its id alone is no credential (SEC-12).
      *
      * @param  Checkout  $checkout  The checkout.
      * @param  string  $secret  The secret sent.
@@ -340,7 +336,7 @@ final readonly class Checkouts
      *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its
      *                              type answers; `challengeNeeded`,
      *                              `checkoutPaused`, `pluginNotOffered` or `unavailable` as for beginning one,
-     *                              `pluginNotOffered` too where the payment settings no longer offer its plugin
+     *                              `pluginNotOffered` too where the payment settings do not offer its plugin now
      *                              for what it pays.
      */
     public function retry(Checkout $checkout, ?string $challengeAnswer, bool $callerIsSomebody): CheckoutView|Refusal
@@ -491,7 +487,7 @@ final readonly class Checkouts
     }
 
     /**
-     * How many checkouts that only save a method a plugin has completed and not yet settled, for whether
+     * How many checkouts that only save a method a plugin has completed and not settled, for whether
      * it may be switched off.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
@@ -590,14 +586,14 @@ final readonly class Checkouts
     /**
      * Order the charge of a checkout of a purchase, in the transaction that completes it: the type's locks
      * and the purchase's, then every check of paying it again, the checkout's amount held to the purchase's
-     * total less the credit it holds, the use of the discount code kept with it claimed (PAY-17, R622), and the order of a charge
+     * total less the credit it holds, the use of the discount code kept with it claimed (PAY-17), and the order of a charge
      * with no lines.
      *
      * @param  Checkout  $checkout  The checkout, locked.
      * @param  InstalledPlugin  $plugin  Its plugin.
      * @return Charge|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or
-     *                        what its type answers; `nothingOwed` where the purchase's total is no longer what
-     *                        the checkout was begun for; `codeRefused` where its code can no longer be used;
+     *                        what its type answers; `nothingOwed` where the purchase's total is not what
+     *                        the checkout was begun for now; `codeRefused` where its code cannot be used now;
      *                        and the charger's own.
      */
     private function chargePurchase(Checkout $checkout, InstalledPlugin $plugin): Charge|Refusal
@@ -648,7 +644,7 @@ final readonly class Checkouts
      * have gone to another order since.
      *
      * @param  Checkout  $checkout  The checkout of a purchase, locked.
-     * @return ?Refusal A refusal with code `nothingOwed` where the code can no longer be used, so the price
+     * @return ?Refusal A refusal with code `nothingOwed` where the code cannot be used now, so the price
      *                  it was begun for is not the price now; null where the use is claimed, or there is none.
      */
     private function claimedAgain(Checkout $checkout): ?Refusal
@@ -734,7 +730,7 @@ final readonly class Checkouts
     }
 
     /**
-     * The plugin a checkout is at, as installed now; null for one no longer installed.
+     * The plugin a checkout is at, as installed now; null for one not installed now.
      *
      * @param  Checkout  $checkout  The checkout.
      */
@@ -773,7 +769,7 @@ final readonly class Checkouts
 
     /**
      * Whether an invoice a checkout pays has another payer now than the one it was begun for, as a
-     * household's payer changes (D218).
+     * household's payer changes (MEM-2).
      *
      * @param  Checkout  $checkout  The checkout, of invoices.
      */

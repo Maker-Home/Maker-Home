@@ -7,11 +7,11 @@ namespace App\Services\PaymentReports;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a refund order may name nobody as its orderer yet (PAY-10,
- * EVT-8), and keeps the answer once it is yes: a migration is never taken back, so the column stays
- * nullable. Until the migration that lets it be null has run, a refund that no person stands behind is
- * ordered and confirmed in the name of the person it is for, as before, so a server whose code is newer
- * than its database keeps giving back the registrations of a canceled session.
+ * Asks the database whether a refund order may name nobody as its orderer (PAY-10, EVT-8), and keeps the
+ * answer once it is yes: a migration is never taken back, so the column stays nullable. While the column
+ * does not take null (OPS-11), a refund that no person stands behind is ordered and confirmed in the name
+ * of the person it is for, so a server whose code is newer than its database keeps giving back the
+ * registrations of a canceled session.
  */
 final class RefundOrderedByColumn
 {

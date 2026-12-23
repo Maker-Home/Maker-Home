@@ -25,14 +25,12 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The QuickBooks Online plugin (docs/design.md section 8.12, QBO-1 to QBO-10): posts each record of money the
- * core hands it to one QuickBooks company, connected by OAuth, with its accounts picked from QuickBooks' own
- * lists. What it posts, and how nothing is posted twice, is {@see QuickBooksPostings}; the connection is
- * {@see QuickBooksConnection}; the calls are {@see QuickBooksApi}.
+ * The QuickBooks Online plugin (QBO-1 to QBO-10): posts each record of money it is handed to one
+ * QuickBooks company, connected by OAuth, with its accounts picked from QuickBooks' own lists.
  *
- * It holds no rule the system runs on (P14): what is posted and when is the core's. It keeps in its own
- * store the tokens, the company's id, and for each payment company the moment its switch "Post its sales and
- * refunds" was first seen on, from which that company's sales are posted (QBO-8).
+ * It holds no rule the system runs on (P14): what is posted and when is decided outside it. Its own
+ * store keeps the tokens, the company's id, and for each payment company the moment its switch Post its
+ * sales and refunds was first seen on, from which that company's sales are posted (QBO-8).
  */
 final readonly class QuickBooksPlugin implements AccountingExporterInterface, OAuthConnector, PluginStatus, SettingOptions
 {
@@ -131,7 +129,7 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
 
         $posted = $this->postings->post($record, $company, new QuickBooksMappings($this->context->settings));
         if ($posted instanceof Refusal && str_starts_with($posted->devMessage, QuickBooksFault::CONNECTION_REFUSED)) {
-            // QuickBooks refused the token: the connection is refused, so the core tries nothing until it is connected again.
+            // QuickBooks refused the token: the connection is marked refused, so nothing is tried until it is connected again.
             $this->context->store->put(QuickBooksConnection::REFUSED, $posted->message);
         }
 

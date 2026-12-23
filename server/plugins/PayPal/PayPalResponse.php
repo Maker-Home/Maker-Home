@@ -10,12 +10,12 @@ use App\Support\Refusal;
 
 /**
  * One answer of PayPal's REST API, as its documentation gives it: a status and a JSON body, empty for an
- * answer with no content. A refused call names its error in `name` and, for a call that was understood
- * and turned down, the issue in `details[0].issue` (such as `INSTRUMENT_DECLINED`); both are PayPal's own
- * codes and carry nothing of the payer. A body that is not JSON is kept as none, and the answer is then
- * never taken as having done what was asked.
+ * answer with no content.
  *
- * Only the statuses PayPal documents for a call it turned away and did nothing with say nothing was done:
+ * A refused call names its error in `name` and, for a call that was understood and turned down, the issue
+ * in `details[0].issue` (such as `INSTRUMENT_DECLINED`); both are PayPal's own codes and carry nothing of
+ * the payer. A body that is not JSON is kept as none, and the answer is then never taken as having done
+ * what was asked. Only the statuses PayPal documents for a call it turned away and did nothing with say nothing was done:
  * 400, 401, 403, 422 and 429, and a 404 that is PayPal's own word that the thing does not exist. Any
  * other answer that is not a success may come after it acted: PayPal failing on its side, a 409, which
  * its Orders and Payments references give for a request still in progress under the same request id,
@@ -92,7 +92,7 @@ final readonly class PayPalResponse
      * The refusal of a call that acts, for an answer that is not its success, when PayPal turned the call
      * away and so did nothing: one of {@see TURNED_AWAY}, a 404 only where PayPal says the thing does not
      * exist. Any other answer may have come after PayPal acted, so it is never a refusal: the call throws,
-     * and the core holds its outcome as unknown and reads it again.
+     * and the outcome is held as unknown and read again (PAY-16).
      *
      * @param  string  $what  What was asked, for an admin.
      *

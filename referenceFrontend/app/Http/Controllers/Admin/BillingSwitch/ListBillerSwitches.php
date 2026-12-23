@@ -149,7 +149,7 @@ final readonly class ListBillerSwitches
     /**
      * Whether the automatic switch is on, asked only of a person who may read settings.
      *
-     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null where it was not.
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null for a person who may not read settings.
      * @return ?bool Null where it is not read, or its read is refused.
      */
     private static function automaticSwitchOn(?PendingCall $asked): ?bool

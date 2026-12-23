@@ -14,8 +14,7 @@ use App\Support\Refusal;
 
 /**
  * Link a subscription that a payment company runs itself to another membership (PAY-53,
- * PAY-55): the subscription's page sets it where it was linked to the wrong member, or the member's
- * membership changed. Its payments pay that membership from then on, and it holds that membership's
+ * PAY-55), where the link names the wrong member or the member's membership changed. Its payments pay that membership from then on, and it holds that membership's
  * renewal while it is active; it is linked by an admin. One that names the membership already is answered
  * as it is.
  */

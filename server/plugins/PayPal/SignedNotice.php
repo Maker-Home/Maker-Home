@@ -12,30 +12,15 @@ use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PaymentStatus;
 
 /**
- * One signed notification of PayPal's webhooks, read from its body (INT-16, docs/design.md section 8.2):
- * its id (`WH-...`), which is the same each time PayPal sends it and is the sender's id for the call
- * (R205); its event's type; the record it is about; and what it says it reports, in the system's terms.
+ * One signed notification of PayPal's webhooks, read from its body (INT-16): its id (`WH-...`), which is
+ * the same each time PayPal sends it and is the sender's id for the call (INT-9); its event's type; the
+ * record it is about; and what it says it reports, in the system's terms.
  *
  * PayPal's signature covers only a checksum of the body, so what the body says is never taken as a fact:
  * it names the thing to read back from PayPal ({@see SignedNoticeReadBack}), and the record the call is
- * ordered by. The report is made by {@see reportOf()} from a resource as PayPal writes it, which is the
- * same whether it is the body's or PayPal's own answer to a read of it.
- *
- * A capture's events (`PAYMENT.CAPTURE.COMPLETED`, `PENDING`, `DECLINED`, `DENIED`) report the charge,
- * found by the capture's id and by the system's reference PayPal kept in `custom_id`, where it stands by
- * the capture's status; a declined one's reason is read from the bank's codes in the capture's processor
- * response by the one mapping a declined capture's answer is read by
- * ({@see PayPalTranslation::declineReason()}), so the two never disagree, and a denied one asks for another
- * method. A refund's (`PAYMENT.CAPTURE.REFUNDED`, `REVERSED`, whose resource is the refund) report the
- * refund, with its capture found from the refund's `up` link; both are about the capture, so a charge's
- * notifications are worked in order. A dispute's (`CUSTOMER.DISPUTE.CREATED`, `UPDATED`, `RESOLVED`)
- * report the dispute and its charge, and where it stands by its status: opened while PayPal has not
- * resolved it, and once resolved, lost where the payer was found for or the claim was accepted, won where
- * the account was found for, the payer withdrew, the claim was denied or PayPal paid the payer itself; a
- * resolved dispute whose outcome PayPal names otherwise is not of its documented shape.
- * `VAULT.PAYMENT-TOKEN.DELETED` reports a saved account removed. Every other event is about itself and
- * reports nothing. A notification whose resource is not of its documented shape reports nothing either,
- * and says so: the charge is still settled by reading it.
+ * ordered by. The report is made from a resource as PayPal writes it ({@see reportOf()}), which is the
+ * same whether it is the body's or PayPal's own answer to a read of it. A notification whose resource is
+ * not of its documented shape reports nothing, and says so: the charge is still settled by reading it.
  */
 final readonly class SignedNotice
 {
@@ -48,7 +33,12 @@ final readonly class SignedNotice
     /** The events that report a dispute. */
     private const array DISPUTE_EVENTS = ['CUSTOMER.DISPUTE.CREATED', 'CUSTOMER.DISPUTE.UPDATED', 'CUSTOMER.DISPUTE.RESOLVED'];
 
-    /** Where a resolved dispute stands, by PayPal's outcome code for it. */
+    /**
+     * Where a resolved dispute stands, by PayPal's outcome code for it: lost where the payer was found for
+     * or the claim was accepted, won where the account was found for, the payer withdrew, the claim was
+     * denied or PayPal paid the payer itself. A resolved dispute whose outcome PayPal names otherwise is
+     * not of its documented shape.
+     */
     private const array DISPUTE_OUTCOMES = [
         'RESOLVED_BUYER_FAVOUR' => PaymentDisputeState::Lost,
         'ACCEPTED' => PaymentDisputeState::Lost,
@@ -127,7 +117,16 @@ final readonly class SignedNotice
 
     /**
      * The record a notification of a type is about, and what a resource as PayPal writes it reports: the
-     * body's resource, or PayPal's own answer to a read of it.
+     * body's resource, or PayPal's own answer to a read of it. A capture's events ({@see CHARGE_EVENTS})
+     * report the charge, found by the capture's id and by the system's reference PayPal kept in
+     * `custom_id`, where it stands by the capture's status; a declined one's reason is read from the
+     * bank's codes in the capture's processor response by the one mapping a declined capture's answer is
+     * read by ({@see PayPalTranslation::declineReason()}), so the two never disagree, and a denied one asks
+     * for another method. A refund's ({@see REFUND_EVENTS}, whose resource is the refund) report the
+     * refund, with its capture found from the refund's `up` link; both are about the capture, so a
+     * charge's notifications are worked in order. A dispute's ({@see DISPUTE_EVENTS}) report the dispute
+     * and its charge, and where it stands by its status. {@see TOKEN_DELETED} reports a saved account
+     * removed. Every other event is about itself and reports nothing.
      *
      * @param  string  $type  The event's type.
      * @param  array<array-key, mixed>  $resource  The resource.

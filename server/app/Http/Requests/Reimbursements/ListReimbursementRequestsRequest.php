@@ -50,9 +50,7 @@ final class ListReimbursementRequestsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The person asked for; null where none was sent.
-     */
+    /** The person asked for; null where none was sent. */
     public function personId(): ?string
     {
         $value = $this->validated('personId');
@@ -60,9 +58,7 @@ final class ListReimbursementRequestsRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * The class asked for; null where none was sent.
-     */
+    /** The class asked for; null where none was sent. */
     public function sessionId(): ?string
     {
         $value = $this->validated('sessionId');
@@ -70,9 +66,7 @@ final class ListReimbursementRequestsRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * The way asked for; null where none was sent.
-     */
+    /** The way asked for; null where none was sent. */
     public function way(): ?ReimbursementMethod
     {
         $value = $this->validated('method');
@@ -80,9 +74,7 @@ final class ListReimbursementRequestsRequest extends ApiRequest
         return is_string($value) ? ReimbursementMethod::from($value) : null;
     }
 
-    /**
-     * Only the requests that name a session, or only those that name none; null for both.
-     */
+    /** Only the requests that name a session, or only those that name none; null for both. */
     public function onSession(): ?bool
     {
         $value = $this->validated('onSession');

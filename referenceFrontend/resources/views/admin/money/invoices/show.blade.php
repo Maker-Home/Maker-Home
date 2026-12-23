@@ -15,7 +15,7 @@
     refused. Each is drawn disabled for a person who may not make the call it makes.
 
     Under the head, in the part #invoiceActs, which is not printed: a refusal of the charge as a notice
-    wherever its box is not drawn, the invoice no longer owed or the person not allowed to charge it
+    wherever its box is not drawn, the invoice owing nothing or the person not allowed to charge it
     ($chargeRefusedAsNotice); for an invoice that passed to someone other than the person it was raised for
     ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person" where the
     answer does not give it) and who owes it now, or paid it, with a link to that person; and the line that
@@ -25,12 +25,11 @@
     adjust it), opening its form in a modal, and each payment received leading to its page. Beside it, the
     card Details, which is not printed, says what the document does not: the invoice's Type, where it came
     from, and when it was Raised, by billing, by the person who raised it by hand, or by the key that asked.
-
     Every press acts in place (public/assets/parts.js) and names every part, the part it is made in first:
     Record a payment by ShowInvoice::HEAD, Charge the saved card by ShowInvoice::CHARGE, Adjust by
     ShowInvoice::DETAILS. Charge the saved card leads on to the charge's own page, which goes back to the
     invoice; a press the API asks a reauthentication of loads the page with the dialog that confirms it is
-    you, as before.
+    you.
 --}}
 @use('App\Http\Controllers\Admin\Money\Invoices\ShowInvoice')
 @use('App\Support\Admin\IdempotencyKeys')

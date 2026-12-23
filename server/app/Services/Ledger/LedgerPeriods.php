@@ -34,34 +34,24 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The ledger read over a period, for the money reports (REP-1, REP-2, PAY-69, D310): what
- * moved into and out of each account on each day, and what was owed of each line at a day's end. It is the
- * one place these are worked out, so every money report counts the same thing the same way. Nothing is
- * stored (P6) and nothing is written (P7): each answer is read from the ledger's rows when asked.
+ * The ledger read over a period, for the money reports (REP-1, REP-2, PAY-69): what moved into and out of
+ * each account on each day, and what was owed of each line at a day's end. It is the one place these are
+ * worked out, so every money report counts the same thing the same way. Nothing is stored (P6) and nothing
+ * is written (P7): each answer is read from the ledger's rows when asked.
  *
- * Money counts on the day it moves (D310). A payment counts on the day it was received: what it paid of
- * a line under the line's type and taxes, what it paid of no line as Credit. A refund counts on the day it
- * was given back: what it gave back of a line's price and of each tax as the refund's own rows split it,
- * and what it took back of credit, or what neither could take, as Credit. Credit paid out to its payer
- * is a refund of the credit (PAY-41): it counts as refunded of Credit, for its order's amount, on the day
- * the payout was confirmed. Everything else moves money
- * between accounts on the day its row was made: credit spent on a line, from Credit to the line; a line
- * that gives back spent on another line, from the one to the other; what such a line left as credit, and
- * what a void gave back as credit, from the line to Credit. Credit given by hand, or brought by an import
- * with no payment behind it, is no money received, and counts nothing until it moves.
- *
- * What moved of a line is split between its price and each of its taxes as a refund is
- * ({@see RefundShares::share()}): each tax takes its share of all that has moved of the line so far, less
- * what it took of what moved before, so a line paid in parts gives each tax to the minor unit, as it was
- * charged.
- *
- * A sale read in from a payment company outside this system, at its own register or on one of its own
- * invoices (PAY-61, PAY-63, PAY-64, PAY-18, PAY-69), is counted beside the ledger's rows and never as
- * one of them, once, on the day it was taken: its price, the amount less its tax and its donation, under
- * no type; its tax, under no name and no rate, since the company reports a sum and neither; and its
- * donation as a donation. What was given back of it counts the same three parts on the day it went back.
- * Each names the member the sale belongs to, or nobody, and the sale's channel. Nothing of them pays a
- * line, moves credit or is owed, so what is owed is the ledger's alone.
+ * Money counts on the day it moves (PAY-69): a payment on the day it was received, what it paid of a line
+ * under the line's type and taxes and what it paid of no line as Credit; a refund on the day it was given
+ * back, what it gave back of a line's price and of each tax as the refund's own rows split it, and what it
+ * took back of credit, or what neither could take, as Credit; credit paid out to its payer as a refund of
+ * Credit for its order's amount, on the day the payout was confirmed (PAY-41). Everything else moves money
+ * between accounts on the day its row was made: credit spent on a line, a line that gives back spent on
+ * another line, and what such a line or a void left as credit. Credit given by hand, or brought by an
+ * import with no payment behind it, is no money received, and counts nothing until it moves. A sale read in
+ * from a payment company outside this system (PAY-61, PAY-63, PAY-64, PAY-18) is counted beside the
+ * ledger's rows and never as one of them, once, on the day it was taken, its price under no type, its tax
+ * under no name and no rate, and its donation as a donation, and what was given back of it the same way on
+ * the day it went back; nothing of it pays a line, moves credit or is owed, so what is owed is the ledger's
+ * alone.
  */
 final readonly class LedgerPeriods
 {
@@ -75,7 +65,7 @@ final readonly class LedgerPeriods
      * @param  ConnectionResolverInterface  $connections  The database the rows are in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  The organization's days.
      * @param  LedgerReader  $reader  What each line came to at a moment.
-     * @param  ExternalSalesTable  $externalSalesTable  Whether the tables of the sales read in are there yet.
+     * @param  ExternalSalesTable  $externalSalesTable  Whether the tables of the sales read in are there.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -188,7 +178,7 @@ final readonly class LedgerPeriods
 
     /**
      * The refunds given back on the days of a period, both counted, each with its day, in the order of
-     * their days and then of their rows: a refund counts on the day it went back (D310), as an admin
+     * their days and then of their rows: a refund counts on the day it went back (PAY-69), as an admin
      * recorded it by hand, or as the payment company said for one ordered here, and otherwise on the day
      * it was recorded.
      *
@@ -218,11 +208,10 @@ final readonly class LedgerPeriods
 
     /**
      * The sales read in from a payment company outside this system that were taken on the days of a period,
-     * and what was given back of any sale on those days, each with the sale it is of (PAY-61, D310): a sale on
+     * and what was given back of any sale on those days, each with the sale it is of (PAY-61, PAY-69): a sale on
      * the day it was taken, a refund on the day it went back, each in the order of its day and then of its
      * row. A sale the ledger holds now is left out, with what was given back of it, since its money is
-     * counted there ({@see ExternalSales::ledgerHolds()}). Nothing while the tables are not there yet, since
-     * nothing was read in before.
+     * counted there ({@see ExternalSales::ledgerHolds()}). Nothing while the tables are not there.
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $to  The last day, `Y-m-d`, not before the first.
@@ -251,7 +240,7 @@ final readonly class LedgerPeriods
 
     /**
      * The one rule of the day a refund went back, as an expression on `refunds` joined to `refund_orders` by
-     * its reference (D310): the day an admin recorded by hand, or else the day the payment company said for
+     * its reference (PAY-69): the day an admin recorded by hand, or else the day the payment company said for
      * one ordered here, `Y-m-d`, or else what the caller gives for the moment it was recorded. Both
      * {@see refunds()} and {@see totalsByMonth()} read a refund's day from it, so the two never part.
      *
@@ -269,7 +258,7 @@ final readonly class LedgerPeriods
 
     /**
      * The one rule of the day a refund went back, as a condition on `refunds` joined to `refund_orders` by
-     * its reference, that the day falls in a period (D310): the day an admin recorded by hand, or else the
+     * its reference, that the day falls in a period (PAY-69): the day an admin recorded by hand, or else the
      * day the payment company said for one ordered here, or else the day it was recorded.
      *
      * @param  string  $from  The first day, `Y-m-d`.

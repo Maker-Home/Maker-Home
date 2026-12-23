@@ -39,27 +39,25 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one decider of what is due and when (PAY-6, PAY-7, PAY-13, PAY-33, PAY-41, MIG-27;
- * decision 30 of the plan). Each part that bills something answers through its source what falls due
- * ({@see DueItemSources}); for a payer and a day the schedule asks every source, prices what they answer,
- * raises one invoice and orders one charge. A job asks it and decides nothing.
+ * The one decider of what is due and when (PAY-6, PAY-7, PAY-13, PAY-33, PAY-41, MIG-27). Each part that
+ * bills something answers through its source what falls due ({@see DueItemSources}); for a payer and a day
+ * the schedule asks every source, prices what they answer, raises one invoice and orders one charge. A job
+ * asks it and decides nothing.
  *
  * The invoice and the charge both carry an origin key made from the payer and the day, so two runs at
  * once, a job tried again and an admin charging the account now all raise one invoice and order one
  * charge; what was raised for the day is answered again. A day the job missed is billed once by the next
- * run, since a source answers a term due on that day, or before it and not yet invoiced, and a term
- * invoiced is due no more.
- *
- * In one transaction, under its own lock of the payer, taken first, and then the payer's lock of their
- * charges and of their ledger, in the order a charge's worker takes them, so that a line paid in full
- * from credit, whose handler takes the billing account's lock, never holds that lock before a payer's
- * lock this run still takes: it prices what fell due, raises the
- * invoice, spends the payer's credit on it before any payment company is asked (PAY-41), and orders a
- * charge of the payer's saved method for what is still owed, with nobody waiting, so it is never dropped
- * unsent. A membership that renews by invoice is invoiced and not charged, and the ledger's
- * `invoice.raised` tells the payer (PAY-13, MIG-27). A payer with no saved method that can be charged now
- * is invoiced, and each thing on the invoice gets a case of its own (PAY-8). Where the price or the charge
- * is refused, nothing is written but the run's row, which says why.
+ * run, since a source answers a term due on that day, or before it and uninvoiced, and a term invoiced is
+ * due no more. A run is one transaction, under its own lock of the payer, taken first, and then the
+ * payer's lock of their charges and of their ledger, in the order a charge's worker takes them, so that a
+ * line paid in full from credit, whose handler takes the billing account's lock, never holds that lock
+ * before a payer's lock this run still takes: it prices what fell due, raises the invoice, spends the
+ * payer's credit on it before any payment company is asked (PAY-41), and orders a charge of the payer's
+ * saved method for what is still owed, with nobody waiting, so it is never dropped unsent. A membership
+ * that renews by invoice is invoiced and not charged, and the ledger's `invoice.raised` tells the payer
+ * (PAY-13, MIG-27). A payer with no saved method that can be charged now is invoiced, and each thing on
+ * the invoice gets a case of its own (PAY-8). Where the price or the charge is refused, nothing is written
+ * but the run's row, which says why.
  */
 final readonly class BillingSchedule
 {
@@ -114,7 +112,7 @@ final readonly class BillingSchedule
     }
 
     /**
-     * The payers any source names with something due on a day, or before it and not yet invoiced, each once.
+     * The payers any source names with something due on a day, or before it and uninvoiced, each once.
      *
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills the things asked about.

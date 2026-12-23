@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * mend is answered with a redirect to the address as mended before anything is read. Each payer the caller
  * may be given leads to their billing page, where a membership is set to be billed by invoice, or a
  * renewal on hold is resumed. A refusal is shown above the rows in the API's words, on a page answered
- * with the status that refusal has on every screen ({@see AdminResponses::statusOf()}). It makes one call.
+ * with the status that refusal has on every screen ({@see AdminResponses::statusOf()}).
  */
 final readonly class ListUpcomingRenewals
 {

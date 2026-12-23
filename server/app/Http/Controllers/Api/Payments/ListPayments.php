@@ -18,9 +18,9 @@ use App\Support\Refusal;
  * List payments (ADM-1, PAY-5): every payment, or one payer's, the newest first. Every
  * field of a payment is of the visibility class `money`, and its payer is named whole, so the list is
  * refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would
- * show the first it lacks (R129), and the refusal is counted as a security event once the operation's
- * transaction has ended (SEC-10, SEC-28, API-5): the one answer {@see PayerListVisibility} gives it and a
- * payment's place in it alike. A payer not on file keeps every payment out.
+ * show the first it lacks, and the refusal is counted as a security event once the operation's
+ * transaction has ended (SEC-10, SEC-28, API-5), in the one answer given for the list and for a payment's
+ * place in it alike. A payer not on file keeps every payment out.
  */
 final readonly class ListPayments
 {

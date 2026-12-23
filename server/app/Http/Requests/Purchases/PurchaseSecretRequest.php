@@ -29,9 +29,7 @@ abstract class PurchaseSecretRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The purchase's secret.
-     */
+    /** The purchase's secret. */
     final public function secret(): string
     {
         return (string) $this->validated('secret');

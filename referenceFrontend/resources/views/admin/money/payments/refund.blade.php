@@ -4,13 +4,13 @@
     with, and $dues the ids of the lines it paid that are a membership's dues. It asks the amount and why,
     and, for a payment that paid lines, what goes back of each, left empty to take the amount from the
     lines in the order the payment paid them. Where it paid a membership's dues it asks whether the
-    member's paid-through day moves back, with no chosen (D223). A payment waiting for a decision paid no
+    member's paid-through day moves back, with no chosen. A payment waiting for a decision paid no
     line, so only the amount and why are asked. Nothing goes back on this step. It is a form's own page
     (<x-modal-page>), carrying $idempotencyKey and the currency the amounts are typed in. Opened from an
     item of the treasurer's list ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
     holds the amount owed and carries the item's lines, and asks neither what goes back of each line nor
-    about the paid-through day. Where the address named the item's lines and the item no longer owes any
-    of them ($itemGone), it is the plain form with a notice.
+    about the paid-through day. Where the address names the item's lines and the item owes none of them
+    ($itemGone), it is the plain form with a notice.
 --}}
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
 @use('App\Http\Controllers\Admin\Money\Payments\OrderRefund')

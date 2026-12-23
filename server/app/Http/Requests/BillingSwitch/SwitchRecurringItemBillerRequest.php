@@ -33,17 +33,13 @@ final class SwitchRecurringItemBillerRequest extends ApiRequest
         ];
     }
 
-    /**
-     * Who bills it from its next due day: always this system.
-     */
+    /** Who bills it from its next due day: always this system. */
     public function billedBy(): MembershipBiller
     {
         return MembershipBiller::from((string) $this->validated('billedBy'));
     }
 
-    /**
-     * The last day the store is paid through now, `Y-m-d`.
-     */
+    /** The last day the store is paid through now, `Y-m-d`. */
     public function paidThrough(): string
     {
         return (string) $this->validated('paidThrough');

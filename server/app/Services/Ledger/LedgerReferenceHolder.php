@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The ledger's references to people, for a merge (MEM-14, PAY-5, R246): who pays an
+ * The ledger's references to people, for a merge (MEM-14, PAY-5): who pays an
  * invoice, a payment, a credit and a payout, and the admin who raised, recorded, adjusted, released,
  * refunded, ordered, confirmed or voided one. Each column is moved to the person kept through the row's audit path
  * ({@see KeptAsWritten::movePersonReference()}): it is the one change a ledger row is ever given, and no

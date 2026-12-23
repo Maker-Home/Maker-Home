@@ -18,8 +18,8 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipDetails;
 
 /**
- * The one decider of whether what a line's term is for has ended (PAY-6, PAY-29, MEM-9,
- * D269), so that a term is paid only while it has not. A line of a membership's term has ended when its
+ * The one decider of whether what a line's term is for has ended (PAY-6, PAY-29,
+ * MEM-9), so that a term is paid only while it has not. A line of a membership's term has ended when its
  * membership's own standing is lapsed or ended and the term began before today; when the membership was
  * canceled and the line is not paid in full, since a canceled membership is charged nothing more; or when
  * the term starts after the last day the membership was ended on; or when it is the first term of a
@@ -33,8 +33,7 @@ use App\Support\Memberships\MembershipDetails;
  * a payment recorded by hand.
  *
  * A term ended only by a cancellation comes back if the cancellation is undone before the membership's
- * last day, so what is left of a term is voided ({@see EndedTermVoids}) only once it has ended for good
- * ({@see hasEndedForGood()}). It reads everything when asked and writes nothing.
+ * last day, so what is left of a term is voided ({@see EndedTermVoids}) only once it has ended for good. It reads everything when asked and writes nothing.
  */
 final readonly class EndedTerms
 {
@@ -69,7 +68,7 @@ final readonly class EndedTerms
 
     /**
      * Whether what a line's term is for has ended and cannot come back, so that what is left of it is
-     * voided (D269): as {@see hasEnded()}, but a line of a canceled membership only once the membership's
+     * voided (PAY-29): as {@see hasEnded()}, but a line of a canceled membership only once the membership's
      * own standing is lapsed or ended, since the cancellation can be undone until then.
      *
      * @param  InvoiceLine  $line  The line.
@@ -236,7 +235,7 @@ final readonly class EndedTerms
         }
         $memberships = Membership::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (InvoiceLine $line): string => (string) $line->for_record, $lines))))->get()->keyBy('public_id')->all();
         $ended = [];
-        /** @var array<int, array{InvoiceLine, Membership}> $asked The lines not yet decided, each with its membership. */
+        /** @var array<int, array{InvoiceLine, Membership}> $asked The lines still undecided, each with its membership. */
         $asked = [];
         foreach ($lines as $line) {
             $membership = $memberships[(string) $line->for_record] ?? null;
@@ -294,7 +293,7 @@ final readonly class EndedTerms
 
     /**
      * For each of some memberships, whether, were it never paid for, its first term run out unpaid from a
-     * given first day (MEM-11, R639): it is pending with no span, and the plan's grace, as it holds today,
+     * given first day (MEM-11): it is pending with no span, and the plan's grace, as it holds today,
      * has run from the term's first day. The membership itself stays pending, since standing lapses only
      * from a paid-through day (MEM-6). The memberships' facts are read once for them all.
      *

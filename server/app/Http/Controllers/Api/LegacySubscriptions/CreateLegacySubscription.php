@@ -12,9 +12,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make a subscription that a payment company runs itself by hand (PAY-53, PAY-55): the
- * treasurer's page of subscriptions makes one for a member whose subscription the import did not bring.
- * It names the payment plugin whose company runs it and the membership it pays for, and holds that
+ * Make a subscription that a payment company runs itself by hand (PAY-53, PAY-55), for a member
+ * whose subscription the import did not bring. It names the payment plugin whose company runs it and the membership it pays for, and holds that
  * membership's renewal here from then on; the company's id for it, the payer's email address there, the
  * amount and the interval may be left out, and the first notice that matches its payer by email gives the
  * id. It is linked by an admin. A second press under the same key makes one.

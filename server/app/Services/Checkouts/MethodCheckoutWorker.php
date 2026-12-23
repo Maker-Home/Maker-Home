@@ -29,8 +29,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Carries out a checkout that saves a method and charges nothing (PAY-9, PAY-46, docs/design.md section
- * 8.2): it has no charge, since a charge is above nothing, and its completion still calls the payment
+ * Carries out a checkout that saves a method and charges nothing (PAY-9, PAY-46, `reference/ledger.md`):
+ * it has no charge, since a charge is above nothing, and its completion still calls the payment
  * company, so it is worked here, on the queue of calls to a payment company, as a charge is. It holds the
  * checkout's named lock for the whole of its work. It commits that the checkout was sent in a short
  * transaction of its own, calls the plugin outside any transaction with the entry kept for it and a key
@@ -39,8 +39,7 @@ use Psr\Log\LoggerInterface;
  * is not known leaves it sent, and once the setting's time has passed it is sent again under the same key,
  * which answers what the first call did and saves once; a refusal that says nothing was done now leaves it
  * to be sent again later; any other refusal is a saving that never works. The entry is cleared in the
- * transaction that settles it. The settling job hands back every one that waits
- * ({@see pushWaiting()}).
+ * transaction that settles it.
  */
 final readonly class MethodCheckoutWorker
 {

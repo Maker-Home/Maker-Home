@@ -76,9 +76,7 @@ final class CreateLegacySubscriptionRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What it is made with.
-     */
+    /** What it is made with. */
     public function subscription(): NewLegacySubscription
     {
         $reference = $this->validated('providerReference');

@@ -39,7 +39,7 @@ use Illuminate\Http\Response;
  * a contact ({@see ShowLogContact}) and, where it is not held, Send a reminder
  * ({@see SendRecoveryCaseReminder}), each drawn disabled for a person who may not work cases. What is
  * affected leads to the case for a person who may view cases, with the board's address, so the case's page
- * steps through the board; it is plain words for anyone else. It makes one call.
+ * steps through the board; it is plain words for anyone else.
  */
 final readonly class ListRecoveryCases
 {

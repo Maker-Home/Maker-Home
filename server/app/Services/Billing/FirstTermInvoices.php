@@ -24,14 +24,14 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The invoice for the first term of a membership an admin assigned to be paid (MEM-11,
- * PAY-13, D309, MEM-24): one `membershipTerm` line for a whole term of the plan from its first day, or, where
+ * PAY-13, MEM-24): one `membershipTerm` line for a whole term of the plan from its first day, or, where
  * the plan names a program its first term starts after and the holder has not completed it, from its first day
  * with no last day, the limit on the start counting from that day; at the plan's
  * price as the price quote prices it, due that day and raised to whoever pays for the membership. The
  * payer's credit is spent on it, and no charge is ordered, so the payer is told of what is left to pay
  * (PAY-13). It is an ordinary invoice: paid in the portal, by an outside payment an admin records or by a
  * charge an admin orders, its line's handler records the span and begins the billing day
- * ({@see MembershipTermPaid}); a term that can no longer be paid is voided by the nightly void
+ * ({@see MembershipTermPaid}); a term that has ended is voided by the nightly void
  * ({@see EndedTermVoids}). Raised again for the same membership, the first invoice is answered.
  */
 final readonly class FirstTermInvoices

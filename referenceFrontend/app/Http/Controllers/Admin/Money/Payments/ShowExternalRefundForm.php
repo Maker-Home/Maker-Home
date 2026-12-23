@@ -20,14 +20,14 @@ use Illuminate\Http\Response;
  * refund made in the payment company's own pages, or a chargeback the bank took that no report brought.
  * It asks how much, the day it went back, why, and, where the payment has one, the dispute it answers.
  * The payment's credit is given back first, then what it paid of its lines. The API asks a recent
- * reauthentication. It makes one call, the payment, whose read names the disputes it may answer as the
- * payment's page finds them. A modal shows it; it is a page of its own with script off.
+ * reauthentication. The disputes it may answer are those the payment's page finds. A modal shows it; it is
+ * a page of its own with script off.
  *
  * Opened from a task of the treasurer's list for a refund of a canceled session that was not made, it
  * holds the amount owed and the item's lines, which it sends as the refund's lines, so the amount comes
  * off those lines alone ({@see RefundOfItem}). It reads the payment's item first and keeps only the lines
- * the item names; where none is left it is the payment's plain form, with a notice that the refund is no
- * longer waiting.
+ * the item names; where none is left it is the payment's plain form, with a notice that the refund is not
+ * waiting.
  */
 final readonly class ShowExternalRefundForm
 {

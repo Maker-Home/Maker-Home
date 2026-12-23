@@ -12,9 +12,8 @@ use App\Services\Purchases\PurchasePrices;
 use App\Support\Refusal;
 
 /**
- * Take the discount code off a purchase (PAY-17, R622): the purchase's own page calls it when
- * the buyer presses Remove under an applied code. Every line is priced again without it. One with no code is
- * answered as it stands. A use the purchase claimed at an earlier charge that failed is released when its
+ * Take the discount code off a purchase (PAY-17): every line is priced again without it. One with no
+ * code is answered as it stands. A use the purchase claimed at an earlier charge that failed is released when its
  * next charge is ordered, or freed when it expires.
  *
  * Anyone may call it with the purchase's secret. A DELETE, so sending it twice is the same as once.
@@ -36,7 +35,7 @@ final readonly class ClearPurchaseDiscountCode
      * @param  ClearPurchaseDiscountCodeRequest  $request  The secret.
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
-     *                                  one no longer open; `paymentUnderWay` while a charge for it is not
+     *                                  one that is not open; `paymentUnderWay` while a charge for it is not
      *                                  settled; `currencyRefused` or `priceUnavailable` where the price cannot
      *                                  be worked out.
      */

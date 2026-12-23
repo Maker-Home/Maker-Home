@@ -24,19 +24,19 @@ use App\Support\Purchases\PurchaseTypes;
 use App\Support\Refusal;
 
 /**
- * Beginning a checkout of a purchase (PAY-2, PAY-9, PAY-16, PAY-17, SEC-12): under the type's
- * locks and the purchase's, and then its buyer's ledger lock, it asks in order that the purchase is open and
- * that no charge for it is under way; it takes off a discount code that no longer holds and keeps the price
- * without it; it asks that there is something to pay once the buyer's credit comes off (PAY-32), that every
- * required agreement is signed and what its type refuses now; it holds what is due, the total less that
- * credit, to the amount the caller was shown ({@see ShownTotal}) and claims the use of the code it keeps; it
- * keeps that credit as the purchase's hold ({@see PurchaseCredits}); then it begins a checkout of what is due,
- * which asks all that beginning a checkout asks, the guard among them. A purchase may have
- * several checkouts, one after another. Any refusal undoes all of it with the operation's transaction.
+ * Beginning a checkout of a purchase (PAY-2, PAY-9, PAY-16, PAY-17, SEC-12).
  *
- * The card entered is saved where the purchase's type saves it, unless the buyer on record has a saved
- * method already, which they keep. For a purchase that does not save it, a buyer on record with none may
- * ask to save it, and a buyer not on record may not.
+ * Under the type's locks and the purchase's, and then its buyer's ledger lock, it asks in order that the
+ * purchase is open and that no charge for it is under way; it takes off a discount code that does not
+ * hold today and keeps the price without it; it asks that there is something to pay once the buyer's
+ * credit comes off (PAY-32), that every required agreement is signed and what its type refuses now; it
+ * holds what is due, the total less that credit, to the amount the caller was shown and claims the use of
+ * the code it keeps; it keeps that credit as the purchase's hold; then it begins a checkout of what is
+ * due, which asks all that beginning a checkout asks, the guard among them. A purchase may have several
+ * checkouts, one after another. Any refusal undoes all of it with the operation's transaction. The card
+ * entered is saved where the purchase's type saves it, unless the buyer on record has a saved method
+ * already, which they keep. For a purchase that does not save it, a buyer on record with none may ask to
+ * save it, and a buyer not on record may not.
  */
 final readonly class PurchaseCheckouts
 {
@@ -45,7 +45,7 @@ final readonly class PurchaseCheckouts
      * @param  PurchaseTypes  $types  Its type's locks and description.
      * @param  Checkouts  $checkouts  Begins the checkout.
      * @param  PaymentMethods  $methods  Whether the buyer has a saved method.
-     * @param  PurchasePrices  $prices  Takes off a discount code that no longer holds.
+     * @param  PurchasePrices  $prices  Takes off a discount code that does not hold today.
      * @param  PurchaseCredits  $credits  What of the buyer's credit comes off it, and its hold.
      */
     public function __construct(
@@ -73,7 +73,7 @@ final readonly class PurchaseCheckouts
      * @param  Money  $shown  The total the caller was shown, which the checkout is begun for or is refused.
      * @return StartedCheckout|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`,
      *                                 `priceUnavailable` or `currencyRefused` where the price quote refuses
-     *                                 to price it without a code that no longer holds, `nothingOwed`,
+     *                                 to price it without a code that does not hold today, `nothingOwed`,
      *                                 `agreementNeeded`, what its type answers, `invalidArgument` for a buyer not
      *                                 on record who asks to save the card, `methodAlreadySaved`,
      *                                 `priceChanged` with what is due where it is not the amount shown,

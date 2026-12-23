@@ -12,11 +12,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /checkout/cancel`: where a payment company's own page sends the payer back after they turned back,
- * the second of the two fixed addresses (decision 23 of the phase 2 plan). Nothing is completed: the
- * browser goes back to the checkout page, still open, which says nothing was paid and offers the company's
- * page again. The checkout is named by the `state` in the query, which must be one this browser's session
- * started.
+ * `GET /checkout/cancel`: where a payment company's own page sends the payer back after they turned back
+ * (PAY-2). Nothing is completed: the browser goes back to the checkout page, still open, which says nothing
+ * was paid and offers the company's page again. The checkout is named by the `state` in the query, which
+ * must be one this browser's session started.
  */
 final readonly class CancelCheckout
 {

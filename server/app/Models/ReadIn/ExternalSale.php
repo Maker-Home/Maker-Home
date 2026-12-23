@@ -22,13 +22,13 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One sale a payment plugin reported as taken at its payment company outside this system, such as at its
- * own register (PAY-61, PAY-18): the company's own id for it, when and where it was taken,
- * its amount, tax and donation as the plugin reported them when it was first read, and the member it
- * belongs to where exactly one matched the company's customer, and where it was taken, at the company's
- * register or on one of its own invoices (PAY-64), as the plugin reported it. What was given back of it later is its
- * {@see ExternalSaleRefund} rows. It is not a payment of the ledger: it pays no invoice and counts for
- * nobody's standing (PAY-63). Written once, by the reading job, through {@see ExternalSales}, and never
- * changed but by a merge moving its person (MEM-14).
+ * own register (PAY-61, PAY-64, PAY-18).
+ *
+ * Its amounts are as the plugin reported them when it was first read; what was given back of it later is
+ * its {@see ExternalSaleRefund} rows. It belongs to a member only where exactly one matched the company's
+ * customer. It is not a payment of the ledger: it pays no invoice and counts for nobody's standing
+ * (PAY-63). Written once, by the reading job, through {@see ExternalSales}, and never changed but by a
+ * merge moving its person (MEM-14).
  *
  * @property int $id
  * @property string $public_id
@@ -40,8 +40,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $amount What was taken, in minor units.
  * @property ?int $tax The tax the company collected, in minor units; null where it reported none.
  * @property ?int $donation What of it was a donation, in minor units; null where none was.
- * @property ?string $location The company's name for where it was taken.
- * @property ExternalSaleChannel $channel Where it was taken: at a register or on an invoice of the company's.
+ * @property ?string $location The company's name for the place of the sale.
+ * @property ExternalSaleChannel $channel At a register, or on an invoice of the company's.
  * @property ?int $person_id The member it belongs to; null for nobody.
  * @property CarbonImmutable $created_at When it was read.
  * @property CarbonImmutable $updated_at

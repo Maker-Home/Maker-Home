@@ -21,11 +21,11 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One report a payment company made of a subscription it runs itself, in the subscription's history
- * (PAY-56, INT-16): its plugin, the subscription's id at the company, what happened, the
- * payment, the company's status and the refund it names, the amount and interval it gives, and when it
- * happened by the company's own time. It is in the system's own terms, never the call's body. One report
- * is kept once, by its type, payment, status and refund, whatever is repeated. Kept as written; written
- * only through {@see LegacySubscriptionReportTaker}.
+ * (PAY-56, INT-16).
+ *
+ * It is in the system's own terms, never the call's body. One report is kept once, by its type, payment,
+ * status and refund, whatever is repeated. Kept as written; written only through
+ * {@see LegacySubscriptionReportTaker}.
  *
  * @property int $id
  * @property string $public_id

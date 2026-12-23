@@ -41,33 +41,25 @@ final class CreateInvoiceAdjustmentRequest extends ApiRequest
         ];
     }
 
-    /**
-     * A void, or an amount waived.
-     */
+    /** A void, or an amount waived. */
     public function type(): LedgerAdjustmentType
     {
         return LedgerAdjustmentType::from((string) $this->validated('type'));
     }
 
-    /**
-     * The line, by public id.
-     */
+    /** The line, by public id. */
     public function lineId(): string
     {
         return (string) $this->validated('lineId');
     }
 
-    /**
-     * How much.
-     */
+    /** How much. */
     public function amount(): Money
     {
         return LedgerFields::money((array) $this->validated('amount'));
     }
 
-    /**
-     * Why.
-     */
+    /** Why. */
     public function reason(): string
     {
         return (string) $this->validated('reason');

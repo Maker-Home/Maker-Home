@@ -45,9 +45,7 @@ trait RefundOrderListFields
         return array_values(array_filter(PaymentReportsRefundState::cases(), static fn (PaymentReportsRefundState $state): bool => in_array($state->value, $named, true)));
     }
 
-    /**
-     * Whether only refunds stuck, or only those not; null for both.
-     */
+    /** Whether only refunds stuck, or only those not; null for both. */
     public function stuck(): ?bool
     {
         return $this->has('stuck') ? $this->boolean('stuck') : null;

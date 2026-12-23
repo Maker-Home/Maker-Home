@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
  * second card is the refunds of imported payments: for each import source, the payment plugin its
  * payments are refunded through, chosen from the plugins the server lists. Each press saves in place and
  * redraws its own card (public/assets/parts.js). Every switch, Priority, select and Save is drawn disabled for
- * a person who may not change settings. It makes one call.
+ * a person who may not change settings.
  */
 final readonly class ShowPaymentSettings
 {

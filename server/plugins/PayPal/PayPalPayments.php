@@ -82,74 +82,35 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Payments through PayPal (docs/design.md section 8.2, section 8.8, PAY-54, SEC-26, D89, D277): payments
- * on PayPal's own pages or in PayPal's own card fields on the checkout page, refunds in whole or in part,
- * a payer's PayPal account or card kept in PayPal's vault and charged later with the payer away, its
- * signed notifications, and the legacy notifications of the subscriptions PayPal runs itself.
+ * Payments through PayPal (PAY-2, PAY-4, PAY-16, PAY-52, PAY-54, SEC-26): payments on PayPal's own pages
+ * or in PayPal's own card fields on the checkout page, refunds in whole or in part, a payer's PayPal
+ * account or card kept in PayPal's vault and charged later with the payer away, its signed
+ * notifications, and the legacy notifications of the subscriptions PayPal runs itself.
  *
- * A checkout shows PayPal's button and its card fields on the checkout page ({@see CheckoutFields}). The
- * instruction to save a method belongs to the payment source, so a checkout that charges is two Orders v2
- * orders, `intent` CAPTURE, each with one purchase unit keeping the system's reference in `custom_id`: one
- * with PayPal as its payment source, which the button approves, and one with a card, which the card fields
- * attach the card the payer types to. One that only saves is two Vault v3 setup tokens likewise. The
- * button's order or setup token is given the checkout's return and cancel addresses with the checkout's
- * `state` added to their query, since PayPal's script may send the whole page away: the payer then comes
- * back to the frontend's two fixed pages with the value that names the checkout (R247), and PayPal adds
- * its own id for an order to it as `token` (its guide to saving an account names none for a setup token).
- * PayPal makes a setup token or an order that saves for the button only with those addresses, so a
- * checkout given none that saves draws the card fields alone. Both ids are kept under the checkout's
- * reference before anything is captured, the button's being the checkout's id where there is one; the one
- * the payer does not use is left to run out at PayPal. Every checkout begun under a reference stays on
- * that reference's list in the plugin's store, in the order they were begun, each with the amount and the
- * saving the checkout was begun with and a digest of its state and its ways back; a new one is added and
- * never put in an older one's place. The list is written while
- * the checkout begins, inside the operation's transaction; nothing else is ever written there, since the
- * other calls are made outside any transaction. A completion is held to the one begun last: it completes
- * only that, for what it was begun with, named by the id the beginning answered both in the completion
- * and in the script's entry or the payer's query, so an entry or a query a payer brings back from another
- * checkout completes nothing. A checkout begun again under the same reference, with the same state and the
- * same ways back, goes on with the last orders while PayPal still has them, so a payer who turned back and
- * tries again pays one order. It is given new ones once PayPal has let one of the last run out, or when it is begun again with
- * another state or way back, since the last order's return carries its own state, which no longer names
- * the checkout (R247). Before anything is begun again every order on the list is read, and a new
- * beginning is refused while one of them is approved, completed or holds a capture, so a payment the
- * payer already gave is never taken a second time (R162). Completing the order the payer approved first
- * reads every other order on the list, its twin among them, and where one holds a capture, captured by a completion that was on its way
- * when the new one was begun, it captures nothing and answers that capture. A read of the charge and a
- * refund look at every order on the list.
- *
- * Completing reads the order first, and captures it only when it holds no capture (P2-12's rule); the
- * capture carries the completion's idempotency key as `PayPal-Request-Id`, and so do the order's creation,
- * a refund and the saving of an account, so a repeat answers what the first did and moves money once
- * (PAY-16). A charge whose answer was lost is read again by the reference ({@see getCharge()}). A refund
- * likewise looks for itself among the orders' refunds before it is asked for, and is asked for nothing
- * while no order under the charge can be shown: PayPal is then asked nothing, and an error says so, since
- * it lasts until an admin acts. A payment PayPal turned down
- * is a failed charge with its reason ({@see PayPalTranslation}), and a refund of more than is left of its
- * capture a failed refund that never works. PayPal failing, over its limit or out of reach is never a
- * failed charge. A call is refused as unavailable only when nothing was sent, or PayPal turned it away
- * with a status it documents for a call it did nothing with; an answer of a call that acts which may have
- * come after PayPal acted (PayPal failing on its side, a 409 for a request still in progress, a status or
- * a body not documented, no answer in time) throws, so the core holds its outcome as unknown and settles
- * it by reading it ({@see PayPalResponse::notDone()}). A completion made before the payer approved is
- * refused as unavailable and leaves the order open. A refund looks for itself on the order first and is
- * asked for only once the order was read. An amount the system counts in minor units is sent in the units
- * PayPal takes, and the system's reference as PayPal can keep it ({@see PayPalValues}).
- *
- * A saved account or card is charged with the payer away by an order made with no payment source, its
- * id kept in the plugin's store under the charge's reference before anything is captured, and then
- * captured with the vault's id as its payment source and a stored credential that says the merchant
- * started it ({@see chargePaymentMethod()}): so a charge whose answer was lost is read again by its
- * reference, and a repeat reads that order first and captures it once. A method the vault no longer
- * holds, and a charge PayPal turned down, fail and are kept so under the reference. A signed notification is proven at the door
- * ({@see SignedNoticeProof}) and named by PayPal's own id for it; a legacy one is stored unproven and
- * proven by asking PayPal back ({@see LegacyConfirmation}). What each reports is answered in what
- * processing it gives ({@see WebhookResult}), and the core takes it from there and decides what it means.
- * The account's withdrawals are read as its payouts, each with what it carried ({@see PayPalReading}), and
- * the payments of the subscriptions PayPal runs itself are read by each subscription's id
- * ({@see PayPalSubscriptionPayments}).
- * No card number, expiry or security code is ever asked for or passed on: the payer types those only in
- * PayPal's own frames and window. No body of a call, no credential, no token and nothing of the payer is ever logged.
+ * A checkout that charges is two Orders v2 orders, `intent` CAPTURE, each with one purchase unit keeping
+ * the system's reference in `custom_id`, one with PayPal as its payment source for the button and one
+ * with a card for the card fields, since the instruction to save a method belongs to the payment source;
+ * one that only saves is two Vault v3 setup tokens likewise ({@see CheckoutFields}). The button's is
+ * given the checkout's return and cancel addresses with the checkout's `state` added to their query,
+ * since PayPal's script may send the whole page away and the payer then comes back to the frontend's two
+ * fixed pages with the value that names the checkout (`reference/ledger.md`), to which PayPal adds its
+ * own id for an order as `token`; PayPal makes a setup token or an order that saves for the button only
+ * with those addresses. Every checkout begun under a reference stays on that reference's list in the
+ * plugin's store, in the order begun, with the amount and the saving it was begun with and a digest of
+ * its state and its ways back; the list is written while the checkout begins, inside the operation's
+ * transaction, and nothing else is ever written there, since the other calls are made outside any
+ * transaction. A completion is held to the checkout begun last, named by the id the beginning answered
+ * both in the completion and in the script's entry or the payer's query, so an entry or a query a payer
+ * brings back from another checkout completes nothing. Nothing is captured, refunded or saved before
+ * every order under the reference is read, and a call that acts carries its idempotency key as
+ * `PayPal-Request-Id`, so a repeat answers what the first did and moves money once (PAY-16). A call is
+ * refused as unavailable only when nothing was sent, or PayPal turned it away with a status it documents
+ * for a call it did nothing with; an answer of a call that acts which may have come after PayPal acted
+ * throws, so its outcome is held as unknown and settled by reading it ({@see PayPalResponse::notDone()}).
+ * What a notification reports is answered in what processing it gives ({@see WebhookResult}) and acted on
+ * by nothing here. No card number, expiry or security code is ever asked for or passed on: the payer
+ * types those only in PayPal's own frames and window. No body of a call, no credential, no token and
+ * nothing of the payer is ever logged.
  */
 final readonly class PayPalPayments implements PaymentInterface, PluginStatus, ProviderIdFields, SettlementReports, SubscriptionPaymentReports, WebhookReceiver
 {
@@ -174,7 +135,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /** The longest description PayPal shows for a purchase. */
     private const int DESCRIPTION_MAX_LENGTH = 127;
 
-    /** The order statuses in which the payer has not yet approved the payment. */
+    /** The order statuses in which the payer has not approved the payment. */
     private const array NOT_APPROVED = ['CREATED', 'PAYER_ACTION_REQUIRED', 'SAVED'];
 
     /**
@@ -200,7 +161,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
 
     /**
      * Get an access token with the app's credentials, which proves them and changes nothing, and say which
-     * environment it is and what of the settings is not yet right.
+     * environment it is and what of the settings is missing.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      */
@@ -226,9 +187,13 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * Begin a checkout on PayPal's button and card fields: two orders for a checkout that charges, two
      * setup tokens for one that only saves the payer's account or card, one for each payment source the
-     * page draws, both kept before the page is drawn. A checkout begun before under the reference goes on
-     * with the last while PayPal still has both and its ways back are the same, and none is begun again
-     * while one on the list may hold the payment.
+     * page draws, both kept before the page is drawn; the one the payer does not use is left to run out at
+     * PayPal. A checkout begun before under the reference goes on with the last while PayPal still has
+     * both and its ways back are the same, so a payer who turned back and tries again pays one order; it
+     * is given new ones once PayPal has let one of the last run out, or when it is begun again with
+     * another state or way back, since the last order's return carries its own state. None is begun
+     * again while one on the list is approved, completed or holds a capture, so a payment the payer
+     * already gave is never taken a second time (PAY-16).
      *
      * @param  PaymentCheckoutRequest  $request  What it is for, with its way back where the client gives one.
      * @return PaymentCheckout|Refusal A refusal with code `invalidArgument` for one begun before under the
@@ -298,7 +263,9 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * the account or the card of the setup token PayPal approved. What PayPal approved is named by what the
      * plugin's script handed back, or by the query a payer comes back with when PayPal's script sent the
      * whole page away. Every other order begun under the reference, the approved one's twin first, is read
-     * first, and one that already holds a capture answers its capture.
+     * first, and one that already holds a capture, captured by a completion that was on its way when
+     * the new one was begun, answers its capture. A completion made before the payer approved is refused
+     * as unavailable and leaves the order open.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the script's entry or the query the payer came back with.
      * @return PaymentCheckoutResult|Refusal A refusal with code `invalidArgument` for a checkout not begun here,
@@ -342,7 +309,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * Charge a saved account or card with the payer away. The orders made before under the reference are
      * read first, and one that holds a capture answers it, as does a failure kept under the reference. The
-     * method is then read from the vault, and one it no longer holds fails for good. An order made under
+     * method is then read from the vault, and one it does not hold fails for good. An order made under
      * the reference that holds nothing yet is captured; otherwise a new one is made, with no payment
      * source, so nothing can be taken by it alone, and its id is kept before it is captured with the
      * vault's id and a stored credential that says the merchant started the charge and the method was used
@@ -433,9 +400,10 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * @return PaymentRefund|Refusal A refusal with code `notFound` for a capture PayPal does not have, or
      *                               that no order begun under the charge holds while every one was read;
      *                               `unavailable` when PayPal was not asked, turned the call away, or
-     *                               no longer shows an order begun under the charge while none it shows
-     *                               holds its capture, so that
-     *                               whether the refund was made before cannot be read. A refund PayPal turned down is a failed refund, and one of
+     *                               does not show an order begun under the charge while none it shows
+     *                               holds its capture, so that whether the refund was made before cannot
+     *                               be read, which an error says since it lasts until an admin acts. A
+     *                               refund PayPal turned down is a failed refund, and one of
      *                               more than is left of its capture, or of a part of a unit of a currency
      *                               PayPal takes in whole units, never works; a refund asked again answers
      *                               as it now stands at PayPal.
@@ -471,7 +439,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
                 continue;
             }
             if (! $order->succeeded()) {
-                // A refund is asked for only once the orders show none under its reference (R162).
+                // A refund is asked for only once the orders show none under its reference (PAY-16).
                 return $order->unavailable('reading an order before a refund');
             }
             $made = PayPalTranslation::refundOf($order->body, $request->referenceId);
@@ -586,8 +554,8 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * by the event its transmission carried before ({@see deliveryOf()}), and one whose signature verified though its body does not read as a notification is verified about
      * itself, named by its transmission id, and handled to nothing; a legacy one is to be asked back,
      * named by the subscription it says it is about, and cannot be verified now while the settings that
-     * confirm it are missing, so PayPal sends it again (R357), nor while it says it is of PayPal's other
-     * environment than the one in the settings, which an error then says (R102).
+     * confirm it are missing, so PayPal sends it again (PAY-55), nor while it says it is of PayPal's other
+     * environment than the one in the settings, which an error then says (SEC-26).
      *
      * @param  IncomingWebhook  $call  The call as it arrived.
      *
@@ -680,8 +648,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     }
 
     /**
-     * Handle a verified call: answer what it reports, for the core to take. Handling changes nothing
-     * here. A legacy notification meant for another account than the one in the settings reports
+     * Handle a verified call: answer what it reports. Handling changes nothing here. A legacy notification meant for another account than the one in the settings reports
      * nothing. A signed notification reports what PayPal answers when the thing it names is read back
      * ({@see SignedNoticeReadBack}), never what its body says.
      *
@@ -726,14 +693,13 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * The id a signed notification is taken once by: its event's id, unless its transmission arrived
      * before with another event, when it is that event's id, so the door answers it as taken (INT-9,
-     * R205, R649). PayPal sends one event in one transmission; its signature covers the transmission's id
+     * INT-16). PayPal sends one event in one transmission; its signature covers the transmission's id
      * and only a checksum of the body, so another event under a transmission seen before is a body
      * rewritten to the same checksum, and an error says so, once for the transmission however often it
      * comes. Each transmission's event is kept in the plugin's store with when it arrived, written inside
      * the door's transaction, so it is kept exactly when the call is. An entry is needed for the three days
-     * a transmission's signature is taken ({@see SignedNoticeProof::WINDOW_SECONDS}), and nothing removes
-     * it after: a plugin has no scheduled work of its own and its store lists no keys, so only the core
-     * could purge it, by the time it keeps.
+     * a transmission's signature is taken ({@see SignedNoticeProof::WINDOW_SECONDS}), and nothing here
+     * removes it after: a plugin has no scheduled work of its own and its store lists no keys.
      *
      * @param  string  $eventId  The notification's event's id, or its transmission's id where its body
      *                           does not read as a notification.
@@ -1172,7 +1138,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     {
         $open = false;
         foreach ($begun as $kept) {
-            // A checkout kept before it had the card fields' twin is drawn now with both, so it is begun again.
+            // A kept checkout with no card fields' twin is begun again, so it is drawn with both.
             $open = $kept['card'] !== null;
             foreach (self::idsOf($kept) as $id) {
                 $response = $kept['type'] === 'order' ? $this->api->getOrder($settings, $id) : $this->api->getSetupToken($settings, $id);
@@ -1306,7 +1272,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         $stored = $this->context->store->get(self::key($reference));
         $begun = [];
         foreach (is_array($stored) && is_array($stored['begun'] ?? null) ? $stored['begun'] : [] as $kept) {
-            // A checkout kept before the word kind became type names whether it is an order or a set-up `kind`.
+            // A kept checkout may name whether it is an order or a set-up under `kind` in place of `type`.
             if (is_array($kept) && ! array_key_exists('type', $kept) && array_key_exists('kind', $kept)) {
                 $kept['type'] = $kept['kind'];
             }
@@ -1315,7 +1281,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
                 || ! is_string($kept['wayBack'] ?? null)) {
                 continue;
             }
-            // A checkout kept before it had two was one id: PayPal's page's where it had a way back, the card fields' otherwise.
+            // A kept checkout with no `card` entry holds one id: PayPal's page's where it had a way back, the card fields' otherwise.
             $twins = array_key_exists('card', $kept)
                 ? ['paypal' => is_string($kept['paypal'] ?? null) ? $kept['paypal'] : null, 'card' => is_string($kept['card']) ? $kept['card'] : null]
                 : ($kept['wayBack'] === CheckoutFields::WAY_BACK ? ['paypal' => null, 'card' => $kept['id']] : ['paypal' => $kept['id'], 'card' => null]);

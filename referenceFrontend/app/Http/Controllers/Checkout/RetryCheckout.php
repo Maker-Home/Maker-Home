@@ -22,9 +22,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /checkout/{checkoutId}/retries`: try a payment that did not go through again (docs/design.md
- * PAY-24, decision 23 of the phase 2 plan). `retryCheckout` begins it again at its plugin, for what it was
- * begun for, and answers it open with a fresh way to show it, which this session keeps in place of the old
+ * `POST /checkout/{checkoutId}/retries`: try a payment that did not go through again (PAY-24).
+ * `retryCheckout` begins it again at its plugin, for what it was begun for, and answers it open with a fresh way to show it, which this session keeps in place of the old
  * one; its secret stays the same. The press sends the answer to the check public checkout asks, where it
  * carries one ({@see ChallengePages::answer()}). The browser goes back to the checkout page, with the fields again. A
  * refusal puts back the key the press was sent under and nothing else, the answer to the check never, so a

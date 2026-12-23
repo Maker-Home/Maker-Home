@@ -12,25 +12,19 @@ use App\Support\Integrations\PaymentFields;
 
 /**
  * One event of the gateway, as it posts one to the account's events address and as `/v1/events/{id}`
- * answers it (its API reference, "Event Handling"): an `id`, a `type`, when it was `created`, and its
- * `data`, the record it is about as it then stood.
+ * answers it: an `id`, a `type`, when it was `created`, and its `data`, the record it is about as it then
+ * stood (its API reference, Event Handling).
  *
  * The gateway signs nothing it posts, and its reference says anyone can post to that address, so an
- * event that arrives proves nothing by itself: it names the event, and the gateway is asked for that
- * event by its id ({@see AffiniPayPlugin::verifyWithSender()}). Of a call only the event's id and type are kept
- * ({@see KeptEvent}), and what is reported is worked out from the gateway's own copy alone
- * ({@see report()}), read again when the call is processed; the caller's copy is read at the door for the
- * record it names, and for nothing else.
- *
- * The events reported: `transaction.*` for a charge or a refund, by the transaction's own id and the
- * system's reference the plugin put in its `data`, at the transaction's own time, so reports of one
- * charge are ordered as it changed and never as its events arrived; `payment_method.updated`, the
- * gateway's account updater having changed a saved card, at the event's time. Every other event is taken
- * and reports nothing. Only what is about a payment this system made is reported (R363): a charge that
- * carries no reference of the system's, another application's on the shared account, reports nothing,
- * and a refund is reported only where the charge it names carries one, which the plugin reads from the
- * gateway ({@see refundOf()}). A hold never taken is no charge and reports nothing, and a charge taken
- * and then voided is reported as the refund its void is ({@see GatewayRecords::voidedRefund()}).
+ * event proves nothing by itself: a report is worked out from the gateway's own copy of the event, read
+ * by its id, and the caller's copy is read only for the record it names. A `transaction.*` event reports
+ * a charge or a refund by the transaction's own id and the system's reference in its `data`, at the
+ * transaction's own time, so the reports of one charge are ordered as it changed and never as its events
+ * arrived; `payment_method.updated` reports a saved card the gateway's account updater changed, at the
+ * event's time; every other event reports nothing. Only what is about a payment this system made is
+ * reported (PAY-61): a charge with no reference of the system's, another application's on the shared
+ * account, reports nothing, and a refund is reported only where its charge carries one. A hold never
+ * taken reports nothing, and a charge taken and then voided is reported as the refund its void is.
  */
 final readonly class GatewayEvent
 {
@@ -96,9 +90,9 @@ final readonly class GatewayEvent
     }
 
     /**
-     * What it tells the core, or null for an event that tells it nothing: a charge the system did not
-     * make, a hold never taken, or an event of another type. A refund is reported as it stands; whether
-     * its charge is the system's is the plugin's to read first ({@see refundOf()}).
+     * What it reports, or null for an event that reports nothing: a charge the system did not make, a hold
+     * never taken, or an event of another type. A refund is reported as it stands, whether or not its
+     * charge is the system's: that is read first, from the charge {@see refundOf()} names.
      *
      * @param  \DateTimeImmutable  $now  The time now, for an event that says no time.
      *

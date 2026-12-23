@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/billing/memberships/{membershipId}/resume`: resume a renewal held for a
- * term refunded or voided (R636, resumeRenewal), once the admin has decided the member goes
+ * term refunded or voided (PAY-7, PAY-10, resumeRenewal), once the admin has decided the member goes
  * on: the billing schedule invoices the term at its next run. The API asks a recent reauthentication, so
  * the first answer may draw the dialog that confirms it is you over the payer's billing page, and its one
  * answer sends the press again. Back on that page, where a refusal is drawn beside the membership's row.

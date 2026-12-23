@@ -16,8 +16,8 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * The payment plugins a checkout may be begun at (PAY-4, PAY-25, D137, INT-15; decisions
- * 23 and 25 of the plan): those the payment settings give a yes for what the checkout is for
+ * The payment plugins a checkout may be begun at (PAY-4, PAY-25, INT-15): those the payment settings
+ * give a yes for what the checkout is for
  * ({@see PaymentPluginUse::forCheckout()}), in that column's order, that fit and take payments at checkout.
  * A plugin the column does not name is not offered, and an empty column offers none. Whether one saves a
  * method is whether it charges a saved method later, which its manifest declares. The script of a plugin

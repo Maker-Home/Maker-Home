@@ -57,57 +57,31 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Carries a charge out (PAY-16, docs/design.md section 8.2; decision 19 of the plan): the worker's half of
- * what {@see Charger} ordered, and the one place a charge's outcome is recorded. It holds the charge's
- * named lock for the whole of its work, so the job, a repeat of it, the settling job and an admin settling
- * it by hand never work one charge at once.
+ * Carries a charge out (PAY-16, `reference/ledger.md`): the worker's half of what {@see Charger} ordered,
+ * and the one place a charge's outcome is recorded.
  *
- * An order is dropped unsent where it was made with the payer there and its life has passed. Otherwise it
- * is read again in the short transaction that commits `sending`, under the payer's lock: an order whose
- * method has ended since, an invoice of which passed to another payer since (MEM-2), a line of which
- * owes less than the charge's part of it, a line now billed elsewhere, or a line of a term whose membership or service has ended since is dropped unsent and its
- * follow-up told, so nothing is sent that the order would no longer make. The plugin is called outside
- * any transaction, under the charge's own id as its reference and an idempotency key made from it, and
- * the answer is recorded in a second transaction. An answer the guard kept after its time limit is an
- * answer like any other. An outcome that is not known leaves the charge
- * in `sending`, and once the setting's time has passed since it was sent it is settled through the guarded
- * plugin's {@see GuardedPaymentPlugin::settleCharge()}, which reads the charge at the payment company by
- * the system's own id: a charge found is recorded as it stands; none found means none was made, and the
- * same charge is read again as an order is and sent again under the same key, unless it was made with the
- * payer there and its life has passed, when it is dropped; a read that fails or is refused leaves it as it
- * was. A charge in `sending` is never recorded as failed by a read, and never charged under a new key.
- *
- * A refusal of a charge says nothing was done. `unavailable` puts the order back as ordered and pushes it
- * again a little later, a few times with a growing wait; an order made with the payer there then fails, to
- * be tried again later, so its lines can be paid at once; any other waits for the settling job, and fails
- * the same way once the setting's time since it was ordered has passed. Any other refusal is a charge that
- * can never be made, recorded as failed with the reason that it never works.
- *
- * A charge that succeeded is recorded on the ledger as a payment of its lines under the charge's id, on
- * the day the payment company took it, so the same charge recorded twice is one payment. Each line is paid
- * up to its part of the charge, and what a line no longer owes of its part is kept as a credit awaiting the
- * treasurer's decision, with its reason (PAY-24); a charge whose purchase could not be placed is kept whole
- * that way, with the purchase's reason ({@see Ledger::recordAwaitingDecision()}). A purchase placed in the
- * transaction whose paid line's handler throws is a placing that failed: the transaction is rolled back and
- * tried again, and after the last try it is recorded once more with nothing placed, so what was bought is
- * never both given and refunded. What a payment could
- * not apply is then refunded at once to the method that paid, in the same transaction
- * ({@see AutomaticRefunds}). Where its payer was merged into another person, it is recorded for the person kept. A charge that failed announces `payment.failed`. Its origin's follow-up is
- * told in the same transaction ({@see ChargeFollowUps}); of a charge that succeeded, under a savepoint, so
- * a follow-up that throws never undoes a payment received (decision 11).
- *
- * A charge left in `sending` or `pending` past the setting's age since it was first sent is stuck: the settling
- * job reports it at error on each run, and an admin settles it by hand ({@see settleByHand()}) from what
- * the payment company's own records show.
- *
- * A charge ordered with what a payer's entry gave at a checkout names no saved method: it is sent by
- * completing its checkout at the checkout's plugin, with the entry kept for it ({@see CheckoutEntries}),
- * under the same reference and a key made from it, and settled by reading it with that completion, so a
- * completion asked twice charges once. Its plugin is asked while it is on. Where the checkout saves the
- * method entered, a charge that succeeded saves it as the payer's saved method, or in place of the saved
- * one, in the transaction that records the payment; a method the plugin saved and that cannot be saved
- * here is said at warning, and never undoes the payment. The entry is cleared in the transaction that
- * settles the charge, whatever its outcome.
+ * It holds the charge's named lock for the whole of its work, so the job, a repeat of it, the settling job
+ * and an admin settling it by hand never work one charge at once. An order is read again under the payer's
+ * lock in the short transaction that commits `sending`, and dropped unsent where the order would not be
+ * made now (its method ended, its invoice passed to another payer (MEM-2), a line owing less than its part,
+ * billed elsewhere or of an ended term), or where its payer was there at the order and its life has
+ * passed. The plugin is called outside any transaction, under the charge's own id as its reference and an
+ * idempotency key made from it, and the answer is recorded in a second transaction; a charge with a
+ * payer's entry is sent by completing its checkout under the same reference, so a completion asked twice
+ * charges once. An outcome that is not known leaves the charge in `sending`, to be settled by reading it
+ * at the payment company by that id: a charge in `sending` is never recorded as failed by a read and never
+ * charged under a new key. A refusal says nothing was done: `unavailable` puts the order back and tries
+ * again, then fails it to be tried later; any other is recorded as failed with the reason that it never
+ * works. A charge that succeeded is recorded on the ledger as a payment of its lines under the charge's
+ * id, on the day the payment company took it, so the same charge recorded twice is one payment; what a
+ * line does not owe of its part is kept as a credit awaiting the treasurer's decision (PAY-24), what the
+ * payment could not apply is refunded at once to the method that paid, a purchase that cannot be placed is
+ * never left both given and refunded, and a method the checkout saves is saved in the same transaction
+ * without ever undoing the payment. A charge that failed announces `payment.failed`. Its origin's
+ * follow-up is told in the transaction that settles it; of a charge that succeeded, under a savepoint, so
+ * a follow-up that throws never undoes a payment received. A charge left in `sending` or `pending` past
+ * the setting's age is stuck: the settling job reports it at error on each run, and an admin settles it by
+ * hand from what the payment company's own records show.
  */
 final readonly class ChargeWorker
 {
@@ -531,8 +505,8 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Send again a charge in `sending` that its payment company never had: dropped where it was made with
-     * the payer there and its life has passed, or where it is no longer one the order would make.
+     * Send again a charge in `sending` that its payment company never had: dropped where its payer was
+     * there at the order and its life has passed, or where the order would not be made now.
      *
      * @param  Charge  $charge  The charge, in sending.
      */
@@ -565,7 +539,7 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Why an order is no longer one to send, read again under the payer's lock; null to send it.
+     * Why an order is not one to send now, read again under the payer's lock; null to send it.
      *
      * @param  Charge  $charge  The charge, locked.
      */
@@ -604,7 +578,7 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Whether an invoice a charge pays is no longer its payer's to pay (MEM-2, PAY-16): a household's
+     * Whether an invoice a charge pays has stopped being its payer's to pay (MEM-2, PAY-16): a household's
      * invoice whose household's payer changed since the charge was ordered. Who pays each is read under a
      * shared lock of its household's row, so a change of payer and the read before a send never overlap:
      * the change waits for the send, or the send reads the new payer and is dropped. A charge of no payer
@@ -793,7 +767,6 @@ final readonly class ChargeWorker
         // A charge that failed and is settled by hand as taken keeps no reason it failed.
         $charge->fill(['state' => PaymentsChargeState::Succeeded, 'provider_reference' => $result->providerReference, 'detail' => $result->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
         $charge->save();
-        // What the payment could not apply goes back at once to the method that paid (PAY-24).
         $this->refunds->ofUnapplied($recorded);
         $this->entries->clearForCharge($charge);
         if ($saved !== null) {

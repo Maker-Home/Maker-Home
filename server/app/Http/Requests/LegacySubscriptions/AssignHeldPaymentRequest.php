@@ -9,9 +9,7 @@ use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
-/**
- * The input of assigning a held payment (PAY-55): the membership it was for.
- */
+/** The input of assigning a held payment (PAY-55): the membership it was for. */
 #[Describes('The membership the payment was for, one in force and billed here. Its subscription pays for it from now on.', field: 'membershipId')]
 #[Example(['membershipId' => 'Mb7mZx2N'])]
 final class AssignHeldPaymentRequest extends ApiRequest
@@ -27,9 +25,7 @@ final class AssignHeldPaymentRequest extends ApiRequest
         return ['membershipId' => ['required', 'string', LedgerFields::ID_PATTERN]];
     }
 
-    /**
-     * The membership's public id.
-     */
+    /** The membership's public id. */
     public function membershipId(): string
     {
         return (string) $this->validated('membershipId');

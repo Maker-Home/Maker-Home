@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
  * its Priority changes (SetPluginPriorities). The form carries the matrix as the card drew it; the press sends it whole, with that one change, by
  * setSetting, under the version tag the card was drawn with, which asks a reauthentication each time
  * (SEC-59), so the first answer may draw the dialog that confirms it is you, and its one answer sends the
- * form again. The server checks the value: a yes it refuses, a tag that no longer matches, are drawn in the
+ * form again. The server checks the value: a yes it refuses, a tag that does not match, are drawn in the
  * card in its words, and the card is drawn from a fresh read. A form that does not say what it changes
  * sends nothing.
  */

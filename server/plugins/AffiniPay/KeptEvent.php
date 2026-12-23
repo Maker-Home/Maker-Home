@@ -8,16 +8,15 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\Integrations\PaymentCardDigits;
 
 /**
- * What is kept of an event the gateway posted (INT-9, R351, PAY-1, PAY-3, LOG-3): its id
- * and its type, and nothing else. Asking back reads the event from the gateway by that id, and
- * processing reads it again and reports from the gateway's copy, never from the caller's
- * ({@see AffiniPayPlugin::verifyWithSender()}, {@see AffiniPayPlugin::handle()}); so nothing a caller wrote of the
- * record, of the method it was taken with or of its time is ever kept or reported.
+ * What is kept of an event the gateway posted (INT-9, PAY-1, PAY-3, LOG-3): its id and its type, and
+ * nothing else.
  *
- * An id and a type are held to the forms the plugin takes at the door: an id of letters, digits, dashes
- * and underscores that cannot be read as a card's number, and a type of lower case words joined by dots.
- * A call whose id or type is not of its form is refused at the door, so what is kept never fails the
- * card check and no other value of a body is ever written.
+ * Everything else of the event is read from the gateway by that id when the call is proven and again
+ * when it is processed, so nothing a caller wrote of the record, of the method it was taken with or of
+ * its time is ever kept or reported. An id is letters, digits, dashes and underscores that cannot be read
+ * as a card's number, and a type is lower case words joined by dots; a call whose id or type is not of
+ * its form is refused at the door, so what is kept never fails the card check and no other value of a
+ * body is ever written.
  */
 final readonly class KeptEvent
 {

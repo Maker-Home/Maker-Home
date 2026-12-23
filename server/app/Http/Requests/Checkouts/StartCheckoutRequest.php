@@ -12,8 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of starting a checkout of invoices (PAY-2, PAY-24, PAY-25, SEC-12; decision 23
- * of the plan): the invoices to pay, the plugin, whether to save the method entered, and the two addresses
+ * The input of starting a checkout of invoices (PAY-2, PAY-24, PAY-25, SEC-12): the invoices to pay, the plugin, whether to save the method entered, and the two addresses
  * a payer sent away comes back to and the state that names the checkout on the way back, given together as
  * one object: always for a plugin that sends the payer to its company's own page, and for any other where
  * the client gives them. The answer to the checkout guard's challenge is sent where one is asked.
@@ -85,25 +84,19 @@ final class StartCheckoutRequest extends ApiRequest
         return array_values(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', (array) $this->validated('invoiceIds')));
     }
 
-    /**
-     * The plugin's id.
-     */
+    /** The plugin's id. */
     public function pluginId(): string
     {
         return (string) $this->validated('pluginId');
     }
 
-    /**
-     * Whether the method entered is saved.
-     */
+    /** Whether the method entered is saved. */
     public function saveMethod(): bool
     {
         return $this->validated('saveMethod', InputDefault::of(self::class, 'saveMethod')) === true;
     }
 
-    /**
-     * A redirect's return address; null where none is given.
-     */
+    /** A redirect's return address; null where none is given. */
     public function returnUrl(): ?string
     {
         $value = $this->validated('redirect.returnUrl');
@@ -111,9 +104,7 @@ final class StartCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * A redirect's cancel address; null where none is given.
-     */
+    /** A redirect's cancel address; null where none is given. */
     public function cancelUrl(): ?string
     {
         $value = $this->validated('redirect.cancelUrl');
@@ -121,9 +112,7 @@ final class StartCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * A redirect's state; null where none is given.
-     */
+    /** A redirect's state; null where none is given. */
     public function returnState(): ?string
     {
         $value = $this->validated('redirect.state');
@@ -131,9 +120,7 @@ final class StartCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * The answer to the guard's challenge; null where none is sent.
-     */
+    /** The answer to the guard's challenge; null where none is sent. */
     public function challengeAnswer(): ?string
     {
         $value = $this->validated('challengeAnswer');

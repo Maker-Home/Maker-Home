@@ -8,9 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
-/**
- * Enough of a membership to name it (MIG-16): its id, the person who holds it and its plan.
- */
+/** Enough of a membership to name it (MIG-16): its id, the person who holds it and its plan. */
 final readonly class MembershipSummary
 {
     /**

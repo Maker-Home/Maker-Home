@@ -43,7 +43,7 @@ final readonly class ConfirmCreditPayout
      *
      * @param  Request  $request  The call, which names the admin.
      * @param  CreditPayoutOrder  $creditPayoutOrderId  The order the path named.
-     * @return LedgerPayoutOrder|Refusal A refusal with code `notEnoughCredit` where the person no longer has
+     * @return LedgerPayoutOrder|Refusal A refusal with code `notEnoughCredit` where the person has less than
      *                                   the order's amount in credit; `noCredential` for a caller who is neither a
      *                                   person on file nor a key; `unavailable` for a key while the update
      *                                   that keeps it has not run.

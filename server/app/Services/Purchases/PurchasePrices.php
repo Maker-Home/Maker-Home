@@ -24,27 +24,25 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A discount code and a donation on a purchase (PAY-17, PAY-18, R622): the buyer sets them
- * and clears them before paying, and the code's use is claimed when the purchase is paid.
+ * A discount code and a donation on a purchase (PAY-17, PAY-18): the buyer sets them and clears them
+ * before paying, and the code's use is claimed when the purchase is paid.
  *
  * Each setter prices every line of the purchase again, by the one price quote that prices an invoice and
- * the price asked of `quotePrice`, so what the buyer is shown is what the invoice raised from the purchase's
- * lines charges, to the smallest unit. The lines are the type's own, in their order, then the donation the
- * buyer added. A code never takes anything off a donation (PAY-17), and a donation is taxed as the tax table
- * classes its type. A setter claims nothing: its price asks as the purchase, so a use the purchase holds is
- * its own and not counted against the code's limits.
- *
- * The use is claimed by {@see claim()}, in the transaction that begins a checkout of the purchase, that
- * orders its charge or that completes it with nothing to pay, under the code's lock, so of two purchases
- * that want its last use one is refused there and nothing is charged for it. A code that no longer holds is
- * left out wherever the purchase is priced ({@see Purchases::withoutDeadCode()}): a setter and paying take it
- * off, and a read prices without it. The claim names the purchase, and counts once it is completed, and
- * while it is open only as long as a checkout of it can still be paid ({@see Purchases::claimsCounting()}):
- * a checkout that expires at the payment company, or whose charge fails or is dropped, and a purchase that
- * expires, is canceled or ends unfulfilled, free its use with no sweep. A code replaced or taken off
- * releases the purchase's claim of it. A purchase claims again: a checkout begun again, or tried again
- * after a decline, claims afresh under the code's lock. A claim by a buyer not on record names no payer
- * until the purchase is completed and gives it one.
+ * the price asked of `quotePrice`, so what the buyer is shown is what the invoice raised from the
+ * purchase's lines charges, to the smallest unit. The lines are the type's own, in their order, then the
+ * donation the buyer added. A code never takes anything off a donation (PAY-17), and a donation is taxed
+ * as the tax table classes its type. A setter claims nothing: its price asks as the purchase, so a use the
+ * purchase holds is its own and not counted against the code's limits. The use is claimed in the
+ * transaction that begins a checkout of the purchase, that orders its charge or that completes it with
+ * nothing to pay, under the code's lock, so of two purchases that want its last use one is refused there
+ * and nothing is charged for it. A code that does not hold today is left out wherever the purchase is
+ * priced: a setter and paying take it off, and a read prices without it. The claim names the purchase,
+ * and counts once it is completed, and while it is open only as long as a checkout of it can still be
+ * paid: a checkout that expires at the payment company, or whose charge fails or is dropped, and a
+ * purchase that expires, is canceled or ends unfulfilled, free its use with no sweep. A code replaced or
+ * taken off releases the purchase's claim of it. A purchase claims again: a checkout begun again, or
+ * tried again after a decline, claims afresh under the code's lock. A claim by a buyer not on record
+ * names no payer until the purchase is completed and gives it one.
  */
 final readonly class PurchasePrices
 {
@@ -93,7 +91,7 @@ final readonly class PurchasePrices
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
      * @param  string  $typed  The code as typed, in any case.
-     * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for one no longer open,
+     * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for one that is not open,
      *                              `paymentUnderWay` while a charge for it is not settled, `codeRefused` for a
      *                              code that cannot be used by this buyer today or that takes nothing off
      *                              any of its lines, `currencyRefused` or `priceUnavailable` as the price
@@ -157,7 +155,7 @@ final readonly class PurchasePrices
      *                              amount left out, given against the price or not above nothing, or for a
      *                              purchase of an item; `currencyRefused` for an amount in another
      *                              currency; `priceUnavailable` as the price quote answers. A code kept
-     *                              with the purchase that no longer holds for its buyer today is taken off.
+     *                              with the purchase that does not hold for its buyer today is taken off.
      */
     public function setDonation(Purchase $purchase, string $itemPriceId, ?Money $amount): PurchaseView|Refusal
     {
@@ -187,7 +185,7 @@ final readonly class PurchasePrices
      * @param  Purchase  $purchase  The purchase, its secret proven.
      * @return PurchaseView|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`, or
      *                              `currencyRefused` or `priceUnavailable` as the price quote answers. A code
-     *                              kept with the purchase that no longer holds for its buyer today is taken off.
+     *                              kept with the purchase that does not hold for its buyer today is taken off.
      */
     public function clearDonation(Purchase $purchase): PurchaseView|Refusal
     {
@@ -207,9 +205,9 @@ final readonly class PurchasePrices
     }
 
     /**
-     * Price a purchase again where a discount on its kept lines no longer holds today, and keep that price,
+     * Price a purchase again where a discount on its kept lines does not hold today, and keep that price,
      * inside the caller's transaction, which pays or completes it ({@see Purchases::withoutDeadCode()}): a
-     * code that no longer holds is taken off, and a discount that applied by itself whose affiliation ended or ran
+     * code that does not hold is taken off, and a discount that applied by itself whose affiliation ended or ran
      * out comes off the lines, so the total the caller was shown is held to it after. The code's row is read
      * under the lock a claim takes, so a use another order claims at that moment is counted. A purchase
      * whose discounts all hold is left as it is.
@@ -243,7 +241,7 @@ final readonly class PurchasePrices
      * use is left.
      *
      * @param  Purchase  $purchase  The purchase, locked.
-     * @return ?Refusal A refusal with code `codeRefused` where the code can no longer be used: its last use
+     * @return ?Refusal A refusal with code `codeRefused` where the code cannot be used now: its last use
      *                  went to another order, it ended, or its days are past. Null where the use is
      *                  claimed, or there is none to claim.
      *
@@ -299,7 +297,7 @@ final readonly class PurchasePrices
 
     /**
      * The code kept with a purchase where it still holds for its buyer today, read under the lock a claim
-     * takes; null for none, or for one that no longer holds, which a setter takes off.
+     * takes; null for none, or for one that does not hold, which a setter takes off.
      *
      * @param  PurchaseContext  $details  The purchase, locked.
      */
@@ -315,7 +313,7 @@ final readonly class PurchasePrices
     }
 
     /**
-     * The code kept with a purchase; null for none, or for one that is no longer on record.
+     * The code kept with a purchase; null for none, or for one that is not on record.
      *
      * @param  Purchase  $purchase  The purchase.
      */

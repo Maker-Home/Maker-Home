@@ -56,10 +56,9 @@ use Illuminate\Database\Query\Builder;
  * cash, by check or by transfer is always posted; one through a payment company only where the plugin posts
  * that company's sales, from the moment its switch was turned on (QBO-8), as are that company's payouts. A sale
  * read in is posted only where the setting says so. A move of credit is posted on its day, one record for each
- * type of move, payer and day.
- *
- * Each record is built as the plain file counts it: its lines are the ledger's movements of it, by the plain
- * file's accounts, taxes among them (PAY-15). Nothing is built from what a plugin keeps.
+ * type of move, payer and day. Each record is made as the plain file counts it: its lines are the ledger's
+ * movements of it, by the plain file's accounts, taxes among them (PAY-15), and nothing is made from what a
+ * plugin keeps.
  */
 final readonly class AccountingRecords
 {

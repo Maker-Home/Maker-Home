@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of reading a checkout (decision 24 of the plan): its secret, in the query, since a read has no
+ * The input of reading a checkout (PAY-24): its secret, in the query, since a read has no
  * body and the path names only the checkout. The web server's log writes the path and never the query
  * (LOG-3).
  */
@@ -28,9 +28,7 @@ final class ReadCheckoutRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The checkout's secret.
-     */
+    /** The checkout's secret. */
     public function secret(): string
     {
         return (string) $this->validated('secret');

@@ -111,7 +111,7 @@ Built: 32 of 35.
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | No card data held: entry hosted by the payment company, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 | ✓ |
-| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | ✓ |
+| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50 | ✓ |
 | Payment settings: a matrix of the payment plugins that are on, each a yes or a no for checkout of membership dues and other recurring charges, for checkout of single payments, and for an admin charging to it. Where several are offered, the customer chooses at the checkout | Launch | Asked | PAY-4, ADM-18 | ✓ |
 | One checkout page for every payment with a card that is not saved: the payment company's own card fields, and its own button where it has one, as PayPal has, then the wait for the charge and what came of it | Launch | Useful | PAY-2, PAY-16 | ✓ |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a session or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
@@ -542,7 +542,7 @@ Built: 21 of 30.
 | A written result accepted by two people at the end of each stage | Launch | Safe | MIG-20 | |
 | Opt-outs and consent to texts brought across before the first broadcast | Launch | Safe | MSG-11 | |
 | Each member gives a card again, once: they save it themselves, signed in, in the portal, and the hackerspace asks them in person. Nobody is sent a request to save a card | Launch | Asked | MIG-5, PAY-9 | ✓ |
-| A payment that Wild Apricot took is refunded from MakerHome, through AffiniPay, once one such refund is proven | Launch | Asked | PAY-10, MIG-11, D276 | Part: built; no such refund has been proven at AffiniPay yet |
+| A payment that Wild Apricot took is refunded from MakerHome, through AffiniPay, once one such refund is proven | Launch | Asked | PAY-10, MIG-11, PAY-50 | Part: built; no such refund has been proven at AffiniPay yet |
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 | ✓ |
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 | ✓ |
 | Members asked in person for a card, then switched in groups, each watched. Once the hackerspace turns it on, every membership that is ready is also switched on its own, each hour | Launch | Safe | MIG-16, MIG-17 | Part: the list of the move, the switch, the automatic switch and the hand-back are built on the Billing switch page; left is giving back a payment Wild Apricot took after a switch (MIG-17) |
@@ -576,7 +576,7 @@ Nothing has taken money. No real payment has been taken through any payment plug
 
 One small test came before the work that leans on its answer. **What is in Wild Apricot?** Run, reading only, and its result is in `design.md` section 16.2. It counted what is there and confirmed the fields the import brings, the one that ties a member to their PayPal subscription among them. It found no sales tax on the newest invoices. The treasurer still confirms on Wild Apricot's own tax screen whether any tax is set up.
 
-No test of the saved cards is run. AffiniPay cannot charge the cards that members saved through Wild Apricot without Wild Apricot, so no card is taken over and each member gives a card again (D276, section 4).
+No test of the saved cards is run. AffiniPay cannot charge the cards that members saved through Wild Apricot without Wild Apricot, so no card is taken over and each member gives a card again (PAY-50).
 
 The phases, in the order decided (D151):
 
@@ -599,7 +599,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 - Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
 - Billing moves first. Members are switched in groups, the admins first, and each group is watched.
 - Each member who renews by card is asked in person to give a card again, saves it themselves in the portal, and stays billed by Wild Apricot until they do. Nothing is charged when they give it.
-- AffiniPay, which Wild Apricot charges through today, is kept only to refund what Wild Apricot charged: its plugin is on and offered nowhere. Payments from here on are taken through PayPal, for now, and Square's plugin is offered at no checkout (D277, D294, PAY-4).
+- AffiniPay, which Wild Apricot charges through today, is kept only to refund what Wild Apricot charged: its plugin is on and offered nowhere. Payments from here on are taken through PayPal, for now, and Square's plugin is offered at no checkout (PAY-4, PAY-64).
 - While classes and members-only pages are still in Wild Apricot, or the doors still follow it, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot. In production MakerHome writes these changes to Wild Apricot itself, and a development site never does (MIG-42).
 - Existing members need to do nothing new to keep getting in. Their access cards go on working.
 - Members who pay through a PayPal subscription go on paying exactly as they do.

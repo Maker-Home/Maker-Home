@@ -15,15 +15,15 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one reader of how public checkout stands for everybody (SEC-12), derived each time
- * from the pause that holds; nothing about it is stored. Paused while a pause holds, and open otherwise.
- * While the guard's tables cannot be read it is paused, since a guard that cannot tell refuses. Whether a
- * caller is asked a challenge is no state of checkout's: it is asked of every caller who is nobody while a
- * challenge plugin is on (SEC-15).
+ * The one reader of how public checkout stands for everybody (SEC-12), derived each time from the pause
+ * that holds; nothing about it is stored.
  *
- * One source's own count never acts here: it holds that source alone, in the guard. This also gives the
- * numbers and the window as the guard applies them, so the guard, its alerts and its list read them in
- * one place: the pause's number counts only above one source's.
+ * Paused while a pause holds, and open otherwise. While the guard's tables cannot be read it is paused,
+ * since a guard that cannot tell refuses. Whether a caller is asked a challenge is no state of checkout's:
+ * it is asked of every caller who is nobody while a challenge plugin is on (SEC-15). One source's own
+ * count never acts here: it holds that source alone, in the guard. The numbers and the window are given
+ * here as the guard applies them, so the guard, its alerts and its list read them in one place: the
+ * pause's number counts only above one source's.
  */
 final readonly class CheckoutConditions
 {

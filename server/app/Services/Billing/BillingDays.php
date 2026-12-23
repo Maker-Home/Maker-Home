@@ -31,51 +31,29 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The billing day of each account, the one reader and writer of it (PAY-33, PAY-29, PAY-44,
- * D78, R186, R245; the plan's decision 29). An account is a household where a membership covers one, and
- * otherwise the person who pays. A household's day belongs to the household, so a change of who pays for
- * it moves no day. A day is asked by membership or by household, and the two cannot disagree: a person
- * may pay for several accounts, and a caller that wants the days a person is charged on asks for each
- * live membership they pay for.
+ * The billing day of each account, the one reader and writer of it (PAY-33, PAY-29, PAY-44). An account is
+ * a household where a membership covers one, and otherwise the person who pays; a household's day belongs
+ * to the household, so a change of who pays for it moves no day. A day is asked by membership or by
+ * household, and the two cannot disagree.
  *
  * The account's day is its newest row, the one with the highest key, and every read and every guard goes
- * through {@see newestRow()}. Each row names the membership it was written for, and a membership stands on
+ * through that row. Each row names the membership it was written for, and a membership stands on
  * the account's day only where a row of the account names it: one the system never billed, such as one
  * assigned without charge, holds no day. Whether a membership has ended is its own standing, its holder's
- * suspension left out ({@see MembershipStatuses::getOwnStatusesAt()}): good or in grace, it has not;
- * lapsed or ended, it has. A row is written:
- *
- * - by {@see begin()}, the one entry for a paid term here, which decides from what is stored whether the
- *   term starts the account's day or falls on the one it has: where another membership the account's rows
- *   name has not ended, the account keeps its day (PAY-33: the caller bills the part term into step);
- *   where the membership's own row stands and it had not ended on the eve of the term, its day stands;
- *   where it had ended, the member comes back and the day given begins a new day, after the last day the
- *   account's memberships were paid for (PAY-29); a membership moved from another account carries the day
- *   it was billed on there across (PAY-44); and otherwise the day given begins the account's day;
- * - by {@see takeOver()}, when a membership the import source billed is handed over here (MIG-14,
- *   MIG-17), from the mirror: the day after the import's last paid-through day, or the first day of that
- *   span where it gives the same billing day, so a member the source billed on the 31st is billed on the
- *   31st again from the next long month. Run again it changes nothing;
- * - by {@see moveTo()}, when a change of plan between monthly and yearly takes effect at once and its day
- *   becomes the account's billing day (PAY-44);
- * - by a merge of two people ({@see moveReferences()}), restating the day the kept account keeps.
- *
- * Where a write answers a membership the account's day that stands for another, it adds a row restating
- * that day and naming this membership, so a later call for it finds its own row and never moves the day,
- * and a move of it to another account carries the day across.
- *
- * For a membership the import source bills no row is read: its day is the mirror's, read through
- * {@see MembershipRepository::getPaidThrough()}, so it follows the latest correction of a span, and shadow billing
- * asks on the day the source would charge (MIG-15).
- *
- * Every write is made inside the transaction of the paid term or the change of biller it belongs to, and
- * throws outside one, so a day is never left behind by a term that was not recorded. Inside it, a write
- * holds the person whose account it is (a merged person's write throws {@see RecordGone}), reads the
+ * suspension left out ({@see MembershipStatuses::getOwnStatusesAt()}). A row is written for a paid term here, which decides from what is stored whether the term starts the
+ * account's day or falls on the one it has (PAY-33, PAY-29, PAY-44); when a
+ * membership the import source billed is handed over here, from the mirror (MIG-14, MIG-17); when a change of plan between monthly and yearly takes effect at once (PAY-44); and by a
+ * merge of two people, restating the day the kept account keeps. A write that answers a membership the
+ * account's day that stands for another adds a row restating that day and naming this membership, so a
+ * later call for it finds its own row and never moves the day, and a move of it to another account carries
+ * the day across. For a membership the import source bills no row is read: its day is the mirror's, read
+ * through {@see MembershipRepository::getPaidThrough()}, so it follows the latest correction of a span
+ * (MIG-15). Every write is made inside the transaction of the paid term or the change of biller it belongs
+ * to, and throws outside one, so a day is never left behind by a term that was not recorded; inside it, a
+ * write holds the person whose account it is (a merged person's write throws {@see RecordGone}), reads the
  * membership again under a lock and decides the account from what is stored, then takes the account's
- * named lock, so a day begun twice at once is one row. A merge already holds both people's rows, so no
- * write of their accounts runs beside it.
- *
- * The code survives a pending migration: while the table, or its column naming the membership, is not
+ * named lock, so a day begun twice at once is one row, and a merge, holding both people's rows already,
+ * runs beside no write of their accounts. While the table, or its column naming the membership, is not
  * there, every account reads as having no day and a merge moves nothing.
  */
 final readonly class BillingDays implements PersonReferenceHolder
@@ -140,7 +118,7 @@ final readonly class BillingDays implements PersonReferenceHolder
 
     /**
      * The billing day of the account each of some memberships is on, in the order given, read as
-     * {@see forMemberships()} reads them; a membership not yet saved is answered too.
+     * {@see forMemberships()} reads them; a membership not saved is answered too.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @return list<?BillingDay>
@@ -262,10 +240,10 @@ final readonly class BillingDays implements PersonReferenceHolder
      * the step that changes the biller and before the biller changes, before anything in that
      * transaction locks the membership: it takes the membership's row for update itself, so a span the
      * import records meanwhile waits and is then refused. From the spans the import recorded, the day
-     * after the last paid-through day, or that span's first day where it gives the same billing day
-     * (R186). Run again, or after a term paid here, it answers the account's day. Where another
-     * membership the account's rows name has not ended, or the account has that day already, it answers
-     * the account's day, restated by a row naming this membership.
+     * after the last paid-through day, or that span's first day where it gives the same billing day.
+     * Run again, or after a term paid here, it answers the account's day. Where another membership the
+     * account's rows name has not ended, or the account has that day already, it answers the account's
+     * day, restated by a row naming this membership.
      *
      * @param  Membership  $membership  The membership handed over.
      * @return BillingDay|Refusal A refusal: `invalidArgument` naming `membership` where the import recorded no
@@ -499,7 +477,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     }
 
     /**
-     * Name the membership of each row written before rows named one, where its account has exactly one
+     * Name the membership of each row that names none, where its account has exactly one
      * membership billed here or handed over that it could be; a row of an account with several, or
      * none, is left as it is. For the migration that names them, run as the system's doing.
      *

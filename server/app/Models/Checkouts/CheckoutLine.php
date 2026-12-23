@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One invoice line a checkout pays, with the part of it fixed when the checkout was begun, so the charge
- * its completion orders is for the amount the plugin was begun with (PAY-16, docs/design.md section 8.2).
+ * its completion orders is for the amount the plugin was begun with (PAY-16, `reference/ledger.md`).
  * Written once, when the checkout is begun.
  *
  * @property int $id

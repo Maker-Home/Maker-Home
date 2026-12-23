@@ -27,8 +27,8 @@ use Illuminate\Http\Request;
  * as the card drew it, and the matrix is sent whole with the new orders by setSetting, under the version
  * tag the card was drawn with, which asks a reauthentication each time (SEC-59). Where a column's numbers
  * give no one order, nothing is sent, and the card is drawn again with the words at that column. A
- * refusal of the server, or a tag that no longer matches, is drawn in the card in its words, with the
- * card drawn from a fresh read.
+ * refusal of the server, or a tag that does not match, is drawn in the card in its words, with the card
+ * drawn from a fresh read.
  */
 final readonly class SetPluginPriorities
 {

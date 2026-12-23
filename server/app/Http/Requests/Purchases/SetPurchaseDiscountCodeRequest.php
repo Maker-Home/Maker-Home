@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of keeping a discount code with a purchase (PAY-17, R622): the purchase's secret
+ * The input of keeping a discount code with a purchase (PAY-17): the purchase's secret
  * and the code as the buyer typed it.
  */
 #[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]
@@ -29,17 +29,13 @@ final class SetPurchaseDiscountCodeRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The purchase's secret.
-     */
+    /** The purchase's secret. */
     public function secret(): string
     {
         return (string) $this->validated('secret');
     }
 
-    /**
-     * The code as typed.
-     */
+    /** The code as typed. */
     public function code(): string
     {
         return (string) $this->validated('code');

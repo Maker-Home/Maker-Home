@@ -43,7 +43,7 @@ final readonly class ChargeSettling
     /** How many rows each chunk of a walk reads. */
     private const int CHUNK = 500;
 
-    /** How long after a charge is settled its follow-up, not yet told, is pushed to be told again, in seconds. */
+    /** How long after a charge is settled its untold follow-up is pushed to be told again, in seconds. */
     public const int FOLLOW_UP_AFTER_SECONDS = 600;
 
     /**
@@ -64,7 +64,7 @@ final readonly class ChargeSettling
     ) {}
 
     /**
-     * How many charges a plugin has that are not yet settled, for whether it may be switched off.
+     * How many unsettled charges a plugin has, for whether it may be switched off.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */

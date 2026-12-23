@@ -1,7 +1,7 @@
 {{--
     The form that logs a personal contact with a case's payer (App\Http\Controllers\Admin\Money\Recovery\ShowLogContact,
-    PAY-26, PAY-35): $case as read, $key the form's idempotency key, and $toBoard where it was opened from
-    the payments board, whose Open view, $board, it then goes back to. It asks what was said, kept as a note that records a
+    PAY-26, PAY-35): $case as read, $key the form's idempotency key, and $toBoard whether the form opened
+    from the payments board, whose Open view, $board, it then goes back to. It asks what was said, kept as a note that records a
     contact, and says the case then leaves the list of payments to recover. It is a form's own page
     (<x-modal-page>).
 --}}

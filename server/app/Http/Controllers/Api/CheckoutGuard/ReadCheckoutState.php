@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
  * a caller who is nobody issues a challenge for the form `checkout` and the caller's address; where none
  * can be issued, checkout is paused for the public and the answer says so. A caller who is somebody, a
  * person signed in, a personal token or an integration key calling for itself, is never asked one, so its
- * read answers with no challenge, and the page it draws asks nothing (Caller::isSomebody()). It is how the
+ * read answers with no challenge, and the page it draws asks nothing. It is how the
  * public forms stand: a signed-in member paying their own invoice is neither asked a challenge nor paused.
  */
 final readonly class ReadCheckoutState

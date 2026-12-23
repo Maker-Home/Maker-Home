@@ -8,9 +8,7 @@ use App\Http\Resources\AccountingPostings\AccountingPosting;
 use App\Services\Accounting\AccountingPostingAnswers;
 use App\Support\Accounting\AccountingPostingRow;
 
-/**
- * Read one posting of a record of money to the books (PAY-15, QBO-6).
- */
+/** Read one posting of a record of money to the books (PAY-15, QBO-6). */
 final readonly class ReadAccountingPosting
 {
     /**

@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/taxes/classes/{taxClassKey}/rates`: add a rate to a tax class (PAY-66, R343,
+ * `POST /admin/taxes/classes/{taxClassKey}/rates`: add a rate to a tax class (PAY-66,
  * addTaxRate): the tax's name, its rate typed as a percentage and sent in millionths, and its first day. A
  * field that cannot be sent sends nothing, and the form says which. It asks a recent reauthentication, so
  * the first answer may draw the dialog that confirms it is you, and its one answer sends the form again.

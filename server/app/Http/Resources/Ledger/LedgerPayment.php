@@ -27,12 +27,11 @@ use App\Support\Purchases\PaidPurchase;
  * A payment, as the API gives it (PAY-5, PAY-10, PAY-12, PAY-13): who paid, how, how much,
  * when it was received, and the receipt's facts, each line it paid with its taxes; then each refund of it,
  * what is left of it as credit, and whether it waits for the treasurer's decision. Every field is the
- * payer's money (D187), and the admin who recorded it by hand is the admin class (SEC-10). A payment of a
+ * payer's money (PRM-15), and the admin who recorded it by hand is the admin class (SEC-10). A payment of a
  * purchase names it, with where it stands and why it was not given, so a payment that could not be applied
  * says what it was for. A payment a plugin took names its charge, the dispute of that charge to a caller who
  * may read disputes, and, by the read alone, each order to refund it that is not settled yet (PAY-11,
- * PAY-16). The payer is named whole, by id and name, so it is given only to a caller who may see both
- * (R129).
+ * PAY-16). The payer is named whole, by id and name, so it is given only to a caller who may see both.
  */
 final readonly class LedgerPayment implements PersonRecordResource
 {
@@ -56,7 +55,7 @@ final readonly class LedgerPayment implements PersonRecordResource
      * @param  ?string  $providerReference  The payment company's own id for the charge that took it: the charge's own for a payment taken here, the one an admin gave for a payment the import brought; null where none is known. Given by the read alone.
      * @param  ?PublicId  $chargeId  The charge through which a plugin here took it; null for a payment recorded by hand or brought by the import.
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
-     * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first: waiting for its confirmation, or confirmed and not yet given back or failed. Given by the read alone.
+     * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first: waiting for its confirmation, or confirmed and neither given back nor failed yet. Given by the read alone.
      * @param  ?Money  $refundable  What may be refunded of it now, tax included: what is left of each line it paid, which a later line that gave back part of a line, as a change of plan's credit, takes off, and of the credit it left awaiting a decision, never more than the payment less what its refunds gave back and its refunds under way hold. The most a refund of it takes. Given by the read alone.
      * @param  ?Reference  $recordedByIntegrationKey  The integration key that recorded it by hand, where a key did; null where a person or the system did.
      */
@@ -132,9 +131,7 @@ final readonly class LedgerPayment implements PersonRecordResource
         );
     }
 
-    /**
-     * The person who paid.
-     */
+    /** The person who paid. */
     #[\Override]
     public function personId(): PublicId
     {

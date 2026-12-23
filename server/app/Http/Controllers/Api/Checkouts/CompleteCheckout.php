@@ -13,8 +13,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Complete a checkout with what the payer's entry gave (PAY-1, PAY-2, PAY-24; decision 24
- * of the plan): the charge is ordered now and carried out afterwards by a worker, which completes the
+ * Complete a checkout with what the payer's entry gave (PAY-1, PAY-2, PAY-24): the charge is ordered now and carried out afterwards by a worker, which completes the
  * checkout at its plugin, so the answer is the checkout, pending, which the client reads until it is
  * settled. A checkout that only saves a method is carried out the same way, with no charge.
  *

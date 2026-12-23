@@ -4909,7 +4909,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Release a payment kept as credit awaiting a decision, so its payer may spend it.
+     * Release a payment kept as credit awaiting a decision, so its payer may spend it, where a payment could not be applied as it was ordered and the money is to stay as credit rather than go back to where it came from.
      *
      * `POST /api/v1/payments/{paymentId}/releaseCredit`, permission money.payment.releaseCredit.
      *
@@ -5765,7 +5765,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Start to buy an item with a card entered.
+     * Start to buy an item with a card entered, for an item that anyone may take.
      *
      * `POST /api/v1/items/{itemId}/purchases`, public.
      *
@@ -5812,7 +5812,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Sign an agreement a purchase asks.
+     * Sign an agreement a purchase asks, once the person has read its whole text on a page of its own and typed their name.
      *
      * `POST /api/v1/purchases/{purchaseId}/agreementSignatures`, public.
      *
@@ -5837,7 +5837,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Cancel a purchase not yet paid.
+     * Cancel a purchase that is not paid, so a seat it holds is let go at once.
      *
      * `POST /api/v1/purchases/{purchaseId}/cancel`, public.
      *
@@ -5860,7 +5860,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Start a checkout of a purchase through a payment plugin.
+     * Start a checkout of a purchase through a payment plugin, once every required agreement is signed; from there on the client pays it as it pays invoices, with completeCheckout, readCheckout and retryCheckout.
      *
      * `POST /api/v1/purchases/{purchaseId}/checkouts`, public.
      *
@@ -5883,7 +5883,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Complete a purchase that has nothing to pay.
+     * Complete a purchase that has nothing to pay, in place of a checkout.
      *
      * `POST /api/v1/purchases/{purchaseId}/complete`, public.
      *
@@ -5910,7 +5910,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Keep a discount code with a purchase.
+     * Keep a discount code with a purchase, before its checkout.
      *
      * `PUT /api/v1/purchases/{purchaseId}/discountCode`, public.
      *
@@ -5958,7 +5958,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Add a donation to a purchase.
+     * Add a donation to a purchase, where a membership or a seat is bought.
      *
      * `PUT /api/v1/purchases/{purchaseId}/donation`, public.
      *
@@ -6928,7 +6928,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the subscriptions that payment companies run themselves for memberships.
+     * List the subscriptions that payment companies run themselves for memberships, to set beside the payment company's own list and to follow up the late ones.
      *
      * `GET /api/v1/legacySubscriptions`, permission money.legacySubscription.view.
      *
@@ -6975,7 +6975,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make a subscription that a payment company runs itself by hand.
+     * Make a subscription that a payment company runs itself by hand, for a member whose subscription the import did not bring.
      *
      * `POST /api/v1/legacySubscriptions`, permission money.legacySubscription.create.
      *
@@ -7018,7 +7018,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Record that a subscription a payment company runs itself ended there, where no report of the company said so.
+     * Record that a subscription a payment company runs itself ended there, where no report of the company said so, once an admin has seen the end at the company.
      *
      * `POST /api/v1/legacySubscriptions/{legacySubscriptionId}/end`, permission money.legacySubscription.end.
      *
@@ -7041,7 +7041,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Link a subscription that a payment company runs itself to another membership.
+     * Link a subscription that a payment company runs itself to another membership, where the link names the wrong member or the member's membership changed.
      *
      * `PUT /api/v1/legacySubscriptions/{legacySubscriptionId}/membership`, permission money.legacySubscription.edit.
      *
@@ -7217,7 +7217,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List what this system would have charged while the import source bills, beside what the source charged.
+     * List what this system would have charged while the import source bills, beside what the source charged, so every difference can be seen and explained before a membership is switched.
      *
      * `GET /api/v1/shadowCharges`, permission money.billerSwitch.view.
      *
@@ -7889,7 +7889,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List every reimbursement request.
+     * List every reimbursement request, oldest first.
      *
      * `GET /api/v1/reimbursementRequests`, permission money.reimbursementRequest.view.
      *
@@ -10262,7 +10262,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Buy seats at a session.
+     * Buy seats at a session, for a person who is not signed in, or for a member who pays with a card that is not saved.
      *
      * `POST /api/v1/sessions/{sessionId}/purchases`, public.
      *

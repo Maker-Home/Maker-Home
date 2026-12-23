@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The cases a renewal opens (PAY-8, PAY-34, D106; decision 32 of the plan): when a
+ * The cases a renewal opens (PAY-8, PAY-34): when a
  * renewal's charge fails, each thing on it gets a case of its own, the membership and each service, with
  * the reason the charge failed; when there was nothing to charge, because the payer has no saved method
  * that can be charged now, each thing invoiced gets one with that cause. It is the follow-up of the
@@ -62,7 +62,7 @@ final readonly class RenewalCases
     ) {}
 
     /**
-     * What follows a renewal's charge settled: a case for each thing on it, where it failed; where it was
+     * What follows a renewal's charge settled: a case for each thing on it, where it failed; for a charge
      * dropped unsent because its method ended or a line owes less, the order made again.
      *
      * @param  Charge  $charge  The charge, succeeded, failed or dropped.

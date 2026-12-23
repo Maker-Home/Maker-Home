@@ -68,7 +68,7 @@ final readonly class PayWithSavedMethod
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
         }
-        // The amount the page drew, sent as it is: a form that carries none is drawn again, and nothing is called.
+        // A form that carries no shown amount is one the page did not draw, so nothing is called (PAY-19).
         $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
         if ($shown === null) {
             return new RedirectResponse($backTo, 303);

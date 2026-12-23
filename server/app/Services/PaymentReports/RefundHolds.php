@@ -12,17 +12,17 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 
 /**
- * What refunds confirmed and not yet settled hold (PAY-5, PAY-10, PAY-41): of a line, of the
- * credit a payment left, and of a credit an order names, as a move down made now names the credit it left;
- * and whether the refund made at once of a payment's credit is under way or went back (PAY-24).
- * The ledger's writer asks it before it voids a line or releases a credit, its reader before it counts a
- * credit to spend, and {@see RefundOrders} before it orders or confirms one. It reads the orders alone, so the writer that asks
- * it needs nothing else of refunds. Read under the payer's ledger lock to be relied on.
+ * What refunds under way, confirmed and not settled, hold (PAY-5, PAY-10, PAY-41): of a line, of the credit
+ * a payment left, and of a credit an order names, as a move down made now names the credit it left; and
+ * whether the refund made at once of a payment's credit is under way or went back (PAY-24).
+ *
+ * It reads the orders alone, so the ledger's writer, which asks it before it voids a line or releases a
+ * credit, needs nothing else of refunds. Read under the payer's ledger lock to be relied on.
  */
 final readonly class RefundHolds implements RefundsUnderWay
 {
     /**
-     * What refunds confirmed and not yet settled hold of a line, of any payment.
+     * What refunds under way hold of a line, of any payment.
      *
      * @param  InvoiceLine  $line  The line.
      */
@@ -34,7 +34,7 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
-     * What refunds of one payment, confirmed and not yet settled, hold of a line.
+     * What refunds of one payment under way hold of a line.
      *
      * @param  Payment  $payment  The payment.
      * @param  InvoiceLine  $line  The line.
@@ -47,7 +47,7 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
-     * What refunds confirmed and not yet settled hold of each of some lines, of any payment, in one
+     * What refunds under way hold of each of some lines, of any payment, in one
      * statement, as {@see getHeld()} answers for one.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
@@ -68,7 +68,7 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
-     * What refunds confirmed and not yet settled hold of the credit a payment left: of its orders that name
+     * What refunds under way hold of the credit a payment left: of its orders that name
      * no credit.
      *
      * @param  Payment  $payment  The payment.
@@ -80,7 +80,7 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
-     * What refunds confirmed and not yet settled hold of each of some credits they name.
+     * What refunds under way hold of each of some credits they name.
      *
      * @param  list<int>  $creditKeys  The credits' row keys.
      * @return array<int, int> In minor units, by the credit's row key; a credit nothing holds is left out.
@@ -113,7 +113,7 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
-     * The states of an order on its way: confirmed and not yet settled.
+     * The states of an order under way: confirmed and not settled.
      *
      * @return list<string>
      */

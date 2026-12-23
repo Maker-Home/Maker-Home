@@ -8,11 +8,10 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a refund order keeps whether its money becomes credit where it fails yet
- * (EVT-7, PAY-10), and keeps the answer once it is yes: a migration is never taken back, so
- * the column stays. Until the migration that adds it has run, an order is written without it, and a refund
- * that fails gives no credit, as before, so a server whose code is newer than its database keeps ordering
- * refunds.
+ * Asks the database whether a refund order keeps whether its money becomes credit where it fails (EVT-7,
+ * PAY-10), and keeps the answer once it is yes: a migration is never taken back, so the column stays.
+ * While the column is not there (OPS-11), an order is written without it and a refund that fails gives no
+ * credit, so a server whose code is newer than its database keeps ordering refunds.
  */
 final class RefundCreditOnFailureColumn
 {

@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The lists of legacy subscriptions (PAY-53, PAY-58, R129): every subscription on record,
+ * The lists of legacy subscriptions (PAY-53, PAY-58, PRM-8): every subscription on record,
  * by the name of the person it pays for, kept to a filter; and one subscription's history of reports,
  * newest first.
  *

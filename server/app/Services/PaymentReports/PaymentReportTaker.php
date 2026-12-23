@@ -17,7 +17,6 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
@@ -28,30 +27,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The core's taker of what payment plugins report (docs/design.md section 8.2, INT-16, PAY-10, PAY-11,
- * PAY-20; decisions 27 and 28 of the plan): the worker of an incoming call hands it each report with the
- * plugin that proved the call, inside the call's transaction, and it decides what each means. Nothing here
- * calls a plugin or the charge's worker: a report is a prompt, so a charge it names that is not settled has
- * the worker's own job pushed, and the worker reads the charge at its payment company under the charge's
- * lock and records it once; a refund ordered here that is not settled has its worker's job pushed the same
- * way.
+ * The core's taker of what payment plugins report (INT-16, PAY-10, PAY-11, PAY-20; `reference/ledger.md`): the
+ * worker of an incoming call hands it each report with the plugin that proved the call, inside the call's
+ * transaction, and it decides what each means.
  *
- * A refund made at the payment company, of a payment a plugin took here, is recorded on the ledger by
- * itself, whole, over what is left of the lines the payment paid and then the credit it left, under a
- * reference made from the company's own id for it, so the same report twice gives back once; while a refund ordered here of the
- * same charge is under way, it waits, since it may be that one. A dispute is recorded, announced and
- * queued ({@see Disputes}). A method the payment company updated, such as an expired card it renewed, has
- * its hints brought up to date, and one it removed is ended (PAY-20); a report of a method that matches none
- * is let go and never kept, since it names the method by its token.
- *
- * A report that contradicts a charge or a refund ordered here that is settled already, saying it succeeded
- * of one that failed or was dropped, or failed of one that succeeded, is recorded on it and logged at
- * error, and the record waits for an admin to settle it by hand ({@see ChargeWorker::settleByHand()},
- * {@see RefundWorker::settleByHand()}); the settling jobs log it again on each run until then.
- *
- * A report of a charge, a refund or a dispute that matches no charge yet is kept and taken, never refused
- * ({@see KeptPaymentReports}), and taken again by a job of its own every ten minutes until its charge is
- * recorded. The same report twice records once.
+ * Nothing here calls a plugin or a worker: a report is a prompt, so a charge or a refund ordered here that it
+ * names and that is not settled has its worker's job pushed, and the worker reads the record at its payment
+ * company under the record's lock. A refund made at the payment company is recorded on the ledger whole,
+ * under a reference made from the company's own id for it, so the same report twice gives back once, and
+ * waits while a refund ordered here of the same charge is under way, since it may be that one. A report that
+ * contradicts a settled charge or refund is recorded on it and logged at error, and the record waits for an
+ * admin to settle it by hand. A report that matches no charge yet is kept, never refused ({@see
+ * KeptPaymentReports}), and taken again by a job of its own until its charge is recorded. The same report
+ * twice records once.
  */
 final readonly class PaymentReportTaker implements PaymentReports
 {
@@ -245,7 +233,7 @@ final readonly class PaymentReportTaker implements PaymentReports
      * Record a refund made at the payment company on the ledger, by the system: over what is left of the
      * lines its payment paid, then the credit the payment left, as a void leaves it, and what neither can
      * take kept on the refund as not applied ({@see Ledger::refundAsMade()}), on the day the report says it
-     * happened, in the organization's time zone (D310). The money is gone, so it is always recorded.
+     * happened, in the organization's time zone (PAY-69). The money is gone, so it is always recorded.
      *
      * @param  InstalledPlugin  $plugin  Its plugin.
      * @param  PaymentReport  $report  The report, of a refund that succeeded.

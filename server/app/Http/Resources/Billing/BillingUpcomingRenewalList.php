@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Billing;
 
-/**
- * The renewals expected between two days (PAY-33), the soonest first.
- */
+/** The renewals expected between two days (PAY-33), the soonest first. */
 final readonly class BillingUpcomingRenewalList
 {
     /**

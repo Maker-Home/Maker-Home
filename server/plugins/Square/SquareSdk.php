@@ -29,28 +29,24 @@ use Square\Exceptions\SquareException;
 use Square\SquareClient;
 
 /**
- * Square's official PHP SDK (`square/square`), made from the plugin's settings (D291):
- * the access token, the address of production or of the sandbox as the `sandbox` setting says, and
- * Laravel's HTTP client. The SDK builds every request, names the API version it was written to in the
- * `Square-Version` header, reads every answer into its own types and retries. The lock file fixes the
- * SDK, and so the version.
+ * Square's official PHP SDK (`square/square`), made from the plugin's settings, with this class as its
+ * HTTP client.
  *
- * The SDK is handed this class as its HTTP client, which sends each request through Laravel's client
- * with the care every call out takes: the certificate verified, no redirect followed, HTTPS alone, and a
- * timeout and a size limit. A redirect, an answer cut off past the size limit and a request that cannot
- * reach Square in time are each the SDK's transfer exception, which it retries. The SDK retries a
- * request once, on a timeout, on Square's own failure (5xx) and over the rate limit (429), with the same
- * body and so the same idempotency key; it waits no more than {@see MAX_RETRY_WAIT_MICROSECONDS} between
- * the two tries, so both tries end inside the core's limit on one plugin call.
- *
- * {@see call()} turns what the SDK throws into the plugin's own answers, with nothing of the body in
- * them: a timeout is a timeout fault, and an answer cut off past the size limit a failure. An answer of
- * 4xx with a JSON body is handed back, as the SDK's exception, to be read, since Square says in a 4xx
- * why it refused. Over the rate limit Square did nothing, so that is a refusal with code `unavailable`
- * for any call. Any other answer (a redirect, 5xx, or one that is not JSON of the form the SDK reads) is
- * a refusal with code `unavailable` for a read, which does nothing; for a call that acts it is a failure
- * or a nonsense fault that is thrown, since Square may have acted, and a refusal would say it did not. A
- * token is never in a refusal, a fault or the log.
+ * The SDK builds every request, names the API version it was written to in the `Square-Version` header,
+ * reads every answer into its own types and retries; the lock file fixes the SDK, and so the version.
+ * Each request goes through Laravel's client with the certificate verified, no redirect followed, HTTPS
+ * alone, and a timeout and a size limit; a redirect, an answer cut off past the size limit and a request
+ * that cannot reach Square in time are each the SDK's transfer exception. The SDK retries a request once,
+ * on a timeout, on Square's own failure (5xx) and over the rate limit (429), with the same body and so
+ * the same idempotency key, and waits a bounded time between the tries, so both end inside the limit on
+ * one plugin call. What the SDK throws becomes the plugin's own answers, with nothing of the body in
+ * them: a timeout is a timeout fault, an answer cut off past the size limit a failure, and an answer of
+ * 4xx with a JSON body is handed back as the SDK's exception to be read, since Square says in a 4xx why
+ * it refused. Over the rate limit Square did nothing, so that is a refusal with code `unavailable` for any
+ * call; any other answer (a redirect, 5xx, or one that is not JSON of the form the SDK reads) is such a
+ * refusal for a read, which does nothing, and for a call that acts a failure or a nonsense fault that is
+ * thrown, since Square may have acted and a refusal would say it did not. A token is never in a refusal,
+ * a fault or the log.
  */
 final readonly class SquareSdk implements ClientInterface
 {
@@ -189,7 +185,8 @@ final readonly class SquareSdk implements ClientInterface
      * private method its pager calls for each page (`_list`, `_listEntries`), which takes the SDK's request
      * type and answers its typed list, cursor and all. The pager the SDK makes public keeps Square's cursor
      * to itself, and a page the plugin hands the core carries that cursor, so the core can ask for the
-     * next page in a later call. Called inside {@see call()}, whose translation of what it throws stands.
+     * next page in a later call. It is called inside a call made through this class, so what the SDK
+     * throws is translated as for any call.
      *
      * @param  object  $group  The SDK's client of one API, such as the payouts'.
      * @param  string  $method  The SDK's own method that reads one page.
@@ -206,7 +203,7 @@ final readonly class SquareSdk implements ClientInterface
     /**
      * Read a list the SDK reads page by page, one page at a time, each fetched only when it is asked for.
      * It yields each page, and stops after yielding a refusal or the SDK's exception for an answer to be
-     * read; the faults of {@see call()} are thrown.
+     * read; the faults of a call made through this class are thrown.
      *
      * @param  SquareSettings  $settings  The settings, which can call.
      * @param  string  $endpoint  The endpoint, such as payments, for a message.
@@ -240,9 +237,9 @@ final readonly class SquareSdk implements ClientInterface
     }
 
     /**
-     * Send one request the SDK built, through Laravel's client, with the care every call out takes. A
-     * redirect, an answer past the size limit and a request that cannot reach Square in time are each
-     * thrown as a transfer exception, which the SDK retries and then hands back as its own.
+     * Send one request the SDK built, through Laravel's client. A redirect, an answer past the size limit
+     * and a request that cannot reach Square in time are each thrown as a transfer exception, which the
+     * SDK retries and then hands back as its own.
      *
      * @param  RequestInterface  $request  The request.
      *
@@ -268,7 +265,7 @@ final readonly class SquareSdk implements ClientInterface
             }
             $response = $http->send($request->getMethod(), (string) $request->getUri());
         } catch (HttpClientException|GuzzleException) {
-            // Laravel's client hands back every failed transfer, the size guard's among them, as its own exception.
+            // Laravel's client throws one exception type for every failed transfer, the size guard's among them.
             throw count($tooLarge) > 0 ? new TransferException('Square\'s answer was larger than the plugin takes.', $request) : new ConnectException('Square could not be reached in time.', $request);
         }
         $answer = $response->body();

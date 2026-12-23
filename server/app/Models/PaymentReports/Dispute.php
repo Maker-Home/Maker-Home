@@ -22,8 +22,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A payer's dispute of a charge with their bank, as its payment company reported it (docs/design.md
- * PAY-11): the plugin, the company's own id for the dispute and the charge it is about. Where it stands
+ * A payer's dispute of a charge with their bank, as its payment company reported it (PAY-11): the
+ * plugin, the company's own id for the dispute and the charge it is about. Where it stands
  * is its newest {@see DisputeEvent} by the company's own time, and what admins wrote of it is its
  * {@see DisputeNote} rows; nothing is done to the member. Its payer is its charge's. Kept as written;
  * written only through {@see Disputes}.

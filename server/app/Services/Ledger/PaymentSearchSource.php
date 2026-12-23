@@ -29,7 +29,7 @@ use App\Support\Search\SearchWeight;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Payments, for search (ADM-13, ADM-14, PAY-5, SEC-10, D264): found by the system's own
+ * Payments, for search (ADM-13, ADM-14, PAY-5, SEC-10): found by the system's own
  * reference for each and by the payment company's own id for it (the charge's it came through, or what an
  * import brought of it), and by nothing else, since a name finds the person, whose page leads to their
  * money. A document holds those two alone: nothing of a person, no admin's note, no amount, no card's
@@ -187,7 +187,7 @@ final readonly class PaymentSearchSource implements SearchSource
 
     /**
      * A line for each payment found whose payer the caller sees: the payer, the amount, the day it was
-     * received and how it was paid, past where it was refunded whole.
+     * received and how it was paid, past once refunded whole.
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.

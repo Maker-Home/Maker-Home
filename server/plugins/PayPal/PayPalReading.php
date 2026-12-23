@@ -17,62 +17,31 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * What PayPal paid out over a period, read for the core (PAY-14, PAY-51, SEC-45) from
- * PayPal's transaction search ({@see PayPalApi::searchTransactions()}). It only reads.
+ * What PayPal paid out over a period, read from PayPal's transaction search
+ * ({@see PayPalApi::searchTransactions()}) as the account's withdrawals, each with what it carried
+ * (PAY-14, PAY-51, SEC-45). It only reads.
  *
  * PayPal makes no payouts of its own: money taken stays in the account's balance, and leaves it by a
  * withdrawal to the bank, made by hand or by PayPal's automatic sweep. PayPal's own settlement report
- * reconciles to that withdrawal, and so does this: a payout is a withdrawal, a record whose event code is
- * T0400 to T0403, and what it carried is every record of its currency after the withdrawal of that
- * currency before it, up to it. Where the period holds no withdrawal before it, the records before the
- * period are read back, 31 days at a time, for at most 13 such windows; where none is found so far back,
- * what it carried starts there, and that is logged.
- *
- * Of what it carried, the payments received (T00xx, above nothing, of the status PayPal's search gives a
- * completed transaction, `S`) are its charges and what they came to. What it took back, net and never
- * below nothing, is each payment reversed (T1106), refunded (T1107) or refunded against an authorization
- * (T1120), and each chargeback, its reversal and its reimbursement (T1201, T1202, T1205), as PayPal's page
- * of event codes names them (https://developer.paypal.com/docs/reports/reference/tcodes/). Its fees, net
- * and never below nothing, are each record's fee, the fee records (T01xx), and a fee reversed or refunded
- * (T1108, T1109), with its sign. Whatever else made the withdrawal is its adjustment, so it always adds up:
- * every other reversal (T1101 a withdrawal the bank sent back, T1105 a hold reversed, T1110 and T1111 a
- * dispute's hold and its release, and any other T11xx), every other T12xx (an account's adjustment, a
- * charge-off, an incentive; to confirm: T1207 and T1208, a representment rejected and a buyer's
- * cancellation, which the page does not say more of, are read as adjustments), a payment of any status
- * but completed, holds and releases, and a balance left in the account or drawn on. A balance left by a
- * withdrawal of less than the balance is so an adjustment of it, and of the next. What it paid out is
- * what left the balance: the withdrawal's amount, made positive.
- *
- * A known limit, to confirm: a withdrawal the bank sent back (a T0400 and later its T1101) is read as a
- * payout although the money came back, and its return as an adjustment of the withdrawal after it. Matching
- * the two needs the search's `paypal_reference_id`, which is not read; PayPal's search page shows that
- * field but does not say what it names, so a return's reference to its withdrawal would be settled against
- * the sandbox first.
- *
- * What did not fit is said once for the read, at warning, by event code or status alone: a fee whose sign
- * is not the one expected for its event code (kept in the arithmetic, so it may move into the adjustment),
- * two records of one id that differ (the first kept), and payments of a status other than completed.
- * PayPal's search page gives the statuses D (denied), P (pending), S (completed) and V (reversed); to
- * confirm: which of them a record that changes the balance carries. Records are put in order by their time,
- * then by their id, so two of the same second fall the same way on every read.
- *
- * PayPal shows a transaction up to three hours after it happens, so a period that ended less than three
- * hours ago is refused, to be read again later. A record of another currency than the withdrawal's is left
- * out of it. A page holds at most the page's limit of withdrawals, the oldest first; its cursor is the
- * next withdrawal's id, and a cursor that is no withdrawal of the period is refused. One access token is
- * asked for a read, and used for every search of it ({@see PayPalSearchRead}).
- *
- * A search that needs an admin to act is refused `settingsNeeded`, with words that say what to do: PayPal
- * refusing it as not allowed (403, or 401 again with a new token; to confirm against the sandbox: that a
- * REST app without Transaction search is answered so), and a window holding more records than one read
- * takes. What passes by itself is refused `unavailable`: PayPal failing on its side, a period that ended
- * less than three hours ago.
- *
- * To confirm against PayPal's sandbox: that a capture's `transaction_id` in the search is the capture's
- * id a charge keeps, and a legacy subscription's payment the `txn_id` its notification gave; that
- * `fee_amount` is below nothing where PayPal kept a fee and above nothing where it gave one back, as it is
- * read here; which `transaction_status` a payment that changes the balance can carry, so a completed one
- * is not left out by its status; and what PayPal answers a REST app without Transaction search.
+ * reconciles to that withdrawal, and so does this: a payout is a withdrawal ({@see WITHDRAWAL}), what it
+ * carried is every record of its currency after the withdrawal of that currency before it, up to it
+ * ({@see carried()}), and the sums are made so that it always adds up ({@see settled()}). What did not
+ * fit is said once for the read, at warning, by event code or status alone ({@see PayPalSearchRead}), and
+ * records are put in order by their time, then by their id, so two of the same second fall the same way
+ * on every read. PayPal shows a transaction up to three hours after it happens, so a period that ended
+ * less than three hours ago is refused, to be read again later. A page holds at most the page's limit of
+ * withdrawals, the oldest first; its cursor is the next withdrawal's id, and a cursor that is no
+ * withdrawal of the period is refused. One access token is asked for a read, and used for every search
+ * of it. A search that needs an admin to act is refused `settingsNeeded`, with words that say what to do:
+ * PayPal refusing it as not allowed, and a window holding more records than one read takes; what passes
+ * by itself is refused `unavailable`: PayPal failing on its side, a period that ended less than three
+ * hours ago. A known limit, to confirm: a withdrawal the bank sent back (a T0400 and later its T1101) is
+ * read as a payout although the money came back, and its return as an adjustment of the withdrawal
+ * after it; matching the two needs the search's `paypal_reference_id`, which is not read, and PayPal's
+ * search page shows that field but does not say what it names, so a return's reference to its withdrawal
+ * is settled against the sandbox first. To confirm against the sandbox as well: that a capture's
+ * `transaction_id` in the search is the capture's id a charge keeps, and a legacy subscription's payment
+ * the `txn_id` its notification gave.
  */
 final readonly class PayPalReading
 {
@@ -104,7 +73,11 @@ final readonly class PayPalReading
      */
     private const array FEE_GIVEN_BACK = ['T1106', 'T1107', 'T1120', 'T1202', 'T1108', 'T1109'];
 
-    /** The status PayPal's search gives a transaction that completed. */
+    /**
+     * The status PayPal's search gives a transaction that completed. PayPal's search page gives the statuses
+     * D (denied), P (pending), S (completed) and V (reversed); to confirm against the sandbox: which of them
+     * a record that changes the balance carries, so a completed one is not left out by its status.
+     */
     private const string COMPLETED = 'S';
 
     /**
@@ -193,9 +166,10 @@ final readonly class PayPalReading
 
     /**
      * The records of a currency a withdrawal carried: those after the withdrawal of its currency before it,
-     * in order, up to it. The windows before the period are read back one by one, and added to the front of
-     * the timeline, while none of them holds that withdrawal before it and fewer than
-     * {@see WINDOWS_BACK} are read.
+     * in order, up to it; a record of another currency is left out. The windows before the period are read
+     * back one by one, {@see WINDOW_DAYS} days at a time, and added to the front of the timeline, while
+     * none of them holds that withdrawal before it and fewer than {@see WINDOWS_BACK} are read; where none
+     * is found so far back, what it carried starts there, and that is logged.
      *
      * @param  PayPalSearchRead  $search  The read.
      * @param  list<array{id: string, code: string, at: \DateTimeImmutable, amount: int, fee: int, currency: string, status: string}>  $timeline  Every record read, the oldest first; gains the windows read back.
@@ -243,7 +217,20 @@ final readonly class PayPalReading
     }
 
     /**
-     * A withdrawal as a payout, from what it carried.
+     * A withdrawal as a payout, from what it carried. The payments received (T00xx, above nothing, of the
+     * status PayPal's search gives a completed transaction) are its charges and what they came to. What it
+     * took back, net and never below nothing, is each record of {@see RETURNED}, as PayPal's page of event
+     * codes names them (https://developer.paypal.com/docs/reports/reference/tcodes/). Its fees, net and
+     * never below nothing, are each record's fee ({@see feeOf()}), the fee records (T01xx), and a fee
+     * reversed or refunded ({@see FEES_BACK}), with its sign. Whatever else made the withdrawal is its
+     * adjustment, so it always adds up: every other reversal (T1101 a withdrawal the bank sent back, T1105
+     * a hold reversed, T1110 and T1111 a dispute's hold and its release, and any other T11xx), every other
+     * T12xx (an account's adjustment, a charge-off, an incentive; to confirm: T1207 and T1208, a
+     * representment rejected and a buyer's cancellation, which the page does not say more of, are read as
+     * adjustments), a payment of any status but completed, holds and releases, and a balance left in the
+     * account or drawn on. A balance left by a withdrawal of less than the balance is so an adjustment of
+     * it, and of the next. What it paid out is what left the balance: the withdrawal's amount, made
+     * positive.
      *
      * @param  array{id: string, code: string, at: \DateTimeImmutable, amount: int, fee: int, currency: string, status: string}  $withdrawal  The withdrawal.
      * @param  list<array{id: string, code: string, at: \DateTimeImmutable, amount: int, fee: int, currency: string, status: string}>  $carried  What it carried, of its currency.
@@ -295,7 +282,9 @@ final readonly class PayPalReading
     /**
      * What a record's own fee adds to the fees: its `fee_amount`, the sign turned, so a fee kept is above
      * nothing and a fee given back below. A fee of the sign not expected for its event code is noted for the
-     * read's warning, and kept in the arithmetic.
+     * read's warning, and kept in the arithmetic, so it may move into the adjustment. To confirm against
+     * the sandbox: that `fee_amount` is below nothing where PayPal kept a fee and above nothing where it
+     * gave one back, as it is read here.
      *
      * @param  array{id: string, code: string, at: \DateTimeImmutable, amount: int, fee: int, currency: string, status: string}  $record  The record.
      * @param  PayPalSearchRead  $search  The read.
@@ -453,7 +442,8 @@ final readonly class PayPalReading
 
     /**
      * The refusal of a search PayPal refused. Not allowed (401 with a new token, or 403), as PayPal answers
-     * a REST app without the search's scope, is for an admin to set; anything else may pass by itself.
+     * a REST app without the search's scope, is for an admin to set; anything else may pass by itself. To
+     * confirm against the sandbox: that a REST app without Transaction search is answered so.
      *
      * @param  PayPalResponse  $response  PayPal's answer, which is not a success.
      */

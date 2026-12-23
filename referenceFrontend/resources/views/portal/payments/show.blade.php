@@ -19,9 +19,7 @@
     for with its class where it names one, its way, where it stands and the treasurer's reason, and Withdraw behind
     the kit's "are you sure" beside one that waits; then Ask for a reimbursement, which opens its form in the modal
     (portal.reimbursements.ask) and is drawn disabled with the kit's sentence for a person who may not ask. Both
-    redraw the card in place.
-
-    Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
+    redraw the card in place. Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
     ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and What you owe
     (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and What you owe
     (ShowPayments::RECURRING). Add card, Replace the card, Pay with your saved card and Pay with a new card

@@ -76,33 +76,25 @@ final class CreateReimbursementRequestRequest extends ApiRequest
         }];
     }
 
-    /**
-     * What is asked.
-     */
+    /** What is asked. */
     public function amount(): Money
     {
         return LedgerFields::money((array) $this->validated('amount'));
     }
 
-    /**
-     * What it was for.
-     */
+    /** What it was for. */
     public function description(): string
     {
         return (string) $this->validated('description');
     }
 
-    /**
-     * The way it is asked for.
-     */
+    /** The way it is asked for. */
     public function way(): ReimbursementMethod
     {
         return ReimbursementMethod::from((string) $this->validated('method'));
     }
 
-    /**
-     * The class it is asked on; null for none.
-     */
+    /** The class it is asked on; null for none. */
     public function sessionId(): ?string
     {
         $value = $this->validated('sessionId');

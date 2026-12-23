@@ -2,7 +2,7 @@
     Void an approved reimbursement request (App\Http\Controllers\Admin\Reimbursements\ShowReimbursementAnswer,
     PAY-77): the request (admin.reimbursements.facts), what a void does for its way, and the reason, which the
     person is told. It is a form's own page (<x-modal-page>), carrying $idempotencyKey, the request's version tag as
-    it was drawn and where it was opened from.
+    it was drawn and the page it opened from.
 --}}
 @use('App\ApiClient\ReimbursementMethod')
 @use('App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs')

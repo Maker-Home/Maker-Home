@@ -24,7 +24,7 @@ final readonly class ShadowCharge
      * @param  ?PublicId  $membershipId  The membership; null for a renewal invoice nothing here expected, which names none.
      * @param  ?ShadowChargeExpected  $expected  What this system would have charged; null for a renewal invoice nothing here expected.
      * @param  ?ShadowChargeCharged  $charged  The source's renewal invoice paired with it; null while there is none.
-     * @param  list<ShadowChargeDifference>  $differences  How the two differ; empty where they agree, or where the source's invoice is not yet known to be missing.
+     * @param  list<ShadowChargeDifference>  $differences  How the two differ; empty where they agree, or where the source's invoice is not known to be missing.
      */
     public function __construct(
         public ?PublicId $id,

@@ -14,29 +14,23 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * A signed notification is a prompt (INT-16, R649). PayPal's signature covers the
- * transmission's id, its time, the webhook's id and only a checksum (CRC32) of the body, and a body
- * rewritten to the same checksum passes it. So nothing the body says is reported: it names the thing it is
- * about, and the plugin reads that thing from PayPal with its own credentials and reports what PayPal
- * answers, by the same reading a resource in a notification is read by ({@see SignedNotice::reportOf()}).
+ * Reads back from PayPal the thing a signed notification names, and reports what PayPal answers, since a
+ * signed notification is a prompt (INT-16).
  *
- * A capture's notification reads the capture (`GET /v2/payments/captures/{id}`), a refund's the refund
- * (`GET /v2/payments/refunds/{id}`), a dispute's the dispute (`GET /v1/customer/disputes/{id}`): the
- * amounts, the state and the moment reported are PayPal's, and where PayPal's answer gives no moment it is
- * when the call arrived, never the body's. A removed saved account's reads the payment token
- * (`GET /v3/vault/payment-tokens/{id}`), which PayPal answers as not found once it is deleted; the moment
- * reported is when the notification arrived, since PayPal keeps none for a token it no longer has.
- *
- * Where PayPal answers that there is no such capture, refund or dispute, or still holds the saved account,
- * nothing is reported, the call is processed, and an error is logged, which alerts an admin: the
- * notification was signed by PayPal and says what PayPal does not, so its body was rewritten. So is an
- * answer of PayPal's of the thing asked for that its reading cannot take, such as a dispute resolved with
- * an outcome the plugin does not map: replayed, it would be read the same way again.
- *
- * Where the read cannot be made (the settings are not complete, PayPal gives no access token, is out of
- * reach, or answers with an error), the call throws a fault, which the guard records for an admin to see:
- * the call fails and holds the calls about its record until an admin replays it, and nothing of it is
- * acted on meanwhile. An answer of another thing than was asked for is the plugin's nonsense, a fault too.
+ * PayPal's signature covers the transmission's id, its time, the webhook's id and only a checksum (CRC32)
+ * of the body, and a body rewritten to the same checksum passes it. So nothing the body says is reported:
+ * it names the thing it is about, and the plugin reads that thing from PayPal with its own credentials
+ * and reports what PayPal answers, by the same reading a resource in a notification is read by
+ * ({@see SignedNotice::reportOf()}). Where PayPal answers that there is no such capture, refund or
+ * dispute, or still holds the saved account, nothing is reported, the call is processed, and an error is
+ * logged, which alerts an admin: the notification was signed by PayPal and says what PayPal does not, so
+ * its body was rewritten. So is an answer of PayPal's of the thing asked for that its reading cannot
+ * take, such as a dispute resolved with an outcome the plugin does not map: replayed, it would be read
+ * the same way again. Where the read cannot be made (the settings are not complete, PayPal gives no
+ * access token, is out of reach, or answers with an error), the call throws a fault, which is recorded
+ * for an admin to see: the call fails and holds the calls about its record until an admin replays it, and
+ * nothing of it is acted on meanwhile. An answer of another thing than was asked for is the plugin's
+ * nonsense, a fault too.
  */
 final readonly class SignedNoticeReadBack
 {
@@ -56,7 +50,13 @@ final readonly class SignedNoticeReadBack
     ) {}
 
     /**
-     * What a notification reports, read back from PayPal.
+     * What a notification reports, read back from PayPal. A capture's notification reads the capture
+     * (`GET /v2/payments/captures/{id}`), a refund's the refund (`GET /v2/payments/refunds/{id}`), a
+     * dispute's the dispute (`GET /v1/customer/disputes/{id}`): the amounts, the state and the moment
+     * reported are PayPal's, and where PayPal's answer gives no moment it is when the call arrived, never
+     * the body's. A removed saved account's reads the payment token (`GET /v3/vault/payment-tokens/{id}`),
+     * which PayPal answers as not found once it is deleted; the moment reported is when the notification
+     * arrived, since PayPal keeps none for a token it does not hold.
      *
      * @param  SignedNotice  $notice  The notification, as its body reads.
      * @param  PayPalSettings  $settings  The settings.
@@ -132,7 +132,7 @@ final readonly class SignedNoticeReadBack
     }
 
     /**
-     * The report of a saved account removed, where PayPal no longer holds it.
+     * The report of a saved account removed, which PayPal does not hold.
      *
      * @param  PaymentReport  $said  What the notification's body says.
      * @param  PayPalResponse|Refusal  $response  PayPal's answer to a read of the payment token.

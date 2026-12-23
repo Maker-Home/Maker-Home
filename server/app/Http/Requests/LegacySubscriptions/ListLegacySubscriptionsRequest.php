@@ -48,9 +48,7 @@ final class ListLegacySubscriptionsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What the list is kept to.
-     */
+    /** What the list is kept to. */
     public function filter(): LegacySubscriptionFilter
     {
         $personId = $this->validated('personId');

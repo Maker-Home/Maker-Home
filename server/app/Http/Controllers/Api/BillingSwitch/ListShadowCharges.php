@@ -14,8 +14,7 @@ use App\Support\Refusal;
 
 /**
  * List what this system would have charged while the import source bills, beside what the source charged
- * (MIG-15, MIG-40): an admin's page of shadow billing reads it before any membership is
- * switched, to see and explain every difference. Each row is one term of a membership as it fell due here,
+ * (MIG-15, MIG-40), so every difference can be seen and explained before a membership is switched. Each row is one term of a membership as it fell due here,
  * with what it would have cost before tax, its tax and its total, and the source's renewal invoice of the
  * same payer raised nearest that day, within 15 days, with its own figures and what was paid of it. A row
  * differs by `amount`, `tax` or `day`; by `notCharged` where a whole import run that ended after the day

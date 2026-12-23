@@ -13,8 +13,8 @@ use App\Support\Refusal;
 
 /**
  * Read a purchase (PAY-2): where it stands, its price, the agreements it asks and what
- * completing it made. The page that pays a purchase reads it on opening and after each step, and until a
- * checkout of it is settled. While it is open, a discount code kept with it that no longer holds for its
+ * completing it made. A client that pays it reads it after each step, and until a checkout of it is
+ * settled. While it is open, a discount code kept with it that does not hold for its
  * buyer today is left out of its price, which is then what paying it would charge, and `discountCodeApplied`
  * is false.
  *

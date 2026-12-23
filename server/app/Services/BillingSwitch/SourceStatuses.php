@@ -20,7 +20,7 @@ use App\Support\BillingSwitch\SourceStatus;
  * What the import source says of each of some memberships now (MIG-14, MIG-29, MIG-23),
  * asked of the import part alone, for whichever import source is in use: no source is named (P3). The
  * records that lead to a membership are its live links' records; for a household's membership, those of
- * the person who pays for it now, the one record that writes it (R87), as the import's freshness reads
+ * the person who pays for it now, the one record that writes it (MIG-2), as the import's freshness reads
  * them. How it renews and the day it is paid through come from the source's own record of each, kept by
  * the import as the source gave it, and when it was last brought from the source's runs. Everything is
  * read in a fixed number of statements however many memberships are asked about: a few for each source.

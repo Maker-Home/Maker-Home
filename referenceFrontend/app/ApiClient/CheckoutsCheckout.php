@@ -16,7 +16,7 @@ final readonly class CheckoutsCheckout
      *
      * @param  string  $id  The checkout's id, which is no credential.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  CheckoutsState|string  $state  Where it stands: open waits for the payer's entry, and pending is not yet settled.
+     * @param  CheckoutsState|string  $state  Where it stands: open waits for the payer's entry, and pending waits to be settled.
      * @param  CheckoutPurpose|string  $purpose  What it is for.
      * @param  string|null  $purchaseId  The purchase it pays; null for one of invoices or one that only saves a method.
      * @param  string  $pluginId  The payment plugin it is at.

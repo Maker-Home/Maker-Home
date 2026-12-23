@@ -17,7 +17,7 @@ use App\Support\Api\MergedBound;
 use App\Support\Ledger\LedgerReferences;
 
 /**
- * The invoice lines of a person's activity (ADM-2, R525, PAY-5, P6): a line for each
+ * The invoice lines of a person's activity (ADM-2, PAY-5, P6): a line for each
  * invoice that is the person's now, by the one rule of the person's list of invoices
  * ({@see LedgerReader::invoicesOfPayerWithTotals()}), at the moment it was raised. Lines at one moment come
  * by the invoice's id, the greater first, compared byte by byte. A line names the invoice by its

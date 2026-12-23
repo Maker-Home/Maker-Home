@@ -13,8 +13,8 @@
     names the amount and the person, carries $releaseKey and the payment's tag, and holds its reason and its
     refusal, opened again where it comes back refused.
 
-    Under the head, in the part #paymentActs: a refusal of Keep it as credit as a notice where the payment no
-    longer waits, so its box is not drawn; $disputes, the disputes that stop a refund, say why no refund
+    Under the head, in the part #paymentActs: a refusal of Keep it as credit as a notice where the payment
+    is past waiting, so its box is not drawn; $disputes, the disputes that stop a refund, say why no refund
     is offered and lead to each; a payment that waits for the decision says so, with what it paid for and
     why that was not given. Then the part #paymentFacts holds the page's two sections, which the head links
     to. Payment: the card Details, the payer, a link to their page; Billed to, the legal name the payment keeps
@@ -26,15 +26,14 @@
     ($asksProviderReference), the card Refund from here, which says whether its charge's id at the payment
     company is given and matched; Check a charge, or once an id matches and while nothing is refunded Check
     another charge, opens the form that asks it in a modal (admin.money.payments.providerReference), drawn
-    disabled for a person who may not set it, and a refusal of the id is drawn there. Then Refunds waiting, each refund ordered and not yet settled leading to
+    disabled for a person who may not set it, and a refusal of the id is drawn there. Then Refunds waiting, each refund ordered and still to settle leading to
     its own page, and the refunds, under a line of how much was refunded and how much can still be (the
     read's refundable, or what is left of it), each with the dispute it answers, what of it nothing could take and, for a
     person who may read the postings, its posting line (<x-feature::accounting.posting-line>) in a column Books, whose act redraws the card (#paymentRefundList).
-
     Every press acts in place (public/assets/parts.js) and redraws every part, the part it is made in
     first: Keep it as credit and the save of Check a charge by ShowPayment::ACTS, the modals of More by
     ShowPayment::HEAD. A press the API asks a reauthentication of loads the page with the dialog that
-    confirms it is you, as before. The refund's save leads on to the refund's own page.
+    confirms it is you. The refund's save leads on to the refund's own page.
 --}}
 @use('App\Http\Controllers\Admin\Money\Payments\ShowPayment')
 @use('App\Support\Admin\IdempotencyKeys')

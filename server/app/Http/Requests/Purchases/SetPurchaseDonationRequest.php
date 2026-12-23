@@ -44,25 +44,19 @@ final class SetPurchaseDonationRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The purchase's secret.
-     */
+    /** The purchase's secret. */
     public function secret(): string
     {
         return (string) $this->validated('secret');
     }
 
-    /**
-     * The public id of the price the gift goes toward.
-     */
+    /** The public id of the price the gift goes toward. */
     public function itemPriceId(): string
     {
         return (string) $this->validated('itemPriceId');
     }
 
-    /**
-     * The amount given; null where none was sent.
-     */
+    /** The amount given; null where none was sent. */
     public function amount(): ?Money
     {
         $amount = $this->validated('amount');

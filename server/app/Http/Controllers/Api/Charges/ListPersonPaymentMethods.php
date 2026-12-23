@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * are charged to, with the plugin of the payment company that keeps it, the hints that company gave, and whether it expires before the
  * next renewal it would pay. Never a token. A member reads their own; who else may is the permission
  * function's (PRM-15). A caller who may not see the person's money is refused naming the permission that
- * shows it, exactly as for an id that names nobody, so nobody can count another's methods (R129).
+ * shows it, exactly as for an id that names nobody, so nobody can count another's methods (SEC-10).
  */
 final readonly class ListPersonPaymentMethods
 {

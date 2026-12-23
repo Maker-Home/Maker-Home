@@ -29,17 +29,13 @@ final class RetryCheckoutRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The checkout's secret.
-     */
+    /** The checkout's secret. */
     public function secret(): string
     {
         return (string) $this->validated('secret');
     }
 
-    /**
-     * The answer to the guard's challenge; null where none is sent.
-     */
+    /** The answer to the guard's challenge; null where none is sent. */
     public function challengeAnswer(): ?string
     {
         $value = $this->validated('challengeAnswer');

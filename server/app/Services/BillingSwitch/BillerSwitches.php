@@ -20,28 +20,26 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Switching a membership's biller, between the import source and this system (MIG-14,
- * MIG-16, MIG-7, PAY-33): the one step that hands a membership from one biller to the other, so that it
- * is never billed by both or by neither. It calls nothing outside: no payment company holds a schedule of
- * a renewal (question 43), and the renewal at the source is stopped, or started again, by hand there.
+ * Switching a membership's biller, between the import source and this system (MIG-14, MIG-16, MIG-7,
+ * PAY-33): the one step that hands a membership from one biller to the other, so that it is never billed
+ * by both or by neither.
  *
- * Everything is one transaction, in this order. The payer's billing lock is taken first, the lock the
- * billing schedule takes before it reads what is due, so a billing run of that payer and a switch never
- * interleave; the payer is held, then the membership's row is taken for update, the order a merge takes.
- *
- * - **To this system,** {@see BillerSwitchReadiness} is asked again under those locks, with the reason
- *   given, and its first refusal stands. The billing day is then written from the day after the source's
- *   last paid day ({@see BillingDays::takeOver()}), and the biller changed. The schedule bills a term from
- *   the day after its last paid day, and on every day after until it is invoiced, so the first term billed
- *   here is the one after the last day paid at the source, and a day already passed is billed by the next
- *   run. Nothing is charged by the switch itself.
- * - **Back to the source,** it is refused without a reason; where no live link leads to it from a
- *   source; while a term invoiced here for it is unpaid; until it has been brought from the source in the
- *   last 15 minutes; while a run of the source waits or runs; and while the source's last paid day is before the last day paid here, so the source
- *   never charges for days paid here. Then the biller changes, and the schedule bills it no more.
- *
- * Setting the biller it has answers it as it is and writes nothing. A refusal at any step leaves
- * everything as it was.
+ * It calls nothing outside: no payment company holds a schedule of a renewal (question 43), and the
+ * renewal at the source is stopped, or started again, by hand there. Everything is one transaction, in
+ * this order. The payer's billing lock is taken first, the lock the billing schedule takes before it reads
+ * what is due, so a billing run of that payer and a switch never interleave; the payer is held, then the
+ * membership's row is taken for update, the order a merge takes. To this system,
+ * {@see BillerSwitchReadiness} is asked again under those locks, with the reason given, and its first
+ * refusal stands; the billing day is then written from the day after the source's last paid day
+ * ({@see BillingDays::takeOver()}), and the biller changed. The schedule bills a term from the day after
+ * its last paid day, and on every day after until it is invoiced, so the first term billed here is the one
+ * after the last day paid at the source, and a day already passed is billed by the next run; nothing is
+ * charged by the switch itself. Back to the source, it is refused without a reason; where no live link
+ * leads to it from a source; while a term invoiced here for it is unpaid; until it has been brought from
+ * the source in the last 15 minutes; while a run of the source waits or runs; and while the source's last
+ * paid day is before the last day paid here, so the source never charges for days paid here; then the
+ * biller changes, and the schedule bills it no more. Setting the biller it has answers it as it is and
+ * writes nothing. A refusal at any step leaves everything as it was.
  */
 final readonly class BillerSwitches
 {
@@ -90,8 +88,8 @@ final readonly class BillerSwitches
     }
 
     /**
-     * Switch a membership the source bills to this system as the automatic switch does (docs/design.md
-     * MIG-16): the same step, transaction and locks as {@see set()}, with the decider asked as for a switch
+     * Switch a membership the source bills to this system as the automatic switch does (MIG-16): the same
+     * step, transaction and locks as {@see set()}, with the decider asked as for a switch
      * with no reason given, so a payer with no card is refused `noSavedMethod`; the words are only recorded
      * as why its biller changed.
      *

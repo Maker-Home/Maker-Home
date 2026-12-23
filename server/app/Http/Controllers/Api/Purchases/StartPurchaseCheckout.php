@@ -15,9 +15,8 @@ use App\Services\Purchases\Purchases;
 use App\Support\Refusal;
 
 /**
- * Start a checkout of a purchase through a payment plugin (PAY-2, PAY-24, SEC-12): the page
- * that pays a purchase calls it once every required agreement is signed, and from there on pays it as it
- * pays invoices, with completeCheckout, readCheckout and retryCheckout. The checkout is for the purchase's
+ * Start a checkout of a purchase through a payment plugin (PAY-2, PAY-24, SEC-12), once every required
+ * agreement is signed; from there on the client pays it as it pays invoices, with completeCheckout, readCheckout and retryCheckout. The checkout is for the purchase's
  * whole total, and nothing is charged until it is completed. A payer who wants another plugin starts
  * another checkout. It is begun only at a plugin the payment settings offer for it (PAY-4): the recurring
  * column where it saves a method, as the purchase's `checkoutUse` says, and the column of single payments
@@ -30,7 +29,7 @@ use App\Support\Refusal;
  * challenge. The card
  * entered is saved where the purchase's type saves it, unless the buyer on record has a saved method
  * already, which they keep. It is refused without an `Idempotency-Key`. A discount code kept with the purchase
- * that no longer holds is taken off, and the checkout is for the total without it. A buyer on record's credit
+ * that does not hold now is taken off, and the checkout is for the total without it. A buyer on record's credit
  * comes off the total (PAY-32): the first checkout keeps it as the purchase's hold, so nothing else spends it,
  * and the checkout is for the rest, `amountDue`; one the credit covers is completed instead. A start sends
  * what is due as the purchase's read gave the caller, `expectedTotal`, and where what the checkout would be for

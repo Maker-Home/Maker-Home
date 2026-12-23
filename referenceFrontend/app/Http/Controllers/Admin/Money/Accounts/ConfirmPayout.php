@@ -19,10 +19,10 @@ use Illuminate\Http\Request;
  * (PAY-41, SEC-59, confirmCreditPayout), so the person's credit is spent by its amount.
  * The API asks a recent reauthentication, whose dialog names the amount and the person, so the first
  * answer may draw it over the order's page, and its one answer sends the press again. A confirmation
- * never given spends nothing. Back on the order's page.
- * A person who may not confirm a payout, whose Confirm the payout is drawn disabled, is refused here before
- * anything is sent, where the press is posted anyway. Back on the order's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}),
- * so its way back and stepping stay.
+ * never given spends nothing. A person who may not confirm a payout, whose Confirm the payout is drawn
+ * disabled, is refused here before anything is sent, where the press is posted anyway. Back on the order's
+ * page, the page it opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way
+ * back and stepping stay.
  */
 final readonly class ConfirmPayout
 {

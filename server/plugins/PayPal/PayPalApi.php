@@ -31,39 +31,24 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * PayPal's REST API through PayPal's own library, `paypal/paypal-server-sdk`, and, by Laravel's HTTP
- * client, its legacy notifications' confirmation address, its signing certificates, the read of a
- * dispute and the transaction search, which the library does not cover. It is the one class of the plugin that calls the library: the rest of the plugin builds
- * the library's request models and reads PayPal's answers as PayPal writes them.
+ * client, its legacy notifications' confirmation address, its signing certificates, the read of a dispute
+ * and the transaction search, which the library does not cover.
  *
- * The library makes the REST calls, writes the requests and reads the answers, and chooses the address
- * of the environment it is told, which is always stated from the `sandbox` setting and never left to the
- * library's own default. It gets the access token with the app's client id and secret, keeps it in the
- * library's client for as long as this object lives, and gets another a minute before PayPal says it runs
- * out. When it gets none, whether PayPal refused the credentials, failed or could not be reached, it sends
- * nothing else, and the call is refused. The library's client is made again whenever the environment or the credentials change. A call that
- * moves money carries `PayPal-Request-Id`, which PayPal documents as the idempotency key of a POST: a
- * repeat answers what the first did and does nothing again.
- *
- * The library verifies the certificate, and nothing the plugin passes turns that off. It takes a time
- * limit for one request, which is held inside the registry's limit on one plugin call, and it is told to
- * try nothing again, since a second try would pass that limit. It reads a whole answer before it can be
- * checked, so an answer past the size limit is refused once read. The library follows a redirect, and
- * cannot be told not to; every address it calls is PayPal's own, fixed for the environment.
- *
- * A call that cannot reach PayPal in time is a time-out fault, and an answer past the size limit, or one
- * the library cannot read as PayPal's documented shape, a fault. An answer that is not JSON where JSON is
- * documented is kept as an answer not understood, whose status alone says whether PayPal acted. The one
- * refusal this class gives is for an access token the library did not get, before anything else is sent;
- * the plugin's own test asks for a token itself, and so tells a refusal of the credentials from PayPal out
- * of reach. No
+ * It is the one class of the plugin that calls the library: the rest of the plugin builds the library's
+ * request models and reads PayPal's answers as PayPal writes them. The library's environment is always
+ * stated from the `sandbox` setting and never left to its own default, and every address called, by the
+ * library or by Laravel's client, is PayPal's own, fixed for the environment ({@see client()},
+ * {@see options()}). A call that moves money carries `PayPal-Request-Id`, which PayPal documents as the
+ * idempotency key of a POST: a repeat answers what the first did and does nothing again. A call that
+ * cannot reach PayPal in time is a time-out fault, and an answer past the size limit, or one the library
+ * cannot read as PayPal's documented shape, a fault. An answer that is not JSON where JSON is documented
+ * is kept as an answer not understood, whose status alone says whether PayPal acted. The one refusal this
+ * class gives is for an access token the library did not get, before anything else is sent. No
  * credential or token is ever in a refusal, a fault or the log, and the library is given no logger.
- *
- * Every other call out, through Laravel's client, verifies the certificate, follows no redirect, takes
- * HTTPS alone, and gives up past the same time limit and size limit.
  */
 final class PayPalApi
 {
-    /** The most seconds one request may take, inside the registry's limit on one plugin call. */
+    /** The most seconds one request may take, inside the limit on one plugin call (INT-11). */
     public const int TIMEOUT_SECONDS = 10;
 
     /** The largest answer taken. */
@@ -100,8 +85,8 @@ final class PayPalApi
     private ?\DateTimeImmutable $tokenUntil = null;
 
     /**
-     * The library's controllers are taken as a callable, a value with a default, so that the registry reads
-     * it as nothing the container gives.
+     * The library's controllers are taken as a callable, a value with a default, so that the plugin's
+     * loading reads it as nothing the container gives.
      *
      * @param  Factory  $http  Laravel's HTTP client, for the calls the library does not cover.
      * @param  ClockInterface  $clock  When a kept access token stops being used.
@@ -119,6 +104,8 @@ final class PayPalApi
 
     /**
      * Ask PayPal for an access token with the app's credentials, which proves them and changes nothing.
+     * The token is asked for by this class, not left to the library's own request, so a refusal of the
+     * credentials is told from PayPal out of reach.
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @return true|Refusal A refusal with code `unavailable` when PayPal refuses the credentials, fails, or
@@ -536,8 +523,15 @@ final class PayPalApi
 
     /**
      * The library's client for the settings: the one made before while the environment and the credentials
-     * are the same, so its access token is used again. Making it sends nothing: the library gets its first
-     * token at its first call.
+     * are the same, so its access token is used again, and a new one once either changes. Making it sends
+     * nothing: the library gets its first token at its first call, with the app's client id and secret,
+     * keeps it for as long as this object lives, and gets another {@see TOKEN_MARGIN_SECONDS} before
+     * PayPal says it runs out; when it gets none, whether PayPal refused the credentials, failed or could
+     * not be reached, it sends nothing else. The library verifies the certificate, and nothing passed here
+     * turns that off. It takes a time limit for one request, held inside the limit on one plugin call
+     * (INT-11), and is told to try nothing again, since a second try would pass that limit. It reads a
+     * whole answer before it can be checked, so an answer past the size limit is refused once read. It
+     * follows a redirect, and cannot be told not to.
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      */
@@ -609,7 +603,8 @@ final class PayPalApi
     }
 
     /**
-     * The client's options: the certificate verified, no redirect, HTTPS only, and the two limits.
+     * The client's options for a call made outside the library: the certificate verified, no redirect,
+     * HTTPS only, and the same time limit and size limit as the library's calls.
      *
      * @param  \ArrayObject<int, true>  $tooLarge  Gains an entry when the answer passes the size limit.
      * @return array<string, mixed>

@@ -19,7 +19,7 @@ final readonly class DiscountCodeLimits
     /**
      * @param  ?int  $usesAllowed  The uses in all; null for no limit.
      * @param  ?int  $usesPerPerson  The uses for each person; null for no limit.
-     * @param  ?string  $startsOn  The first day, `Y-m-d`; null where it was left empty.
+     * @param  ?string  $startsOn  The first day, `Y-m-d`; null where the field is empty.
      * @param  ?string  $endsOn  The last day, `Y-m-d`; null for no end.
      * @param  array<string, string>  $faults  Each field that cannot be sent, and what is wrong.
      */

@@ -11,7 +11,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of giving the payment company's own id for the charge of a payment the import brought
- * (PAY-10, D217): the id, as the company's dashboard shows it.
+ * (PAY-10, PAY-50): the id, as the company's dashboard shows it.
  */
 #[Describes('The payment company\'s own id for the charge that took this payment, copied from the company\'s dashboard: 1 to 200 printable characters, with no space at either end.', field: 'providerReference', checkedBeyondRules: true)]
 final class SetPaymentProviderReferenceRequest extends ApiRequest
@@ -45,9 +45,7 @@ final class SetPaymentProviderReferenceRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The id given.
-     */
+    /** The id given. */
     public function providerReference(): string
     {
         return (string) $this->validated('providerReference');

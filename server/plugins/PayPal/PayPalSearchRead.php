@@ -11,15 +11,14 @@ use Psr\Log\LoggerInterface;
 
 /**
  * One read of PayPal's transaction search, made for one page of payouts ({@see PayPalReading}) or of
- * subscription payments ({@see PayPalSubscriptionPayments}): it holds
- * the read's access token, the one the API keeps ({@see PayPalApi::accessToken()}), so the pages of one
- * reading share a token until it nears its end, and what the read found
- * that did not fit and is said once for the whole read, in a warning that names event codes and statuses
- * alone, never an amount, an id or a payer.
+ * subscription payments ({@see PayPalSubscriptionPayments}).
  *
- * A search PayPal answers with 401 asks one new token, which the API then keeps, and is made once more
- * with it; a second 401 is answered as it came. The token is never logged, nor kept anywhere but in the
- * API's object.
+ * It holds the read's access token, the one the API keeps ({@see PayPalApi::accessToken()}), so the pages
+ * of one reading share a token until it nears its end, and what the read found that did not fit, said
+ * once for the whole read in a warning that names event codes and statuses alone, never an amount, an id
+ * or a payer. A search PayPal answers with 401 asks one new token, which the API then keeps, and is made
+ * once more with it; a second 401 is answered as it came. The token is never logged, nor kept anywhere
+ * but in the API's object.
  */
 final class PayPalSearchRead
 {

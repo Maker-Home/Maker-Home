@@ -11,8 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * Read a payment that a payment company took for a subscription it runs itself and that matched no member
- * here (PAY-55, QUE-3): the treasurer opens it from its task on the list of unmatched
- * payments. It answers what was taken, when, the payer's email address at the company and why it is held,
+ * here (PAY-55, QUE-3): what was taken, when, the payer's email address at the company and why it is held,
  * and, once it was assigned, the membership and the payment it became, or when it was given back.
  */
 final readonly class ReadHeldPayment

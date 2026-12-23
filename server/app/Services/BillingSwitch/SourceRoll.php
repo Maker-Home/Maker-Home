@@ -30,29 +30,27 @@ use App\Support\Tasks\SourceRollDetails;
 
 /**
  * The one decider of what the import source should show of each person a membership this system bills
- * covers, while the source's roll is still read (MIG-42, MIG-26, P6), and whether their
- * record there shows otherwise. The doors there open person by person, so each person is judged alone:
- * the holder of a membership of one person, and everyone with a place now in the household a family
- * membership covers.
+ * covers, while the source's roll is still read (MIG-42, MIG-26, P6), and whether their record there shows
+ * otherwise.
  *
- * A person is wanted in force there while they stand good or in grace here, by the memberships part's
+ * The doors there open person by person, so each person is judged alone: the holder of a membership of
+ * one person, and everyone with a place now in the household a family membership covers. A person is
+ * wanted in force there while they stand good or in grace here, by the memberships part's
  * own answer for a person ({@see MembershipStatuses::getPersonStatusesNow()}), which holds them at pending
  * for an agreement not signed and stands them suspended while they are; and not in force there
  * otherwise. This class decides no standing itself. One wanted in force whom no source links to, and who
  * has no record there, is wanted added. A person is judged under the membership their standing comes
  * from, so a person covered twice is judged once, and one whose standing comes from a membership the
- * source bills is left to the source.
- *
- * A person is judged by their own records at the source: the records linked to the membership whose
+ * source bills is left to the source. A person is judged by their own records at the source: the records
+ * linked to the membership whose
  * person is one of theirs. Where the source keeps one record for the whole household, a person with
  * none of their own is judged by the records that write the membership, the payer's; so is a holder or
  * payer the source does not link. A household's member who is not linked and has no record is added.
  * Each answer says whose records they are judged by. Their record shows otherwise where they are wanted in force and none of the records is in force, or
  * the source's last paid day is before the last day paid here, or on it while they are in grace, since
  * a level's overdue setting at the source lapses a member whose day has passed; where they are wanted
- * not in force and one of the records is in force; and wherever they are wanted added.
- *
- * A membership the source bills is never answered, and nothing is answered when no import source that
+ * not in force and one of the records is in force; and wherever they are wanted added. A membership the
+ * source bills is never answered, and nothing is answered when no import source that
  * reads memberships is in use. Nothing is stored: each answer is worked out when asked, in a fixed number
  * of statements however many memberships, households and people are asked about, a few for each source.
  */

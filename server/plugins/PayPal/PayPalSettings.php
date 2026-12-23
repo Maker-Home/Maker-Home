@@ -9,18 +9,18 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (INT-6): whether it
- * talks to PayPal's sandbox, the REST app's credentials, the webhook its signed notifications are sent
- * for, and the account its legacy notifications must be meant for. Nothing here comes from Laravel's
- * configuration or the environment.
+ * The plugin's settings as saved, read and checked once for each call (INT-6).
  *
- * The one setting `sandbox`, yes or no, is the plugin's dev mode (D278): on, every call goes to PayPal's
- * sandbox, PayPal's own test system, and so reaches only a test account; off, or not set, the live
- * system. It fixes the environment, and the environment fixes every address the plugin calls (SEC-26):
- * PayPal's REST API, which PayPal's library is told, the address a legacy notification is sent back to, and the host a signing
- * certificate is fetched from. Each is one of two constants for each environment, so no address is ever
- * read from a setting typed freely or from a call. A setting that is not set, or is not of the form PayPal gives it, is a refusal that names the
- * setting and never its value. The secret is never shown in a dump.
+ * They are whether it talks to PayPal's sandbox, the REST app's credentials, the webhook its signed
+ * notifications are sent for, and the account its legacy notifications must be meant for; nothing here
+ * comes from Laravel's configuration or the environment. The one setting `sandbox`, yes or no, is the
+ * plugin's dev mode (OPS-6): on, every call goes to PayPal's sandbox, PayPal's own test system, and so
+ * reaches only a test account; off, or not set, the live system. It fixes the environment, and the
+ * environment fixes every address the plugin calls (SEC-26): PayPal's REST API, which PayPal's library is
+ * told, the address a legacy notification is sent back to, and the host a signing certificate is fetched
+ * from. Each is one of two constants for each environment, so no address is ever read from a setting
+ * typed freely or from a call. A setting that is not set, or is not of the form PayPal gives it, is a
+ * refusal that names the setting and never its value. The secret is never shown in a dump.
  */
 final readonly class PayPalSettings
 {

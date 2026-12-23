@@ -36,9 +36,9 @@ final readonly class BillingAccountSummary implements PersonRecordResource
      * @param  ?BillingSavedMethodHints  $savedMethod  The hints of the saved method renewals are charged to; null where none is saved, or the caller may not see it.
      * @param  list<BillingThing>  $things  Each thing billed to them.
      * @param  list<LegacySubscription>  $legacySubscriptions  Each subscription a payment company runs itself that pays or paid for a membership billed to them, an ended one included, the oldest first.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<AccountInclude>  $includable  Every include this caller may be given for this account, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<AccountInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer. Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<AccountInclude>  $includable  Every include this caller may be given for this account, asked for or not, one that waits among them. Given only by a read that sent `include`.
+     * @param  ?list<AccountInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $personId,
@@ -84,9 +84,7 @@ final readonly class BillingAccountSummary implements PersonRecordResource
         return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof AccountInclude));
     }
 
-    /**
-     * The payer.
-     */
+    /** The payer. */
     #[\Override]
     public function personId(): PublicId
     {

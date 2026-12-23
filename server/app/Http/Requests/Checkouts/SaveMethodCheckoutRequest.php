@@ -38,17 +38,13 @@ final class SaveMethodCheckoutRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The plugin's id.
-     */
+    /** The plugin's id. */
     public function pluginId(): string
     {
         return (string) $this->validated('pluginId');
     }
 
-    /**
-     * A redirect's return address; null where none is given.
-     */
+    /** A redirect's return address; null where none is given. */
     public function returnUrl(): ?string
     {
         $value = $this->validated('redirect.returnUrl');
@@ -56,9 +52,7 @@ final class SaveMethodCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * A redirect's cancel address; null where none is given.
-     */
+    /** A redirect's cancel address; null where none is given. */
     public function cancelUrl(): ?string
     {
         $value = $this->validated('redirect.cancelUrl');
@@ -66,9 +60,7 @@ final class SaveMethodCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * A redirect's state; null where none is given.
-     */
+    /** A redirect's state; null where none is given. */
     public function returnState(): ?string
     {
         $value = $this->validated('redirect.state');
@@ -76,9 +68,7 @@ final class SaveMethodCheckoutRequest extends ApiRequest
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * The answer to the guard's challenge; null where none is sent.
-     */
+    /** The answer to the guard's challenge; null where none is sent. */
     public function challengeAnswer(): ?string
     {
         $value = $this->validated('challengeAnswer');

@@ -49,9 +49,7 @@ trait InvoiceListFields
         return $this->presetCheck();
     }
 
-    /**
-     * The payer asked for, by public id; null for every payer.
-     */
+    /** The payer asked for, by public id; null for every payer. */
     public function personId(): ?string
     {
         $id = $this->validated('personId');
@@ -59,9 +57,7 @@ trait InvoiceListFields
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * The type asked for; null for every type.
-     */
+    /** The type asked for; null for every type. */
     public function type(): ?LedgerInvoiceType
     {
         $type = $this->validated('type');
@@ -69,9 +65,7 @@ trait InvoiceListFields
         return is_string($type) ? LedgerInvoiceType::from($type) : null;
     }
 
-    /**
-     * Where they stand; null for anywhere.
-     */
+    /** Where they stand; null for anywhere. */
     public function state(): ?LedgerInvoiceState
     {
         $state = $this->validated('state');
@@ -99,9 +93,7 @@ trait InvoiceListFields
         return $this->rangeMoments($ranges)[1];
     }
 
-    /**
-     * Only overdue ones, only ones not overdue, or null for both.
-     */
+    /** Only overdue ones, only ones not overdue, or null for both. */
     public function overdue(): ?bool
     {
         $value = $this->validated('overdue');

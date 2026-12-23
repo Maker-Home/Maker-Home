@@ -75,7 +75,7 @@ final readonly class CaseForms
     }
 
     /**
-     * The case's page a press made on it comes back to, keeping where it was opened from, as the press carries
+     * The case's page a press made on it comes back to, keeping the page it opened from, as the press carries
      * it ({@see OpenedFrom::keptOrSent()}).
      *
      * @param  Request  $request  The press.

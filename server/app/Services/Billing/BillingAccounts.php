@@ -49,8 +49,8 @@ use App\Support\Refusal;
 use App\Support\Stubs\RenewalHolds;
 
 /**
- * What the billing schedule answers about accounts, for the operations that read it (docs/design.md
- * PAY-32, PAY-33): one payer's account, the renewals expected between two days, and what each run did.
+ * What the billing schedule answers about accounts, for the operations that read it (PAY-32,
+ * PAY-33): one payer's account, the renewals expected between two days, and what each run did.
  * Everything is read from what every source answers of a payer's billed things, so a part's things are in
  * them the day the part registers its source. A payer is named whole in a list only to a caller who may
  * be given their name, and the saved method's hints only to one the permission to view it gives them to.

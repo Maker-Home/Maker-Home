@@ -15,20 +15,17 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The payment gateway's API, as the vendor's reference documents it, and only the calls this plugin
- * makes: each is a path under one fixed address, `https://api.8am.com`, with the account's secret key as
- * the HTTP Basic user and no password, a body of JSON for a call that writes, and an answer of JSON. A
- * call the gateway refuses is answered with an HTTP status and a body whose `messages` each carry a
- * `code`, such as `card_declined` or `resource_not_found`. Only that one address is called, never one
- * from a setting or from an incoming call.
+ * The payment gateway's API, as its reference documents it: one call each, under one fixed address.
  *
- * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
- * limit and a size limit. A call that cannot reach the gateway in time is a time-out fault, and one whose
- * answer passes the size limit is a failure; the plugin decides what every other answer means. A transfer
- * that failed is logged at warning with the type of its failure and its cURL error number alone, so a
- * certificate that does not verify, which can mean the call was intercepted, is told apart from an
- * outage in the log, while the fault keeps its fixed words. The key and the address are never in a fault
- * or the log.
+ * The account's secret key is the HTTP Basic user with no password, a call that writes carries JSON and
+ * every answer is JSON; a refused call carries `messages` whose `code` says why (`card_declined`,
+ * `resource_not_found`). Only the fixed address is called, never one from a setting or an incoming call.
+ * Every call verifies the certificate, follows no redirect, takes HTTPS alone and gives up past a time
+ * limit and a size limit: past the time limit is a time-out fault, past the size limit a failure, and
+ * what every other answer means is the plugin's to decide. A transfer that failed is logged at warning
+ * with the type of the failure and its cURL error number alone, so a certificate that does not verify,
+ * which can mean the call was intercepted, is told apart from an outage; the key and the address are
+ * never in a fault or the log.
  */
 final readonly class GatewayApi
 {
@@ -108,7 +105,7 @@ final readonly class GatewayApi
     }
 
     /**
-     * Make one request, with the care every call out takes.
+     * Make one request.
      *
      * @param  string  $path  The path.
      * @param  string  $secretKey  The key, which only the request carries.
@@ -127,7 +124,7 @@ final readonly class GatewayApi
         try {
             $response = $request($this->http->withOptions($this->options($tooLarge))->withBasicAuth($secretKey, '')->acceptJson(), $this->url.$path);
         } catch (HttpClientException|GuzzleException $failed) {
-            // The library hands back every failed transfer, the size guard's among them, as its own exception.
+            // The client throws one exception type for every failed transfer, the size guard's among them.
             if (count($tooLarge) > 0) {
                 throw new PluginFailure('The payment gateway\'s answer was larger than the plugin takes.');
             }

@@ -23,11 +23,11 @@ use App\Services\Purchases\Purchases;
  * its read, a row of its lists and the answer of a write to it: what the ledger holds of it, the purchase
  * it paid, the charge through which a plugin here took it and the newest dispute of that charge; and, by
  * the read alone, the payment company's own id for its charge and each order to refund it that is not
- * settled yet. A page of rows reads each fact once for the page, so it costs what one row does.
+ * settled. A page of rows reads each fact once for the page, so it costs what one row does.
  */
 final readonly class PaymentResources
 {
-    /** The states of an order not settled yet as stored: a lapsed one is stored as awaiting confirmation. */
+    /** The states of an order not settled as stored: a lapsed one is stored as awaiting confirmation. */
     private const array OPEN_STATES = [
         PaymentReportsRefundState::AwaitingConfirmation->value,
         PaymentReportsRefundState::Ordered->value,
@@ -106,7 +106,6 @@ final readonly class PaymentResources
         $statuses = $this->disputes->statusesOf(array_values($disputes));
         $recordedBy = $this->reader->personIds(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_person_id, $payments));
         $purchases = $this->purchases->paidByEach($payments);
-        // Null before the migration that keeps the key has run, as for every payment a key did not record.
         $keys = $this->keys->referencesOf(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_integration_key_id, $payments));
 
         $resources = [];
@@ -155,7 +154,7 @@ final readonly class PaymentResources
     }
 
     /**
-     * Each order to refund a payment that is not settled yet, the oldest first.
+     * Each order to refund a payment that is not settled, the oldest first.
      *
      * @param  Payment  $payment  The payment.
      * @return list<LedgerPaymentRefundOrder>

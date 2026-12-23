@@ -456,7 +456,7 @@ For the reconciliation of step 1, Square's and PayPal's payouts are read daily a
 
 A card entered from a failed-payment link is W-6.
 
-A member replaces their saved method on their Billing page, in the fields of the payment company that the checkout offers, and from then on their renewals are charged through that company, whichever company held the method before (`design.md` PAY-45 to PAY-47). Square and PayPal are both payment companies of the system, and the payment settings offer PayPal at checkout (`design.md` D277, D294, PAY-4). PayPal's own button and card fields are on the checkout page. Where the payment settings offer more than one company for saving a card, the page shows "Pay with" and the member chooses.
+A member replaces their saved method on their Billing page, in the fields of the payment company that the checkout offers, and from then on their renewals are charged through that company, whichever company held the method before (`design.md` PAY-45 to PAY-47). Square and PayPal are both payment companies of the system, and the payment settings offer PayPal at checkout (PAY-4, PAY-64). PayPal's own button and card fields are on the checkout page. Where the payment settings offer more than one company for saving a card, the page shows "Pay with" and the member chooses.
 
 **Ends with:** the same membership, paid a different way.
 **Goes wrong:** the new method is refused (the old one stays in use and the member is told); a payment was overdue (it is charged to the new method at once).

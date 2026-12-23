@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Checkouts;
 
 /**
- * The payment plugins on offer for a checkout, in the order they are offered (PAY-4, D137).
+ * The payment plugins on offer for a checkout, in the order they are offered (PAY-4).
  * They are few, so they come whole, in one answer.
  */
 final readonly class CheckoutsPluginList

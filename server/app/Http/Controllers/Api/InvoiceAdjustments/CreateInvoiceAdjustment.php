@@ -19,7 +19,7 @@ use App\Support\Refusal;
 /**
  * Create an adjustment of an invoice: a void or an amount waived of part or all of one of its lines
  * (PAY-5, P7), a record of its own that names the line, which is never changed. An amount
- * waived forgives no more than is still owed on the line. A void takes no more than is not yet voided of the
+ * waived forgives no more than is still owed on the line. A void takes no more than is still unvoided of the
  * line, and what was paid of the line beyond what it then stands at comes back to the payer as credit. It
  * answers the adjustment made; the invoice as it now stands is read with readInvoice. It takes an
  * `Idempotency-Key`, so a second press adjusts nothing twice (API-4). An integration key's adjustment
@@ -49,7 +49,7 @@ final readonly class CreateInvoiceAdjustment
      *                                  person nor a key; `unknownReference` for a line that is not this
      *                                  invoice's, `currencyRefused` for an amount in another currency than the
      *                                  invoice's, or `nothingOwed` for an amount waived beyond what is owed
-     *                                  on the line or a void beyond what is not yet voided of it; `unavailable`
+     *                                  on the line or a void beyond what is still unvoided of it; `unavailable`
      *                                  for a key while the update that keeps it has not run.
      */
     public function __invoke(CreateInvoiceAdjustmentRequest $request, Invoice $invoiceId): LedgerAdjustment|Refusal

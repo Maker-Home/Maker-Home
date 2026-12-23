@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
 
 /**
  * PayPal's words for a payment, a refund and a saved account, as its Orders v2, Payments v2 and Vault v3
- * references give them, turned into the system's own terms (docs/design.md section 8.2, PAY-21).
+ * references give them, turned into the system's own terms (PAY-21).
  *
  * A capture that is `COMPLETED` has succeeded, and so has one later refunded in whole or in part, since
  * the money was taken; `PENDING` is pending; `FAILED` is PayPal failing on its side. A capture that is
@@ -23,22 +23,10 @@ use App\Support\Memberships\Money;
  * gives with it ({@see declineReason()}). A call PayPal turned down names an issue, and each issue that
  * refuses a payment maps to one reason: the payer must act where PayPal asks for the payer to be sent
  * back to it, the method never works where PayPal refused the payment for good, and try again later where
- * only a limit stood in the way; any other issue is PayPal's fault. A refund is read the same way.
- *
- * The bank's codes are mapped from PayPal's own reference of an order's processor response, its
- * `response_code` and `payment_advice_code` (the Orders v2 reference, and the processor response code and
- * payment advice code models of PayPal's server library), to the reasons PAY-21 acts on: try again later
- * and PayPal's fault are retried, and the payer must act and never works ask the member for another method
- * at once. A code that only says the bank may say yes later (funds short, a limit reached, the bank out of
- * reach for now, "retry") is try again later; one of PayPal's or the network's own systems failing is
- * PayPal's fault; one the cardholder can put right (an expired card, a card the bank replaced, a security
- * code, address or bank check that failed, a call to the bank) is the payer must act; and every other
- * code, one PayPal does not document and a decline that names none among them, never works, the side
- * that does not charge the same card again unasked. An advice code that says to stop charging the card,
- * or to get its new details, asks for another method whatever the response code says.
- *
- * A method PayPal's vault keeps is a payer's PayPal account, shown under PayPal's name, or a card, shown
- * by its brand in the usual spelling of its network's name, its last four digits and its expiry where PayPal gives them; its token is the vault's id.
+ * only a limit stood in the way; any other issue is PayPal's fault. A refund is read the same way. A
+ * method PayPal's vault keeps is a payer's PayPal account, shown under PayPal's name, or a card, shown by
+ * its brand in the usual spelling of its network's name, its last four digits and its expiry where PayPal
+ * gives them; its token is the vault's id.
  */
 final class PayPalTranslation
 {
@@ -258,7 +246,16 @@ final class PayPalTranslation
     /**
      * Why a capture the card's bank turned down failed, by the processor response PayPal gives with it: its
      * advice code where that says to stop or to get the card's new details, else its response code, and
-     * never works for a code PayPal does not document or a decline that names none.
+     * never works for a code PayPal does not document or a decline that names none. The bank's codes are
+     * mapped from PayPal's own reference of an order's processor response, its `response_code` and
+     * `payment_advice_code` (the Orders v2 reference, and the processor response code and payment advice
+     * code models of PayPal's server library), to the reasons PAY-21 acts on: a code that only says the
+     * bank may say yes later (funds short, a limit reached, the bank out of reach for now, a retry asked)
+     * is try again later; one of PayPal's or the network's own systems failing is PayPal's fault; one the
+     * cardholder can put right (an expired card, a card the bank replaced, a security code, address or
+     * bank check that failed, a call to the bank) is the payer must act; and every other code never works,
+     * the side that does not charge the same card again unasked. An advice code that says to stop charging
+     * the card, or to get its new details, asks for another method whatever the response code says.
      *
      * @param  array<array-key, mixed>  $capture  The capture.
      */
@@ -487,8 +484,9 @@ final class PayPalTranslation
     }
 
     /**
-     * The amount a capture or a refund names: what was asked only where it names none, since the guard
-     * holds the charge to what was asked and an echo of it would pass whatever PayPal took (R319).
+     * The amount a capture or a refund names: what was asked only where it names none, since what is
+     * answered is held to what was asked and an echo of it would pass whatever PayPal took
+     * (`reference/ledger.md`).
      *
      * @param  array<array-key, mixed>  $payment  The capture or the refund.
      * @param  Money  $asked  What was asked.

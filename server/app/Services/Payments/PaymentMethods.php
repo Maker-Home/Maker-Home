@@ -140,7 +140,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * The plugin of the payment company that keeps a method, as installed; null for one no longer installed.
+     * The plugin of the payment company that keeps a method, as installed; null for one not installed now.
      *
      * @param  PaymentMethod  $method  The method.
      */
@@ -150,7 +150,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * A plugin as installed, by its record's row key; null for one no longer installed.
+     * A plugin as installed, by its record's row key; null for one not installed now.
      *
      * @param  int  $pluginKey  The row key of its record.
      */
@@ -270,7 +270,7 @@ final readonly class PaymentMethods
 
     /**
      * Remove a person's saved method: it is ended now and its removal at its payment company ordered (PAY-9). A
-     * method no longer saved is left as it is.
+     * method that is not the saved one is left as it is.
      *
      * @param  PaymentMethod  $method  The method.
      */
@@ -356,7 +356,7 @@ final readonly class PaymentMethods
 
     /**
      * Make a waiting handed-over method the saved one in place of the one it was handed over from, with
-     * the hints its new payment company gave; or give it up: where the old one is no longer the saved one, its
+     * the hints its new payment company gave; or give it up: where the old one has stopped being the saved one, its
      * removal at the receiving company is ordered too, if that company holds it, since its person saves it
      * no more (PAY-9); where the payment company does not hold it; and where what the payment company holds is another card,
      * by its type, last four digits or expiry, wherever both give one, whose token is then left at the
@@ -449,7 +449,7 @@ final readonly class PaymentMethods
 
     /**
      * How many methods handed over to a plugin's payment company wait there, neither saved nor ended: the
-     * hand-overs not yet settled, which the settling job pushes again, for whether it may be switched off.
+     * unsettled hand-overs, which the settling job pushes again, for whether it may be switched off.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */
@@ -459,7 +459,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * How many removals at a payment company are not yet done.
+     * How many removals at a payment company still wait to be done.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */

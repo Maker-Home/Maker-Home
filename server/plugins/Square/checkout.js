@@ -1,11 +1,8 @@
-// The Square plugin's own checkout script (docs/design.md section 8.2, PAY-1, PAY-2): the frontend
-// serves it from its own origin, after Square's payment form, which the checkout's presentation names and
-// which sets window.Square. It sets window.mhCheckoutPlugin. mount() draws Square's card fields into the
-// element it is given, under the application and the location the settings carry; submit() asks Square for
-// a single-use token, with the buyer's verification Square's form asks for, and answers, as a promise, the
-// object the frontend passes to completeCheckout unread: { sourceId: <the token>, checkout: <the
-// checkout's id, as the settings carry it> }, so the token completes only the checkout it was entered
-// for. No card number passes through this script: the fields are Square's own frames.
+// The Square plugin's checkout script (PAY-1, PAY-2), served from the frontend's own origin after Square's
+// payment form, which sets window.Square; it sets window.mhCheckoutPlugin. The card fields are Square's
+// own frames, so no card number passes through this script. submit() answers, as a promise, the
+// single-use token beside the id of the checkout the fields were mounted for, { sourceId, checkout }, so
+// the token completes only the checkout it was entered for.
 //
 // The verification is what Square's form requires and no more: the intent, that the buyer is present and
 // typed the card, the amount and its currency for a charge, and a billing contact. Square's form refuses a

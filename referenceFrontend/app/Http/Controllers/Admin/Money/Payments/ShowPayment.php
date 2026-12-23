@@ -30,21 +30,17 @@ use Illuminate\Http\Response;
  * `GET /admin/payments/{paymentId}`: one payment (PAY-5, PAY-10, PAY-11, PAY-24, W-15,
  * W-123, readPayment): who paid, how, how much and when; the charge that took it and the dispute of
  * that charge; the receipt, each line it paid on its invoice; each refund of it, with the dispute it
- * answers; each refund ordered and not yet settled, which leads to its own page; and what of it is
- * credit. A payment that could not be
- * applied waits for the treasurer's decision, and the page offers its two ways out: refund it to the
+ * answers; each refund ordered and still to settle, which leads to its own page; and what of it is
+ * credit. A payment that could not be applied waits for the treasurer's decision, and the page offers its two ways out: refund it to the
  * card from its credit, or keep it as credit the payer can spend ({@see ReleaseCredit}). A payment made
  * through the payment company is refunded in two steps ({@see ShowRefundForm}); money given back outside
  * the system is recorded ({@see ShowExternalRefundForm}). A payment whose dispute is open or lost offers
  * no refund, and says why (PAY-11). A payment the import brought is refunded here once its charge's id
  * at the payment company is given and matches ({@see SetProviderReference}); until then the page asks for
- * the id, and where the server refuses one, offers to refund it at the company and record that here. It
- * makes one call: the payment, whose read names its dispute to a caller who may see disputes, and with it,
- * where the page was opened from the list of payments, the payment's neighbors there, and, for a person who
- * may read the postings to the books (PAY-15, QBO-6), the posting of the payment and of each of its refunds
- * ({@see RecordPostings}) with the books' name ({@see AccountingPlugin}): the payment's posting line stands
- * in its Status card, and each refund's in its row, each with Retry where it offers one. Each press of the
- * page is answered in place, redrawing the parts {@see self::ACTS} and {@see self::HEAD} name.
+ * the id, and where the server refuses one, offers to refund it at the company and record that here. The
+ * read names its dispute to a caller who may see disputes. For a person who may read the postings to the
+ * books (PAY-15, QBO-6), the payment's posting line stands in its Status card and each refund's in its row,
+ * each with Retry where it offers one. Each press of the page is answered in place.
  *
  * The payment has no field of its own, so its page stands under the record head with no Save: its acts
  * stand in More. Opened from the list of payments, whose address its link carries ({@see PaymentList}), it
@@ -109,7 +105,6 @@ final readonly class ShowPayment
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
         }
-        // The postings, the books' name and the neighbors are read once the payment is given, together; the neighbors only where the list of payments opened it.
         $askedPosting = $this->postings->ask(AccountingRecordType::Payment, $payment->id);
         $askedRefunds = [];
         foreach ($payment->refunds as $refund) {
@@ -175,7 +170,7 @@ final readonly class ShowPayment
 
     /**
      * Whether the payment goes back through the payment company that took it: one made through a
-     * payment plugin, the import's among them once its charge's id is given and matched (D217). Cash, a
+     * payment plugin, the import's among them once its charge's id is given and matched (PAY-10). Cash, a
      * check and a transfer go back by hand.
      *
      * @param  LedgerPayment  $payment  The payment.

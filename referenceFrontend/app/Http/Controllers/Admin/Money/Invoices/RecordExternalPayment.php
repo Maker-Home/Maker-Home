@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
  * and nothing is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's
  * page.
  * A person who may not record a payment, whose Record a payment is drawn disabled, is refused here before
- * anything is sent, where the form is posted anyway. Saved, it goes back to the invoice's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}),
+ * anything is sent, where the form is posted anyway. Saved, it goes back to the invoice's page, the page it opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}),
  * so its way back and stepping stay.
  */
 final readonly class RecordExternalPayment

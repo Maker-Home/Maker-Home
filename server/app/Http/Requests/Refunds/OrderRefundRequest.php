@@ -15,7 +15,7 @@ use Illuminate\Validation\Validator;
 /**
  * The input of ordering a refund of a payment (PAY-10): what goes back in all, why, and,
  * where the admin chooses, what goes back of each line the payment paid, and whether the member's
- * paid-through day moves back, which is no when it is left out (D223).
+ * paid-through day moves back, which is no when it is left out.
  */
 #[Describes('What goes back in all, tax included: at most what is left of the payment to give back, or it is refused with refundTooLarge.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
@@ -55,25 +55,19 @@ final class OrderRefundRequest extends ApiRequest
         return ['lines' => LedgerFields::refundLinesCheck($this)];
     }
 
-    /**
-     * What goes back in all.
-     */
+    /** What goes back in all. */
     public function amount(): Money
     {
         return LedgerFields::money((array) $this->validated('amount'));
     }
 
-    /**
-     * Why.
-     */
+    /** Why. */
     public function reason(): string
     {
         return (string) $this->validated('reason');
     }
 
-    /**
-     * Whether the paid-through day moves back: no where it is left out.
-     */
+    /** Whether the paid-through day moves back: no where it is left out. */
     public function movesPaidThroughBack(): bool
     {
         return $this->validated('movesPaidThroughBack') === true;

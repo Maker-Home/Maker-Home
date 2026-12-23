@@ -16,7 +16,7 @@ use App\Support\Refusal;
  * (PAY-9, PAY-46, PAY-47): the new method is saved, and the old one is ended with its
  * removal at its own payment company ordered, once the checkout is completed. Replacing a method asks a
  * standing reauthentication; under a pay link's token the method entered at the checkout of what is overdue
- * replaces it with none (startCheckout, D130). With none saved it saves the new one. It is refused without
+ * replaces it with none (startCheckout, PAY-24). With none saved it saves the new one. It is refused without
  * an `Idempotency-Key`.
  */
 final readonly class ReplacePaymentMethod

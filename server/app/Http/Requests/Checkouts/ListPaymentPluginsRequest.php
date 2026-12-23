@@ -29,9 +29,7 @@ final class ListPaymentPluginsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * What the checkout is for.
-     */
+    /** What the checkout is for. */
     public function use(): PaymentPluginUse
     {
         return PaymentPluginUse::from((string) $this->validated('use'));

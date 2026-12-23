@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * server counts, the newest first, a page of the API's list at a time, as the list declares itself
  * ({@see StuckRefundList}). Each leads to its own page with the list's address, so that page steps through
  * the list, where it is settled by hand ({@see ShowRefundOrder}). The Payments page leads here. An address
- * the list's reader had to mend is answered with a redirect to the address as mended. It makes one call.
+ * the list's reader had to mend is answered with a redirect to the address as mended.
  */
 final readonly class ListStuckRefunds
 {

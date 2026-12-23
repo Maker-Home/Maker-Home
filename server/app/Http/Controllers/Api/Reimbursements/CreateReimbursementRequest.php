@@ -16,9 +16,9 @@ use App\Support\System\SystemSettings;
 
 /**
  * Ask for a reimbursement (PAY-74): a person asks to be paid back for something they bought for
- * the organization, from their own Billing, with the amount, what it was for, the way they ask for it, paid out
+ * the organization, with the amount, what it was for, the way they ask for it, paid out
  * or credit, and one to three pictures of the receipt, all in one call, so no request stands without its
- * receipt. A person asks for their own alone, which every person signed in may. Asked from a session's card, it
+ * receipt. A person asks for their own alone, which every person signed in may. Asked on a session, it
  * names the session, which must name the person as an instructor, canceled or not and its attendance submitted or
  * not. Nothing bounds the amount or how many a person asks: the treasurer reads each before anything is owed.
  * The request waits, and the treasurer's role is told of it. A repeat with the same key answers the request the

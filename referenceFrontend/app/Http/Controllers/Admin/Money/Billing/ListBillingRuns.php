@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/billing/runs`: the Billing runs page (PAY-6, PAY-33, MIG-27, R636, ADM-1,
+ * `GET /admin/billing/runs`: the Billing runs page (PAY-6, PAY-7, PAY-33, MIG-27, ADM-1,
  * listBillingRuns): for each day and payer, what the billing schedule did, charged, invoiced, paid from
  * credit, found no saved method, skipped or failed, with why, the invoice it raised and the charge it
  * ordered with where that charge stands now, a page of the API's list at a time. It is drawn from what
@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * one form with Ran, sent by its one Apply, then Clear all. An address the reader had to mend is answered
  * with a redirect to the address as mended before anything is read. A refusal is shown above the rows in
  * the API's words, on a page answered with the status that refusal has on every screen
- * ({@see AdminResponses::statusOf()}). It makes one call.
+ * ({@see AdminResponses::statusOf()}).
  */
 final readonly class ListBillingRuns
 {

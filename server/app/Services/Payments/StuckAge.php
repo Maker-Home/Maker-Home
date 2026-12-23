@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Whether a charge or a refund is stuck (PAY-10, PAY-16, R637), the one decider of it: sent
+ * Whether a charge or a refund is stuck (PAY-10, PAY-16), the one decider of it: sent
  * or pending at its payment company, and first sent longer ago than the setting
  * `paymentsChargeStuckAfterSeconds`, so an admin is alerted and may settle it by hand. Sending it again
  * never makes it younger. A charge's age is counted from its first send, else its last, else its order;

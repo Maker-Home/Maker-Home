@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * is read. A refusal is shown above the rows in the API's words, on a page answered with the status that
  * refusal has on every screen ({@see AdminResponses::statusOf()}). The page links to the report
  * `shadowBilling`, drawn disabled for a person who may not run reports, and a row's invoice for one who may
- * view invoices, whose name is plain words for anyone else. It makes one call.
+ * view invoices, whose name is plain words for anyone else.
  */
 final readonly class ListShadowCharges
 {

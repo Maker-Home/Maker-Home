@@ -24,9 +24,7 @@ trait DisputeListFields
         ];
     }
 
-    /**
-     * Whether to keep only the disputes opened and not decided.
-     */
+    /** Whether to keep only the disputes opened and not decided. */
     public function openOnly(): bool
     {
         return $this->has('open') && $this->boolean('open');

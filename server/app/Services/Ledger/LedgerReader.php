@@ -71,7 +71,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *
  * What a line comes to, whether it is paid in full or void, and where an invoice stands are decided in one
  * place, {@see FiguresQuery::lineFigures()}, which every figure and every list reads through. A refund gives money back
- * and leaves what is owed where it was. A payer owes the sum of what is owed on their lines; their credit
+ * and leaves what is owed unchanged. A payer owes the sum of what is owed on their lines; their credit
  * is their credits, but those awaiting a decision, less each use of them and what refunds took back of
  * them. A credit awaits a decision while it is marked so and has no release, less what refunds took of it.
  */
@@ -334,7 +334,7 @@ final readonly class LedgerReader
     /**
      * What each of some lines owed, each at a moment of its own (REP-2), as
      * {@see FiguresQuery::owedSteps()} reads it: what it owed after the last write made by that moment;
-     * nothing for a line not yet made then. Read for every pair asked in one statement.
+     * nothing for a line not made by then. Read for every pair asked in one statement.
      *
      * @param  list<array{0: int, 1: \DateTimeImmutable}>  $asked  Each line's row key with its moment.
      * @return list<int> What each owed, in minor units, in the order asked.
@@ -490,7 +490,6 @@ final readonly class LedgerReader
                 $lineInvoice[$line->id] = $invoiceKey;
             }
         }
-        // What each payment allocated to each invoice's lines, and what voids of them gave back of it as credit.
         $allocated = [];
         foreach (PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotNull('payment_id')
             ->selectRaw('invoice_line_id, payment_id, sum(amount) as paid')->groupBy('invoice_line_id', 'payment_id')->get() as $row) {
@@ -506,7 +505,6 @@ final readonly class LedgerReader
             $givenBack[$invoiceKey][$paymentKey] = ($givenBack[$invoiceKey][$paymentKey] ?? 0) + (int) $row->getAttribute('amount');
         }
         $payments = Payment::query()->whereIn('id', array_values(array_unique(array_merge([], ...array_map(array_keys(...), array_values($allocated))))))->get()->keyBy('id');
-        // Null before the migration that keeps the key has run, as for every invoice a key did not raise.
         $keyIds = [];
         foreach (IntegrationKey::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (Invoice $invoice): ?int => $invoice->raised_by_integration_key_id, $invoices)))))->get() as $key) {
             $keyIds[$key->id] = Reference::of($key);
@@ -600,7 +598,6 @@ final readonly class LedgerReader
             ->selectRaw('from_payment_id, given_back_of_line_id, sum(amount) as amount')->groupBy('from_payment_id', 'given_back_of_line_id')->get() as $row) {
             $givenBack[(int) $row->getAttribute('from_payment_id')][(int) $row->getAttribute('given_back_of_line_id')] = (int) $row->getAttribute('amount');
         }
-        // Each payment's allocations to each line, less once what a void of the line gave back of it as credit.
         $ofLines = PaidOfLines::of(
             array_merge([], ...array_map(static fn (array $of): array => array_map(static fn (PaymentAllocation $allocation): array => ['payment' => (int) $allocation->payment_id, 'line' => $allocation->invoice_line_id, 'amount' => $allocation->amount], $of), array_values($allocations))),
             $givenBack,
@@ -831,7 +828,7 @@ final readonly class LedgerReader
      * of it: what it was, less what was spent of it and what refunds took back of it. A payout is taken
      * from the oldest first, as a spend is. A credit awaiting a decision is left out until it is released
      * (PAY-41); once released it is spent as any credit is. A credit an import brought is left out: it is
-     * spent on nothing and paid out to nobody until the design says it may be (MIG-2, PAY-41). What a refund
+     * spent on nothing and paid out to nobody (MIG-2, PAY-41). What a refund
      * on its way holds of a credit it names, as the refund of a move down made now holds the credit the
      * change left, is left out of that credit, and a payout is never taken from it (PAY-41); the writer that
      * records that refund asks to keep it. What the purchases open now hold of the payer's credit
@@ -1017,7 +1014,7 @@ final readonly class LedgerReader
 
     /**
      * The next lines of some types that still owe something, in the order of their keys, of invoices raised
-     * here and not brought by an import: what the void of ended terms walks through in batches (D269).
+     * here and not brought by an import: what the void of ended terms walks through in batches (PAY-29).
      *
      * @param  list<InvoiceLineType>  $types  The types of line.
      * @param  int  $afterKey  The row key to start after; 0 for the first.
@@ -1053,7 +1050,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * Where an invoice stands in the list a filter keeps (ADM-1, R526): the invoices on
+     * Where an invoice stands in the list a filter keeps (ADM-1): the invoices on
      * either side, its place and the total, placed by its own row whether or not the filter keeps it now.
      *
      * @param  InvoiceFilter  $filter  What the list is kept to.

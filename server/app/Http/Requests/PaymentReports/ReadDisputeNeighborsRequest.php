@@ -10,7 +10,7 @@ use App\Support\Contract\Filter;
 
 /**
  * The input of a dispute's place in the list of disputes (ADM-1, PAY-11): the list's own
- * filter, optional, as {@see DisputeListFields} reads it for the list, and no page.
+ * filter, optional, and no page.
  */
 #[Describes('Whether to list only the disputes opened and not decided. Left out, every dispute is listed.', field: 'open')]
 #[Filter('open', reads: 'state')]

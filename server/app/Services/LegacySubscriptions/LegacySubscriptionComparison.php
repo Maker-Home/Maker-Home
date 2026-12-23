@@ -40,33 +40,29 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The legacy subscriptions on record set beside the ones the payment companies run themselves
- * (MIG-35, docs/design.md section 8.8, P6): for each payment plugin in use that reads its company's
- * subscription payments, the payments it took over the last {@see PERIODS} periods of {@see PERIOD_DAYS}
- * days, read the oldest first a page at a time, grouped by the subscription's id at the company, and set
- * beside that plugin's subscriptions on record. It only reads: it writes nothing, messages nobody, and
- * changes no membership, invoice, standing or access.
+ * The legacy subscriptions on record set beside the ones the payment companies run themselves (MIG-35,
+ * PAY-53, P6): for each payment plugin in use that reads its company's subscription payments, the payments
+ * it took over the last {@see PERIODS} periods of {@see PERIOD_DAYS} days, grouped by the subscription's id
+ * at the company and set beside that plugin's subscriptions on record.
  *
- * A subscription at the company is what its payments say of it: its last payment's amount, day and payer,
- * how many were read, and its interval, the most common gap between two of its payments in months, rounded and
- * at least one (none with one payment), so one paused and taken up again keeps its own. It is live while today is no later than its last payment's day plus
- * its interval (the company's, or else the record's here, or else {@see MONTHS_UNKNOWN}) plus the days a
- * payment may be late ({@see LegacySubscriptionSettings::LATE_DAYS}), the rule a late payment is judged by.
- * A record here is as {@see LegacySubscriptionResources} gives it, and active while it has not ended.
- *
- * The lines count both sides and name nobody. A difference about a person is given only to a caller who
- * may see that person's name and money ({@see LegacySubscriptionListing::shows()}); one about a
- * subscription no record here has holds a payer's address and the company's id, as a payment that matched
- * no member does, so it is given only to a caller who holds `money.heldPayment.view` for every record and
- * sees the name and money of everyone, as a record of nobody yet is answered. Each one left out is counted.
- *
- * Of each subscription whose membership the import source still bills, the company's payments are set
- * beside the payments the listener would have recorded, its shadow rows (MIG-37, {@see shadowCheck()}):
- * three lines count them, and each payment or row left alone, and each pair of another amount, is a
- * difference under the same rule.
- *
- * A plugin whose read is refused, which fails, or which answers late, or whose whole reading runs past the
- * limit on one call to a plugin, is answered with its refusal and nothing else, and the other plugins as ever. Nothing of a payment or a payer is logged.
+ * It only reads: it writes nothing, messages nobody, and changes no membership, invoice, standing or
+ * access. A subscription at the company is what its payments say of it: its last payment's amount, day and
+ * payer, how many were read, and its interval, the most common gap between two of its payments in months,
+ * rounded and at least one (none with one payment), so one paused and taken up again keeps its own. It is
+ * live while today is no later than its last payment's day plus its interval (the company's, or else the
+ * record's here, or else {@see MONTHS_UNKNOWN}) plus the days a payment may be late
+ * ({@see LegacySubscriptionSettings::LATE_DAYS}), the rule a late payment is judged by. A record here is as
+ * {@see LegacySubscriptionResources} gives it, and active while it has not ended. The lines count both
+ * sides and name nobody. A difference about a person is given only to a caller who may see that person's
+ * name and money ({@see LegacySubscriptionListing::shows()}); one about a subscription no record here has
+ * holds a payer's address and the company's id, as a payment that matched no member does, so it is given
+ * only to a caller who holds `money.heldPayment.view` for every record and sees the name and money of
+ * everyone. Each one left out is counted. Of each subscription whose membership the import source still
+ * bills, the company's payments are set beside the payments the listener would have recorded, its shadow
+ * rows (MIG-37): three lines count them, and each payment or row left alone, and each pair of another
+ * amount, is a difference under the same rule. A plugin whose read is refused, fails, answers late, or
+ * whose whole reading runs past the limit on one call to a plugin, is answered with its refusal and nothing
+ * else, and the other plugins as ever. Nothing of a payment or a payer is logged.
  */
 final readonly class LegacySubscriptionComparison
 {

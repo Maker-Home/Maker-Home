@@ -10,8 +10,8 @@ use App\Support\Refusal;
 use App\Support\SignIn\FrontendRedirectUris;
 
 /**
- * The check of the two addresses a checkout gives to bring a payer sent away back to (docs/design.md
- * API-14, R62; decision 23 of the plan): each must be one that a registered client, not revoked, holds
+ * The check of the two addresses a checkout gives to bring a payer sent away back to (API-14): each
+ * must be one that a registered client, not revoked, holds
  * exactly, never one that only begins as one does. A frontend registers its checkout's two fixed paths
  * with its sign-in's ({@see FrontendRedirectUris}). The checkout is found on the way back by its
  * state, never by the address. They are checked whatever way the plugin presents: a plugin that shows its

@@ -19,22 +19,21 @@ use App\Enums\Payments\PaymentSettlementItemType;
 use App\Support\Refusal;
 
 /**
- * What the plugin posts to QuickBooks for each record (QBO-3, QBO-4, QBO-5, QBO-8, QBO-10;
- * section 21, Intuit's entity documentation):
+ * What the plugin posts to QuickBooks for each record (QBO-3, QBO-4, QBO-5, QBO-8, QBO-10; Intuit's
+ * entity documentation, `sources.md`).
  *
- * - a payment or a sale read in as a SalesReceipt, a refund as a RefundReceipt, each line on the product or
- *   service its ledger account maps to, to a Customer of the payer, into the method's account or, for a
- *   payment company whose sales it posts, that company's clearing account;
- * - a move of credit, and a reimbursement given as credit, as a JournalEntry;
- * - a payment to a person as a Purchase to their Vendor, paid from the method's account, its pay on the pay
- *   account and each reimbursement on the expense account its approval named, each receipt picture attached;
- * - a payout as a JournalEntry of its fees and disputes against the clearing account, and a Transfer of its
- *   net between the clearing account and the bank;
- * - a void as the void of a sales receipt, or the deletion of any other object; one already gone is done.
- *
- * Nothing is posted twice (QBO-10): before a create, the object is looked up by the record's short key in
- * DocNumber, or for a Transfer, which has none, by day and amount with the key in its private note; every
- * create carries a request id made from the posting's id; the private note holds the record's references.
+ * A payment or a sale read in is a SalesReceipt and a refund a RefundReceipt, each line on the product or
+ * service its ledger account maps to, to a Customer of the payer, into the method's account or, for a
+ * payment company whose sales it posts, that company's clearing account; a move of credit, and a
+ * reimbursement given as credit, is a JournalEntry; a payment to a person is a Purchase to their Vendor,
+ * paid from the method's account, its pay on the pay account and each reimbursement on the expense
+ * account its approval named, with each receipt picture attached; a payout is a JournalEntry of its fees
+ * and disputes against the clearing account and a Transfer of its net between the clearing account and
+ * the bank; a void is the void of a sales receipt or the deletion of any other object, and one already
+ * gone is done. Nothing is posted twice (QBO-10): before a create, the object is looked up by the record's
+ * short key in DocNumber, or for a Transfer, which has none, by day and amount with the key in its private
+ * note; every create carries a request id made from the posting's id, and the private note holds the
+ * record's references.
  */
 final readonly class QuickBooksPostings
 {

@@ -33,10 +33,10 @@ use Illuminate\Http\Response;
  * The invoice has no field of its own, so its page stands under the record head with no Save: Record a
  * payment, its one main act, stands where Save would, and Charge the saved card in More. Opened from the
  * list of invoices, with the list's address in `from`, it steps to the invoice before and after in that list,
- * with its place and the total (readInvoiceNeighbors, R526, {@see Stepping}). Opened from another page of the
+ * with its place and the total (readInvoiceNeighbors, {@see Stepping}). Opened from another page of the
  * site, as a person's page, a payment or a recovery case, Back alone leads there, its address kept
- * ({@see OpenedFrom}), to the Billing tab where that is the person's page; opened any other way, Back alone leads to the list with nothing set. It makes one
- * call, and two when opened from the list.
+ * ({@see OpenedFrom}), to the Billing tab where that is the person's page; opened any other way, Back alone
+ * leads to the list with nothing set.
  */
 final readonly class ShowInvoice
 {
@@ -46,7 +46,7 @@ final readonly class ShowInvoice
     /** The parts a modal opened from the head redraws once it is saved (public/assets/parts.js): every part, the head first. */
     public const string HEAD = 'invoiceHead invoiceActs invoiceFacts';
 
-    /** The parts the charge of the saved card redraws: every part, the notices under the head first, where its refusal stands when its box is no longer drawn. */
+    /** The parts the charge of the saved card redraws: every part, the notices under the head first, where its refusal stands when its box is not drawn. */
     public const string CHARGE = 'invoiceActs invoiceHead invoiceFacts';
 
     /** The parts a line's Adjust redraws once it is saved: every part, the lines' first. */
@@ -103,7 +103,7 @@ final readonly class ShowInvoice
             'owes' => $owes,
             'chargeKey' => $this->keys->forForm($request, self::CHARGE_FORM),
             'relationships' => $relationships,
-            // The charge's box is not drawn for an invoice no longer owed, nor for a person who may not charge it (its line is then disabled), so its refusal stands as a notice.
+            // The charge's box is not drawn for an invoice that owes nothing, nor for a person who may not charge it (its line is then disabled), so its refusal stands as a notice.
             'chargeRefusedAsNotice' => ! ($owes && $this->access->mayCallAs('payInvoiceWithSavedMethod', $relationships)),
         ])->render());
     }

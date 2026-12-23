@@ -30,9 +30,9 @@ use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
 
 /**
- * Charge an invoice to its payer's saved payment method (PAY-16, PAY-19, D197): the charge
+ * Charge an invoice to its payer's saved payment method (PAY-16, PAY-19): the charge
  * is ordered now, for what each line still owes, and carried out afterwards by a worker, so the answer holds
- * the charge, not yet settled, which the client reads until it is. The payer pays their own invoice with
+ * the charge, still to settle, which the client reads until it is. The payer pays their own invoice with
  * no reauthentication. Anyone else charges it only where they hold the permission for every record, as an
  * admin's role gives it: a household's payer never charges another person's saved method, and is
  * refused naming the permission to pay every invoice, as for an id that names nothing. That admin is asked for a recent reauthentication by the layer, as
@@ -47,11 +47,11 @@ use App\Support\Refusal;
  * it charges any payer's saved method, its maker's included, as an admin charges another's, asked the same
  * permissions, and the charge is recorded under the key (API-22); until the migration that keeps the key
  * has run, a key is refused as unavailable. It is refused without an `Idempotency-Key`, and an invoice
- * whose lines a charge not yet settled is already paying is answered with that charge, so a second press
+ * whose lines a charge still to settle is already paying is answered with that charge, so a second press
  * charges nothing more (API-4, PAY-16). The answer is 202 whether or not a charge was ordered.
  *
  * The payer's credit is spent on the invoice first, under their ledger lock, and the charge is for what is
- * left (PAY-32), by the rule every charge spends credit by ({@see CreditFirstCharges}): the answer says what
+ * left (PAY-32), by the rule every charge spends credit by: the answer says what
  * the credit paid, `creditApplied`. Where it pays the invoice in full, no charge is ordered, `charge` is
  * null, and the lines paid in full run their handlers at once. The amount the caller was shown,
  * `expectedTotal`, which every call sends, is what the method is charged, worked out under the same lock, or
@@ -130,11 +130,11 @@ final readonly class PayInvoiceWithSavedMethod
         if ($lines === []) {
             return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'The invoice has no line that charges anything.');
         }
-        // An invoice that owes nothing may belong to a former payer of a household, who no longer owes it (MEM-2).
+        // An invoice that owes nothing may belong to a former payer of a household, who does not owe it (MEM-2).
         if ($view->owed() === 0) {
             return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'Every line of the invoice owes nothing.');
         }
-        // What comes off and what is charged, under the payer's ledger lock, taken before the charge's rows.
+        // The payer's ledger lock is taken before the charge's rows, so nothing spends the credit between the figures and the charge.
         $figures = $this->charges->toApply($payer, $lines);
         if ($figures instanceof Refusal) {
             return $figures;

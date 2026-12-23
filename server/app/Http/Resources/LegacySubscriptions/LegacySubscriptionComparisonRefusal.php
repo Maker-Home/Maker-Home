@@ -7,8 +7,8 @@ namespace App\Http\Resources\LegacySubscriptions;
 use App\Enums\Catalogue\RefusalCode;
 
 /**
- * Why a payment plugin's subscription payments could not be read for the comparison (docs/design.md
- * MIG-35): its code, and its words for a person, as the plugin gave them once they were held.
+ * Why a payment plugin's subscription payments could not be read for the comparison (MIG-35):
+ * its code, and its words for a person, as the plugin gave them once they were held.
  */
 final readonly class LegacySubscriptionComparisonRefusal
 {

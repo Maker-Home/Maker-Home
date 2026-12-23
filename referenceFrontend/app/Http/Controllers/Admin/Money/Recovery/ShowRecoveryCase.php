@@ -27,8 +27,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/recovery-cases/{recoveryCaseId}`: one case of a failed payment (PAY-21 to
- * PAY-26, PAY-35, R647, R172, readRecoveryCase): the payer, what it is for, what it still owes, the days
+ * `GET /admin/recovery-cases/{recoveryCaseId}`: one case of a failed payment (PAY-21 to PAY-26, PAY-35,
+ * readRecoveryCase): the payer, what it is for, what it still owes, the days
  * overdue from the day it was due, why the charge failed, where it stands, its hold, its next step, the
  * retries done, each a charge with where it stands and why it failed, and the next one to come, and each
  * invoice line it is about. Beside it, the messages sent to the payer with whether the case's link was
@@ -40,9 +40,8 @@ use Illuminate\Http\Response;
  * last day of its grace, with the extension that stands and Remove extension ({@see ClearGraceExtension}).
  * These and Add note are drawn disabled for a person who may not work cases, and Extend grace also where the
  * case says the membership is not past its last paid day, since the API extends grace only while a
- * membership is in grace. It reads the case once with its messages and notes; a later page of either
- * (`messagesCursor`, `notesCursor`) is read by its own list, and its refusal costs that card alone; and with
- * them, where the payments board opened the page, the case's neighbors there.
+ * membership is in grace. The case comes with its messages and notes; a later page of either
+ * (`messagesCursor`, `notesCursor`) is read by its own list, and its refusal costs that card alone.
  *
  * The case has no field of its own, so its page stands under the record head with no Save: Log a contact
  * stands where Save would, and More holds the other acts. Opened from the payments board, whose address its
@@ -136,7 +135,6 @@ final readonly class ShowRecoveryCase
 
         return new Response($this->views->make('admin.money.recovery.show', [
             'case' => $case,
-            // The neighbors are read once the case is given, and only where the payments board opened it.
             'steps' => $this->stepping->steps($request, RecoveryCaseList::ROUTE, RecoveryCaseList::OPERATION, $recoveryCaseId, 'admin.recoveryCases.show', 'recoveryCaseId')
                 ?? PayerBillingReader::toBilling(OpenedFrom::backAlone($request, $this->urls->route('admin.people.show', ['personId' => $case->payer->id]), $case->payer->name)),
             'kept' => OpenedFrom::kept($request),

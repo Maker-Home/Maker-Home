@@ -40,26 +40,18 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Carries a refund out (PAY-10, PAY-16, PAY-50; decision 20 of the plan): the worker's half
- * of what {@see RefundOrders} confirmed, and the one place a refund's outcome is recorded. It holds the
- * order's named lock for the whole of its work, so the job, a repeat of it and an admin settling it by hand
- * never work one refund at once, and calls the plugin that took the payment outside any transaction, under
- * the order's own id as the reference and a key made from it, after committing `sending` in a short
- * transaction of its own.
+ * Carries a refund out (PAY-10, PAY-16, PAY-50): the worker's half of what {@see RefundOrders} confirmed, and
+ * the one place a refund's outcome is recorded.
  *
- * The payment contract has no read of a refund, so a refund whose outcome is not known stays in `sending`
- * and is sent again under the same key once the setting's time has passed, which the payment company
- * answers as it then stands: it is never recorded failed by a guess and never becomes a second refund. One
- * pending is sent again the same way until it settles. A refusal with `unavailable` says nothing was done
- * and leaves it as it is, to be sent again; any other, of a refund the company never took, is a refund that
- * can never be made, recorded as failed. A refund that succeeded is recorded on the ledger under the
- * order's id, by the admin who ordered it, split between each line's price and taxes, and what it takes of
- * the payment's credit, so a refund recorded twice gives back once; money that went back is always
+ * It holds the order's named lock for the whole of its work, so the job, a repeat of it and an admin settling
+ * the refund by hand never work one refund at once, and it calls the plugin that took the payment outside any
+ * transaction, under the order's own id as the reference and a key made from it, after committing `sending`
+ * in a short transaction of its own. The payment contract has no read of a refund, so a refund whose outcome
+ * is not known stays in `sending` and is sent again under the same key once the setting's time has passed:
+ * it is never recorded failed by a guess and never becomes a second refund. A refund that went back is always
  * recorded, whole ({@see Ledger::refundAsMade()}), and an order reads succeeded only with its row on the
- * ledger: one that could not be written leaves the order as it was, logged at error. It moves no paid-through day itself: an order whose admin answered that the
- * day moves back is read as such by {@see RefundedTerms} once it succeeded. A refund sent or pending past the payments part's
- * age for a stuck charge since it was first sent is stuck: the settling job reports it at error on each run, and an admin settles it
- * by hand ({@see settleByHand()}) from what the payment company's own records show.
+ * ledger. It moves no paid-through day itself: {@see RefundedTerms} reads the order's answer once it
+ * succeeded.
  */
 final readonly class RefundWorker
 {
@@ -342,8 +334,8 @@ final readonly class RefundWorker
             $recorded = $thrown;
         }
         if (! $recorded instanceof Refund) {
-            // The money went back and is not yet on the ledger: the order stays as it was, to be recorded
-            // when it is worked again or settled by hand, and never reads succeeded without its row.
+            // The money went back without its ledger row: the order stays as it was, to be recorded when it is
+            // worked again or settled by hand, since an order reads succeeded only with its row (PAY-10).
             $this->log->error('A refund went back at its payment company and could not be recorded on the ledger; it stays as it was and waits for an admin', ['refundOrderId' => $order->public_id, 'failure' => $recorded instanceof Refusal ? $recorded->code->value : $recorded->getMessage()]);
 
             return;
@@ -477,8 +469,7 @@ final readonly class RefundWorker
 
     /**
      * Who ordered a refund, and so made the refund it records: the admin, the integration key that called
-     * alone (API-22), or the system for an order it made itself. Before the migration that keeps the key, an
-     * order names no key.
+     * alone (API-22), or the system for an order it made itself.
      *
      * @param  RefundOrder  $order  The order.
      */

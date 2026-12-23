@@ -26,7 +26,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Heads off what a renewal would meet (PAY-20, R669, MSG-2): a yearly renewal coming within
+ * Heads off what a renewal would meet (PAY-20, MSG-2): a yearly renewal coming within
  * a setting's days is told to its payer, since the amount is large and long forgotten; a saved card that
  * still works today and expires before the next renewal within a setting's days that would be charged to
  * it, its plugin able to charge it, is announced as `paymentMethod.expiring` and told to its holder; a saved card whose last month has ended is told to its holder once, where something billed
@@ -136,8 +136,8 @@ final readonly class ComingCharges
     /**
      * Tell the holder of each saved card whose last month has ended, once for that card, of the next day
      * something billed here would be charged to it; a card that nothing would charge tells nothing, and
-     * nor does one whose plugin can no longer charge it, whose holder is told they hold no saved method
-     * that can be charged in its place. Only the cards not yet told of are read.
+     * nor does one whose plugin cannot charge it now, whose holder is told they hold no saved method
+     * that can be charged in its place. Only the cards not told of are read.
      *
      * @param  string  $today  Today, `Y-m-d`.
      * @return int How many were announced now.
@@ -178,7 +178,7 @@ final readonly class ComingCharges
      * @param  Person  $payer  The payer.
      * @param  string  $today  Today, `Y-m-d`.
      * @param  string  $through  The last day, `Y-m-d`.
-     * @return int 1 where it was announced now, 0 where it was before or there is no such renewal.
+     * @return int 1 where it is announced now, 0 where announced before or there is no such renewal.
      */
     private function noMethodAhead(Person $payer, string $today, string $through): int
     {
@@ -253,7 +253,7 @@ final readonly class ComingCharges
      * @param  string  $subjectId  The public id of what it is about.
      * @param  string  $renewsOn  The renewal it is for, `Y-m-d`.
      * @param  \Closure(): void  $announce  What it does.
-     * @return int 1 where it was announced now, 0 where it was before.
+     * @return int 1 where it is announced now, 0 where announced before.
      */
     private function once(string $type, string $subjectId, string $renewsOn, \Closure $announce): int
     {

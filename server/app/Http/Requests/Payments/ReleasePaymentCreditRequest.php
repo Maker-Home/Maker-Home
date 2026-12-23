@@ -10,8 +10,8 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of releasing a payment's credit awaiting a decision for its payer to spend (docs/design.md
- * PAY-41): why.
+ * The input of releasing a payment's credit awaiting a decision for its payer to spend (PAY-41):
+ * why.
  */
 #[Describes('Why the credit is kept for the payer to spend, as the treasurer writes it.', field: 'reason')]
 #[Example(['reason' => 'The class was full; the payer asked to keep it for the next one.'])]
@@ -30,9 +30,7 @@ final class ReleasePaymentCreditRequest extends ApiRequest
         ];
     }
 
-    /**
-     * Why.
-     */
+    /** Why. */
     public function reason(): string
     {
         return (string) $this->validated('reason');

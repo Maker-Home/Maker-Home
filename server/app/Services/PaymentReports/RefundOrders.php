@@ -55,41 +55,17 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Orders to give money of a payment back (PAY-10, PAY-50, SEC-59): ordered with the
- * amount and what goes back of each line, and confirmed by a second call, which the reauthentication is given
- * for, since a reauthentication names an operation and the ids in its path and the amount is in neither. Nothing
- * moves at the order. The confirmation pushes the worker's job on the queue of calls to a payment company
- * ({@see RefundWorker}), which gives the money back through the plugin that took the payment, while it is
- * on, whatever the payment settings offer at checkout, and records the refund on the ledger once it went back.
+ * Orders to give money of a payment back (PAY-10, PAY-41, PAY-50, SEC-59): recorded with the amount and what
+ * goes back of each line, confirmed by a second call, and carried out by the worker on the queue of calls to
+ * a payment company ({@see RefundWorker}).
  *
- * A payment a plugin took here, through a charge that succeeded, is given back through that plugin. A
- * payment that the import brought and that carries the payment company's own id for its charge is given
- * back through the plugin the setting names for its import source, where that plugin declares that it
- * refunds a charge made elsewhere (D217); the order keeps the company's id as it was ordered. Any other,
- * one recorded by hand or brought with no such id or of a source no plugin here gives back for, is
- * refused with `notRefundableHere`: it is refunded where it was made. What may go back of a line is what
- * the payment paid of it, less what the ledger's refunds and voids gave back of it and what every refund
- * confirmed and not yet settled holds of it, so two orders never give back the same money. A refund of
- * less than the charge took needs the plugin's ability to give part back. An order nobody confirms lapses
- * after the setting's days, worked out from when it was ordered, and nothing is stored. Whether the
- * member's paid-through day moves back is part of the order (D223, R567): a yes is taken only for an order
- * that gives back the whole of what each line it names charged, every one a term of a membership, and
- * counts once the money went back ({@see RefundedTerms}). A payment that paid no line, kept whole as
- * credit awaiting a decision, is given back of that credit: what may go back is what of it still awaits,
- * less what every refund of it under way holds. An order may instead name a credit of the payer that the
- * payment did not leave, as a move down made now names the credit the change left and pays it out through
- * the payment that paid the term (PAY-41): it then gives back of that credit alone, with no lines, and the
- * credit is held while it is under way. No order gives back more than its payment still holds: its amount
- * less what its refunds gave back and its orders under way hold. A payment whose charge is disputed, the
- * dispute open or lost, is not refunded here: the payment company gives it back, or has. Every write takes
- * the payer's ledger lock, so an order, a confirmation and the recording of a refund never overlap. The
- * same confirmation made twice is answered with the order as it stands, and gives nothing back twice. An
- * order and a confirmation take the lock of every payer of the lines the payment paid as well, so they never
- * overlap a void of one of those lines, or a later line that gives back part of one, whoever's ledger that
- * writes ({@see Ledger::lockPayersOf()}). What may go back of a line is never more than the line still stands
- * at, less what refunds under way hold of it.
- * What refunds under way hold is answered to the ledger's writer, which voids no line and releases no
- * credit that one holds ({@see RefundHolds}).
+ * Nothing moves at the order, and the confirmation is the call the reauthentication is given for, since a
+ * reauthentication names an operation and the ids in its path and the amount is in neither. Every write takes
+ * the ledger lock of the payer and of every payer of the lines the payment paid, in the order of their keys
+ * ({@see Ledger::lockPayersOf()}), so an order, a confirmation, the recording of a refund and a void of one of
+ * those lines never overlap, and the same confirmation made twice is answered with the order as it stands.
+ * What refunds under way hold is answered to the ledger's writer, which voids no line and releases no credit
+ * that one holds ({@see RefundHolds}).
  */
 final readonly class RefundOrders
 {
@@ -107,13 +83,12 @@ final readonly class RefundOrders
      * @param  SettingsReader  $settings  How long an order can be confirmed in, and the plugin of each import source's payments.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
-     * @param  RefundHolds  $holds  What refunds under way hold of a payment's credit.
      * @param  StuckAge  $stuck  Whether an order is stuck.
      * @param  RefundHolds  $holds  What refunds under way hold of a payment's credit and of a line.
      * @param  Ledger  $writer  The lock of every payer of the lines an order gives back of.
      * @param  IntegrationKeyService  $keys  The integration keys that ordered and confirmed an order.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
-     * @param  RefundCreditOnFailureColumn  $creditOnFailureColumn  Whether an order keeps whether its money becomes credit where it fails yet.
+     * @param  RefundCreditOnFailureColumn  $creditOnFailureColumn  Whether the column that keeps whether an order's money becomes credit where it fails is there.
      * @param  PluginRecords  $pluginRecords  Holds the order's plugin on while a confirmation is made.
      */
     public function __construct(
@@ -232,8 +207,8 @@ final readonly class RefundOrders
      * @param  ActedBy  $by  The admin or the integration key who orders it; the system for a refund it
      *                       orders itself, as the refund of a registration that a session no person canceled
      *                       reaches (EVT-8).
-     * @param  bool  $movesPaidThroughBack  Whether the term it gives back no longer counts toward the
-     *                                      paid-through day once the money went back.
+     * @param  bool  $movesPaidThroughBack  Whether the term it gives back stops counting toward the
+     *                                      paid-through day once the money went back (PAY-10).
      * @param  ?Credit  $credit  A credit of the payer it pays out through the payment, as a move down made
      *                           now pays out the credit it left (PAY-41): the whole amount is then of it,
      *                           with no lines; null for an ordinary refund.
@@ -243,10 +218,10 @@ final readonly class RefundOrders
      *                                  for every other order.
      * @param  bool  $creditOnFailure  Whether what it gives back becomes credit the payer can spend where it
      *                                 fails, as for a person's own cancel of a registration (EVT-7); false for
-     *                                 every other order. Not kept while the column's migration is pending.
+     *                                 every other order. Kept only where its column is there.
      * @return RefundOrder|Refusal A refusal with code `notRefundableHere` for a payment not taken through a
      *                             plugin here, `paymentDisputed` for one whose charge is disputed, open or
-     *                             lost, `pluginNotOffered` where its plugin can no longer be asked,
+     *                             lost, `pluginNotOffered` where its plugin cannot be asked now,
      *                             `currencyRefused` for another currency, `unknownReference` for a line the
      *                             payment did not pay, `refundTooLarge` for more than is left of it, of the
      *                             credit named, of the credit awaiting a decision for an order of it alone,
@@ -298,8 +273,8 @@ final readonly class RefundOrders
                 $fromCredit = $amount->amount;
                 $parts = $fromCredit > $this->namedCreditLeft($payment, $credit) ? self::tooLarge() : [];
             } elseif ($lines === null) {
-                // What the payment left awaiting a decision goes back first, so a line that was given keeps its
-                // money; only the rest is spread over the lines. A credit to spend is the payer's (PAY-10).
+                // A line that was given keeps its money, so the credit awaiting a decision goes back first; a credit
+                // released is the payer's to spend and is not the payment's to give back (PAY-10).
                 $fromCredit = min($amount->amount, $this->creditLeftOf($payment));
                 $parts = $fromCredit < $amount->amount ? $this->spread($payment, $amount->minus(new Money($fromCredit, $amount->currency))->amount) : [];
             } else {
@@ -315,7 +290,7 @@ final readonly class RefundOrders
                 return new Refusal(RefusalCode::PartRefundNotOffered, "The payment company this payment was charged through refunds only the whole of it, {$whole}.", 'The plugin does not declare '.PaymentAbility::RefundsInPart->value.' (PAY-10).');
             }
             if ($movesPaidThroughBack && ! $this->givesBackWholeTerms($parts)) {
-                return new Refusal(RefusalCode::PaidThroughStays, 'The paid-through day moves back only when the whole of a membership term\'s dues is refunded. Refund the whole term, or leave the day where it is.', 'A yes to moving the paid-through day back is taken only where every line the refund gives back is a membership term, given back whole (R567).');
+                return new Refusal(RefusalCode::PaidThroughStays, 'The paid-through day moves back only when the whole of a membership term\'s dues is refunded. Refund the whole term, or leave the day where it is.', 'A yes to moving the paid-through day back is taken only where every line the refund gives back is a membership term, given back whole (PAY-10).');
             }
             $order = new RefundOrder([
                 'payment_id' => $payment->id,
@@ -353,7 +328,7 @@ final readonly class RefundOrders
      * @param  ActedBy  $by  The admin or the integration key who confirms it; the system for an order nobody ordered.
      * @return RefundOrder|Refusal A refusal with code `refundOrderLapsed` for an order that has lapsed,
      *                             `paymentDisputed` where its payment's charge was disputed since it was
-     *                             ordered, `refundTooLarge` where what it gives back is no longer left
+     *                             ordered, `refundTooLarge` where what it gives back is not left
      *                             of its payment, of the credit it names, or of what its payment still holds,
      *                             `pluginNotOffered` where the plugin that took the payment is switched off,
      *                             or `notFound` for a payer merged into another person while it was on its way.
@@ -414,9 +389,9 @@ final readonly class RefundOrders
     /**
      * What is left to give back of each line a payment paid, by the line's row key: what it paid of the
      * line, less what a void gave back of it, what the ledger's refunds of the payment gave back, and what
-     * each refund of it confirmed and not yet settled holds; and never more than what was paid of the line
+     * each refund of it under way holds; and never more than what was paid of the line
      * by anyone, less what refunds of any payment and the later lines that give back part of it gave back,
-     * and what every refund of it under way holds (PAY-16, PAY-42, R645). Read under the lock of the line's
+     * and what every refund of it under way holds (PAY-10, PAY-16, PAY-42). Read under the lock of the line's
      * payers to be relied on.
      *
      * @param  Payment  $payment  The payment.
@@ -452,8 +427,8 @@ final readonly class RefundOrders
             ->selectRaw('refund_orders.payment_id, refund_order_lines.invoice_line_id, sum(refund_order_lines.amount) as amount')->groupBy('refund_orders.payment_id', 'refund_order_lines.invoice_line_id')->get() as $row) {
             $held[(int) $row->getAttribute('payment_id')][(int) $row->getAttribute('invoice_line_id')] = (int) $row->getAttribute('amount');
         }
-        // What the payment paid of each line, as its view of the ledger reads it: its allocations to the
-        // line, less once what a void of the line gave back of the payment as credit.
+        // A void gives the payment's share of a line back as credit, so it comes off what the payment paid of
+        // the line once, as the payment's own view of the ledger counts it.
         $givenBack = [];
         foreach (Credit::query()->whereIn('from_payment_id', $keys)->whereNotNull('given_back_of_line_id')
             ->selectRaw('from_payment_id, given_back_of_line_id, sum(amount) as amount')->groupBy('from_payment_id', 'given_back_of_line_id')->get() as $row) {
@@ -549,7 +524,7 @@ final readonly class RefundOrders
 
     /**
      * How much of an amount can go back to the method that paid a payment (PAY-41): nothing for a payment not
-     * taken through a plugin here, one whose charge is disputed, or one whose plugin can no longer be asked;
+     * taken through a plugin here, one whose charge is disputed, or one whose plugin cannot be asked now;
      * otherwise the amount, never more than the payment still holds, and nothing where that is less than its
      * charge took and the plugin gives back only the whole. Read under the payer's lock to be relied on.
      *
@@ -824,7 +799,7 @@ final readonly class RefundOrders
 
     /**
      * Whether an order's parts give back the whole of what each line charged, and every line is a term of
-     * a membership, so the paid-through day may move back (R567).
+     * a membership, so the paid-through day may move back (PAY-10).
      *
      * @param  list<array{0: InvoiceLine, 1: int}>  $parts  Each line with what goes back of it.
      */
@@ -930,7 +905,7 @@ final readonly class RefundOrders
      */
     private static function notRefundableHere(): Refusal
     {
-        return new Refusal(RefusalCode::NotRefundableHere, 'This payment was not charged through this system, so it is refunded where it was made.', 'Only a payment a plugin took here through a charge that succeeded, or one the import brought with its payment company\'s id and a plugin here that refunds a charge made elsewhere, is refunded through a plugin (PAY-50, D217).');
+        return new Refusal(RefusalCode::NotRefundableHere, 'This payment was not charged through this system, so it is refunded where it was made.', 'Only a payment a plugin took here through a charge that succeeded, or one the import brought with its payment company\'s id and a plugin here that refunds a charge made elsewhere, is refunded through a plugin (PAY-50).');
     }
 
     /**

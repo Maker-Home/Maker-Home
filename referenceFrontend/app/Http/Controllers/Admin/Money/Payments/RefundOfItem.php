@@ -24,13 +24,11 @@ use Illuminate\Http\Request;
  * canceled session was not made (EVT-8, PAY-10, QUE-2): the payment's own Refund and Record a
  * refund made outside, opened with the amount owed typed in and the item's lines, which the form sends as
  * the refund's lines so that no live registration's money of the same payment goes back. The person does not
- * choose the lines. The item gives what is owed on each line; it opens the form with those lines and their
- * amounts in the address's query ({@see query()}), the form carries them as hidden fields ({@see FIELD}), and
- * its save sends each line with its own amount, or, for less than all of it, takes the amount from the lines
- * in their order, each up to what is owed on it ({@see lines()}). Since an address can be edited, the form's
- * page reads the payment's item again and keeps only the lines it names, each at no more than it says is
- * owed ({@see of()}). An order made from the item goes on to the order's page marked as from the task list
- * ({@see orderPage()}), so the order's page goes back to the task list ({@see backToTaskList()}).
+ * choose the lines: the item's lines and what is owed on each travel in the address's query and then as
+ * the form's hidden fields, and a save of less than all of it takes the amount from the lines in their
+ * order, each up to what is owed on it. Since an address can be edited, the form's page reads the payment's
+ * item again and keeps only the lines it names, each at no more than it says is owed. An order made from
+ * the item goes on to the order's page marked as from the task list, so the order's page goes back there.
  */
 final class RefundOfItem
 {

@@ -10,7 +10,7 @@ use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 
 /**
- * The words the reauthentication's page gives an order to pay credit out (SEC-59, SEC-10, R129):
+ * The words the reauthentication's page gives an order to pay credit out (SEC-59, SEC-10):
  * its amount, its payer and how it is paid, for a person who may confirm that order and may be given its
  * payer's name and money. For anyone else, and for an id that names no order, there are none, so the page
  * names the order by its id either way ({@see ReauthenticationWords}).

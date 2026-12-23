@@ -35,7 +35,6 @@ use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Integrations\PluginRecords;
 use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
@@ -61,80 +60,31 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one writer of the ledger (PAY-5, PAY-12, PAY-16, PAY-19, PAY-41, PAY-42, P7): it
- * raises an invoice from priced lines, records a payment and what it pays, records a refund, voids or
- * waives a line, gives and spends credit, orders and confirms a payout of credit, and writes what an
- * import brings without a word to anyone.
+ * The one writer of the ledger (PAY-5, PAY-12, PAY-16, PAY-19, PAY-41, PAY-42, P7): it raises an invoice
+ * from priced lines, records a payment and what it pays, records a refund, voids or waives a line, gives and
+ * spends credit, orders and confirms a payout of credit, and writes what an import brings without a word to
+ * anyone.
  *
- * Rows are only added. Every write of one payer's rows takes that payer's lock for its transaction, so two
- * payments never pay the same amount of one line. Then it reads the payer again under a lock of the payer's
- * row, so a write that meets a merge waits for it and, finding its payer merged away, writes nothing and is
- * answered as a person who is not on file is answered: `notFound`.
- *
- * The order of the locks is one, and this is where it is stated: a payer's billing lock, then the payer's
- * payment-methods lock ({@see PaymentMethods::personLock()}), then every ledger lock, then any row of a
- * person, a membership or a household, each set in the order of the payers' keys. A transaction asks no
- * lock of a step once it holds a lock of a later step. A writer that orders a charge, or may, takes the
- * payment-methods lock of the payer charged first, through {@see lockToCharge()}; a writer that takes a
- * ledger lock and a row, here or in another part (a billing run, a change of plan, a refund, a charge's
- * outcome, a merge, a change of a household's payer), takes the ledger locks through
- * {@see lockPayersOf()}, or {@see lockLedgersOf()} where it then holds rows of its own. So a write that
- * holds a later lock never waits for an earlier one that a write waiting for the later one holds. The row of
- * a plugin that a write starts to depend on, read under a shared lock
- * ({@see PluginRecords::isOnForTransaction()}), has no step in this order: what
- * holds that row for update, a change of the plugin's state, asks for none of these locks or rows while it
- * holds it, so it cannot close a circle. A write takes it first in its own transaction where it knows the
- * plugin then, and otherwise as soon as it does, before the rows it writes: a billing run once it holds the
- * payment-methods lock under which it reads the saved method. The same call made twice
- * moves money once: an invoice raised again with the same origin key, a payment or a refund recorded again
- * with the same reference, and a payout confirmed again are each answered with the first, and write
- * nothing.
- *
- * What follows a line paid in full happens in the transaction of the write that leaves it paid in full,
- * under the payer's lock ({@see PaidLineHandlers}). A line is paid in full when nothing is owed of it and
- * it was not voided whole, as the reader decides it from the rows ({@see LedgerReader::figures()}); a line
- * paid in full stays so or is voided, so its type's handler runs once, whichever write leaves it paid in
- * full: the raising, for a line priced at nothing or paid by the invoice's lines that give back; a
- * payment; credit spent; an amount waived; or a void of part of the line that leaves what was paid
- * covering it. A line of an invoice an import brought runs none, whatever pays it. A line voided whole
- * runs no handler, and what paid any of it comes back to the payer as credit, a row that names the line;
- * one voided whole after its handler ran gets its money back the same way and nothing else is undone.
- *
- * A handler that throws leaves no money unrecorded. A payment is recorded again, in place of the first try,
- * without any handler: as the payment and a credit to the payer of the whole amount, awaiting the
- * treasurer's decision; a payment received is never rolled back. Credit is left unspent, and an invoice's
- * lines that give back are kept whole as credit, each logged as a fault. A write that moves no money, an
- * amount waived, a void or a line priced at nothing, is rolled back and the failure thrown: nothing was
- * received.
- *
- * A payment that could not be applied waits as credit until the treasurer decides it: refunded from that
- * credit, or released for the payer to spend, each a row of its own. A charge a plugin took pays each of its
- * lines up to its part of the charge, and what it pays beyond that waits the same way (PAY-24). A credit
- * awaiting a decision keeps, as its reason, the sentence its payer is told of why nothing could be given for
- * it, written once with the row. Money that went back is always
- * recorded, whole ({@see refundAsMade()}): what the lines and the payment's credit cannot take is kept on
- * the refund as not applied. A line is not voided while a refund of it is on its way
- * ({@see RefundsUnderWay}), and what a void gives back goes to each who paid the line. An invoice that
- * only its own lines have paid can be voided whole, and leaves no credit ({@see voidWhole()}).
- *
- * A charged line gives back, by its voids, its refunds and the later lines that give back part of it, as the
- * credit line of a change of plan names the term's line, no more than it charged (PAY-42, PAY-16): each reads
- * what the line still stands at from the reader's one statement of a line's figures
- * ({@see LineFigures::standing()}), under the lock of every payer of the line ({@see lockPayersOf()}), and
- * refuses the rest. A refund's tax counts the tax those lines returned, so a line given back whole returns
- * each tax to the minor unit (PAY-69).
- *
- * A payment announces `payment.succeeded` and a refund `payment.refunded` where the row is written, and
- * each pushes the job that sends its notice, but for a payment that asks for no receipt, for a charge's
- * payment that paid nothing of any line, whose payer is sent no receipt for it, and for a payment that paid
- * donation lines alone, whose donation's own receipt is its one message. A charge's payment that left a
- * credit awaiting a decision, and every payment recorded with the reason it awaits one, push the job of
- * `payment.unapplied` instead, its one message to the payer (PAY-24); an invoice raised here whose charge is not ordered with it
- * pushes the job of `invoice.raised`, which sends nothing if the invoice is paid by the time it runs. A row an import brings announces nothing,
- * runs no handler and sends nothing (MIG-22, MIG-23), and only an import run writes one: the ordinary
- * writer refuses an import run, and the import's writer anyone else. An invoice an import brought that
- * its source still bills takes no payment recorded by hand and no credit here
- * ({@see LedgerReader::billedAtSource()}).
+ * Rows are only added. Every write of one payer's rows takes that payer's ledger lock for its transaction,
+ * then reads the payer again under a lock of their row, so two payments never pay the same amount of one
+ * line, and a write that meets a merge waits for it and, finding its payer merged away, writes nothing and
+ * answers `notFound`. The order of the locks is one, stated in `reference/ledger.md`: a payer's billing
+ * lock, the payer's payment-methods lock, every ledger lock, then any row of a person, a membership or a
+ * household, each set in the order of the payers' keys, and a transaction asks no lock of a step once it
+ * holds a lock of a later step; the row of a plugin a write depends on, read under a shared lock, has no
+ * step in this order and is taken as soon as the plugin is known. The same call made twice moves money
+ * once: an invoice raised again with the same origin key, a payment or a refund recorded again with the same
+ * reference, and a payout confirmed again are each answered with the first. What follows a line paid in
+ * full runs in the transaction of the write that leaves it so, under the payer's lock, once per line, and
+ * never for a line of an invoice an import brought; a handler that throws leaves no money unrecorded, since
+ * a payment is then recorded as a credit of the whole amount awaiting the treasurer's decision (PAY-24),
+ * while a write that moves no money is rolled back. Money that went back is always recorded, whole: what
+ * the lines and the payment's credit cannot take is kept on the refund as not applied, a line is not voided
+ * while a refund of it is on its way, and a charged line gives back no more than it charged, each tax
+ * returned to the minor unit (PAY-42, PAY-69). A payment announces `payment.succeeded` and a refund
+ * `payment.refunded` where the row is written, each pushing the job that sends its notice; a row an import
+ * brings announces nothing, runs no handler and sends nothing (MIG-22, MIG-23), and an invoice an import
+ * brought that its source still bills takes no payment recorded by hand and no credit here.
  */
 final readonly class Ledger
 {
@@ -253,7 +203,7 @@ final readonly class Ledger
     }
 
     /**
-     * Record a payment without any handler (decision 11 of the plan): the payment, paying nothing, and a
+     * Record a payment without any handler: the payment, paying nothing, and a
      * credit to the payer of its whole amount, awaiting the treasurer's decision. The charger calls it for a
      * purchase that could not be placed, with the purchase's own reason (PAY-24): then it sends no receipt,
      * since nothing was applied, and pushes the job of `payment.unapplied`, which tells the payer why. One
@@ -316,7 +266,7 @@ final readonly class Ledger
         if ($refusal !== null) {
             return $refusal;
         }
-        // Who pays it now: a household's invoice is paid by the household's present payer (D218).
+        // Who pays it now: a household's invoice is paid by the household's present payer (MEM-2).
         $payer = Person::query()->whereKey($invoice->presentPayerKey())->first();
         if ($payer === null) {
             throw new \LogicException('An invoice\'s payer is always on file.');
@@ -356,7 +306,7 @@ final readonly class Ledger
      * Record a refund of a payment (PAY-10, PAY-41, PAY-69): what goes back of each line, split between the
      * line's price and each of its taxes in the shares they hold of the line's total, the rounding left on
      * the price; and what it takes back of the credit the payment left, the oldest credit first, a row for
-     * each. It moves no paid-through day and changes what is owed on no line (R164).
+     * each. It moves no paid-through day and changes what is owed on no line (PAY-10).
      *
      * @param  NewRefund  $refund  The refund.
      * @return Refund|Refusal A refusal with code `refundTooLarge` where a line is given back more than the
@@ -422,7 +372,7 @@ final readonly class Ledger
      * refund as an amount not applied, logged at error once. Where it is asked, the credit is taken before
      * the lines, as for a payment recorded by mistake. A credit it names, as the refund of a move down made
      * now names the credit the change left, is taken before all of them. It moves no paid-through day and changes what is
-     * owed on no line (R164). It announces `payment.refunded`, and tells the payer unless it answers a
+     * owed on no line (PAY-10). It announces `payment.refunded`, and tells the payer unless it answers a
      * dispute, which the payer began, or is a refund made at once that the payer was told of already.
      *
      * @param  Payment  $payment  The payment it gave back of.
@@ -534,7 +484,7 @@ final readonly class Ledger
      * @param  ?int  $disputeKey  The dispute it answers; null for none.
      * @param  ActedBy  $by  Who made or recorded it.
      * @param  bool  $creditFirst  Whether the credit the payment left is taken before its lines.
-     * @param  ?string  $givenBackOn  The day it went back, where it was recorded by hand or brought.
+     * @param  ?string  $givenBackOn  The day it went back, when recorded by hand or brought.
      * @param  ?Credit  $credit  A credit of the payer it pays out, taken first; null for none.
      * @param  ?int  $creditUpTo  The most taken first of the payment's credit; null for all of it.
      * @param  bool  $brought  Whether an import brings it.
@@ -811,7 +761,7 @@ final readonly class Ledger
 
     /**
      * Void what is left of a line while it still owes something, as {@see adjust()} voids it, deciding under
-     * the locks of the line's payers, from the figures read there (PAY-29, R645): so a payment that lands
+     * the locks of the line's payers, from the figures read there (PAY-29, PAY-16): so a payment that lands
      * just before is seen, and a line paid in full meanwhile is not voided. What is left is what voids and
      * the later lines that give back part of it have not taken; what was paid of it comes back as credit.
      *
@@ -998,7 +948,7 @@ final readonly class Ledger
      * @param  string  $reason  Why, kept on each void.
      * @param  ?Person  $madeBy  The admin who voids it; null for the system.
      * @return Invoice|Refusal A refusal with code `paymentUnderWay` where a payment paid any of a line not void
-     *                         yet, or a charge not yet settled pays one, since what they paid would have to
+     *                         yet, or an unsettled charge pays one, since what they paid would have to
      *                         come back; or `notFound` for a payer merged into another person while it was on
      *                         its way.
      *
@@ -1331,7 +1281,7 @@ final readonly class Ledger
      * @param  CreditPayoutOrder  $order  The order.
      * @param  ActedBy  $confirmedBy  The admin or the integration key who confirms it.
      * @return CreditPayout|Refusal A refusal with code `payoutOrderLapsed` for an order that has lapsed,
-     *                              `notEnoughCredit` where the payer no longer has the order's amount in
+     *                              `notEnoughCredit` where the payer has less than the order's amount in
      *                              credit, or `notFound` for a payer merged into another person while it
      *                              was on its way.
      *
@@ -1518,7 +1468,7 @@ final readonly class Ledger
     /**
      * The refusal of lines that give back more of a line already charged than it still stands at, or that
      * give back part of one while a refund of it is on its way, which might give the same money back twice
-     * (PAY-16, R645); null where each line can take what is given back of it. Read under the lock of every
+     * (PAY-16); null where each line can take what is given back of it. Read under the lock of every
      * payer of those lines.
      *
      * @param  array<int, array{line: InvoiceLine, amount: Money}>  $givenBack  Each line with what is given back of it.
@@ -1867,8 +1817,8 @@ final readonly class Ledger
     /**
      * Check that each of a payment's lines is one the payment may pay: a line that charges something, of
      * one of the payer's invoices, and, for the import's payment, of an invoice an import brought. An
-     * invoice is the payer's where it was raised for them or they pay it now, as a household's present
-     * payer does (D218), or where the payment is of a charge of theirs ordered for the line, whose lines
+     * invoice is the payer's when it was raised for them or they pay it now, as a household's present
+     * payer does (MEM-2), or where the payment is of a charge of theirs ordered for the line, whose lines
      * were checked when it was ordered: a charge of a former payer sent before the household's payer
      * changed is still recorded, however many times it changed since (MEM-2).
      *
@@ -1987,7 +1937,7 @@ final readonly class Ledger
      * it last first, a credit for each payment, line that gives back or payer's credit, each naming the line
      * and, where a payment or a line paid it, that one. Each credit goes to who paid: a payment's to the
      * payment's payer, credit spent to the payer whose credit it was, and a line that gives back to the
-     * payer the invoice was raised for (D218). What a refund gave back, or an earlier void, is not given again.
+     * payer the invoice was raised for (MEM-2). What a refund gave back, or an earlier void, is not given again.
      *
      * @param  Person  $payer  Who the invoice was raised for.
      * @param  InvoiceLine  $line  The line.
@@ -2196,7 +2146,7 @@ final readonly class Ledger
 
     /**
      * Take the ledger lock of every payer of some lines, and of some more payers, in the order of their keys,
-     * for the transaction (PAY-16, R645): who each line's invoice was raised for, who pays it now, and each
+     * for the transaction (PAY-16): who each line's invoice was raised for, who pays it now, and each
      * who paid the line by a payment or by credit. Every way of giving money back of a line reads what it
      * still stands at under this lock, so a void, a refund and a later line that gives back part of it never
      * overlap, whoever's ledger each writes. Then each payer's row, in the same order, under a shared lock,
@@ -2438,7 +2388,7 @@ final readonly class Ledger
     }
 
     /**
-     * Refuse an amount in another currency than the organization's (decision 3 of the plan).
+     * Refuse an amount in another currency than the organization's.
      *
      * @param  list<Money>  $amounts  The amounts.
      */

@@ -124,7 +124,7 @@ final readonly class Disputes
      * Put a dispute lost on the ledger as a refund of its payment that names it, under the reference
      * `dispute:` and its id, so a second report writes none. It is of the amount the dispute names, where
      * that is in the payment's currency, and of the whole payment otherwise. It counts on the day the
-     * company says the dispute was lost, its newest report, in the organization's time zone (D310).
+     * company says the dispute was lost, its newest report, in the organization's time zone (PAY-69).
      *
      * @param  Dispute  $dispute  The dispute, lost.
      * @param  ?Money  $amount  The amount its report names.

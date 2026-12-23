@@ -120,7 +120,7 @@ final readonly class ProviderTransactions
      *
      * @param  int  $pluginKey  The plugin's row key.
      * @param  PaymentTransaction  $transaction  The transaction.
-     * @return ?ProviderTransaction Null where it was written here; the row on file where it was there first.
+     * @return ?ProviderTransaction Null when this call wrote it; the row on file when another did first.
      *
      * @throws \LogicException When the unique key refused it and no row is on file, which cannot be.
      */

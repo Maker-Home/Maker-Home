@@ -25,23 +25,21 @@ use Square\Types\Payment as SquarePayment;
 use Square\Types\PaymentRefund as SquareRefund;
 
 /**
- * Square's objects in the system's own terms (docs/design.md section 8.2, PAY-21), as its API reference
- * gives them and its SDK reads them into its types, or as a notification carries them: a payment's `status` (`APPROVED`, `PENDING`, `COMPLETED`, `CANCELED`, `FAILED`) and the
- * error codes that say why one failed; a refund's (`PENDING`, `COMPLETED`, `REJECTED`, `FAILED`); a card
- * on file; an amount, which Square writes as `amount` with `currency`, and in the payouts API with
- * `currency_code`; and a moment in RFC 3339.
+ * Square's objects in the system's own terms (PAY-21), as its API reference gives them and its SDK reads
+ * them into its types, or as a notification carries them.
  *
- * Every payment is made to complete at once, so one that is only approved has taken nothing yet and is
- * read as pending. Each of Square's codes for a declined card maps to exactly one of the four reasons.
- * A code of the payer's method that is not on the lists is "try again later", which never asks a payer
- * for a new card on a guess; any other failure is a payment company fault. A refund Square failed or rejected
+ * A payment's `status` is `APPROVED`, `PENDING`, `COMPLETED`, `CANCELED` or `FAILED`, with error codes
+ * that say why one failed; a refund's is `PENDING`, `COMPLETED`, `REJECTED` or `FAILED`; an amount is
+ * `amount` with `currency`, and in the payouts API with `currency_code`; a moment is RFC 3339. Every
+ * payment is made to complete at once, so one that is only approved has taken nothing and is read as
+ * pending. Each of Square's codes for a declined card maps to exactly one of the fixed reasons; a code of
+ * the payer's method that is not on the lists is "try again later", which never asks a payer for a new
+ * card on a guess, and any other failure is a payment company fault. A refund Square failed or rejected
  * says no code, and the same refund may be made later, so it is "try again later" too; one of more than
  * is left of its payment never works. A saved method's token is the customer's id and the card's id
- * together, since a card on file is charged only with its customer.
- *
- * Square keeps 40 characters of a payment's `reference_id`, and the system's own reference may be
- * longer, so a longer one is sent as its digest ({@see squareReference()}), which is found again by the
- * same digest and is never read back as the system's own reference.
+ * together, since a card on file is charged only with its customer. Square keeps 40 characters of a
+ * payment's `reference_id`, so a longer reference of the system's is sent as its digest, found again by
+ * the same digest and never read back as the system's own reference.
  */
 final class SquareTerms
 {
@@ -162,9 +160,9 @@ final class SquareTerms
     /**
      * One part of a whole shared among several by their weights, in whole minor units: each part but the
      * last is its weight's share rounded toward nothing, and the last is what is left, so the parts add up
-     * to the whole exactly. With no weight above nothing, the last takes it all. It is not the one allocation:
-     * the whole may be below nothing and the last may weigh nothing, and each payment is read in by itself,
-     * so its share stays what earlier readings recorded (docs/codingStandards.md, Database and data).
+     * to the whole exactly. With no weight above nothing, the last takes it all. It is not the one allocation
+     * of the coding standards (Database and data): the whole may be below nothing and the last may weigh
+     * nothing, and each payment is read in by itself, so its share stays what earlier readings recorded.
      *
      * @param  Money  $whole  The whole, such as an order's tax.
      * @param  list<int>  $weights  The weights, such as each payment's amount, in their order.
@@ -454,7 +452,7 @@ final class SquareTerms
 
     /**
      * Where a dispute stands, by its state; null for a state Square does not document. An inquiry closed
-     * with no chargeback leaves the money where it was, as a dispute won does; one the seller accepted
+     * with no chargeback leaves the money with the seller, as a dispute won does; one the seller accepted
      * gives it back, as one lost does.
      *
      * @param  ?string  $state  The dispute's state.
@@ -626,7 +624,7 @@ final class SquareTerms
 
     /**
      * Whether Square answered that something was not found and named no field: as it answers a payment
-     * of a card on file whose customer it no longer has, and a payment of a single-use token it does not
+     * of a card on file whose customer it has deleted, and a payment of a single-use token it does not
      * know.
      *
      * @param  SquareApiException  $refused  The SDK's exception, which carries the answer.

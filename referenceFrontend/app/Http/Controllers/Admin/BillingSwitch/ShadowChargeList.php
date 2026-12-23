@@ -19,8 +19,7 @@ use App\Support\Admin\Lists\ListQuery;
  * difference is Any difference, which asks for every difference with commas between, or one of them in
  * the page's own words. It has no search, no orders, no built-in views and no report of its list, since
  * the report the page links to sums the days and takes no filter, and no stepping. The contract names no
- * permission on any filter. It asks the API for a page of the list with the query as the list's reader
- * kept it, and for this month where the address sets neither a preset nor a day.
+ * permission on any filter. A list whose address sets neither a preset nor a day is asked for this month.
  */
 final readonly class ShadowChargeList
 {

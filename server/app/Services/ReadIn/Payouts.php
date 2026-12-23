@@ -37,7 +37,7 @@ final readonly class Payouts
      *
      * @param  int  $pluginKey  The row key of the plugin that reported it.
      * @param  PaymentSettlement  $settlement  The payout, as the plugin reported it.
-     * @return ?Payout The payout written; null where it was written already, and nothing was.
+     * @return ?Payout The payout written; null when it is on file already, and nothing is written.
      *
      * @throws \RuntimeException When another write of the same payout holds its lock past the wait.
      */

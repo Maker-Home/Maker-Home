@@ -10,8 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing payments (ADM-1, PAY-5): the payer, optional, as {@see PaymentListFields}
- * reads it, and the page.
+ * The input of listing payments (ADM-1, PAY-5): the payer, optional, and the page.
  */
 #[Describes('Only payments this person made.', field: 'personId')]
 #[Filter('personId', reads: 'payer')]

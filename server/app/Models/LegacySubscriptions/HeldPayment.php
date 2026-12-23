@@ -22,13 +22,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A payment a payment company took for a subscription it runs itself that matches no member here, held
- * whole for the treasurer to assign (PAY-55, QUE-3): its plugin, the subscription's and the
- * payment's ids at the company, the amount, when it was taken, the payer's email address there, why it is
- * held, and, once it is assigned, the membership it was given to and the ledger's payment it became, or
- * once it went back, when. It is an item of the list of unmatched payments while it is neither. One
- * payment is held once. Written only through {@see LegacySubscriptionPayments} and, when an admin assigns
- * it, {@see HeldPayments}.
+ * A payment a payment company took for a subscription it runs itself that matched no member here, held
+ * whole for the treasurer to assign (PAY-55, QUE-3).
+ *
+ * It is an item of the list of unmatched payments while it is neither assigned nor given back. One payment
+ * is held once. Written only through {@see LegacySubscriptionPayments} and, when an admin assigns it,
+ * {@see HeldPayments}.
  *
  * @property int $id
  * @property string $public_id

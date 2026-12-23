@@ -7,7 +7,7 @@ namespace App\Enums\Ledger;
 use App\Services\Ledger\LedgerPeriods;
 
 /**
- * What moved money between the accounts of the money reports on a day (REP-1, D310), as
+ * What moved money between the accounts of the money reports on a day (REP-1, PAY-69), as
  * {@see LedgerPeriods} reads it from the ledger's rows and from the sales read in beside them. A payment
  * and a sale read in bring money in, and a refund, a payout of credit and what was given back of a sale
  * take it out; every other source moves money from one account to another and adds nothing up of its own.

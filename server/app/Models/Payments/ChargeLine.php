@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One line of an invoice a charge pays, and how much of it, in the order the charge pays them (docs/design.md
- * PAY-33, PAY-34): one charge can carry dues and a service, and each can then be put right by itself.
+ * One line of an invoice a charge pays, and how much of it, in the order the charge pays them (PAY-33,
+ * PAY-34): one charge can carry dues and a service, and each can then be put right by itself.
  * Written once, with its charge, through {@see Charger}.
  *
  * @property int $id

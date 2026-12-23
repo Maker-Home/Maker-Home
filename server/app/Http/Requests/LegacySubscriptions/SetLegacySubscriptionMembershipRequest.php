@@ -28,9 +28,7 @@ final class SetLegacySubscriptionMembershipRequest extends ApiRequest
         return ['membershipId' => ['required', 'string', LedgerFields::ID_PATTERN]];
     }
 
-    /**
-     * The membership's public id.
-     */
+    /** The membership's public id. */
     public function membershipId(): string
     {
         return (string) $this->validated('membershipId');

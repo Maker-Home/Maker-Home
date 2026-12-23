@@ -25,8 +25,7 @@ use App\Support\Admin\MoneyWords;
  * created in, shown from the start; and the payer, which the Billing tab of a person's page sets. It has no search
  * and no orders, since the operation takes neither. Each filter is shown to a person who may call
  * `readAccount`, which asks the permission the contract shows it with. The days are each the moment it begins in the organization's time zone, to the API
- * and to the report `invoiceList`. Its built-in views: Unpaid, Partially paid and Overdue. It asks the API
- * for a page of the list, and for an invoice's neighbors in it, with the query as the list's reader kept it.
+ * and to the report `invoiceList`. Its built-in views: Unpaid, Partially paid and Overdue.
  */
 final readonly class InvoiceList implements NeighborsRead
 {

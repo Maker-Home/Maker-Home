@@ -31,8 +31,8 @@ use App\Support\Ledger\LedgerReferences;
 use App\Support\Refusal;
 
 /**
- * Start a checkout of invoices through a payment plugin (PAY-2, PAY-24, PAY-25, D130,
- * SEC-12; decisions 23 and 24 of the plan): the checkout is begun at the plugin, and the answer is how it
+ * Start a checkout of invoices through a payment plugin (PAY-2, PAY-24, PAY-25,
+ * SEC-12): the checkout is begun at the plugin, and the answer is how it
  * is shown and its secret, given this once, with which the client completes it, reads it and tries it
  * again. Nothing is charged until it is completed. It is begun only at a plugin the payment settings offer
  * for what it pays (PAY-4): for a caller who pays for someone else, an admin or an integration key, the
@@ -44,7 +44,7 @@ use App\Support\Refusal;
  * token pays its case's, and an admin pays one for its payer, recorded under the admin. They are all of
  * one payer. A signed-in payer paying their own invoice is never challenged or paused by the checkout
  * guard; every other start is asked. Where the method entered is saved, a pay link's token saves it in
- * place of the saved one with no reauthentication (D130); any other caller saves it only for a payer with none, and
+ * place of the saved one with no reauthentication (PAY-24); any other caller saves it only for a payer with none, and
  * is refused `methodAlreadySaved` otherwise, to replace it with replacePaymentMethod and its reauthentication. How
  * the caller reaches the invoice is the permission function's own answer, never read from the token.
  * It is refused without an `Idempotency-Key`.

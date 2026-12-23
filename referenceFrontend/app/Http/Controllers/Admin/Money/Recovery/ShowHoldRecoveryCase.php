@@ -15,8 +15,8 @@ use Illuminate\Http\Response;
  * `GET /admin/recovery-cases/{recoveryCaseId}/hold`: the form that holds a case of a failed payment
  * (PAY-26, holdRecoveryCase), for a hardship or for a promise to pay by a day, a form's
  * own page that opens in a modal. It says what a hold does: no message is sent and no retry made while
- * it is in force, and a hold with a day ends after that day, when the messages start again. It makes one
- * call, the case, to name the payer.
+ * it is in force, and a hold with a day ends after that day, when the messages start again. It names the
+ * payer.
  */
 final readonly class ShowHoldRecoveryCase
 {

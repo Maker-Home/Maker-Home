@@ -23,9 +23,9 @@ use App\Support\PublicId;
  * payment, the amount and what goes back of each line, why, and where it stands, from waiting for its
  * confirmation, or lapsed once it waited too long, worked out when it is read, to given back or failed at
  * the payment company, whether it is stuck there, and whether the paid-through day moves back with it.
- * Every field is the payer's money (D187), and who ordered and who confirmed it are
+ * Every field is the payer's money (PRM-15), and who ordered and who confirmed it are
  * the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a caller who
- * may see both (R129).
+ * may see both.
  */
 final readonly class PaymentReportsRefundOrder implements PersonRecordResource
 {
@@ -111,9 +111,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordResource
         );
     }
 
-    /**
-     * The person the money goes back to.
-     */
+    /** The person the money goes back to. */
     #[\Override]
     public function personId(): PublicId
     {

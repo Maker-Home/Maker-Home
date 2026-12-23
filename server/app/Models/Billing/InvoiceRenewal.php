@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A change of how a membership renews (MIG-27, PAY-13): from then on it renews by invoice,
- * raised on its billing day and told to its payer, and never charged to a saved method; or it no longer
- * does. Rows are only added, and the newest row of a membership says how it renews: one with no row is
+ * raised on its billing day and told to its payer, and never charged to a saved method; or it renews
+ * by charge again. Rows are only added, and the newest row of a membership says how it renews: one with no row is
  * charged. Who made the change is in its audit entry. Written and read only through
  * {@see RenewalsByInvoice}.
  *

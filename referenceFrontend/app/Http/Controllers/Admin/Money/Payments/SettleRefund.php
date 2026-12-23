@@ -20,12 +20,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/refund-orders/{refundOrderId}/hand-settlement`: settle a stuck refund by hand (docs/design.md
- * PAY-10, settleRefundByHand), from its form. Given back sends the company's id for the refund and the
+ * `POST /admin/refund-orders/{refundOrderId}/hand-settlement`: settle a stuck refund by hand (PAY-10,
+ * PAY-16, settleRefundByHand), from its form. Given back sends the company's id for the refund and the
  * day; not given back sends neither, whatever was typed. A choice not made, or a day that is not one,
  * is marked and nothing is sent. The API asks a recent reauthentication, so the dialog may be drawn
- * over the form's page. Back on the order's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}),
- * so its way back and its stepping stand.
+ * over the form's page. Back on the order's page, the page it opened from kept as the press carries it
+ * ({@see OpenedFrom::keptOrSent()}), so its way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */

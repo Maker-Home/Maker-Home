@@ -12,7 +12,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Read a payment plugin's own checkout script (SEC-18; decision 23 of the plan): its text,
+ * Read a payment plugin's own checkout script (SEC-18): its text,
  * its integrity value and the hosts a page that runs it must allow, by directive.
  *
  * A frontend serves the script from its own origin, so it holds no code for any one payment company, and

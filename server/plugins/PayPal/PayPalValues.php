@@ -9,17 +9,15 @@ use App\Support\Memberships\Money;
 use App\Support\Money\Currencies;
 
 /**
- * The few translations between the system's values and PayPal's, in one place: an amount, which PayPal
- * writes as a decimal string in its currency's units ("25.00", or "2500" for a currency it takes in whole
- * units); the system's own reference as PayPal keeps it in `custom_id`; and PayPal's times.
+ * The few translations between the system's values and PayPal's: an amount, the system's own reference as
+ * PayPal keeps it in `custom_id`, and PayPal's times.
  *
- * The system counts money in the minor units ISO 4217 gives, as many decimals as {@see Currencies::decimals()}
- * says, and PayPal writes an amount with those decimals: none for the yen. The forint and the New Taiwan
- * dollar have two that PayPal does not take, so an amount of those two is sent in whole units, and one with
- * a part of a unit cannot be sent at all.
- *
- * A `custom_id` takes 1 to {@see CUSTOM_ID_MAX_LENGTH} characters, letters, digits and `-_.,` alone, by
- * PayPal's refund reference, and the system's reference may be longer. A colon is written as a comma, and
+ * PayPal writes an amount as a decimal string in its currency's units, with as many decimals as ISO 4217
+ * gives the currency ({@see Currencies::decimals()}), none for the yen, and the system counts money in
+ * those minor units. The forint and the New Taiwan dollar have two decimals that PayPal does not take, so
+ * an amount of those two is sent in whole units, and one with a part of a unit cannot be sent at all. A
+ * `custom_id` takes 1 to {@see CUSTOM_ID_MAX_LENGTH} characters, letters, digits and `-_.,` alone, by
+ * PayPal's refund reference, and the system's reference may be longer: a colon is written as a comma, and
  * a reference that is longer then is sent as its digest, which is found again by the same digest and is
  * never read back as the system's own reference.
  */
@@ -74,7 +72,7 @@ final class PayPalValues
     /**
      * A decimal amount in a currency, in minor units, its sign dropped; null when it is not one.
      *
-     * @param  string  $value  The amount, such as "25.00" or "-25.00".
+     * @param  string  $value  The amount, such as `25.00` or `-25.00`.
      * @param  string  $currency  The currency's code.
      */
     public static function decimal(string $value, string $currency): ?Money

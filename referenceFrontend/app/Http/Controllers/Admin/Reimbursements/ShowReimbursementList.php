@@ -30,8 +30,8 @@ use Illuminate\Http\Response;
  * which tab it is. On All, for a person who may read the postings to the books (PAY-15), each request credited
  * says where its credit's posting stands, in a column Books, by listAccountingPostings for the credit
  * ({@see RecordPostings}), and each request paid out says where the posting of the person payment that
- * paid it stands, every row's read sent together once the list is given; a request not yet paid, or with no
- * posting, has its cell blank. No request has a page of its own.
+ * paid it stands; a request not paid, or with no posting, has its cell blank. No request has a page of its
+ * own.
  */
 final readonly class ShowReimbursementList
 {

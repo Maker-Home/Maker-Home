@@ -27,16 +27,13 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A subscription that a payment company runs itself for a membership, recorded here and never run here
- * (docs/design.md section 8.8, PAY-52, PAY-53): its plugin, the company's own id for it, which is empty
- * until the first notice where the import or an admin made it without one, the payer's email address at
- * the company, the person and the membership it pays for, the amount and interval it was made with, how it
- * was linked, and when it ended, with the day and the note an admin gave where one recorded the end. While
- * it has not ended, it is the mark that the membership is billed elsewhere, and holds its renewal here:
- * nothing is stored on the membership (P6). Where a member's move to a saved method stands is worked out
- * from it and the saved method, and nothing is stored for it (PAY-59). Its status, and the amount and
- * interval last seen, are worked out when asked. Written only through the legacy subscriptions part:
- * {@see LegacySubscriptions}, the end of it ({@see LegacySubscriptionEnds}), an admin's change
- * ({@see LegacySubscriptionChanges}) and a held payment assigned ({@see HeldPayments}).
+ * (PAY-52, PAY-53).
+ *
+ * While it has not ended, it is the mark that the membership is billed elsewhere, and holds its renewal
+ * here: nothing is stored on the membership (P6). Where a member's move to a saved method stands is worked
+ * out from it and the saved method, and nothing is stored for it (PAY-59). Its status, and the amount and
+ * interval last seen, are worked out when asked. Written only through {@see LegacySubscriptions},
+ * {@see LegacySubscriptionEnds}, {@see LegacySubscriptionChanges} and {@see HeldPayments}.
  *
  * @property int $id
  * @property string $public_id

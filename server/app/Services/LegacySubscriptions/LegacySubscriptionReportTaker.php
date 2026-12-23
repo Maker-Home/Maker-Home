@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The core's taker of what payment plugins report about the subscriptions their payment companies run
- * themselves (docs/design.md section 8.8, PAY-52, PAY-56, INT-16): the worker of an incoming call hands it
+ * themselves (PAY-52, PAY-56, INT-16): the worker of an incoming call hands it
  * each report with the plugin that proved the call, inside the call's transaction. The member system never
  * runs such a subscription; it records what the company reports.
  *

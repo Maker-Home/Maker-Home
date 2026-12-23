@@ -47,7 +47,6 @@ final readonly class ReleaseDiscountCodeClaim
      */
     public function __invoke(Request $request, string $discountCodeId, string $discountCodeClaimId): RedirectResponse
     {
-        // Back to the page as it was sent from, its claims' filters and page kept, or else as it was opened.
         $backTo = MoneyForms::backToList($request, $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]))
             ?? $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('releaseDiscountCodeClaim')) {

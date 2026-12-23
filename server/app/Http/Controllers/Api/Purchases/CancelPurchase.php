@@ -12,9 +12,9 @@ use App\Services\Purchases\Purchases;
 use App\Support\Refusal;
 
 /**
- * Cancel a purchase not yet paid (PAY-2): the page that pays a purchase calls it when the
- * person turns back, so a seat it holds is let go at once. What was typed is deleted. One completed is
- * answered as it stands: what it made is canceled by that record's own operation. One no longer open is
+ * Cancel a purchase that is not paid (PAY-2), so a seat it holds is let go at once. What was typed is
+ * deleted. One completed is
+ * answered as it stands: what it made is canceled by that record's own operation. One that is not open is
  * answered as it stands too.
  *
  * Anyone may call it with the purchase's secret.

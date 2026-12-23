@@ -14,14 +14,14 @@ use Illuminate\Database\QueryException;
 
 /**
  * The terms of memberships given back by a refund whose admin answered that the paid-through day moves
- * back (PAY-10, D223, R567): the term of each membership line of an order that succeeded
- * with that answer, read from the orders, their lines and the invoice lines each time it is asked. An
- * order that is waiting, under way or failed gives back no term, so nothing moves until the money went
- * back, and nothing is stored of it. Standing reads them through {@see RefundedMembershipTermReader}, with the terms given
- * back whole by a void. The code survives a pending migration (codingStandards, Database
- * changes): while the column that keeps the answer is not there, no term was given back so, and a read
- * inside a transaction runs under a savepoint of its own, so the missing column leaves the transaction
- * around it usable.
+ * back (PAY-10): the term of each membership line of an order that succeeded with that answer, read from the
+ * orders, their lines and the invoice lines each time it is asked.
+ *
+ * An order that is waiting, under way or failed gives back no term, so nothing moves until the money went
+ * back, and nothing is stored of it. Standing reads them through {@see RefundedMembershipTermReader}, with
+ * the terms given back whole by a void. While the column that keeps the answer is not there (OPS-11), no
+ * term was given back so, and a read inside a transaction runs under a savepoint of its own, so the missing
+ * column leaves the transaction around it usable.
  */
 final readonly class RefundedTerms
 {
@@ -87,7 +87,7 @@ final readonly class RefundedTerms
     /**
      * When each of some lines of a membership's term was last given back so: the moment the latest order
      * that succeeded with that answer and gave back of the line came to stand, read as {@see of()} reads,
-     * so a hold on a renewal can count only what was given back after a moment (PAY-6, R567).
+     * so a hold on a renewal can count only what was given back after a moment (PAY-6, PAY-10).
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
      * @return array<int, CarbonImmutable> By the lines' row keys; a line never given back so is left out.

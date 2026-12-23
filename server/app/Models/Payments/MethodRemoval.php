@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * The removal of a saved method's token at its payment company (PAY-9, PAY-16, PAY-47): ordered
  * in the transaction that ends the method, one for each method, or for a token the company saved at a
  * checkout that was refused here and never kept as a method, and carried out by a worker, which sends
- * it again until the plugin says the payment company no longer holds the token. Written only through
+ * it again until the plugin says the payment company does not hold the token. Written only through
  * {@see PaymentMethods} and its worker.
  *
  * @property int $id

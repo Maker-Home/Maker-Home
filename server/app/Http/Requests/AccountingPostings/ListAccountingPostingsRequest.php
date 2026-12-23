@@ -46,9 +46,7 @@ final class ListAccountingPostingsRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The state asked for; null for any.
-     */
+    /** The state asked for; null for any. */
     public function state(): ?AccountingPostingState
     {
         $state = $this->validated('state');
@@ -56,9 +54,7 @@ final class ListAccountingPostingsRequest extends ApiRequest
         return is_string($state) ? AccountingPostingState::from($state) : null;
     }
 
-    /**
-     * The type asked for; null for any.
-     */
+    /** The type asked for; null for any. */
     public function recordType(): ?AccountingRecordType
     {
         $type = $this->validated('recordType');
@@ -66,9 +62,7 @@ final class ListAccountingPostingsRequest extends ApiRequest
         return is_string($type) ? AccountingRecordType::from($type) : null;
     }
 
-    /**
-     * The record asked for; null for any.
-     */
+    /** The record asked for; null for any. */
     public function recordId(): ?string
     {
         $id = $this->validated('recordId');
@@ -76,9 +70,7 @@ final class ListAccountingPostingsRequest extends ApiRequest
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * The person asked for; null for anyone.
-     */
+    /** The person asked for; null for anyone. */
     public function personId(): ?string
     {
         $id = $this->validated('personId');

@@ -8,19 +8,21 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * A refusal QuickBooks Online answered (QBO-5, QBO-6): its first error's code, message and
- * detail, and the element it names, read from `Fault.Error[0]`, with the status and Intuit's own id of the
- * request (`intuit_tid`), which the log keeps. The codes it is read by are QuickBooks' documented error codes
- * (docs/design.md section 21, to confirm in the sandbox: SANDBOX_CHECKS.md): 610 an object deleted, 2500 a
- * reference to a list entry no longer there, 5010 a stale sync token, 6240 a name already in use, 3200 and 401
- * a connection refused, 429 and 3001 too many calls.
+ * A refusal QuickBooks Online answered (QBO-5, QBO-6): its first error's code, message and detail, and
+ * the element it names, read from `Fault.Error[0]`, with the status and Intuit's own id of the request
+ * (`intuit_tid`), which the log keeps.
+ *
+ * The codes it is read by are QuickBooks' documented error codes (`sources.md`; to confirm against the
+ * sandbox: SANDBOX_CHECKS.md): 610 an object deleted, 2500 a reference to a list entry that is not there,
+ * 5010 a stale sync token, 6240 a name already in use, 3200 and 401 a connection refused, 429 and 3001
+ * too many calls.
  */
 final readonly class QuickBooksFault
 {
     /** An object deleted in QuickBooks. */
     public const string DELETED = '610';
 
-    /** A reference to an account, item, customer or vendor QuickBooks no longer holds. */
+    /** A reference to an account, item, customer or vendor QuickBooks does not hold. */
     public const string STALE = '2500';
 
     /** An object changed since it was read. */
@@ -78,7 +80,7 @@ final readonly class QuickBooksFault
     }
 
     /**
-     * Whether it says a reference names a list entry QuickBooks no longer holds.
+     * Whether it says a reference names a list entry QuickBooks does not hold.
      */
     public function stale(): bool
     {

@@ -13,24 +13,21 @@ use App\Support\Refusal;
 use Square\Types\Payment as SquarePayment;
 
 /**
- * What a proven notification of Square's reports, in the system's own terms (INT-16,
- * section 8.2). It reports only what is about a payment this plugin's own application made:
- * `payment.created` and `payment.updated` for such a payment are a charge, under the system's reference
- * it carries where Square kept it whole; `refund.created` and `refund.updated` a refund of one, and
- * `dispute.created` and `dispute.state.updated` a dispute of one, opened, won or lost as its state says,
- * each told by the payment it names, which processing reads from Square once
- * ({@see paymentNamed()}); `card.automatically_updated` and `card.updated` a card on file this
- * application saved that Square changed, and `card.disabled` and `card.forgotten` one taken off file,
- * told by the mark the plugin gave the card ({@see SquareTerms::cardMark()}).
+ * What a proven notification of Square's reports, in the system's own terms (INT-16, PAY-61).
  *
- * What is about a payment another application took, such as the register's, its refunds and its
- * disputes, is read in by the read of outside payments, which carries what was given back of a sale, and
- * is reported here as nothing; so is a card saved there, a payout, read by the read of settlements, and
- * anything else.
- *
- * A notification of one of those types whose object cannot be read as the plugin's API version gives it, such
- * as a payment that names no application, a state Square does not document or a field it renamed, is
- * refused, so the call waits to be replayed once the version is put right, and is never marked as done.
+ * Only what is about a payment this plugin's own application made is reported: `payment.created` and
+ * `payment.updated` for such a payment are a charge, under the system's reference it carries where
+ * Square kept it whole; `refund.created` and `refund.updated` a refund of one, and `dispute.created` and
+ * `dispute.state.updated` a dispute of one, opened, won or lost as its state says, each told by the
+ * payment it names, read from Square once; `card.automatically_updated` and `card.updated` a card on
+ * file this application saved that Square changed, and `card.disabled` and `card.forgotten` one taken off
+ * file, told by the mark the plugin gave the card. What is about a payment another application took,
+ * such as the register's, its refunds and its disputes, is read in by the read of outside payments and
+ * reports nothing here; so does a card saved there, a payout, read by the read of settlements, and
+ * anything else. A notification of one of those types whose object cannot be read as the plugin's API
+ * version gives it, such as a payment that names no application, a state Square does not document or a
+ * field it renamed, is refused, so the call waits to be replayed once the version is put right, and is
+ * never marked as done.
  */
 final readonly class NotificationReport
 {
