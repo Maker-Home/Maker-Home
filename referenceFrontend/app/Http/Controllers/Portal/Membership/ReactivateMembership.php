@@ -31,7 +31,6 @@ final readonly class ReactivateMembership
     public const string FROM_HOME = 'home';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The page to go back to.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */

@@ -26,20 +26,14 @@ final readonly class BadgeSignOut
     /** The form's field that names the enrollment to revoke. */
     public const string FIELD = 'badgeEnrollmentId';
 
-    /**
-     * @param  RefusalsForPeople  $refusals  Tells a refusal in the log.
-     */
+    /** Revokes through the API as the person signed in. */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $current,
         private RefusalsForPeople $refusals,
     ) {}
 
-    /**
-     * Revoke the enrollment the form names, where it names one.
-     *
-     * @param  Request  $request  The form that signs this browser out.
-     */
+    /** Revoke the enrollment the form that signs this browser out names, where it names one. */
     public function revokeNamedIn(Request $request): void
     {
         $enrollmentId = $request->request->get(self::FIELD);

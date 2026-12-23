@@ -77,7 +77,7 @@ final class DocumentFields
     /**
      * A description as it is kept: without the spaces at its ends, empty for none.
      *
-     * @param  string|null  $sent  The value validated, text by its rule; null where it was not sent.
+     * @param  string|null  $sent  The value validated, text by its rule; null for one not sent.
      */
     public static function description(mixed $sent): string
     {
@@ -165,7 +165,7 @@ final class DocumentFields
     }
 
     /**
-     * Whether the document is listed, as validated: true where it was not sent.
+     * Whether the document is listed, as validated: true for one not sent.
      *
      * @param  ApiRequest  $request  The request, validated.
      */

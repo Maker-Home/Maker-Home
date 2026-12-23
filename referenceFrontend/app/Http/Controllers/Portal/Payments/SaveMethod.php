@@ -41,7 +41,6 @@ final readonly class SaveMethod
     public const string REPLACES = 'replaces';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose card it is.
      * @param  CheckoutStarts  $starts  The plugin, and the checkout kept for its page.
      * @param  FormOutcome  $outcome  Back to the Billing page with a refusal, or on to give a reauthentication.

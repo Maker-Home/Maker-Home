@@ -24,23 +24,21 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session walk-in of a class (EVT-40, POR-12, SEC-18, SEC-19): the card's Walk-in, which
- * opens the walk-in's page in the kit's modal ({@see self::page()}), and the count of codes of the session
- * whose person is paying, which the card says; on the page, the kit's code panel for the newest code this
- * person made for the session, read from the session's codes (`listWalkInCodes`), or a code made as the
- * page opens where none is kept, and New code and Add another walk-in, which make a session walk-in code
- * (`createWalkInCode`) and come back to the page.
+ * The session walk-in of a class (EVT-40, POR-12, SEC-18, SEC-19): the card's Walk-in, which opens the
+ * walk-in's page in the kit's modal, and the count of codes of the session whose person is paying, which
+ * the card says; on the page, the kit's code panel for the newest code this person made for the session,
+ * read from the session's codes (`listWalkInCodes`), or a code made as the page opens where none is kept,
+ * and New code and Add another walk-in, which make a session walk-in code (`createWalkInCode`) and come
+ * back to the page.
  *
  * The code's secret, which the server gives once, is kept in the session store on the frontend's own
- * server, encrypted, under {@see self::SESSION} by the session, and nowhere else: never in an address of the
- * page, a link, a field or the log. The page puts it into the page only inside the address the script
- * draws the QR code from. It is kept while that code is open, with the moment the code runs out beside it,
- * and any read of the keeper past that moment drops it, the list of classes and the card of a class whose
- * attendance is submitted among them ({@see self::dropRunOut()}). It is forgotten sooner once the code is
- * read as anything else, when another code is made, and with the rest of the session on a
- * sign-out.
- * The code's id, which alone is no credential, is kept beside it until the panel has shown that the code
- * was used or ran out, so the panel follows the code after the QR code is gone.
+ * server, encrypted, by the session, and nowhere else: never in an address of the page, a link, a field or
+ * the log. The page puts it into the page only inside the address the script draws the QR code from. It
+ * is kept while that code is open, with the moment the code runs out beside it, and any read of the keeper
+ * past that moment drops it. It is forgotten sooner once the code is read as anything else, when another
+ * code is made, and with the rest of the session on a sign-out. The code's id, which alone is no
+ * credential, is kept beside it until the panel has shown that the code was used or ran out, so the panel
+ * follows the code after the QR code is gone.
  */
 final readonly class TeachingWalkIns
 {
@@ -60,11 +58,6 @@ final readonly class TeachingWalkIns
     private const int MOST = 3;
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $person  Who is signed in.
-     * @param  SessionStore  $sessionStore  Where the code is kept.
-     * @param  UrlGenerator  $urls  The card's routes and the address a code opens.
-     * @param  FormOutcome  $outcome  Back to the card with a refusal, or with the dialog.
      * @param  IdempotencyKeys  $keys  The key Add a walk-in carries.
      * @param  ClockInterface  $clock  Now, against when each code runs out.
      */
@@ -82,7 +75,6 @@ final readonly class TeachingWalkIns
      * Make a code for the session, keep it, and go back to the walk-in's page, refused or not.
      *
      * @param  Request  $request  The form, with its idempotency key.
-     * @param  string  $sessionId  The class.
      */
     public function make(Request $request, string $sessionId): RedirectResponse
     {
@@ -96,9 +88,7 @@ final readonly class TeachingWalkIns
         return new RedirectResponse($page, 303);
     }
 
-    /**
-     * Drop the secret of every code kept past the moment it runs out, whichever page reads the keeper.
-     */
+    /** Drop the secret of every code kept past the moment it runs out, whichever page reads the keeper. */
     public function dropRunOut(): void
     {
         $this->kept();
@@ -126,11 +116,10 @@ final readonly class TeachingWalkIns
      * the last two said once; where none is kept, a code made as the page opens, as Walk-in made one
      * (`createWalkInCode`, a key of its own), and drawn open; the refusal of that code, or of New code or Add
      * another walk-in that came back here, in the server's words; and the form New code and Add another walk-in
-     * send. Nothing is made, and nothing is drawn but the refusal, where the person may not make a
-     * code ({@see self::mayMake()}), which `offered` says.
+     * send. Nothing is made, and nothing is drawn but the refusal, where the person may not make a code,
+     * which `offered` says.
      *
      * @param  Request  $request  The request, for the key New code carries.
-     * @param  Session  $session  The class.
      * @param  ?ShownRefusal  $refused  The refusal the last press of New code or Add another walk-in left; null for none.
      * @return array{offered: bool, make: ?array{action: string, key: string}, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, refusal: ?ShownRefusal}
      */
@@ -162,20 +151,14 @@ final readonly class TeachingWalkIns
 
     /**
      * How many people are paying for a seat at the session with one of its codes; none where the codes
-     * cannot be read. The admin's attendance page asks it for the box that confirms Submit attendance.
-     *
-     * @param  string  $sessionId  The session.
+     * cannot be read.
      */
     public function payingAt(string $sessionId): int
     {
         return self::payingAmong($this->codes($sessionId) ?? []);
     }
 
-    /**
-     * The line above the roster while people are paying.
-     *
-     * @param  int  $paying  How many are.
-     */
+    /** The line above the roster while that many people are paying; null for none. */
     public static function payingLine(int $paying): ?string
     {
         return match (true) {
@@ -188,8 +171,6 @@ final readonly class TeachingWalkIns
     /**
      * Whether the signed-in person may make a code for the session: one of its instructors, who may take
      * its attendance now, while it is not canceled and its attendance is not submitted.
-     *
-     * @param  Session  $session  The class.
      */
     public function mayMake(Session $session): bool
     {
@@ -204,7 +185,7 @@ final readonly class TeachingWalkIns
     /**
      * How many of some codes a person is paying with.
      *
-     * @param  list<WalkInCode>  $codes  The codes.
+     * @param  list<WalkInCode>  $codes
      */
     private static function payingAmong(array $codes): int
     {
@@ -230,7 +211,6 @@ final readonly class TeachingWalkIns
     /**
      * The session's codes, newest first; null where they cannot be read.
      *
-     * @param  string  $sessionId  The class.
      * @return ?list<WalkInCode>
      */
     private function codes(string $sessionId): ?array
@@ -247,7 +227,6 @@ final readonly class TeachingWalkIns
      * it was used or ran out, or once a newer code of the person's stands in its place. Nothing is
      * forgotten where the codes cannot be read.
      *
-     * @param  string  $sessionId  The class.
      * @param  ?list<WalkInCode>  $codes  The session's codes, newest first; null where they cannot be read.
      * @return ?array{state: CodePanelState, names: list<string>, address: ?string} Null where no panel is drawn.
      */
@@ -280,11 +259,9 @@ final readonly class TeachingWalkIns
     }
 
     /**
-     * The open panel, with the address its QR code is drawn from; none where the secret is no longer kept.
+     * The open panel, with the address its QR code is drawn from; none where the secret has been dropped.
      *
-     * @param  string  $sessionId  The class.
-     * @param  string  $codeId  The code.
-     * @param  ?string  $secret  Its secret, where it is kept.
+     * @param  ?string  $secret  Its secret; null for one dropped.
      * @return ?array{state: CodePanelState, names: list<string>, address: ?string}
      */
     private function open(string $sessionId, string $codeId, #[\SensitiveParameter] ?string $secret): ?array
@@ -301,8 +278,6 @@ final readonly class TeachingWalkIns
     /**
      * The paying panel: the secret is forgotten, the code kept.
      *
-     * @param  string  $sessionId  The class.
-     * @param  string  $codeId  The code.
      * @return array{state: CodePanelState, names: list<string>, address: ?string}
      */
     private function paying(string $sessionId, string $codeId): array
@@ -315,7 +290,6 @@ final readonly class TeachingWalkIns
     /**
      * The panel of a code used or ended, said once: the code is forgotten.
      *
-     * @param  string  $sessionId  The class.
      * @param  CodePanelState  $state  Used or ended.
      * @param  list<string>  $names  The names of the people on the roster by it, for a code used, in the order registered.
      * @return array{state: CodePanelState, names: list<string>, address: ?string}
@@ -327,12 +301,7 @@ final readonly class TeachingWalkIns
         return ['state' => $state, 'names' => $names, 'address' => null];
     }
 
-    /**
-     * Keep a code just made for its session, where the server gave its secret.
-     *
-     * @param  string  $sessionId  The class.
-     * @param  WalkInCode  $code  The code made.
-     */
+    /** Keep a code just made for its session, where the server gave its secret. */
     private function keepMade(string $sessionId, WalkInCode $code): void
     {
         if ($code->secret !== null && $code->secret !== '') {
@@ -340,14 +309,7 @@ final readonly class TeachingWalkIns
         }
     }
 
-    /**
-     * Keep a code just made for its session, in place of one kept before for it.
-     *
-     * @param  string  $sessionId  The class.
-     * @param  string  $codeId  The code.
-     * @param  string  $secret  Its secret.
-     * @param  \DateTimeImmutable  $expiresAt  When the code runs out.
-     */
+    /** Keep a code just made for its session, with its secret and when it runs out, in place of one kept before for it. */
     private function keep(string $sessionId, string $codeId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt): void
     {
         $this->store($sessionId, ['id' => $codeId, 'secret' => $secret, 'expiresAt' => $expiresAt->getTimestamp()]);
@@ -356,7 +318,6 @@ final readonly class TeachingWalkIns
     /**
      * Put an entry for a session in place of the one before, last, keeping at most a few.
      *
-     * @param  string  $sessionId  The class.
      * @param  array{id: string, secret: ?string, expiresAt: ?int}  $entry  The code, and its secret with when it runs out, where it is kept.
      */
     private function store(string $sessionId, #[\SensitiveParameter] array $entry): void
@@ -367,11 +328,7 @@ final readonly class TeachingWalkIns
         $this->sessionStore->put(self::SESSION, array_slice($kept, -self::MOST, null, true));
     }
 
-    /**
-     * Forget the code kept for a session.
-     *
-     * @param  string  $sessionId  The class.
-     */
+    /** Forget the code kept for a session. */
     private function forget(string $sessionId): void
     {
         $kept = $this->kept();

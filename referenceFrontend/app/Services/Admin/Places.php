@@ -35,10 +35,10 @@ use App\Support\Admin\PlaceShown;
 use App\Support\Api\OperationPermission;
 
 /**
- * The tools and areas through the API, by type (ACC-29, ACC-12, D284, D285): the one place
- * the pages of tools and of areas call their operations, each answer turned into what the pages draw
- * ({@see PlaceShown}), the lists of tools and areas the pages draw and the forms offer as choices, and who
- * looks after each area, read from the holders of the permission to manage areas.
+ * The tools and areas through the API, by type (ACC-29, ACC-12): the one place their operations are called,
+ * each answer turned into what a page draws ({@see PlaceShown}), the lists of tools and areas a page draws
+ * and a form offers as choices, and who looks after each area, read from the holders of the permission to
+ * manage areas.
  */
 final readonly class Places
 {
@@ -49,7 +49,6 @@ final readonly class Places
     private const int PAGE_SIZE = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(private ApiClient $api, private ApiPool $pool) {}
@@ -248,7 +247,6 @@ final readonly class Places
      * @param  string  $name  Its name.
      * @param  string|null|Omitted  $areaId  For a tool, the area it belongs to; for an area, the area it goes inside, left out where it stays; null for none.
      * @param  ?PostalAddressInput  $address  For an area, its own address; null for none.
-     * @param  ToolSessionMode|Omitted  $sessionMode  For a tool, how its sessions run (ACC-9); left out for an area.
      * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
      * @param  ToolSessionMode|Omitted  $sessionMode  For a tool, how its sessions run (ACC-9); left out for an area.
      * @param  int|Omitted  $sessionSeconds  For a tool, how long a session runs, in seconds; left out for an area.

@@ -9,29 +9,18 @@ use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\NoPermission;
 
 /**
- * The sections of the admin's page of one person (ADM-2, PAY-32), each a tab of the page's
- * head (<x-record-head>) and a section under it (<x-record-section>), in the order an admin opens them.
- * Overview comes first and is open by default: the person's memberships, agreements and recurring items.
- * Billing is the payer's billing, closed to a caller who may not see a person's account, and, where the
- * caller may open it, flagged "Overdue" while the person's balance has an amount past its due day. Access
- * is what lets the person in and onto machines (their certifications, access cards and badge, and the way
- * to their scans), closed to a caller who may see none of them. Events is the sessions the person registered
- * for and their no-shows, closed to a caller who may read neither; its id stays registrations. Messages is
- * the messages sent to the person and the channels that reach them, closed where the read gave the caller
- * neither: the contact points, of the profile class, nor the chat accounts untied by hand, which the read
- * gives exactly where the caller may see the record of the person's messages. Details is the person's own
- * fields, which are the page's form, saved by the head's Save, and their two photos. Account is how the
- * person signs in, their sign-ins and tokens, and their import, each card keeping its own permission.
- * Activity is one list in time order of what the person did and what happened to them, with the ways to
- * their history in the audit trail under it, closed to a caller who may read neither. Overview, Details
- * and Account are open to every caller who reads the person. A section is open to whoever the reads it
- * stands on are built in for (the person themselves, their guardian or payer, an adult of their household)
- * as the record shows them.
+ * The sections of the admin's page of one person (ADM-2, PAY-32), each a tab of the page's head and a
+ * section under it, in the order an admin opens them, with which of them the caller may open.
  *
- * A closed section still stands on the page with its heading and the kit's sentence for a part the
- * person lacks the permission for, and none of its reads is made. The sections are made from the
- * person's record as it was read for the page and from the caller's permissions, so they ask the API for
- * nothing.
+ * Overview, Details and Account are open to every caller who reads the person. Every other section is open
+ * where the caller may make one of the reads it stands on, as the record shows them to the caller (the
+ * person themselves, their guardian or payer, an adult of their household); Messages is open where the read
+ * gave the caller the contact points or the chat accounts untied by hand, which it gives exactly where the
+ * caller may see the record of the person's messages. A closed section still stands on the page with its
+ * heading and the kit's sentence for a part the person lacks the permission for, and none of its reads is
+ * made. Billing is flagged Overdue while the person's balance has an amount past its due day and the caller
+ * may open it. The sections are made from the person's record as it was read for the page and from the
+ * caller's permissions, so they ask the API for nothing.
  */
 final readonly class PersonSections
 {
@@ -44,7 +33,7 @@ final readonly class PersonSections
     /** The Access section's id. */
     public const string ACCESS = 'access';
 
-    /** The Events section's id, which keeps the word registrations. */
+    /** The Events section's id. */
     public const string REGISTRATIONS = 'registrations';
 
     /** The Violations section's id. */

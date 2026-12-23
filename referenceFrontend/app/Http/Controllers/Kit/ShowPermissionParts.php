@@ -12,17 +12,18 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/permissions`: the permissions component (<x-feature::permissions.permissions>), in the admin's layout,
- * drawn from the kit's sample catalogues (PermissionSamples) with the Events starting role's permissions,
- * as a role's form draws them and its pictures are taken: first the form, with Advanced, for a maker who
- * holds neither All permissions, nor the Money card's row, nor a date of birth; then the list of permissions, read only with a
- * neutral mark and "Who has it"; a person's holding, filled and half filled, "From Treasurer"; a key's page,
- * with the Events row's Edit cell given and not usable now, in amber; and a certification's form within an
- * area, whose cells a holding within an area can't carry are disabled. The form sends to the kit's own
- * address (SendPermissionsSample), which keeps the list sent for the next page alone, and the page shows
- * it, redrawn in place. So the component can be seen at a phone's width and a desktop's, and held by the
- * browser tests to the accessibility check, 360 pixels and the policy, before a screen is built on it.
- * It is served where the component page is, and nowhere else (routes/web/kit.php).
+ * `GET /components/permissions`: the permissions component (<x-feature::permissions.permissions>), in the admin's
+ * layout, drawn from the kit's sample catalogues (PermissionSamples) with the Events starting role's permissions,
+ * as a role's form draws them and its pictures are taken.
+ *
+ * First the form, with Advanced, for a maker who holds neither All permissions, nor the Money card's row, nor a
+ * date of birth; then the list of permissions, read only with a neutral mark and "Who has it"; a person's holding,
+ * filled and half filled, "From Treasurer"; a key's page, with the Events row's Edit cell given and not usable now,
+ * in amber; and a certification's form within an area, whose cells a holding within an area can't carry are
+ * disabled. The form sends to the kit's own address (SendPermissionsSample), which keeps the list sent for the next
+ * page alone, and the page shows it, redrawn in place. So the component can be seen at a phone's width and a
+ * desktop's, and checked for accessibility, at 360 pixels and under the policy, with no screen on it. It is served
+ * where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowPermissionParts
 {

@@ -15,15 +15,12 @@ use App\Support\Refusal;
 
 /**
  * Change a document's properties (CNT-1, CNT-7): its description, who may read it and whether
- * it is listed in the menu, each sent and nothing else. They belong to the document, so no version is written: the text is
- * published as a version by {@see PublishDocumentVersion}.
+ * it is listed in the menu, each sent and nothing else. They belong to the document, so no version is written; the
+ * text is published as a version by publishDocumentVersion.
  */
 final readonly class ChangeDocument
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents.
-     * @param  DocumentResources  $resources  The answer.
-     */
+    /** The documents, and the answer. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentResources $resources,

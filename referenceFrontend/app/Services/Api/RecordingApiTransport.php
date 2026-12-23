@@ -15,42 +15,30 @@ use App\Support\Api\ServerTiming;
 use Illuminate\Http\Client\Response;
 
 /**
- * The one recorder of the development bar (D236, R571): it stands between the generated
- * client and the transport, passes every call on unchanged, and writes what
- * the bar shows of it to the request's {@see ApiCallLog}.
+ * The one recorder of the development bar (SEC-19, LOG-3): it stands between the generated client and the
+ * transport, passes every call on unchanged, and writes what the bar shows of it to the request's log of
+ * calls.
  *
  * What it keeps holds no secret and no body: the path with its own ids, the query's names and never their
- * values, the status, a refusal's code read from the answer's envelope, the time taken, and the server's
- * id for the call from the answer's `MH-Request-Id`, and the server's account of its time from the answer's
- * `Server-Timing` ({@see ServerTiming}). No header that was sent is read. The operation's id
- * is the name of the client's method that made the call, read from the stack without its arguments, and
- * kept only where the contract has an operation of that name.
- *
- * Where the request keeps calls to be opened (docs/design.md section 5.4), it also writes what the bar opens of the call:
- * the request and the response whole, each masked so that no credential is kept ({@see ApiCallMasking}).
- * The headers of the request are those that went out, as the answer's record of its transfer gives
- * them, and where the answer has none (one the frontend made itself) the operation's own.
- *
- * A round of reads sent together ({@see sendTogether()}) is wrapped whole, so a call the transport sent
- * again after a renewal is recorded once. Each call of it is recorded with its operation's id from the
- * pending call, its own time from its answer's record of the transfer (0 ms for a call not made), and its
- * round: the round's number in the request, how many calls it sent, and how long the page waited for it.
- *
- * Each call is recorded with when it went out, from the request's start: a call sent alone when it is
- * handed to the transport, and a call of a round when the pool sent it, as the transport noted it
- * ({@see ApiCallStarts}); a call of a round that was not sent has none.
- *
- * A call sent alone is written by the log's own {@see ApiCallLog::recordAlone()}, which the renewal of the
- * person's token writes through too. A renewal made while a call or a round waited is recorded before it
- * as a call of its own, and its time is taken out of the call's or the round's, so it is counted once.
+ * values, the status, a refusal's code read from the answer's envelope, the time taken, the server's id for
+ * the call from the answer's `MH-Request-Id`, and the server's account of its time from the answer's
+ * `Server-Timing`. No header that was sent is read. The operation's id is the name of the client's method
+ * that made the call, read from the stack without its arguments, and kept only where the contract has an
+ * operation of that name. Where the request keeps calls to be opened, it also writes what the bar opens of
+ * the call: the request and the response whole, each masked so that no credential is kept. The headers of
+ * the request are those that went out, as the answer's record of its transfer gives them, and where the
+ * answer has none (one the frontend made itself) the operation's own. A round of reads sent together is
+ * wrapped whole, so a call the transport sent again after a renewal is recorded once, each call of it with
+ * its own time from its answer's record of the transfer (0 ms for a call not made) and its round: the
+ * round's number in the request, how many calls it sent, and how long the page waited for it. Each call is
+ * recorded with when it went out, from the request's start: a call sent alone when it is handed to the
+ * transport, and a call of a round when the pool sent it, as the transport noted it; a call of a round that
+ * was not sent has none. A renewal made while a call or a round waited is recorded before it as a call of
+ * its own, and its time is taken out of the call's or the round's, so it is counted once.
  */
 final readonly class RecordingApiTransport implements ApiTransport
 {
-    /**
-     * @param  ApiTransport  $inner  The transport that makes the call.
-     * @param  ApiCallLog  $log  Where the call is written.
-     * @param  ApiCallStarts  $starts  When each call of a round went out, as the transport noted it.
-     */
+    /** Wraps the transport that makes the calls. */
     public function __construct(
         private ApiTransport $inner,
         private ApiCallLog $log,
@@ -60,7 +48,6 @@ final readonly class RecordingApiTransport implements ApiTransport
     /**
      * Send one call through the inner transport, and record it.
      *
-     * @param  string  $method  The HTTP method.
      * @param  string  $path  The path, with each id in place.
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body, an opaque body, or null for none.

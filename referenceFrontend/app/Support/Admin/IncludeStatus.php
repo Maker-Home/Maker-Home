@@ -9,7 +9,7 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * Why an include a page asked for beside a record was not given, though the caller may be given it
- * (API-25, R579): it waits until the caller confirms it is them, or the server could not
+ * (API-25): it waits until the caller confirms it is them, or the server could not
  * read it just then and it may be asked for again. The card draws the sentence in its place.
  */
 enum IncludeStatus: string
@@ -61,7 +61,7 @@ enum IncludeStatus: string
 
     /**
      * Why an include a read was asked for was not given, from the read's own lists: held back where it waits
-     * (`includeWaiting`), not given where it was offered (`includable`); null where the caller may not be
+     * (`includeWaiting`), not given where the read offered it (`includable`); null where the caller may not be
      * given it.
      *
      * @param  list<\BackedEnum|string>|null  $includable  The includes the read offers this caller.

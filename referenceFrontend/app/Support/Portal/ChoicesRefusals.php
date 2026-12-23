@@ -39,7 +39,6 @@ final class ChoicesRefusals
     /**
      * A refusal with the frontend's own sentences.
      *
-     * @param  RefusalCode  $code  Its code.
      * @param  string  $message  What the person reads.
      * @param  string  $developerMessage  What the log says.
      */

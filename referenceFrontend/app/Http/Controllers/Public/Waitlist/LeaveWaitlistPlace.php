@@ -16,14 +16,14 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `DELETE /waitlist/{sessionWaitlistEntryId}`: "No thanks" or "Leave the list" on the page a waiting list's
- * link opens (EVT-31, SEC-32, `leaveSessionWaitlist`), behind the kit's "are you sure" box.
- * With the link's token it ends that one place; with a seat offered this declines it, and the server
- * passes the seat on at once. The browser goes back to the place's page, which draws it ended; a press
- * made in place (public/assets/parts.js) is answered with that page, whose place is drawn again. What was
- * done is said, and a refusal goes back there in the server's words. Where the browser holds no token for
- * the place, the page says the link no longer works. It goes with the place's version tag as the link's page
- * read it ({@see RecordTags}).
+ * `DELETE /waitlist/{sessionWaitlistEntryId}`: "No thanks" or "Leave the list" on the page a waiting list's link
+ * opens, behind the kit's "are you sure" box (EVT-31, SEC-32, `leaveSessionWaitlist`).
+ *
+ * With the link's token it ends that one place; with a seat offered this declines it, and the server passes the
+ * seat on at once. The browser goes back to the place's page, which draws it ended; a press made in place
+ * (public/assets/parts.js) is answered with that page, whose place is drawn again. What was done is said, and a
+ * refusal goes back there in the server's words. Where the browser holds no token for the place, the page says the
+ * link does not work. It goes with the place's version tag as the link's page read it ({@see RecordTags}).
  */
 final readonly class LeaveWaitlistPlace
 {
@@ -44,9 +44,6 @@ final readonly class LeaveWaitlistPlace
 
     /**
      * Leave.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $sessionWaitlistEntryId  The place, from the path.
      */
     public function __invoke(Request $request, string $sessionWaitlistEntryId): RedirectResponse
     {

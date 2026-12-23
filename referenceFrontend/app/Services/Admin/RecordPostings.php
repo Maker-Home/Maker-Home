@@ -11,10 +11,9 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 
 /**
- * The posting of one record to the books (PAY-15, QBO-6), as a record's page asks for its
- * line: by `listAccountingPostings` for the record's type and id, added to the page's round. It is asked
- * only of a person who may read the postings, and is none where they may not, where the read is refused,
- * and where the record has no posting, so the page draws no line.
+ * The posting of one record to the books (PAY-15, QBO-6): `listAccountingPostings` for the record's type
+ * and id, added to the request's pool. It is asked only for a person who may read the postings, and is
+ * none where they may not, where the read is refused, and where the record has no posting.
  */
 final readonly class RecordPostings
 {

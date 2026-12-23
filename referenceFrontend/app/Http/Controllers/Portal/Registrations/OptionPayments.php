@@ -20,14 +20,13 @@ final readonly class OptionPayments
     private const int MOST = 20;
 
     /**
-     * @param  Session  $session  The session.
+     * @param  Session  $session  The browser's session, where the secrets are kept.
      */
     public function __construct(private Session $session) {}
 
     /**
      * Keep a purchase's secret.
      *
-     * @param  string  $purchaseId  The purchase.
      * @param  string  $secret  Its secret.
      */
     public function keep(string $purchaseId, #[\SensitiveParameter] string $secret): void
@@ -40,8 +39,6 @@ final readonly class OptionPayments
 
     /**
      * A purchase's secret; null where this browser keeps none for it.
-     *
-     * @param  string  $purchaseId  The purchase.
      */
     public function secretOf(string $purchaseId): ?string
     {

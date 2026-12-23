@@ -16,13 +16,13 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * A session review as its form draws and sends it (EVT-47), the one form the page a review's
- * link opens and the person's page of it in the portal share: the words under the title, each question by
+ * A session review as its form draws and sends it (EVT-47): the words under the title, each question by
  * its type (a scale of five labeled choices, Yes or No, or words up to {@see TEXT_MAX} characters), the
- * fixed question whether the words may be quoted, and what is said once it is sent. The form names each
- * answer by its question's key, and carries each question's type beside it, so the press sends only the
- * questions answered, each as its type takes it, without reading the review again; the server still
- * checks every answer.
+ * fixed question whether the words may be quoted, and what is said once it is sent.
+ *
+ * The form names each answer by its question's key, and carries each question's type beside it, so the
+ * press sends only the questions answered, each as its type takes it, without reading the review again; the
+ * server still checks every answer.
  */
 final class SessionReviewForm
 {
@@ -70,8 +70,6 @@ final class SessionReviewForm
 
     /**
      * The page's title: the class.
-     *
-     * @param  SessionReview  $review  The review.
      */
     public static function title(SessionReview $review): string
     {
@@ -79,8 +77,8 @@ final class SessionReviewForm
     }
 
     /**
-     * What the page says under its title: that the review is confidential, and who reads the names, the
-     * organization's staff called by its own name, which the code never holds.
+     * What the page says under its title: that the review is confidential, and who reads the names, with
+     * the organization called by its own name, which the code never holds.
      *
      * @param  string  $organization  What the organization calls itself.
      */
@@ -92,7 +90,6 @@ final class SessionReviewForm
     /**
      * A moment's day, in the organization's time zone, as the page shows it: "Friday, December 4".
      *
-     * @param  ?\DateTimeImmutable  $moment  The moment.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return ?string Null for no moment.
      */
@@ -103,8 +100,6 @@ final class SessionReviewForm
 
     /**
      * Whether the review may still be answered.
-     *
-     * @param  SessionReview  $review  The review.
      */
     public static function open(SessionReview $review): bool
     {
@@ -114,7 +109,6 @@ final class SessionReviewForm
     /**
      * What a review that may not be answered says of itself: that it was sent, or that it closed.
      *
-     * @param  SessionReview  $review  The review.
      * @param  string  $day  The day it closed, as the page shows a day.
      */
     public static function endedWords(SessionReview $review, string $day): string
@@ -124,7 +118,7 @@ final class SessionReviewForm
 
     /**
      * The answers to send, as the form sent them: each question answered, in the order the form drew them,
-     * and the fixed question where it was answered; a question left unanswered, or answered with what its
+     * and the fixed question when answered; a question left unanswered, or answered with what its
      * type does not take, is left out, since every question is optional.
      *
      * @param  Request  $request  The form.
@@ -204,8 +198,6 @@ final class SessionReviewForm
 
     /**
      * A question's type, as the form carries it.
-     *
-     * @param  SessionReviewQuestion  $question  The question.
      */
     public static function typeOf(SessionReviewQuestion $question): string
     {

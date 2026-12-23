@@ -1,5 +1,5 @@
 {{--
-    The member's layout, made for a phone first (docs/design.md section 12, POR-1), in the kit's shell
+    The member's layout, made for a phone first (POR-1), in the kit's shell
     (x-layouts.page, area `member`): one header with the menu button on a phone, the brand, the bar of the
     member's pages along the top, and on the right the switch to the admin pages and the account menu.
 
@@ -14,15 +14,15 @@
     The switch between the member's pages and the admin pages is drawn only for a person the API says has
     anything in the admin area: the read of who is calling, `readCurrentToken`, holds a permission a role
     gives, beyond what the person's standing gives (App\Services\Admin\CurrentPerson, asked once a page
-    and kept nowhere). A member with no role never sees it. The account menu's Developer group stands in every signed-in person's account menu, with API documentation, Plugin interfaces, Personal access tokens and Frontend components (docs/design.md section 5.4, ADM-20). It stands in the header on a wide screen and first
+    and kept nowhere). A member with no role never sees it. The account menu's Developer group stands in every signed-in person's account menu, with API documentation, Plugin interfaces, Personal access tokens and Frontend components (ADM-20). It stands in the header on a wide screen and first
     in the menu's sheet on a phone. The account menu names the person, and shows their picture where they
     have one, as that same read answers them, and
-    says "Signed in" where that read is refused, so the frame asks the API about the caller once (R580).
+    says "Signed in" where that read is refused, so the frame asks the API about the caller once (API-25).
 
-    The banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots).
+    The banners at the top of every page are the views the portal's areas add (App\Support\Portal\PortalSlots).
     `width` is the page's one word for its width (App\Enums\PageWidth), `full` or `reading`. `lead`, a
     slot, is passed on to the shell, which draws it flush under the header at the full width: the member's
-    home's headline block (<x-hero>). `head`, a slot, is added to the shell's head after the manifest: an
+    home's headline block (<x-hero>). `head`, a slot, is added to the shell's head after the manifest: a
     session's Open Graph tags.
 
     The head names the web manifest, so the portal installs (POR-2), and loads the portal's own script,

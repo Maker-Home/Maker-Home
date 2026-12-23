@@ -47,41 +47,41 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/payments`: the member's own Billing page (POR-6, PAY-36, PAY-16, MEM-9): first
- * their membership, from their own record (`readPerson`), with its standing, its plan and its last paid day or
- * the day it ends, how many free months it has left with what they do on its plan's term, read from the plan
- * (`readPlan`) only where it has any (PAY-73), and what it offers in its state: Change plan and Cancel
- * membership for one that renews, Keep membership for one canceled ({@see ReactivateMembership}), Cancel change
- * for a change of plan scheduled ({@see CancelPlanChange}), drawn disabled for a person the membership is not
- * theirs to change, Join
- * again for one that lapsed or ended, Become a member for a person with none; and for the payer of a plan that
- * covers more than one person, the people on the plan, with Add a person, Send again and Remove
- * ({@see PlanPeopleSection}). Then what they owe, what is overdue and in credit, and the next charge with its
- * lines, from `readAccount`; each invoice still owed on, with Pay by the saved card and Pay with a new card; the
- * invoices, each saying when and how it was paid, and the saved card, each the first page of its list included in
- * the account's read (`invoices`, `paymentMethods`), with Replace and Remove, or Save a card where none is saved. Each
- * form that starts a checkout draws the ways to pay the server offers for it ({@see PaymentChoice}): for
- * recurring charges, of plugins that save, for Save a card and Replace the card; for the invoice's
- * `checkoutUse` for Pay with a new card, and for recurring charges while its box saves the card. A
- * membership that is canceled is said to be charged no more, with the day it ends (MEM-9), and a change of plan
- * scheduled for the next billing day is named, with its day, as the record gives it (MEM-7). Each list reads its
- * newest page. A read the API refuses says so where it would stand, and the rest is drawn. The sentence that
- * says what was done is drawn at the top, and the API's refusal of a form in the card of that form.
+ * `GET /portal/payments`: the member's own Billing page (POR-6, PAY-36, PAY-16, MEM-9, PAY-74, PAY-78): their
+ * membership, what they owe, their invoices and saved card, what recurs for them, and their reimbursement
+ * requests.
  *
- * Last, the section Reimbursements (PAY-74, PAY-78): the person's own reimbursement requests
- * (`listPersonReimbursementRequests`), the newest page, each with its amount, what it was for, its class where it
- * names one, its way, where it stands and the treasurer's reason, and Withdraw behind the kit's "are you sure"
- * beside one that waits ({@see WithdrawReimbursement}); then Ask for a reimbursement, opening its form in the
- * modal ({@see ShowAskReimbursement}), drawn disabled with the kit's sentence for a person who may not ask.
- * Withdraw and a request sent redraw the section ({@see self::REIMBURSEMENTS}).
- *
- * Remove the card acts in place (public/assets/parts.js), redrawing the saved card and the invoices to pay,
- * whose buttons follow it ({@see self::METHOD}); Keep membership and Cancel change redraw the membership's card
- * and What you owe ({@see self::MEMBERSHIP}); End and Stop on the card Recurring redraw it and What you owe
- * ({@see self::RECURRING}). Save a card, Replace the card and each way to pay start a
- * checkout or a charge, so each is a page of its own and never acts in place. Each form that pays carries a key
- * of its own ({@see self::savedMethodPayForm()}, {@see self::newCardPayForm()}), so the key kept after an unsure
- * refusal comes back to that form alone.
+ * First their membership, from their own record (`readPerson`), with its standing, its plan and its last paid
+ * day or the day it ends, how many free months it has left with what they do on its plan's term, read from
+ * the plan (`readPlan`) only where it has any (PAY-73), and what it offers in its state: Change plan and
+ * Cancel membership for one that renews, Keep membership for one canceled ({@see ReactivateMembership}),
+ * Cancel change for a change of plan scheduled ({@see CancelPlanChange}), drawn disabled for a person the
+ * membership is not theirs to change, Join again for one that lapsed or ended, Become a member for a person
+ * with none; and for the payer of a plan that covers more than one person, the people on the plan, with Add
+ * a person, Send again and Remove ({@see PlanPeopleSection}). Then what they owe, what is overdue and in
+ * credit, and the next charge with its lines, from `readAccount`; each invoice still owed on, with Pay by the
+ * saved card and Pay with a new card; the invoices, each saying when and how it was paid, and the saved card,
+ * each the first page of its list included in the account's read (`invoices`, `paymentMethods`), with Replace
+ * and Remove, or Save a card where none is saved. Each form that starts a checkout draws the ways to pay the
+ * server offers for it ({@see PaymentChoice}): for recurring charges, of plugins that save, for Save a card
+ * and Replace the card; for the invoice's `checkoutUse` for Pay with a new card, and for recurring charges
+ * while its box saves the card. A membership that is canceled is said to be charged no more, with the day it
+ * ends (MEM-9), and a change of plan scheduled for the next billing day is named, with its day, as the record
+ * gives it (MEM-7). Each list reads its newest page. A read the API refuses says so where it would stand, and
+ * the rest is drawn. The sentence that says what was done is drawn at the top, and the API's refusal of a
+ * form in the card of that form. Last, the section Reimbursements: the person's own reimbursement requests
+ * (`listPersonReimbursementRequests`), the newest page, each with its amount, what it was for, its class
+ * where it names one, its way, where it stands and the treasurer's reason, and Withdraw behind the kit's
+ * "are you sure" beside one that waits ({@see WithdrawReimbursement}); then Ask for a reimbursement, opening
+ * its form in the modal ({@see ShowAskReimbursement}), drawn disabled with the kit's sentence for a person
+ * who may not ask; Withdraw and a request sent redraw the section ({@see self::REIMBURSEMENTS}). Remove the
+ * card acts in place (public/assets/parts.js), redrawing the saved card and the invoices to pay, whose
+ * buttons follow it ({@see self::METHOD}); Keep membership and Cancel change redraw the membership's card and
+ * What you owe ({@see self::MEMBERSHIP}); End and Stop on the card Recurring redraw it and What you owe
+ * ({@see self::RECURRING}). Save a card, Replace the card and each way to pay start a checkout or a charge,
+ * so each is a page of its own and never acts in place. Each form that pays carries a key of its own
+ * ({@see self::savedMethodPayForm()}, {@see self::newCardPayForm()}), so the key kept after an unsure refusal
+ * comes back to that form alone.
  */
 final readonly class ShowPayments
 {
@@ -117,8 +117,6 @@ final readonly class ShowPayments
 
     /**
      * The name of one invoice's Pay with your saved card, as its refusal names it, so its idempotency key is its own.
-     *
-     * @param  string  $invoiceId  The invoice's id.
      */
     public static function savedMethodPayForm(string $invoiceId): string
     {
@@ -127,8 +125,6 @@ final readonly class ShowPayments
 
     /**
      * The name of one invoice's Pay with a new card, as its refusal names it, so its idempotency key is its own.
-     *
-     * @param  string  $invoiceId  The invoice's id.
      */
     public static function newCardPayForm(string $invoiceId): string
     {
@@ -151,7 +147,6 @@ final readonly class ShowPayments
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalRecurring  $recurring  The person's recurring items, which the card Recurring draws.
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose payments these are.
      * @param  PortalResponses  $responses  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -189,8 +184,6 @@ final readonly class ShowPayments
             return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $personId = $token->person->id;
-        // The person's record with their recurring items, and the account with its invoices and saved methods,
-        // together with the organization.
         $this->recurring->askWithRecord();
         $this->person->ask();
         $askedAccount = $this->pool->readAccount($personId, implode(',', [AccountInclude::PaymentMethods->value, AccountInclude::Invoices->value]));
@@ -350,8 +343,6 @@ final readonly class ShowPayments
 
     /**
      * Whether something is still owed on an invoice, so it can be paid.
-     *
-     * @param  LedgerInvoice  $invoice  The invoice.
      */
     public static function owedOn(LedgerInvoice $invoice): bool
     {

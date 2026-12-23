@@ -21,7 +21,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/notifications`: how the person is told (NTF-3, POR-9, MSG-9, D94). Their
+ * `GET /portal/notifications`: how the person is told (NTF-3, POR-9, MSG-9). Their
  * notifications in the groups the server names (`listPersonNotificationPreferences`, read whole and folded by
  * {@see NoticeGroups}), one card for each: the group's one switch for the notifications they may turn off,
  * and the ways it goes by, which is the whole of the person's choice; then their consent to texts, with the

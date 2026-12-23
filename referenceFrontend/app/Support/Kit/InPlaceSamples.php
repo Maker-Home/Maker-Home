@@ -39,8 +39,6 @@ final readonly class InPlaceSamples
 
     /**
      * A sample person's name, by their number from 1.
-     *
-     * @param  int  $number  The number.
      */
     public static function name(int $number): string
     {
@@ -86,8 +84,6 @@ final readonly class InPlaceSamples
 
     /**
      * Change the sample note.
-     *
-     * @param  string  $note  The note.
      */
     public function setNote(string $note): void
     {
@@ -276,7 +272,7 @@ final readonly class InPlaceSamples
     /**
      * Keep what the samples hold.
      *
-     * @param  array{here: list<int>, note: string, guests: int, files: list<int>, sent: int, reached: int, routed: string, started: bool, code: bool}  $held  What they hold.
+     * @param  array{here: list<int>, note: string, guests: int, files: list<int>, sent: int, reached: int, routed: string, started: bool, code: bool}  $held
      */
     private function keep(array $held): void
     {

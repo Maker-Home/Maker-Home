@@ -11,9 +11,7 @@ use App\ApiClient\Session;
  */
 final readonly class PeriodSession
 {
-    /**
-     * @param  Session  $session  The session.
-     */
+    /** One session of the period. */
     public function __construct(
         public Session $session,
     ) {}

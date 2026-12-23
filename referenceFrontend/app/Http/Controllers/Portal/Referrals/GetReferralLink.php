@@ -23,7 +23,6 @@ use Illuminate\Http\Request;
 final readonly class GetReferralLink
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose code it is.
      * @param  FormOutcome  $outcome  Back to the page.
      * @param  UrlGenerator  $urls  The page.
@@ -37,8 +36,6 @@ final readonly class GetReferralLink
 
     /**
      * Make the code.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

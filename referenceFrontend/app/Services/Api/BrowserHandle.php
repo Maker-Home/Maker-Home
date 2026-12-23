@@ -9,16 +9,14 @@ use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The browser's handle for one request: the value that names this browser's session at the server's
- * sign-in part, opened through the frontend's key (API-16, SEC-18, D199).
+ * sign-in part, opened through the frontend's key (API-16, API-13, SEC-18).
  *
  * It is kept apart from the transport, which reads it and is told the one an answer gives, so that a
- * middleware ({@see KeepBrowserHandle}) can read it from the browser's cookie before the request and
- * write it back after, and a test transport can give one as a real answer would. One instance serves
- * one request.
- *
- * A handle is the server's session id, forty letters and digits. Anything else, from the cookie or from
- * an answer, is taken for none, so the cookie and the header never carry what the server did not give.
- * The handle is a secret of the browser's (LOG-3): nothing here logs it.
+ * middleware ({@see KeepBrowserHandle}) can read it from the browser's cookie before the request and write
+ * it back after, and a test transport can give one as a real answer would. A handle is the server's session
+ * id, forty letters and digits. Anything else, from the cookie or from an answer, is taken for none, so the
+ * cookie and the header never carry what the server did not give. The handle is a secret of the browser's
+ * (LOG-3): nothing here logs it. One instance serves one request.
  */
 #[Scoped]
 final class BrowserHandle
@@ -114,11 +112,7 @@ final class BrowserHandle
         return $this->forgotten && $this->given === null && $this->arrived !== null;
     }
 
-    /**
-     * Whether a value has the shape of a handle the server gives.
-     *
-     * @param  string  $handle  The value.
-     */
+    /** Whether a value has the shape of a handle the server gives. */
     public static function isWellFormed(#[\SensitiveParameter] string $handle): bool
     {
         return preg_match(self::SHAPE, $handle) === 1;

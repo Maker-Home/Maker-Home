@@ -12,12 +12,12 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /components/record/saves`: a sample record's page that is its form and is saved in several ways, as
- * a session of a run saves this session, this and the following ones, or all of them (here a class of a
- * series), in the admin's layout
- * (<x-record-head> with `saves`, public/assets/recordHead.js and public/assets/formFits.js): the form asks
- * which ones first, and the head shows the one Save of the choice, each Save held back until a field changes.
- * The form is sent to the page itself, which says which Save was pressed by the pair it sent. It calls no
+ * `GET /components/record/saves`: a sample record's page that is its form and is saved in several ways, as a
+ * session of a run saves this session, this and the following ones, or all of them (here a class of a series), in
+ * the admin's layout (<x-record-head> with `saves`, public/assets/recordHead.js and public/assets/formFits.js).
+ *
+ * The form asks which ones first, and the head shows the one Save of the choice, each Save held back until a field
+ * changes. The form is sent to the page itself, which says which Save was pressed by the pair it sent. It calls no
  * API. It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowRecordSavesParts

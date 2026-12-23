@@ -75,7 +75,6 @@ final readonly class CertificationLines
      * 4 Nov 2026" once its period is past, "Revoked 4 Nov 2026" once revoked; nothing where the answer
      * gives no day for its state.
      *
-     * @param  CertificationHolding  $holding  The holding.
      * @param  CertificationState|null  $state  Where it stands, null for a state this frontend does not know.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */

@@ -13,9 +13,9 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the documents (CNT-1, CNT-2, API-25): the portal's Resources list, which the main menu
- * opens, and the admin's list of every document. By title, then the first made first; kept to the documents a
- * program or a certification carries, in the order it shows them (CNT-7).
+ * List the documents (CNT-1, CNT-2, API-25, POR-15): the documents the caller may read, by title, then the
+ * first made first, or kept to the documents a program or a certification carries, in the order it shows them
+ * (CNT-7).
  *
  * Anyone may call it, and it lists for each caller the documents they may read, as readDocument answers them:
  * every document for everyone, and each document for a set of people the caller is in. A caller who holds the
@@ -26,10 +26,7 @@ use App\Support\Refusal;
  */
 final readonly class ListDocuments
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents.
-     * @param  DocumentResources  $resources  The answer for each.
-     */
+    /** The documents, and the answer for each. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentResources $resources,

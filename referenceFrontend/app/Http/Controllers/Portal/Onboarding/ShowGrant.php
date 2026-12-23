@@ -48,7 +48,6 @@ final readonly class ShowGrant
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  PortalResponses  $responses  The page when the person or what is granted cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
@@ -98,7 +97,6 @@ final readonly class ShowGrant
      * What the step grants, each by id and name, in order: the certifications the program grants, or,
      * with no program, those entering requires.
      *
-     * @param  ApiClient  $api  The API.
      * @param  ?string  $programId  The program the person's page was opened from; null for none.
      * @return list<array{id: string, name: string}>|Refusal The refusal of the program's read or of the list.
      */

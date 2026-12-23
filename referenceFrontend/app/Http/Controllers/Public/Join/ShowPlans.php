@@ -18,18 +18,18 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /join`: the Become a member page, the first page of joining online (MEM-4), open to
- * anyone. Under its head, with a line that names signing among the steps only where joining asks an
- * agreement, it draws what membership includes, the organization's reasons to join (POR-18,
- * {@see ReasonToJoin}); the plans the public can buy, as `listPlans` gives them to the caller, every page of
- * it read, each with what it costs, how often, who it covers and what it is, what a yearly plan saves over
- * the monthly plan of the same cover ({@see YearlySaving}), and a button that chooses it; the steps of
- * joining; and the organization's words about membership, Markdown drawn as a document's text is. A plan
- * that needs an admin's approval is shown with a sentence that says how to apply, and no button, since it is
- * not joined online yet. A plan the public cannot buy, which only an admin is given, is not drawn. Where the
- * plans cannot be read, the API's refusal is drawn in its own words. A member's referral link
- * (`/join?referral=CODE`) carries its code on to each plan's button while the organization offers referrals
- * ({@see JoinReferral}); otherwise it is dropped.
+ * `GET /join`: the Become a member page, the first page of joining online, open to anyone (MEM-4).
+ *
+ * Under its head, with a line that names signing among the steps only where joining asks an agreement, it draws
+ * what membership includes, the organization's reasons to join (POR-18, {@see ReasonToJoin}); the plans the public
+ * can buy, as `listPlans` gives them to the caller, every page of it read, each with what it costs, how often, who
+ * it covers and what it is, what a yearly plan saves over the monthly plan of the same cover ({@see YearlySaving}),
+ * and a button that chooses it; the steps of joining; and the organization's words about membership, Markdown drawn
+ * as a document's text is. A plan that needs an admin's approval is shown with a sentence that says how to apply,
+ * and no button, since it is not joined online. A plan the public cannot buy, which only an admin is given, is not
+ * drawn. Where the plans cannot be read, the API's refusal is drawn in its own words. A member's referral link
+ * (`/join?referral=CODE`) carries its code on to each plan's button while the organization offers referrals ({@see
+ * JoinReferral}); otherwise it is dropped.
  */
 final readonly class ShowPlans
 {

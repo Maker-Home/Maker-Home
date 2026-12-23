@@ -4,7 +4,7 @@
     the documents' editor with no files (admin.documents.editorAssets, which the pages that open this one in
     the modal load too), with the words that what to bring and wear and the materials go there, and its picture (admin.programs.pictureFields,
     drawn small by <x-picture>, with Remove the picture), then Save. It carries what the description
-    was drawn with, so a save sends it only where it was typed otherwise, and $sessionId, the class whose
+    was drawn with, so a save sends it only where the typed text differs, and $sessionId, the class whose
     card opened it, so the save lands back there. A refusal is drawn once: at the top in the server's
     words, with what was typed kept, or, of the picture alone, beside its field; $othersSaved says the
     description was saved before the picture was refused. Where the person is not on the program's list

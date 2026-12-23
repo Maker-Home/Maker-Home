@@ -1,7 +1,7 @@
 {{--
     The page on which a parent or guardian signs their part of their child's agreement
     (App\Http\Controllers\Portal\Agreements\ShowChildAgreement), at the reading width: the way back
-    ($back, $backLabel) to where it was opened from, the child's registrations or the child's page, kept in
+    ($back, $backLabel) to the page it was opened from, the child's registrations or the child's page, kept in
     the form ($carried), whom it is for, who has signed its two parts so far ($signedBy), the whole text of the
     version it signs, drawn as that version is drawn ($text, <x-feature::documents.version-body>), and at its foot the guardian's part: the required tick box,
     their full legal name, and Sign. Where the guardian's part is signed already ($signed), it says who

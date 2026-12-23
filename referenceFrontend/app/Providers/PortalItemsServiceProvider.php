@@ -11,8 +11,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The member's Store (POR-20, SVC-2, SVC-8), at `/portal/store`
- * (routes/web/portalStore.php), as an entry of the member's menu along the bar, at the place the phase 2
- * plan gives it (its appendix C): after Billing. The page that buys an item and the page that says
+ * (routes/web/portalStore.php), as an entry of the member's menu along the bar, after Billing. The page
+ * that buys an item and the page that says
  * what came of its charge are reached from it and have no entry. What of a person recurs, which the card
  * Recurring draws on the Store and the Billing page, is read once a request.
  */

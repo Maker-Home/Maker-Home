@@ -8,10 +8,10 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The page a session review's link answers with, at its own address, when it no longer stands
- * (EVT-47, SEC-32), whatever the cause: the review was sent with it, it closed, or it was
- * never one. It calls nothing, and offers to sign in to the person's registrations, where a review they
- * sent is read back.
+ * The page a session review's link answers with, at its own address, when it does not stand, whatever the cause:
+ * the review was sent with it, it closed, or it was never one (EVT-47, SEC-32).
+ *
+ * It calls nothing, and offers to sign in to the person's registrations, where a review they sent is read back.
  */
 final readonly class ShowSessionReviewLinkNotWorking
 {

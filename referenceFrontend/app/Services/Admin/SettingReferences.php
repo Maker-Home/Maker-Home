@@ -11,8 +11,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
 
 /**
- * The names the settings screens show beside a setting's value where the value is an id (docs/design.md
- * OPS-16): a plugin's name for a setting whose value is a plugin's id (`pluginCapability`), read once per
+ * The names the settings screens show beside a setting's value where the value is an id (OPS-16): a plugin's name for a setting whose value is a plugin's id (`pluginCapability`), read once per
  * page by listPlugins, and a destination's name for a setting whose value is a destination at the message
  * transport another setting names (`transportSetting`), read by listDestinations. A person who may not
  * make the call, or whom it refuses, is shown the id alone.

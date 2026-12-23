@@ -38,8 +38,6 @@ final readonly class MailingListWords
 
     /**
      * A list's status: retired, in the import's charge, or in use.
-     *
-     * @param  MailingListView  $list  The list.
      */
     public static function status(MailingListView $list): string
     {
@@ -53,8 +51,6 @@ final readonly class MailingListWords
     /**
      * The tone a list's status is drawn in: a list in use in success, one the import keeps in warning, a retired
      * one plain.
-     *
-     * @param  MailingListView  $list  The list.
      */
     public static function tone(MailingListView $list): Tone
     {
@@ -67,8 +63,6 @@ final readonly class MailingListWords
 
     /**
      * Whether a list is in use and kept here, so it may be changed and retired.
-     *
-     * @param  MailingListView  $list  The list.
      */
     public static function keptHere(MailingListView $list): bool
     {
@@ -77,8 +71,6 @@ final readonly class MailingListWords
 
     /**
      * How many recipients a list has, in words.
-     *
-     * @param  int  $size  The count.
      */
     public static function recipients(int $size): string
     {
@@ -87,8 +79,6 @@ final readonly class MailingListWords
 
     /**
      * A set of people in words, its first letter capital, as listPeopleSets says it.
-     *
-     * @param  MailingListPeopleSet  $set  The set.
      */
     public static function set(MailingListPeopleSet $set): string
     {
@@ -99,8 +89,7 @@ final readonly class MailingListWords
      * The people a computed list follows: the set's words with its record's name, or a sentence where the
      * record it names is gone. A set the catalogue read does not give is named by its key in words.
      *
-     * @param  MailingListView  $list  The list.
-     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gave, by key; empty where it was refused.
+     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gave, by key; empty where the read was refused.
      * @return ?string Null for a subscribed list.
      */
     public static function people(MailingListView $list, array $sets): ?string

@@ -34,7 +34,6 @@ use Illuminate\Http\Response;
 final readonly class RegisterPasskey
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose passkey it is.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it, logged without the answer.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
@@ -72,7 +71,6 @@ final readonly class RegisterPasskey
     /**
      * Back to How you sign in with the refusal in its card of second factors and the name kept.
      *
-     * @param  Request  $request  The form.
      * @param  Refusal  $refusal  The API's refusal, or the portal's own.
      * @param  string  $operation  The operation that refused, for the log.
      */

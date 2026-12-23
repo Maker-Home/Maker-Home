@@ -8,24 +8,21 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * The fields and the pages by which a sign-in secret passes through the frontend, and the one place
- * that says which they are (LOG-3, SEC-18, D199).
+ * The fields and the pages by which a sign-in secret passes through the frontend, and the one place that
+ * says which they are (LOG-3, SEC-18, API-13).
  *
- * A typed password, a code, a recovery code, a passkey's answer and a link's secret are passed on to
- * the server in the body of a call and kept nowhere here. So such a field is never flashed back into
- * the session for a form drawn again (only the address is put back), a link's landing address, whose
- * query carries the link's secret once, is never kept in the session as the previous address, and a
- * failure on a page that takes a secret is drawn as the plain error page, never as the framework's
- * development page, which prints the request's body.
- *
- * A code scanned on the teaching card (`credential`, POR-12), a badge's or a session pass's,
- * is a credential and is kept out of the same places as a sign-in secret.
- *
- * An access card's number, typed or scanned into an admin's form (ACC-6, ACC-18), is a
- * member's secret too ({@see CARD_NAMES}): it is never flashed back into a form drawn again, and a
- * failure on a form that carries one is drawn as the plain error page. It is no sign-in secret, so its
- * form may open in a modal, and may wait for the dialog that confirms it is you, its fields kept apart
- * from the session, encrypted, for the form's life alone (App\Services\Admin\KeptFields).
+ * A typed password, a code, a recovery code, a passkey's answer and a link's secret are passed on to the
+ * server in the body of a call and kept nowhere here. So such a field is never flashed back into the
+ * session for a form drawn again (only the address is put back), a link's landing address, whose query
+ * carries the link's secret once, is never kept in the session as the previous address, and a failure on
+ * a page that takes a secret is drawn as the plain error page, never as the framework's development page,
+ * which prints the request's body. A code scanned on the teaching card (`credential`, POR-12), a badge's
+ * or a session pass's, is a credential and is kept out of the same places as a sign-in secret. An access
+ * card's number, typed or scanned into an admin's form (ACC-6, ACC-18), is a member's secret too
+ * ({@see CARD_NAMES}): it is never flashed back into a form drawn again, and a failure on a form that
+ * carries one is drawn as the plain error page. It is no sign-in secret, so its form may open in a modal,
+ * and may wait for the dialog that confirms it is you, its fields kept apart from the session, encrypted,
+ * for the form's life alone.
  */
 final class SecretFields
 {
@@ -85,8 +82,6 @@ final class SecretFields
     /**
      * Whether a request is one whose address carries a link's secret: a link's landing page, or any
      * address whose query has a field of that name. Its address is never kept.
-     *
-     * @param  Request  $request  The request.
      */
     public static function inUrl(Request $request): bool
     {
@@ -97,8 +92,6 @@ final class SecretFields
      * Whether a request takes a sign-in secret: it is for one of the pages that take one, or it carries
      * a field of one of those names, as the dialog's answer does on the page of the form it confirms, or
      * an access card's number.
-     *
-     * @param  Request  $request  The request.
      */
     public static function inRequest(Request $request): bool
     {

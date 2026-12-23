@@ -14,16 +14,13 @@ use App\Support\Refusal;
 
 /**
  * Make a document (CNT-1, CNT-4, CNT-6, CNT-7): its title and its body, kept as its first version
- * under the person who made it, and its description, who may read it and whether it is listed in the menu, kept on the document. A document that was kept before is entered this way, by hand.
- * The idempotency key is required, so a document sent twice is made once.
+ * under the person who made it, and its description, who may read it and whether it is listed in the menu, kept on
+ * the document. A document brought across from another system is entered this way, by hand. The idempotency key is
+ * required, so a document sent twice is made once.
  */
 final readonly class CreateDocument
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents.
-     * @param  DocumentAuthors  $authors  Who is making it.
-     * @param  DocumentResources  $resources  The answer.
-     */
+    /** The documents, who is making one, and the answer. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentAuthors $authors,

@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
  * first, then the newest thread first: the name with a dot while unread, the newest message's first line,
  * "You: " before it where the class's side wrote it, and when it was written. Each opens the person's thread
  * ({@see ShowTeachingMessages}) in the same dialog, whose read marks it read, so the card is redrawn once the
- * dialog closes. It is built from the roster's rows, which carry the counts, and reads no list of its own. People
+ * dialog closes. It is made from the roster's rows, which carry the counts, and reads no list of its own. People
  * who have not written are not listed.
  */
 final readonly class ShowClassMessages

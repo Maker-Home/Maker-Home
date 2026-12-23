@@ -23,8 +23,6 @@ final class BillingWords
 {
     /**
      * What a billing run did for one payer on one day.
-     *
-     * @param  BillingRunOutcome|string  $outcome  The outcome.
      */
     public static function runOutcome(BillingRunOutcome|string $outcome): string
     {
@@ -41,9 +39,7 @@ final class BillingWords
 
     /**
      * The tone of the status for what a billing run did: red where it failed or found no method, yellow
-     * where it skipped, green where it was paid or charged.
-     *
-     * @param  BillingRunOutcome|string  $outcome  The outcome.
+     * where it skipped, green where it paid or charged.
      */
     public static function runTone(BillingRunOutcome|string $outcome): Tone
     {
@@ -57,8 +53,6 @@ final class BillingWords
 
     /**
      * Why a case of a failed payment opened.
-     *
-     * @param  RecoveryCause|string  $cause  The cause.
      */
     public static function cause(RecoveryCause|string $cause): string
     {
@@ -74,8 +68,6 @@ final class BillingWords
 
     /**
      * Where a case of a failed payment stands.
-     *
-     * @param  RecoveryCaseStatus|string  $standing  The standing.
      */
     public static function caseStanding(RecoveryCaseStatus|string $standing): string
     {
@@ -91,8 +83,6 @@ final class BillingWords
 
     /**
      * The tone of the status for where a case stands.
-     *
-     * @param  RecoveryCaseStatus|string  $standing  The standing.
      */
     public static function caseTone(RecoveryCaseStatus|string $standing): Tone
     {
@@ -106,8 +96,6 @@ final class BillingWords
 
     /**
      * Whether a case is still open: retrying, waiting on the member or with admins.
-     *
-     * @param  RecoveryCaseStatus|string  $standing  The standing.
      */
     public static function caseIsOpen(RecoveryCaseStatus|string $standing): bool
     {
@@ -116,8 +104,6 @@ final class BillingWords
 
     /**
      * Why a membership's renewal is on hold, as a sentence.
-     *
-     * @param  RenewalHoldReason|string  $reason  The reason.
      */
     public static function holdReason(RenewalHoldReason|string $reason): string
     {
@@ -131,8 +117,6 @@ final class BillingWords
 
     /**
      * Whether an admin resumes a renewal held for this reason: a term refunded or voided.
-     *
-     * @param  RenewalHoldReason|string  $reason  The reason.
      */
     public static function holdIsResumed(RenewalHoldReason|string $reason): bool
     {
@@ -155,7 +139,6 @@ final class BillingWords
     /**
      * A percentage as typed, `7.5` or `7.5%`, as millionths: at most four decimal places, from 0 to 100.
      *
-     * @param  string  $typed  What was typed.
      * @return ?int The millionths; null where it is not such a percentage.
      */
     public static function millionths(string $typed): ?int
@@ -196,7 +179,6 @@ final class BillingWords
     /**
      * Where a discount code stands on a day: ended at once, not started, past its last day, or active.
      *
-     * @param  DiscountCode|DiscountCodeWithClaims  $code  The code.
      * @param  string  $today  The day, `Y-m-d`.
      */
     public static function codeStatus(DiscountCode|DiscountCodeWithClaims $code, string $today): string
@@ -222,8 +204,6 @@ final class BillingWords
 
     /**
      * What a discount code takes off: an amount, or a share as a percentage.
-     *
-     * @param  DiscountCode|DiscountCodeWithClaims  $code  The code.
      */
     public static function takesOff(DiscountCode|DiscountCodeWithClaims $code): string
     {
@@ -238,7 +218,6 @@ final class BillingWords
      * The days a whole number of days ago from one moment to another, never below nothing.
      *
      * @param  \DateTimeImmutable  $since  The first moment.
-     * @param  \DateTimeImmutable  $now  Now.
      */
     public static function daysSince(\DateTimeImmutable $since, \DateTimeImmutable $now): int
     {

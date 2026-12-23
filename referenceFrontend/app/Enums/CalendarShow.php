@@ -7,8 +7,8 @@ namespace App\Enums;
 /**
  * One word of the calendar's filter, as a chip above the list sets it in the address (`?show=classes,free`).
  * A chip is a link that adds or drops its word, so the calendar is filtered with no form and no script.
- * Each word is passed to the server as a filter of listSessions (App\Services\Calendar\CalendarFeed), and
- * the frontend filters nothing itself. The organization's own categories are chips too, but they are data
+ * Each word is passed to the server as a filter of listSessions, and the frontend filters nothing itself.
+ * The organization's own categories are chips too, but they are data
  * and not words of this list: the address names one by its id (`?category=`). The cases stand in the order
  * the chips are drawn, Mine last, and the categories come after them all, the most used first.
  */

@@ -14,18 +14,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /theme`: keep the site's theme a person chose, Light, Dark or Auto (docs/design.md section 5.4,
- * API-27), for anyone, signed in or not. The control of Preferences (<x-feature::preferences.theme-choice>) sends it as a form:
- * `theme`, one of the three words. It keeps the choice in this browser's cookie and, for a signed-in
- * person, in the frontend's app data for them ({@see ThemeChoice::choose()}), and sends the browser back
- * to the page the form was sent from, read from the Referer where it is an address of this frontend, with
- * its query ({@see RefererPage}), which is then drawn in the theme: so with script off the control works
- * by the form. With script, public/assets/theme.js has
- * already shown the page in the theme and sends the same form in the background, reading nothing of the
- * answer. A word that is not one of the three is refused and keeps nothing; a form sent from anywhere
- * else, with no Referer, or with one whose path is not a path of the frontend ({@see LocalPath}), sends
- * the browser to the home page. A server that does not keep the person's choice
- * does not stop the page: the cookie still holds it, and the person sees the page in the theme.
+ * `POST /theme`: keep the site's theme a person chose, Light, Dark or Auto, for anyone, signed in or not (API-27).
+ *
+ * The form carries `theme`, one of the three words. The choice is kept in this browser's cookie and, for a
+ * signed-in person, in the frontend's app data for them ({@see ThemeChoice::choose()}), and the browser is sent
+ * back to the page the form was sent from, read from the Referer where it is an address of this frontend, with its
+ * query ({@see RefererPage}), which is then drawn in the theme: so with script off the control works by the form,
+ * and with script the page is shown in the theme before the same form is sent in the background, nothing of the
+ * answer read. A word that is not one of the three is refused and keeps nothing; a form sent from anywhere else,
+ * with no Referer, or with one whose path is not a path of the frontend ({@see LocalPath}), sends the browser to
+ * the home page. A server that does not keep the person's choice does not stop the page: the cookie still holds it,
+ * and the person sees the page in the theme.
  */
 final readonly class ChooseTheme
 {
@@ -43,8 +42,6 @@ final readonly class ChooseTheme
 
     /**
      * Keep the choice and go back.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {

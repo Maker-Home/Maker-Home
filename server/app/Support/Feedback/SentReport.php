@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * cut, a list longer than its cap keeps its newest entries, and what the server does not know is left out.
  * Everything here is the page's claim. A report that is not a JSON object, that nests deeper than the
  * protocol allows, whose version is not 1, or whose required fields are missing or wrong is refused, naming
- * the field at fault. A message that holds what could be a card's number is refused too, so no card's
+ * the field at fault. A message that holds what could be a card's number is refused as well, so no card's
  * number is kept (P4).
  */
 final readonly class SentReport
@@ -191,7 +191,6 @@ final readonly class SentReport
      * A text of an object, cut to its cap; null where it is absent, not a text or empty.
      *
      * @param  array<array-key, mixed>  $object  The object.
-     * @param  string  $field  The field.
      * @param  int  $max  The cap, in characters.
      */
     private static function text(array $object, string $field, int $max): ?string
@@ -225,7 +224,6 @@ final readonly class SentReport
      * A whole number of an object; null where it is not one.
      *
      * @param  array<array-key, mixed>  $object  The object.
-     * @param  string  $field  The field.
      */
     private static function integer(array $object, string $field): ?int
     {

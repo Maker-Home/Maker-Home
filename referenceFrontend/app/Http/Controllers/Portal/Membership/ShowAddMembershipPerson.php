@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/memberships/{membershipId}/people/new` and `GET /admin/memberships/{membershipId}/people/new`:
- * the form that adds a person to a plan that covers more than one (MEM-2, D271,
+ * the form that adds a person to a plan that covers more than one (MEM-2,
  * addMembershipPerson), which Add a person in the head of the card of the plan's people opens in a modal,
  * on the member's Billing page and on the admin's membership page alike, and which is a page of its own
  * with script off. It asks a legal name, an email and an age group, from the organization's age groups,

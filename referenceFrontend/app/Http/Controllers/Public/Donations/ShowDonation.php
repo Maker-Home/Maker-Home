@@ -23,19 +23,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /donate/{purchaseId}`: the page after a donation's payment (PAY-18), drawn by where
- * the purchase stands as `readPurchase` answers it with the secret this browser's session keeps:
+ * `GET /donate/{purchaseId}`: the page after a donation's payment, drawn by where the purchase stands as
+ * `readPurchase` answers it with the secret this browser's session keeps (PAY-18).
  *
- * - **Completed:** thanks, and that the receipt is on its way to their email.
- * - **Expired or canceled:** that nothing was charged, with the way to start again on Donate.
- * - **Unfulfilled:** the server's words.
- * - **Open:** as the joining's page: while the payment is still going through it says so; otherwise the
- *   gift, line by line with the total, and the one button that goes on to the checkout page
- *   ({@see PayForDonation}), with the check's widget in its form while payments ask one
- *   ({@see ChallengePages}), or, while payments cannot be taken, what is so and no button.
- *
- * A purchase this session did not start, or one the server no longer has, is the page that says it
- * cannot be found here, with the way back to Donate.
+ * - Completed: thanks, and that the receipt is on its way to their email.
+ * - Expired or canceled: that nothing was charged, with the way to start again on Donate.
+ * - Unfulfilled: the server's words.
+ * - Open: as the joining's page: while the payment is still going through it says so; otherwise the gift, line
+ *   by line with the total, and the one button that goes on to the checkout page ({@see PayForDonation}), with
+ *   the check's widget in its form while payments ask one ({@see ChallengePages}), or, while payments cannot
+ *   be taken, what is so and no button.
+ * - Not started by this session, or one the server does not have: the page that says it cannot be found here,
+ *   with the way back to Donate.
  */
 final readonly class ShowDonation
 {
@@ -49,7 +48,6 @@ final readonly class ShowDonation
     public const string UNDER_WAY = 'Your payment is still going through. Open this page again in a moment.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PurchaseSessions  $purchases  The purchases this session started.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the press sends once.
@@ -69,9 +67,6 @@ final readonly class ShowDonation
 
     /**
      * The page of a donation.
-     *
-     * @param  UrlGenerator  $urls  The routes.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public static function page(UrlGenerator $urls, string $purchaseId): string
     {
@@ -82,7 +77,6 @@ final readonly class ShowDonation
      * The page.
      *
      * @param  Request  $request  The request, for the key of a press refused.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): Response
     {

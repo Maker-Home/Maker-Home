@@ -30,7 +30,6 @@ final readonly class SendTeachingMessage
     public const string SENT = 'Reply sent';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The thread.
      */
@@ -43,9 +42,7 @@ final readonly class SendTeachingMessage
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      */
     public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {

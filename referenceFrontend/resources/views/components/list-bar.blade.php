@@ -57,7 +57,7 @@
     the address added is the one the list itself writes, with no empty field. Share, Unshare and the
     delete of a view redraw the bar alone. Save view, Share, Unshare and Delete each send back the view's
     version tag as the list of views read it, and name their view, so that after a refusal only that
-    view's forms carry the tag that was sent (App\Support\Admin\RecordTags). Save view and Save as new view are pages of their own. With script off the bar is the plain GET form it always was.
+    view's forms carry the tag that was sent (App\Support\Admin\RecordTags). Save view and Save as new view are pages of their own. With script off the bar is a plain GET form.
 --}}
 @props(['bar', 'label', 'target' => \App\Support\Admin\Lists\ListBar::TARGET])
 @php

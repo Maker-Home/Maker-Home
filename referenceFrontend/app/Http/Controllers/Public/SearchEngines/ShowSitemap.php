@@ -22,15 +22,15 @@ use Illuminate\Http\Response;
 use Psr\Log\LoggerInterface;
 
 /**
- * `GET /sitemap.xml`: the frontend's sitemap (POR-24; docs/codingStandards.md, Pages), the
- * pages a search engine is given to find, each by its canonical address: the calendar on the home page, the
- * Classes page, each class listed on the Classes page (listPrograms as a visitor reads it) and each published
- * session for everyone still to come (listSessions), every page of each by its cursor, as a visitor reads
- * them, with no token.
+ * `GET /sitemap.xml`: the frontend's sitemap, the pages a search engine is given to find, each by its canonical
+ * address (POR-24; `codingStandards.md`, Pages).
  *
- * The file is kept in the frontend's cache store for search engines ({@see self::STORE}, config/cache.php)
- * for an hour, so a crawler's visits cost the API one round an hour; it holds nothing but addresses anyone
- * may read. Where a list cannot be read, the file is unavailable for now and kept by nobody.
+ * The calendar on the home page, the Classes page, each class listed on the Classes page (listPrograms as a visitor
+ * reads it) and each published session for everyone still to come (listSessions), every page of each by its cursor,
+ * as a visitor reads them, with no token. The file is kept in the frontend's cache store for search engines ({@see
+ * self::STORE}, config/cache.php) for an hour, so a crawler's visits cost the API one round an hour; it holds
+ * nothing but addresses anyone may read. Where a list cannot be read, the file is unavailable for now and kept by
+ * nobody.
  */
 final readonly class ShowSitemap
 {
@@ -167,7 +167,7 @@ final readonly class ShowSitemap
     }
 
     /**
-     * One page's answer, or null where it was refused or cannot be read.
+     * One page's answer, or null for a page refused or one that cannot be read.
      *
      * @template TList of object
      *

@@ -11,14 +11,13 @@ use App\Services\Feedback\FeedbackReportResources;
 use App\Support\Refusal;
 
 /**
- * List the feedback reports (ADM-19), newest first: the admin's page Feedback, which opens on
- * the new ones. A sender named by nobody on record lists nothing.
+ * List the feedback reports (ADM-19), newest first, filtered by type, status, the page they were sent from and
+ * their sender. A sender named by nobody on record lists nothing.
  */
 final readonly class ListFeedbackReports
 {
     /**
-     * @param  FeedbackReportReader  $reader  The reports.
-     * @param  FeedbackReportResources  $resources  The answer for each.
+     * Holds what the operation needs.
      */
     public function __construct(
         private FeedbackReportReader $reader,

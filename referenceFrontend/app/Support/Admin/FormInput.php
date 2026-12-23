@@ -10,16 +10,13 @@ use Illuminate\Http\Request;
 
 /**
  * The fields of an admin form as text, read as they were sent: a field that is missing, or is not of
- * the shape asked for, reads as empty, and the API then says what is wrong with it (docs/design.md
- * SEC-17). Nothing here trims or corrects a value.
+ * the shape asked for, reads as empty, and the API then says what is wrong with it (SEC-17). Nothing here
+ * trims or corrects a value.
  */
 final class FormInput
 {
     /**
      * A field of text.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
      */
     public static function text(Request $request, string $field): string
     {
@@ -31,8 +28,6 @@ final class FormInput
     /**
      * A field of text, told apart from one not sent.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
      * @return ?string Null when it was not sent as text.
      */
     public static function sent(Request $request, string $field): ?string
@@ -45,8 +40,6 @@ final class FormInput
     /**
      * A field of text that was sent and is not empty.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
      * @return ?string Null when it was not sent, or sent empty.
      */
     public static function filled(Request $request, string $field): ?string
@@ -59,7 +52,6 @@ final class FormInput
     /**
      * A group of fields as `name[...]` sends them, nested as sent, for the caller to read each by its shape.
      *
-     * @param  Request  $request  The form.
      * @param  string  $field  The group's name.
      * @return array<array-key, mixed> Empty when it was not sent as a group.
      */
@@ -73,8 +65,6 @@ final class FormInput
     /**
      * A field sent as several values, such as a set of boxes ticked.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
      * @return list<string>
      */
     public static function values(Request $request, string $field): array
@@ -90,8 +80,6 @@ final class FormInput
     /**
      * A field sent as named values, such as a choice for each area.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
      * @return array<string, string>
      */
     public static function named(Request $request, string $field): array
@@ -113,8 +101,6 @@ final class FormInput
     /**
      * A box of text with one value on each line; empty lines are left out.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
      * @return list<string>
      */
     public static function lines(Request $request, string $field): array
@@ -127,8 +113,6 @@ final class FormInput
     /**
      * A field of the address's query, such as a list's cursor or a search.
      *
-     * @param  Request  $request  The request.
-     * @param  string  $field  The field's name.
      * @return ?string Null when it is missing, empty or not text.
      */
     public static function query(Request $request, string $field): ?string
@@ -141,7 +125,6 @@ final class FormInput
     /**
      * A field that holds a whole number.
      *
-     * @param  Request  $request  The form.
      * @param  string  $field  The field's name, as the operation names it, which a refusal marks.
      * @param  string  $sentence  What the refusal says, for the person: what the field holds.
      * @return int|ShownRefusal|null Null for an empty field; `invalidArgument`, marking the field, for one that
@@ -175,8 +158,6 @@ final class FormInput
     /**
      * A filter of the address's query that is `yes` or `no`.
      *
-     * @param  Request  $request  The request.
-     * @param  string  $field  The field's name.
      * @return ?bool Null when it is neither, which filters nothing.
      */
     public static function yesOrNo(Request $request, string $field): ?bool
@@ -190,9 +171,6 @@ final class FormInput
 
     /**
      * Whether a box was ticked.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
      */
     public static function ticked(Request $request, string $field): bool
     {

@@ -25,7 +25,6 @@ use Illuminate\Http\Request;
  * already, and whether the caller may assign one. The number is a member's secret
  * ({@see SecretFields::CARD_NAMES}): it is never flashed back into the form, and the dev bar masks it in
  * the call. A name left empty is not sent, and the server calls the card Card.
- *
  * The operation asks a recent reauthentication, so the first answer may draw the dialog that confirms it
  * is you, whose one answer sends the form again. Saved, the browser goes to the person's page, whose steps
  * a modal's save redraws in place, with "Card assigned."; a refusal goes back to the form in the server's
@@ -37,7 +36,6 @@ final readonly class AssignCard
     public const string FORM = 'onboardingAccessCard';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      */

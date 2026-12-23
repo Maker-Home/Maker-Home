@@ -8,7 +8,7 @@ use App\Services\Admin\OrganizationTime;
 use Psr\Clock\ClockInterface;
 
 /**
- * Days as the billing, tax and discount code pages count them: in the organization's time zone, from the
+ * Days as the admin pages count them: in the organization's time zone, from the
  * clock the frontend is given, so a list that opens on the days around today opens on the organization's
  * today, and a day typed in a filter is read as a day and nothing else.
  */

@@ -16,8 +16,8 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/membership/charges/{chargeId}`: what came of the payment for a change of plan (docs/design.md
- * MEM-7, PAY-40, `readCharge`). The page reads the charge a few times, a moment apart ({@see CheckoutWait}). Paid,
+ * `GET /portal/membership/charges/{chargeId}`: what came of the payment for a change of plan
+ * (MEM-7, PAY-40, `readCharge`). The page reads the charge a few times, a moment apart ({@see CheckoutWait}). Paid,
  * it says "Your plan is now Family", with the plan as the member's record now gives it; not paid, it says why in
  * plain words and that the plan has not changed; still waiting, it says so with a link that checks again, which
  * public/assets/parts.js reads again by itself. Reading never charges again. A charge of someone else's is
@@ -33,7 +33,6 @@ final readonly class ShowPlanChangeCharge
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
      * @param  PortalPerson  $person  Who is signed in, and their plan now.
      * @param  PortalResponses  $responses  The page when the API refuses.
@@ -50,8 +49,6 @@ final readonly class ShowPlanChangeCharge
 
     /**
      * The page.
-     *
-     * @param  string  $chargeId  The charge's id.
      */
     public function __invoke(string $chargeId): Response
     {

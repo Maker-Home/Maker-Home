@@ -28,7 +28,6 @@ final readonly class ChangeMailingList
     public const string SUBSCRIBED_FIELD = 'subscribed';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose choice it is.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The page.
@@ -43,7 +42,6 @@ final readonly class ChangeMailingList
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $mailingListId  The list.
      */
     public function __invoke(Request $request, string $mailingListId): RedirectResponse

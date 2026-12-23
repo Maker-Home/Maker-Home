@@ -22,16 +22,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/purchases/{purchaseId}/checkouts`: "Pay" on the held step of the nonmember's
- * side of a session's panel (EVT-4, EVT-6, D222, `startPurchaseCheckout`). It starts the
- * checkout of the seats held, with the form's idempotency key so a second press starts one, and sends the
- * browser to the checkout page, where the card is typed and the charge is waited for. Once it is paid the
- * checkout page sends the browser back to the session's page, which says they are registered; where the
- * payment is dropped or turned back, its way back leads there too, and the seats stay held until their
- * time is up. Pay sends the total the side drew; where the server refuses it `priceChanged`, the side is
- * drawn again from a fresh read with the server's words. A refusal of the start goes back to the panel in
- * the server's words. Where this browser holds
- * no such purchase for the session, it goes back to the session's page.
+ * `POST /sessions/{sessionId}/purchases/{purchaseId}/checkouts`: "Pay" on the held step of the nonmember's side of
+ * a session's panel (EVT-4, EVT-6, PAY-16, `startPurchaseCheckout`).
+ *
+ * It starts the checkout of the seats held, with the form's idempotency key so a second press starts one, and sends
+ * the browser to the checkout page, where the card is typed and the charge is waited for. Once it is paid the
+ * checkout page sends the browser back to the session's page, which says they are registered; where the payment is
+ * dropped or turned back, its way back leads there too, and the seats stay held until their time is up. Pay sends
+ * the total the side drew; where the server refuses it `priceChanged`, the side is drawn again from a fresh read
+ * with the server's words. A refusal of the start goes back to the panel in the server's words. Where this browser
+ * holds no such purchase for the session, it goes back to the session's page.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class PayForSessionPurchase
@@ -58,8 +58,6 @@ final readonly class PayForSessionPurchase
      * Start the checkout.
      *
      * @param  Request  $request  The press: its idempotency key.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {
@@ -85,9 +83,6 @@ final readonly class PayForSessionPurchase
     /**
      * Start the checkout of a purchase held for a session, which comes back to the session's page.
      *
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase.
-     * @param  string  $secret  Its secret.
      * @param  MoneyInput  $shown  The total the side drew, or that the answer opening the purchase gave.
      * @param  string  $backTo  The session's page.
      * @param  string  $key  The press's idempotency key.

@@ -24,21 +24,22 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /session-reviews/{sessionReviewId}`: the page a session review's link opens (EVT-47,
- * SEC-32), phone first, at reading width. With the link's token, never a signed-in person's, it reads that one
- * review (`readSessionReview`) and shows "Review: <class>" with the class's day, the words that say the review
- * is confidential, the organization's questions and the fixed question whether the words may be quoted
- * ({@see SessionReviewForm}), and Send review, with the review's version tag. After Send it says the review
- * was sent, from what the press left in this browser's session, since the link then no longer works; a press
- * refused because the review was answered already or closed says so in the server's words, with no form. A
- * review read as answered says it was sent, and one read as closed says so. Where this browser holds no token
- * for the review, or a refusal of the read ends the link, it draws at this address the page that says the link
- * can't be used any more. Any other refusal (a server that is down, too many requests) is drawn on the page in
- * the server's words, and the token is kept.
+ * `GET /session-reviews/{sessionReviewId}`: the page a session review's link opens, phone first, at reading width
+ * (EVT-47, SEC-32).
+ *
+ * With the link's token, never a signed-in person's, it reads that one review (`readSessionReview`) and shows
+ * "Review: <class>" with the class's day, the words that say the review is confidential, the organization's
+ * questions and the fixed question whether the words may be quoted ({@see SessionReviewForm}), and Send review,
+ * with the review's version tag. After Send it says the review was sent, from what the press left in this browser's
+ * session, since the link then stops working; a press refused because the review was answered already or closed
+ * says so in the server's words, with no form. A review read as answered says it was sent, and one read as closed
+ * says so. Where this browser holds no token for the review, or a refusal of the read ends the link, it draws at
+ * this address the page that says the link can't be used any more. Any other refusal (a server that is down, too
+ * many requests) is drawn on the page in the server's words, and the token is kept.
  */
 final readonly class ShowSessionReviewLink
 {
-    /** Where the press keeps the review it sent, for this page once the link no longer works. */
+    /** Where the press keeps the review it sent, for this page once the link has stopped working. */
     public const string SENT = 'sessionReviewLink.sent';
 
     /** The card of the review's pictures, which Add picture and Remove redraw. */
@@ -74,7 +75,6 @@ final readonly class ShowSessionReviewLink
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $sessionReviewId  The review the link is for.
      */
     public function __invoke(Request $request, string $sessionReviewId): Response
     {
@@ -123,7 +123,6 @@ final readonly class ShowSessionReviewLink
     /**
      * The page, which keeps nothing and sends no referrer.
      *
-     * @param  Factory  $views  Blade.
      * @param  array<string, mixed>  $values  What the view draws.
      */
     public static function drawn(Factory $views, array $values): Response

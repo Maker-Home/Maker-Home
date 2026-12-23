@@ -9,9 +9,10 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * The people a person brings to a session (R569, EVT-4): how many the panel's choice sent,
- * and the words every page says of them. A nonmember is never called a guest, so the words say "people
- * you are bringing" on every side.
+ * The people a person brings to a session: how many the panel's choice sent, and the words every page says of them
+ * (R569, EVT-4).
+ *
+ * A nonmember is never called a guest, so the words say "people you are bringing" on every side.
  */
 final readonly class Guests
 {
@@ -20,8 +21,6 @@ final readonly class Guests
 
     /**
      * How many people the person chose to bring; left out for none, or for what is not a choice.
-     *
-     * @param  Request  $request  The form.
      */
     public static function chosen(Request $request): int|Omitted
     {
@@ -32,8 +31,6 @@ final readonly class Guests
 
     /**
      * Who comes, as a page says it: "You and 2 people you are bringing"; null where nobody is brought.
-     *
-     * @param  int  $count  How many people are brought.
      */
     public static function words(int $count): ?string
     {

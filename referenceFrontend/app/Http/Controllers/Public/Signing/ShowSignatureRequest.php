@@ -27,26 +27,23 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign/{signatureRequestId}`: the page a code or a link to sign opens on the person's own
- * phone (AGR-1, AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for
- * it alone ({@see SigningCredentials}), never with a signed-in person's token; the request gives the
- * version it asks, with its whole text and how that version is drawn. Its title is the agreement's title,
- * under it whom it is for, the class and its day; then the whole text of that version, drawn as it is
- * drawn ({@see VersionBody}), and the form, which names that same version: the box that says they agree, the full legal name, and Sign. A
- * request signed already, or one that no longer works, says so and draws no form. Straight after the
- * press that signed, the page says it is signed.
+ * `GET /sign/{signatureRequestId}`: the page a code or a link to sign opens on the person's own phone (AGR-1,
+ * AGR-2, AGR-6, AGR-8).
  *
- * The page draws a form for each part the agreement takes for its person (`signers`) that is still to
- * sign (`stillToSign`), in that order, each with its own box, name, idempotency key and Sign, sending its
- * `signer`. For a person under 18 the agreement takes two parts, their own and a parent or guardian's,
- * signed in either order through the one request: the page is drawn as a minor's where the request's
- * `signers` holds the guardian's part, and by nothing else. It says so under the title, draws the text
- * once, and says each part signed already, which has no form. The page is the part {@see self::PART},
- * which each Sign redraws in place.
- *
- * Where the browser keeps nothing for the request, the page that says it no longer works, unless the press
- * just before forgot it: then the server's words, with no form. A read the server answers not found, or
- * over its limit, forgets what is kept and leads there too.
+ * It reads the request with what this browser keeps for it alone ({@see SigningCredentials}), never with a
+ * signed-in person's token; the request gives the version it asks, with its whole text and how that version is
+ * drawn. Its title is the agreement's title, under it whom it is for, the class and its day; then the whole text of
+ * that version, drawn as it is drawn ({@see VersionBody}), and the form, which names that same version: the box
+ * that says they agree, the full legal name, and Sign. A request signed already, or one that has stopped working,
+ * says so and draws no form. Straight after the press that signed, the page says it is signed. The page draws a
+ * form for each part the agreement takes for its person (`signers`) that is still to sign (`stillToSign`), in that
+ * order, each with its own box, name, idempotency key and Sign, sending its `signer`. For a person under 18 the
+ * agreement takes two parts, their own and a parent or guardian's, signed in either order through the one request:
+ * the page is drawn as a minor's where the request's `signers` holds the guardian's part, and by nothing else. It
+ * says so under the title, draws the text once, and says each part signed already, which has no form. The page is
+ * the part {@see self::PART}, which each Sign redraws in place. Where the browser keeps nothing for the request,
+ * the page that says it does not work, unless the press just before forgot it: then the server's words, with no
+ * form. A read the server answers not found, or over its limit, forgets what is kept and leads there too.
  */
 final readonly class ShowSignatureRequest
 {
@@ -56,11 +53,11 @@ final readonly class ShowSignatureRequest
     /** What the page says where the request was signed already. */
     public const string SIGNED_ALREADY = 'This was signed already.';
 
-    /** What the page says where the request no longer works. */
+    /** What the page says where the request has stopped working. */
     public const string ENDED = 'This no longer works. Ask your instructor for a new code.';
 
     /**
-     * The key of a place's values that holds its own words for a request that no longer works, said in
+     * The key of a place's values that holds its own words for a request that has stopped working, said in
      * place of {@see ENDED} and of the server's refusal of a Sign on such a request: at a tablet's
      * entrance there is no instructor, and the way on is to scan again.
      */
@@ -95,7 +92,7 @@ final readonly class ShowSignatureRequest
      * @param  OrganizationTime  $time  The class's day on the person's own phone, in the organization's time zone.
      * @param  Session  $sessionStore  What the last press left.
      * @param  UrlGenerator  $urls  The form's address.
-     * @param  ShowSigningNotWorking  $notWorkingPage  The page that says it no longer works, drawn at the request's address.
+     * @param  ShowSigningNotWorking  $notWorkingPage  The page that says the request does not work, drawn at the request's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -114,7 +111,6 @@ final readonly class ShowSignatureRequest
      * The page.
      *
      * @param  Request  $request  The request, for the key of a form refused.
-     * @param  string  $signatureRequestId  The request.
      */
     public function __invoke(Request $request, string $signatureRequestId): Response|RedirectResponse
     {
@@ -126,8 +122,6 @@ final readonly class ShowSignatureRequest
      * where that place says, drawn in that place's view.
      *
      * @param  Request  $request  The request, for the key of a form refused.
-     * @param  string  $signatureRequestId  The request.
-     * @param  SigningPlace  $place  Where it is signed.
      */
     public function draw(Request $request, string $signatureRequestId, SigningPlace $place): Response|RedirectResponse
     {
@@ -227,8 +221,6 @@ final readonly class ShowSignatureRequest
 
     /**
      * The line that says the person's own part is signed: "✓ Sample Child signed."
-     *
-     * @param  string  $name  The person's display name.
      */
     public static function personSignedLine(string $name): string
     {
@@ -258,8 +250,6 @@ final readonly class ShowSignatureRequest
     /**
      * The line under the title for a person under 18: "For Sample Child. Sample Child signs, and a parent
      * or guardian signs."
-     *
-     * @param  string  $name  The person's display name.
      */
     public static function minorLine(string $name): string
     {
@@ -287,10 +277,7 @@ final readonly class ShowSignatureRequest
     /**
      * The page where the browser keeps nothing for the request: straight after the press that signed, that
      * it is signed; straight after a press refused in a way that forgot the code or link, the server's
-     * words with no form; otherwise the page that says it no longer works.
-     *
-     * @param  FormFaults  $faults  What the last press left.
-     * @param  SigningPlace  $place  Where it is signed.
+     * words with no form; otherwise the page that says it does not work.
      */
     private function afterPress(FormFaults $faults, SigningPlace $place): Response|RedirectResponse
     {
@@ -306,10 +293,8 @@ final readonly class ShowSignatureRequest
     }
 
     /**
-     * What a code or link that no longer works is answered with: on the phone, the page that says so, at
+     * What a code or link that has stopped working is answered with: on the phone, the page that says so, at
      * the request's own address; elsewhere, where that place leads.
-     *
-     * @param  SigningPlace  $place  Where it is signed.
      */
     private function notWorking(SigningPlace $place): Response|RedirectResponse
     {
@@ -317,9 +302,8 @@ final readonly class ShowSignatureRequest
     }
 
     /**
-     * A place's own words for a request that no longer works.
+     * A place's own words for a request that has stopped working.
      *
-     * @param  SigningPlace  $place  Where it is signed.
      * @return ?string Null where the place has none.
      */
     private static function endedWords(SigningPlace $place): ?string
@@ -330,11 +314,8 @@ final readonly class ShowSignatureRequest
     }
 
     /**
-     * A refusal of a Sign as the place says it: the server's refusal of a request that no longer works in
+     * A refusal of a Sign as the place says it: the server's refusal of a request that has stopped working in
      * the place's own words where it has them, and any other as it came.
-     *
-     * @param  ShownRefusal  $refusal  The refusal.
-     * @param  SigningPlace  $place  Where it is signed.
      */
     private static function inPlaceWords(ShownRefusal $refusal, SigningPlace $place): ShownRefusal
     {
@@ -379,8 +360,6 @@ final readonly class ShowSignatureRequest
 
     /**
      * Whether a refusal of a form is said at its fields alone: the box or the name left empty.
-     *
-     * @param  ShownRefusal  $refusal  The refusal.
      */
     public static function atFieldsAlone(ShownRefusal $refusal): bool
     {

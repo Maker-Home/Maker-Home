@@ -38,52 +38,45 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/registrations`: the person signed in registers for a session from its panel
- * (EVT-3, EVT-12, AGE-6, `registerForSession`), themselves and the people they tick of those
- * the server names (`yours.others`: the people on their family account and their children), with or
- * without themselves; where they do not attend, the call is made on the path of the first person ticked,
- * an adult where one is, and the others go as its `attendeeIds`. Whom they may register is the server's
- * alone: an id it does not give the caller is refused in its words, and nothing is charged. With the saved card, or with another card typed at the checkout
- * page ({@see self::withAnotherCard()}). Nothing is signed here: whether they have signed what the session
- * asks holds nothing back, and each is signed on its own page (AGR-5). Where there is something
- * to pay, the server charges their saved card; the frontend sends no amount and no card.
+ * `POST /sessions/{sessionId}/registrations`: the person signed in registers for a session from its panel,
+ * themselves and the people they tick of those the server names (`yours.others`: the people on their family account
+ * and their children), with or without themselves (EVT-3, EVT-12, AGE-6, `registerForSession`).
  *
- * The form carries the idempotency key its page drew, so a second press registers once, and a press sent
- * again is answered the first charge. Where the server orders a charge, the press waits for it
- * ({@see ChargeWait}): it reads the charge a few times, a short pause apart, and answers only once it is
- * settled, so no page goes on as if the card were charged while it is not yet. Every answer goes back to
- * the session's page: registered; the card not charged and what to do, drawn on the panel; the payment
- * taking longer than usual, which the page then reads again until it is settled; or the server's refusal,
- * drawn on the panel in its own words with who was ticked put back.
- *
- * Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), each call that
- * registers carries it, with whoever is ticked: the person and the people they tick, and never a guest (EVT-40). The saved card is charged only where the form carries back the
- * amount its page drew: the price quote's for whoever was ticked, held to whom it was for as without a
- * code, or, for a person alone, the code's read's, where the code's read still gives that amount; in every
- * other case the press goes the way of another card, whatever method the form names, so the checkout
- * shows the amount before anything is charged. So does a press that carries
- * such an amount where no code is kept any more, since its page drew an amount no quote stands behind. A
- * press that goes through marks the code kept, which time then no longer drops ({@see WalkInCodes::pressed()}). The server's refusal of the
- * code forgets it, and the page is then drawn as it is for anybody. The call sends the amount the page
- * drew as `expectedTotal`; where the server refuses it as `priceChanged`, the page is drawn again from a
- * fresh read, with the server's words at the top of the side and the code kept.
- *
- * Without a code, a press with the saved card sends back the amount the price quote gave for the card,
- * their credit taken off (PAY-32, {@see MemberSide::SHOWN_FIELD}), as `expectedTotal`, so the saved card is
- * charged only what the page showed; where the server refuses it as `priceChanged`, the page is drawn again
- * with the server's words. The quote is for everyone the page had ticked, each seat priced for its person,
- * and the form says whom ({@see MemberSide::SHOWN_FOR_FIELD}); people brought along are charged nothing. A
- * press that ticks other people than the page priced registers nobody: the page is drawn again with who
- * was ticked, its amount quoted for them, and {@see PARTY_PRICED} at the top of the side, so the next press
- * sends the amount for the whole party.
- *
- * Without a code, the press also sends the discount code applied and the donation chosen on the panel
- * ({@see PanelChoices}, PAY-17, PAY-18), so the saved card is charged the amount the side
- * drew from the quote of both. Where the server refuses the code (`codeRefused`, a code used up since it
- * was applied), the code is forgotten and the server's words are drawn under its field; nothing was
- * charged and no seat is held. Once a registration goes through, both are forgotten. With another card,
- * the code and the donation are set on the purchase before its checkout, and the checkout is for the
- * `amountDue` of the last answer ({@see self::withAnotherCard()}).
+ * Where they do not attend, the call is made on the path of the first person ticked, an adult where one is, and the
+ * others go as its `attendeeIds`. Whom they may register is the server's alone: an id it does not give the caller
+ * is refused in its words, and nothing is charged. With the saved card, or with another card typed at the checkout
+ * page. Nothing is signed here: whether they have signed what the session asks holds nothing back, and each is
+ * signed on its own page (AGR-5). Where there is something to pay, the server charges their saved card; the
+ * frontend sends no amount and no card. The form carries the idempotency key its page drew, so a second press
+ * registers once, and a press sent again is answered the first charge. Where the server orders a charge, the press
+ * waits for it ({@see ChargeWait}): it reads the charge a few times, a short pause apart, and answers only once it
+ * is settled, so no page goes on as if the card were charged while it is still unsettled. Every answer goes back to the
+ * session's page: registered; the card not charged and what to do, drawn on the panel; the payment taking longer
+ * than usual, which the page then reads again until it is settled; or the server's refusal, drawn on the panel in
+ * its own words with who was ticked put back. Where this browser keeps a session walk-in code for the session
+ * ({@see WalkInCodes}), each call that registers carries it, with whoever is ticked: the person and the people they
+ * tick, and never a guest (EVT-40). The saved card is charged only where the form carries back the amount its page
+ * drew: the price quote's for whoever was ticked, held to whom it was for as without a code, or, for a person
+ * alone, the code's read's, where the code's read still gives that amount; in every other case the press goes the
+ * way of another card, whatever method the form names, so the checkout shows the amount before anything is charged.
+ * So does a press that carries such an amount where no code is kept any more, since its page drew an amount no
+ * quote stands behind. A press that goes through marks the code kept, which time then does not drop ({@see
+ * WalkInCodes::pressed()}). The server's refusal of the code forgets it, and the page is then drawn as it is for
+ * anybody. The call sends the amount the page drew as `expectedTotal`; where the server refuses it as
+ * `priceChanged`, the page is drawn again from a fresh read, with the server's words at the top of the side and the
+ * code kept. Without a code, a press with the saved card sends back the amount the price quote gave for the card,
+ * their credit taken off (PAY-32, {@see MemberSide::SHOWN_FIELD}), as `expectedTotal`, so the saved card is charged
+ * only what the page showed; where the server refuses it as `priceChanged`, the page is drawn again with the
+ * server's words. The quote is for everyone the page had ticked, each seat priced for its person, and the form says
+ * whom ({@see MemberSide::SHOWN_FOR_FIELD}); people brought along are charged nothing. A press that ticks other
+ * people than the page priced registers nobody: the page is drawn again with who was ticked, its amount quoted for
+ * them, and {@see PARTY_PRICED} at the top of the side, so the next press sends the amount for the whole party.
+ * Without a code, the press also sends the discount code applied and the donation chosen on the panel ({@see
+ * PanelChoices}, PAY-17, PAY-18), so the saved card is charged the amount the side drew from the quote of both.
+ * Where the server refuses the code (`codeRefused`, a code used up since it was applied), the code is forgotten and
+ * the server's words are drawn under its field; nothing was charged and no seat is held. Once a registration goes
+ * through, both are forgotten. With another card, the code and the donation are set on the purchase before its
+ * checkout, and the checkout is for the `amountDue` of the last answer.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class RegisterForSession
@@ -129,7 +122,6 @@ final readonly class RegisterForSession
      * Register.
      *
      * @param  Request  $request  The form: its idempotency key, and who is coming.
-     * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
@@ -152,7 +144,7 @@ final readonly class RegisterForSession
         $personId = in_array($token->person->id, $coming, true) ? $token->person->id : $coming[0];
         $attendeeIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
         $guests = $personId === $token->person->id && $walkIn === null ? Guests::chosen($request) : Omitted::Field;
-        // The quote's amount, sent back where it is for everyone the press registers; where it was for
+        // The quote's amount, sent back where it is for everyone the press registers; where it is for
         // other people, the page is drawn again with the amount for them, and nothing is sent.
         if ($shown !== null) {
             if ($this->pricedFor($request, $token->person->id) !== self::sorted($coming)) {
@@ -188,17 +180,15 @@ final readonly class RegisterForSession
     }
 
     /**
-     * Register with a card that is not saved (R524, `startSessionPurchase`): the seats of who is
+     * Register with a card that is not saved (EVT-3, `startSessionPurchase`): the seats of who is
      * ticked now are held as a purchase at the member's price, and the browser goes to the checkout page,
      * which comes back to the session's page once it is paid. A purchase this browser kept is never paid in
      * its place: the server lets the member's own earlier one go, or refuses while one is being paid, and
      * that refusal is drawn on the panel with what is kept left as it is. The saved card is left as it is.
      * The plugin chosen to pay through is checked against those offered now before the seats are held
-     * ({@see CheckoutStarts::checkChoice()}): a choice no longer offered, or none where several are,
+     * ({@see CheckoutStarts::checkChoice()}): a choice not offered now, or none where several are,
      * holds nothing, and the panel is drawn again with the ways offered now.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The session.
      * @param  string  $ownId  The person signed in.
      * @param  list<string>  $coming  Who is coming: each person ticked, in the order ticked.
      * @param  string  $backTo  The session's page.
@@ -278,9 +268,6 @@ final readonly class RegisterForSession
      * server refuses (`codeRefused`) is forgotten, and its words drawn under the code's field; any other
      * refusal at the top of the side, with both choices kept.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The session.
-     * @param  Refusal  $refusal  The server's refusal.
      * @param  string  $operation  The operation that refused, for the log.
      * @param  string  $backTo  The session's page.
      */
@@ -304,7 +291,6 @@ final readonly class RegisterForSession
      * gives no amount, or the amount is not the one drawn, as where another level was chosen than the one
      * the page priced: the press then goes to the checkout, which shows its own total.
      *
-     * @param  Request  $request  The form.
      * @param  WalkInCodeInput  $walkIn  The code kept for the session.
      */
     private function amountShown(Request $request, WalkInCodeInput $walkIn): ?MoneyInput
@@ -324,7 +310,6 @@ final readonly class RegisterForSession
      * Whom the amount the form carries back was quoted for ({@see MemberSide::SHOWN_FOR_FIELD}), in order
      * of their ids: the person alone where the form names nobody.
      *
-     * @param  Request  $request  The form.
      * @param  string  $ownId  The person signed in.
      * @return list<string>
      */
@@ -352,11 +337,8 @@ final readonly class RegisterForSession
     /**
      * Back to the session's page with what the charge came to: registered; the card not charged, drawn on
      * the panel as the press's refusal; still being settled, the charge kept for the page to read again;
-     * or, where the server no longer gives the charge, the page as the server then answers it.
+     * or, where the server does not give the charge any more, the page as the server then answers it.
      *
-     * @param  Request  $request  The form's request.
-     * @param  string  $sessionId  The session.
-     * @param  ChargeOutcome  $outcome  What the charge came to.
      * @param  string  $backTo  The session's page.
      */
     private function respond(Request $request, string $sessionId, ChargeOutcome $outcome, string $backTo): RedirectResponse
@@ -382,7 +364,6 @@ final readonly class RegisterForSession
      * Who is coming: the person alone where the form asks no one, else each one ticked, once, in the
      * order ticked. Whether the person may register each is the server's to answer.
      *
-     * @param  Request  $request  The form.
      * @param  string  $ownId  The person's own id.
      * @return list<string>
      */
@@ -401,7 +382,6 @@ final readonly class RegisterForSession
      * gives its one level or says a choice is needed.
      *
      * @param  Request  $request  The form, with each person's choice by key.
-     * @param  string  $sessionId  The session.
      * @param  list<string>  $keys  Each person's key, in the order they are seated.
      * @return list<string>|Omitted
      */

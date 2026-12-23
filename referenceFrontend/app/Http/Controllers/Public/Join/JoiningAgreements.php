@@ -8,12 +8,12 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 
 /**
- * Whether a membership that begins on a day is held until an agreement is signed (MEM-4,
- * CNT-7, AGR-4): whether any document that must be signed is required for membership from that day or before,
- * as listDocuments answers with `signing` (the day its `membership` value holds from, `holdsMembershipsFrom`),
- * a deleted one left out.
- * Joining asks each such agreement of a visitor; before a joining is started, this is what the join pages
- * say it asks.
+ * Whether a membership that begins on a day is held until an agreement is signed (MEM-4, CNT-7, AGR-4).
+ *
+ * Any document that must be signed and is required for membership from that day or before holds it, as
+ * listDocuments answers with `signing` (the day its `membership` value holds from, `holdsMembershipsFrom`), a
+ * deleted one left out. Joining asks each such agreement of a visitor; before a joining is started, this is what
+ * the join pages say it asks.
  */
 final readonly class JoiningAgreements
 {

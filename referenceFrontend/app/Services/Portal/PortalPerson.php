@@ -23,18 +23,17 @@ use App\Support\Portal\PortalRefusals;
 use Psr\Log\LoggerInterface;
 
 /**
- * The signed-in person as the portal reads them (docs/design.md section 12): who they are from the token
- * in use ({@see CurrentPerson}), their own record as `readPerson` answers it, with the fields their
- * relationship to it lets them see, with their memberships not ended and what they owe and have in
- * credit, which that record carries, and whether they are current in each agreement as
- * `listPersonAgreements` answers it. A page that draws a list of the person's beside the record, such as the
- * agreements or the recurring items, says so before it asks for the record ({@see self::draws()}), and the
- * record is then read with them included, in one call ({@see self::included()}).
+ * The signed-in person as the portal reads them (POR-6, POR-9): who they are from the token in use, their
+ * own record as `readPerson` answers it, with the fields their relationship to it lets them see, with
+ * their memberships not ended and what they owe and have in credit, which that record carries, and
+ * whether they are current in each agreement as `listPersonAgreements` answers it.
  *
- * One instance serves one request, so each answer is asked for once in a request and never kept past it.
- * Nobody signed in is null; a refusal is the API's; an answer the client cannot read is told in the log
- * and answered as `unexpected`. A page that reads several things at once asks for the record with them
- * ({@see self::ask()}), and the record is then read from that call.
+ * A page that draws a list of the person's beside the record, such as the agreements or the recurring
+ * items, says so before it asks for the record, and the record is then read with them included, in one
+ * call. One instance serves one request, so each answer is asked for once in a request and never kept past
+ * it. Nobody signed in is null; a refusal is the API's; an answer the client cannot read is told in the
+ * log and answered as `unexpected`. A page that reads several things at once asks for the record in the
+ * request's pool, and the record is then read from that call.
  */
 final class PortalPerson implements PooledReader
 {
@@ -56,13 +55,11 @@ final class PortalPerson implements PooledReader
     /** @var list<PersonInclude> The lists the page draws beside the record, so the record is read with them. */
     private array $draws = [];
 
-    /** @var ?PendingCall<Person> readPerson added to the request's pool; null where it was not. */
+    /** @var ?PendingCall<Person> readPerson added to the request's pool; null while none is added. */
     private ?PendingCall $pending = null;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $current  Who the token in use belongs to.
-     * @param  SignedInSession  $session  Whether anyone is signed in.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  ?ApiPool  $pool  The request's reads sent together; null for one made by hand, which reads alone.
      */
@@ -76,8 +73,8 @@ final class PortalPerson implements PooledReader
 
     /**
      * Ask for the person's own record in the request's pool, once, where it has not been read and the read
-     * of who is calling names the person; with the lists included that the page said it draws
-     * ({@see self::draws()}), which it says first.
+     * of who is calling names the person; with the lists included that the page said it draws, which it
+     * says first.
      */
     #[\Override]
     public function ask(): void
@@ -109,10 +106,7 @@ final class PortalPerson implements PooledReader
 
     /**
      * Say that the page draws some of the person's lists beside the record, before the record is first asked
-     * for: the record is then read with them included, in one call, and {@see self::included()} answers each
-     * from it; {@see self::agreements()} answers the agreements so.
-     *
-     * @param  PersonInclude  ...$includes  The lists.
+     * for: the record is then read with them included, in one call, and each is answered from it.
      */
     public function draws(PersonInclude ...$includes): void
     {
@@ -229,14 +223,13 @@ final class PortalPerson implements PooledReader
     }
 
     /**
-     * One of the person's lists as the record gave it, where the page draws it beside the record
-     * ({@see self::draws()}): its first page, or `unexpected` where it was offered and not given; null where the
-     * page does not draw it beside the record, nobody is signed in, the record was refused, or it was not
-     * offered, so the person may not be given it.
+     * One of the person's lists as the record gave it, where the page draws it beside the record: its
+     * first page, or `unexpected` for one offered and not given; null where the page does not draw it
+     * beside the record, nobody is signed in, the record was refused, or it was not offered, so the person
+     * may not be given it.
      *
      * @template T of object
      *
-     * @param  PersonInclude  $include  The list.
      * @param  class-string<T>  $type  The answer of its list, which the include is.
      * @return T|Refusal|null
      */
@@ -255,12 +248,7 @@ final class PortalPerson implements PooledReader
         return self::offered($record, $include) ? PortalRefusals::unreadable() : null;
     }
 
-    /**
-     * Whether a record's read offered an include.
-     *
-     * @param  Person  $record  The record, as read.
-     * @param  PersonInclude  $include  The include.
-     */
+    /** Whether a record's read offered an include. */
     private static function offered(Person $record, PersonInclude $include): bool
     {
         foreach ($record->includable ?? [] as $offered) {
@@ -284,11 +272,7 @@ final class PortalPerson implements PooledReader
         return $record instanceof Person ? ($record->guardianOf ?? []) : [];
     }
 
-    /**
-     * Whether a person is one of the signed-in person's children.
-     *
-     * @param  string  $personId  The person's id.
-     */
+    /** Whether a person is one of the signed-in person's children. */
     public function isGuardianOf(string $personId): bool
     {
         foreach ($this->children() as $child) {

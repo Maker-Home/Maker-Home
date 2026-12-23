@@ -1,6 +1,6 @@
 {{--
     A reauthentication's emailed link opened in a browser that is not signed in to the session that asked
-    (App\Http\Controllers\ConfirmLink\ShowOpenedReauthenticationLink, R91). Nothing was given. It belongs to no
+    (App\Http\Controllers\ConfirmLink\ShowOpenedReauthenticationLink, SEC-59). Nothing was given. It belongs to no
     kept form here, so it is drawn in the public layout.
 --}}
 <x-layouts.public title="Open the link where you are signed in">

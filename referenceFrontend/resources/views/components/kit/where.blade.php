@@ -1,6 +1,6 @@
 {{--
     Where a component stands in the app, under its entry: the pages that use it, as their menu entries name
-    them (`pages`, up to five), and "and others" past them (`more`). Nothing is drawn for one no page uses yet.
+    them (`pages`, up to five), and "and others" past them (`more`). Nothing is drawn for one that no page uses.
     Classes: .mh-kit-where, .mh-kit-where__label.
 --}}
 @props(['pages' => [], 'more' => false])

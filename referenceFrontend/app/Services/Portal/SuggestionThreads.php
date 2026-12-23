@@ -11,9 +11,11 @@ use App\ApiClient\SessionRequestMessage;
 use App\ApiClient\SessionRequestStatus;
 
 /**
- * A class suggestion and its thread of messages (EVT-17, EVT-46), as the Suggestions tab reads
- * them (`listSessionRequests`, `listSessionRequestMessages`): the API reads no session request by itself, so
- * the suggestion is found in the list, page by page, and the thread is its newest messages, one page of them.
+ * A class suggestion and its thread of messages (EVT-17, EVT-46), read through `listSessionRequests` and
+ * `listSessionRequestMessages`.
+ *
+ * The API reads no session request by itself, so the suggestion is found in the list, page by page, and
+ * the thread is its newest messages, one page of them.
  */
 final readonly class SuggestionThreads
 {
@@ -23,15 +25,12 @@ final readonly class SuggestionThreads
     /** How many of a thread's messages are drawn: the newest. */
     public const int MESSAGES = 100;
 
-    /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     */
+    /** Reads in the request's pool. */
     public function __construct(private ApiPool $pool) {}
 
     /**
-     * A suggestion, open or ended, among every one the caller may list.
+     * The suggestion of that id, open or ended, among every one the caller may list.
      *
-     * @param  string  $sessionRequestId  Its id.
      * @return SessionRequest|Refusal|null Null where no suggestion the caller may list has it.
      */
     public function suggestion(string $sessionRequestId): SessionRequest|Refusal|null
@@ -56,7 +55,6 @@ final readonly class SuggestionThreads
     /**
      * The newest messages of a suggestion's thread, newest first.
      *
-     * @param  string  $sessionRequestId  The suggestion's id.
      * @return list<SessionRequestMessage>|Refusal
      */
     public function messages(string $sessionRequestId): array|Refusal
@@ -66,11 +64,7 @@ final readonly class SuggestionThreads
         return $page instanceof Refusal ? $page : $page->items;
     }
 
-    /**
-     * Whether a suggestion takes a new message: it names an area and is open.
-     *
-     * @param  SessionRequest  $suggestion  The suggestion.
-     */
+    /** Whether a suggestion takes a new message: it names an area and is open. */
     public static function open(SessionRequest $suggestion): bool
     {
         return $suggestion->suggestion?->area !== null && $suggestion->status === SessionRequestStatus::Open;

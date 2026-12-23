@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\ConfirmLink;
 
 /**
- * What became of a reauthentication's emailed link when it landed on the frontend (SEC-59,
- * R91), which the page the browser is sent on to draws.
+ * What became of a reauthentication's emailed link when it landed on the frontend (SEC-59), which the
+ * page the browser is sent on to draws.
  */
 enum LandingOutcome: string
 {
@@ -19,6 +19,6 @@ enum LandingOutcome: string
     /** The link is used, has run out, or its reauthentication waits no more. */
     case NotWorking = 'notWorking';
 
-    /** The API refused to open it for another reason, which the page shows in the API's words. */
+    /** The API would not open it, for another reason, which the page shows in the API's words. */
     case Refused = 'refused';
 }

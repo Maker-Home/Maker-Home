@@ -7,14 +7,14 @@ namespace App\Support\SignIn;
 use App\Contracts\RandomSource;
 
 /**
- * A sign-in being finished (API-14, RFC 7636): the random secret that ties the one-time
- * code to the exchange that spends it. The frontend asks the server for the code with the secret's
- * fingerprint, the challenge, and exchanges the code at the token address with the secret itself, in
- * the same request, so the secret is never kept and never leaves the frontend's server but for the
- * token address.
+ * A sign-in being finished (API-14, RFC 7636): the random secret that ties the one-time code to the
+ * exchange that spends it.
  *
- * The secret is 32 random bytes in base64url, 43 characters, as RFC 7636 section 4.1 asks; the
- * challenge is the base64url of its SHA-256 (`S256`).
+ * The frontend asks the server for the code with the secret's fingerprint, the challenge, and exchanges
+ * the code at the token address with the secret itself, in the same request, so the secret is never kept
+ * and never leaves the frontend's server but for the token address. The secret is 32 random bytes in
+ * base64url, 43 characters, as RFC 7636 section 4.1 asks; the challenge is the base64url of its SHA-256
+ * (`S256`).
  */
 final readonly class PendingSignIn
 {
@@ -48,8 +48,6 @@ final readonly class PendingSignIn
 
     /**
      * Bytes as base64url with no padding (RFC 4648 section 5).
-     *
-     * @param  string  $bytes  The bytes.
      */
     private static function base64Url(string $bytes): string
     {

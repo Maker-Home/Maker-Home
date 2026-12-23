@@ -482,8 +482,6 @@ final readonly class HardwareWords
 
     /**
      * A count of pieces of a type, in words: "1 reader", "4 readers".
-     *
-     * @param  HardwareType|string  $type  Their type.
      */
     public static function count(HardwareType|string $type, int $count): string
     {

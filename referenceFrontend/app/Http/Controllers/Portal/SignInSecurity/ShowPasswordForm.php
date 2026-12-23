@@ -17,8 +17,8 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/security/password`: the form that changes the person's own password (docs/design.md
- * POR-16, SEC-59, D200). The page reads how long a new password must be (`readSignInSecurity`) and begins
+ * `GET /portal/security/password`: the form that changes the person's own password (POR-16, SEC-59).
+ * The page reads how long a new password must be (`readSignInSecurity`) and begins
  * the reauthentication the change asks (`beginReauthentication` for `changeOwnPassword`), so the form carries the
  * ways to give it beside the new password, the password in use among them where the server asks it, and
  * one post gives the reauthentication and makes the change ({@see ChangePassword}). Where the post before gave the
@@ -31,7 +31,6 @@ final readonly class ShowPasswordForm
     public const string TITLE = 'Change your password';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose password it is.
      * @param  SecurityForms  $forms  Begins the reauthentication.
      * @param  PortalResponses  $responses  The page when the API refuses.

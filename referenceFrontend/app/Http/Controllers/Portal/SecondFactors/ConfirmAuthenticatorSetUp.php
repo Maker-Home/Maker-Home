@@ -26,10 +26,9 @@ use Illuminate\Http\Response;
  * come with every factor set up, are on the page that answers this press and on no other: they are never
  * put in the session, a log line, an address or a later page, and the page is not stored. Its Done goes on
  * to the page a sign-in kept while a set-up was due ({@see FinishSecondFactors}).
- *
  * The operation asks no reauthentication: the set-up waiting in this browser is the gate. So a refusal is shown
- * and never sent round for a reauthentication, and the form is never kept, since it holds the code. A set-up that no
- * longer waits (`notFound`) is answered on How you sign in, where it is begun again; any other
+ * and never sent round for a reauthentication, and the form is never kept, since it holds the code. A set-up that
+ * waits no more (`notFound`) is answered on How you sign in, where it is begun again; any other
  * refusal on the form drawn again for the same set-up, with the name typed put back and the code field
  * empty (the code is never flashed, App\Support\SecretFields).
  */
@@ -42,7 +41,6 @@ final readonly class ConfirmAuthenticatorSetUp
     private const string SET_UP_ID = '/^[A-Za-z0-9]{1,64}$/';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose app it is.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
@@ -87,10 +85,8 @@ final readonly class ConfirmAuthenticatorSetUp
 
     /**
      * Back to the form drawn again for the same set-up, with the refusal beside it, or to How you
-     * sign in for a set-up that no longer waits. Only the name is put back.
+     * sign in for a set-up that waits no more. Only the name is put back.
      *
-     * @param  Request  $request  The form.
-     * @param  Refusal  $refusal  The refusal.
      * @param  string  $operation  The operation that refused, for the log.
      * @param  string  $setUpId  The set-up the form named.
      */

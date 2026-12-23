@@ -19,10 +19,7 @@ use Illuminate\Http\Request;
  */
 final readonly class ClearDocumentSigning
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents.
-     * @param  DocumentResources  $resources  The answer.
-     */
+    /** The documents, and the answer. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentResources $resources,

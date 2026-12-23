@@ -6,7 +6,7 @@ namespace App\Enums;
 
 /**
  * Where an entry of the member's menu stands: along the top bar by itself, in one of the bar's groups,
- * or in the account menu under the person's name (docs/design.md section 12). An entry says its place in
+ * or in the account menu under the person's name. An entry says its place in
  * its own service provider, with one word, and nobody edits the layout to add one:
  *
  *     $menu->add((new PortalMenuEntry('Household', 'portal.household', 30))->in(PortalMenuPlace::Membership));

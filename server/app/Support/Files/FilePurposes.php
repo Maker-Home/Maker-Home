@@ -7,8 +7,7 @@ namespace App\Support\Files;
 /**
  * Every purpose files are kept for (SEC-17), as each part declares its own in its
  * service provider. One per process, bound as a singleton. The first purpose declared for a type of record is
- * handed on, so the files part can guard that type's deletion while a record of it holds a file
- * (decision 51 of the plan).
+ * handed on, so the files part can guard that type's deletion while a record of it holds a file.
  */
 final class FilePurposes
 {
@@ -23,8 +22,6 @@ final class FilePurposes
 
     /**
      * Declare one purpose.
-     *
-     * @param  FilePurpose  $purpose  The purpose.
      *
      * @throws \LogicException When its name is declared already.
      */
@@ -43,8 +40,6 @@ final class FilePurposes
     /**
      * A declared purpose, by name.
      *
-     * @param  string  $key  Its name.
-     *
      * @throws \LogicException When no part declares it.
      */
     public function get(string $key): FilePurpose
@@ -54,8 +49,6 @@ final class FilePurposes
 
     /**
      * A purpose by its name, or null where no part declares it.
-     *
-     * @param  string  $key  Its name.
      */
     public function find(string $key): ?FilePurpose
     {

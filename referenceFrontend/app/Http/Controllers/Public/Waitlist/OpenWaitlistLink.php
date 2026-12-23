@@ -17,13 +17,14 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /waitlist/open?secret=…`: where the link in a waiting list's message lands, for a place joined without
- * signing in (EVT-31, SEC-32). The link's secret is exchanged at once, in the body of a call
- * that carries no person's token, and the browser is sent on to the place's page, whose address holds no
- * secret; this address is never kept and sends no referrer (App\Support\SecretFields). The token the exchange
- * gives is kept in this browser's session, apart from a signed-in person's, and the place's page calls with
- * it. Opening the link changes nothing: taking the seat and leaving are each a press on that page. A secret
- * that does not work, or a link of another type, is answered at this address with the page that says the link
- * no longer works.
+ * signing in (EVT-31, SEC-32).
+ *
+ * The link's secret is exchanged at once, in the body of a call that carries no person's token, and the browser is
+ * sent on to the place's page, whose address holds no secret; this address is never kept and sends no referrer
+ * (App\Support\SecretFields). The token the exchange gives is kept in this browser's session, apart from a
+ * signed-in person's, and the place's page calls with it. Opening the link changes nothing: taking the seat and
+ * leaving are each a press on that page. A secret that does not work, or a link of another type, is answered at
+ * this address with the page that says the link does not work.
  */
 final readonly class OpenWaitlistLink
 {

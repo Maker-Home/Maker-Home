@@ -14,8 +14,8 @@ use App\Support\Admin\MembershipWords;
  * What the report of who has which role says of the certifications a holding's role needs
  * (PRM-7, CERT-8), each from the server's answer: for each one the holder lacks now, its
  * `unmetNeeds`, a line by the need's `reason`: "Training out of date: {certification} ran out on {day}."
- * where it expired or lapsed, "… was revoked on {day}." where it was revoked, "… they do not hold
- * {certification}." where they never held it, "… {certification} was deleted." where it was deleted, and
+ * where it expired or lapsed, "… was revoked on {day}." for one revoked, "… they do not hold
+ * {certification}." where they never held it, "… {certification} was deleted." for one deleted, and
  * for a reason this frontend does not know, "… {certification} stopped counting on {day}." or, where the
  * answer gives no day, that they do not hold it; and where a needed one is due for renewal, its `stopsOn`,
  * "Stops on {day} unless {certification} is renewed." naming those due that day

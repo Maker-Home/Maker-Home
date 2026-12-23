@@ -22,10 +22,7 @@ use App\Support\Refusal;
  */
 final readonly class SetDocumentSigning
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents.
-     * @param  DocumentResources  $resources  The answer.
-     */
+    /** The documents, and the answer. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentResources $resources,

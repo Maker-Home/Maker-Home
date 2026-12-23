@@ -27,7 +27,6 @@ use Illuminate\Http\Response;
  * chosen states no length, and otherwise the end worked out from its length and shown; Area, a choice
  * among the areas; and Schedule ({@see ScheduleSession}). The program chosen is the one the last sending of the form chose, or the one the address names,
  * or the first.
- *
  * A double booking comes back as the admin's forms show it: the server's words as a warning at the area
  * and the time, what was typed kept, and Schedule anyway beside Schedule. Every other refusal comes back
  * in the server's words, at its field. While the person's second factor is not live the server refuses
@@ -39,7 +38,6 @@ final readonly class ShowScheduleSession
     public const string TITLE = 'Schedule a session';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  PortalResponses  $responses  The page when what it needs cannot be read.
      * @param  OrganizationTime  $organization  The time zone the end worked out is shown in.
@@ -132,7 +130,6 @@ final readonly class ShowScheduleSession
      * What the last sending of the form typed in a field; null for nothing.
      *
      * @param  Request  $request  The request, with what the last sending left.
-     * @param  string  $field  The field.
      */
     private static function typed(Request $request, string $field): ?string
     {

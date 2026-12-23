@@ -39,8 +39,6 @@ final readonly class ShowDocument
 
     /**
      * The page.
-     *
-     * @param  string  $documentId  The document.
      */
     public function __invoke(string $documentId): Response
     {

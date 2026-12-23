@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/memberships/{membershipId}/plan-changes`: Confirm a change of plan as its review showed it
- * (MEM-7, PAY-40, D306, `changeMembershipPlan`). The payer is asked no reauthentication. A change
+ * (MEM-7, PAY-40, `changeMembershipPlan`). The payer is asked no reauthentication. A change
  * charged today goes on to the page that waits for the payment and says what came of it
  * ({@see ShowPlanChangeCharge}); one that charged nothing goes back to Billing, which says so. The
  * form's key is sent once, so a second press makes it once. Confirm sends what the review showed the change
@@ -35,7 +35,6 @@ use Illuminate\Http\Request;
 final readonly class ChangeMembershipPlan
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The pages.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.

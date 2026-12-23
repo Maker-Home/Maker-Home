@@ -15,48 +15,41 @@ use App\Support\Payments\AmountShown;
 use App\Support\Portal\NoShowAppealWords;
 
 /**
- * What the member's side of a session's panel draws for the person signed in (EVT-3,
- * EVT-7, EVT-12, AGE-6), as {@see MemberSides} read it from the server, for
- * public/sessions/memberSide.blade.php. It holds words and decides nothing: whether the person may register
- * and what is missing are the server's `yours`, the amount is the server's quote, the saved card is the
- * one the server lists, and what is given back is said from the session's terms.
+ * What the member's side of a session's panel draws for the person signed in, as {@see MemberSides} read it from
+ * the server, for public/sessions/memberSide.blade.php (EVT-3, EVT-7, EVT-12, AGE-6).
  *
- * The side is in one of these states:
- *
- * - {@see REGISTER}: the person may register: who is attending where the server names other people they may register
- *   (`yours.others`, EVT-3, EVT-12), the saved card as
- *   the chosen row and another card under it, or another card alone where none is saved, and one button whose words carry the amount ("Register and pay $160"), or "Register"
- *   where there is nothing to pay. Where the server names an agreement as still to sign, the side says so
- *   by its title and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
- *   Where there is something to pay and the person was not let in with a session walk-in code, the
- *   discount code and the donation line (PAY-17, PAY-18), and, with a code or a donation
- *   kept, the quote's lines and total; every figure is the quote's.
- * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
- *   place of the button.
- * - {@see BLOCKED}: the server says a block from registering for missed classes holds for them
- *   (`registrationBlocked`, EVT-21): "Register" drawn disabled, and the server's words under it, unless
- *   the refusal of the last press already says them at the top of the side.
- * - {@see REFUSED}: the server refuses them for who they are: a certification the program requires, their
- *   age, or a session for members. "Register" drawn disabled, and the server's words under it (D312).
- * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
- *   that says what is given back, nothing given back included. Where the server says they may cancel no
- *   more (`yours.registration.mayCancel`), one sentence says it is too late in place of the button. The
- *   registration says what it rests on and what depends on it (CERT-5), and where registrations are
- *   linked to it the box warns that it cancels them too, and its button says so. Straight after registering with an agreement still to sign, the
- *   confirmation reminds them once, with the way to sign it. Where the class is over and they were marked
- *   a no-show (`yours.registration.noShow`, EVT-21), the side says "No-show", or "Excused", and beside it Appeal while
- *   it may be appealed and no appeal is on file, or the appeal's status once one is (EVT-22).
- * - {@see PAYING}: the payment of their registration is still going through: the head says the payment
- *   is in progress, the sentence that the registration is confirmed once it is, and no cancel.
- * - {@see UNKNOWN}: the server did not say what the session is to them: one sentence, and no button.
- * - {@see WAITING}: the charge of their last press, or the payment of the seat held for another card, is still being settled: that it is taking longer than
- *   usual and nothing needs paying again, a link that checks again, and the page checks again by itself.
- * - {@see JOIN}: the session is full and its waiting list open to them (EVT-31): "This class
- *   is full." where its seats stand full, and "Join the waiting list"; nothing is paid to join.
- * - {@see WAITLISTED}: they stand on its waiting list: their place in line, or the seat offered to them
- *   and until when with "Take the seat"; and "Leave the waiting list", which declines a seat offered.
- *
- * Where everyone waiting is told and a seat is open to them, the side is {@see REGISTER} with the
+ * It holds words and decides nothing: whether the person may register and what is missing are the server's `yours`,
+ * the amount is the server's quote, the saved card is the one the server lists, and what is given back is said from
+ * the session's terms. The side is in one of these states: - {@see REGISTER}: the person may register: who is
+ * attending where the server names other people they may register (`yours.others`, EVT-3, EVT-12), the saved card
+ * as the chosen row and another card under it, or another card alone where none is saved, and one button whose
+ * words carry the amount ("Register and pay $160"), or "Register" where there is nothing to pay. Where the server
+ * names an agreement as still to sign, the side says so by its title and offers to sign it now, on its own page, or
+ * to register and sign it later; the button is the same. Where there is something to pay and the person was not let
+ * in with a session walk-in code, the discount code and the donation line (PAY-17, PAY-18), and, with a code or a
+ * donation kept, the quote's lines and total; every figure is the quote's. - {@see MISSING}: the server says they
+ * may not register now: what is missing, in its own words, in place of the button. - {@see BLOCKED}: the server
+ * says a block from registering for missed classes holds for them (`registrationBlocked`, EVT-21): "Register" drawn
+ * disabled, and the server's words under it, unless the refusal of the last press already says them at the top of
+ * the side. - {@see REFUSED}: the server refuses them for who they are: a certification the program requires, their
+ * age, or a session for members. "Register" drawn disabled, and the server's words under it (`codingStandards.md`,
+ * Pages). - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
+ * that says what is given back, nothing given back included. Where the server says they may cancel no more
+ * (`yours.registration.mayCancel`), one sentence says it is too late in place of the button. The registration says
+ * what it rests on and what depends on it (CERT-5), and where registrations are linked to it the box warns that it
+ * cancels them too, and its button says so. Straight after registering with an agreement still to sign, the
+ * confirmation reminds them once, with the way to sign it. Where the class is over and they were marked a no-show
+ * (`yours.registration.noShow`, EVT-21), the side says "No-show", or "Excused", and beside it Appeal while it may
+ * be appealed and no appeal is on file, or the appeal's status once one is (EVT-22). - {@see PAYING}: the payment
+ * of their registration is still going through: the head says the payment is in progress, the sentence that the
+ * registration is confirmed once it is, and no cancel. - {@see UNKNOWN}: the server did not say what the session is
+ * to them: one sentence, and no button. - {@see WAITING}: the charge of their last press, or the payment of the
+ * seat held for another card, is still being settled: that it is taking longer than usual and nothing needs paying
+ * again, a link that checks again, and the page checks again by itself. - {@see JOIN}: the session is full and its
+ * waiting list open to them (EVT-31): "This class is full." where its seats stand full, and "Join the waiting
+ * list"; nothing is paid to join. - {@see WAITLISTED}: they stand on its waiting list: their place in line, or the
+ * seat offered to them and until when with "Take the seat"; and "Leave the waiting list", which declines a seat
+ * offered. - Where everyone waiting is told and a seat is open to them, the side is {@see REGISTER} with the
  * sentence that the first to sign up has it, and "Leave the waiting list" after the form.
  */
 final readonly class MemberSide
@@ -71,7 +64,8 @@ final readonly class MemberSide
     public const string BLOCKED = 'blocked';
 
     /**
-     * The server refuses the person for who they are, so Register is drawn disabled with its words (D312):
+     * The server refuses the person for who they are, so Register is drawn disabled with its words
+     * (`codingStandards.md`, Pages):
      * a certification the class's program requires that they neither hold nor have on its way (CERT-5,
      * EVT-12), their age on the day (AGE-6), or a session for members (EVT-3).
      */

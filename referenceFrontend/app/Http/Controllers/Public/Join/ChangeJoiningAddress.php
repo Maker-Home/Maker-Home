@@ -18,19 +18,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /join/purchases/{purchaseId}/address`: "Change it", beside the email address a visitor's joining
- * shows back (MEM-4, `cancelPurchase`). The server lets the purchase go, this browser
- * forgets it, and the plan's form is drawn again with the address put back, to be corrected. A refusal, a
- * payment under way among them, is drawn on the purchase's page in the server's words. A purchase this
- * session did not start is the page that says so.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `POST /join/purchases/{purchaseId}/address`: "Change it", beside the email address a visitor's joining shows back
+ * (MEM-4, `cancelPurchase`).
+ *
+ * The server lets the purchase go, this browser forgets it, and the plan's form is drawn again with the address put
+ * back, to be corrected. A refusal, a payment under way among them, is drawn on the purchase's page in the server's
+ * words. A purchase this session did not start is the page that says so. The press goes with the version tag of the
+ * record the form was drawn from ({@see RecordTags}), and a change made since is refused in the server's words.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class ChangeJoiningAddress
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  JoiningPurchase  $joining  The purchase this session keeps.
      * @param  PurchaseSessions  $purchases  Forgets it.
      * @param  FormOutcome  $outcome  Back to the purchase's page with a refusal.
@@ -46,9 +45,6 @@ final readonly class ChangeJoiningAddress
 
     /**
      * Let the joining go, and draw the form with the address.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): RedirectResponse|Response
     {

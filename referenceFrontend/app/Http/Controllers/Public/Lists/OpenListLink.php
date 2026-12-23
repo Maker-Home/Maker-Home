@@ -16,14 +16,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /lists/confirm?secret=…` and `GET /lists/manage?secret=…`: where the two links of a mailing list's
- * emails land (MSG-5, SEC-32, SEC-14): the link that confirms a sign-up, and the link that
- * manages an address's lists. The link's secret is exchanged at once, in the body of a call that carries no
- * person's token, and the browser is sent on to the link's page, whose address holds no secret; this address
- * is never kept and sends no referrer (App\Support\SecretFields). The token the exchange gives is kept in this
- * browser's session on the frontend's server, apart from a signed-in person's, and the link's page calls with
- * it. Opening the link changes nothing: what it does is a press on that page. A secret that does not work, or
- * a link of another type, is answered at this address with the page that says the link does not work.
+ * `GET /lists/confirm?secret=…` and `GET /lists/manage?secret=…`: where the two links of a mailing list's emails
+ * land, the link that confirms a sign-up and the link that manages an address's lists (MSG-5, SEC-32, SEC-14).
+ *
+ * The link's secret is exchanged at once, in the body of a call that carries no person's token, and the browser is
+ * sent on to the link's page, whose address holds no secret; this address is never kept and sends no referrer
+ * (App\Support\SecretFields). The token the exchange gives is kept in this browser's session on the frontend's
+ * server, apart from a signed-in person's, and the link's page calls with it. Opening the link changes nothing:
+ * what it does is a press on that page. A secret that does not work, or a link of another type, is answered at this
+ * address with the page that says the link does not work.
  */
 final readonly class OpenListLink
 {

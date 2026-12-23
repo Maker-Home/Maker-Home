@@ -27,22 +27,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /donate`: the public Donate page (PAY-18, POR-20). It lists the donation items that
- * are offered and that anyone may give, from one `listItems` with the filter `donation`, drawn as the
- * member's Store draws its card Donations: each item's name and description and a button for each price
- * with an amount set ("Give $5.00", "Give $5.00 monthly"); where the giver chooses the amount, the
- * amount, how often among the terms the item offers so, and Give. A monthly choice says when it is
- * charged, and that it is stopped by signing in, with a separate email to set up a sign-in for a giver who
- * has none. A visitor types their name and email address once for the page; a person signed in is not
- * asked, and gives as themselves. The page is one form, so every button sends the name and the address
- * typed with it ({@see GiveDonation}). With no such item the page says so in one line and offers nothing.
+ * `GET /donate`: the public Donate page, the donation items that are offered and that anyone may give, from one
+ * `listItems` with the filter `donation` (PAY-18, POR-20).
  *
- * Where the payment settings offer more than one payment plugin for what a gift's checkout pays, the form
- * draws the ways to pay once, at its top (PAY-4, {@see self::choice()}), from what the
- * offered prices the page shows say their checkout asks: one set for the gifts paid once and one, of the
- * plugins that save the card, for those that save it, each only where such a price is shown. The form
- * sends back which set pays each price ({@see self::setOf()}), so the press checks that set's choice
- * before it opens anything.
+ * Each item is drawn as the member's Store draws its card Donations: its name and description and a button for each
+ * price with an amount set ("Give $5.00", "Give $5.00 monthly"); where the giver chooses the amount, the amount,
+ * how often among the terms the item offers so, and Give. A monthly choice says when it is charged, and that it is
+ * stopped by signing in, with a separate email to set up a sign-in for a giver who has none. A visitor types their
+ * name and email address once for the page; a person signed in is not asked, and gives as themselves. The page is
+ * one form, so every button sends the name and the address typed with it ({@see GiveDonation}). With no such item
+ * the page says so in one line and offers nothing. Where the payment settings offer more than one payment plugin
+ * for what a gift's checkout pays, the form draws the ways to pay once, at its top (PAY-4), from what the offered
+ * prices the page shows say their checkout asks: one set for the gifts paid once and one, of the plugins that save
+ * the card, for those that save it, each only where such a price is shown. The form sends back which set pays each
+ * price, so the press checks that set's choice before it opens anything.
  */
 final readonly class ShowDonate
 {
@@ -120,8 +118,6 @@ final readonly class ShowDonate
 
     /**
      * Whether the page offers an item: a donation, offered and shown in the Store, that anyone may give, with a price offered.
-     *
-     * @param  Item  $item  The item.
      */
     public static function given(Item $item): bool
     {
@@ -169,8 +165,6 @@ final readonly class ShowDonate
      * {@see PaymentChoice::SAVES}), as its answer says its checkout asks; null for a price not offered or
      * whose answer says nothing of its checkout. The form sends it back for each price
      * ({@see GiveDonation::PLUGIN_SET}), so the press checks the choice of that set before it opens the gift.
-     *
-     * @param  ItemPrice  $price  The price.
      */
     public static function setOf(ItemPrice $price): ?string
     {
@@ -183,8 +177,6 @@ final readonly class ShowDonate
 
     /**
      * Whether an item offers a monthly price, set or chosen, so the page says when it is charged.
-     *
-     * @param  Item  $item  The item.
      */
     public static function offersMonthly(Item $item): bool
     {
@@ -195,7 +187,6 @@ final readonly class ShowDonate
      * Where the giver chooses the amount: what each offered price with no amount set says, by the price's
      * id, in the order the API lists them, so Give sends the price of the term chosen.
      *
-     * @param  Item  $item  The item.
      * @return array<string, string> A price's id => "One time", "Monthly".
      */
     public static function chosenPrices(Item $item): array

@@ -16,7 +16,7 @@ use App\Support\Settings\StoredSecret;
 final readonly class StoredFileKeys implements ReencryptableStore
 {
     /**
-     * @param  StoredFiles  $files  The stored files.
+     * Holds the stored files service.
      */
     public function __construct(private StoredFiles $files) {}
 

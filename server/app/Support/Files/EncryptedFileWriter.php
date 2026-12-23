@@ -123,8 +123,6 @@ final class EncryptedFileWriter
     /**
      * Write bytes, and count them into the digest.
      *
-     * @param  string  $bytes  The bytes.
-     *
      * @throws \RuntimeException When they cannot all be written.
      */
     private function put(string $bytes): void

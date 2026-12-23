@@ -23,7 +23,8 @@ use App\Support\SignIn\PersonClient;
 final readonly class ChangeAppData
 {
     /**
-     * @param  AppDataService  $appData  What apps keep.
+     * Holds what apps keep and the check of whose data a call reaches.
+     *
      * @param  AppDataCaller  $callers  Whose app data the call reaches.
      */
     public function __construct(
@@ -34,7 +35,6 @@ final readonly class ChangeAppData
     /**
      * Change it.
      *
-     * @param  ChangeAppDataRequest  $request  The change.
      * @param  Person  $personId  The person the path names.
      * @param  PersonClient  $clientId  The app the path names, as the person has it.
      * @return AppData|Refusal A refusal where the call comes through another app, the one an app that does

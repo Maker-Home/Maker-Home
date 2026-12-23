@@ -11,11 +11,12 @@ use App\ApiClient\Refusal;
 use App\Contracts\Pause;
 
 /**
- * The wait for a payment to settle before the page says what came of it (D222, PAY-16,
- * PAY-24). A worker carries the charge out after the request that ordered it, so the page reads it again a
- * few times, a moment apart, and shows the result the first time it is settled. Where it is still not
- * settled after those reads, the page says so with a link that checks again, which public/assets/parts.js
- * reads again by itself. A read never charges anything.
+ * The wait for a payment to settle before the page says what came of it (PAY-16, PAY-24).
+ *
+ * A worker carries the charge out after the request that ordered it, so the page reads it again a few
+ * times, a moment apart, and shows the result the first time it is settled. Where it is still not settled
+ * after those reads, the page says so with a link that checks again, which public/assets/parts.js reads
+ * again by itself. A read never charges anything.
  */
 final readonly class CheckoutWait
 {
@@ -25,16 +26,12 @@ final readonly class CheckoutWait
     /** How long it pauses between two reads, in milliseconds. */
     public const int PAUSE_MILLISECONDS = 500;
 
-    /**
-     * @param  Pause  $pause  The pause between two reads.
-     */
+    /** Pauses between two reads. */
     public function __construct(private Pause $pause) {}
 
     /**
      * Read a checkout until it is settled, or until the reads are used up.
      *
-     * @param  ApiClient  $api  The API.
-     * @param  KeptCheckout  $kept  The checkout, with its secret.
      * @return CheckoutsCheckout|Refusal The checkout as last read; the refusal of a read, which ends the wait.
      */
     public function checkout(ApiClient $api, KeptCheckout $kept): CheckoutsCheckout|Refusal
@@ -51,8 +48,6 @@ final readonly class CheckoutWait
     /**
      * Read a charge to a saved method until it is settled, or until the reads are used up.
      *
-     * @param  ApiClient  $api  The API.
-     * @param  string  $chargeId  The charge's id.
      * @return PaymentsCharge|Refusal The charge as last read; the refusal of a read, which ends the wait.
      */
     public function charge(ApiClient $api, string $chargeId): PaymentsCharge|Refusal

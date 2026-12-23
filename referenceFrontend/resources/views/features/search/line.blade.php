@@ -1,5 +1,5 @@
 {{--
-    One line of a search (D212): the record's title and its detail as the server drew them
+    One line of a search (ADM-13): the record's title and its detail as the server drew them
     from the record, with the words that matched marked (App\Support\Search\MarkedPieces, each piece
     escaped). `line` is an App\ApiClient\SearchResult, `group` its App\ApiClient\SearchGroup, and `area`
     the App\Enums\SearchArea, which names the record's own page in this area, or none where the frontend

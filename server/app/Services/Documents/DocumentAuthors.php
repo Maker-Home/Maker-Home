@@ -15,8 +15,7 @@ use Illuminate\Http\Request;
 /**
  * Who makes a version of a document (CNT-4, API-22): the person a token names, alone or beside a
  * key, or an integration key that calls alone, which the version then names in place of a person, and the audit
- * trail names too. Making a document, publishing a version, retiring one and putting or removing a file each
- * write a version, so each asks here.
+ * trail names too.
  */
 final readonly class DocumentAuthors
 {

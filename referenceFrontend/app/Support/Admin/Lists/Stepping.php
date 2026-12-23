@@ -21,26 +21,21 @@ use Illuminate\Routing\Router;
  * Stepping from a record's page to its neighbors in the list it was opened from (ADM-1,
  * R559): the page's query carries the list's address in one field ({@see ListUrl::FIELD}), which is
  * read only where it is the address of the record's own list, named by its route and its operation, since a
- * page may hold more than one list, and registered to step through ({@see ListRegistry::steppable()}), and then
- * by that list's reader, so a record's id is never sent to the read of another list's neighbors. The list's
- * read of neighbors is asked with the same filters and order, and no page. The record's links carry the same address, so stepping keeps the view, since the view is
- * in the address. Given anything it cannot check, or where the read fails, there is no way to step and,
- * for an address it cannot check, nothing is called. Nothing is kept anywhere.
+ * page may hold more than one list, and registered to step through, and then by that list's reader, so a
+ * record's id is never sent to the read of another list's neighbors.
  *
- * A search is stepped through as a list is: where the address is the admin's page of the lines of the
- * record's own group ({@see SearchArea::steps()}), found from the record page's route, the page's query also
- * carries the result's place among the group's lines ({@see self::AT}), and the server's read of a
- * result's neighbors is asked with the words and that place. It answers no place, so none is drawn.
- *
- * A page that reads several things at once asks for the neighbors with the round after its record is
- * given ({@see self::ask()}), so nothing about a record is read before the record itself, and draws the
- * way to step from that call ({@see self::drawn()}); {@see self::steps()} asks and draws at once.
- *
- * A record whose page's path names more than the record, as a change request's names its class, gives the
- * route's other parameters, fixed for every neighbor, since every neighbor of its list shares them.
- *
- * A neighbor whose id the record page's route would not take, by the route's own constraint on the
- * parameter, is not offered: there is no Previous or no Next for it.
+ * The list's read of neighbors is asked with the same filters and order, and no page, in the round after
+ * the record itself is given, so nothing about a record is read before the record. The record's links carry
+ * the same address, so stepping keeps the view, since the view is in the address. Given anything it cannot
+ * check, or where the read fails, there is no way to step and, for an address it cannot check, nothing is
+ * called. Nothing is kept anywhere. A search is stepped through as a list is: where the address is the
+ * admin's page of the lines of the record's own group ({@see SearchArea::steps()}), found from the record
+ * page's route, the page's query also carries the result's place among the group's lines ({@see self::AT}),
+ * and the server's read of a result's neighbors is asked with the words and that place; it answers no
+ * place, so none is drawn. A record whose page's path names more than the record, as a change request's
+ * names its class, gives the route's other parameters, fixed for every neighbor, since every neighbor of
+ * its list shares them. A neighbor whose id the record page's route would not take, by the route's own
+ * constraint on the parameter, is not offered: there is no Previous or no Next for it.
  */
 final readonly class Stepping
 {

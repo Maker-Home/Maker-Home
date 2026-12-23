@@ -11,7 +11,7 @@ use Dom\Text;
 
 /**
  * HTML as Markdown of the subset a document's text is written in ({@see DocumentText::MARKDOWN}), and of
- * nothing beyond it (CNT-7, MIG-6): what an outside system keeps as HTML, such as an
+ * nothing beyond it (CNT-7, MIG-6): what an outside system keeps as HTML, such as a
  * session's description, read so that its headings, lists, emphasis and links stand.
  *
  * Paragraphs stand apart with a blank line between them, and a line break inside one is a backslash at
@@ -23,9 +23,7 @@ use Dom\Text;
  * term or a definition is a line of its own, and the cells of a row stand side by side. A picture, a
  * script, a style, a frame and everything else that is not text is dropped, entities are decoded, a space
  * that does not break is a plain space, spaces run together as a browser runs them, and runs of blank
- * lines are made one.
- *
- * Text is never drawn as markup: a character the subset would read as a mark is escaped with a backslash,
+ * lines are made one. Text is never drawn as markup: a character the subset would read as a mark is escaped with a backslash,
  * as CommonMark escapes it (`\`, `*`, `_`, `[`, `]`, `<`, an `&` that would begin an entity, and `#`, `>`,
  * `-`, `+`, `=` or a number's `.` or `)` at a line's start). A bare `http` or `https` address in the text
  * is left as it is, since the subset makes it a link. A character a document's body does not take

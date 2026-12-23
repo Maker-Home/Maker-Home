@@ -28,14 +28,14 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /pay/{recoveryCaseId}/checkouts`: the press on a pay link's page (PAY-24, SEC-32,
- * D130). With the link's token, it reads the case's invoices again and starts the checkout of what is
- * owed on them, at the plugin chosen of those offered for recurring charges that save a card, since the
- * checkout saves the card entered ({@see PaymentChoice}), saving it, which then replaces the saved one with no
- * reauthentication, with the answer to the check public checkout asks where the press carries one
- * ({@see ChallengePages::answer()}). The browser goes on to the checkout page; once it is paid, the link's token is dropped there.
- * A refusal goes back to the link's page in plain words. Where the browser holds no token for the case, the
- * link's page says to open the link again.
+ * `POST /pay/{recoveryCaseId}/checkouts`: the press on a pay link's page (PAY-24, SEC-32).
+ *
+ * With the link's token, it reads the case's invoices again and starts the checkout of what is owed on them, at the
+ * plugin chosen of those offered for recurring charges that save a card, since the checkout saves the card entered
+ * ({@see PaymentChoice}), saving it, which then replaces the saved one with no reauthentication, with the answer to
+ * the check public checkout asks where the press carries one ({@see ChallengePages::answer()}). The browser goes on
+ * to the checkout page; once it is paid, the link's token is dropped there. A refusal goes back to the link's page
+ * in plain words. Where the browser holds no token for the case, the link's page says to open the link again.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class PayByLink
@@ -66,9 +66,6 @@ final readonly class PayByLink
 
     /**
      * Start the checkout of what the case owes.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $recoveryCaseId  The case the link is for.
      */
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
@@ -103,10 +100,6 @@ final readonly class PayByLink
      * page keeps the key where the outcome is not known ({@see IdempotencyKeys::forForm()}), so a press after
      * an answer that did not arrive repeats that sending and begins no second checkout.
      *
-     * @param  Request  $request  The form.
-     * @param  Refusal  $refusal  The refusal.
-     * @param  string  $operation  The operation refused.
-     * @param  string  $page  The link's page.
      * @param  string  $key  The idempotency key the press carried.
      */
     private function refused(Request $request, Refusal $refusal, string $operation, string $page, string $key): RedirectResponse

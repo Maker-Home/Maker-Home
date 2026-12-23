@@ -18,7 +18,7 @@ use App\ApiClient\Tool;
 use App\ApiClient\ToolSessionMode;
 
 /**
- * A tool or an area as the admin pages draw it (ACC-29, ACC-12, D284, D285): the two
+ * A tool or an area as the admin pages draw it (ACC-29, ACC-12): the two
  * records share their facts but one each, so the Tools page and the Areas page, and a tool's page and an
  * area's, share their templates. A tool names the area it belongs to; an area names the area it is inside
  * and its address. A value taken from an area above names that area. Its requirements are the
@@ -48,7 +48,7 @@ final readonly class PlaceShown
      * @param  bool  $retired  Whether it is retired.
      * @param  ?list<PlaceRequirement>  $requirements  The certifications it requires, its own and those from above, where the API gave them; null otherwise.
      * @param  ?list<PlaceAgeLine>  $ageLines  Its line for every age band, youngest first, where the API gave them; null otherwise.
-     * @param  ?string  $etag  Its version tag as the API gave it, which a form that changes it sends back (RecordTags); null where it was drawn without one.
+     * @param  ?string  $etag  Its version tag as the API gave it, which a form that changes it sends back (RecordTags); null where the page drew it without one.
      * @param  ?bool  $inUse  For a tool, whether a session is open at it now (ACC-9); null for an area.
      * @param  ToolSessionMode|string|null  $sessionMode  For a tool, how its sessions run; null for an area.
      * @param  ?int  $sessionSeconds  For a tool, how long a session runs, in seconds; null for an area.
@@ -121,7 +121,7 @@ final readonly class PlaceShown
     /**
      * The pieces of hardware the API gave, each of its type.
      *
-     * @param  ?array<mixed>  $hardware  As the client read it; null where it was left out.
+     * @param  ?array<mixed>  $hardware  As the client read it; null where the API left it out.
      * @return ?list<Hardware>
      */
     private static function pieces(?array $hardware): ?array

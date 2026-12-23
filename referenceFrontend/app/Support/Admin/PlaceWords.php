@@ -14,8 +14,6 @@ final class PlaceWords
 {
     /**
      * A type's word, as a heading or a button says it: `Tool`, `Area`.
-     *
-     * @param  HardwareLocationType  $type  The type.
      */
     public static function noun(HardwareLocationType $type): string
     {
@@ -24,8 +22,6 @@ final class PlaceWords
 
     /**
      * A type's word in a sentence, with its article: `a tool`, `an area`.
-     *
-     * @param  HardwareLocationType  $type  The type.
      */
     public static function one(HardwareLocationType $type): string
     {
@@ -34,8 +30,6 @@ final class PlaceWords
 
     /**
      * The plural, as a page's title says it: `Tools`, `Areas`.
-     *
-     * @param  HardwareLocationType  $type  The type.
      */
     public static function plural(HardwareLocationType $type): string
     {
@@ -44,8 +38,6 @@ final class PlaceWords
 
     /**
      * The start of the name of each of a type's routes: `admin.tools.`, `admin.areas.`.
-     *
-     * @param  HardwareLocationType  $type  The type.
      */
     public static function routes(HardwareLocationType $type): string
     {
@@ -54,8 +46,6 @@ final class PlaceWords
 
     /**
      * The status in words: `In service`, or `Out of service` and its reason.
-     *
-     * @param  PlaceShown  $place  The tool or the area.
      */
     public static function status(PlaceShown $place): string
     {

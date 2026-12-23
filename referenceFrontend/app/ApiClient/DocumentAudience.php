@@ -15,7 +15,7 @@ final readonly class DocumentAudience
      * The fields, as the contract names them.
      *
      * @param  PeopleSetKey|string  $set  The set of people the document is shown to.
-     * @param  PeopleSetRecord|null  $record  The plan, role or certification the set names; null for a set that names none, or one no longer on record.
+     * @param  PeopleSetRecord|null  $record  The plan, role or certification the set names; null for a set that names none, or one not on record.
      */
     public function __construct(
         public PeopleSetKey|string $set,

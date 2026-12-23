@@ -93,7 +93,6 @@ final class DocumentMarkdown
      * What one node of the library's tree is drawn as: one node of the frontend's, or several where a link
      * or a picture refused is drawn as the text it was typed as.
      *
-     * @param  Node  $node  The node.
      * @param  list<string>  $fileIds  The ids of the document's own files.
      * @return list<DocumentNode>
      */
@@ -119,7 +118,6 @@ final class DocumentMarkdown
     /**
      * A heading: of level 1 to 3 a heading, and deeper a paragraph that begins with its # marks as typed.
      *
-     * @param  Heading  $heading  The heading.
      * @param  list<string>  $fileIds  The ids of the document's own files.
      */
     private static function heading(Heading $heading, array $fileIds): DocumentNode
@@ -136,7 +134,6 @@ final class DocumentMarkdown
     /**
      * A list, bulleted or numbered, with whether it is tight and a numbered list's first number.
      *
-     * @param  ListBlock  $list  The list.
      * @param  list<string>  $fileIds  The ids of the document's own files.
      */
     private static function itemList(ListBlock $list, array $fileIds): DocumentNode
@@ -156,7 +153,6 @@ final class DocumentMarkdown
      * A link: to an address of the three schemes a link, to one of the document's files a file, and
      * anything else the text it was typed as.
      *
-     * @param  Link  $link  The link.
      * @param  list<string>  $fileIds  The ids of the document's own files.
      * @return list<DocumentNode>
      */
@@ -183,7 +179,6 @@ final class DocumentMarkdown
      * A picture: of one of the document's files a picture, and of anything else the text it was typed as,
      * with no picture fetched.
      *
-     * @param  Image  $image  The picture.
      * @param  list<string>  $fileIds  The ids of the document's own files.
      * @return list<DocumentNode>
      */
@@ -203,7 +198,6 @@ final class DocumentMarkdown
      * and anything inside a line as text. This is what keeps a construct the reader was never meant to
      * draw, whatever made it, from being drawn as anything but text.
      *
-     * @param  Node  $node  The node.
      * @return list<DocumentNode>
      */
     private static function typed(Node $node): array
@@ -235,8 +229,6 @@ final class DocumentMarkdown
     /**
      * The text of a node and of all it holds, as typed, a line end read as a space: a picture's
      * description, or the whole of a node drawn as text.
-     *
-     * @param  Node  $node  The node.
      */
     private static function plain(Node $node): string
     {
@@ -257,7 +249,6 @@ final class DocumentMarkdown
     /**
      * The address and title of a link or a picture drawn as text, as they are written between the brackets.
      *
-     * @param  string  $url  The address.
      * @param  ?string  $title  The title, where one was given.
      */
     private static function destination(string $url, ?string $title): string
@@ -268,7 +259,7 @@ final class DocumentMarkdown
     /**
      * Nodes with each run of text joined into one, and empty text left out.
      *
-     * @param  list<DocumentNode>  $nodes  The nodes.
+     * @param  list<DocumentNode>  $nodes
      * @return list<DocumentNode>
      */
     private static function joined(array $nodes): array
@@ -292,8 +283,6 @@ final class DocumentMarkdown
 
     /**
      * Text, exactly as typed.
-     *
-     * @param  string  $text  The text.
      */
     private static function text(string $text): DocumentNode
     {

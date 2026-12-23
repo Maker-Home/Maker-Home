@@ -107,8 +107,8 @@ interface SignInStore
 
     /**
      * Whether this request has served a signed-in person: a token is held now, or one was read, kept or
-     * renewed earlier in the request and the sign-in ended after (a refused renewal, or the API no
-     * longer taking the token), so a page made from that person's calls is still theirs.
+     * renewed earlier in the request and the sign-in ended after (a refused renewal, or the API's
+     * refusal of the token), so a page made from that person's calls is still theirs.
      */
     public function servedSignedIn(): bool;
 }

@@ -35,52 +35,45 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal`: the member's home, made for a phone first (docs/design.md section 12, POR-1, POR-6).
- * The calendar stands at its centre, and the cards stand beside it on a wide screen; on a phone what is
- * left to finish comes first, then the calendar, then the rest. Each card shows what one operation answers:
+ * `GET /portal`: the member's home, made for a phone first (POR-1, POR-6): the calendar at its centre, with
+ * the cards beside it on a wide screen, and on a phone what is left to finish first, then the calendar,
+ * then the rest.
  *
- * - **The standing:** at the top, a warning only where the membership's standing asks something of the
- *   person or stops it counting (`readPerson`, which carries the memberships not ended, and the standing of
- *   one that has ended): none ever, with "Become a member"; lapsed or ended, with "Join again"; canceled,
- *   with the day it ends and "Keep membership" (`reactivateMembership`); suspended. The membership's facts
- *   are on Billing (POR-19).
- * - **Announcements:** at the top, the newest current announcements, read in one call
- *   ({@see HomeAnnouncements}); not drawn where there is none (MSG-12).
- * - **The calendar:** the sessions the server lists for the person, those for members among them, each
- *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
- * - **A block:** while a block from registering for missed classes holds (`readPerson`'s
- *   `registrationBlockedUntil`), a warning at the top of the page that names the day it ends and says the
- *   classes held stay the person's (EVT-21).
- * - **To finish:** first, a warning for a missed class not yet acknowledged (`readPerson`'s `noShowWarning`),
- *   with the way to acknowledge it (`acknowledgeNoShow`), and Appeal, which opens in the modal, while the
- *   registration (`readRegistration`) says its last day to appeal has not passed and no appeal of it
- *   is on file; once one is, the appeal's status in its place (EVT-22); an address for messages not yet confirmed, with the way to send its link again
- *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
- *   (SEC-2); an agreement the person is not
- *   current in (`listPersonAgreements`), with the way to its signing page, which comes back here. Not drawn when nothing is
- *   left.
- * - **What you owe:** owed, overdue and in credit, as the person's record carries them (`readPerson`).
- *   Not drawn when all are nothing.
- * - **Your children:** each child the person is a guardian of, leading to the child's page.
- * - The cards later packages add (App\Support\Portal\PortalSlots).
- *
- * The home is the shell every other page is reached from, so it always opens: what the API refused is
- * told in the API's own words in the card it would have filled. A figure no operation gives is never
- * worked out here.
- *
- * The page asks for its reads at once where they do not depend on each other ({@see ApiPool}), before
- * anything is drawn. The read of who is calling goes first, alone. Then, together, what needs the person's
- * id or nothing: the organization and the payment problem's cases, which the shell asks for every page of
- * the portal (App\Http\Middleware\AskShellReads), the announcements, the session categories and the person's
- * record. Then, together, what needs those answers: the calendar's sessions (and the busy times where its view
- * draws them), what the cards read ({@see PortalSlots::readers()}: the card "Yours"' own list among them,
- * for every person), the classes on today of a person who teaches, for Utilities, and the registration of
- * a missed class. What waits on those answers is read in turn as the page is drawn: a list's next page,
- * and the agreements where the record could not carry them. One refused or failed read costs only its own card.
- *
- * Every press acts in place (public/assets/parts.js): Keep membership redraws the standing's warning
- * ({@see self::STANDING}), and Acknowledge, Send the link again, and Appeal and the signing page, which
- * open in the modal, redraw To finish ({@see self::TO_FINISH}), each with its refusal inside it.
+ * Each card shows what one operation answers. The standing, at the top, is a warning only where the
+ * membership's standing asks something of the person or stops it counting (`readPerson`, which carries the
+ * memberships not ended, and the standing of one that has ended): none ever, with "Become a member"; lapsed
+ * or ended, with "Join again"; canceled, with the day it ends and "Keep membership" (`reactivateMembership`);
+ * suspended; the membership's facts are on Billing (POR-19). Announcements, at the top, are the newest
+ * current ones, read in one call ({@see HomeAnnouncements}), and not drawn where there is none (MSG-12).
+ * The calendar is the sessions the server lists for the person, those for members among them, each with
+ * the price the server says they pay (App\Services\Calendar\CalendarFeed). While a block from registering
+ * for missed classes holds (`readPerson`'s `registrationBlockedUntil`), a warning at the top of the page
+ * names the day it ends and says the classes held stay the person's (EVT-21). To finish holds, first, a
+ * warning for a missed class the person has not acknowledged (`readPerson`'s `noShowWarning`), with the
+ * way to acknowledge it (`acknowledgeNoShow`), and Appeal, which opens in the modal, while the registration
+ * (`readRegistration`) says its last day to appeal has not passed and no appeal of it is on file, and once
+ * one is, the appeal's status in its place (EVT-22); an address for messages the person has not confirmed,
+ * with the way to send its link again (`sendEmailConfirmationLink`); a role held with no second factor,
+ * which every admin signs in with (SEC-2); and an agreement the person is not current in
+ * (`listPersonAgreements`), with the way to its signing page, which comes back here; it is not drawn when
+ * nothing is left. What you owe is owed, overdue and in credit, as the person's record carries them
+ * (`readPerson`), not drawn when all are nothing. Your children is each child the person is a guardian of,
+ * leading to the child's page. The other cards are those other parts add through the portal's slots
+ * (App\Support\Portal\PortalSlots). The home is the shell every other page is reached from, so it always
+ * opens: what the API refused is told in the API's own words in the card it would have filled, and a figure
+ * no operation gives is never worked out here. The page asks for its reads at once where they do not depend
+ * on each other ({@see ApiPool}), before anything is drawn: the read of who is calling first, alone; then,
+ * together, what needs the person's id or nothing, the organization and the payment problem's cases, which
+ * the shell asks for every page of the portal (App\Http\Middleware\AskShellReads), the announcements, the
+ * session categories and the person's record; then, together, what needs those answers, the calendar's
+ * sessions (and the busy times where its view draws them), what the cards read ({@see PortalSlots::readers()}:
+ * the card "Yours"' own list among them, for every person), the classes on today of a person who teaches,
+ * for Utilities, and the registration of a missed class. What waits on those answers is read in turn as the
+ * page is drawn: a list's next page, and the agreements where the record could not carry them. One refused
+ * or failed read costs only its own card. Every press acts in place (public/assets/parts.js): Keep
+ * membership redraws the standing's warning ({@see self::STANDING}), and Acknowledge, Send the link again,
+ * and Appeal and the signing page, which open in the modal, redraw To finish ({@see self::TO_FINISH}), each
+ * with its refusal inside it.
  */
 final readonly class ShowHome
 {
@@ -107,12 +100,11 @@ final readonly class ShowHome
      * @param  IdempotencyKeys  $keys  The idempotency key of the form that sends the link again.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
-     * @param  CalendarFeed  $calendar  The calendar.
      * @param  UrlGenerator  $urls  The page's own address.
      * @param  OrganizationTime  $moments  The organization's time zone, in which the day a block ends is told.
      * @param  ClockInterface  $clock  Now, against the last day to appeal a missed class.
      * @param  HomeAnnouncements  $announcements  The Announcements card.
-     * @param  PortalSlots  $slots  The cards and banners later packages add, with the readers they draw from.
+     * @param  PortalSlots  $slots  The cards and banners other parts add, with the readers they draw from.
      * @param  Container  $container  The request's instance of each of those readers.
      * @param  TeachingSessions  $teaching  The classes on today of a person who teaches, for Utilities.
      */
@@ -143,15 +135,13 @@ final readonly class ShowHome
     {
         // Who is calling, alone and first: every read after it needs it.
         $this->access->token();
-        // Round 1, what needs the person's id or nothing. The page draws the agreements beside the record,
-        // so they come with it in one call.
+        // The page draws the agreements beside the record, so they come with it in one call.
         $this->moments->ask();
         $this->announcements->ask();
         $this->calendar->askCategories();
         $this->person->draws(PersonInclude::Agreements);
         $this->person->ask();
         $this->pool->send();
-        // Round 2, what needs round 1's answers.
         $record = $this->person->record();
         $person = $record instanceof Person ? $record : null;
         $admin = $person !== null && $this->access->hasRolePermission();

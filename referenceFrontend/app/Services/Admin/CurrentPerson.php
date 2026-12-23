@@ -20,11 +20,10 @@ use App\Support\Kit\PictureUrl;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who is signed in, and what the API says they may do (R580, PRM-8, PRM-11): the one read
- * of who is calling, `readCurrentToken`, gives the person's id, name, sign-in address and whether they
- * have a picture, and the permission keys they hold, so a page's frame asks nothing else about the caller. The admin menu offers
- * a screen by these answers, and nothing here decides what a person may do: a screen still asks the API,
- * which refuses what the person may not.
+ * Who is signed in, and what the API says they may do (API-25, PRM-8, PRM-11): the read of who is calling,
+ * `readCurrentToken`, gives the person's id, name, sign-in address, whether they have a picture and the
+ * permission keys they hold, so a page's frame asks nothing else about the caller. Nothing here decides what
+ * a person may do: a screen still asks the API, which refuses what the person may not.
  *
  * One instance serves one request, so the token is asked for once in a request and never kept past it
  * (SEC-62): a change of role shows on the next page. Nobody signed in, a refusal or an answer the client
@@ -51,7 +50,6 @@ final class CurrentPerson
     private ?Person $own = null;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  SignedInSession  $session  Whether anyone is signed in.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      */
@@ -93,9 +91,8 @@ final class CurrentPerson
 
     /**
      * Ask for something that needs who is calling as soon as the token has been read, and at once where it
-     * has been (App\Http\Middleware\AskShellReads: the reads of the shell that need the person's id, which
-     * then go in the page's first round). It is asked only where something reads the token, so a request
-     * that never asks who is calling asks nothing for it.
+     * has been. It is asked only where something reads the token, so a request that never asks who is
+     * calling asks nothing for it.
      *
      * @param  \Closure(): void  $ask  What to ask; it adds reads to the request's pool and sends nothing.
      */
@@ -195,8 +192,8 @@ final class CurrentPerson
 
     /**
      * Whether the person may make a call of the API on their own record: as {@see mayCall()}, or as the
-     * record's own person, where the operation is built in for them (or for a member in good standing, and
-     * they are one). A page of the person's own asks this, so a member is offered what the server would answer.
+     * record's own person, for an operation built in for them (or for a member in good standing, and they
+     * are one).
      *
      * @param  string  $operationId  The operation's id, as the client names its method.
      */
@@ -207,10 +204,9 @@ final class CurrentPerson
 
     /**
      * Whether the person may make a call of the API on a record they stand in these relationships to: as
-     * {@see mayCall()}, or where the operation is built in for one of them (for each of its records, all
-     * of those it names). The page works out the relationships from the record it has read (the person's
-     * own id, the class's instructors, the membership's payer), and only what it read; the API still
-     * refuses what the person may not do.
+     * {@see mayCall()}, or for an operation built in for one of them (for each of its records, all of those
+     * it names). The relationships come from the record read (the person's own id, the class's instructors,
+     * the membership's payer), and only what was read; the API still refuses what the person may not do.
      *
      * @param  string  $operationId  The operation's id, as the client names its method.
      * @param  list<Relationship>  $relationships  What the person is to the record.
@@ -238,8 +234,8 @@ final class CurrentPerson
      * Whether the person is known not to be allowed a call on a record they stand in these relationships to:
      * the token in use was read, and neither its permissions nor a relationship give the call
      * ({@see mayCallAs()}). Where the token could not be read, or the sign-in has ended, nothing is known, and
-     * the answer is false: the press is sent, and the server answers it in its own words. A press asks this
-     * before it sends anything (App\Services\Admin\FormOutcome::notPermitted()); the server still decides.
+     * the answer is false: the press is sent, and the server answers it in its own words. The server still
+     * decides.
      *
      * @param  string  $operationId  The operation's id, as the client names its method.
      * @param  list<Relationship>  $relationships  What the person is to the record, where the press knows it.
@@ -251,12 +247,10 @@ final class CurrentPerson
 
     /**
      * Whether the person may make a call of the API, on any record: whether the operation is public, or they
-     * hold the permission it asks, or it is built in for anyone signed in, or, built in alone for members in
-     * good standing, they are one, as the generated client carries it ({@see OperationPermission}). What a
+     * hold the permission it asks, or it is one built in for anyone signed in, or, built in alone for members
+     * in good standing, they are one, as the generated client carries it ({@see OperationPermission}). What a
      * relationship to one record gives is not known here ({@see mayCallAs()}). An operation the client does
-     * not have is refused and told in the log. A control and a read a page makes only when it is allowed ask
-     * this, by the operation's id, so neither is enabled by a permission other than its call's; the API still
-     * refuses what the person may not do.
+     * not have is refused and told in the log. The API still refuses what the person may not do.
      *
      * @param  string  $operationId  The operation's id, as the client names its method.
      */
@@ -285,8 +279,8 @@ final class CurrentPerson
 
     /**
      * Whether the person may open another person's page (`readPerson`): as {@see mayCall()}, or by what
-     * they are to that person ({@see relationshipsTo()}). A list's link to a person asks this, so a
-     * guardian, a household's payer or one of its adults is offered the page the server answers them.
+     * they are to that person ({@see relationshipsTo()}), so a guardian, a household's payer or one of its
+     * adults is offered the page the server answers them.
      *
      * @param  string  $personId  The person the link leads to.
      */
@@ -298,8 +292,8 @@ final class CurrentPerson
     /**
      * Whether the person may open another person's page, as far as is known with no read: it is their own,
      * or they may read people ({@see mayCall()}). What a relationship gives needs their own record
-     * ({@see mayOpenPerson()}), so a name drawn by <x-person-link> on a page that reads no such record is
-     * plain text for a guardian or a household's people.
+     * ({@see mayOpenPerson()}), so with no such record read a guardian or a household's people are not known
+     * to be allowed.
      *
      * @param  string  $personId  The person the link leads to.
      */

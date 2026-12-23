@@ -31,7 +31,6 @@ final readonly class BeginAuthenticatorSetUp
     public const string FORM = 'addAuthenticator';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose app it is.
      * @param  FormOutcome  $outcome  Back to How you sign in, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  How you sign in.
@@ -47,8 +46,6 @@ final readonly class BeginAuthenticatorSetUp
 
     /**
      * Begin the set-up and show its secret, once.
-     *
-     * @param  Request  $request  The press.
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {

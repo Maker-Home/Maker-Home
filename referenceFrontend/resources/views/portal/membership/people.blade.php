@@ -1,9 +1,9 @@
 {{--
-    The people on a plan that covers more than one person (MEM-2, D271, D273), on the member's
+    The people on a plan that covers more than one person (MEM-2, ACC-18), on the member's
     Billing page and on the admin's membership page: drawn only where the API gives the membership's people,
     which it gives to the payer and to an admin who may add people. "People on this plan (2 of 4)" counts the
     payer, each other person and each invitation that waits. A plan's people are adults first, so each row has a name and a status, and an age group only for a person under 18:
-    "Added", "Link sent" or "Signed in", or for an adult not yet on it "Invited", "Declined" or "Expired". A child
+    "Added", "Link sent" or "Signed in", or for an adult who is not on it "Invited", "Declined" or "Expired". A child
     who has not signed in also reads that they come in with the payer. A row offers "Send again", with an email
     field only while no link was ever sent, since an address is given once, and "Remove". "Add a person", in the
     card's head, opens the form that asks a legal name, an email and an age group in a modal

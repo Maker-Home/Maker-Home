@@ -31,7 +31,6 @@ use Psr\Clock\ClockInterface;
  * (`listPrograms`, every page up to {@see self::MOST_PAGES}), the coming classes with no instructor, today
  * through {@see TeachingSessions::DAYS} days ahead (`listSessions` with `needsTeacher`), and, for a person on
  * any program's list of instructors, their open offers (`listPersonTeachingOffers`), sent together.
- *
  * Program, a dropdown in two groups ({@see TeachingChoice}); a `programId` in the query chooses that program's
  * line at the start. Dates you can teach, for a program the person offers to teach, and What you know about
  * it, required, then Send ({@see ApplyToTeach}). A refused read is the page's refusal. A refusal of Send

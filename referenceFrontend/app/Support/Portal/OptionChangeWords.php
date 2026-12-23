@@ -71,8 +71,6 @@ final class OptionChangeWords
 
     /**
      * What a change to one option costs or gives back, as the server answers it.
-     *
-     * @param  PricingLevelChangeOption  $option  The option.
      */
     public static function money(PricingLevelChangeOption $option): string
     {
@@ -94,7 +92,6 @@ final class OptionChangeWords
     /**
      * The name of an option of a session, by its id; the id itself where the session's answer does not name it.
      *
-     * @param  Session  $session  The session.
      * @param  string  $levelId  The option's id.
      */
     public static function name(Session $session, string $levelId): string

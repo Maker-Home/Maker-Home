@@ -11,7 +11,7 @@
     one canceled whose money is not refunded yet, how much and that the treasurer will refund it. Then what
     it rests on and what depends on it (portal.registrations.onItsWay). Where registrations are linked to it
     ($linked), the link cannot cancel them together, so Cancel is drawn disabled with the warning and the words
-    that it is done signed in, and Sign in beside them (D312); a refusal from the server is drawn in its words. Store
+    that it is done signed in, and Sign in beside them (`codingStandards.md`, Pages); a refusal from the server is drawn in its words. Store
     items where the session lists any ($itemIds, portal.registrations.storeItems). The
     page is the link's one record, and canceling may give money back: its confirm is a page of its own
     (`page`), and the page is drawn again with what it did. Then Messages (EVT-46), a part of its own

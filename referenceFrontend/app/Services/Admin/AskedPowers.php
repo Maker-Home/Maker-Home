@@ -11,8 +11,8 @@ use App\ApiClient\RoleGrant;
 use App\ApiClient\RoleList;
 
 /**
- * The reads of the card "Roles" that {@see PersonPowers::ask()} added to the request's pool,
- * with the sources they are of, from which {@see PersonPowers::drawn()} draws the lines.
+ * The reads of the card "Roles" added to the request's pool, with the sources they are of, from which the
+ * card's lines are drawn.
  */
 final readonly class AskedPowers
 {

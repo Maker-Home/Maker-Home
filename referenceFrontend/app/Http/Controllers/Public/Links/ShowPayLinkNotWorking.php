@@ -9,10 +9,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The page a pay link answers with, at the link's own address, when it does not work (SEC-32,
- * PAY-24): it ran out, what it paid is paid already, or it was never one. It says so in the API's own
- * words where the API gave a reason this frontend may show, such as a wait, and offers to sign in, where
- * what is owed can be paid on the Billing page.
+ * The page a pay link answers with, at the link's own address, when it does not work: it ran out, what it paid is
+ * paid already, or it was never one (SEC-32, PAY-24).
+ *
+ * It says so in the API's own words where the API gave a reason this frontend may show, such as a wait, and offers
+ * to sign in, where what is owed can be paid on the Billing page.
  */
 final readonly class ShowPayLinkNotWorking
 {

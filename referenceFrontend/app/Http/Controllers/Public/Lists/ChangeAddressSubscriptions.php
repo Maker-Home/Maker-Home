@@ -21,13 +21,14 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `PUT /lists/addresses/{addressId}`: the presses on the page a link to manage an address's lists opens
- * (MSG-5, SEC-32, `changeAddressSubscriptions`), with the link's token and never a
- * signed-in person's. Save the choices sends the lists ticked, and every other list shown is left; Leave
- * every list, one press, leaves them all, a list everyone gets included. Back to the page, which says
- * what was done, or shows the API's refusal. Where this browser holds no token for the address, the page
- * says to open the link again. Each press goes with the version tag the page was drawn with
- * ({@see RecordTags}), and a change made since is refused in the server's words.
+ * `PUT /lists/addresses/{addressId}`: the presses on the page a link to manage an address's lists opens, with the
+ * link's token and never a signed-in person's (MSG-5, SEC-32, `changeAddressSubscriptions`).
+ *
+ * Save the choices sends the lists ticked, and every other list shown is left; Leave every list, one press, leaves
+ * them all, a list everyone gets included. Back to the page, which says what was done, or shows the API's refusal.
+ * Where this browser holds no token for the address, the page says to open the link again. Each press goes with the
+ * version tag the page was drawn with ({@see RecordTags}), and a change made since is refused in the server's
+ * words.
  */
 final readonly class ChangeAddressSubscriptions
 {
@@ -56,9 +57,6 @@ final readonly class ChangeAddressSubscriptions
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $addressId  The address the link is for.
      */
     public function __invoke(Request $request, string $addressId): RedirectResponse
     {

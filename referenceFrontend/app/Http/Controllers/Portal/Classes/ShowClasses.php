@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/classes`: the catalog of the classes a person can come to (EVT-17, POR-8),
- * for every person signed in.
+ * `GET /portal/classes`: the catalog of the classes a person can come to (EVT-17, POR-8), for every person
+ * signed in.
  *
  * The page is the catalog alone, the whole width: the programs of type Class the server lists to the person,
  * grouped as the visitor's Classes page groups them ({@see ClassCatalog}): by category, A to Z, a program
@@ -27,14 +27,12 @@ use Illuminate\Http\Response;
  * finds a class (ADM-13), and words searched for in the address are ignored. Each program is a card
  * ({@see ProgramCard}), one link to the program's page, a page of its own. Where none is listed, "No classes to
  * show"; where the address narrows them to none, "No results." with Show all classes. The programs are read
- * whole ({@see ClassesReader}). A refusal of the list is drawn in its place, in the server's words.
- *
- * The head has two buttons: Interested in teaching, a plain link to the Teaching page (POR-12), and Suggest
- * a class, which opens its form in the modal ({@see ShowSuggestProgram}). The page holds nothing else of
- * teaching and lists no requests of the person's own.
- *
- * Every press acts in place (public/assets/parts.js): a view, a chip, and Suggest a class, opened in the
- * modal, redraw the catalog ({@see self::CATALOG}), whose cards say whether the person is interested.
+ * whole ({@see ClassesReader}). A refusal of the list is drawn in its place, in the server's words. The head
+ * has two buttons: Interested in teaching, a plain link to the Teaching page (POR-12), and Suggest a class,
+ * which opens its form in the modal ({@see ShowSuggestProgram}); the page holds nothing else of teaching and
+ * lists no requests of the person's own. Every press acts in place (public/assets/parts.js): a view, a chip,
+ * and Suggest a class, opened in the modal, redraw the catalog ({@see self::CATALOG}), whose cards say
+ * whether the person is interested.
  */
 final readonly class ShowClasses
 {

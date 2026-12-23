@@ -25,19 +25,20 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /join/plans/{planId}`: the plan chosen and the form that starts joining on it (docs/design.md
- * MEM-4, D224, `readPlan`), under the organization's name, with what the plan is. A visitor gives what `startMembershipPurchase` asks, their name, email address
- * and date of birth, and may add their phone, postal address and emergency contact; a way to sign in
- * stands above the form for a person who has an account. A person signed in gives nothing: they join as
- * themselves, with what is on their record, by one press. A refusal of the form is drawn above it in the
- * server's words, with each field at fault marked and what was typed put back; an address on file offers
- * the way to sign in and come back here. A person signed in whose record holds no date of birth is asked
- * it, read from their own record, and nothing else. A visitor who pressed "Change it" on the purchase's
- * page finds the address they typed put back. A plan that needs an admin's approval, or that the public
- * cannot buy, says so and draws no form. A plan the server does not have is the not-found page; one it
- * refuses the caller, such as a plan not sold online to a visitor, draws the refusal in the server's words.
- * While the organization offers referrals the form holds the field "Referral code (optional)", filled with
- * the code a member's link carried here ({@see JoinReferral}); while it does not, no field is drawn.
+ * `GET /join/plans/{planId}`: the plan chosen and the form that starts joining on it, under the organization's
+ * name, with what the plan is (MEM-4, `readPlan`).
+ *
+ * A visitor gives what `startMembershipPurchase` asks, their name, email address and date of birth, and may add
+ * their phone, postal address and emergency contact; a way to sign in stands above the form for a person who has an
+ * account. A person signed in gives nothing: they join as themselves, with what is on their record, by one press. A
+ * refusal of the form is drawn above it in the server's words, with each field at fault marked and what was typed
+ * put back; an address on file offers the way to sign in and come back here. A person signed in whose record holds
+ * no date of birth is asked it, read from their own record, and nothing else. A visitor who pressed "Change it" on
+ * the purchase's page finds the address they typed put back. A plan that needs an admin's approval, or that the
+ * public cannot buy, says so and draws no form. A plan the server does not have is the not-found page; one it
+ * refuses the caller, such as a plan not sold online to a visitor, draws the refusal in the server's words. While
+ * the organization offers referrals the form holds the field "Referral code (optional)", filled with the code a
+ * member's link carried here ({@see JoinReferral}); while it does not, no field is drawn.
  */
 final readonly class ShowPlan
 {
@@ -78,7 +79,6 @@ final readonly class ShowPlan
      * The page.
      *
      * @param  Request  $request  The request, for the key of a form refused.
-     * @param  string  $planId  The plan's id.
      *
      * @throws NotFoundHttpException When the server has no such plan.
      */

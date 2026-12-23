@@ -133,7 +133,6 @@ final readonly class AccessRecordWords
      * A value in the words of its list, or read as plain words where the list does not know it.
      *
      * @param  array<string, string>  $words  The list, by value.
-     * @param  \BackedEnum|string|null  $value  The value.
      */
     private static function from(array $words, \BackedEnum|string|null $value): string
     {

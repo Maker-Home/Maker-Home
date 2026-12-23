@@ -25,8 +25,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/notifications/groups/{group}`: set a group of the person's notifications at once (docs/design.md
- * NTF-3, POR-9): its switch of the notifications they may turn off, and the ways it goes by. The form sends
+ * `PUT /portal/notifications/groups/{group}`: set a group of the person's notifications at once
+ * (NTF-3, POR-9): its switch of the notifications they may turn off, and the ways it goes by. The form sends
  * the switch and the boxes as they stand, with the state each was drawn in, so a switch or a box left mixed
  * changes nothing and a box drawn disabled keeps what it held. The person's choices are read again whole
  * (`listPersonNotificationPreferences`, with `readPersonTextConsent` beside it), and {@see NoticeGroups}
@@ -108,10 +108,9 @@ final readonly class ChangeNotificationGroup
     }
 
     /**
-     * Whether the group's switch is to be on: on where it was sent on, off where it was not, and unchanged where
-     * it was drawn mixed and left so, or the group has none.
+     * Whether the group's switch is to be on: on where the form sent it on, off where it did not, and unchanged
+     * where its drawn state was mixed and it is left so, or the group has none.
      *
-     * @param  Request  $request  The form.
      * @param  NoticeGroup  $group  The group as it stands.
      */
     private static function switchOn(Request $request, NoticeGroup $group): ?bool
@@ -127,10 +126,9 @@ final readonly class ChangeNotificationGroup
     }
 
     /**
-     * What each of the group's boxes is to do: tick where it was sent, keep where it was drawn mixed or disabled
-     * and is not sent, and clear otherwise.
+     * What each of the group's boxes is to do: tick where the form sent it, keep where its drawn state was mixed
+     * or disabled and it is not sent, and clear otherwise.
      *
-     * @param  Request  $request  The form.
      * @param  NoticeGroup  $group  The group as it stands.
      * @return array<string, string>
      */

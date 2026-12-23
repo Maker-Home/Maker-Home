@@ -34,8 +34,6 @@ final class HoldingLimitWords
 
     /**
      * The words of a limit whose record is not among those read: "one area", "one program", "one mailing list".
-     *
-     * @param  RoleGrantLimit  $limit  The limit.
      */
     public static function one(RoleGrantLimit $limit): string
     {
@@ -44,8 +42,6 @@ final class HoldingLimitWords
 
     /**
      * The type of record a limit names, as a person reads it.
-     *
-     * @param  RoleGrantLimit  $limit  The limit.
      */
     private static function type(RoleGrantLimit $limit): string
     {

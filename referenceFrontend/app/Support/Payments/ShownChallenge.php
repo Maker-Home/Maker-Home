@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Payments;
 
-use App\Services\Checkout\ChallengePages;
-
 /**
- * The check a paying page draws while public checkout asks one of its caller (SEC-12,
- * SEC-15), as {@see ChallengePages} read it from the challenge the server gave: the challenge's id, which
- * the answer starts with, the address of the script that draws the widget, the class of the element it is
- * drawn into, the script's function that draws it and the one that removes it, and the widget's options by
- * their own names.
+ * The check a paying page draws while public checkout asks one of its caller (SEC-12, SEC-15), as read
+ * from the challenge the server gave: the challenge's id, which the answer starts with, the address of the
+ * script that draws the widget, the class of the element it is drawn into, the script's function that draws
+ * it and the one that removes it, and the widget's options by their own names.
  */
 final readonly class ShownChallenge
 {

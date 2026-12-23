@@ -40,8 +40,6 @@ final readonly class DatePreset
 
     /**
      * The preset a value names; null where it names none.
-     *
-     * @param  string  $value  The value.
      */
     public static function tryParse(string $value): ?self
     {
@@ -61,8 +59,6 @@ final readonly class DatePreset
 
     /**
      * The preset a value the code itself names: `thisMonth`, a list's opening range.
-     *
-     * @param  string  $value  The value.
      *
      * @throws \InvalidArgumentException When it names no preset.
      */

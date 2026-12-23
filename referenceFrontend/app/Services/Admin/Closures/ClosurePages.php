@@ -27,14 +27,15 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The three pages that declare a closure (EVT-27), each an ordinary form that sends what
- * the pages before it took as hidden fields: the period, with the reason; the sessions of the period, each
- * with its choice, and under them the closure's announcement, filled from the period and the reason where
- * nothing was typed yet; and the check before it is done, which carries the idempotency key. Each is
- * drawn in the answer to the form before it, and drawn again, in place, with a refusal: the period's page
- * for a time that cannot be read or a refusal that names the period, the sessions' page for one that names
- * a session, by its title, or the announcement, and the check for any other. So nothing the pages took is
- * kept in the session, nor put in an address.
+ * The three pages that declare a closure (EVT-27), each an ordinary form that sends what the pages before
+ * it took as hidden fields: the period, with the reason; the sessions of the period, each with its choice,
+ * and under them the closure's announcement, filled from the period and the reason where nothing is
+ * typed; and the check before it is done, which carries the idempotency key.
+ *
+ * Each is drawn in the answer to the form before it, and drawn again, in place, with a refusal: the
+ * period's page for a time that cannot be read or a refusal that names the period, the sessions' page for
+ * one that names a session, by its title, or the announcement, and the check for any other. So nothing
+ * the pages took is kept in the session, nor put in an address.
  */
 final readonly class ClosurePages
 {
@@ -48,14 +49,8 @@ final readonly class ClosurePages
     public const array ANNOUNCEMENT_FIELDS = [self::ANNOUNCEMENT.'title', self::ANNOUNCEMENT.'body', self::ANNOUNCEMENT.AnnouncementInput::WEBSITE];
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PeriodSessions  $periodEvents  The sessions of the period.
      * @param  OrganizationTime  $time  Reads the period as typed.
-     * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
-     * @param  Factory  $views  Blade.
      * @param  AdminResponses  $responses  Whether the person's role reads every session, which the period's sessions are listed for.
-     * @param  AnnouncementTransports  $transports  The transports, for the announcement's ticks.
-     * @param  ClosurePermission  $permission  Whether the person may declare it.
      */
     public function __construct(
         private ApiPool $pool,
@@ -69,9 +64,8 @@ final readonly class ClosurePages
     ) {}
 
     /**
-     * The period's page.
+     * The period's page, showing the draft in its fields.
      *
-     * @param  ClosureDraft  $draft  What it shows in its fields.
      * @param  ?ShownRefusal  $refusal  The refusal it shows, or none.
      */
     public function period(ClosureDraft $draft, ?ShownRefusal $refusal = null): Response
@@ -85,7 +79,6 @@ final readonly class ClosurePages
      * sessions cannot be listed. An announcement whose title and body are both empty is filled: its title
      * with the period, its body with the reason, shown to everyone on the website.
      *
-     * @param  ClosureDraft  $draft  What the pages took.
      * @param  ?string  $all  The choice every row is set to; null to keep each as sent.
      * @param  ?ShownRefusal  $refusal  The refusal it shows, or none.
      */
@@ -121,7 +114,6 @@ final readonly class ClosurePages
      * The check before the closure is declared; the period's page where the period cannot be read or the
      * sessions cannot be listed.
      *
-     * @param  ClosureDraft  $draft  What the pages took.
      * @param  string  $idempotencyKey  The key its form carries.
      * @param  ?ShownRefusal  $refusal  The refusal it shows, or none.
      */
@@ -165,9 +157,7 @@ final readonly class ClosurePages
      * any other field of it said above; the period's page for one that names the period; and the check for
      * any other, whose form keeps its key after a refusal that keeps one ({@see IdempotencyKeys::keepsKey()}).
      *
-     * @param  ClosureDraft  $draft  What was sent.
      * @param  list<string>  $sentEventIds  The sessions sent, in the order sent, which the refusal names by place.
-     * @param  ShownRefusal  $refusal  The refusal.
      * @param  string  $idempotencyKey  The key that was sent.
      * @param  string  $newKey  A new key, for a refusal after which the key is not kept.
      */
@@ -200,7 +190,6 @@ final readonly class ClosurePages
     /**
      * The period as typed, read where the organization is.
      *
-     * @param  ClosureDraft  $draft  What the pages took.
      * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable}|ShownRefusal From and Until, in UTC; a
      *                                                                          refusal on each field that is
      *                                                                          empty or not a date and time.
@@ -230,7 +219,6 @@ final readonly class ClosurePages
     /**
      * The published sessions of the period.
      *
-     * @param  ClosureDraft  $draft  What the pages took.
      * @return list<PeriodSession>|ShownRefusal The sessions; the refusal of the period or of the list.
      */
     private function eventsOf(ClosureDraft $draft): array|ShownRefusal
@@ -248,11 +236,7 @@ final readonly class ClosurePages
         return $sessions instanceof Refusal ? $this->refusals->forPerson($sessions, 'listSessions') : $sessions;
     }
 
-    /**
-     * A session's title, read by its id, for a refusal that names a session the period may no longer list.
-     *
-     * @param  string  $sessionId  The session's id.
-     */
+    /** A session's title, read by its id, for a refusal that names a session the period may not list now. */
     private function titleOf(string $sessionId): string
     {
         $session = $this->pool->readSession($sessionId)->answer();
@@ -263,9 +247,8 @@ final readonly class ClosurePages
     /**
      * One of the pages, with a refusal of its form or none.
      *
-     * @param  view-string  $view  The page's view.
+     * @param  view-string  $view
      * @param  array<string, mixed>  $data  What it draws.
-     * @param  ?ShownRefusal  $refusal  The refusal it shows, or none.
      */
     private function draw(string $view, array $data, ?ShownRefusal $refusal): Response
     {

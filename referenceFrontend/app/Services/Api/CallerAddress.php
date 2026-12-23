@@ -11,16 +11,15 @@ use App\Support\Api\MalformedAddress;
 use Illuminate\Http\Request;
 
 /**
- * The frontend's one function for the address of the person a request comes from, which it states to
- * the API on every call (SEC-54, API-17). No other code of the frontend reads an
- * address from a request.
+ * The frontend's one function for the address of the person a request comes from, which it states to the
+ * API on every call (SEC-54, API-17).
  *
- * The connection speaks for itself. The front's header, whose name is a setting, is believed only on
- * the connector's own listener, which the web server names in `MH_LISTENER` and no caller can set; on
- * any other listener, or with no header named, it is ignored. A believed header that is not one
- * address is refused, because what vouched for it is broken. Every address is in its canonical text.
- * It passes the cases of `api/callerAddressCases.json` whose caller is nobody, which are the ones a
- * frontend meets: it has no key of its own to judge.
+ * The connection speaks for itself. The front's header, whose name is a setting, is believed only on the
+ * connector's own listener, which the web server names in `MH_LISTENER` and no caller can set; on any other
+ * listener, or with no header named, it is ignored. A believed header that is not one address is refused,
+ * because what vouched for it is broken. Every address is in its canonical text. It passes the cases of
+ * `api/callerAddressCases.json` whose caller is nobody, which are the ones a frontend meets: it has no key
+ * of its own to judge.
  */
 final readonly class CallerAddress
 {
@@ -39,7 +38,6 @@ final readonly class CallerAddress
     /**
      * Where a request came from.
      *
-     * @param  Request  $request  The request, as it arrived.
      * @return AddressDetails|MalformedAddress Malformed when the front's header is believed and does not
      *                                         hold one address.
      */
@@ -64,8 +62,6 @@ final readonly class CallerAddress
     /**
      * The connection's own address, canonical where it is a network address: on a unix socket it is
      * the socket's word, such as `unix:`.
-     *
-     * @param  Request  $request  The request.
      */
     private function connectionAddress(Request $request): string
     {

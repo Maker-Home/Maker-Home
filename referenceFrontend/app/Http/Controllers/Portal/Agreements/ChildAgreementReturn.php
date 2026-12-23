@@ -39,7 +39,6 @@ final readonly class ChildAgreementReturn
     /**
      * The address it comes back to.
      *
-     * @param  UrlGenerator  $urls  The routes.
      * @param  string  $personId  The child's id.
      */
     public function url(UrlGenerator $urls, string $personId): string
@@ -49,8 +48,6 @@ final readonly class ChildAgreementReturn
 
     /**
      * The words of the way back.
-     *
-     * @param  string  $childName  The child's name.
      */
     public function label(string $childName): string
     {

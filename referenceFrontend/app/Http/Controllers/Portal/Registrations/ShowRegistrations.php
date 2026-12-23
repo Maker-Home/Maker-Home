@@ -122,7 +122,6 @@ final readonly class ShowRegistrations
     {
         $list = $this->lists->named(RegistrationsList::ROUTE, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
-        // Every registration, the waiting lists and the person's record (its children), asked with the coming ones, which need today's day.
         $askedAll = $this->reader->askAll($query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
         $askedWaitlists = $this->waitlists->askStanding();
         $this->person->ask();

@@ -14,16 +14,17 @@ use App\Support\Portal\PlanPeoplePages;
 use Illuminate\Http\Request;
 
 /**
- * What the section of a plan's other people draws (MEM-2, D271), on the member's Billing page
- * and the admin's membership page: drawn only where the API gave the membership's people, which it gives to the
- * payer and to an admin who may add people, and then with how many people the plan covers (`readPlan`), the
- * organization's age groups (`readOrganization`, read once a request), and the key each of its forms sends, each
- * form's its own, so a key kept after an unsure refusal comes back to that form alone.
+ * What the section of a plan's other people draws (MEM-2): how many people the plan covers (`readPlan`),
+ * the organization's age groups (`readOrganization`, read once a request), and the key each of its forms
+ * sends.
+ *
+ * It is drawn only where the API gave the membership's people, which it gives to the payer and to an admin
+ * who may add people. Each form's key is its own, so a key kept after an unsure refusal comes back to that
+ * form alone.
  */
 final readonly class PlanPeopleSection
 {
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The age groups.
      * @param  IdempotencyKeys  $keys  The key of each form.
      */
@@ -34,10 +35,8 @@ final readonly class PlanPeopleSection
     ) {}
 
     /**
-     * The membership's plan, added to the request's pool, as {@see values()} reads it; null where the
-     * section is not drawn.
+     * The membership's plan, added to the request's pool; null where the section is not drawn.
      *
-     * @param  ?Membership  $membership  The membership, as read.
      * @return ?PendingCall<Plan>
      */
     public function ask(?Membership $membership): ?PendingCall
@@ -49,7 +48,6 @@ final readonly class PlanPeopleSection
      * The section's values, or null where it is not drawn.
      *
      * @param  Request  $request  The page's request, for the keys of a form refused.
-     * @param  ?Membership  $membership  The membership as read.
      * @param  bool  $own  Whether the payer reads it, or an admin.
      * @param  ?PendingCall<Plan>  $asked  The membership's plan, asked ({@see ask()}); null to read it here.
      * @return ?array{own: bool, routes: string, covers: int, bands: list<int>, keys: array<string, string>}

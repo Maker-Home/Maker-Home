@@ -26,25 +26,22 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/waitlist-entries/{sessionWaitlistEntryId}/purchases`: "Take the seat" offered to
- * the person signed in on a session's waiting list (EVT-31, `acceptWaitlistOffer`). The
- * server opens a purchase of the seat for them, which holds it, and from there it goes on as registering
- * with another card does ({@see RegisterForSession}): the purchase is kept in this browser's session
- * ({@see HeldPurchases}), and where there is something to pay the browser goes to the checkout page, which
- * comes back to the session's page once it is paid; where nothing is owed the purchase is completed and the
- * page says they are registered. Each call after the first carries a key made from the form's, so a press
- * sent again takes the seat once. A refusal, the offer run out among them, is drawn on the panel in the
- * server's words.
+ * `POST /sessions/{sessionId}/waitlist-entries/{sessionWaitlistEntryId}/purchases`: "Take the seat" offered to the
+ * person signed in on a session's waiting list (EVT-31, `acceptWaitlistOffer`).
  *
- * Where the panel lists who is attending (the server's `yours.others`, EVT-3), the form
- * carries who was ticked: the person takes the seat themselves where they are ticked, and the others
- * ticked go as `attendeeIds`, each taking a seat at their own price in the same purchase; whom the person
- * may register is the server's to answer. Nobody ticked takes nothing, and the panel asks who is attending.
- *
- * The plugin chosen to pay through is checked against those offered now before the offer is taken
- * ({@see CheckoutStarts::checkChoice()}): taking it ends the place and holds the seat in a purchase, so a
- * choice no longer offered, or none where several are, takes nothing, and the panel is drawn again with
- * the ways offered now and the place as it stands.
+ * The server opens a purchase of the seat for them, which holds it, and from there it goes on as registering with
+ * another card does ({@see RegisterForSession}): the purchase is kept in this browser's session ({@see
+ * HeldPurchases}), and where there is something to pay the browser goes to the checkout page, which comes back to
+ * the session's page once it is paid; where nothing is owed the purchase is completed and the page says they are
+ * registered. Each call after the first carries a key made from the form's, so a press sent again takes the seat
+ * once. A refusal, the offer run out among them, is drawn on the panel in the server's words. Where the panel lists
+ * who is attending (the server's `yours.others`, EVT-3), the form carries who was ticked: the person takes the seat
+ * themselves where they are ticked, and the others ticked go as `attendeeIds`, each taking a seat at their own
+ * price in the same purchase; whom the person may register is the server's to answer. Nobody ticked takes nothing,
+ * and the panel asks who is attending. The plugin chosen to pay through is checked against those offered now before
+ * the offer is taken ({@see CheckoutStarts::checkChoice()}): taking it ends the place and holds the seat in a
+ * purchase, so a choice not offered now, or none where several are, takes nothing, and the panel is drawn again
+ * with the ways offered now and the place as it stands.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class TakeWaitlistSeat
@@ -72,8 +69,6 @@ final readonly class TakeWaitlistSeat
      * Take the seat.
      *
      * @param  Request  $request  The form: its idempotency key, and who is attending where the panel asked.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $sessionWaitlistEntryId  The place's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $sessionWaitlistEntryId): RedirectResponse
     {

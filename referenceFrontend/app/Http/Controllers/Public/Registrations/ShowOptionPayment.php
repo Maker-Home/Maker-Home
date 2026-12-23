@@ -21,14 +21,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /option-payment/{purchaseId}`: the page that pays for a dearer option on the person's own phone
- * (EVT-44, PAY-24, `readPurchase`): what the change is for and what it costs, and Pay, which
- * goes on to the checkout page and comes back here. Once it is paid, it says the option is changed; where it
- * ran out or was let go, it says to ask again. Where this browser keeps no secret for the purchase, it says
- * to scan the code again. No sign-in is asked: a person registered with none pays here as a visitor pays for
- * a registration (EVT-4). Where public checkout asks this caller a check (SEC-12), the form draws it and
- * Pay waits for it ({@see ChallengePages}); where it is paused, or asks a check this page cannot draw, the
- * page says so and draws no Pay.
+ * `GET /option-payment/{purchaseId}`: the page that pays for a dearer option on the person's own phone: what the
+ * change is for and what it costs, and Pay, which goes on to the checkout page and comes back here (EVT-44, PAY-24,
+ * `readPurchase`).
+ *
+ * Once it is paid, it says the option is changed; where it ran out or was let go, it says to ask again. Where this
+ * browser keeps no secret for the purchase, it says to scan the code again. No sign-in is asked: a person
+ * registered with none pays here as a visitor pays for a registration (EVT-4). Where public checkout asks this
+ * caller a check (SEC-12), the form draws it and Pay waits for it ({@see ChallengePages}); where it is paused, or
+ * asks a check this page cannot draw, the page says so and draws no Pay.
  */
 final readonly class ShowOptionPayment
 {
@@ -42,7 +43,6 @@ final readonly class ShowOptionPayment
     public const string SHOWN = 'shownTotal';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  OptionPayments  $payments  The purchase's secret.
      * @param  IdempotencyKeys  $keys  The key the press sends once.
      * @param  Session  $session  What the last press left.
@@ -60,9 +60,6 @@ final readonly class ShowOptionPayment
 
     /**
      * The page.
-     *
-     * @param  Request  $request  The request.
-     * @param  string  $purchaseId  The purchase, from the path.
      */
     public function __invoke(Request $request, string $purchaseId): Response
     {

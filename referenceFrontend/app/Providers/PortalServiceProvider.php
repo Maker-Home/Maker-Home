@@ -24,8 +24,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The member portal's frame (docs/design.md section 12): one menu, one set of slots and one set of the
- * roster types' screens for the application, which later portal packages add to in their own service providers, the portal's own two
+ * The member portal's frame: one menu, one set of slots and one set of the roster types' screens for the
+ * application, which the portal's parts add to in their own service providers, the portal's own two
  * entries (the home along the bar, the profile in the account menu under the person's name), the
  * signed-in person as the API answers them, read once a request, and the files of the installable,
  * offline shell, with the folder of the frontend's storage that the icons made from the logo are kept in.

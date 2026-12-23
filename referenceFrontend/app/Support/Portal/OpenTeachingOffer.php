@@ -20,7 +20,6 @@ final readonly class OpenTeachingOffer
     /**
      * @param  string  $line  What it offers, in one line.
      * @param  string  $withdraw  The address that withdraws it.
-     * @param  string  $id  The offer's id.
      * @param  string  $etag  The offer's version tag, as the list read it.
      */
     public function __construct(

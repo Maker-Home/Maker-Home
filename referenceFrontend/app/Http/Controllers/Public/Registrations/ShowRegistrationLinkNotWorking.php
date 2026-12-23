@@ -9,10 +9,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The page a registration's link answers with, at the link's own address, when it does not work
- * (SEC-32, EVT-4): the session has ended, the link was used up, or it was never one. It says
- * so in the API's own words where the API gave a reason this frontend may show, such as a wait, and
- * offers to sign in, where a person whose address is confirmed sees their registrations.
+ * The page a registration's link answers with, at the link's own address, when it does not work: the session has
+ * ended, the link was used up, or it was never one (SEC-32, EVT-4).
+ *
+ * It says so in the API's own words where the API gave a reason this frontend may show, such as a wait, and offers
+ * to sign in, where a person whose address is confirmed sees their registrations.
  */
 final readonly class ShowRegistrationLinkNotWorking
 {

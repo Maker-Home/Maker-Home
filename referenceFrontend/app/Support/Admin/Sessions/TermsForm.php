@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
  * program's, as its own, and on a change each the record held is sent as null, the switch of pricing level
  * with `pricingLevelChangeAllowed` true; off, each is the record's own: the three that have a number must be
  * typed, and the switch of pricing level left empty allows none, sent as `pricingLevelChangeAllowed` false.
- * The tick Refund materials fee, a program's alone, follows the switch too ({@see keepsFeeToSend()}). Where
+ * The tick Refund materials fee, a program's alone, follows the switch too. Where
  * the form draws no switch, as on a session started from another, a field left empty is left out on a
  * new record, the server taking that session's. The change form carries the value each field was drawn with,
  * under the form's drawn values, so only a field typed otherwise is sent.

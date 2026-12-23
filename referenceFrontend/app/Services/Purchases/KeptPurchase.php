@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace App\Services\Purchases;
 
 /**
- * A purchase this browser's session started, as the frontend keeps it: its id, its secret, which is its
- * credential and which the browser never holds, whether the buyer was a person signed in when it was
- * started, who then signs its agreements on their own record rather than on the purchase, the email
- * address a buyer not signed in typed, so its pages can show the address back and name where the email
- * went: the purchase itself carries no field of a person; the plan it joins, so starting again on that
- * plan replaces it; and when its page first said it was done, so it is forgotten a while after.
+ * A purchase this browser's session started, as the frontend keeps it.
+ *
+ * Its secret is its credential, and the browser never holds it. A buyer who was signed in when it was
+ * started signs its agreements on their own record rather than on the purchase. The email address a buyer
+ * not signed in typed is kept so its pages can show the address back and name where the email went, since
+ * the purchase itself carries no field of a person. The plan it joins is kept so that starting again on that
+ * plan replaces it, and when its page first said it was done so that it is forgotten a while after.
  */
 final readonly class KeptPurchase
 {
     /**
-     * @param  string  $id  The purchase's id.
      * @param  string  $secret  Its secret, given once when it was started.
      * @param  bool  $onRecord  Whether the buyer was signed in when it was started.
      * @param  ?string  $email  The email address the buyer typed; null for a buyer signed in.
-     * @param  ?string  $planId  The plan it joins; null where it was kept before plans were.
+     * @param  ?string  $planId  The plan it joins; null for a purchase kept without one.
      * @param  ?int  $doneSince  When its page first said it was paid or could not be given, in seconds since
      *                           the Unix epoch; null while it has not.
      */
@@ -33,9 +33,9 @@ final readonly class KeptPurchase
     ) {}
 
     /**
-     * It, noted as first said to be done at a moment.
+     * It, noted as first said to be done at that moment.
      *
-     * @param  int  $at  The moment, in seconds since the Unix epoch.
+     * @param  int  $at  In seconds since the Unix epoch.
      */
     public function doneAt(int $at): self
     {
@@ -55,7 +55,7 @@ final readonly class KeptPurchase
     /**
      * It from what the session keeps.
      *
-     * @param  array<mixed>  $kept  What was kept.
+     * @param  array<mixed>  $kept
      * @return ?self Null when what was kept is not of its form.
      */
     public static function fromArray(array $kept): ?self

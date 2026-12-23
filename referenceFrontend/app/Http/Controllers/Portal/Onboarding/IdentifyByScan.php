@@ -21,14 +21,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/onboarding/scan`: a member's badge scanned on the first page of onboarding (docs/design.md
- * MEM-22, POR-12), which finds the person it belongs to (`identifyPerson`) and goes to their page. A code
+ * `POST /portal/onboarding/scan`: a member's badge scanned on the first page of onboarding
+ * (MEM-22, POR-12), which finds the person it belongs to (`identifyPerson`) and goes to their page. A code
  * the server refuses goes back to the first page with the server's words for the scan panel's answer
  * line, in the refused tone, kept under {@see ShowOnboarding::SCANNED}; a refusal that asks for the second
  * factor, a reauthentication or a new sign-in goes back as every form's does ({@see FormOutcome}). The
  * code is a credential: it is passed on in the call's body and kept nowhere, never flashed back as old
  * input (App\Support\SecretFields), and it is never sent again, since the server uses it once.
- *
  * For a caller drawn the tool by program, who does not list every person, the scan reads the programs the
  * first page is drawn by ({@see ShowOnboarding::programsTaught()}), once: where exactly one is, the
  * person's page opens with that program in its address ({@see OnboardingFrom}); where more than one is,
@@ -42,7 +41,6 @@ final readonly class IdentifyByScan
     private const array LEADING = [RefusalCode::SecondFactorNeeded, RefusalCode::ReauthenticationNeeded, RefusalCode::SignInNeeded];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, with the dialog where one is needed.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it, the developer's message logged.
      * @param  UrlGenerator  $urls  The first page and the person's.

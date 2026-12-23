@@ -19,18 +19,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /join/purchases/{purchaseId}/completion`: the press that finishes joining on a plan with nothing
- * to pay (MEM-4, `completePurchase`), sent once under the form's idempotency key. The
- * browser goes back to the purchase's own page, which then says they are a member; a refusal is drawn
- * there in the server's words. A purchase this session did not start is the page that says so.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `POST /join/purchases/{purchaseId}/completion`: the press that finishes joining on a plan with nothing to pay,
+ * sent once under the form's idempotency key (MEM-4, `completePurchase`).
+ *
+ * The browser goes back to the purchase's own page, which then says they are a member; a refusal is drawn there in
+ * the server's words. A purchase this session did not start is the page that says so. The press goes with the
+ * version tag of the record the form was drawn from ({@see RecordTags}), and a change made since is refused in the
+ * server's words.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class CompleteJoining
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  JoiningPurchase  $joining  The purchase this session keeps.
      * @param  FormOutcome  $outcome  Back to the purchase's page with a refusal.
      * @param  UrlGenerator  $urls  The pages.
@@ -44,9 +44,6 @@ final readonly class CompleteJoining
 
     /**
      * Finish joining.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): RedirectResponse|Response
     {

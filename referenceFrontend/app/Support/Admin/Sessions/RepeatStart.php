@@ -10,7 +10,7 @@ namespace App\Support\Admin\Sessions;
  * month, and whether it is the last such weekday of its month. It judges nothing: the server places each
  * date by the rule sent.
  *
- * A choice of the form may fit only some days ({@see takes()}): every weekday only a day from Monday to
+ * A choice of the form may fit only some days: every weekday only a day from Monday to
  * Friday, a numbered weekday only the first to the fourth, the day of the month in its place only a fifth
  * weekday, and the last such weekday only that. The same marks go to the page, so its words and its
  * choices follow a start as it is typed (public/assets/formFits.js).
@@ -76,7 +76,8 @@ final readonly class RepeatStart
     }
 
     /**
-     * The day of a start as a form's field holds it, `2026-05-14T18:00`, already where the organization is.
+     * The day of a start as a form's `datetime-local` field holds it, a day, `T` and a time, already where the
+     * organization is.
      *
      * @param  string  $typed  What the field holds.
      * @param  \DateTimeZone  $zone  The organization's zone.

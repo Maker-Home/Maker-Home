@@ -18,7 +18,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A document's versions as an include of its read (API-25, R577, CNT-4): the first page of every
+ * A document's versions as an include of its read (API-25, CNT-4): the first page of every
  * version, the first first, fifty to a page, which listDocumentVersions goes on from. Both build their page here, so
  * a page and its cursor are the same wherever they are read. Its list is public and refuses in its own code a
  * caller who may not read the document, so it declares no permission and gives itself only to a caller who reads
@@ -26,7 +26,7 @@ use App\Support\Refusal;
  */
 final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInclude
 {
-    /** How many versions the include holds, as the document's page shows a page of them. */
+    /** How many versions the include holds: one page of its list. */
     public const int SIZE = 50;
 
     /** The most statements a page is read in, its total included. */
@@ -124,7 +124,7 @@ final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInc
     }
 
     /**
-     * Fifty, as the document's page shows its versions.
+     * Fifty, one page of the list.
      */
     #[\Override]
     public function size(): int

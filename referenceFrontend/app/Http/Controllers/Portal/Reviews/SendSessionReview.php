@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/registrations/{registrationId}/review/{sessionReviewId}`: Send review on the person's
  * page of their review (EVT-47, `submitSessionReview`), with their own token, the questions
- * answered, the fixed question where it was answered, and the review's version tag, so a second press is
+ * answered, the fixed question where answered, and the review's version tag, so a second press is
  * refused as answered already. Sent, it acts in place: the card is drawn again with the answers read back
  * ({@see ShowSessionReview::CARD}). A refusal comes back to the card in the server's words, beside the
  * question it names, with what was typed.
@@ -25,7 +25,6 @@ use Illuminate\Http\Request;
 final readonly class SendSessionReview
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  FormOutcome  $outcome  How the write is answered.
      * @param  UrlGenerator  $urls  The page.

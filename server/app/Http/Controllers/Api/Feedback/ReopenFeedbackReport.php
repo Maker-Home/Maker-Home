@@ -17,8 +17,7 @@ use App\Services\Feedback\FeedbackReports;
 final readonly class ReopenFeedbackReport
 {
     /**
-     * @param  FeedbackReports  $reports  Reopens it.
-     * @param  FeedbackReportResources  $resources  The answer.
+     * Holds what the operation needs.
      */
     public function __construct(
         private FeedbackReports $reports,

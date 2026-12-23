@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/security/password/link` and `POST /portal/security/sign-in-address/link`: email the person
  * a link that gives the reauthentication their form's page asks, where the ways the server offered include
- * one (SEC-59, R91, `sendReauthenticationLink`), for a person who has no second factor. The reauthentication
+ * one (SEC-59, `sendReauthenticationLink`), for a person who has no second factor. The reauthentication
  * is begun again for the form's operation, which answers the reauthentication the page began while it waits, and the
  * link is sent for it. The page is then kept as one that waits for that reauthentication ({@see Reauthentications::pageWaitsForLink()}),
  * which the link's pages find by the reauthentication's id, so the link, opened in this browser, lands on the
@@ -46,7 +46,6 @@ final readonly class SendReauthenticationLink
     ];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose reauthentication it is.
      * @param  SecurityForms  $forms  Begins the reauthentication, and where the browser goes next.
      * @param  Reauthentications  $reauthentications  Keeps the page as one that waits for the reauthentication.
@@ -62,8 +61,6 @@ final readonly class SendReauthenticationLink
 
     /**
      * Send the link, and back to the form's page, which says so.
-     *
-     * @param  Request  $request  The press.
      */
     public function __invoke(Request $request): RedirectResponse
     {

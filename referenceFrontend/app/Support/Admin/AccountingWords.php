@@ -30,8 +30,6 @@ final class AccountingWords
 
     /**
      * Where a posting stands, in a word or two.
-     *
-     * @param  AccountingPostingState|string  $state  The posting's state.
      */
     public static function state(AccountingPostingState|string $state): string
     {
@@ -50,8 +48,6 @@ final class AccountingWords
      * The tone of a posting's status: success once posted, danger where it failed or was deleted there,
      * warning where it waits for a person, info where it is held because its payment company's switch "Post
      * its sales and refunds" is off (posted if the switch comes back on), neutral while it waits for the job.
-     *
-     * @param  AccountingPostingState|string  $state  The posting's state.
      */
     public static function tone(AccountingPostingState|string $state): Tone
     {
@@ -66,8 +62,6 @@ final class AccountingWords
 
     /**
      * The type of record a posting posts.
-     *
-     * @param  AccountingRecordType|string  $type  The record's type.
      */
     public static function recordType(AccountingRecordType|string $type): string
     {
@@ -118,9 +112,7 @@ final class AccountingWords
 
     /**
      * The one line a record's page says of its posting, after "Books:": Posted, Waiting, or the state with
-     * the books' own words where it was refused.
-     *
-     * @param  AccountingPosting  $posting  The posting.
+     * the books' own words where the books refused it.
      */
     public static function line(AccountingPosting $posting): string
     {
@@ -134,8 +126,6 @@ final class AccountingWords
 
     /**
      * Whether Retry is offered for a posting: one that failed or waits for a person.
-     *
-     * @param  AccountingPosting  $posting  The posting.
      */
     public static function retryable(AccountingPosting $posting): bool
     {
@@ -155,8 +145,6 @@ final class AccountingWords
 
     /**
      * A type of payee in words, in lower case, to stand inside a line: "customer", "vendor".
-     *
-     * @param  AccountingPayeeType|string  $type  The type.
      */
     public static function payeeType(AccountingPayeeType|string $type): string
     {
@@ -170,8 +158,6 @@ final class AccountingWords
     /**
      * Whether a posting offers the pick of its person's customer or vendor (QBO-4, W-150): one that waits for a
      * person, of a person who has none of the type it posts to.
-     *
-     * @param  AccountingPosting  $posting  The posting.
      */
     public static function payeePickable(AccountingPosting $posting): bool
     {
@@ -180,8 +166,6 @@ final class AccountingWords
 
     /**
      * Whether Post again is offered for a posting: one whose object was deleted in the books.
-     *
-     * @param  AccountingPosting  $posting  The posting.
      */
     public static function repostable(AccountingPosting $posting): bool
     {
@@ -193,7 +177,6 @@ final class AccountingWords
      * parameters: a payment's and an person payment's; null for any other, a refund among them, which
      * stands on its payment's page.
      *
-     * @param  AccountingPosting  $posting  The posting.
      * @return ?array{0: string, 1: array<string, string>}
      */
     public static function recordPage(AccountingPosting $posting): ?array

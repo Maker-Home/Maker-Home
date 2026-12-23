@@ -23,7 +23,7 @@
     (<x-moment>), its seats as the calendar's dot and words where the line says them, and Register, which
     opens the class's own page, or for a visitor's class of a program for members Sign in, which signs the
     visitor in and comes back to the class's page, or for a person outside who the program is for
-    ($excluded) Register drawn disabled with the server's words ($missing, <x-permitted-action>, D312); with
+    ($excluded) Register drawn disabled with the server's words ($missing, <x-permitted-action>, `codingStandards.md`, Pages); with
     none, "No dates scheduled", and where they cannot be read, that they cannot be shown now.
 
     The second card, for a visitor, is "Request a date", which says that a person signed in asks for a date,

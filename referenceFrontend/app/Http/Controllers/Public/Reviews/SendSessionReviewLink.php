@@ -20,19 +20,19 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /session-reviews/{sessionReviewId}`: Send review on the page a session review's link opens
- * (EVT-47, SEC-32, `submitSessionReview`), with the link's token, the questions answered, the
- * fixed question where it was answered, and the review's version tag, so a second press is refused as answered
- * already. The answer spends the link, so once it is sent the token is forgotten and this browser's session
- * keeps that it was sent, for the page. A refusal goes back to the page in the server's words, beside the
- * question it names, with what was typed; one that says the review was answered already or closed forgets the
- * token, and the page says so alone. A refusal after which the link does not work goes back to the page, which
- * then says it can't be used any more. Where this browser holds no token for the review, the page says the
- * same.
+ * `POST /session-reviews/{sessionReviewId}`: Send review on the page a session review's link opens, with the link's
+ * token, the questions answered, the fixed question where it is answered, and the review's version tag, so a second
+ * press is refused as answered already (EVT-47, SEC-32, `submitSessionReview`).
+ *
+ * The answer spends the link, so once it is sent the token is forgotten and this browser's session keeps that it
+ * was sent, for the page. A refusal goes back to the page in the server's words, beside the question it names, with
+ * what was typed; one that says the review was answered already or closed forgets the token, and the page says so
+ * alone. A refusal after which the link does not work goes back to the page, which then says it can't be used any
+ * more. Where this browser holds no token for the review, the page says the same.
  */
 final readonly class SendSessionReviewLink
 {
-    /** The refusals that end the link: spent, expired, revoked or never one, and the 401 of a token it no longer gives. */
+    /** The refusals that end the link: spent, expired, revoked or never one, and the 401 of a token it has stopped giving. */
     private const array SPENT = [RefusalCode::NoCredential, RefusalCode::LinkRefused, RefusalCode::LinkNotWorking, RefusalCode::NotFound, RefusalCode::PermissionMissing];
 
     /**
@@ -69,7 +69,6 @@ final readonly class SendSessionReviewLink
      * Send it.
      *
      * @param  Request  $request  The form: the answers, each question's type, the fixed question and the version tag.
-     * @param  string  $sessionReviewId  The review the link is for.
      */
     public function __invoke(Request $request, string $sessionReviewId): RedirectResponse
     {

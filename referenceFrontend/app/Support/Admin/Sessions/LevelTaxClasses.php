@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * session that offer several levels (PAY-67, EVT-43): one select for each line of each level,
  * named `taxClasses[levels][<level id>][<line>]`, with the class each was drawn with under the form's drawn
  * values in the same shape, so only a line chosen otherwise is set, each with its level's id. A record with
- * one level is asked its two lines alone, as before, and the server takes its one level.
+ * one level is asked its two lines alone, and the server takes its one level.
  *
  * The forms that make a program or a session ask the two lines in each level's row, named
  * `pricingLevels[<place>][taxClasses][<line>]`, since a level has no id until it is made: once it is, each

@@ -17,17 +17,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /documents/{documentId}/versions/{versionNumber}/files/{fileId}`: a file as a version of a document held it
- * (CNT-4, CNT-7, SEC-19, SEC-62, `readDocumentVersionFile`), one call, made with the signed-in
- * person's session where there is one and with none otherwise, as the version's PDF is ({@see ShowVersionPdf}),
- * so it is given to whoever may read the version, its signer among them, and to nobody else.
+ * `GET /documents/{documentId}/versions/{versionNumber}/files/{fileId}`: a file as a version of a document held it,
+ * for whoever may read the version, its signer among them, and nobody else (CNT-4, CNT-7, SEC-19, SEC-62,
+ * `readDocumentVersionFile`).
  *
- * Its bytes are given as an attachment that no shared cache keeps (`private`, kept by the browser, which asks
- * again before using it): a picture keeps its type, so the version's text can draw it, and any other file is
- * given as bytes alone, which a browser only saves, never sniffed, and under a policy that loads nothing and runs
- * nothing ({@see ContentSecurityHeaders::FILE_POLICY}). A refusal is drawn as a page in the API's words, with its
- * status, in the page shell as a kiosk, with no link but Back to the page the person came from, its own address
- * as its canonical and a sentence of description (POR-24).
+ * One call, made with the signed-in person's session where there is one and with none otherwise, as the version's
+ * PDF is ({@see ShowVersionPdf}). Its bytes are given as an attachment that no shared cache keeps (`private`, kept
+ * by the browser, which asks again before using it): a picture keeps its type, so the version's text can draw it,
+ * and any other file is given as bytes alone, which a browser only saves, never sniffed, and under a policy that
+ * loads nothing and runs nothing ({@see ContentSecurityHeaders::FILE_POLICY}). A refusal is drawn as a page in the
+ * API's words, with its status, in the page shell as a kiosk, with no link but Back to the page the person came
+ * from, its own address as its canonical and a sentence of description (POR-24).
  */
 final readonly class ShowVersionFile
 {
@@ -41,7 +41,6 @@ final readonly class ShowVersionFile
     public const string BYTES = 'application/octet-stream';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  The API's refusal in a person's words.
      * @param  Factory  $views  Blade.
      */

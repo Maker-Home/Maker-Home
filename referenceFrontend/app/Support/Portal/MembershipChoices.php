@@ -12,7 +12,7 @@ use App\ApiClient\MembershipStatus;
 
 /**
  * What a member may do with their membership, read from what the API answers of it (MEM-9,
- * MEM-4, MEM-7, MEM-11, section 4 of the membership changes): cancel one that renews, change the plan of one that
+ * MEM-4, MEM-7, MEM-11): cancel one that renews, change the plan of one that
  * renews and is paid up while no change waits, keep one canceled until its last day has passed, pay the first term of
  * one that has not started, and join again once it has lapsed or ended. Nothing is worked out here that the API does not
  * give: a membership's last day is the API's `endsOn`, and the day one would end if canceled now is its last

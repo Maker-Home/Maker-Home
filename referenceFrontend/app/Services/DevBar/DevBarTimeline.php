@@ -9,18 +9,18 @@ use App\Support\Admin\SystemWords;
 use App\Support\Api\ApiCallRecord;
 
 /**
- * What the development bar draws of a page's calls to the API (docs/design.md section 5.4), worked out
- * from the request's log ({@see ApiCallLog}): the closed strip's words and its small stacked bar of the
- * page, and the open table's rows, each call with its bar on one timeline. The timeline is the request's,
- * from its start to now, and a call's bar stands where the call went out: the server's boot, the server's
- * work with its database's time as a strip along it, and the wire, as the answer's `Server-Timing` header
- * gives them; a refused or failed call's work is drawn as refused. A call with no start or no timing is
- * one plain bar of its time, from its start or else from the axis's start. The calls of the request that
- * redirected here are a group of their own, on that request's own timeline. The Page row draws the
- * frontend's own time, the page's less the time it waited for its calls, at either end of the calls' span.
+ * What the development bar draws of a page's calls to the API (SEC-19), worked out from the request's log
+ * of calls: the closed strip's words and its small stacked bar of the page, and the open table's rows,
+ * each call with its bar on one timeline.
  *
- * A bar's place and width are given as a share of its timeline, in percent, which the bar's script sets
- * on the element; nothing here is markup.
+ * The timeline is the request's, from its start to now, and a call's bar stands where the call went out:
+ * the server's boot, the server's work with its database's time as a strip along it, and the wire, as the
+ * answer's `Server-Timing` header gives them; a refused or failed call's work is drawn as refused. A call
+ * with no start or no timing is one plain bar of its time, from its start or else from the axis's start.
+ * The calls of the request that redirected here are a group of their own, on that request's own timeline.
+ * The Page row draws the frontend's own time, the page's less the time it waited for its calls, at either
+ * end of the calls' span. A bar's place and width are given as a share of its timeline, in percent, which
+ * the bar's script sets on the element; nothing here is markup.
  *
  * @phpstan-type Segment array{phase: string, start: float, width: float}
  * @phpstan-type Row array{number: int, call: ApiCallRecord, title: string, segments: list<Segment>}
@@ -81,11 +81,7 @@ final readonly class DevBarTimeline
         public string $pageSummary,
     ) {}
 
-    /**
-     * The timeline of the calls a request's log holds, as of now.
-     *
-     * @param  ApiCallLog  $log  The request's calls.
-     */
+    /** The timeline of the calls a request's log holds, up to now. */
     public static function of(ApiCallLog $log): self
     {
         $shown = $log->shown();
@@ -122,17 +118,13 @@ final readonly class DevBarTimeline
         );
     }
 
-    /**
-     * The closed strip's first words: the page's time.
-     */
+    /** The closed strip's first words: the page's time. */
     public function pageWords(): string
     {
         return 'Page '.SystemWords::number($this->pageMilliseconds).' ms';
     }
 
-    /**
-     * The closed strip's words of the calls: how many, and how long the page waited for them.
-     */
+    /** The closed strip's words of the calls: how many, and how long the page waited for them. */
     public function callWords(): string
     {
         return $this->count === 0
@@ -140,9 +132,7 @@ final readonly class DevBarTimeline
             : SystemWords::count($this->count, 'API call', 'API calls').', '.SystemWords::number($this->waitedMilliseconds).' ms';
     }
 
-    /**
-     * The Page row's hover: its time, then its account.
-     */
+    /** The Page row's hover: its time, then its account. */
     public function pageTitle(): string
     {
         return $this->pageWords().' · '.$this->pageSummary;
@@ -167,11 +157,7 @@ final readonly class DevBarTimeline
         ];
     }
 
-    /**
-     * The words a person reads of a call's operation.
-     *
-     * @param  ApiCallRecord  $call  The call.
-     */
+    /** The words a person reads of a call's operation. */
     public static function operation(ApiCallRecord $call): string
     {
         return $call->operation === '' ? 'Operation not known' : $call->operation;
@@ -181,7 +167,6 @@ final readonly class DevBarTimeline
      * One call's row: its number, its hover with the exact numbers, and its bar.
      *
      * @param  int  $number  Its number in the bar.
-     * @param  ApiCallRecord  $call  The call.
      * @param  float  $axis  The length of its timeline, in milliseconds.
      * @return Row
      */
@@ -319,7 +304,7 @@ final readonly class DevBarTimeline
      * When the last of some calls came back, in milliseconds from their request's start; 0 where none
      * has a start.
      *
-     * @param  list<ApiCallRecord>  $calls  The calls.
+     * @param  list<ApiCallRecord>  $calls
      */
     private static function end(array $calls): float
     {
@@ -336,9 +321,7 @@ final readonly class DevBarTimeline
     /**
      * A part of a bar, as its share of its timeline, kept within it.
      *
-     * @param  string  $phase  What it is.
      * @param  float  $start  Where it starts, in milliseconds.
-     * @param  float  $milliseconds  How long it is.
      * @param  float  $axis  The length of its timeline, in milliseconds.
      * @return Segment
      */

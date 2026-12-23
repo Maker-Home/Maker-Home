@@ -1,6 +1,6 @@
 {{--
     How an integration key stands, as the API answers it (`state`, `quiet`, `permissions` and
-    `grantedPermissions`, API-22, INT-14, R130): revoked, past its end, or working. A working key
+    `grantedPermissions`, API-22, INT-14): revoked, past its end, or working. A working key
     reads what it holds now beside what it was given: nothing, less than it was given, or all of it, and
     then gone quiet where it is expected to call and has not, else working. Nothing is worked out here but
     the words. A state this frontend does not know is shown in the API's own word. With $since, a revoked

@@ -25,7 +25,6 @@ final readonly class AcknowledgeNoShow
     public const string DONE = 'Missed class acknowledged';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The home's address.
      */
@@ -38,7 +37,6 @@ final readonly class AcknowledgeNoShow
     /**
      * Acknowledge it.
      *
-     * @param  Request  $request  The form.
      * @param  string  $registrationId  The registration that is the no-show.
      */
     public function __invoke(Request $request, string $registrationId): RedirectResponse

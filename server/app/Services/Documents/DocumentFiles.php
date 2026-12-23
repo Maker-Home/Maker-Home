@@ -26,23 +26,21 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The files attached to documents (CNT-1, CNT-3, CNT-4; decision 51 of the plan): the one place a
- * document's file is put, replaced, listed, given and taken off. Each is kept by the files part for its document,
- * under the purpose {@see PURPOSE}, so it is never reached but through the document or one of its versions, and its
- * id is a random one. Who may reach the document is the permission function's, asked before any of this.
+ * The files attached to documents (CNT-1, CNT-3, CNT-4, AGR-1): the one place a document's file is put,
+ * replaced, listed, given and taken off.
  *
- * A file is put at a name the admin chooses, under a lock on the document that changing and retiring it take
- * too, so nothing is added to a document being retired. Putting a file at a name the document has already
- * points the document file at the new stored file and keeps the document file's id, so a body that names it
- * still does. Putting, replacing and removing a file are each a change to the document, so each writes the
- * document's next version, with who made it and the files it then holds ({@see DocumentVersions}). A version
- * keeps its files whole: nothing here removes a stored file, so the one replaced, and one taken off, stays with
- * every version that held it, and is read through that version ({@see downloadOfVersion()}). Taking a file off
- * deletes its document file alone. A version nobody signed that is deleted by its own rule (AGR-1) takes with it
- * what it held, and each stored file that neither the document nor another version still holds
- * ({@see removeHeldBy()}). A retired document takes no file, and retiring a document deletes every
- * document file it has ({@see removeAllOf()}). The storage plugin is asked to put a file and to open one, and
- * to remove one only when a version nobody signed is deleted and nothing else holds the file.
+ * Each is kept by the files part for its document, under the purpose {@see PURPOSE}, so it is reached only
+ * through the document or one of its versions, and its id is a random one; who may reach the document is the
+ * permission function's, asked before any of this. A file is put at a name the admin chooses, under the lock on
+ * the document that every change takes, so nothing is added to a document being retired. Putting a file at a
+ * name the document has already points the document file at the new stored file and keeps the document file's
+ * id, so a body that names it still does. Putting, replacing and removing a file are each a change to the
+ * document, so each writes the document's next version, with who made it and the files it then holds. A
+ * version keeps its files whole: nothing here removes a stored file but when a version nobody signed is deleted
+ * by its own rule and neither the document nor another version holds the file, so the one replaced, and one
+ * taken off, stays with every version that held it and is read through that version. A retired document takes
+ * no file, and retiring a document deletes every document file it has. The storage plugin is asked to put a
+ * file, to open one, and to remove one only as said.
  */
 final readonly class DocumentFiles
 {
@@ -219,8 +217,8 @@ final readonly class DocumentFiles
     /**
      * A document's files with their stored files, in the order they were first put. The document files are read
      * first and then the stored files, so a file replaced or removed between the two reads, by a change
-     * that committed meanwhile, is left out rather than paired with bytes it no longer holds; a file put
-     * meanwhile is not yet listed.
+     * that committed meanwhile, is left out rather than paired with bytes it does not hold; a file put
+     * meanwhile is left out too.
      *
      * @param  Document  $document  The document.
      * @return list<array{0: DocumentFile, 1: StoredFile}>

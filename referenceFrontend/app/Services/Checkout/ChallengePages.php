@@ -16,29 +16,24 @@ use Illuminate\Http\Request;
 
 /**
  * The check a public page draws while a challenge plugin is on and the organization's answer says it is
- * asked of its caller (SEC-12, SEC-15, SEC-18), on every page whose form sends an
- * operation that takes the answer, under {@see PATHS}: the paying pages, the pay link's page, Donate and a
- * donation's page, a joining's page, a session's page, the page a waiting list's link opens, the page a
- * dearer option's code opens and the checkout page, where a payment is tried again, each with the challenge
- * `readCheckoutState` gives; and the sign-in pages, the sign-in form, the page that asks for a link, the
- * reset page, the page that sets a new password and the second factor's step, each with the challenge
- * `readSignInChallenge` gives ({@see SignInChallenges}). The server gives a
- * checkout's challenge only to a caller it will ask; for a caller who is somebody, signed in, it gives none,
- * and the page then draws nothing and says nothing of it. The challenge carries what the page draws its
- * widget with, by the challenge plugin's own names, and this frontend names no service: the script's
- * address, the class of the element the widget is drawn into, the script's function that draws a widget
- * into an element and, where it has one, the one that removes it; every other parameter is one of the
- * widget's options, under its own name. The kit's widget mechanism (`public/assets/widgets.js`) loads the
- * script once a page and draws the widget into its element, on a page of its own or in the dialog, and
- * `public/assets/challenge.js` writes what it answers into the fields and switches on the buttons marked
- * with the challenge's id, so two checks on one page, a session's checkout and the sign-in of its panel,
- * each answer their own form. The press sends the challenge's id, a full stop and the token the widget
- * gave, in the field {@see FIELD}.
+ * asked of its caller (SEC-12, SEC-15, SEC-18), on every page whose form sends an operation that takes the
+ * answer, under {@see PATHS}: the paying pages with the challenge `readCheckoutState` gives, and the sign-in
+ * pages with the challenge `readSignInChallenge` gives ({@see SignInChallenges}).
  *
- * The page's content security policy allows the script's host, over HTTPS, for scripts and frames, on
- * those pages alone and only on an answer for a caller who is asked one ({@see policyFor()}). A script address that is not an https address of a host's name, with no port, user
- * or fragment, or a class, a function or a parameter name not of its form, is not drawn, and the page then
- * says what it says where no check can be drawn.
+ * The server gives a checkout's challenge only to a caller it will ask; for a caller who is somebody, signed
+ * in, it gives none, and the page then draws nothing and says nothing of it. The challenge carries what the
+ * page draws its widget with, by the challenge plugin's own names, and this frontend names no service: the
+ * script's address, the class of the element the widget is drawn into, the script's function that draws a
+ * widget into an element and, where it has one, the one that removes it; every other parameter is one of
+ * the widget's options, under its own name. The kit's widget mechanism (`public/assets/widgets.js`) loads
+ * the script once a page and draws the widget into its element, on a page of its own or in the dialog, and
+ * `public/assets/challenge.js` writes what it answers into the fields and switches on the buttons marked
+ * with the challenge's id, so two checks on one page each answer their own form. The press sends the
+ * challenge's id, a full stop and the token the widget gave, in the field {@see FIELD}. The page's content
+ * security policy allows the script's host, over HTTPS, for scripts and frames, on those pages alone and
+ * only on an answer for a caller who is asked one. A script address that is not an https address of a
+ * host's name, with no port, user or fragment, or a class, a function or a parameter name not of its form,
+ * is not drawn, and the page then says what it says where no check can be drawn.
  */
 final class ChallengePages
 {
@@ -90,7 +85,6 @@ final class ChallengePages
      * checkout is open and asks one of this caller, or a sign-in's; the answer to this request then allows
      * the widget's host. Null otherwise.
      *
-     * @param  Request  $request  The page's request.
      * @param  CheckoutState|Challenge|Refusal|null  $read  How public checkout stands, as `readCheckoutState` answered, or the challenge `readSignInChallenge` gave; null where neither was read.
      */
     public static function shown(Request $request, CheckoutState|Challenge|Refusal|null $read): ?ShownChallenge
@@ -145,7 +139,7 @@ final class ChallengePages
      * open with a check for this caller this page cannot draw. Null where it says nothing, as for a caller
      * who is asked none.
      *
-     * @param  CheckoutState|Refusal|null  $guard  How public checkout stands; null where it was not read.
+     * @param  CheckoutState|Refusal|null  $guard  How public checkout stands; null when it is unread.
      * @param  ?ShownChallenge  $challenge  The check the page draws, where it draws one.
      */
     public static function words(CheckoutState|Refusal|null $guard, ?ShownChallenge $challenge): ?string
@@ -161,8 +155,6 @@ final class ChallengePages
     /**
      * The answer a press sent, as the server takes it; omitted where none was sent, or it is longer than
      * the server takes, and the server then asks the check again.
-     *
-     * @param  Request  $request  The press.
      */
     public static function answer(Request $request): string|Omitted
     {
@@ -175,7 +167,6 @@ final class ChallengePages
      * The policy for the answer to a request: the policy it carries otherwise, with the widget's host
      * added for scripts and frames where the answer draws a check, and as it is for any other answer.
      *
-     * @param  Request  $request  The request answered.
      * @param  string  $policy  The policy it carries otherwise: the strict one, or a checkout page's.
      */
     public static function policyFor(Request $request, string $policy): string
@@ -202,8 +193,6 @@ final class ChallengePages
      * The host of a script's address, where it is an https address of a host's name with no port, user or
      * fragment; null otherwise. A query is kept, since a service's script may be asked for a way of
      * drawing.
-     *
-     * @param  string  $url  The address.
      */
     private static function hostOf(string $url): ?string
     {

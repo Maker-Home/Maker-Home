@@ -41,7 +41,6 @@ final readonly class RecordPaperSignature
     private const array TYPED = ['documentId', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      */
@@ -54,7 +53,6 @@ final readonly class RecordPaperSignature
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse

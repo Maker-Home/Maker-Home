@@ -20,20 +20,14 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\MoneyWords;
 
 /**
- * An invoice as the invoice document reads it (<x-feature::billing.invoice-document>, PAY-13): the words and
- * figures of a traditional invoice, worked out from the invoice's read alone, so the admin's page and the
- * member's say the same. The stamp: Void, Overdue for an invoice owed past its day, or where it stands
- * (Unpaid, Partially paid, Paid), in its tone. Bill to: the legal name the invoice keeps, or the payer's name
- * where the read does not give it. The balance due, with the line under it: due on its day, overdue since
- * it, paid in full on the last payment's day, nothing due, or voided on the day of its last void. Each line:
- * its words, its type, how its price was reached, its voids and amounts waived, and on a partly paid
- * invoice what is paid and owed of it; its period; its amount before tax, a line that gives back below
- * nothing with "Credit" under it. The totals: the lines' amounts, each tax by its name and rate summed over
- * the lines, the total, what voids and amounts waived took off, what was paid, what refunds gave back
- * where any, and the balance due, or what is credited to the account where the lines that give back come
- * to more than the rest. A void of a line that gives back puts back what that line took off, so it counts
- * against the other voids. Paid is the read's `paid`, what was received: the payments and the account
- * credit spent, which the payments received list with a row of its own.
+ * An invoice as the invoice document draws it (PAY-13): the words and figures of a traditional invoice,
+ * worked out from the invoice's read alone, so the admin's page and the member's say the same.
+ *
+ * A line that gives back is drawn below nothing with "Credit" under it, and where such lines come to more
+ * than the rest the closing row is what is credited to the account in place of the balance due. A void of a
+ * line that gives back puts back what that line took off, so it counts against the other voids. Paid is the
+ * read's `paid`, what was received: the payments and the account credit spent, which the payments received
+ * list with a row of its own.
  */
 final readonly class InvoiceDocument
 {
@@ -242,7 +236,6 @@ final readonly class InvoiceDocument
      * The lines under a line's words: its type, how its price was reached, its voids and amounts waived,
      * and on a partly paid invoice what is paid and owed of it.
      *
-     * @param  LedgerInvoiceLine  $line  The line.
      * @return list<string>
      */
     private function details(LedgerInvoiceLine $line): array
@@ -286,8 +279,6 @@ final readonly class InvoiceDocument
 
     /**
      * The day a moment fell on in the organization's time zone, as a person reads it.
-     *
-     * @param  \DateTimeImmutable  $moment  The moment.
      */
     private function day(\DateTimeImmutable $moment): string
     {
@@ -306,8 +297,6 @@ final readonly class InvoiceDocument
 
     /**
      * An amount as the document writes it, below nothing with a minus sign.
-     *
-     * @param  Money  $money  The amount.
      */
     private static function signed(Money $money): string
     {
@@ -326,8 +315,6 @@ final readonly class InvoiceDocument
 
     /**
      * A rate in millionths as a percentage with no trailing zeros: 60000 is `6%`, 75000 `7.5%`.
-     *
-     * @param  int  $millionths  The rate.
      */
     private static function percent(int $millionths): string
     {

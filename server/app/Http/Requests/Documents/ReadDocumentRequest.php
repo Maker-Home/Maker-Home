@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading a document (API-25, R577): the includes to give beside it, each optional.
+ * The input of reading a document (API-25): the includes to give beside it, each optional.
  */
 #[Describes('The includes to give beside the record, by name with a comma between and each once, as `versions`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.', field: 'include', checkedBeyondRules: true)]
 final class ReadDocumentRequest extends ApiRequest

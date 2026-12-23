@@ -18,10 +18,9 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * The organization as every page shows it: its name, its logo, and its time zone, in which every moment is shown
- * and every moment a person types is read (docs/codingStandards.md, Database and data: times are stored
- * in UTC and shown in the organization's time zone; OPS-9). Both are settings the API
- * gives in readOrganization, read at most once a request. It is the one helper for moments on every
- * screen, and `<x-moment>` draws a moment through it.
+ * and every moment a person types is read (codingStandards.md, Database and data: times are stored in UTC
+ * and shown in the organization's time zone; OPS-9). Both are settings the API gives in readOrganization,
+ * read at most once a request. It is the one helper for moments on every screen.
  *
  * When readOrganization cannot be read, or names no zone this frontend knows, a moment is shown in UTC
  * and says so, and the name is the system's own. A moment a person typed is never read in UTC then: it
@@ -29,17 +28,12 @@ use Illuminate\Contracts\Session\Session;
  *
  * Where the clocks change, a local time is not always one moment. One in the hour the clocks skip does
  * not happen and is refused, never moved on silently. One in the hour the clocks repeat happens twice and
- * is read as the first; a form that shows a stored moment and is sent back unchanged keeps that moment
- * ({@see fromFieldKeeping()}), so saving it does not move it an hour.
+ * is read as the first; a form that shows a stored moment and is sent back unchanged keeps that moment, so
+ * saving it does not move it an hour.
  *
  * Each answer's name and zone are kept in the browser's session. Where readOrganization is refused for a rate
  * limit (`overLimit`), the name and the zone kept from the last answer stand in, so the page keeps its header and
  * its moments while the shell says once how long to wait (App\Services\Api\OverLimitWait).
- *
- * Every page asks for the organization in the request's pool before its controller runs
- * ({@see askForTheShell()}, App\Http\Middleware\AskShellReads), so it goes in the page's first round; a
- * page that reads several things at once may ask for it with them too ({@see ask()}). It is then read
- * from that call, and the header draws its logo as for one read alone.
  */
 final class OrganizationTime implements PooledReader
 {
@@ -70,7 +64,7 @@ final class OrganizationTime implements PooledReader
     /** What it answered; null for a refusal or an answer that could not be read. */
     private ?Organization $organization = null;
 
-    /** @var ?PendingCall<Organization> readOrganization added to the request's pool; null where it was not. */
+    /** @var ?PendingCall<Organization> readOrganization added to the request's pool; null for none added. */
     private ?PendingCall $pending = null;
 
     /** Whether the page asked for the organization ({@see ask()}), beside the shell's asking for every page. */
@@ -116,8 +110,8 @@ final class OrganizationTime implements PooledReader
 
     /**
      * Read something first, alone, before the organization is first answered in this request: on a page
-     * whose shell reads who is calling, that read (App\Http\Middleware\AskShellReads), so it goes first
-     * and the organization goes after it, with the page's own reads where the page sends them together.
+     * whose shell reads who is calling, that read, so it goes first and the organization goes after it, with
+     * the page's own reads where the page sends them together.
      *
      * @param  \Closure(): mixed  $first  What to read first.
      */
@@ -225,7 +219,7 @@ final class OrganizationTime implements PooledReader
     /**
      * The organization's currency, as readOrganization answers it: every amount a page shows of the
      * organization's own, and every amount a form takes in it, is in this currency. No page names a currency
-     * to fall back on (docs/codingStandards.md, Database and data), so where it cannot be read the page is
+     * to fall back on (codingStandards.md, Database and data), so where it cannot be read the page is
      * refused with the refusal this answers.
      */
     public function currency(): string|ShownRefusal

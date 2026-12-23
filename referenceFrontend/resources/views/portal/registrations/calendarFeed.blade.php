@@ -1,7 +1,7 @@
 {{--
     The card "Your calendar" on the person's registrations page (App\Http\Controllers\Portal\Registrations\
     MakeCalendarFeedUrl, EVT-14, API-23): a plain card with the soft button that makes the secret
-    address of the person's own calendar feed, behind the one dialog that confirms it is them (D200). On
+    address of the person's own calendar feed, behind the one dialog that confirms it is them (SEC-59). On
     the page that answers that press, and on no other, $madeAddress holds the address: the card draws it
     in a field to select, with Copy, which assets/copy.js shows and works (with script off it is not
     drawn), and says it is shown once. A refusal of the press is drawn in the card, in the server's words.

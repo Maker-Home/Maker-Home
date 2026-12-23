@@ -38,7 +38,6 @@ final class FeedbackResponse
     /**
      * A refusal, as the protocol writes one.
      *
-     * @param  int  $status  The HTTP status.
      * @param  string  $code  The protocol's code.
      * @param  string  $message  The words for the person.
      * @param  ?string  $field  The part or the field at fault; null for none.
@@ -51,8 +50,6 @@ final class FeedbackResponse
 
     /**
      * The server's refusal, as the protocol writes it.
-     *
-     * @param  Refusal  $refusal  The refusal.
      */
     public static function refused(Refusal $refusal): JsonResponse
     {

@@ -8,11 +8,12 @@ use App\ApiClient\MailingListView;
 use App\Support\Admin\FormFaults;
 
 /**
- * What the card a visitor joins a mailing list from draws (MSG-3,
- * `public/lists/joinCard.blade.php`), on the visitor's home and on its own page ({@see ShowListJoin}): the
- * lists open to the public as listMailingLists answered them, which one is chosen, the form's
- * idempotency key, the page the press comes back to, and whether the last press asked for the email that
- * confirms, which draws the card as the one sentence {@see self::SENT}. Built by {@see JoinCards}.
+ * What the card a visitor joins a mailing list from draws, on the visitor's home and on its own page (MSG-3,
+ * `public/lists/joinCard.blade.php`).
+ *
+ * The lists open to the public as listMailingLists answered them, which one is chosen, the form's idempotency key,
+ * the page the press comes back to, and whether the last press asked for the email that confirms, which draws the
+ * card as the one sentence {@see self::SENT}.
  */
 final readonly class JoinCard
 {

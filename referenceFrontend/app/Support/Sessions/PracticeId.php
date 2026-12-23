@@ -20,8 +20,6 @@ final readonly class PracticeId
 
     /**
      * Whether an id is one of the practice class's.
-     *
-     * @param  string  $id  The id.
      */
     public static function is(string $id): bool
     {

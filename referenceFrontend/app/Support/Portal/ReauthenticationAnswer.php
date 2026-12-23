@@ -12,11 +12,12 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The reauthentication a security form of the portal carries beside its change (POR-16,
- * SEC-59, D200): the reauthentication's id that `beginReauthentication` answered when the page was drawn, the ways it
- * offered, echoed back by the form, and what the person answered. Nothing of it is kept between the two
- * requests: the page asks the reauthentication when it is drawn, and the one post gives it and makes the change.
+ * The reauthentication a security form of the portal carries beside its change (POR-16, SEC-59): the
+ * reauthentication's id that `beginReauthentication` answered when the page was drawn, the ways it offered,
+ * echoed back by the form, and what the person answered.
  *
+ * Nothing of it is kept between the two requests: the page asks the reauthentication when it is drawn, and
+ * the one post gives it and makes the change.
  * The way is the one whose button was pressed, which is how a passkey's answer comes; otherwise the first
  * of the ways offered whose field was typed in, in the order they were offered. Where the password is a
  * way it is typed in the field of the password in use, and is the answer; beside any other way that field

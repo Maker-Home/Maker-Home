@@ -32,21 +32,20 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /donate`: a press on the Donate page (PAY-18, SEC-14, `startItemPurchase`), sent
- * once under the form's idempotency key. A button of a price with an amount set sends the item and the
- * price's id ({@see self::PRICE}); Give, where the giver chooses, sends the item ({@see self::CHOSEN})
- * with the amount typed for it, in whole units of the organization's one currency, and the id of the
- * price, with no amount of its own, of the term chosen ({@see self::CHOSEN_PRICE}). A
- * visitor's name and email address go as typed; a person signed in sends neither and gives as
- * themselves. The purchase and its secret are kept in this browser's session ({@see PurchaseSessions}),
- * and the browser goes straight on to the checkout page, where the card is entered, which comes back to
- * the donation's own page ({@see ShowDonation}). A refusal, of the start or of the checkout, goes back to
- * Donate in the server's words, with what was typed put back.
+ * `POST /donate`: a press on the Donate page, sent once under the form's idempotency key (PAY-18, SEC-14,
+ * `startItemPurchase`).
  *
- * The plugin chosen to pay through, in the set the form says pays the price chosen ({@see self::PLUGIN_SET}),
- * is checked against those offered now before the gift is opened ({@see CheckoutStarts::checkChoice()}): a
- * choice no longer offered, or none where several are, opens nothing, and Donate is drawn again with the
- * ways offered now and what was typed put back.
+ * A button of a price with an amount set sends the item and the price's id ({@see self::PRICE}); Give, where the
+ * giver chooses, sends the item ({@see self::CHOSEN}) with the amount typed for it, in whole units of the
+ * organization's one currency, and the id of the price, with no amount of its own, of the term chosen ({@see
+ * self::CHOSEN_PRICE}). A visitor's name and email address go as typed; a person signed in sends neither and gives
+ * as themselves. The purchase and its secret are kept in this browser's session ({@see PurchaseSessions}), and the
+ * browser goes straight on to the checkout page, where the card is entered, which comes back to the donation's own
+ * page ({@see ShowDonation}). A refusal, of the start or of the checkout, goes back to Donate in the server's
+ * words, with what was typed put back. The plugin chosen to pay through, in the set the form says pays the price
+ * chosen ({@see self::PLUGIN_SET}), is checked against those offered now before the gift is opened ({@see
+ * CheckoutStarts::checkChoice()}): a choice not offered now, or none where several are, opens nothing, and Donate
+ * is drawn again with the ways offered now and what was typed put back.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class GiveDonation
@@ -92,8 +91,6 @@ final readonly class GiveDonation
 
     /**
      * Start the donation, and go on to pay.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -142,7 +139,6 @@ final readonly class GiveDonation
     /**
      * What the press chose: the item, the price and, where the giver chose it, the amount in minor units.
      *
-     * @param  Request  $request  The form.
      * @return array{0: string, 1: string, 2: ?int}|Refusal The choice; a refusal, in plain words, of a press
      *                                                      that names no item or no price, or an amount
      *                                                      that is none.

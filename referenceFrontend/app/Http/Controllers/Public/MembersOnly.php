@@ -11,15 +11,15 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The page a visitor is shown in place of the sign-in form where a page for members is opened
- * (POR-18, D299), answered by the sign-in door for the routes it names as for members
- * (App\Http\Middleware\RequireSignIn::FOR_MEMBERS), for public/membersOnly.blade.php: titled "For
- * members", one sentence that says it is for members of the organization, by its name where
- * readOrganization gives one, then the two sides of the registration panel as at a session: on the left the
- * side that offers joining ({@see JoinSide}, with the organization's reasons to join and the plans joined
- * online), on the right the frontend's own sign-in, which comes back to the address that was opened.
- * Nothing of the thing opened is read or shown (CNT-2), so the page is the same for an address that names
- * nothing.
+ * The page a visitor is shown in place of the sign-in form where a page for members is opened, answered by the
+ * sign-in door for the routes it names as for members (App\Http\Middleware\RequireSignIn::FOR_MEMBERS), for
+ * public/membersOnly.blade.php (POR-18).
+ *
+ * Titled "For members", one sentence that says it is for members of the organization, by its name where
+ * readOrganization gives one, then the two sides of the registration panel as at a session: on the left the side
+ * that offers joining ({@see JoinSide}, with the organization's reasons to join and the plans joined online), on
+ * the right the frontend's own sign-in, which comes back to the address that was opened. Nothing of the thing
+ * opened is read or shown (CNT-2), so the page is the same for an address that names nothing.
  */
 final readonly class MembersOnly
 {

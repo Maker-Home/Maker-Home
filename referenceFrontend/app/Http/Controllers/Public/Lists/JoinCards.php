@@ -18,10 +18,12 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads what the card a visitor joins a mailing list from draws ({@see JoinCard}): the lists open to the
- * public, from one call of listMailingLists that keeps the lists that take a sign-up, and what the last press of the card left in this
- * browser's session. The card is drawn where a list is open to the public, or where the last press asked
- * for the email that confirms; otherwise there is no card.
+ * Reads what the card a visitor joins a mailing list from draws ({@see JoinCard}): the lists open to the public,
+ * from one call of listMailingLists that keeps the lists that take a sign-up, and what the last press of the card
+ * left in this browser's session.
+ *
+ * The card is drawn where a list is open to the public, or where the last press asked for the email that confirms;
+ * otherwise there is no card.
  */
 final class JoinCards implements PooledReader
 {

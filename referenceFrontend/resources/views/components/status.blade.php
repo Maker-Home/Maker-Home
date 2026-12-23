@@ -1,5 +1,5 @@
 {{--
-    The kit's status (docs/codingStandards.md, Pages): a badge that says how a thing stands (Active,
+    The kit's status (`codingStandards.md`, Pages): a badge that says how a thing stands (Active,
     Canceled, Paid). A view writes it, never the markup. Its words are the slot. `tone` is its colour, a
     case of App\Enums\Tone or its value, one colour for one meaning: where a record's status is turned into
     words in several views, the record's words class gives its tone beside its words. Any other attribute

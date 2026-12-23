@@ -20,7 +20,7 @@ use Illuminate\View\View as BladeView;
  * made and changed, a membership read and ended, and a membership assigned, in
  * routes/web/adminMemberships.php. The menu offers the plans to every admin, since their read, listPlans, answers anyone: the page draws what it may change disabled for a person who may not. Memberships
  * have no list or menu entry of their own: the list of people is filtered by standing and by plan, and a
- * person's page leads to their membership (ADM-1, D238). Each page is given what its last form left
+ * person's page leads to their membership (ADM-1, ADM-2). Each page is given what its last form left
  * ({@see FormFaults}).
  */
 final class MembershipsAdminServiceProvider extends ServiceProvider

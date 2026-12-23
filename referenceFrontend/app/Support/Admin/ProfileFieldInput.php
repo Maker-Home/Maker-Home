@@ -7,12 +7,13 @@ namespace App\Support\Admin;
 use App\ApiClient\ProfileFieldType;
 
 /**
- * A person's value of a field the organization defines, between its form and the API (docs/design.md
- * MEM-13), by the field's type. Every form that sets one (the profile, the Details section of the admin's page of a person,
- * onboarding's step) draws the one input `admin.shared.profileFieldInput`, named `{name}[value]` beside a
- * hidden `{name}[type]`, and reads what it sent back here ({@see fromForm()}). A value is never guessed
- * from its shape: the type sent with it says what it is. Nothing is checked here that the API checks, so a
- * value at fault is sent on as typed and answered in the API's words.
+ * A person's value of a field the organization defines, between its form and the API (MEM-13), by the
+ * field's type.
+ *
+ * Every form that sets one draws the one input, named `{name}[value]` beside a hidden `{name}[type]`, and
+ * reads what it sent back here. A value is never guessed from its shape: the type sent with it says what it
+ * is. Nothing is checked here that the API checks, so a value at fault is sent on as typed and answered in
+ * the API's words.
  */
 final class ProfileFieldInput
 {

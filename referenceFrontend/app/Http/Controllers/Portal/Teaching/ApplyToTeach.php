@@ -26,21 +26,19 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/applications`: Send, from Interested in teaching a program ({@see ShowApplyToTeach}),
- * for the signed-in person with the key the form drew, so a second press sends once. The line chosen
- * (`pick`, {@see TeachingChoice}) says what it makes, each by its own operation:
+ * for the signed-in person with the key the form drew, so a second press sends once.
  *
- * - **An instructor application** (`applyToTeach`, EVT-41), for a program, with What you know
- *   about it. The Teaching page then says "Application sent" once.
- * - **An offer to teach a program** (`offerToTeach`, EVT-18), with the dates filled in, each read in the
- *   organization's time zone as the admin's Accept reads a start, at least one required, and What you know
- *   about it as its note. The Teaching page then says "Offer sent" once.
- * - **An offer to teach a class** (`offerToTeach`), with What you know about it as its note and no date.
- *
- * Nothing chosen, What you know about it left empty, or an offer for a program with no date is refused at
- * its field with no call. A refusal goes back to the form in the server's words, at its field, what was
- * chosen and typed kept; a refusal of the program or the class stands at the dropdown too. A press of
- * "+ Add date" or a date's Remove sent with script off sends nothing and draws the form again with one
- * row more or one row less ({@see FormOutcome::rowsChanged()}).
+ * The line chosen (`pick`, {@see TeachingChoice}) says what it makes, each by its own operation: an instructor
+ * application (`applyToTeach`, EVT-41), for a program, with What you know about it, after which the Teaching
+ * page says "Application sent" once; an offer to teach a program (`offerToTeach`, EVT-18), with the dates
+ * filled in, each read in the organization's time zone as the admin's Accept reads a start, at least one
+ * required, and What you know about it as its note, after which the Teaching page says "Offer sent" once; or
+ * an offer to teach a class (`offerToTeach`), with What you know about it as its note and no date. Nothing
+ * chosen, What you know about it left empty, or an offer for a program with no date is refused at its field
+ * with no call. A refusal goes back to the form in the server's words, at its field, what was chosen and typed
+ * kept; a refusal of the program or the class stands at the dropdown too. A press of "+ Add date" or a date's
+ * Remove sent with script off sends nothing and draws the form again with one row more or one row less
+ * ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class ApplyToTeach
 {
@@ -63,7 +61,6 @@ final readonly class ApplyToTeach
     public const string DATE_NEEDED = 'Give a date and a time you can teach.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who applies or offers.
      * @param  OrganizationTime  $time  Reads the dates typed.
      * @param  FormOutcome  $outcome  Where the browser goes next.
@@ -79,8 +76,6 @@ final readonly class ApplyToTeach
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -120,9 +115,7 @@ final readonly class ApplyToTeach
     /**
      * Offer to teach a program on the dates typed, or the dates it cannot send, each marked.
      *
-     * @param  Request  $request  The form's request.
      * @param  CurrentToken  $token  Who offers.
-     * @param  string  $programId  The program.
      * @param  string  $note  What they know about it, sent as the offer's note.
      * @param  string  $key  The form's key.
      */

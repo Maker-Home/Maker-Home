@@ -13,17 +13,16 @@ use Illuminate\Http\Request;
 use Illuminate\Session\Store;
 
 /**
- * The one maker of a link to a program's page or a session's page (POR-24;
- * docs/codingStandards.md, Pages): the id, then the words of the title ({@see Words}), from the answer the
- * page already holds. A program's words are its name's; a session's are its program's name and the day it
- * starts on in the organization's time zone, as the page shows it, as `laser-cutter-basics-2026-01-10`.
+ * The one maker of a link to a program's page or a session's page (POR-24; `codingStandards.md`, Pages):
+ * the id, then the words of the title ({@see Words}), from the answer the page already holds.
  *
- * A link made where only the id is held, as the page a press comes back to, is the address by the id alone
- * ({@see programById()}, {@see sessionById()}): the page answers it with a permanent redirect to the address
- * with the words ({@see redirect()}), so the server, which names a session's page by its id in a message,
- * never makes the words either. Where the press was made on that very page, as its Referer says, the press
- * comes back to the page's own address, words and all, so an answer drawn in place stays on the page
- * (public/assets/parts.js compares the page's path) and no redirect is taken.
+ * A program's words are its name's; a session's are its program's name and the day it starts on in the
+ * organization's time zone, as the page shows it, as `laser-cutter-basics-2026-01-10`. A link made where
+ * only the id is held is the address by the id alone, which the page answers with a permanent redirect to
+ * the address with the words, so the server, which names a session's page by its id in a message, never
+ * makes the words either. Where the press was made on that very page, as its Referer says, the press comes
+ * back to the page's own address, words and all, so an answer drawn in place stays on the page, whose
+ * script compares the page's path, and no redirect is taken.
  */
 final readonly class Addresses
 {
@@ -51,8 +50,6 @@ final readonly class Addresses
     /**
      * A program's page, from its id and its name where the answer held names the program alone.
      *
-     * @param  string  $programId  The program's id.
-     * @param  string  $name  The program's name.
      * @param  bool  $absolute  Whether the address is whole, or the path alone.
      */
     public function programNamed(string $programId, string $name, bool $absolute = true): string
@@ -65,7 +62,6 @@ final readonly class Addresses
     /**
      * A program's page by its id alone, which redirects to the address with the words.
      *
-     * @param  string  $programId  The program's id.
      * @param  bool  $absolute  Whether the address is whole, or the path alone.
      */
     public function programById(string $programId, bool $absolute = true): string
@@ -88,9 +84,6 @@ final readonly class Addresses
      * A session's page, from its id, its program's name and when it starts, where the answer held is not
      * the session's own.
      *
-     * @param  string  $sessionId  The session's id.
-     * @param  string  $programName  The name of the session's program.
-     * @param  \DateTimeImmutable  $startsAt  When the session starts.
      * @param  bool  $absolute  Whether the address is whole, or the path alone.
      */
     public function sessionNamed(string $sessionId, string $programName, \DateTimeImmutable $startsAt, bool $absolute = true): string
@@ -103,7 +96,6 @@ final readonly class Addresses
     /**
      * A session's page by its id alone, which redirects to the address with the words.
      *
-     * @param  string  $sessionId  The session's id.
      * @param  bool  $absolute  Whether the address is whole, or the path alone.
      */
     public function sessionById(string $sessionId, bool $absolute = true): string
@@ -116,7 +108,6 @@ final readonly class Addresses
      * the query; null where it is. What the last request flashed is kept for one request more, so a press
      * that came back to the address by the id alone still draws its result on the page it lands on.
      *
-     * @param  Request  $request  The page's request.
      * @param  string  $address  The page's right address, whole.
      */
     public function redirect(Request $request, string $address): ?RedirectResponse
@@ -136,10 +127,9 @@ final readonly class Addresses
 
     /**
      * The page's own address with its words, where the request was sent from it, as its Referer on this
-     * host says; null where it was sent from anywhere else.
+     * host says; null where the request came from anywhere else.
      *
      * @param  string  $first  The first segment of the page's path, `programs` or `sessions`.
-     * @param  string  $id  The record's id.
      * @param  bool  $absolute  Whether the address is whole, or the path alone.
      */
     private function pressedOn(string $first, string $id, bool $absolute): ?string
@@ -160,7 +150,6 @@ final readonly class Addresses
     /**
      * A session's words: its program's name, cut to leave room for the day, then the day.
      *
-     * @param  string  $programName  The program's name.
      * @param  string  $day  The day it starts on, `Y-m-d`.
      */
     private static function sessionWords(string $programName, string $day): string

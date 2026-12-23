@@ -34,8 +34,6 @@ final class NoticeWords
 
     /**
      * A group's title: "Classes and events".
-     *
-     * @param  NotificationGroup  $group  The group.
      */
     public static function groupTitle(NotificationGroup $group): string
     {
@@ -50,8 +48,6 @@ final class NoticeWords
 
     /**
      * The line under a group's title, which says what is in it.
-     *
-     * @param  NotificationGroup  $group  The group.
      */
     public static function groupLine(NotificationGroup $group): string
     {

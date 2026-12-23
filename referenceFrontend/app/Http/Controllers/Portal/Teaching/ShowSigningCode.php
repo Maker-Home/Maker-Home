@@ -30,7 +30,6 @@ final readonly class ShowSigningCode
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalResponses  $responses  The page when the class cannot be read.
-     * @param  SigningCodePage  $page  The page.
      * @param  TeachingSignatureRequests  $signing  The codes kept.
      * @param  UrlGenerator  $urls  The card's routes.
      */
@@ -48,7 +47,6 @@ final readonly class ShowSigningCode
      *
      * @param  Request  $request  The request, with the document asked.
      * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class.
      */

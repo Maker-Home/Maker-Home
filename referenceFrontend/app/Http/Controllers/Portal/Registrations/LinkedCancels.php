@@ -43,8 +43,7 @@ final readonly class LinkedCancels
      * The linked registrations the box that cancels one registration names: those a refusal of its cancel
      * just named, or those its read names.
      *
-     * @param  string  $registrationId  The registration.
-     * @param  list<LinkedRegistration>  $read  What its read names; empty where it was not read.
+     * @param  list<LinkedRegistration>  $read  What its read names; empty where no read was made.
      * @return array{linked: list<array{id: string, title: string, day: string, link: string}>, refused: bool} `refused` is true where a refusal named them, so the box is drawn open.
      */
     public function of(string $registrationId, array $read): array

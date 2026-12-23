@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The color of a status or an alert of the kit (<x-status>, <x-alert>, docs/codingStandards.md, Pages):
+ * The color of a status or an alert of the kit (<x-status>, <x-alert>, `codingStandards.md`, Pages):
  * one color for one meaning, on every page.
  */
 enum Tone: string

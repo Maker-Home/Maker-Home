@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Support\SignIn;
 
 /**
- * A signed-in person's token and its renewal value, as the token address gave them (docs/design.md
- * API-14, API-15). Kept in the frontend's session store and never given to the browser (API-16).
+ * A signed-in person's token and its renewal value, as the token address gave them (API-14, API-15).
  *
- * It is due for renewal from half its life, so a renewal the server's limit holds back, or that cannot
- * be made for a while, has minutes to pass before the token ends, and a call made with it does not
- * arrive after it has.
+ * It is kept in the frontend's session store and never given to the browser (API-16). It is due for
+ * renewal from half its life, so a renewal the server's limit holds back, or that cannot be made for a
+ * while, has minutes to pass before the token ends, and a call made with it does not arrive after it has.
  */
 final readonly class TokenGrant
 {

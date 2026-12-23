@@ -37,7 +37,7 @@ final class RosterScreens
      * Add the screen of a roster type.
      *
      * @param  string  $key  The type's key.
-     * @param  class-string<RosterScreen>  $screen  The screen.
+     * @param  class-string<RosterScreen>  $screen
      *
      * @throws \LogicException When the key has a screen already.
      */

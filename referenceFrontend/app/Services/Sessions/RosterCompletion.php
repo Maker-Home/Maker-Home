@@ -16,13 +16,14 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The forms of a roster's marks of completion, for any page that takes attendance: Did not complete, with its
- * note ({@see self::notCompletedPage()}), and Mark completed for a class whose program grants more than one
- * certification (EVT-10, CERT-3): a form's own page, which the roster opens in its modal,
- * naming the person, with a box for each certification the class grants, every one ticked to start with,
- * and Mark completed, which sends the ones ticked ({@see RosterActions::complete()}) with the version tag of
- * the person's row of the roster ({@see RecordTags}). A refused form is drawn again with the server's words
- * and the boxes as they were sent.
+ * The forms of a roster's marks of completion, for any page that takes attendance (EVT-10, CERT-3): Did
+ * not complete, with its note, and Mark completed for a class whose program grants more than one
+ * certification.
+ *
+ * Each is a form's own page, which the roster opens in its modal, naming the person. Mark completed has a
+ * box for each certification the class grants, every one ticked to start with, and sends the ones ticked
+ * with the version tag of the person's row of the roster. A refused form is drawn again with the server's
+ * words and the boxes as they were sent.
  */
 final readonly class RosterCompletion
 {
@@ -36,9 +37,7 @@ final readonly class RosterCompletion
     public const int LONGEST_NOTE = 1000;
 
     /**
-     * @param  RosterReader  $roster  The person, as the roster lists them.
      * @param  SessionStore  $sessionStore  What the last form left.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private RosterReader $roster,
@@ -47,11 +46,10 @@ final readonly class RosterCompletion
     ) {}
 
     /**
-     * The form's page.
+     * The page of Mark completed.
      *
      * @param  Request  $request  The page's request, with what the last sending of its form left.
      * @param  Session  $session  The class, as the page's read answers it.
-     * @param  string  $registrationId  The registration.
      * @param  string  $action  Where the form is sent.
      * @param  string  $back  The roster, which Cancel leads back to.
      * @param  string  $layout  The layout the page is drawn in: `layouts.portal` or `layouts.admin`.
@@ -86,13 +84,11 @@ final readonly class RosterCompletion
     }
 
     /**
-     * The page of Did not complete (EVT-10): the person's name and the note for whoever teaches them next,
-     * required, sent with the version tag of the person's row of the roster ({@see RosterActions::notComplete()}).
-     * A refused form is drawn again with the server's words and the note as it was typed.
+     * The page of Did not complete: the person's name and the note for whoever teaches them next, required,
+     * sent with the version tag of the person's row of the roster. A refused form is drawn again with the
+     * server's words and the note as it was typed.
      *
      * @param  Request  $request  The page's request, with what the last sending of its form left.
-     * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      * @param  string  $action  Where the form is sent.
      * @param  string  $back  The roster, which Cancel leads back to.
      * @param  string  $layout  The layout the page is drawn in: `layouts.portal` or `layouts.admin`.

@@ -1,5 +1,5 @@
 {{--
-    The development bar (D236, R571, docs/design.md section 5.4): drawn by the page shell at the foot of every
+    The development bar (SEC-19, LOG-3): drawn by the page shell at the foot of every
     page for a signed-in person who has it on (App\Services\DevBar\DevBarChoice, a choice of Preferences), on
     any site. It is a table of each call to the API the page made, from the one recorder
     (App\Services\Api\RecordingApiTransport), on one timeline (App\Services\DevBar\DevBarTimeline): the
@@ -21,7 +21,7 @@
     the element, inside the content security policy: with script off the bars draw nothing and the table
     stands without them, the times in the Time column and each bar's hover in its row.
 
-    Where the call is kept for this browser's session (docs/design.md section 5.4), its operation and its
+    Where the call is kept for this browser's session (SEC-19), its operation and its
     request are each a link to the page that opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole,
     masked. With script off the link opens that page; with script (assets/modal.js) the page is shown in the
     modal, over this one. The link carries the call's id and nothing else. The call's page changes nothing,

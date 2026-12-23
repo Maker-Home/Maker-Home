@@ -1,10 +1,10 @@
 {{--
-    The samples of the registration panel on its own page (kit/register.blade.php), with sample words, since no session
-    exists yet: across the top what a session's page shows of it, then the two sides with the line between
+    The samples of the registration panel on its own page (kit/register.blade.php), with sample words and no session
+    behind them: across the top what a session's page shows of it, then the two sides with the line between
     them (<x-feature::sessions.register>). The member's side is real: it is the frontend's own sign-in, which comes back to
     this page, here, and draws a refusal above an empty form. Signed in, the panel shows the member's side
     alone. Under it, that side alone as a member sees it, drawn whatever the session holds. The nonmember's
-    fields and the member's Register wait for the operations of sessions, so their buttons send nothing.
+    fields and the member's Register are samples, so their buttons send nothing.
 --}}
 @php
     $panelReturn = request()->getPathInfo().'#registerSample';

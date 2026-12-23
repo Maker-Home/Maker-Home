@@ -17,15 +17,16 @@ use App\Support\Calendar\CalendarSession;
 use App\Support\Portal\SessionRequestWords;
 
 /**
- * One program's card on the visitor's Classes page (POR-8, EVT-2, EVT-5, EVT-6), from the
- * program as listPrograms answers it to a visitor and, where it has a class coming, that class's line as the
- * calendar draws it ({@see CalendarSession}). Every fact is the server's; this chooses only the words.
+ * One program's card on the visitor's Classes page, from the program as listPrograms answers it to a visitor and,
+ * where it has a class coming, that class's line as the calendar draws it ({@see CalendarSession}) (POR-8, EVT-2,
+ * EVT-5, EVT-6).
  *
- * The card is one link to the program's own page: its picture where it has one; who can come as small
- * marks, "Members" first for a program for members; its name; the first line of its description; when its
- * next class starts, with the seats as the calendar's dot and words where few are left or it is full, or
- * "No dates scheduled" with "Request one"; and the price a visitor pays, with the member's small under it,
- * or, for a program for members, the member's price with "For members" under it, since no visitor pays it.
+ * Every fact is the server's; this chooses only the words. The card is one link to the program's own page: its
+ * picture where it has one; who can come as small marks, "Members" first for a program for members; its name; the
+ * first line of its description; when its next class starts, with the seats as the calendar's dot and words where
+ * few are left or it is full, or "No dates scheduled" with "Request one"; and the price a visitor pays, with the
+ * member's small under it, or, for a program for members, the member's price with "For members" under it, since no
+ * visitor pays it.
  */
 final readonly class PublicProgramCard
 {

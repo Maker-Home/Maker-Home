@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/classes/suggestions`: Submit, on the form of a suggestion ({@see ShowSuggestProgram}), which
- * suggests a class that does not exist yet, by the name and the description typed, the area chosen, where one
+ * suggests a class the catalog lacks, by the name and the description typed, the area chosen, where one
  * was, and the days and the times ticked (`requestSession`, EVT-17). It comes back to the page of classes, which says
  * "Suggestion sent" once; a refusal goes back to the form in the server's words, with what was typed kept.
  * The form carries the key its page drew, so a second press suggests once (API-4).
@@ -35,7 +35,6 @@ final readonly class SuggestProgram
     public const string FIELD = 'suggestion';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is suggesting.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The form and the page of classes.

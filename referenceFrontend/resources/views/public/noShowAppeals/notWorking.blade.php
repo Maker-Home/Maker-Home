@@ -1,5 +1,5 @@
 {{--
-    The page a no-show's appeal link leads to when it no longer stands
+    The page a no-show's appeal link leads to when it does not stand
     (App\Http\Controllers\Public\NoShowAppeals\ShowNoShowAppealLinkNotWorking, EVT-22, SEC-32): that the
     link can't be used, that an appeal already sent will be decided and told, and the way to sign in to see it.
 --}}

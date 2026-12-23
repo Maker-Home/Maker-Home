@@ -25,7 +25,7 @@ enum EnvironmentName: string
     }
 
     /**
-     * Whether the development bar is drawn from the start, before a person has chosen (App\Services\DevBar\DevBarChoice).
+     * Whether the development bar is drawn from the start, before a person has chosen.
      */
     public function drawsDevelopmentBarFromTheStart(): bool
     {

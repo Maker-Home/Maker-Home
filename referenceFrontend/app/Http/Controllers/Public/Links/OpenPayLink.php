@@ -16,13 +16,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /pay?link=…`: where the link in a message about a failed payment lands (PAY-24, SEC-32,
- * D130; decision 57 of the phase 2 plan). The link's secret is exchanged at once, in the body of a call that
- * carries no person's token, and the browser is sent on to the case's page, whose address holds no secret;
- * this address is never kept and sends no referrer (App\Support\SecretFields). The token the exchange gives is
- * kept in this browser's session, apart from a signed-in person's, and the case's page calls with it. Opening
- * the link does nothing more: paying is a press on that page. A secret that does not work, or a link that is
- * not one to pay with, is answered at this address with the page that says the link no longer works.
+ * `GET /pay?link=…`: where the link in a message about a failed payment lands (PAY-24, SEC-32).
+ *
+ * The link's secret is exchanged at once, in the body of a call that carries no person's token, and the browser is
+ * sent on to the case's page, whose address holds no secret; this address is never kept and sends no referrer
+ * (App\Support\SecretFields). The token the exchange gives is kept in this browser's session, apart from a
+ * signed-in person's, and the case's page calls with it. Opening the link does nothing more: paying is a press on
+ * that page. A secret that does not work, or a link that is not one to pay with, is answered at this address with
+ * the page that says the link does not work.
  */
 final readonly class OpenPayLink
 {

@@ -14,7 +14,7 @@
     (App\Support\Kit\AccountMark::initials()), and the kit's person icon where the name has no letter. The
     picture's text is empty and the initials are hidden from a screen reader, since the name stands beside
     them. `size` is `sm` (2rem), in a table cell, a fact's value or a line of text, or `md` (2.5rem), in a
-    card head, a picker's result row or a list-group row. `plain` draws the name alone, as before. `href` is
+    card head, a picker's result row or a list-group row. `plain` draws the name alone, with no picture. `href` is
     given by a page that decided where the name leads itself: an address, or false for none. `words` are
     the words typed in a search, marked in the name where they stand in it (App\Support\Kit\Combobox::marked()),
     as a row of the kit's combobox draws it (<x-combobox.row>).

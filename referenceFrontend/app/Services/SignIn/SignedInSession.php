@@ -26,40 +26,32 @@ use Psr\Clock\ClockInterface;
  * on the server, or the renewal value was used twice and the server ended it. A renewal that cannot be
  * made now, because the server cannot be reached, its limit holds the call back or it refused the
  * frontend's own credentials, ends nothing: the token is still sent while it lasts, and after its end the
- * call is answered as unavailable without being made, until a later request renews it.
- *
- * When the API does not take a token ({@see notTaken()}) a renewal is asked for, at once: a token the
- * server has ended gets a refused renewal, which ends the sign-in, and a clock that differs from the
- * server's gets a new token; the frontend's own key refused gets a renewal refused for the client, which
- * keeps the sign-in.
+ * call is answered as unavailable without being made, until a later request renews it. When the API does
+ * not take a token a renewal is asked for, at once: a token the server has ended gets a refused renewal,
+ * which ends the sign-in, and a clock that differs from the server's gets a new token; the frontend's own
+ * key refused gets a renewal refused for the client, which keeps the sign-in.
  */
 final readonly class SignedInSession implements AccessTokens
 {
     /** How long after a renewal went unanswered no request asks again while the token lasts, in seconds. */
     public const int RENEWAL_REST_SECONDS = 60;
 
-    /**
-     * @param  SignInStore  $store  Where the token is kept.
-     * @param  AuthorizationServer  $server  Where it is renewed.
-     * @param  ClockInterface  $clock  When it is due.
-     */
+    /** Keeps the token in the store and renews it at the authorization server. */
     public function __construct(
         private SignInStore $store,
         private AuthorizationServer $server,
         private ClockInterface $clock,
     ) {}
 
-    /**
-     * Whether a person is signed in through this browser.
-     */
+    /** Whether a person is signed in through this browser. */
     public function isSignedIn(): bool
     {
         return $this->store->grant() !== null;
     }
 
     /**
-     * The token to send, renewed first when it is due, this request has not asked yet and no renewal
-     * went unanswered within the rest while the token lasts.
+     * The token to send, renewed first when it is due, this request has asked no renewal and none went
+     * unanswered within the rest while the token lasts.
      */
     #[\Override]
     public function current(): string|SignInRefusal|null
@@ -82,9 +74,7 @@ final readonly class SignedInSession implements AccessTokens
         return $grant->isUsable($now) ? $grant->accessToken : SignInRefusal::Unavailable;
     }
 
-    /**
-     * The API did not take the token: renew it now, unless this request has asked already.
-     */
+    /** The API did not take the token: renew it now, unless this request has asked already. */
     #[\Override]
     public function notTaken(): string|SignInRefusal
     {
@@ -100,9 +90,7 @@ final readonly class SignedInSession implements AccessTokens
         return $renewed instanceof TokenGrant ? $renewed->accessToken : $renewed;
     }
 
-    /**
-     * The person's own sign-in session was ended through this browser: end the sign-in here.
-     */
+    /** The person's own sign-in session was ended through this browser: end the sign-in here. */
     #[\Override]
     public function refused(): void
     {
@@ -112,8 +100,6 @@ final readonly class SignedInSession implements AccessTokens
     /**
      * Ask the token address for a renewal, once for the request: keep what it gives, and end the sign-in
      * when it refuses the renewal value.
-     *
-     * @param  TokenGrant  $grant  The token held.
      */
     private function renew(TokenGrant $grant): TokenGrant|SignInRefusal
     {
@@ -135,8 +121,7 @@ final readonly class SignedInSession implements AccessTokens
      * Whether a renewal went unanswered so lately that asking again would only wait for it again, while
      * the token can still be sent.
      *
-     * @param  TokenGrant  $grant  The token held.
-     * @param  int  $now  The moment, in seconds since the Unix epoch.
+     * @param  int  $now  In seconds since the Unix epoch.
      */
     private function resting(TokenGrant $grant, int $now): bool
     {

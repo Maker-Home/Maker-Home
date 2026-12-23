@@ -22,27 +22,20 @@ use App\Http\Controllers\Public\Sessions\SessionPanel;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * A line of the calendar from a session as listSessions answers it (EVT-2, EVT-6, EVT-28,
- * EVT-29). Every fact is the server's: its type, how a person comes, how its seats stand and how many are
- * left, which price the caller pays (`priceFor`), what it asks, a move and a canceling. This chooses only
- * the words a screen puts on them, and works out nothing: no count, no price, no standing.
+ * A line of the calendar from a session as listSessions answers it (EVT-2, EVT-6, EVT-28, EVT-29): this
+ * chooses only the words a screen puts on the server's facts, and works out nothing, no count, no price,
+ * no standing.
  *
- * - **The first mark:** "Drop-in" for a session nobody registers for; else its first category, or "Class".
- * - **More marks:** two more of its categories at most, then "Registration required" where a person must register, "Moved" and "Canceled".
- * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the agreements,
- *   which nearly every session asks, and being for members are said on the session's page.
- * - **The price:** the one the caller pays, with the member's small under it for anyone else, "member
- *   price" under it for a member who pays something, and "Free" alone where it is zero.
- * - **The seats:** "No sign-up needed", nothing where there is no limit, the number left, or "Full".
- * - **The button:** "Register", as the main type of button, where the server's `yours` says the
- *   signed-in caller may register; "Details" otherwise, and always for a visitor.
- * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
- *   caller's, whether it is confirmed or its payment is still going through.
- * - **For members:** a session for members is drawn whole to every caller. To a caller outside its audience
- *   ({@see SessionPanel::outside()}), the price is the member's, with "for members" under it, as its
- *   program's card says it.
- * - **The picture:** the session's own, as the API gives it, which the list draws small beside the line, at
- *   its public address for a visitor (App\Support\Kit\PictureUrl).
+ * The first mark is "Drop-in" for a session nobody registers for, else its first category, or "Class";
+ * after it come two more of its categories at most, then that registration is required, a move and a
+ * canceling. Of what the session asks, the line carries its age marks alone, in the server's words: the
+ * agreements, which nearly every session asks, and being for members are said on the session's page. The
+ * price is the one the caller pays, with the member's small under it for anyone else and "member price"
+ * under it for a member who pays something. A session for members is drawn whole to every caller, and to
+ * a caller outside its audience the price is the member's, with "for members" under it, as its program's
+ * card says it. The one button says "Register" only where the server's `yours` says the signed-in caller
+ * may register, and the line says the caller is registered whether the registration is confirmed or its
+ * payment is still going through.
  */
 final class CalendarLines
 {
@@ -100,7 +93,6 @@ final class CalendarLines
     /**
      * The first mark, its colour, and the category it names, if it names one.
      *
-     * @param  Answer  $session  The session.
      * @return array{0: string, 1: CalendarTone, 2: ?SessionNamed}
      */
     private static function firstMark(Answer $session): array
@@ -120,7 +112,6 @@ final class CalendarLines
     /**
      * The marks after the first: two more categories at most, then a move and a canceling.
      *
-     * @param  Answer  $session  The session.
      * @param  ?SessionNamed  $usedCategory  The category the first mark names, if any.
      * @return list<CalendarMark>
      */
@@ -144,7 +135,6 @@ final class CalendarLines
     /**
      * Where it is, as plain words: the area's name, "Online", or the words of a place elsewhere.
      *
-     * @param  Answer  $session  The session.
      * @return string Empty where the server names no place.
      */
     private static function place(Answer $session): string
@@ -160,7 +150,6 @@ final class CalendarLines
     /**
      * How its seats stand, in words and as the dot's colour, from the server's own standing.
      *
-     * @param  Answer  $session  The session.
      * @return array{0: ?string, 1: CalendarSeats}
      */
     private static function seats(Answer $session): array
@@ -184,7 +173,6 @@ final class CalendarLines
      * The price the caller pays, as the server says which: "Free" where it is zero; where the session offers
      * several pricing levels, "From" the least the caller would pay.
      *
-     * @param  Answer  $session  The session.
      * @param  bool  $member  Whether the server says the caller pays the member's price, or the caller is outside the audience of a session for members, who is shown it.
      * @param  bool  $outside  Whether the caller is outside the audience of a session for members, who is shown the least member's price where it offers several levels.
      * @return ?string Null where the price is not stated.
@@ -195,7 +183,7 @@ final class CalendarLines
             return SessionPanel::fromLeast($session, 'memberPrice');
         }
         if ($session->severalPricingLevels === true) {
-            // Several levels: the least the caller would pay, as "From" that amount (EVT-43).
+            // A session with several levels is priced from the least the caller would pay (EVT-43).
             return $session->lowestPrice === null ? null : 'From '.self::amount($session->lowestPrice);
         }
         $level = self::level($session);
@@ -206,8 +194,6 @@ final class CalendarLines
 
     /**
      * The session's one pricing level, where it offers one; null where none is given.
-     *
-     * @param  Answer  $session  The session.
      */
     private static function level(Answer $session): ?PricingLevel
     {
@@ -226,7 +212,6 @@ final class CalendarLines
      * "members $160.00" or "members free". None for a session nobody registers for, nor where both prices
      * are free, nor where the session offers several pricing levels.
      *
-     * @param  Answer  $session  The session.
      * @param  bool  $member  Whether the server says the caller pays the member's price.
      */
     private static function otherPrice(Answer $session, bool $member): ?string
@@ -251,8 +236,6 @@ final class CalendarLines
 
     /**
      * An amount as every page writes it (`$40.00`, `$12.50`), or "Free" for none.
-     *
-     * @param  Money  $money  The amount.
      */
     private static function amount(Money $money): string
     {

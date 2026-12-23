@@ -1,6 +1,6 @@
 {{--
     The nonmember's side of a session's panel, for a visitor (public/sessions/panel.blade.php), headed "Not a
-    member? Register here" and never "guest" (D214), with the nonmember's price on the
+    member? Register here" and never "guest" (EVT-4), with the nonmember's price on the
     right; then, as $side says (App\Http\Controllers\Public\Sessions\NonmemberSide):
 
     - the form, for exactly what the session asks: name, the email address typed twice, "Email" and
@@ -10,7 +10,7 @@
       the ways to pay offered for the seats' checkout where there is more than one ($side->payChoice,
       <x-feature::billing.pay-with>), and one small line after. Where the session
       takes a child, one line, "Bringing a child?" with "Add a child", and nothing more of children until
-      it is pressed (D287); then, above the button, the tick "I am coming too", the parent's date of birth
+      it is pressed (EVT-4); then, above the button, the tick "I am coming too", the parent's date of birth
       where it is not asked already, each child's name and date of birth with "Remove", and "+ Add child"
       under them (<x-repeater>, public.events.childRow), which add and remove a row in place, and with
       script off draw the form again on the server; "Add a child" always does. A hidden copy of the main

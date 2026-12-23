@@ -35,7 +35,6 @@ final readonly class SetSessionNote
     public const string SAVED = 'Note saved';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The form's page and the session's card.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed it.
@@ -49,9 +48,6 @@ final readonly class SetSessionNote
 
     /**
      * Save it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $sessionId  The session.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {

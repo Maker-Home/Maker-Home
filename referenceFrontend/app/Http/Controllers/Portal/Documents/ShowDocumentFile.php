@@ -25,7 +25,6 @@ final readonly class ShowDocumentFile
     public const string BYTES = 'application/octet-stream';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalResponses  $responses  The page when the API refuses.
      */
     public function __construct(
@@ -35,9 +34,6 @@ final readonly class ShowDocumentFile
 
     /**
      * The file.
-     *
-     * @param  string  $documentId  The document.
-     * @param  string  $fileId  The file.
      */
     public function __invoke(string $documentId, string $fileId): Response
     {

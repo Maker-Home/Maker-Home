@@ -11,13 +11,12 @@ use App\Services\Portal\PortalPerson;
 /**
  * One entry of the member's menu: what it says, the route it opens, where it stands, its place (the bar,
  * a group of the bar, or the account menu), and, for a page that is for some people only, the question
- * that offers it (docs/design.md section 12, POR-15). The question reads the signed-in person as the API
- * answers them ({@see PortalPerson}) and decides nothing the API does not: the page itself still asks the
- * API, which refuses what the person may not.
+ * that offers it (POR-15).
  *
- * An entry whose page asks a permission names it, and a person who does not hold it, as the read of who is
- * calling says, finds the entry drawn disabled with the kit's sentence, never left out
- * (docs/codingStandards.md, Pages).
+ * The question reads the signed-in person as the API answers them ({@see PortalPerson}) and decides nothing
+ * the API does not: the page itself still asks the API, which refuses what the person may not. An entry
+ * whose page asks a permission names it, and a person who does not hold it, as the read of who is calling
+ * says, finds the entry drawn disabled with the kit's sentence, never left out (`codingStandards.md`, Pages).
  */
 final readonly class PortalMenuEntry
 {

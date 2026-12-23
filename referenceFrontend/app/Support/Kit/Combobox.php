@@ -11,7 +11,7 @@ use Illuminate\Support\HtmlString;
 
 /**
  * The kit's search that offers rows to pick from as a person types (<x-combobox>, its rows
- * <x-combobox.rows> and each row <x-combobox.row>; public/assets/combobox.js; docs/codingStandards.md,
+ * <x-combobox.rows> and each row <x-combobox.row>; public/assets/combobox.js; `codingStandards.md`,
  * Pages). It holds the words the rows say of themselves, and marks in a row's words the letters that were
  * typed, as a line of the system's search marks what the server matched: each typed word, wherever it
  * stands in the text and whatever its case, in a `<mark>`, each piece escaped (MarkedPieces).
@@ -59,7 +59,6 @@ final readonly class Combobox
     /**
      * Where each typed word stands in a text, counted in characters, in no case.
      *
-     * @param  string  $text  The text.
      * @param  string  $words  What was typed, its words split at spaces.
      * @return list<TextMark> Every place of every word; MarkedPieces drops the overlaps.
      */

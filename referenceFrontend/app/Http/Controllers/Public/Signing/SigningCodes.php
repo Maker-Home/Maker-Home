@@ -9,12 +9,13 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The signature request codes this browser landed with (AGR-6, SEC-19): each request's id,
- * the code's secret and when the request runs out, by the request, kept in the session store on the
- * frontend's own server and encrypted, as a session walk-in code is ({@see WalkInCodes}).
- * The browser never holds the secret after the landing. A code is kept until the moment its request runs
- * out, and any read of the keeper past that moment drops it. It is forgotten once the agreement is signed
- * with it, and once the server refuses it. The oldest goes first where a browser keeps more than a few.
+ * The signature request codes this browser landed with: each request's id, the code's secret and when the request
+ * runs out, by the request, kept in the session store on the frontend's own server and encrypted, as a session
+ * walk-in code is ({@see WalkInCodes}) (AGR-6, SEC-19).
+ *
+ * The browser never holds the secret after the landing. A code is kept until the moment its request runs out, and
+ * any read of the keeper past that moment drops it. It is forgotten once the agreement is signed with it, and once
+ * the server refuses it. The oldest goes first where a browser keeps more than a few.
  */
 final readonly class SigningCodes
 {
@@ -61,8 +62,6 @@ final readonly class SigningCodes
 
     /**
      * Forget the code kept for a request.
-     *
-     * @param  string  $signatureRequestId  The request's id.
      */
     public function forget(string $signatureRequestId): void
     {

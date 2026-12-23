@@ -30,7 +30,6 @@ final readonly class RequestSession
     public const string FORM = 'requestSession';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is asking.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  Addresses  $addresses  The pages of a program and of a session.

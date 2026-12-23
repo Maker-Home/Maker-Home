@@ -7,14 +7,14 @@ namespace App\Support\Admin\Roles;
 use App\ApiClient\PermissionHolder;
 
 /**
- * Who has a shell on the server, as the report of who may do what shows it (PRM-8, R132):
+ * Who has a shell on the server, as the report of who may do what shows it (PRM-8, OPS-31):
  * every person who holds the global admin permission now, each with a tick where the setting
  * `shellAccessPersonIds`, an object keyed by person id, names them, and apart, the people it names who are
- * not among those holders. Of those, the ones the API says hold the permission no longer are to be taken
- * off once their shell is gone; the rest are people the API does not show this viewer (R129), who may
+ * not among those holders. Of those, the ones the API says do not hold the permission now are to be taken
+ * off once their shell is gone; the rest are people the API does not show this viewer (SEC-10), who may
  * still be system admins, so the page says to check the role before taking anyone off. Nothing here is
  * worked out beyond putting the answers side by side: the list is the setting, who holds the permission
- * is the API's answer, and whether one person holds it no longer is that person's own answer. The
+ * is the API's answer, and whether one person holds it now is that person's own answer. The
  * setting's version tag, as it was read, goes with the list, for the form that saves it
  * (App\Support\Admin\RecordTags).
  */
@@ -29,7 +29,7 @@ final readonly class ShellAccess
     /** The form's field of the ids the setting named when the form was drawn, so that only a changed tick is sent. */
     public const string LISTED_FIELD = 'shellAccessListed';
 
-    /** The words on the pill of a person listed who holds the global admin permission no longer. */
+    /** The words on the pill of a person listed who does not hold the global admin permission now. */
     public const string NO_LONGER = 'No longer a system admin';
 
     /** The words on the pill of a person listed whom the viewer may not see. */
@@ -37,8 +37,8 @@ final readonly class ShellAccess
 
     /**
      * @param  list<array{id: string, name: string, listed: bool}>  $admins  Each system admin now, and whether the list names them.
-     * @param  list<string>  $noLonger  The ids on the list of people the API says hold the global admin permission no longer.
-     * @param  list<string>  $unseen  The ids on the list of people who are not among the holders shown to this viewer, and whom the API did not say hold it no longer.
+     * @param  list<string>  $noLonger  The ids on the list of people the API says do not hold the global admin permission now.
+     * @param  list<string>  $unseen  The ids on the list of people who are not among the holders shown to this viewer, and whom the API did not say have stopped holding it.
      * @param  string  $etag  The setting's version tag, as it was read.
      */
     public function __construct(
@@ -85,7 +85,7 @@ final readonly class ShellAccess
      *
      * @param  list<PermissionHolder>  $holders  Who holds the global admin permission now, every page of it.
      * @param  string|int|float|bool|array<mixed>|\stdClass|null  $listed  The setting's value: an object of person id to true.
-     * @param  list<string>  $noLonger  Those apart whom the API answered as holding it no longer.
+     * @param  list<string>  $noLonger  Those apart whom the API answered as not holding it now.
      * @param  string  $etag  The setting's version tag, as it was read.
      */
     public static function of(array $holders, string|int|float|bool|array|\stdClass|null $listed, array $noLonger, string $etag): self
@@ -115,7 +115,7 @@ final readonly class ShellAccess
     /**
      * The change the form asks for, as a patch of the setting: each person ticked who was not listed is
      * added (true) and each listed who is unticked is taken off (null), and nobody else is named, so a
-     * save never puts back what another admin changed meanwhile (R244).
+     * save never puts back what another admin changed meanwhile (OPS-31).
      *
      * @param  list<string>  $ticked  The ids ticked.
      * @param  list<string>  $listed  The ids the setting named when the form was drawn.
@@ -135,7 +135,7 @@ final readonly class ShellAccess
 
     /**
      * Every person the setting names, as the line of pills draws them: the system admins listed by name, then
-     * each listed who holds the global admin permission no longer, by id and marked so, then each the viewer may
+     * each listed who does not hold the global admin permission now, by id and marked so, then each the viewer may
      * not see, marked so.
      *
      * @return list<array{id: string, name: string, type?: string}>

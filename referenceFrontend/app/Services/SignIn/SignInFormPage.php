@@ -11,20 +11,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The frontend's sign-in page (API-13, SEC-70, D199), drawn in one place for its first
- * showing and for a refusal of either of its forms: Sign in with a passkey, then the address and the
- * password.
+ * The frontend's sign-in page (API-13, SEC-70), drawn in one place for its first showing and for a refusal
+ * of either of its forms: Sign in with a passkey, then the address and the password.
  *
- * Each time it is drawn the server is asked for a passkey challenge ({@see SignInFlow::beginPasskey()}),
- * good for one answer, which the page hands to the frontend's passkey script. On a page reached by an IP
- * address, where a browser refuses passkeys, nothing is asked and no passkey is offered, and neither is
- * one where the server gave no challenge. Every page here is marked not to be stored, since it carries a
- * passkey's challenge.
- *
- * Straight after a sign-out the server could not be told of (SEC-21), which the sign-out
- * keeps for this one request ({@see SIGN_OUT_NOT_FINISHED}), the page says above the form what that
- * leaves: this browser is signed out here and not signed back in by itself, and the sign-in at the server
- * lasts until it ends or is ended from another browser.
+ * Each time it is drawn the server is asked for a passkey challenge, good for one answer, which the page
+ * hands to the frontend's passkey script. On a page reached by an IP address, where a browser refuses
+ * passkeys, nothing is asked and no passkey is offered, and neither is one where the server gave no
+ * challenge. Every page here is marked not to be stored, since it carries a passkey's challenge. Straight
+ * after a sign-out the server could not be told of (SEC-21), which the sign-out keeps for this one
+ * request, the page says above the form what that leaves: this browser is signed out here and not signed
+ * back in by itself, and the sign-in at the server lasts until it ends or is ended from another browser.
  */
 final readonly class SignInFormPage
 {
@@ -32,9 +28,7 @@ final readonly class SignInFormPage
     public const string SIGN_OUT_NOT_FINISHED = 'signOutNotFinished';
 
     /**
-     * @param  SignInFlow  $signIn  The passkey's challenge.
      * @param  AdminFeedback  $feedback  Whether a sign-out just now could not tell the server.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private SignInFlow $signIn,
@@ -49,7 +43,6 @@ final readonly class SignInFormPage
      * @param  string  $address  The address put back in the address field; empty for none.
      * @param  ?ShownRefusal  $refusal  The server's refusal of a password, drawn above the password's fields; null for none.
      * @param  ?ShownRefusal  $passkeyRefusal  The server's refusal of a passkey, drawn above the passkey's button; null for none.
-     * @param  int  $status  The answer's status.
      *
      * @throws \JsonException When the passkey options cannot be written as JSON.
      */

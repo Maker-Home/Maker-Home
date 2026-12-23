@@ -18,12 +18,13 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /registrations/{registrationId}/messages`: Send, in the messages of the page the link that manages
- * a registration opens (EVT-46, SEC-32, `sendRegistrationMessage`). With the link's token, and
- * the form's idempotency key so a second press sends once, it writes to the class's instructors as the
- * registration's person. It goes back to the page, redrawing the messages in place, which then show it; a
- * refusal goes back there in the server's words, what was typed kept. Where the browser holds no token for the
- * registration, the page says to open the link again.
+ * `POST /registrations/{registrationId}/messages`: Send, in the messages of the page the link that manages a
+ * registration opens (EVT-46, SEC-32, `sendRegistrationMessage`).
+ *
+ * With the link's token, and the form's idempotency key so a second press sends once, it writes to the class's
+ * instructors as the registration's person. It goes back to the page, redrawing the messages in place, which then
+ * show it; a refusal goes back there in the server's words, what was typed kept. Where the browser holds no token
+ * for the registration, the page says to open the link again.
  */
 final readonly class SendManagedRegistrationMessage
 {
@@ -49,7 +50,6 @@ final readonly class SendManagedRegistrationMessage
      * Send it.
      *
      * @param  Request  $request  The form: the words and its idempotency key.
-     * @param  string  $registrationId  The registration the link is for.
      */
     public function __invoke(Request $request, string $registrationId): RedirectResponse
     {

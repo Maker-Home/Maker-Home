@@ -16,13 +16,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /feedback`: the endpoint the Feedback widget sends its report to (ADM-19). It takes the
- * widget's one multipart request, `report` and an optional `screenshot` and `video`, and passes it on to the
- * server's `sendFeedbackReport` as the person signed in through this browser, the report's text as it came
- * and each file's bytes as they came; it judges none of them, so the server alone decides what a report is
- * and which files it takes. It answers as the widget's protocol says ({@see FeedbackResponse}). A part it does
- * not know is ignored, and a file that did not arrive whole is answered as too large. The forgery check of every form of the frontend stands in front of it, and the
- * widget sends the form's secret with the report.
+ * `POST /feedback`: a feedback report with its screenshot and video, passed on to `sendFeedbackReport` as the
+ * person signed in through this browser (ADM-19).
+ *
+ * It takes one multipart request, `report` and an optional `screenshot` and `video`, and passes the report's text
+ * as it came and each file's bytes as they came; it judges none of them, so the server alone decides what a report
+ * is and which files it takes. It answers as the widget's protocol says ({@see FeedbackResponse}): a part it does
+ * not know is ignored, and a file that did not arrive whole is answered as too large. The forgery check of every
+ * form of the frontend stands in front of it, so the report carries the form's secret.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class SendFeedback

@@ -9,8 +9,7 @@ use App\Services\Documents\AttachedDocuments;
 use App\Support\Api\InputIdNames;
 
 /**
- * The list of the documents a program or a certification carries, as a change of either sends it (docs/design.md
- * CNT-7): sent whole, in the order shown, at most {@see AttachedDocuments::MOST}, each a public id and none
+ * The list of the documents a program or a certification carries, as a change of either sends it (CNT-7): sent whole, in the order shown, at most {@see AttachedDocuments::MOST}, each a public id and none
  * twice. What each id names is checked by {@see AttachedDocuments::checked()}.
  */
 final class AttachedDocumentFields
@@ -32,7 +31,7 @@ final class AttachedDocumentFields
     }
 
     /**
-     * The list as validated; null where it was not sent.
+     * The list as validated; null for one not sent.
      *
      * @param  ApiRequest  $request  The request, validated.
      * @return ?list<string>

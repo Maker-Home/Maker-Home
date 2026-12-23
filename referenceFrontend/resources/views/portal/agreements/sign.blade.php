@@ -1,9 +1,9 @@
 {{--
     The page of its own that signs an agreement
-    (App\Http\Controllers\Portal\Agreements\ShowSignAgreement), at the reading width: the way back to where
+    (App\Http\Controllers\Portal\Agreements\ShowSignAgreement), at the reading width: the way back to the page
     it was opened from, one line that says it is signed once and kept on the profile, the whole text of the
     version it signs, drawn as that version is drawn ($text, <x-feature::documents.version-body>), and at its foot the form: the required tick box "I have
-    read this and I agree.", the full name typed as it is signed, and one button (D282). It is a plain form, so it works with script off. Where the person has signed it
+    read this and I agree.", the full name typed as it is signed, and one button (AGR-2). It is a plain form, so it works with script off. Where the person has signed it
     already ($signedOn), it says so with the day and draws no form. Where they signed an earlier version
     and must sign this one by a day ($signAhead), it says both days in place of the line that it is signed
     once, and draws the form. A refusal of the form is drawn above

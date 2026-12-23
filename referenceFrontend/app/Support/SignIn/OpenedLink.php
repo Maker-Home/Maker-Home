@@ -9,24 +9,22 @@ use App\ApiClient\OpenedSignInLink;
 use App\Support\Ids;
 
 /**
- * What the server said of an emailed link this browser opened, kept for the pages that follow its
- * landing (API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199): what a press of it does, whose
- * it is, whose sign-in a press replaces, the address a confirming link names and whether confirming a
- * new sign-in address moves the messages too, and for a link that sets a password the least and the
- * suggested length. The undo of a changed sign-in address and the confirming of an address for messages
- * name nobody.
+ * What the server said of an emailed link this browser opened, kept for the pages that follow its landing
+ * (API-13, SEC-14, SEC-20, SEC-32, MEM-21): what a press of it does, whose it is, whose sign-in a press
+ * replaces, the address a confirming link names and whether confirming a new sign-in address moves the
+ * messages too, and for a link that sets a password the least and the suggested length.
  *
- * It holds nothing secret: the link's secret was passed on once, in the body of the call that opened it,
- * and the server's session for this browser remembers which link is open. These are only the words the
- * next page shows, as the server answered them, so a page reads them instead of asking again.
- *
- * Each opening has an id of its own, which the server answers when the link is opened and the press form
- * and the new password form carry back as the hidden field {@see FIELD}, the body field the server's press
- * names it in (SEC-32, S-13). A form whose id is not
- * the opening's now was drawn for another link than the one open in this browser, so it is never sent on:
- * a second tab, or another site sending a window to its own link, cannot make "This link signs in A" sign
- * in B; and the server, which holds the opening for this browser, refuses a press that names another
- * (`anotherLinkOpened`). The id names the opening and holds nothing of the link.
+ * The undo of a changed sign-in address and the confirming of an address for messages name nobody. It
+ * holds nothing secret: the link's secret was passed on once, in the body of the call that opened it, and
+ * the server's session for this browser remembers which link is open. These are only the words the next
+ * page shows, as the server answered them, so a page reads them instead of asking again. Each opening has
+ * an id of its own, which the server answers when the link is opened and the press form and the new
+ * password form carry back as the hidden field {@see FIELD}, the body field the server's press names it in
+ * (SEC-32, S-13). A form whose id is not the opening's now was drawn for another link than the one open in
+ * this browser, so it is never sent on: a second tab, or another site sending a window to its own link,
+ * cannot make "This link signs in A" sign in B; and the server, which holds the opening for this browser,
+ * refuses a press that names another (`anotherLinkOpened`). The id names the opening and holds nothing of
+ * the link.
  */
 final readonly class OpenedLink
 {
@@ -113,8 +111,6 @@ final readonly class OpenedLink
 
     /**
      * Whether it is a link of a type, as the API names it.
-     *
-     * @param  FrontendLinkType  $type  The type.
      */
     public function is(FrontendLinkType $type): bool
     {

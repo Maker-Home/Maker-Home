@@ -2,7 +2,7 @@
     One agreement of a joining on a page of its own (App\Http\Controllers\Public\Join\ShowJoiningAgreement),
     at the reading width: the way back to the joining, the steps, which agreement of how many ($step), the
     whole text of the version it signs, drawn as that version is drawn ($text, <x-feature::documents.version-body>), and at its foot the form: the required tick box "I have
-    read this and I agree.", the full name typed as it is signed, and one button (D282). A refusal of the form is drawn above the name, in
+    read this and I agree.", the full name typed as it is signed, and one button (AGR-2). A refusal of the form is drawn above the name, in
     the server's words, with the name typed put back. It is a plain form and works with script off.
 --}}
 @use('App\Http\Controllers\Public\Join\JoinSteps')

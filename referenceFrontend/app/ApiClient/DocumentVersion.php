@@ -19,13 +19,13 @@ final readonly class DocumentVersion
      * @param  int  $number  Its number, from 1, one more than the version before.
      * @param  string  $title  The title it gave the document.
      * @param  string  $body  The body it gave the document, exactly as written; empty for a version given as a PDF.
-     * @param  DocumentBodyFormat|string  $bodyFormat  How the body is drawn: `markdown`, as Markdown, which every text published now is, `marks`, with the marks of a page, `plain`, exactly as typed, as a version of an agreement from before agreements were documents is, or `pdf`, a version of an agreement given as a PDF, whose body is empty and whose whole is its PDF, or `link`, a link, whose body is empty. A version is always drawn as it was published.
+     * @param  DocumentBodyFormat|string  $bodyFormat  How the body is drawn: `markdown`, as Markdown, which every text published is, `marks`, with the marks of a page, `plain`, exactly as typed, `pdf`, a version of an agreement given as a PDF, whose body is empty and whose whole is its PDF, or `link`, a link, whose body is empty. A version is always drawn as it was published.
      * @param  string|null  $linkUrl  The web address a link sends a person to, written in ASCII; null for every other version.
      * @param  DocumentVersionPdf|null  $pdf  The PDF of a version given as one, its size and digest; null for text.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the order they were first put, each read through the version.
      * @param  string|null  $madeByPersonId  The person who made it; null where an integration key or the system did. Given only to a caller who reads every document, since a version is read by whoever may read its document, and by its signer.
      * @param  Reference|null  $madeByIntegrationKey  The integration key that made it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
-     * @param  string|null  $signAgainBy  The day by which everyone who signed an earlier version of the document must sign this one. From that day, in the organization's time zone, a signature of an earlier version no longer counts. Null where earlier signatures still count.
+     * @param  string|null  $signAgainBy  The day by which everyone who signed an earlier version of the document must sign this one. From that day, in the organization's time zone, a signature of an earlier version does not count. Null where earlier signatures still count.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  bool|null  $signed  Whether anyone has signed it, whatever has become of the signature since. A signed version is never deleted, and one nobody signed may be, but for the current one (deleteDocumentVersion). Given to a caller who reads every document or who may delete a version of this one, whoever manages agreements and a certification's stewards among them, as the document is asked.
      */

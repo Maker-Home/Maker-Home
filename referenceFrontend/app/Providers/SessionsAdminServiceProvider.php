@@ -36,9 +36,10 @@ final class SessionsAdminServiceProvider extends ServiceProvider
     public const int NUMBER_POSITION = 40;
 
     /**
-     * Bind the reads of a session's fields for the request ({@see SessionFormReader}), and add the menu entry, the list to the registered lists, today's sessions and a new session to the
-     * home's shortcuts, and the seats filled this week to its numbers, leading to the sessions of the week
-     * the API counted.
+     * Bind the reads of a session's fields for the request ({@see SessionFormReader}), and add the menu
+     * entry, the lists of sessions and of change requests to the registered lists, today's sessions and a
+     * new session to the home's shortcuts, and the seats filled this week to its numbers, leading to the
+     * sessions of the week the API counted.
      */
     #[\Override]
     public function register(): void

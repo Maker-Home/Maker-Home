@@ -44,8 +44,6 @@ final class MoneyWords
 
     /**
      * Whether an amount is nothing.
-     *
-     * @param  Money  $money  The amount.
      */
     public static function isNothing(Money $money): bool
     {
@@ -70,8 +68,6 @@ final class MoneyWords
 
     /**
      * How money changes hands outside the system: a payment recorded by hand, or a credit paid out.
-     *
-     * @param  LedgerExternalMethod|string  $method  The method.
      */
     public static function externalMethod(LedgerExternalMethod|string $method): string
     {
@@ -102,7 +98,6 @@ final class MoneyWords
     /**
      * The tone of the status for where an invoice stands.
      *
-     * @param  LedgerInvoiceState|string  $state  Its state.
      * @param  bool  $overdue  Whether something on it is owed past its due day, which is drawn as a warning.
      */
     public static function invoiceTone(LedgerInvoiceState|string $state, bool $overdue = false): Tone
@@ -120,8 +115,6 @@ final class MoneyWords
 
     /**
      * Where an invoice came from.
-     *
-     * @param  LedgerInvoiceType|string  $type  Its type.
      */
     public static function invoiceType(LedgerInvoiceType|string $type): string
     {
@@ -138,8 +131,6 @@ final class MoneyWords
 
     /**
      * Where a line of an invoice stands.
-     *
-     * @param  LedgerLineState|string  $state  The line's state.
      */
     public static function lineState(LedgerLineState|string $state): string
     {
@@ -155,8 +146,6 @@ final class MoneyWords
 
     /**
      * What a line of an invoice is for.
-     *
-     * @param  InvoiceLineType|string  $type  The line's type.
      */
     public static function lineType(InvoiceLineType|string $type): string
     {
@@ -175,8 +164,6 @@ final class MoneyWords
 
     /**
      * A void or an amount waived.
-     *
-     * @param  LedgerAdjustmentType|string  $type  The adjustment's type.
      */
     public static function adjustmentType(LedgerAdjustmentType|string $type): string
     {
@@ -189,8 +176,6 @@ final class MoneyWords
 
     /**
      * Where a charge stands.
-     *
-     * @param  PaymentsChargeState|string  $state  The charge's state.
      */
     public static function chargeState(PaymentsChargeState|string $state): string
     {
@@ -207,8 +192,6 @@ final class MoneyWords
 
     /**
      * Whether a charge is still waiting for its outcome: not sent, sent or pending.
-     *
-     * @param  PaymentsChargeState|string  $state  The charge's state.
      */
     public static function chargeWaits(PaymentsChargeState|string $state): bool
     {
@@ -216,10 +199,8 @@ final class MoneyWords
     }
 
     /**
-     * The tone of a charge's status: success where it was paid, danger where it failed, warning while it
+     * The tone of a charge's status: success where it paid, danger where it failed, warning while it
      * waits, neutral for the rest.
-     *
-     * @param  PaymentsChargeState|string  $state  The charge's state.
      */
     public static function chargeTone(PaymentsChargeState|string $state): Tone
     {
@@ -233,8 +214,6 @@ final class MoneyWords
 
     /**
      * Where an order to give money back stands.
-     *
-     * @param  PaymentReportsRefundState|string  $state  The order's state.
      */
     public static function refundState(PaymentReportsRefundState|string $state): string
     {
@@ -253,8 +232,6 @@ final class MoneyWords
     /**
      * The tone of a refund order's status: success where the money went back, danger where it failed,
      * warning while it waits for a confirmation or the payment company, neutral for the rest.
-     *
-     * @param  PaymentReportsRefundState|string  $state  The order's state.
      */
     public static function refundTone(PaymentReportsRefundState|string $state): Tone
     {
@@ -269,8 +246,6 @@ final class MoneyWords
     /**
      * Whether a refund has been sent to the payment company and waits for its answer: sent, or pending.
      * Whether it has waited too long is the server's to say, as the order's `stuck`.
-     *
-     * @param  PaymentReportsRefundState|string  $state  The order's state.
      */
     public static function refundSent(PaymentReportsRefundState|string $state): bool
     {
@@ -279,8 +254,6 @@ final class MoneyWords
 
     /**
      * Why a charge or a refund failed, as a sentence.
-     *
-     * @param  PaymentFailureReason|string  $reason  The reason.
      */
     public static function failure(PaymentFailureReason|string $reason): string
     {
@@ -314,8 +287,6 @@ final class MoneyWords
 
     /**
      * Where a dispute stands.
-     *
-     * @param  PaymentDisputeState|string  $state  The dispute's state.
      */
     public static function disputeState(PaymentDisputeState|string $state): string
     {
@@ -329,8 +300,6 @@ final class MoneyWords
 
     /**
      * The tone of the status for where a dispute stands.
-     *
-     * @param  PaymentDisputeState|string  $state  The dispute's state.
      */
     public static function disputeTone(PaymentDisputeState|string $state): Tone
     {
@@ -344,8 +313,6 @@ final class MoneyWords
 
     /**
      * Whether a dispute keeps its payment from being refunded here: open or lost (PAY-11).
-     *
-     * @param  PaymentDisputeState|string  $state  The dispute's state.
      */
     public static function disputeStopsRefunds(PaymentDisputeState|string $state): bool
     {
@@ -354,8 +321,6 @@ final class MoneyWords
 
     /**
      * Where an order to pay credit out stands.
-     *
-     * @param  LedgerPayoutOrderState|string  $state  The order's state.
      */
     public static function payoutState(LedgerPayoutOrderState|string $state): string
     {
@@ -369,8 +334,6 @@ final class MoneyWords
 
     /**
      * What a purchase buys.
-     *
-     * @param  PurchaseType|string  $type  The purchase's type.
      */
     public static function purchaseType(PurchaseType|string $type): string
     {
@@ -383,8 +346,6 @@ final class MoneyWords
 
     /**
      * Where a purchase stands.
-     *
-     * @param  PurchaseState|string  $state  The purchase's state.
      */
     public static function purchaseState(PurchaseState|string $state): string
     {
@@ -400,8 +361,6 @@ final class MoneyWords
 
     /**
      * The type of the order that claimed a use of a discount code.
-     *
-     * @param  ClaimingOrderType|string  $type  The order's type.
      */
     public static function claimingOrderType(ClaimingOrderType|string $type): string
     {

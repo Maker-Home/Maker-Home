@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /portal/profile/children/{personId}`: the Save of a child's page, which is their form: a guardian
- * changes their child's contact details and emergency contact (docs/design.md W-87, PRM-15, `changePerson`),
+ * changes their child's contact details and emergency contact (W-87, PRM-15, `changePerson`),
  * each part as the form holds it, where anything was typed otherwise than the page was drawn with
  * ({@see DetailsInput}); a form sent with nothing changed makes no call and says so. Nothing else is read from
  * what is sent: a child's form offers no photo, no field of the organization's, no Use my Gravatar and no date
@@ -34,7 +34,6 @@ final readonly class UpdateChild
     public const string FORM = 'childDetails';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
      * @param  PortalResponses  $responses  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  Where the browser goes next.
@@ -51,7 +50,6 @@ final readonly class UpdateChild
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $personId  The child's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse|Response

@@ -30,18 +30,19 @@ use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
 
 /**
- * Documents, for search (ADM-13, ADM-14, CNT-1, CNT-2, CNT-7): found by the title and the text of
- * the version each stands at. A search document holds those two, whether the document is retired and the set of
- * people it is shown to, which is the document's own, recorded facts all, and never a file: for a set read with
- * its document, such as the people registered for a session of its program, the programs it goes with in its place,
- * kept current as a program's list of documents changes.
+ * Documents, for search (ADM-13, ADM-14, CNT-1, CNT-2, CNT-7): found by the title and the text of the version
+ * each stands at.
  *
- * An admin who may see every document asks for every document, a retired one among them, which is past. Anyone
- * else signed in asks only for the documents that are not retired and are shown to everyone, to a set the
- * permission function says they are in, asked once for each set, or to the people registered for a class of a
- * program the person reaches, those programs worked out once, by conditions the words cannot change. Each line is
- * read from the document as it stands now and asked of the documents' reading rule again for the whole page at
- * once ({@see ReadableDocuments::among()}), so a document retired or given another set since shows nothing.
+ * A search document holds those two, whether the document is retired and the set of people it is shown to,
+ * which is the document's own, recorded facts all, and never a file; for a set read with its document, such as
+ * the people registered for a session of its program, it holds the programs the document goes with in its
+ * place, kept current as a program's list of documents changes. An admin who may see every document asks for
+ * every document, a retired one among them, which is past. Anyone else signed in asks only for the documents
+ * that are not retired and are shown to everyone, to a set the permission function says they are in, asked once
+ * for each set, or to the people registered for a class of a program the person reaches, those programs worked
+ * out once, by conditions the words cannot change. Each line is read from the document as it stands now and
+ * asked of the documents' reading rule again for the whole page at once ({@see ReadableDocuments::among()}), so
+ * a document retired or given another set since shows nothing.
  */
 final readonly class DocumentSearchSource implements SearchSource
 {

@@ -12,8 +12,8 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Ids;
 
 /**
- * What a holding of a role is limited to, as the forms that give and change one send it (docs/design.md
- * PRM-5): one choice of a list that holds the areas, the programs and the mailing lists, sent as the type and
+ * What a holding of a role is limited to, as the forms that give and change one send it
+ * (PRM-5): one choice of a list that holds the areas, the programs and the mailing lists, sent as the type and
  * the id with a colon between (`area:…`, `program:…`, `mailingList:…`), and nothing for Everything. Which
  * limit a role can take is the server's to answer: a choice of a type the role cannot take is sent, and the
  * server's refusal is drawn beside the field.

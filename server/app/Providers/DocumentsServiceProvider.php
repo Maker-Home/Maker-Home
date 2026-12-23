@@ -51,16 +51,16 @@ use App\Support\Search\SearchSources;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The documents part (CNT-1 to CNT-6): documents for everyone or for a set of people, their
- * numbered versions, and the files attached to them.
+ * The documents part (CNT-1 to CNT-7): documents for everyone or for a set of people, their numbered versions,
+ * and the files attached to them.
  *
  * It declares the purpose a document's files are kept for, so the files part keeps them for their document and
  * refuses to delete a document that holds one, and the purpose of the PDF a version of an agreement given as one
- * holds; resolves the path parameters `documentId`, `documentFileId` and
- * `documentVersionNumber`, which name its records, and `documentFileName`, the name a file is put at, declaring
- * the two that are not ids; registers the answers of `documentId` and `documentFileName` for the check of a
- * write's `If-Match`; and registers its holder of references to people for a merge. Whether a document
- * keeps its own audience yet is asked of the database once for the life of the process, until it does.
+ * holds; resolves the path parameters `documentId`, `documentFileId` and `documentVersionNumber`, which name its
+ * records, and `documentFileName`, the name a file is put at, declaring the two that are not ids; registers the
+ * answers of `documentId` and `documentFileName` for the check of a write's `If-Match`; and registers its holder
+ * of references to people for a merge. Whether a document keeps its own audience yet is asked of the database
+ * once for the life of the process, until it does.
  */
 final class DocumentsServiceProvider extends ServiceProvider
 {

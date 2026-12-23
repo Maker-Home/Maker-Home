@@ -12,11 +12,12 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/in-place/guests`: the sample guests' sheet, which the kit's parts that act in place
- * open in the modal (ShowInPlaceParts): how many guests come, with Fewer and More, each a step that
- * keeps the sheet open and draws it again, and Done. A step past the edge is refused in the sheet. With
- * script off it is a page of its own, to which each step comes back. It is served where the component
- * page is, and nowhere else (routes/web/kit.php).
+ * `GET /components/in-place/guests`: the sample guests' sheet, opened in the modal from the kit's parts that act in
+ * place: how many guests come, with Fewer and More, each a step that keeps the sheet open and draws it again, and
+ * Done.
+ *
+ * A step past the edge is refused in the sheet. With script off it is a page of its own, to which each step comes
+ * back. It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowInPlaceGuests
 {

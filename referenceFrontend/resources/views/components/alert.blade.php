@@ -1,5 +1,5 @@
 {{--
-    The kit's alert (docs/codingStandards.md, Pages): a message that stands in a box on the page. A view
+    The kit's alert (`codingStandards.md`, Pages): a message that stands in a box on the page. A view
     writes it, never the markup. <x-refusal> stays the refusal, and <x-notices> the page's notice. `tone` is
     its colour, a case of App\Enums\Tone or its value, one colour for one meaning. `title` is a heading drawn
     over the words, and `icon` names an icon of the kit drawn before them. Its role is the one its view

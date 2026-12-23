@@ -24,7 +24,7 @@ use App\Support\PublicId;
  * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files, and the
  * programs and certifications it goes with, are given by the read alone; a link's web address and how its body is
  * drawn wherever the document is given, so a list links a document given as a PDF straight to its file. The body
- * is Markdown, or plain text with marks in a version written before Markdown, exactly as the admin wrote it,
+ * is Markdown, or plain text with marks where the version's format says so, exactly as the admin wrote it,
  * markup included: a client draws what its format defines as markup of its own and shows everything else as
  * the text it is, never as markup (SEC-19). Whether its audience can
  * still be chosen is given only to a caller who holds the permission to read every document or to manage
@@ -41,34 +41,33 @@ final readonly class Document
      * @param  \DateTimeInterface  $changedAt  When that version was made.
      * @param  ?DocumentAudience  $audience  Who may read the document: a set of people, or null for everyone. It
      *                                       belongs to the document, so changing it writes no version.
-     * @param  bool  $inMenu  Whether the document is listed on the portal's Resources list, which the main menu
-     *                        opens, for the people who may read it. A document not listed is still read at its
-     *                        address. False for a retired document, which is listed nowhere.
+     * @param  bool  $inMenu  Whether the document is listed in the menu, for the people who may read it (POR-15).
+     *                        A document not listed is still read at its address. False for a retired document,
+     *                        which is listed nowhere.
      * @param  ?DocumentSigning  $signing  Whether the document must be signed, and on what terms: null where it
      *                                     need not be. A document that must be signed is an agreement.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is shown.
      * @param  DocumentYours  $yours  What the document is to the caller.
      * @param  ?bool  $audienceInUse  Whether its audience can still be chosen: false where it names a role since
-     *                                retired or a plan no longer on record, so the document is shown to nobody
+     *                                retired or a plan not on record, so the document is shown to nobody
      *                                until its audience is changed. Given only to a caller who holds the
      *                                permission to read every document or to manage documents.
      * @param  ?string  $linkUrl  The web address of a document that is a link, at the version it stands at:
      *                            http or https, written in ASCII; null for every other document. Nothing
      *                            fetches it.
      * @param  DocumentBodyFormat  $bodyFormat  How its body is drawn, at the version it stands at: `markdown`, as
-     *                                          Markdown, which every text published now is, `marks`, with the marks
-     *                                          of a page, `plain`, exactly as typed, as a version of an agreement
-     *                                          from before agreements were documents is, or `pdf`, a version given
-     *                                          as a PDF, whose body is empty, or `link`, a link, whose body is empty.
+     *                                          Markdown, which every text published is, `marks`, with the marks of a
+     *                                          page, `plain`, exactly as typed, `pdf`, a version given as a PDF,
+     *                                          whose body is empty, or `link`, a link, whose body is empty.
      * @param  ?string  $body  Its body, in its format, every line ended by a line feed. Given by the read alone.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for
      *                                    text. Given by the read alone.
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
      * @param  ?list<Reference>  $programs  The programs it goes with, by name. Given by the read alone.
      * @param  ?list<Reference>  $certifications  The certifications it goes with, by name. Given by the read alone.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<DocumentInclude>  $includable  Every include this caller may be given for this document, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<DocumentInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<DocumentInclude>  $includable  Every include this caller may be given for this document, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<DocumentInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,

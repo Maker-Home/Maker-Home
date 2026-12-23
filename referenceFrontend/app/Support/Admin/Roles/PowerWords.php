@@ -43,7 +43,7 @@ final class PowerWords
 
     /**
      * Where a certification's permissions reach, as the end of its sentence: "everywhere", "within its
-     * area", "within its program"; for a reach the server no longer knows, that it gives nothing.
+     * area", "within its program"; for a reach the server does not know, that it gives nothing.
      *
      * @param  GrantedWithin|string|null  $within  The reach, as answered.
      */
@@ -108,8 +108,8 @@ final class PowerWords
     }
 
     /**
-     * A certification as a source of powers: "Orientation instructor (certification, counts until 4 Dec
-     * 2030)" or "… (certification, does not expire)"; one whose name the caller may not see is "A
+     * A certification as a source of powers: "Orientation instructor (certification, counts until {day})"
+     * or "… (certification, does not expire)"; one whose name the caller may not see is "A
      * certification you may not see".
      *
      * @param  ?string  $name  Its name; null where the caller may not see the holding.

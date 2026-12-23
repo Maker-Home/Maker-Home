@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Admin\Home;
 
 /**
- * The tiles of the numbers to watch on the admin's home (QUE-1, REP-1, D262), fed
+ * The tiles of the numbers to watch on the admin's home (QUE-1, REP-1), fed
  * by service providers as the menu is: each area's service provider adds the tiles of its own metrics,
- * and nobody edits the page. One instance lives for the application. The home asks listMetrics once, for the keys
- * of {@see for()}, the tiles whose permissions the person holds. Two tiles may not show one metric.
+ * and nobody edits the page. One instance lives for the application. Two tiles may not show one metric, so
+ * that each metric is asked of listMetrics once.
  */
 final class HomeNumbers
 {
@@ -17,8 +17,6 @@ final class HomeNumbers
 
     /**
      * Add a tile.
-     *
-     * @param  HomeNumber  $number  The tile.
      *
      * @throws \LogicException When another tile already shows its metric.
      */

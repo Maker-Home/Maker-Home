@@ -21,9 +21,7 @@ use Illuminate\Http\Request;
  */
 final readonly class DeleteDocumentVersion
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents and their versions.
-     */
+    /** The documents and their versions. */
     public function __construct(private DocumentRepository $repository) {}
 
     /**

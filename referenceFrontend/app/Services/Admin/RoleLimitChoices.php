@@ -24,10 +24,9 @@ use App\Support\Admin\Roles\LimitChoices;
  * the person may see ({@see Places}), drawn as their tree; the programs `listPrograms` answers; and the
  * mailing lists `listMailingLists` answers, one page of the largest size each. Which of them the API
  * answers is the API's: a read that is refused, or whose answer cannot be read, is null, and the form says
- * so in its group. The forms read all three; a list of holdings reads only the types its holdings are
- * limited to, each once. The reads are made together in the request's pool ({@see ApiPool}): a form asks
- * for the three with its own other reads ({@see ask()}) and {@see all()} then reads their answers; a
- * later page of the areas is read after, in turn.
+ * so in its group. A form reads all three; a list of holdings reads only the types its holdings are
+ * limited to, each once. The reads are made together in the request's pool ({@see ApiPool}), and a later
+ * page of the areas is read after, in turn.
  */
 final class RoleLimitChoices implements PooledReader
 {
@@ -68,8 +67,8 @@ final class RoleLimitChoices implements PooledReader
     }
 
     /**
-     * Every choice a form offers, from the reads {@see ask()} added, which it adds first where it was not
-     * called.
+     * Every choice a form offers, from the reads {@see ask()} added, which it adds first where they have
+     * not been.
      */
     public function all(): LimitChoices
     {

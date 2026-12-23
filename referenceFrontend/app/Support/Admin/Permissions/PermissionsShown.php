@@ -40,7 +40,6 @@ final readonly class PermissionsShown
     public const string EVERYWHERE = 'everywhere';
 
     /**
-     * @param  PermissionGrid  $grid  The grid.
      * @param  PermissionsMode  $mode  How the screen draws it.
      * @param  array<string, true>  $given  What is given, by key: ticked on a form, held on a person's, given on a key's.
      * @param  bool  $allGiven  Whether All permissions is given.
@@ -71,7 +70,6 @@ final readonly class PermissionsShown
     /**
      * What one screen draws.
      *
-     * @param  PermissionGrid  $grid  The grid.
      * @param  string  $id  The id the component's own ids begin with, one for each component on a page.
      * @param  PermissionsMode  $mode  How the screen draws it.
      * @param  list<string>  $given  What is given: ticked on a form, held on a person's, given on a key's.
@@ -119,8 +117,6 @@ final readonly class PermissionsShown
      * Whether a single permission is ticked: given, or under All permissions. A permission of "Also" is not
      * under All permissions (a mark of a frontend's key, which All permissions does not give), so it is
      * ticked where it is given itself, and stays a tick of its own while All permissions is ticked.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function ticked(SinglePermission $permission): bool
     {
@@ -129,8 +125,6 @@ final readonly class PermissionsShown
 
     /**
      * Whether All permissions is given and covers a single permission, so that it is drawn ticked and disabled.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function underAll(SinglePermission $permission): bool
     {
@@ -150,8 +144,6 @@ final readonly class PermissionsShown
 
     /**
      * Whether a single permission was given itself, which a form puts back when All permissions is taken off.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function givenItself(SinglePermission $permission): bool
     {
@@ -161,8 +153,6 @@ final readonly class PermissionsShown
     /**
      * Why a single permission can't be ticked on this form; null where it can. That the maker does not hold
      * it is said first, then that a certification can't carry it.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function withheld(SinglePermission $permission): ?string
     {
@@ -186,8 +176,6 @@ final readonly class PermissionsShown
      * Whether a single permission is drawn disabled but given, and is one the maker lacks, so a hidden field
      * sends it as it was: a maker never takes away what they could not give. One a certification's reach
      * can't carry is not kept: it gives nothing within that reach, so it is not sent and not stored.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function carried(SinglePermission $permission): bool
     {
@@ -206,8 +194,6 @@ final readonly class PermissionsShown
 
     /**
      * How much of a row's four cells is given, which the tick before its name shows.
-     *
-     * @param  GridRow  $row  The row.
      */
     public function givenOfRow(GridRow $row): GrantCoverage
     {
@@ -266,8 +252,6 @@ final readonly class PermissionsShown
 
     /**
      * Whether a single permission is given to a key and can't be used now.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function unusableItself(SinglePermission $permission): bool
     {
@@ -305,9 +289,6 @@ final readonly class PermissionsShown
 
     /**
      * The words of a cell with nothing under it: "No delete in Recurring items".
-     *
-     * @param  GridBox  $box  The cell.
-     * @param  GridRow  $row  Its row.
      */
     public static function dashWords(GridBox $box, GridRow $row): string
     {
@@ -317,8 +298,6 @@ final readonly class PermissionsShown
     /**
      * A card's count: "65 of 71", or "All" while All permissions is given; on the list of permissions,
      * which gives nothing, how many it holds: "71 permissions".
-     *
-     * @param  GridCard  $card  The card.
      */
     public function countLine(GridCard $card): string
     {
@@ -331,8 +310,6 @@ final readonly class PermissionsShown
 
     /**
      * How many of a card's single permissions are given.
-     *
-     * @param  GridCard  $card  The card.
      */
     public function countOf(GridCard $card): int
     {
@@ -342,8 +319,6 @@ final readonly class PermissionsShown
     /**
      * What a single permission says of what a holding of it can be limited to: "Can be limited to an area
      * or a program"; null where it can't be.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public static function limitWords(SinglePermission $permission): ?string
     {
@@ -354,8 +329,6 @@ final readonly class PermissionsShown
 
     /**
      * What the screen draws at the right of a single permission; null where it draws nothing.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function aside(SinglePermission $permission): string|Htmlable|null
     {
@@ -364,9 +337,6 @@ final readonly class PermissionsShown
 
     /**
      * The id of a box, unique on the page.
-     *
-     * @param  GridRow  $row  Its row.
-     * @param  GridBox  $box  The box.
      */
     public function boxId(GridRow $row, GridBox $box): string
     {
@@ -375,8 +345,6 @@ final readonly class PermissionsShown
 
     /**
      * The id of a single permission's tick box, unique on the page.
-     *
-     * @param  SinglePermission  $permission  The permission.
      */
     public function singleId(SinglePermission $permission): string
     {

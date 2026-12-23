@@ -30,78 +30,51 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * How the generated client reaches the API: over Laravel's HTTP client, to the API's address
- * (API-17, SEC-54, LOG-2).
+ * How the generated client reaches the API: over Laravel's HTTP client, to the API's address (API-17,
+ * API-13, SEC-54, SEC-21, LOG-2, LOG-3, HW-13).
  *
  * Every call carries the frontend's own key (`MH-Integration-Key`), the signed-in person's token when
  * there is one (`Authorization: Bearer`), the address of the person it is calling for
- * (`MH-Caller-Address`, from {@see CallerAddress}), the id of the request it serves
- * (`MH-Request-Id`), so the server's log lines and the frontend's are found together, and the frontend's
- * own address the browser used (`MH-Frontend-Origin`, from MH_FRONTEND_ORIGINS and never from the
- * request's Host), so a link the call causes lands where the browser is (API-13).
- *
- * Whatever goes wrong comes back as an answer the client can read, so a page always gets a refusal it
- * can show and never an exception for a server that is down: a call that cannot be made at all is
- * answered as `unavailable`, and a failure that is not the API's envelope (a web server's error page)
- * as `unexpected`, each with the reason in the log. A redirect is never followed, so the key and the
- * token reach only the API's own address (SEC-65): it is answered as `unexpected`, with its status in
- * the log. An error status whose body was cut off is read by its status alone, as such a failure. A call
- * that cannot be sent at all, a form's field that is not UTF-8 or an idempotency key holding a control
- * character, is answered as `invalidArgument` and not made.
- *
- * A call to an operation that only a first-party frontend may call is marked so by the generated client,
- * with the marker `MH-First-Party` among its headers, and one that is made with the frontend's key alone
- * with `MH-Key-Only` (D199). Neither marker is sent. A first-party call also carries the browser's handle
- * (`MH-Browser-Session`, from {@see BrowserHandle}) where the browser has one, what the browser says it
- * is (`MH-Caller-Device`, cut to 200 characters), and it is not made where the frontend has no address of
- * its own to state; and the handle its answer gives, refusal or not, is kept in the holder in place of
- * the old one. No other call carries either of the two, nor reads the handle off its answer. A key-only call carries no token, whoever is
- * signed in, and nothing about the person's token is asked or renewed for it.
- *
+ * (`MH-Caller-Address`), the id of the request it serves (`MH-Request-Id`), so the server's log lines and
+ * the frontend's are found together, and the frontend's own address the browser used
+ * (`MH-Frontend-Origin`, from MH_FRONTEND_ORIGINS and never from the request's Host), so a link the call
+ * causes lands where the browser is. Whatever goes wrong comes back as an answer the client can read, never
+ * an exception for a server that is down: a call that cannot be made at all is `unavailable`, a failure
+ * that is not the API's envelope (a web server's error page, an error status whose body was cut off, read
+ * by its status alone) is `unexpected`, a redirect is never followed, so the key and the token reach only
+ * the API's own address (SEC-65), and is `unexpected`, and a call that cannot be sent at all (a field that
+ * is not UTF-8, an idempotency key holding a control character) is `invalidArgument` and not made, each
+ * with the reason in the log. The generated client marks an operation that only a first-party frontend may
+ * call with `MH-First-Party` among its headers and one made with the frontend's key alone with
+ * `MH-Key-Only`; neither marker is sent. A first-party call also carries the browser's handle
+ * (`MH-Browser-Session`) where the browser has one and what the browser says it is (`MH-Caller-Device`,
+ * cut to 200 characters), is not made where the frontend has no address of its own to state, and the
+ * handle its answer gives, refusal or not, replaces the old one; no other call carries either or reads
+ * the handle off its answer. A key-only call carries no token, whoever is signed in, and asks no renewal.
  * What a call sends is marked sensitive, so a trace of a failure never shows a password, a code or a
- * token passed through here (LOG-3).
- *
- * Every call keeps to the request's one deadline ({@see RequestDeadline}), so a slow API cannot keep a
- * request running past the web server's limit and past the lock on the browser's session. A read's wait
- * is cut to the time left, and once too little is left it is answered as `unavailable` without being
- * made. A write (any method but GET) is never cut short: it waits its whole wait, which is longer than
- * the server lets a request run (config/frontend.php), and it is made only while the request has that
- * long left, and otherwise answered as `unavailable` without being made. A write that was sent and not
- * answered (cut off after it left, or answered by a web server's error page in place of the API's) may
- * have been done, so it is never answered as `unavailable`, whose words say to try again: it is answered
- * as `unexpected`, status 504, in words that say it may have gone through and to look before sending it
- * again (API-4, R128). Only a failure to connect at all proves a write was never sent.
- *
- * A person signed in whose token cannot be sent now (it has ended and cannot be renewed yet) is answered
- * `unavailable` the same way, never sent as nobody; and once their sign-in has ended during this
- * request, every later call of the request is answered `noCredential` without being made, so nothing
- * they sent reaches the API as nobody (SEC-21, API-17).
- *
- * An answer of `noCredential` to a call made with a token ends nothing by itself: the API gives it for a
- * token the server has ended and also for the frontend's own key refused. A renewal is asked for
- * ({@see AccessTokens::notTaken()}). Given a new token, the call is made once more with it, which is safe
- * because the API identifies its caller before anything else, so the refused call did nothing. Refused
- * at the token address, the sign-in has ended there and here, and the answer goes to the page as it is.
- * Anything else (the token address refused the frontend's own credentials, could not be reached, or was
- * asked already in this request) keeps the sign-in, and the call is answered as `unavailable` (SEC-21,
- * API-17).
- *
- * A call that carries a key for the browser ({@see withCallerKey()}, HW-13), the key of the
- * hardware that this browser is or a key pasted on its set-up page to be checked, carries the frontend's
- * own key, the carried key in `MH-Caller-Key`, the browser's address from the same {@see CallerAddress}
- * as every call, and the request's id; never a person's token, whoever is signed in through the browser,
- * and none of the first-party headers, the browser's handle among them. The carried key is marked
- * sensitive wherever it passes, as the token is.
- *
- * Several reads may be sent at once ({@see sendTogether()}, Laravel's `Http::pool`), each built and read
- * by the same functions as a call sent alone ({@see built()}, {@see read()}), so a pooled request carries
- * exactly the headers a single one carries and is never redirected. A round keeps the token's rules of a
- * single call, in the same order: it asks the person's token once, renews it at most once for the calls
- * the API did not take it on, and sends only those again. It is sent as one sliding window of the
- * frontend's concurrency (config/frontend.php): at most that many calls are in flight, and each of the
- * rest goes as soon as one is answered. Each call asks the request's deadline for its own wait as it is
- * sent, so no call's wait ends after the deadline. A call marked first-party or key-only is never sent
- * with others: its answer may replace what the next call sends.
+ * token. Every call keeps to the request's one deadline, so a slow API cannot keep a request running past
+ * the web server's limit and past the lock on the browser's session: a read's wait is cut to the time left
+ * and one with too little left is `unavailable` unmade; a write (any method but GET) is never cut short,
+ * waits its whole wait, which is longer than the server lets a request run (config/frontend.php), and is
+ * made only while the request has that long left. A write that was sent and not answered may have been
+ * done, so it is never `unavailable`, whose words say to try again: it is `unexpected`, status 504, in
+ * words that say it may have gone through and to look before sending it again (API-4); only a failure to
+ * connect at all proves a write was never sent. A person whose token cannot be sent now (ended, and too soon to
+ * renew) is answered `unavailable`, never sent as nobody, and once their sign-in has ended during the
+ * request every later call is `noCredential` unmade. An answer of `noCredential` to a call made with a
+ * token ends nothing by itself, since the API gives it too for the frontend's own key refused: a renewal is
+ * asked for, and given a new token the call is made once more, which is safe because the API identifies
+ * its caller before anything else; refused at the token address, the sign-in has ended and the answer
+ * goes to the page as it is; anything else keeps the sign-in and answers `unavailable`. A call that
+ * carries a key for the browser, the key of the hardware this browser is or one pasted to be checked,
+ * sends it in `MH-Caller-Key` beside the frontend's own, never a person's token and none of the
+ * first-party headers, and the key is marked sensitive as the token is. Several reads may be sent at once
+ * (Laravel's `Http::pool`), built and read by the same functions as a call sent alone, so a pooled call
+ * carries exactly the same headers and is never redirected; a round asks the person's token once, renews
+ * it at most once for the calls the API did not take it on, sends only those again, and goes as one
+ * sliding window of the frontend's concurrency (config/frontend.php), each call asking the deadline for its
+ * own wait as it is sent. A call marked first-party or key-only is never sent with others, since its answer
+ * may replace what the next call sends.
  */
 final readonly class HttpApiTransport implements ApiTransport
 {
@@ -142,20 +115,9 @@ final readonly class HttpApiTransport implements ApiTransport
     public const int DEVICE_MOST = 200;
 
     /**
-     * @param  Factory  $http  Laravel's HTTP client.
-     * @param  FrontendWiring  $wiring  The API's address and the frontend's key.
-     * @param  AccessTokens  $tokens  The signed-in person's token.
-     * @param  CallerAddress  $addresses  The function for the person's address.
-     * @param  Request  $request  The request to the frontend that the call serves.
      * @param  Repository  $context  Laravel's context, which holds the request's id.
-     * @param  LoggerInterface  $log  Where a failed call is told.
-     * @param  RequestDeadline  $deadline  The deadline of the request's calls.
      * @param  int  $writeWait  How long a write waits for its answer, in seconds: longer than the server
      *                          lets a request run.
-     * @param  BrowserHandle  $handle  The browser's handle, sent on a first-party call and replaced by
-     *                                 the one its answer gives.
-     * @param  ApiCallStarts  $starts  Where each call of a round notes when it went out, for the
-     *                                 development bar.
      * @param  int  $poolConcurrency  The most calls of a round in flight at once.
      * @param  ?string  $callerKey  The key the calls carry for the browser, sent in place of any
      *                              person's token; null for the calls of a person or of nobody.
@@ -177,11 +139,8 @@ final readonly class HttpApiTransport implements ApiTransport
     ) {}
 
     /**
-     * The same transport, for the same request, sending other tokens than the signed-in person's: a page
-     * opened from a link calls with the link's token and never the person's (App\Services\Links\LinkApi,
-     * decision 57 of the phase 2 plan).
-     *
-     * @param  AccessTokens  $tokens  The tokens to send in their place.
+     * The same transport, for the same request, sending those tokens in place of the signed-in person's:
+     * a page opened from a link calls with the link's token and never the person's.
      */
     public function withTokens(AccessTokens $tokens): self
     {
@@ -192,7 +151,7 @@ final readonly class HttpApiTransport implements ApiTransport
      * The same transport, for the same request, carrying a key for the browser (HW-13): each call carries
      * that key beside the frontend's own, and never a person's token.
      *
-     * @param  string  $key  The key: the hardware's, as the frontend keeps it (App\Support\Hardware\HardwareKeys), or one pasted to be checked.
+     * @param  string  $key  The hardware's key as the frontend keeps it, or one pasted to be checked.
      */
     public function withCallerKey(#[\SensitiveParameter] string $key): self
     {
@@ -202,7 +161,6 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * Send one call and give back its answer, whatever its status.
      *
-     * @param  string  $method  The HTTP method.
      * @param  string  $path  The path, with each id in place.
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body as its fields, an opaque body as its bytes, or null for none.
@@ -262,14 +220,12 @@ final readonly class HttpApiTransport implements ApiTransport
      * Make one call within the request's deadline, and read what came back into an answer the client
      * can read.
      *
-     * @param  string  $method  The HTTP method.
      * @param  string  $path  The path, with each id in place.
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body, an opaque body, or null for none.
      * @param  array<string, string>  $headers  The operation's own headers.
      * @param  ?string  $token  The person's token, or null when nobody is signed in or the call is
      *                          key-only.
-     * @param  bool  $firstParty  Whether the operation is first-party only.
      *
      * @throws \RuntimeException When the API's address, the frontend's key or, for a first-party call,
      *                           the frontend's own addresses are not set.
@@ -304,8 +260,8 @@ final readonly class HttpApiTransport implements ApiTransport
 
     /**
      * Send several reads at once, and give back each one's answer under its key, whatever its status:
-     * the token's rules of {@see send()}, in its order, over the whole round.
-     * The round's moments of going out begin again with it ({@see ApiCallStarts}).
+     * the token's rules of {@see send()}, in its order, over the whole round. The round's moments of going
+     * out begin again with it.
      *
      * 1. A call that cannot be sent is answered `invalidArgument` and not made.
      * 2. A transport that carries a key for the browser sends no token and never asks for one.
@@ -420,7 +376,7 @@ final readonly class HttpApiTransport implements ApiTransport
      * `unavailable` and not made.
      *
      * @param  array<array-key, array{path: string, query: array<string, string>, headers: array<string, string>}>  $sending  The calls, by key.
-     * @param  ?string  $token  The person's token, or null for none.
+     * @param  ?string  $token  Null for none.
      * @return array<array-key, Response> Each call's answer, by key.
      *
      * @throws \RuntimeException When the API's address or the frontend's key is not set.
@@ -462,9 +418,8 @@ final readonly class HttpApiTransport implements ApiTransport
      * A middleware that gives a call of a round its wait as it is sent, from the request's deadline then:
      * a call whose turn in the window comes late waits only for the time left. With too little left the
      * call is not made, it is marked late, and it fails as a connection never made. A call that goes is
-     * noted as going now ({@see ApiCallStarts}), the one place that knows when its turn in the window came.
+     * noted as going now, here being the one place that knows when its turn in the window came.
      *
-     * @param  array-key  $key  The call's key in its round.
      * @param  array<array-key, true>  $late  The calls marked late, by key.
      * @return \Closure(callable): (\Closure(RequestInterface, array<string, mixed>): PromiseInterface)
      */
@@ -532,8 +487,6 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * An answer cut off as a failure of the network, the cut-off answer as its cause, where its status is
      * under 400; one cut off after an error status as it is.
-     *
-     * @param  ResponseException  $cutOff  The answer cut off.
      */
     private static function asNetworkFailure(ResponseException $cutOff): ResponseException|NetworkException
     {
@@ -547,13 +500,11 @@ final readonly class HttpApiTransport implements ApiTransport
      * query encoded as RFC 3986 asks. An answer cut off after a status under 400 fails as the network
      * failing ({@see self::cutOffIsNetworkFailure()}), alone and in a round alike.
      *
-     * @param  PendingRequest  $request  The pending request to build on.
      * @param  string  $path  The path, with each id in place.
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body, an opaque body, or null for none.
      * @param  array<string, string>  $headers  The operation's own headers, its markers off.
-     * @param  ?string  $token  The person's token, or null for none.
-     * @param  bool  $firstParty  Whether the operation is first-party only.
+     * @param  ?string  $token  Null for none.
      * @param  float  $wait  How long the call may wait, in seconds.
      * @return array{0: PendingRequest, 1: string} The request, and the address to send it to.
      *
@@ -585,10 +536,8 @@ final readonly class HttpApiTransport implements ApiTransport
      * alone throws it.
      *
      * @param  Response|\Throwable  $came  The answer, or what failed in its place.
-     * @param  bool  $write  Whether the call was a write.
      * @param  string  $method  The call's method, for the log.
      * @param  string  $path  The call's path, for the log.
-     * @param  bool  $firstParty  Whether the operation is first-party only.
      *
      * @throws \Throwable What came in place of an answer, when it is not a failure of the connection or a cut-off answer.
      */
@@ -633,7 +582,6 @@ final readonly class HttpApiTransport implements ApiTransport
      * status whose body was cut off. A write answered with a server's error may have been done.
      *
      * @param  Response  $response  What came back, read by its status alone.
-     * @param  bool  $write  Whether the call was a write.
      * @param  string  $method  The call's method, for the log.
      * @param  string  $path  The call's path, for the log.
      */
@@ -651,7 +599,7 @@ final readonly class HttpApiTransport implements ApiTransport
      * What of a call cannot be sent at all: a JSON body that is not UTF-8, or an operation's header
      * whose value a header cannot carry (a control character in an idempotency key a form sent).
      *
-     * @param  array<string, mixed>|string|null  $body  The call's body.
+     * @param  array<string, mixed>|string|null  $body
      * @param  array<string, string>  $headers  The operation's own headers.
      * @return ?string The body or the header's name; null when all of it can be sent.
      */
@@ -669,9 +617,7 @@ final readonly class HttpApiTransport implements ApiTransport
         return null;
     }
 
-    /**
-     * The answer for a call that is not made now, or cannot be.
-     */
+    /** The answer for a call that is not made now, or cannot be. */
     private static function unavailable(): Response
     {
         return self::envelope(503, RefusalCode::Unavailable, 'The member system could not be reached just now. Try again in a minute.');
@@ -690,8 +636,6 @@ final readonly class HttpApiTransport implements ApiTransport
      * Whether a failed call failed before anything was sent: Guzzle says so with its connection failure
      * (the API's name not found, no connection made, or its security refused, in time or not). Any other
      * failure, a timeout after the connection was made among them, may have come after the API acted.
-     *
-     * @param  ConnectionException  $failure  The failure.
      */
     private static function neverSent(ConnectionException $failure): bool
     {
@@ -724,7 +668,6 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * Keep the handle a first-party call's answer gives, where it gives one.
      *
-     * @param  Response  $response  The API's answer.
      * @param  string  $method  The call's method, for the log.
      * @param  string  $path  The call's path, for the log.
      */
@@ -739,7 +682,7 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * The headers every call carries.
      *
-     * @param  ?string  $token  The person's token, or null when nobody is signed in.
+     * @param  ?string  $token  Null when nobody is signed in.
      * @return array<string, string>
      */
     private function ownHeaders(#[\SensitiveParameter] ?string $token): array
@@ -781,7 +724,6 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * The refusal code of an answer that is the API's envelope.
      *
-     * @param  Response  $response  An answer.
      * @return ?string Null when the answer is a success or is not the envelope.
      */
     private static function envelopeCode(Response $response): ?string
@@ -809,8 +751,6 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * An answer in the API's envelope, for a failure the API did not answer itself.
      *
-     * @param  int  $status  The status it stands for.
-     * @param  RefusalCode  $code  The refusal's code.
      * @param  string  $message  The sentence for the person.
      */
     private static function envelope(int $status, RefusalCode $code, string $message): Response

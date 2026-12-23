@@ -27,7 +27,7 @@ use Illuminate\View\View as BladeView;
 final class AdminDiscountCodesServiceProvider extends ServiceProvider
 {
     /**
-     * Add the discount codes to the menu, and a code's claims to the registered lists.
+     * Add the discount codes to the menu, and the codes and a code's claims to the registered lists.
      */
     #[\Override]
     public function register(): void

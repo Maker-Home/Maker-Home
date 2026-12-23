@@ -1,6 +1,5 @@
 {{--
-    Whether the signed-in person has the development bar drawn at the foot of each page (docs/design.md
-    section 5.4): a row of Preferences' Advanced (preferences/show.blade.php), "Development bar" with the
+    Whether the signed-in person has the development bar drawn at the foot of each page (SEC-19, LOG-3): a row of Preferences' Advanced (preferences/show.blade.php), "Development bar" with the
     line that says what it is under it, then On and Off, two buttons of one form, the present choice pressed
     (aria-pressed): the person's own, or, where they have none, on where the frontend serves development
     pages and off elsewhere (App\Services\DevBar\DevBarChoice).

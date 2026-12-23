@@ -17,8 +17,8 @@ use App\Support\Ids;
  * quarter, in fields of its own that never reach the API ({@see BarRange}): the reader makes the one preset
  * from the first, and the quarter's own days from the second. A filter
  * offered only beside another ({@see ListFilter::onlyWith()}) is dropped where that other is not kept, and a choice's
- * default ({@see ListFilter::byDefault()}) is dropped, since the list holds it while the address sets none. The list's
- * page, its bar, its views and stepping from a record all read the address through it.
+ * default ({@see ListFilter::byDefault()}) is dropped, since the list holds it while the address sets none. Every
+ * read of a list's address goes through it.
  */
 final readonly class ListReader
 {
@@ -32,7 +32,6 @@ final readonly class ListReader
      * The list's query as the address holds it. A field a parameter of the list's route names, the record
      * whose list it is, is taken from the path alone: a value of it in the query is dropped.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  array<array-key, mixed>  $query  The address's query, as the request or a parsed address gives it.
      * @param  array<string, string>  $routeParameters  The values of the parameters of the list's route, as its path holds them; none for most lists.
      */
@@ -103,8 +102,6 @@ final readonly class ListReader
     /**
      * Whether the operation allows this value of one of the list's fields.
      *
-     * @param  ListDeclaration  $list  The list.
-     * @param  string  $field  The field.
      * @param  string  $value  Its value in the address, not empty.
      */
     private static function allows(ListDeclaration $list, string $field, string $value): bool
@@ -129,8 +126,6 @@ final readonly class ListReader
 
     /**
      * Whether a value is a day, `Y-m-d`, as a date field sends it.
-     *
-     * @param  string  $value  The value.
      */
     private static function isDay(string $value): bool
     {

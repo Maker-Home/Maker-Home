@@ -16,14 +16,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/purchases/{purchaseId}/complete`: "Finish registering" on the held step of
- * the nonmember's side, where there is nothing to pay (EVT-4, `completePurchase`). The
- * server makes the person, each registration and the confirmation; the browser goes back to the session's
- * page, which says they are registered. A refusal, the hold run out among them, is drawn on the side in
- * the server's words. Where this browser holds no such purchase for the session, the page is drawn as it
- * stands.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `POST /sessions/{sessionId}/purchases/{purchaseId}/complete`: "Finish registering" on the held step of the
+ * nonmember's side, where there is nothing to pay (EVT-4, `completePurchase`).
+ *
+ * The server makes the person, each registration and the confirmation; the browser goes back to the session's page,
+ * which says they are registered. A refusal, the hold run out among them, is drawn on the side in the server's
+ * words. Where this browser holds no such purchase for the session, the page is drawn as it stands. The press goes
+ * with the version tag of the record the form was drawn from ({@see RecordTags}), and a change made since is
+ * refused in the server's words.
  */
 final readonly class FinishSessionPurchase
 {
@@ -44,8 +44,6 @@ final readonly class FinishSessionPurchase
      * Finish.
      *
      * @param  Request  $request  The form: its idempotency key.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {

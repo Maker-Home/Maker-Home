@@ -4,7 +4,7 @@
     each list that concerns it, ticked for those it gets, saved by Save; a list the old member
     system still keeps is shown and cannot be changed. Under it Leave every list, one press, which sends
     the address nothing more. Nothing of any person is shown. Where this browser holds no token for the
-    address, or the API no longer takes it, it says to open the link from the email again.
+    address, or the API refuses it, it says to open the link from the email again.
 
     The card is a part of the page (ShowAddressSubscriptions::PART): Save and Leave every list
     redraw it in place (public/assets/parts.js), with the refusal of either at its top in the server's

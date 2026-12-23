@@ -21,10 +21,11 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `wildApricotFeatures.md` | Everything Wild Apricot does, and what happens to each. The checklist of the move |
 | `systemsInUse.md` | The other systems in use, and what happens to each. Read with the migration plan |
 | `requirements/access.md` | The requirements of access to tools and areas and of hardware, one row an id. Read to check a rule by its id |
+| `requirements/portal.md` | The requirements of the member portal, the public pages, and documents and files, one row an id. Read to check a rule by its id |
 | `reference/accessDecision.md` | How the access decision works: the one decider and its steps, the credentials, the badge, the access check, tool sessions, and a reader an admin can build. Read to learn the mechanism |
 | `reference/hardware.md` | How hardware works: one thing with types, set-up and the key, the heartbeat and the hook, releases, unlocking by hand, the wall display and the camera barcode reader. Read to learn the mechanism |
 | `requirements/store.md` | The requirements of the Store, its items, units and recurring items, one row an id. Read to check a rule by its id |
-| `workflows/README.md`, `workflows/access.md`, `workflows/store.md` | The index of every workflow, and the Access and Store workflows step by step. Read to check that a requirement is complete |
+| `workflows/README.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md` | The index of every workflow, and the Access, Store and Sign-in, website directory and pages workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -51,8 +52,8 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `EVT-` | Events and classes | `design.md` sections 11.1 to 11.7; EVT-42 (Future) is in `futureIdeas.md` |
 | `INS-` | Instructors' time and pay | `design.md` section 11.8 |
 | `ONL-` | Online classes | `design.md` section 11.9 |
-| `POR-` | The member portal | `design.md` section 12 |
-| `CNT-` | Documents and files | `design.md` section 12.1 |
+| `POR-` | The member portal and the public pages | `requirements/portal.md` |
+| `CNT-` | Documents and files | `requirements/portal.md` |
 | `ADM-` | Admin screens | `design.md` section 13 |
 | `QUE-` | Task lists | `design.md` section 13.1 |
 | `REP-` | Reports | `design.md` section 13.2 |
@@ -73,4 +74,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, the Sign-in, website directory and pages workflows, `workflows/portal.md`, and the index, `workflows/README.md` |

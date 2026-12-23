@@ -22,11 +22,11 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Add picture on the page a review's link opens (EVT-47, SEC-32): the picture chosen, sent with
- * the link's token and the form's idempotency key, while the review is open and unsent, from its form
- * ({@see ShowAddSessionReviewLinkPicture}), opened in the modal. The card is drawn again; a refusal goes back
- * to the form in the server's words, the key kept. A link that no longer works goes back to the review's page,
- * which says so.
+ * Add picture on the page a review's link opens: the picture chosen, sent with the link's token and the form's
+ * idempotency key, while the review is open and unsent (EVT-47, SEC-32).
+ *
+ * The card is drawn again; a refusal goes back to the form ({@see ShowAddSessionReviewLinkPicture}) in the server's
+ * words, the key kept. A link that has stopped working goes back to the review's page, which says so.
  */
 final readonly class AddSessionReviewLinkPicture
 {
@@ -55,7 +55,6 @@ final readonly class AddSessionReviewLinkPicture
      * Send it.
      *
      * @param  Request  $request  The press, with the picture and its idempotency key.
-     * @param  string  $sessionReviewId  The review the link is for.
      */
     public function __invoke(Request $request, string $sessionReviewId): RedirectResponse
     {

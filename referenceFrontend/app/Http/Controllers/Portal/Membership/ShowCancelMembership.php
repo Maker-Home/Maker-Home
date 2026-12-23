@@ -24,8 +24,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/membership/cancel`: what canceling the membership means, before it is done (docs/design.md
- * MEM-9, SVC-5): the day it would end, its last paid day while it is in good standing and today otherwise,
+ * `GET /portal/membership/cancel`: what canceling the membership means, before it is done
+ * (MEM-9, SVC-5): the day it would end, its last paid day while it is in good standing and today otherwise,
  * and that nothing more is charged, or, for one whose first term waits for a program, that it ends now and the
  * first term's payment goes back (MEM-24); the extra services the person still holds, which the person's record
  * carries as its include `recurringItems`, in the one read, and which stop renewing once the membership

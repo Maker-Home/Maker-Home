@@ -18,16 +18,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /`: the visitor's home, the first page of the public area (docs/design.md section 5.4, EVT-2):
- * the headline block in the organization's own words as readOrganization answers them (OPS-9), the
- * Announcements card above the calendar, with the newest announcements shown on the website
- * ({@see HomeAnnouncements}, read in one call that carries no token), the
- * calendar at the page's centre as the server lists it for a visitor (App\Services\Calendar\CalendarFeed),
- * a card that leads members in, and under it the card a visitor joins a mailing list from (MSG-3,
- * {@see JoinCards}), where a list is open to the public and its read was answered. Now that it shows
- * seats it may be kept for a minute at most. A person signed in here is sent on to the member's home,
- * which has the same calendar and what is theirs beside it. Each line of the calendar leads to the
- * session's own page, a page of its own.
+ * `GET /`: the visitor's home, the first page of the public area (EVT-2).
+ *
+ * The headline block in the organization's own words as readOrganization answers them (OPS-9), the Announcements
+ * card above the calendar, with the newest announcements shown on the website ({@see HomeAnnouncements}, read in
+ * one call that carries no token), the calendar at the page's centre as the server lists it for a visitor
+ * (App\Services\Calendar\CalendarFeed), a card that leads members in, and under it the card a visitor joins a
+ * mailing list from (MSG-3, {@see JoinCards}), where a list is open to the public and its read was answered. Since
+ * it shows seats it may be kept for a minute at most. A person signed in here is sent on to the member's home,
+ * which has the same calendar and what is theirs beside it. Each line of the calendar leads to the session's own
+ * page, a page of its own.
  */
 final readonly class ShowHome
 {

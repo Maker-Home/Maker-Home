@@ -20,7 +20,7 @@ use App\Support\Tasks\TaskDetails;
 final readonly class FeedbackTaskList implements TaskListReader
 {
     /**
-     * @param  FeedbackReportReader  $reader  The reports.
+     * Holds the reader of reports.
      */
     public function __construct(private FeedbackReportReader $reader) {}
 
@@ -46,8 +46,6 @@ final readonly class FeedbackTaskList implements TaskListReader
 
     /**
      * One report, while it is new.
-     *
-     * @param  PublicId  $recordId  The report's id.
      */
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails

@@ -72,8 +72,6 @@ final readonly class MessageWords
 
     /**
      * Where a message came from.
-     *
-     * @param  MessageSource|string  $source  The source.
      */
     public static function source(MessageSource|string $source): string
     {
@@ -89,8 +87,6 @@ final readonly class MessageWords
 
     /**
      * A message's channel.
-     *
-     * @param  Channel|string  $channel  The channel.
      */
     public static function channel(Channel|string $channel): string
     {
@@ -105,8 +101,6 @@ final readonly class MessageWords
 
     /**
      * Where a message stands.
-     *
-     * @param  MessageState|string  $state  The status.
      */
     public static function state(MessageState|string $state): string
     {
@@ -120,8 +114,6 @@ final readonly class MessageWords
 
     /**
      * A notification, by its key.
-     *
-     * @param  string  $key  The notification's key.
      */
     public static function notice(string $key): string
     {
@@ -135,8 +127,6 @@ final readonly class MessageWords
 
     /**
      * What a message is called where it has no subject: its notification's words, or the broadcast's name.
-     *
-     * @param  MessageRecord  $message  The message.
      */
     public static function title(MessageRecord $message): string
     {
@@ -151,8 +141,6 @@ final readonly class MessageWords
     /**
      * Who a message is from where it names no person: the integration key's name, the sender's words, or
      * System.
-     *
-     * @param  MessageRecord  $message  The message.
      */
     public static function fromWords(MessageRecord $message): string
     {

@@ -13,13 +13,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/donation`: "No donation" on the held step of the
- * nonmember's side (PAY-18, `clearPurchaseDonation`), with the purchase's secret this
- * browser keeps. The server prices every line again without the donation, and the side draws the total it
- * answered. It acts in place ({@see NonmemberSide::PART}); a refusal is drawn under the line in the
- * server's words. A purchase this browser does not hold sends nothing.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/donation`: "No donation" on the held step of the nonmember's
+ * side, with the purchase's secret this browser keeps (PAY-18, `clearPurchaseDonation`).
+ *
+ * The server prices every line again without the donation, and the side draws the total it answered. It acts in
+ * place ({@see NonmemberSide::PART}); a refusal is drawn under the line in the server's words. A purchase this
+ * browser does not hold sends nothing. The press goes with the version tag of the record the form was drawn from
+ * ({@see RecordTags}), and a change made since is refused in the server's words.
  */
 final readonly class ClearSessionPurchaseDonation
 {
@@ -38,10 +38,6 @@ final readonly class ClearSessionPurchaseDonation
 
     /**
      * Take the donation off.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {

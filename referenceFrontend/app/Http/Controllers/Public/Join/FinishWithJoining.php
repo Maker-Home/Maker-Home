@@ -15,11 +15,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /join/purchases/{purchaseId}/done`: "Done", on the page of a joining paid, or paid and not given
- * (MEM-4, SEC-19). This browser forgets the joining and its checkouts at once, so the next
- * person at a shared computer cannot open its page, and goes to the plans. A joining still open is not
- * forgotten by it: the browser goes back to its page. A purchase this session did not start is the page
- * that says so.
+ * `POST /join/purchases/{purchaseId}/done`: "Done", on the page of a joining paid, or paid and not given (MEM-4,
+ * SEC-19).
+ *
+ * This browser forgets the joining and its checkouts at once, so the next person at a shared computer cannot open
+ * its page, and goes to the plans. A joining still open is not forgotten by it: the browser goes back to its page.
+ * A purchase this session did not start is the page that says so.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class FinishWithJoining
@@ -37,9 +38,6 @@ final readonly class FinishWithJoining
 
     /**
      * Forget the joining.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): RedirectResponse|Response
     {

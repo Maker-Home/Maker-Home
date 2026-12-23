@@ -12,16 +12,16 @@ use App\ApiClient\WhoCanCome;
 use App\ApiClient\WhoCanComeLine;
 
 /**
- * The words of the member's pages of classes (EVT-17): the days and the times of day that
- * suit a person, as their boxes and as the one short line a request is shown with, and who can come to a
- * program, in the words the calendar uses for a session. Every value is the server's; this writes the
- * words for each and decides nothing.
+ * The words of the member's pages of classes (EVT-17): the days and the times of day that suit a person,
+ * as their boxes and as the one short line a request is shown with, and who can come to a program, in the
+ * words the calendar uses for a session.
  *
- * Who can come: "For members" for a program for members, then its age lines as the calendar's marks say
- * them: the youngest bands shut out as the age from which a person may come ("Ages 16 and up"), a band
- * that comes with a guardian ("Ages 13 to 17 come with a guardian"), and a band shut out above an open
- * one ("Not for ages 65 and up"). A band that comes alone says nothing, so a program for everyone that
- * every age comes to alone has no words.
+ * Every value is the server's; this writes the words for each and decides nothing. Who can come is "For
+ * members" for a program for members, then its age lines as the calendar's marks say them: the youngest
+ * bands shut out as the age from which a person may come ("Ages 16 and up"), a band that comes with a
+ * guardian ("Ages 13 to 17 come with a guardian"), and a band shut out above an open one ("Not for ages 65
+ * and up"). A band that comes alone says nothing, so a program for everyone that every age comes to alone
+ * has no words.
  */
 final class SessionRequestWords
 {
@@ -116,8 +116,6 @@ final class SessionRequestWords
 
     /**
      * A band that comes with a guardian, in words.
-     *
-     * @param  WhoCanComeLine  $band  The band.
      */
     private static function guardian(WhoCanComeLine $band): string
     {
@@ -132,8 +130,6 @@ final class SessionRequestWords
     /**
      * The ages of a band, as the start of a sentence: "Under 13", "Age 16", "Ages 16 and 17",
      * "Ages 13 to 17", "Ages 18 and up".
-     *
-     * @param  WhoCanComeLine  $band  The band.
      */
     private static function ages(WhoCanComeLine $band): string
     {

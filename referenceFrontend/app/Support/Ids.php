@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * The shape of an id the server gives a record (docs/codingStandards.md, Database and data): exactly
+ * The shape of an id the server gives a record (`codingStandards.md`, Database and data): exactly
  * {@see LENGTH} letters and digits. Every route pattern and every check of an id on the frontend reads it here,
  * and no other file writes the length.
  */

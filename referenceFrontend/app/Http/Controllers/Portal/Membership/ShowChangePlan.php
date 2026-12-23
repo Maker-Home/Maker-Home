@@ -21,7 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/membership/plan`: Change plan (MEM-7, POR-6, D306): the plans the member may move
+ * `GET /portal/membership/plan`: Change plan (MEM-7, POR-6): the plans the member may move
  * to, as `listPlans` gives them to the caller, each with its price, how many it covers and its description: a
  * member moves up only, so only the dearer plans of the same term length, and the yearly plans where they pay
  * monthly, are listed. Each leads with "Upgrade" to its review, which shows what the change would charge before

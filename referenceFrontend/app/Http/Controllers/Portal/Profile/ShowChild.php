@@ -33,10 +33,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/profile/children/{personId}`: a child's contact details and emergency contact, which their
- * guardian keeps up to date from the guardian's own sign-in (docs/design.md W-87, PRM-15, `readPerson`).
+ * guardian keeps up to date from the guardian's own sign-in (W-87, PRM-15, `readPerson`).
  * The page is offered only for a person the guardian's own record names among their children: anyone
  * else, a household adult the API would let the person read among them, is refused as the API refuses a
- * person not reached, and the API is not asked (SEC-10). The page is the child's form (D317), under the
+ * person not reached, and the API is not asked (SEC-10). The page is the child's form (`codingStandards.md`, Pages), under the
  * record head with Back alone, to the guardian's own profile, since no list holds it, Save and Discard, and
  * the links to its sections. Its first section, Details, is the form ({@see UpdateChild}): the two names, the
  * email address their messages go to, the phone, the postal address and the emergency contact, with what the
@@ -45,14 +45,12 @@ use Illuminate\Http\Response;
  * something was typed otherwise. Save and Discard redraw the head, which names the child, and the form in
  * place ({@see self::DETAILS}). The child's agreements and certifications come with their record, as its
  * includes, in the one read.
- *
  * Agreements (AGR-8, the include `agreements`): each agreement the child stands in, with who has signed its
  * two parts and what is still to sign ({@see MinorSignatures}). Where the guardian's part is still to
  * sign, or a newer version asks it again, Sign for {child} opens the agreement's text and the guardian's
  * part in the modal ({@see ShowChildAgreement}), and signing redraws the card ({@see self::AGREEMENTS}). A
  * part already signed says so and offers nothing. Where the read does not offer them, the card says the
  * guardian does not have permission to see them.
- *
  * Certifications (POR-9, the include `certificationHoldings`): the child's, drawn as on the guardian's own
  * profile ({@see CertificationLines}), where the server lets the guardian read them. The server gives a
  * person's certifications to the person and to an adult of their household, so where it does not give them
@@ -143,7 +141,6 @@ final readonly class ShowChild
      * then, where the read offered them; and otherwise that the guardian may not see them.
      *
      * @param  Person  $child  The child, as read.
-     * @param  PersonInclude  $include  The include.
      */
     private static function notIncluded(Person $child, PersonInclude $include): Refusal|ShownRefusal
     {
@@ -158,12 +155,11 @@ final readonly class ShowChild
 
     /**
      * One agreement of the child's: its title, who has signed its two parts, what is still to sign, and the
-     * page that signs the guardian's part where it is still to sign or a newer version asks it again. One no
-     * longer asked of the child (`asked`), listed because it was signed, says the day it was signed and offers
+     * page that signs the guardian's part where it is still to sign or a newer version asks it again. One not
+     * asked of the child any more (`asked`), listed because it was signed, says the day it was signed and offers
      * nothing to sign.
      *
      * @param  PersonAgreement  $agreement  Where the child stands in it.
-     * @param  Person  $child  The child.
      * @return array{title: string, signedBy: ?string, stillToSign: string, sign: ?string}
      */
     private function agreementLine(PersonAgreement $agreement, Person $child): array

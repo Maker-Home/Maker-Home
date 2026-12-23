@@ -29,7 +29,6 @@ final readonly class CancelMembership
     public const string REFUNDED = 'membershipRefunded';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  Billing.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */

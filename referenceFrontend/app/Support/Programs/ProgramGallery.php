@@ -40,7 +40,6 @@ final class ProgramGallery
      * One of the program's pictures by its id; null where the program does not show it.
      *
      * @param  Program  $program  The program, read whole.
-     * @param  string  $pictureId  The picture's id.
      */
     public static function find(Program $program, string $pictureId): ?ProgramReviewPicture
     {
@@ -50,7 +49,6 @@ final class ProgramGallery
     /**
      * The words that go with a picture: the class it was taken at, by its name and day.
      *
-     * @param  ProgramReviewPicture  $picture  The picture.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function caption(ProgramReviewPicture $picture, \DateTimeZone $zone): string

@@ -15,17 +15,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /sessions/{sessionId}/purchases/{purchaseId}/discount-code`: "Apply" on the held step of the
- * nonmember's side (PAY-17, R622, `setPurchaseDiscountCode`). The code typed is sent once,
- * with the purchase's secret this browser keeps ({@see HeldPurchases::secretOf()}), never from the
- * request; the server prices every line again, and the side then draws the total and the discounts it
- * answered. It acts in place on the session's page, redrawing the side
- * ({@see NonmemberSide::PART}). Whether the code can be used is the server's: a refusal, a guess past the
- * server's limit among them, is drawn beside the field in the server's words, with what was typed put
- * back. A purchase this browser does not hold sends nothing and goes back to the session's page, as the
- * other presses of the held step do.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `PUT /sessions/{sessionId}/purchases/{purchaseId}/discount-code`: "Apply" on the held step of the nonmember's
+ * side (PAY-17, `setPurchaseDiscountCode`).
+ *
+ * The code typed is sent once, with the purchase's secret this browser keeps ({@see HeldPurchases::secretOf()}),
+ * never from the request; the server prices every line again, and the side then draws the total and the discounts
+ * it answered. It acts in place on the session's page, redrawing the side ({@see NonmemberSide::PART}). Whether the
+ * code can be used is the server's: a refusal, a guess past the server's limit among them, is drawn beside the
+ * field in the server's words, with what was typed put back. A purchase this browser does not hold sends nothing
+ * and goes back to the session's page, as the other presses of the held step do. The press goes with the version
+ * tag of the record the form was drawn from ({@see RecordTags}), and a change made since is refused in the server's
+ * words.
  */
 final readonly class ApplySessionPurchaseCode
 {
@@ -46,8 +46,6 @@ final readonly class ApplySessionPurchaseCode
      * Apply the code.
      *
      * @param  Request  $request  The form, with the code typed.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {

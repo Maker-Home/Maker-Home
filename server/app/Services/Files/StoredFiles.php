@@ -48,52 +48,27 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one way a file is kept and opened (SEC-17, SEC-62, CNT-3, docs/design.md section 6.2; decision 51
- * of the plan). A file belongs to one record, of the type its purpose names, and every call names that
- * record: a file asked for through any other record, or for another purpose, is not found, exactly as one
- * that does not exist. Who may reach the record is the permission function's to answer, in the operation
- * that calls here; nothing here serves a file from a path or lists one without its record.
+ * The one way a file is kept, opened and removed, and the one writer of `stored_files` (SEC-17, SEC-62,
+ * CNT-3, INT-15).
  *
- * Keeping a file reads it once: its type is decided from its bytes, never from its name, and it is held
- * to its purpose's largest size ({@see FileIntake}); a file that fails is answered as {@see FileRefused}
- * and nothing of it is kept. A file whose purpose asks is encrypted as it is read, under a key of its own,
- * which is kept under the keyring's purpose for files on the file's record. It then goes to the storage
- * plugin the setting `filesStoragePlugin` names, or the one in use when it names none, under a random
- * name, and its record is written. A file kept encrypted has no fingerprint of its plain bytes in its
- * record, which the sealed stream proves already, so neither the record nor the audit trail can
- * confirm a guessed document. A file is kept inside the transaction of the change it belongs to: the
- * removal at the plugin is promised
- * the moment the put is answered, before anything else can fail, so that transaction rolling back
- * removes it again, and a put that is refused is followed by a removal of the name, since a put the guard
- * discards as late or nonsense may have stored it. So no file stands without a record; only a process
- * killed between the put and the commit leaves one, under a name nothing records, which
- * {@see unrecorded()} names for an admin.
- *
- * Which storage plugin keeps a new file, and whether the one that keeps a file can be used, is asked of
- * the registry and the settings at each call and kept nowhere here, so a worker made before an admin put
- * a plugin in use, or named another in the setting, goes by what is on record at its next file: the
- * registry reads the plugins' records each time ({@see PluginRegistry::installed()}), and the settings
- * are read as each request and each job begins.
- *
- * What a plugin or the registry refuses is answered as this class's own `unavailable`, whose words name
- * nothing of where or how the plugin keeps files; the plugin's own words go to the log with its name.
- *
- * The file's record is read again under its row's lock before anything is put, and held until the
- * change ends, so a file is never kept for a record deleted or merged meanwhile. What the file is taken
- * into on its way to the plugin is a temporary file with no name, gone with the process however it ends.
- *
- * A file is opened at the plugin that keeps it, whatever the setting names now, in any state but off,
- * and is held to its size and fingerprint as it is read ({@see OpenedFile}). A download says it must not
- * be stored and is sent as an attachment ({@see StoredFileDownload}). Removing a file removes its record
- * in the change's transaction and pushes a job, in that same transaction, that removes it from the
- * plugin once the change has committed. A record that files belong to is never deleted while it holds
- * one: the part that owns it removes them first ({@see removeAllOf()}), and a delete that finds one left
- * is a mistake in the code ({@see refuseOwnerDelete()}).
- *
- * A record kept as written ({@see KeptAsWritten}: an agreement's version, a signature) keeps its files: they are
- * evidence of what was signed, so no file of a purpose whose record is one is ever removed, by any path, and
- * {@see remove()} and {@see removeAllOf()} refuse it before they read anything (SEC-5, AGR-2). Since such a record
- * is never deleted either, its files stand for good.
+ * A file belongs to one record, of the type its purpose names, and a file asked for through any other
+ * record, or for another purpose, is not found, exactly as one that does not exist; who may reach the
+ * record is the calling operation's permission function to answer, and nothing here serves a file from a
+ * path or lists one without its record. A file's type is decided from its bytes, never from its name, and
+ * a file whose purpose asks is encrypted as it is read, under a key of its own kept under the keyring on
+ * its record, with no fingerprint of its plain bytes anywhere, so neither the record nor the audit trail
+ * can confirm a guessed document. Every keep and every removal runs in the transaction of the change it
+ * belongs to, with the record's row held under a shared lock until the change ends, so no file is kept
+ * for a record deleted or merged meanwhile: the removal at the plugin is promised the moment the put is
+ * answered, before anything else can fail, and a refused put is followed by a removal of the name, so no
+ * file stands without a record but one a process killed between the put and the commit left, which the
+ * listing of unrecorded objects names for an admin. Which plugin keeps a new file, and whether the one
+ * that keeps a file can be used, is asked of the registry and the settings at each call and kept nowhere
+ * here. A plugin's or the registry's own refusal goes to the log with the plugin's name, and the caller is
+ * answered `unavailable` in words that name nothing of where or how files are kept (API-3). A record that
+ * holds files is never deleted: its part removes them first, and a delete that finds one left is a mistake
+ * in the code. The files of a record kept as written, an agreement's version or a signature, are evidence
+ * of what was signed and are removed by no path but the record's own rule (SEC-5, AGR-2).
  */
 final readonly class StoredFiles implements PersonReferenceHolder
 {
@@ -104,15 +79,10 @@ final readonly class StoredFiles implements PersonReferenceHolder
     private const int PAGE = 500;
 
     /**
-     * @param  PluginRegistry  $registry  The storage plugins.
-     * @param  SettingsReader  $settings  Which plugin new files go to.
-     * @param  ConnectionResolverInterface  $connections  The change's transaction. Its default connection is asked at each call.
-     * @param  Keyring  $keyring  Keeps each file's own key.
-     * @param  RandomSource  $random  Each file's key and name.
-     * @param  FilePurposes  $purposes  What files are kept for.
-     * @param  Dispatcher  $jobs  Pushes the removal at the plugin.
-     * @param  FilesQueue  $queue  The queue it goes on.
-     * @param  LoggerInterface  $log  The log.
+     * Holds what keeping a file needs.
+     *
+     * @param  ConnectionResolverInterface  $connections  Its default connection is asked at each call.
+     * @param  RandomSource  $random  Gives each file's key and name.
      * @param  PluginRecords  $pluginRecords  Holds the storage plugin on while a new file's record is written.
      */
     public function __construct(
@@ -160,8 +130,8 @@ final readonly class StoredFiles implements PersonReferenceHolder
      *
      * @throws \LogicException When the purpose is not declared, the record is not of its type or not
      *                         saved, or no transaction is open.
-     * @throws RecordGone When the record is no longer stored, or is a person merged into another, read
-     *                    again under its row's lock.
+     * @throws RecordGone When the record is gone, or is a person merged into another, read again under
+     *                    its row's lock.
      * @throws \RuntimeException When the file cannot be read or written locally.
      */
     public function keep(string $purpose, Model&AuditedRecord $owner, \SplFileObject $content): StoredFile|FileRefused|Refusal
@@ -228,8 +198,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * The files a record has for a purpose, the oldest first.
      *
-     * @param  string  $purpose  What they are for.
-     * @param  Model&AuditedRecord  $owner  The record.
      * @return list<StoredFile>
      *
      * @throws \LogicException When the purpose is not declared or the record is not of its type.
@@ -244,7 +212,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * Which of some records of a purpose's type hold at least one file of the purpose, in one read.
      *
-     * @param  string  $purpose  What the files are for.
      * @param  list<int>  $ownerIds  The records' row keys.
      * @return array<int, true> By the row keys of those that hold one.
      *
@@ -267,7 +234,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * The files of a purpose that each of some records holds, in one read, each record's oldest first.
      *
-     * @param  string  $purpose  What the files are for.
      * @param  list<int>  $ownerIds  The records' row keys.
      * @return array<int, list<StoredFile>> By the row keys of those that hold one; a record that holds none is left out.
      *
@@ -290,9 +256,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * Open one of a record's files.
      *
-     * @param  string  $purpose  What it is for.
-     * @param  Model&AuditedRecord  $owner  The record it belongs to.
-     * @param  string  $fileId  The file's id.
      * @return OpenedFile|Refusal A refusal with code `notFound` for a file that is not this record's for
      *                            this purpose, or is gone; `unavailable` when the plugin that keeps it
      *                            cannot give it now.
@@ -321,9 +284,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * its record belongs to, if any, and the class its purpose declares, for the API layer to decide
      * whether the caller is given it.
      *
-     * @param  string  $purpose  What it is for.
-     * @param  Model&AuditedRecord  $owner  The record it belongs to.
-     * @param  string  $fileId  The file's id.
      * @param  string  $name  The name it is saved under, without its extension.
      * @return StoredFileDownload|Refusal As {@see open()}.
      *
@@ -349,9 +309,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * Remove one of a record's files, inside the transaction of the change: its record now, and the file
      * at its plugin by a job once the change has committed.
      *
-     * @param  string  $purpose  What it is for.
-     * @param  Model&AuditedRecord  $owner  The record it belongs to.
-     * @param  string  $fileId  The file's id.
      * @return true|Refusal A refusal with code `notFound` for a file that is not this record's for this
      *                      purpose.
      *
@@ -374,8 +331,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * Remove every file a record has for a purpose, inside the transaction of the change, as
      * {@see remove()} removes one. The part that owns the record calls it before the record is deleted.
      *
-     * @param  string  $purpose  What they are for.
-     * @param  Model&AuditedRecord  $owner  The record.
      * @return int How many were removed.
      *
      * @throws \LogicException When the purpose is not declared, the record is not of its type, its record is
@@ -399,12 +354,10 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
     /**
      * Refuse the deletion of a record that still holds files of any purpose, which would leave them with
-     * no record to reach them by and no part to remove them (decision 51). Called by the audited delete
-     * of any record, a quiet one too ({@see DeleteGuards}); a record of a type no purpose names is let go.
-     * The record's row is locked before the files are counted, so a file being kept for it, which holds
-     * the same row ({@see keep()}), is counted once it has committed, or finds the record gone.
-     *
-     * @param  Model  $record  The record being deleted.
+     * no record to reach them by and no part to remove them: a guard of the audited delete of any record,
+     * a quiet one too ({@see DeleteGuards}). A record of a type no purpose names is let go. The record's
+     * row is locked before the files are counted, so a file being kept for it, which holds the same row,
+     * is counted once it has committed, or finds the record gone.
      *
      * @throws \LogicException When it holds a file: its part removes them first, with {@see removeAllOf()}.
      */
@@ -426,7 +379,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * Remove a file from the plugin that keeps it, where no record names it any more: after the record
      * was removed, or after the change that kept it rolled back. One already gone is removed.
      *
-     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StoredObject  $entry  Where it keeps the file.
      * @return true|Refusal A refusal with code `unavailable` when the plugin cannot remove it now.
      */
@@ -452,7 +404,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * What a plugin keeps of a file, as it keeps it, encrypted where its purpose asks: for a backup of
      * the files ({@see StoredFilesBackup}), which never decrypts one.
      *
-     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StoredObject  $entry  Where it keeps the file.
      * @return \SplFileObject|Refusal A refusal with code `unavailable` when the plugin does not give it.
      */
@@ -470,7 +421,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * Whether a plugin holds a file, for a backup's restore.
      *
-     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StoredObject  $entry  Where it keeps the file.
      * @return bool|Refusal A refusal with code `unavailable` when the plugin cannot say.
      */
@@ -490,7 +440,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * is not changed: the caller checks that the plugin keeps it where the record says. A plugin
      * that is off is not asked (INT-15).
      *
-     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageObject  $object  The file as it is kept, under the location its record names.
      * @return StoredObject|Refusal A refusal with code `unavailable` when the plugin does not take it.
      */
@@ -541,8 +490,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
     /**
      * How many files a plugin keeps, which it is not switched off under (INT-15).
-     *
-     * @param  InstalledPlugin  $plugin  The plugin.
      */
     public function keptAt(InstalledPlugin $plugin): int
     {
@@ -569,7 +516,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * Encrypt one file's own key again under the current keys, read under its row's lock. The caller is
      * inside a transaction, with its actor set; the file itself does not change.
      *
-     * @param  string  $fileId  The file's id.
      * @return bool Whether it was under old keys and is now under the current ones.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
@@ -589,8 +535,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
     /**
      * A merge moves no file anywhere, so nothing refuses it.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -601,8 +545,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * Give the person kept the files of the person merged, for every purpose whose files belong to a
      * person. Which of them a part then keeps is that part's to decide.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
@@ -641,7 +583,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * part's own rule ({@see KeptAsWritten::removeUnderRule()}), as a version of a document nobody signed is
      * (AGR-1). It names no purpose: it is asked of the purpose's declared owner, before anything is read.
      *
-     * @param  string  $purpose  What the file is for.
      * @param  Model  $owner  The record the file is removed from.
      *
      * @throws \LogicException When the purpose is not declared, or its record is kept as written and not being removed.
@@ -670,10 +611,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * merge of it waits for the file's change, and the file is not kept for a record that is gone or
      * merged ({@see refuseOwnerDelete()}, {@see moveReferences()}).
      *
-     * @param  Model&AuditedRecord  $owner  The record.
-     * @param  int  $ownerId  Its row.
-     *
-     * @throws RecordGone When it is no longer stored, or is a person merged into another.
+     * @throws RecordGone When it is gone, or is a person merged into another.
      */
     private function holdOwner(Model&AuditedRecord $owner, int $ownerId): void
     {
@@ -707,9 +645,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * The row of a record a file of a purpose belongs to.
      *
-     * @param  FilePurpose  $purpose  The purpose.
-     * @param  Model&AuditedRecord  $owner  The record.
-     *
      * @throws \LogicException When the record is not of the purpose's type, or is not saved.
      */
     private function ownerId(FilePurpose $purpose, Model&AuditedRecord $owner): int
@@ -725,8 +660,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * The query of a record's files for a purpose.
      *
-     * @param  string  $purpose  The purpose.
-     * @param  int  $ownerId  The record's row.
      * @return Builder<StoredFile>
      */
     private function holding(string $purpose, int $ownerId): Builder
@@ -771,10 +704,9 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * The storage plugin that keeps a file, by its record, guarded, with its name: one that is on, since
      * a file is opened where it is kept (INT-15).
      *
-     * @param  int  $pluginRecordId  The plugin's record.
      * @return array{0: string, 1: GuardedStoragePlugin}|Refusal A refusal with code `unavailable` when it
-     *                                                           is no longer installed, is off, or cannot
-     *                                                           be made.
+     *                                                           is not installed, is off, or cannot be
+     *                                                           made.
      */
     private function keeping(int $pluginRecordId): array|Refusal
     {
@@ -794,7 +726,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * This class's own refusal in place of one a plugin or the registry gave, whose words, which may say
      * where the server keeps files, go to the log alone (API-3).
      *
-     * @param  string  $plugin  The plugin's name.
      * @param  string  $call  What it was asked.
      * @param  Refusal  $refused  What it answered.
      * @param  string  $message  What the caller is told.

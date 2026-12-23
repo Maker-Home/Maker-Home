@@ -12,17 +12,17 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 
 /**
- * A check-in or Start class confirmed early (EVT-9, INS-2). The server answers one earlier
- * than the organization's minutes before the session `tooEarly`, with the session's time in its words, and
- * takes it once it is sent again with `allowEarly`. A page that takes attendance then draws the kit's
- * confirm box with those words and one button ({@see self::box()}), which sends the same press with
- * {@see self::FIELD}; with script off the box is drawn open in the page, and its button works the same.
- * Once confirmed, the session is remembered for the person signed in, for the rest of this browser's
- * session, so the next people checked in at it, the scans of a camera and Start class are sent with
- * `allowEarly` and not each asked again. It is never sent for another session, nor for another person who
- * signs in on the same browser: each is asked.
- * Where the organization refuses an early one outright, the server's plain refusal is shown as any is.
- * A scan answered `tooEarly` is answered in the scan panel's own line instead ({@see RosterActions::scan()}).
+ * A check-in or Start class confirmed early (EVT-9, INS-2).
+ *
+ * The server answers one earlier than the organization's minutes before the session `tooEarly`, with the
+ * session's time in its words, and takes it once it is sent again with `allowEarly`. A page that takes
+ * attendance then draws the kit's confirm box with those words and one button, which sends the same press
+ * with the field; with script off the box is drawn open in the page, and its button works the same. Once
+ * confirmed, the session is remembered for the person signed in, for the rest of this browser's session, so
+ * the next people checked in at it, the scans of a camera and Start class are sent with `allowEarly` and
+ * not each asked again. It is never sent for another session, nor for another person who signs in on the
+ * same browser: each is asked. Where the organization refuses an early one outright, the server's plain
+ * refusal is shown as any is. A scan answered `tooEarly` is answered in the scan panel's own line instead.
  */
 final readonly class EarlyCheckIns
 {
@@ -33,7 +33,6 @@ final readonly class EarlyCheckIns
     private const string KEY = 'earlyCheckIns';
 
     /**
-     * @param  Session  $session  The browser's session.
      * @param  CurrentPerson  $person  Who is signed in, whose confirmation it is.
      */
     public function __construct(
@@ -44,30 +43,19 @@ final readonly class EarlyCheckIns
     /**
      * Whether a press is sent with `allowEarly`: the form confirms it, or the person signed in confirmed
      * the session early already in this session.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The session.
      */
     public function allowed(Request $request, string $sessionId): bool
     {
         return self::confirming($request) || $this->confirmed($sessionId);
     }
 
-    /**
-     * Whether the form is the confirm box's.
-     *
-     * @param  Request  $request  The form.
-     */
+    /** Whether the form is the confirm box's. */
     public static function confirming(Request $request): bool
     {
         return FormInput::sent($request, self::FIELD) === '1';
     }
 
-    /**
-     * Whether the person signed in confirmed the session early in this session; never for nobody.
-     *
-     * @param  string  $sessionId  The session.
-     */
+    /** Whether the person signed in confirmed the session early in this session; never for nobody. */
     public function confirmed(string $sessionId): bool
     {
         $key = $this->keyOf($sessionId);
@@ -76,11 +64,7 @@ final readonly class EarlyCheckIns
         return $key !== null && is_array($kept) && in_array($key, $kept, true);
     }
 
-    /**
-     * Remember the session as confirmed early by the person signed in, for the rest of the session.
-     *
-     * @param  string  $sessionId  The session.
-     */
+    /** Remember the session as confirmed early by the person signed in, for the rest of the session. */
     public function remember(string $sessionId): void
     {
         $key = $this->keyOf($sessionId);
@@ -91,11 +75,7 @@ final readonly class EarlyCheckIns
         $this->session->put(self::KEY, [...(is_array($kept) ? array_values(array_filter($kept, is_string(...))) : []), $key]);
     }
 
-    /**
-     * What a confirmation is kept under: the person signed in and the session; null where nobody is.
-     *
-     * @param  string  $sessionId  The session.
-     */
+    /** What a confirmation is kept under: the person signed in and the session; null where nobody is. */
     private function keyOf(string $sessionId): ?string
     {
         $personId = $this->person->id();

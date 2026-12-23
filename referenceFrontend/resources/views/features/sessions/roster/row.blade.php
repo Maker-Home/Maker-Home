@@ -17,7 +17,7 @@
     (`guestsPresent` of `guests`), the time with the check icon in green, "Late" (`late`), "Left early"
     (`leftEarly`), and the certifications earned (`earned`, by name) where the page gives them. A person
     marked Did not complete (`notCompleted`) reads "Did not complete" in amber with the alert icon, here or
-    once the marks can no longer be changed, and Mark completed stays their button, which replaces the mark
+    once the marks cannot be changed, and Mark completed stays their button, which replaces the mark
     (EVT-10). A person marked Did not complete in an earlier class of the program (`notCompletedBefore`)
     reads "Did not complete before" under the line, the note itself on their sheet. Where there are messages
     about the person's registration (`messages`, a count, EVT-46) and the page gives where their thread is
@@ -61,7 +61,7 @@
     row keeps its place on the screen by the id the page gives it (`id`, passed to the row's element).
     Where the page drew none of those parts, the forms are sent as ordinary forms. A refusal of the row's
     own press (`refusal`, App\Support\Api\ShownRefusal) is drawn under its line, in the server's words. Where
-    the marks can no longer be changed (`editable` false, the record's state) the row draws the words,
+    the marks cannot be changed (`editable` false, the record's state) the row draws the words,
     "Completed" on the right where it is set, and no button, no More and no form. `testid` names the row.
     Show code, Check in, Mark completed and More each name themselves for the guided tour of the
     card (`data-mh-tour-target`, App\Support\Portal\TeachingCardTour), which lights the first on the page.

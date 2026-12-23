@@ -35,30 +35,27 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /waitlist/{sessionWaitlistEntryId}/purchases`: "Take the seat" on the page a waiting list's link
- * opens, for a place joined without signing in (EVT-31, EVT-4, `acceptWaitlistOffer`). With
- * the link's token, the name typed and the date of birth where the session asks it, the pricing level chosen
- * for each seat where the page offered a choice (EVT-43; a place in a level's list is taken at its level
- * and sends none), and the form's
- * idempotency key, the server opens a purchase of the seat with the place's address, which holds it. From
- * there it goes on as the member's Take the seat and the nonmember's side of the session do: the purchase is
- * kept in this browser's session for the session ({@see HeldPurchases}), whose page offers each agreement
- * that is not signed before anything is paid; else, where there is something to pay, the browser goes to
- * the checkout page for the total the server answered, which comes back to the session's page once it is
- * paid; else the purchase is completed and the session's page says they are registered. The seat is the
- * person's only once its purchase is paid or completed, and nothing here says otherwise.
+ * `POST /waitlist/{sessionWaitlistEntryId}/purchases`: "Take the seat" on the page a waiting list's link opens, for
+ * a place joined without signing in (EVT-31, EVT-4, `acceptWaitlistOffer`).
  *
- * Every call carries the link's token or no token at all, never a signed-in person's: the purchase's own
- * calls are made with its secret. Each call after the first carries a key made from the form's, so a press
- * sent again after an answer lost on the way is answered as the first, and opens one purchase, one checkout
- * and one completion. A refusal of taking it, the offer having ended among them, goes back to the place's
- * page in the server's words, which draws the place again; a refusal of the checkout or of completing it
- * is drawn on the held step of the session's page. Where this browser holds no token for the place, it goes
- * back to the place's page, which says the link no longer works.
- *
- * The plugin chosen to pay through is checked against those offered now before the offer is taken
- * ({@see CheckoutStarts::checkChoice()}): taking it ends the place, so a choice no longer offered, or none
- * where several are, takes nothing, and the place's page is drawn again with the ways offered now.
+ * With the link's token, the name typed and the date of birth where the session asks it, the pricing level chosen
+ * for each seat where the page offered a choice (EVT-43; a place in a level's list is taken at its level and sends
+ * none), and the form's idempotency key, the server opens a purchase of the seat with the place's address, which
+ * holds it. From there it goes on as the member's Take the seat and the nonmember's side of the session do: the
+ * purchase is kept in this browser's session for the session ({@see HeldPurchases}), whose page offers each
+ * agreement that is not signed before anything is paid; else, where there is something to pay, the browser goes to
+ * the checkout page for the total the server answered, which comes back to the session's page once it is paid; else
+ * the purchase is completed and the session's page says they are registered. The seat is the person's only once its
+ * purchase is paid or completed, and nothing here says otherwise. Every call carries the link's token or no token
+ * at all, never a signed-in person's: the purchase's own calls are made with its secret. Each call after the first
+ * carries a key made from the form's, so a press sent again after an answer lost on the way is answered as the
+ * first, and opens one purchase, one checkout and one completion. A refusal of taking it, the offer having ended
+ * among them, goes back to the place's page in the server's words, which draws the place again; a refusal of the
+ * checkout or of completing it is drawn on the held step of the session's page. Where this browser holds no token
+ * for the place, it goes back to the place's page, which says the link does not work. The plugin chosen to pay
+ * through is checked against those offered now before the offer is taken ({@see CheckoutStarts::checkChoice()}):
+ * taking it ends the place, so a choice not offered now, or none where several are, takes nothing, and the place's
+ * page is drawn again with the ways offered now.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class TakeOfferedSeat
@@ -90,7 +87,6 @@ final readonly class TakeOfferedSeat
      * Take the seat.
      *
      * @param  Request  $request  The form: its idempotency key, the name and the date of birth.
-     * @param  string  $sessionWaitlistEntryId  The place, from the path.
      */
     public function __invoke(Request $request, string $sessionWaitlistEntryId): RedirectResponse
     {
@@ -149,9 +145,6 @@ final readonly class TakeOfferedSeat
      * whether it saves the card entered, and the checkout comes back to the session's page.
      *
      * @param  ApiClient  $api  The API with no token.
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase.
-     * @param  string  $secret  Its secret.
      * @param  MoneyInput  $shown  The total the answer that opened the purchase gave, sent back as it is.
      * @param  string  $session  The session's page.
      * @param  string  $key  The checkout's idempotency key.

@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * back to the page, with the server's words, the name typed and the way back put back. A person the guardian's record does not name among
  * their children is refused as the API refuses a person not reached, and the API is not asked.
  *
- * Refused because the document no longer asks to be signed ({@see NoLongerAsked}), it goes on to the
+ * Refused because the document does not ask to be signed now ({@see NoLongerAsked}), it goes on to the
  * same place, with the server's words drawn as a refusal.
  */
 final readonly class SignChildAgreement
@@ -39,11 +39,10 @@ final readonly class SignChildAgreement
     public const string FORM = 'signChildAgreement';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
      * @param  PortalResponses  $responses  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  On to the way back, or back to the form.
-     * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
+     * @param  NoLongerAsked  $gone  Whether a refusal says the document asks no signature now.
      * @param  UrlGenerator  $urls  The page, and the child's page.
      */
     public function __construct(

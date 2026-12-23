@@ -67,7 +67,6 @@ final class DeviceName
     /**
      * The name of the first mark the string holds.
      *
-     * @param  string  $device  The string.
      * @param  array<string, string>  $marks  Each mark and its name, in the order they are tried.
      * @return ?string Null where it holds none.
      */

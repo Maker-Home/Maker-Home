@@ -1,5 +1,5 @@
 {{--
-    The kit's search that offers rows to pick from as a person types (docs/codingStandards.md, Pages;
+    The kit's search that offers rows to pick from as a person types (`codingStandards.md`, Pages;
     App\Support\Kit\Combobox). It is the combobox of the WAI-ARIA pattern: a field of the role combobox
     that controls a list of the role listbox, the focus staying in the field while the arrow keys move
     through the rows.

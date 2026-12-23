@@ -7,7 +7,7 @@
     roster (<x-feature::sessions.roster>) in its groups with a row in each state: not here yet, with guests, with something
     not signed yet, with a photo and with a badge of messages, one unread, a no-show, waiting to sign with Show code before and after a
     link is sent, and with it drawn disabled, here with guests all or some, late, with
-    Mark completed and Completed, and with marks that can no longer be changed; and a person's sheet
+    Mark completed and Completed, and with marks that cannot be changed; and a person's sheet
     (<x-feature::sessions.roster.sheet>), which each row's More ($more) opens in the modal, taken from this page, and the
     sheet of a person waiting, with Email the link.
     The panel's button opens nothing and nothing reads a code. Each row's and the sheet's forms send to

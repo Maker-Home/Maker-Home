@@ -12,12 +12,11 @@ use App\Support\SignIn\SignInCheck;
 use Illuminate\Http\Request;
 
 /**
- * The check the frontend's sign-in forms draw (SEC-15): the sign-in form, wherever it is
- * drawn, the page that asks for a sign-in link, the reset page, the page that sets a new password and the
- * second factor's step. While the organization's answer says a check is asked of the visitor, the form
- * reads a challenge for the form `signIn` (`readSignInChallenge`) and draws it ({@see ChallengePages}), and
- * its button waits for it; otherwise nothing is read. A page draws one check for all its sign-in forms: it
- * is read once a request.
+ * The check the frontend's sign-in forms draw (SEC-15).
+ *
+ * While the organization's answer says a check is asked of the visitor, the form reads a challenge for
+ * the form `signIn` (`readSignInChallenge`) and draws it, and its button waits for it; otherwise nothing is
+ * read. A page draws one check for all its sign-in forms: it is read once a request.
  */
 final readonly class SignInChallenges
 {
@@ -25,7 +24,6 @@ final readonly class SignInChallenges
     private const string ATTRIBUTE = 'mh.signInCheck';
 
     /**
-     * @param  ApiClient  $api  The API, for the challenge.
      * @param  OrganizationTime  $organization  Whether the check is asked.
      */
     public function __construct(
@@ -33,11 +31,7 @@ final readonly class SignInChallenges
         private OrganizationTime $organization,
     ) {}
 
-    /**
-     * The check this request's sign-in forms draw.
-     *
-     * @param  Request  $request  The page's request.
-     */
+    /** The check this request's sign-in forms draw. */
     public function forPage(Request $request): SignInCheck
     {
         $kept = $request->attributes->get(self::ATTRIBUTE);

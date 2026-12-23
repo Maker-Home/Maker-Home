@@ -15,16 +15,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /components/in-place/{press}`: a press of the kit's parts that act in place (ShowInPlaceParts). It
- * answers as a screen's form answers once the API has (App\Services\Admin\FormOutcome): the change kept
- * in what the samples hold (InPlaceSamples), and the browser sent back to the page the press was made on,
- * where the part drawn again shows it or the notice says it in one short line; or a refusal kept for the form it answers, and the browser sent
- * back with it. The note's form goes back to its own page when it is refused, and the guests' Fewer and
- * More always go back to their sheet, so each works as a page of its own with script off. The press
- * that fails counts that its route was reached and answers with a fault (500), so a person can see the
- * script never sends it twice; the press of a page's own form is answered as a page; the two
- * buttons of one form keep which route they reached; and the press that draws a part with what would run
- * a script keeps that for the next page alone. It calls no API. It is served where the component page is, and nowhere else (routes/web/kit.php).
+ * `POST /components/in-place/{press}`: a press of the kit's parts that act in place.
+ *
+ * It answers as a screen's form answers once the API has (App\Services\Admin\FormOutcome): the change kept in what
+ * the samples hold (InPlaceSamples), and the browser sent back to the page the press was made on, where the part
+ * drawn again shows it or the notice says it in one short line; or a refusal kept for the form it answers, and the
+ * browser sent back with it. The note's form goes back to its own page when it is refused, and the guests' Fewer
+ * and More always go back to their sheet, so each works as a page of its own with script off. The press that fails
+ * counts that its route was reached and answers with a fault (500), so a person can see the script never sends it
+ * twice; the press of a page's own form is answered as a page; the two buttons of one form keep which route they
+ * reached; and the press that draws a part with what would run a script keeps that for the next page alone. It
+ * calls no API. It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class SendInPlaceSample
 {
@@ -56,9 +57,6 @@ final readonly class SendInPlaceSample
 
     /**
      * Answer the press.
-     *
-     * @param  Request  $request  The form.
-     * @param  KitInPlacePress  $press  Which press.
      */
     public function __invoke(Request $request, KitInPlacePress $press): RedirectResponse|Response
     {
@@ -85,9 +83,7 @@ final readonly class SendInPlaceSample
     /**
      * Check a sample person in, or take it back, and draw the roster again.
      *
-     * @param  Request  $request  The press.
      * @param  int  $number  The person's number.
-     * @param  string  $page  The page.
      */
     private function checkIn(Request $request, int $number, string $page): RedirectResponse
     {

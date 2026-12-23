@@ -174,7 +174,6 @@ final readonly class ShowPay
     /**
      * The year the query chose, where it is one the chooser offers; this year otherwise.
      *
-     * @param  Request  $request  The request.
      * @param  list<int>  $years  The years offered, this year first.
      */
     public static function chosen(Request $request, array $years): int

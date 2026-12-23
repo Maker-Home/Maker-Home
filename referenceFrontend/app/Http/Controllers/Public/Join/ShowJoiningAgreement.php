@@ -25,13 +25,13 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}`: one agreement a
- * joining asks, on a page of its own (D243, AGR-1, AGR-2, `readDocumentVersion`): which of
- * the agreements it is, the whole text of the version it asks, drawn as that version is drawn
- * ({@see VersionBody}), and at its foot the name the
- * person types as they sign it and one button. It is never signed by a tick. One already signed sends the
- * browser on to the next step, and a purchase no longer open to its own page, which says why. An
- * agreement the purchase does not ask, or a version the server does not have, is the not-found page.
+ * `GET /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}`: one agreement a joining
+ * asks, on a page of its own (AGR-1, AGR-2, `readDocumentVersion`).
+ *
+ * Which of the agreements it is, the whole text of the version it asks, drawn as that version is drawn ({@see
+ * VersionBody}), and at its foot the name the person types as they sign it and one button. It is never signed by a
+ * tick. One already signed sends the browser on to the next step, and a purchase not open to its own page, which
+ * says why. An agreement the purchase does not ask, or a version the server does not have, is the not-found page.
  */
 final readonly class ShowJoiningAgreement
 {
@@ -58,9 +58,6 @@ final readonly class ShowJoiningAgreement
      * The page.
      *
      * @param  Request  $request  The request, for the key of a form refused.
-     * @param  string  $purchaseId  The purchase's id.
-     * @param  string  $documentId  The agreement's document id.
-     * @param  string  $versionNumber  The version's number.
      *
      * @throws NotFoundHttpException When the purchase asks no such agreement, or the server has no such version or refuses it.
      */
@@ -103,10 +100,6 @@ final readonly class ShowJoiningAgreement
 
     /**
      * The agreement of that document and version the purchase asks of the buyer.
-     *
-     * @param  Purchase  $purchase  The purchase as read.
-     * @param  string  $documentId  The agreement's document id.
-     * @param  int  $versionNumber  The version's number.
      */
     private static function asked(Purchase $purchase, string $documentId, int $versionNumber): ?PurchaseAgreement
     {

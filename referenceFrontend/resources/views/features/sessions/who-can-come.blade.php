@@ -1,5 +1,5 @@
 {{--
-    Who can come (R570, AGE-4): one section, drawn alike on a program's form and on a general
+    Who can come (EVT-1, AGE-4): one section, drawn alike on a program's form and on a general
     session's form, and read only on a class, whose program it belongs to. Its rows are of one type and one
     look, each a question with plain choices: first its Audience, everyone or members only;
     then one row for each age band, on their own, with a guardian, or not at all. It is sent with the rest

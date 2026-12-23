@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Calendar;
 
 /**
- * What one page's calendar draws, as App\Services\Calendar\CalendarFeed read it from the server: the lines,
- * the times areas are taken by private sessions, the organization's categories for the chips, the address it
- * answers, today, and the link to the month after the list. `<x-calendar :feed="...">` takes it whole.
+ * What one page's calendar draws, as read from the server: the lines, the times areas are taken by private
+ * sessions, the organization's categories for the chips, the address it answers, today, and the link to
+ * the month after the list.
  */
 final readonly class CalendarShown
 {

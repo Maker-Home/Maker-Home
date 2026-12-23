@@ -13,16 +13,15 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * What a session asks the person reading it to sign that they have not, as the server answers it
- * (`yours.toSign`, or a session walk-in code's, AGR-5, CNT-7), in the server's order, each
- * with its title and the page that signs it, which comes back to the session's panel. The session's own
- * panel, its member's side and the person's registrations draw it. Nothing is decided here: a document
- * is still to sign only where the server names it so, by the title the server gives.
+ * (`yours.toSign`, or a session walk-in code's, AGR-5, CNT-7), in the server's order, each with its title
+ * and the page that signs it, which comes back to the session's panel.
+ *
+ * Nothing is decided here: a document is still to sign only where the server names it so, by the title
+ * the server gives.
  */
 final readonly class SessionDocumentsToSign
 {
-    /**
-     * @param  UrlGenerator  $urls  The page that signs each.
-     */
+    /** Makes the address of the page that signs each. */
     public function __construct(private UrlGenerator $urls) {}
 
     /**
@@ -62,9 +61,9 @@ final readonly class SessionDocumentsToSign
     /**
      * What a registration's person still has to sign of its session, as the registration's own `toSign`
      * names it (AGR-5), in the server's order, each by its title with the page that signs it: for a
-     * child, the guardian's page that signs it for them, which comes back to the child's registrations
-     * ({@see ChildAgreementReturn}); otherwise the person's own, which comes back to
-     * the session. Empty where the server names nothing, or tells the caller nothing (null).
+     * child, the guardian's page that signs it for them, which comes back to the child's registrations;
+     * otherwise the person's own, which comes back to the session. Empty where the server names nothing,
+     * or tells the caller nothing (null).
      *
      * @param  Registration  $registration  The registration, as the list of a person's registrations answers it.
      * @param  ?string  $childId  The child's id where a guardian reads their child's registrations; null for the person's own.

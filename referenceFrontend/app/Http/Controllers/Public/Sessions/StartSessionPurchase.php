@@ -27,37 +27,30 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/purchases`: a visitor presses the button on the nonmember's side of a session's
- * panel (EVT-4, EVT-6, D214, D287, `startSessionPurchase`), which holds their seats. It sends
- * exactly what the form asked, as typed: the name and the email address, once it was typed the same way
- * twice, which is checked here and never sent; the date of birth where it was
- * typed; how many people the buyer brings; and, where children were added, each child's name and date of
- * birth and whether the buyer attends too. The server checks every rule and prices the seats; nothing of a
- * person is made until the purchase is completed.
+ * panel, which holds their seats (EVT-4, EVT-6, `startSessionPurchase`).
  *
- * Where this browser still keeps a purchase for the session, it is sent as the one this replaces, with its
- * secret, so the server lets it go and its seats are not counted against the new one. The purchase and its
- * secret are kept in this browser's session for the session ({@see HeldPurchases}). The browser then goes
- * straight on: to the checkout page, as a member's "Another card" does, where there is something to pay,
- * or back to the session's page with the purchase completed where nothing is owed. Where the purchase asks an
- * agreement that is not signed, it goes back to the session's page, whose held step offers it, since the
- * agreement is still offered before paying. A refusal of the start goes back to the page in the server's
- * words, with what was typed put back; a refusal of the checkout or of completing it is drawn on the held
- * step.
- *
- * Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), the call carries it,
- * a purchase opened with it marks it as one time no longer drops ({@see WalkInCodes::pressed()}),
- * and the buyer brings the children they add and no guest (EVT-40). The server's refusal of
- * the code forgets it, and the page is then drawn as it is for anybody.
- *
- * The plugin chosen to pay through is checked against those offered now before the seats are held
- * ({@see CheckoutStarts::checkChoice()}): a choice no longer offered, or none where several are, holds
- * nothing, and the first step is drawn again with the ways offered now and what was typed put back.
- *
- * "Add a child" sends the same form with the first row for a child, which ticks that the buyer attends
- * too; "+ Add child" and a child's Remove, sent with script off, send it with one row more or one row
- * less ({@see FormOutcome::rowsChanged()}): nothing is sent to the server, and the form is drawn again
- * with what was typed. The children's rows left empty are left out before anything is sent, so a field
- * the server refuses names the row it is drawn on.
+ * It sends exactly what the form asked, as typed: the name and the email address, once it was typed the same way
+ * twice, which is checked here and never sent; the date of birth where typed; how many people the buyer brings;
+ * and, where children were added, each child's name and date of birth and whether the buyer attends too. The server
+ * checks every rule and prices the seats; nothing of a person is made until the purchase is completed. Where this
+ * browser still keeps a purchase for the session, it is sent as the one this replaces, with its secret, so the
+ * server lets it go and its seats are not counted against the new one. The purchase and its secret are kept in this
+ * browser's session for the session ({@see HeldPurchases}). The browser then goes straight on: to the checkout
+ * page, as a member's "Another card" does, where there is something to pay, or back to the session's page with the
+ * purchase completed where nothing is owed. Where the purchase asks an agreement that is not signed, it goes back
+ * to the session's page, whose held step offers it, since the agreement is still offered before paying. A refusal
+ * of the start goes back to the page in the server's words, with what was typed put back; a refusal of the checkout
+ * or of completing it is drawn on the held step. Where this browser keeps a session walk-in code for the session
+ * ({@see WalkInCodes}), the call carries it, a purchase opened with it marks it as one time does not drop ({@see
+ * WalkInCodes::pressed()}), and the buyer brings the children they add and no guest (EVT-40). The server's refusal
+ * of the code forgets it, and the page is then drawn as it is for anybody. The plugin chosen to pay through is
+ * checked against those offered now before the seats are held ({@see CheckoutStarts::checkChoice()}): a choice not
+ * offered now, or none where several are, holds nothing, and the first step is drawn again with the ways offered
+ * now and what was typed put back. "Add a child" sends the same form with the first row for a child, which ticks
+ * that the buyer attends too; "+ Add child" and a child's Remove, sent with script off, send it with one row more
+ * or one row less ({@see FormOutcome::rowsChanged()}): nothing is sent to the server, and the form is drawn again
+ * with what was typed. The children's rows left empty are left out before anything is sent, so a field the server
+ * refuses names the row it is drawn on.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class StartSessionPurchase
@@ -101,9 +94,6 @@ final readonly class StartSessionPurchase
 
     /**
      * Hold the seats, and go on to pay.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
@@ -182,9 +172,7 @@ final readonly class StartSessionPurchase
      * The form drawn again with the first row for a child, which ticks that the buyer attends too, and
      * nothing sent.
      *
-     * @param  Request  $request  The press of "Add a child".
      * @param  int  $rows  How many rows the form drew.
-     * @param  string  $backTo  The session's page.
      */
     private function firstChild(Request $request, int $rows, string $backTo): RedirectResponse
     {
@@ -197,7 +185,6 @@ final readonly class StartSessionPurchase
      * The children's rows the form sent with something typed, in their order, so that the server's field
      * `children.1` and the row drawn again are the same row.
      *
-     * @param  Request  $request  The form.
      * @return list<array<array-key, mixed>>
      */
     private static function filledRows(Request $request): array
@@ -234,7 +221,6 @@ final readonly class StartSessionPurchase
     /**
      * Each child as typed, in the order of the rows; a row left empty is left out.
      *
-     * @param  Request  $request  The form.
      * @return list<StartSessionPurchaseRequestChildren>
      */
     private static function children(Request $request): array

@@ -66,7 +66,7 @@ final class NoticeGroups
     /**
      * The group of one name; null where the person has none of it.
      *
-     * @param  list<NoticeGroup>  $groups  The groups.
+     * @param  list<NoticeGroup>  $groups
      * @param  NotificationGroup  $group  The name.
      */
     public static function find(array $groups, NotificationGroup $group): ?NoticeGroup
@@ -169,7 +169,6 @@ final class NoticeGroups
      * Whether clearing a ticked channel would leave a notification that must reach the person, and may go
      * another way, with no other channel: none of its own still ticked, and none it goes on now left mixed.
      *
-     * @param  Channel  $channel  The channel.
      * @param  array<string, string>  $states  Each channel's state.
      * @param  list<NotificationPreference>  $preferences  The group's notifications.
      */
@@ -206,7 +205,7 @@ final class NoticeGroups
     /**
      * The channels this frontend knows of a list, in its order.
      *
-     * @param  list<Channel|string>  $channels  The channels.
+     * @param  list<Channel|string>  $channels
      * @return list<Channel>
      */
     private static function channelsOf(array $channels): array

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * Who looks after each area (D126, D284, D285): the people who hold a role limited to it,
+ * Who looks after each area (ACC-29): the people who hold a role limited to it,
  * as the API lists the holders of the permission to manage areas. Nothing is kept on the area itself. An
  * area with none of its own is looked after by the stewards of the nearest area above that has some, and
  * one with none anywhere above by a system admin alone.
@@ -34,7 +34,6 @@ final readonly class AreaStewards
     /**
      * The stewards of an area: its own, otherwise those of the nearest area above with some.
      *
-     * @param  PlaceShown  $area  The area.
      * @param  AreaTree  $tree  Every area the page has, to walk up from it.
      * @return array{names: list<string>, from: ?string} The names, by name, and the name of the area above they are taken from; no names where none is above.
      */

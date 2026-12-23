@@ -13,12 +13,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/purchases/{purchaseId}/done`: "Register someone else" once a visitor is
- * registered, and "Done" where it was paid and could not be given, on the nonmember's side of a session's
- * panel (EVT-4, SEC-19). This browser forgets the purchase and its checkouts at once, so the
- * next person at a shared computer sees the form and nothing of the last, and the session's page draws the
- * form. A purchase still open is not forgotten by it. Where this browser holds no such purchase, the page
- * is drawn as it stands.
+ * `POST /sessions/{sessionId}/purchases/{purchaseId}/done`: "Register someone else" once a visitor is registered,
+ * and "Done" for a purchase paid and not given, on the nonmember's side of a session's panel (EVT-4, SEC-19).
+ *
+ * This browser forgets the purchase and its checkouts at once, so the next person at a shared computer sees the
+ * form and nothing of the last, and the session's page draws the form. A purchase still open is not forgotten by
+ * it. Where this browser holds no such purchase, the page is drawn as it stands.
  */
 final readonly class FinishWithSessionPurchase
 {
@@ -37,10 +37,6 @@ final readonly class FinishWithSessionPurchase
 
     /**
      * Forget the purchase.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {

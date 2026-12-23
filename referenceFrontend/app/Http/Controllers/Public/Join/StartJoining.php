@@ -23,19 +23,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /join/plans/{planId}/purchases`: the press that starts joining on a plan (MEM-4,
- * D224, `startMembershipPurchase`), sent once under the form's idempotency key. A visitor's details go as
- * typed ({@see JoinInput}), the email address once, as typed first. A visitor types the address twice,
- * and two that differ, compared after trimming and without regard to letter case after the @, are
- * refused in place before anything is sent. A person signed in sends nothing and joins as themselves, but the date of
- * birth the form asked where their record holds none. Where this browser keeps an earlier joining of
- * the same plan that a visitor started, its id and secret go with the press, so the server lets that
- * one go, and this browser forgets it once the new one is opened. Nothing is charged and nothing is made
- * of the person yet: the server opens a purchase, whose secret this browser's session keeps
- * ({@see PurchaseSessions}), and the browser goes on to the first agreement to sign, or to the purchase's
- * own page where none is asked. A refusal goes back to the plan's page in the server's words,
- * with what was typed put back. A referral code typed or carried is sent with the rest, while the
- * organization offers referrals, and dropped while it does not ({@see JoinReferral}).
+ * `POST /join/plans/{planId}/purchases`: the press that starts joining on a plan, sent once under the form's
+ * idempotency key (MEM-4, `startMembershipPurchase`).
+ *
+ * A visitor's details go as typed ({@see JoinInput}), the email address once, as typed first. A visitor types the
+ * address twice, and two that differ, compared after trimming and without regard to letter case after the @, are
+ * refused in place before anything is sent. A person signed in sends nothing and joins as themselves, but the date
+ * of birth the form asked where their record holds none. Where this browser keeps an earlier joining of the same
+ * plan that a visitor started, its id and secret go with the press, so the server lets that one go, and this
+ * browser forgets it once the new one is opened. Nothing is charged and nothing is made of the person yet: the
+ * server opens a purchase, whose secret this browser's session keeps ({@see PurchaseSessions}), and the browser
+ * goes on to the first agreement to sign, or to the purchase's own page where none is asked. A refusal goes back to
+ * the plan's page in the server's words, with what was typed put back. A referral code typed or carried is sent
+ * with the rest, while the organization offers referrals, and dropped while it does not ({@see JoinReferral}).
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class StartJoining
@@ -65,9 +65,6 @@ final readonly class StartJoining
 
     /**
      * Start joining.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $planId  The plan, from the path.
      */
     public function __invoke(Request $request, string $planId): RedirectResponse
     {

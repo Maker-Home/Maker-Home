@@ -39,8 +39,7 @@ final readonly class StoredFilesBackup
     private const int PART_BYTES = 65536;
 
     /**
-     * @param  StoredFiles  $files  Reaches the plugins that keep the files.
-     * @param  LoggerInterface  $log  The log.
+     * Holds the stored files service, which reaches the plugins that keep the files.
      */
     public function __construct(
         private StoredFiles $files,
@@ -216,8 +215,6 @@ final readonly class StoredFilesBackup
      * Whether a file's plugin holds it as its record says, read through and held to its size and
      * SHA-256: what stands at its location after a damaged disk or a repair of its folders is not taken
      * for the file.
-     *
-     * @param  RecordedFile  $record  The file.
      */
     private function holdsWhole(RecordedFile $record): bool
     {

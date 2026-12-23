@@ -28,7 +28,6 @@ final readonly class WithdrawReimbursement
     public const string FORM = 'withdrawReimbursement-';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  Billing or the class's card.
      */
@@ -40,8 +39,6 @@ final readonly class WithdrawReimbursement
 
     /**
      * The form's name for one request.
-     *
-     * @param  string  $reimbursementRequestId  The request.
      */
     public static function form(string $reimbursementRequestId): string
     {

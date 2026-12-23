@@ -1,7 +1,6 @@
 {{--
     The account menu, under the person's round mark in the header: who they are, their own pages,
-    Preferences, their sign-in and security, and signing out, and no control of its own (docs/design.md
-    section 5.4, SEC-2, POR-16). It is the kit's dropdown button
+    Preferences, their sign-in and security, and signing out, and no control of its own (SEC-2, POR-16). It is the kit's dropdown button
     (<x-dropdown>), whose button is the mark, so it opens with script off; assets/menu.js closes it on
     Escape or a press elsewhere. A class given is added to its button's own, and `open` draws it open.
 
@@ -25,7 +24,7 @@
     no operation, from the one definition of the group (App\Support\Admin\AdminMenu::entriesForEveryoneIn()):
     API documentation, Personal access tokens and Components. So it asks the
     API nothing, and API keys, Apps and Webhooks, which a permission offers, are the admin menu's alone
-    (docs/design.md section 5.4). `testid` is the menu's test id, another only for a sample on the component page.
+    (ADM-20). `testid` is the menu's test id, another only for a sample on the component page.
 --}}
 @props(['name' => null, 'email' => null, 'photo' => null, 'open' => false, 'testid' => 'accountMenu'])
 @inject('developerMenu', 'App\Support\Admin\AdminMenu')

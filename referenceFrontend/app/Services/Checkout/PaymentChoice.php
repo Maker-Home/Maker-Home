@@ -7,14 +7,14 @@ namespace App\Services\Checkout;
 use App\ApiClient\CheckoutsPlugin;
 
 /**
- * The ways to pay one paying form draws (PAY-4), as the server offers them for what the
- * checkout pays: the plugins of one column of the payment settings, in that column's order. A form that
- * starts one checkout draws one set; a form whose box saves the card entered draws two, the set of the
- * checkout that does not save and the set of the one that does, each shown while the box says so
- * (`<x-fits>`). Each set is drawn under its own legend, "Pay with" where
- * it carries none ({@see LEGEND}). A set of one plugin, or of none, draws nothing, and its
- * press goes to the one offered, or is answered that there is no way to pay ({@see CheckoutWords::noWayToPay()}).
- * Drawn by `<x-feature::billing.pay-with>`; its press is read by {@see CheckoutStarts::plugin()}.
+ * The ways to pay one paying form draws (PAY-4), as the server offers them for what the checkout pays: the
+ * plugins of one column of the payment settings, in that column's order.
+ *
+ * A form that starts one checkout draws one set; a form whose box saves the card entered draws two, the
+ * set of the checkout that does not save and the set of the one that does, each shown while the box says
+ * so (`<x-fits>`). Each set is drawn under its own legend, "Pay with" where it carries none. A set of one
+ * plugin, or of none, draws nothing, and its press goes to the one offered, or is answered that there is
+ * no way to pay.
  */
 final readonly class PaymentChoice
 {
@@ -63,21 +63,13 @@ final readonly class PaymentChoice
         return array_values(array_filter($this->sets, static fn (array $set): bool => count($set['plugins']) > 1));
     }
 
-    /**
-     * The name of the hidden field that sends a set's use back.
-     *
-     * @param  string  $key  The set's key.
-     */
+    /** The name of the hidden field that sends the use of the set of that key back. */
     public static function useFieldOf(string $key): string
     {
         return self::USE_FIELD.'['.$key.']';
     }
 
-    /**
-     * The name of a set's radio buttons.
-     *
-     * @param  string  $key  The set's key.
-     */
+    /** The name of the radio buttons of the set of that key. */
     public static function fieldOf(string $key): string
     {
         return self::FIELD.'['.$key.']';

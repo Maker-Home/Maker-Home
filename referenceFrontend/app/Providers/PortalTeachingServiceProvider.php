@@ -12,7 +12,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Teaching (POR-12), whose pages stand at `/portal/teaching` (routes/web/portalTeaching.php)
  * under the Teaching page, which holds what a person teaches and whose entry of the member's menu they
- * mark ({@see PortalClassesServiceProvider}): Roster among the home's Utilities, which opens a class's roster
+ * mark: Roster among the home's Utilities, which opens a class's roster
  * (POR-22; resources/views/portal/home/utilities.blade.php); and the standard roster. The home holds no card
  * of the class a person teaches. A class's roster is reached from the Teaching page and by Roster, and has
  * no entry; the standard roster is its screen for the roster type

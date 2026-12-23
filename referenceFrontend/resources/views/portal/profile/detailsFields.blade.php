@@ -3,7 +3,7 @@
     Emergency contact, their fields named as changePerson names them (App\Http\Controllers\Portal\Profile\DetailsInput),
     for the form $form. $person is the record they start from; $own is false for a child's details, kept by
     their guardian. The form carries the value of every field it offers as it was drawn under
-    DetailsInput::DRAWN, so a field is read only where it was offered, a name is sent only where it changed and
+    DetailsInput::DRAWN, so a field is read only where the form offered it, a name is sent only where it changed and
     a form sent unchanged makes no call; these hidden values are always the record's,
     never what was typed, so after a refusal that saved a part they are those of the record as it now stands.
 

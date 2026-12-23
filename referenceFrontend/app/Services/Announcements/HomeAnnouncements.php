@@ -17,16 +17,15 @@ use App\Support\Portal\VersionBody;
 use Psr\Log\LoggerInterface;
 
 /**
- * The announcements a home's card shows (MSG-12): the {@see self::SHOWN} newest current ones
- * the caller is given, the newest start first, read in one call, `listAnnouncements` with the status current. The
- * server alone decides which the caller is given: a visitor's call carries no token and is given those
- * shown on the website, and a person signed in is given every current one. Each is its title, the day it
- * starts in the organization's time, and its body read with its marks ({@see VersionBody}), so the
- * card draws it as a document's text is drawn and nothing in it runs or loads from elsewhere. Where the
- * list cannot be read the card is not drawn, and the reason is logged.
+ * The announcements a home's card shows (MSG-12): the newest current ones the caller is given, the newest
+ * start first, read in one call added to the request's pool.
  *
- * The call is added to the request's pool by {@see ask()}, so a page sends it with its other reads; it is
- * bound for the request, so the one call is the card's.
+ * The server alone decides which the caller is given: a visitor's call carries no token and is given those
+ * shown on the website, and a person signed in is given every current one. Each is its title, the day it
+ * starts in the organization's time, and its body read with its marks, so the card draws it as a document's
+ * text is drawn and nothing in it runs or loads from elsewhere. Where the list cannot be read there is
+ * nothing to show, and the reason is logged. One instance serves one request, so the one call is the
+ * card's.
  */
 final class HomeAnnouncements implements PooledReader
 {
@@ -50,9 +49,7 @@ final class HomeAnnouncements implements PooledReader
         private readonly LoggerInterface $log,
     ) {}
 
-    /**
-     * Ask for the current announcements, once.
-     */
+    /** Ask for the current announcements, once. */
     #[\Override]
     public function ask(): void
     {

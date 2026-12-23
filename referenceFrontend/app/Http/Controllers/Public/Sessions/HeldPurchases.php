@@ -9,15 +9,17 @@ use App\Support\Addresses\Addresses;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The seats this browser holds at a session, for the nonmember's side of its panel (EVT-4,
- * EVT-6): the purchase that pressing "Continue" started, by its session, with the purchase's secret, how
- * many children it registers and the email address typed, kept in the session store on the frontend's own
- * server and encrypted, as a checkout's is (SEC-19). The browser never holds the secret. Of what the
- * person typed only the email address is kept, so the step that says they are registered can name where
- * the confirmation went: the purchase carries no field of a person, and its own read says how it stands. A purchase is forgotten once it is canceled or run out, and the oldest goes
- * first where a browser holds more than a few. One completed, or paid and not given, is drawn as that for
- * a while from its first such draw ({@see SETTLED_SECONDS}) and then forgotten, or at once by a press that
- * says the person is done with it. The checkouts begun for the session go with it.
+ * The seats this browser holds at a session, for the nonmember's side of its panel: the purchase that pressing
+ * "Continue" started, by its session, with the purchase's secret, how many children it registers and the email
+ * address typed, kept in the session store on the frontend's own server and encrypted, as a checkout's is (EVT-4,
+ * EVT-6, SEC-19).
+ *
+ * The browser never holds the secret. Of what the person typed only the email address is kept, so the step that
+ * says they are registered can name where the confirmation went: the purchase carries no field of a person, and its
+ * own read says how it stands. A purchase is forgotten once it is canceled or run out, and the oldest goes first
+ * where a browser holds more than a few. One completed, or paid and not given, is drawn as that for a while from
+ * its first such draw ({@see SETTLED_SECONDS}) and then forgotten, or at once by a press that says the person is
+ * done with it. The checkouts begun for the session go with it.
  */
 final readonly class HeldPurchases
 {
@@ -44,8 +46,6 @@ final readonly class HeldPurchases
     /**
      * Keep the purchase just started for a session, in place of one kept before for it.
      *
-     * @param  string  $sessionId  The session.
-     * @param  string  $purchaseId  The purchase.
      * @param  string  $secret  The purchase's secret, shown once when it was started.
      * @param  int  $children  How many children it registers, so the step can say whom each agreement is
      *                         for without keeping a name.
@@ -62,7 +62,6 @@ final readonly class HeldPurchases
     /**
      * The purchase kept for a session.
      *
-     * @param  string  $sessionId  The session.
      * @return ?array{purchaseId: string, secret: string, children: int, email: ?string, settledAt: ?int} Null where this browser holds none for it.
      */
     public function find(string $sessionId): ?array
@@ -73,7 +72,6 @@ final readonly class HeldPurchases
     /**
      * The secret of a purchase kept for a session, where the id is the one kept.
      *
-     * @param  string  $sessionId  The session.
      * @param  string  $purchaseId  The purchase, as an address names it.
      * @return ?string Null where this browser holds no such purchase for the session.
      */
@@ -89,7 +87,6 @@ final readonly class HeldPurchases
      * first such draw is noted, and it is drawn so until {@see SETTLED_SECONDS} after it. Where that time is
      * past it is forgotten, and false.
      *
-     * @param  string  $sessionId  The session.
      * @param  int  $now  Now, in seconds since the epoch.
      */
     public function stillShown(string $sessionId, int $now): bool
@@ -115,8 +112,6 @@ final readonly class HeldPurchases
 
     /**
      * Forget the purchase kept for a session, and the checkouts that go back to the session's page.
-     *
-     * @param  string  $sessionId  The session.
      */
     public function forget(string $sessionId): void
     {

@@ -152,7 +152,7 @@ final readonly class DocumentResources
      * @param  DocumentVersionRecord  $current  The version it stands at.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
      * @param  array<string, string>  $names  The names of the records audiences name, as {@see PeopleSets::recordNames()} answers them.
-     * @param  ?bool  $audienceInUse  Whether the audience can still be chosen; null where it was not worked out.
+     * @param  ?bool  $audienceInUse  Whether the audience can still be chosen; null for one not worked out.
      * @param  DocumentYours  $yours  Which acts the caller may take on the document.
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.

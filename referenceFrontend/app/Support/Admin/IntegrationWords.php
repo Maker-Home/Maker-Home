@@ -23,7 +23,7 @@ use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
 
 /**
  * The words the plugins, hooks, notifications and imports screens show for the catalogues' values,
- * in plain words for an admin who has never seen the code (docs/design.md section 4, D204). A value this
+ * in plain words for an admin who has never seen the code. A value this
  * frontend's client does not know, which a newer server may send, is shown in words made from its text,
  * never as the code value.
  */
@@ -284,8 +284,6 @@ final readonly class IntegrationWords
 
     /**
      * The tone of a plugin's state.
-     *
-     * @param  PluginState|string  $state  The state.
      */
     public static function pluginStateTone(PluginState|string $state): Tone
     {
@@ -297,8 +295,6 @@ final readonly class IntegrationWords
 
     /**
      * What type of fault a plugin had.
-     *
-     * @param  PluginFaultType|string  $type  The type.
      */
     public static function faultType(PluginFaultType|string $type): string
     {
@@ -377,8 +373,6 @@ final readonly class IntegrationWords
 
     /**
      * Where a delivery to an outgoing webhook stands.
-     *
-     * @param  WebhookDeliveryState|string  $state  The state.
      */
     public static function deliveryState(WebhookDeliveryState|string $state): string
     {
@@ -392,8 +386,6 @@ final readonly class IntegrationWords
 
     /**
      * Where a stored incoming webhook stands.
-     *
-     * @param  IncomingWebhookState|string  $state  The state.
      */
     public static function incomingState(IncomingWebhookState|string $state): string
     {
@@ -428,8 +420,6 @@ final readonly class IntegrationWords
 
     /**
      * An import run's type: one that reads the whole source, or what changed since a moment.
-     *
-     * @param  ImportRunType|string  $type  The type.
      */
     public static function importRunType(ImportRunType|string $type): string
     {
@@ -442,8 +432,6 @@ final readonly class IntegrationWords
 
     /**
      * Where an import run stands.
-     *
-     * @param  ImportRunState|string  $state  The state.
      */
     public static function importState(ImportRunState|string $state): string
     {
@@ -458,8 +446,6 @@ final readonly class IntegrationWords
 
     /**
      * The tone of a state that is done well, done badly or not done yet.
-     *
-     * @param  WebhookDeliveryState|IncomingWebhookState|ImportRunState|string  $state  The state.
      */
     public static function stateTone(WebhookDeliveryState|IncomingWebhookState|ImportRunState|string $state): Tone
     {
@@ -472,8 +458,6 @@ final readonly class IntegrationWords
 
     /**
      * A channel a notification goes by.
-     *
-     * @param  Channel|string  $channel  The channel.
      */
     public static function channel(Channel|string $channel): string
     {
@@ -488,8 +472,6 @@ final readonly class IntegrationWords
 
     /**
      * Who a notification tells.
-     *
-     * @param  Audience|string  $audience  The audience.
      */
     public static function audience(Audience|string $audience): string
     {
@@ -504,8 +486,6 @@ final readonly class IntegrationWords
 
     /**
      * When a notification goes.
-     *
-     * @param  Timing|string  $timing  The timing.
      */
     public static function timing(Timing|string $timing): string
     {

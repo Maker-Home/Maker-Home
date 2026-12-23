@@ -16,7 +16,6 @@ use App\ApiClient\Channel;
 final readonly class NoticeGroupChannel
 {
     /**
-     * @param  Channel  $channel  The channel.
      * @param  string  $state  {@see NoticeGroups::ON}, {@see NoticeGroups::OFF} or {@see NoticeGroups::MIXED}.
      * @param  bool  $locked  Whether clearing it would leave a notification that must reach the person with no channel.
      * @param  int  $alone  How many of the group's notifications go this way alone.

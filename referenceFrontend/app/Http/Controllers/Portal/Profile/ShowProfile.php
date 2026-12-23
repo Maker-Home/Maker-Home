@@ -46,12 +46,11 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/profile`: the person's own profile, a page that is its form (POR-9, MEM-13,
- * D317, `readPerson`), under the record head with Back alone, to the member's home, since no list holds it,
+ * `codingStandards.md`, Pages, `readPerson`), under the record head with Back alone, to the member's home, since no list holds it,
  * Save and Discard, and the links to its sections. A person under 18 also sees their guardians, each with
- * their name and how to reach them (D186, W-87), and a guardian sees their children, each linked to the page
+ * their name and how to reach them (W-87), and a guardian sees their children, each linked to the page
  * where the guardian keeps that child's details. While the import source is in charge of the details, what it
  * keeps is drawn disabled and the rest can be changed (MIG-25).
- *
  * Its first section, Details, is the form, saved by the head's Save ({@see UpdateProfile}): the two names, the
  * email of a person with no sign-in, the phone, the date of birth, the postal address and the emergency
  * contact; then More about you (`listProfileFields`): one input for each field in use whose value a person
@@ -68,7 +67,6 @@ use Illuminate\Http\Response;
  * form in the modal ({@see ShowDateOfBirthForm}), and is never a field Save sends. The form carries the
  * values it was drawn with, so a Save sends only where something was typed otherwise, and, where a later call
  * was refused after an earlier one saved, the line that says so ({@see SeveralCallSave}).
- *
  * After the form, each section its own: Email, for a person who signs in, which shows the address they
  * sign in with and are written to, with a link to the page that changes it ({@see ChangeSignInAddress}), and
  * the separate address for messages with its own presses, which save apart from the form because each does
@@ -77,12 +75,11 @@ use Illuminate\Http\Response;
  * signed, with the day of their newest signature, or not signed, with a link to the page that signs it,
  * which comes back here, and where a newer version asks them to sign again by a day (AGR-3), that day while
  * they are still current, or that they must sign again once it has come, with each signature they gave,
- * newest first, as a link to the page that shows the text of the version signed and when (POR-9, D297);
+ * newest first, as a link to the page that shows the text of the version signed and when (POR-9);
  * the certifications they hold (POR-9, the record's include of `listPersonCertificationHoldings`), each with when it ends, those
  * that have stopped counting below, muted, a link to the refresher program where one may be renewed now and
  * what the person also loses when it expires ({@see CertificationLines}); their guardians; their children.
  * Where a list is refused, its section says so in the server's words.
- *
  * Every press acts in place (public/assets/parts.js). Save and Discard, the date of birth's form, and the
  * address for messages' forms and Remove each move the record's version tag, so each redraws the head and the
  * form, and, for a person who signs in, the section Email, whose Remove carries the tag too
@@ -272,8 +269,8 @@ final readonly class ShowProfile
      * signature of it is not counted, since it was typed before the email address was confirmed, and each
      * signature, newest first, with its version, its day and the page that shows what it signed. For a
      * person under 18, who has signed its two parts ({@see MinorSignatures}); while only a parent or
-     * guardian's part is left, nothing to sign is offered, since the person has signed theirs. One no longer
-     * asked of them (`asked`), listed because they signed it, offers nothing to sign and says the day it was
+     * guardian's part is left, nothing to sign is offered, since the person has signed theirs. One not asked
+     * of them any more (`asked`), listed because they signed it, offers nothing to sign and says the day it was
      * signed.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.

@@ -21,8 +21,6 @@ final class SessionReviewSummaryWords
 {
     /**
      * A figure's value in words: "4.3 out of 5", "86% Yes", or "No answers" where none was given.
-     *
-     * @param  SessionReviewFigure  $figure  The figure.
      */
     public static function value(SessionReviewFigure $figure): string
     {
@@ -35,8 +33,6 @@ final class SessionReviewSummaryWords
 
     /**
      * How many answered a figure's question.
-     *
-     * @param  SessionReviewFigure  $figure  The figure.
      */
     public static function answered(SessionReviewFigure $figure): string
     {
@@ -45,8 +41,6 @@ final class SessionReviewSummaryWords
 
     /**
      * How many of a class were asked, and how many answered.
-     *
-     * @param  SessionReviewSummarySession  $class  The class.
      */
     public static function counts(SessionReviewSummarySession $class): string
     {
@@ -66,7 +60,7 @@ final class SessionReviewSummaryWords
     /**
      * The figures worth a line: those of a scale or a Yes or No question, a question of words having none.
      *
-     * @param  list<SessionReviewFigure>  $figures  The figures.
+     * @param  list<SessionReviewFigure>  $figures
      * @return list<SessionReviewFigure>
      */
     public static function shown(array $figures): array
@@ -77,7 +71,6 @@ final class SessionReviewSummaryWords
     /**
      * The classes, newest first.
      *
-     * @param  SessionReviewSummary  $summary  The summary.
      * @return list<SessionReviewSummarySession>
      */
     public static function classes(SessionReviewSummary $summary): array
@@ -90,8 +83,6 @@ final class SessionReviewSummaryWords
 
     /**
      * The mark of a picture of a class: whether the program's page shows it.
-     *
-     * @param  SessionReviewPicture  $picture  The picture.
      */
     public static function pictureMark(SessionReviewPicture $picture): string
     {

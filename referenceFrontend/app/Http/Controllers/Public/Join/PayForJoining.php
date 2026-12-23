@@ -19,17 +19,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /join/purchases/{purchaseId}/checkouts`: the press that pays for joining (MEM-4,
- * PAY-2). It reads the purchase again, for whether it saves the card entered, starts its checkout
- * ({@see PurchaseCheckouts}) and sends the browser to the checkout page, which comes back to the
- * purchase's own page once it is paid. A refusal goes back to the purchase's page in the server's words.
- * A purchase this session did not start is the page that says so.
+ * `POST /join/purchases/{purchaseId}/checkouts`: the press that pays for joining (MEM-4, PAY-2).
+ *
+ * It reads the purchase again, for whether it saves the card entered, starts its checkout ({@see
+ * PurchaseCheckouts}) and sends the browser to the checkout page, which comes back to the purchase's own page once
+ * it is paid. A refusal goes back to the purchase's page in the server's words. A purchase this session did not
+ * start is the page that says so.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class PayForJoining
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  JoiningPurchase  $joining  The purchase, read with its secret.
      * @param  PurchaseCheckouts  $checkouts  The start of its checkout.
      * @param  FormOutcome  $outcome  Back to the purchase's page with a refusal.
@@ -45,9 +45,6 @@ final readonly class PayForJoining
 
     /**
      * Start the checkout.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): RedirectResponse|Response
     {

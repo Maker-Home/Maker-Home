@@ -135,7 +135,6 @@ final readonly class ActivityWords
      * what the caller is to the record, so a link the caller may not follow is drawn disabled with the
      * kit's words, never left out.
      *
-     * @param  PersonActivityLine  $line  The line.
      * @param  CurrentPerson  $caller  What the caller may do.
      * @return ?array{route: string, parameters: array<string, string>, label: string, operation: string, relationships: list<Relationship>} The page's route and its parameters, which the view makes the address from, the link's words, the read the page makes, and what the caller is to the record; null where there is no page.
      */
@@ -181,8 +180,6 @@ final readonly class ActivityWords
      * A scan's sentence: let in, with the type of credential, turned away, with the reason, or a session
      * ended by the holder's scan off, with how long it ran, at the tool or the area, or at "a reader" where
      * the line names neither.
-     *
-     * @param  PersonActivityLine  $line  The line.
      */
     private static function scan(PersonActivityLine $line): ?string
     {
@@ -206,7 +203,6 @@ final readonly class ActivityWords
      * ended, or "Using Laser engraver since 2:04 PM" for one open, from the line's moment in the organization's time zone; "a
      * tool" where the line names none, and no length where it gives none.
      *
-     * @param  PersonActivityLine  $line  The line.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     private static function toolSession(PersonActivityLine $line, \DateTimeZone $zone): ?string
@@ -238,7 +234,6 @@ final readonly class ActivityWords
      * A message's sentence: its notification, or "Broadcast" where it names none, its channel and its status,
      * and "Test." after it for a test.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function message(string $what, array $facts): ?string
@@ -260,7 +255,6 @@ final readonly class ActivityWords
     /**
      * An invoice's sentence.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function invoice(string $what, array $facts): ?string
@@ -273,7 +267,6 @@ final readonly class ActivityWords
     /**
      * A payment's sentence, or a refund's.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function payment(string $what, array $facts): ?string
@@ -291,7 +284,6 @@ final readonly class ActivityWords
     /**
      * A membership's sentence.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function membership(string $what, array $facts): ?string
@@ -311,10 +303,9 @@ final readonly class ActivityWords
     }
 
     /**
-     * An agreement's sentence: who signed, the agreement and its version, and that it no longer counts
-     * where it was voided.
+     * An agreement's sentence: who signed, the agreement and its version, and that a voided signing counts no
+     * more.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function agreement(string $what, array $facts): ?string
@@ -331,8 +322,6 @@ final readonly class ActivityWords
     /**
      * A change's sentence: who made it, where the line names them or names only a key, and the fields
      * changed.
-     *
-     * @param  PersonActivityLine  $line  The line.
      */
     private static function change(PersonActivityLine $line): ?string
     {
@@ -351,7 +340,6 @@ final readonly class ActivityWords
     /**
      * A certification's sentence.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function certification(string $what, array $facts): ?string
@@ -369,7 +357,6 @@ final readonly class ActivityWords
     /**
      * A registration's sentence.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function registration(string $what, array $facts): ?string
@@ -389,7 +376,6 @@ final readonly class ActivityWords
     /**
      * A violation's sentence (VIO-7): recorded or withdrawn, with its type.
      *
-     * @param  string  $what  What happened.
      * @param  array<string, string>  $facts  The line's facts.
      */
     private static function violation(string $what, array $facts): ?string
@@ -456,7 +442,6 @@ final readonly class ActivityWords
      * A part of a sentence with its value, or nothing where the value was not given.
      *
      * @param  string  $before  What leads into the value.
-     * @param  ?string  $value  The value.
      */
     private static function part(string $before, ?string $value): string
     {
@@ -467,7 +452,6 @@ final readonly class ActivityWords
      * A fact of the line's; null where the line does not give it, or gives it empty.
      *
      * @param  array<string, string>  $facts  The line's facts.
-     * @param  string  $name  The fact's name.
      */
     private static function fact(array $facts, string $name): ?string
     {

@@ -23,13 +23,12 @@ use Illuminate\Http\Request;
  * not, each being revoked by itself (API-18). This browser is signed out too and goes to the public home
  * page, and the portal's script forgets what it kept on the phone as the form is sent (POR-3), the
  * badge's key among it. The server revokes every phone of the person's badge as it ends the sessions
- * (ACC-28, R30), so this asks for no revoke of its own.
+ * (ACC-28), so this asks for no revoke of its own.
  */
 #[RespondsWith(PageReason::SignOut)]
 final readonly class EndAllSignInSessions
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sessions they are.
      * @param  AccessTokens  $tokens  Signs this browser out.
      * @param  FormOutcome  $outcome  Back to the security page on a refusal.
@@ -45,8 +44,6 @@ final readonly class EndAllSignInSessions
 
     /**
      * End every session.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

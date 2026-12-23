@@ -32,7 +32,6 @@ final readonly class RemoveSessionReviewPicture
     /**
      * Send it.
      *
-     * @param  Request  $request  The press.
      * @param  string  $registrationId  The registration, from the path.
      * @param  string  $sessionReviewId  Its review, from the path.
      * @param  string  $sessionReviewPictureId  The picture, from the path.

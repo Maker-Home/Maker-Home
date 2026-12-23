@@ -7,11 +7,13 @@ namespace App\Services\Checkout;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The checkouts this browser's session started, kept in the session store on the frontend's own server
- * and encrypted (decisions 23 and 58 of the phase 2 plan, SEC-19). A checkout is found
- * here by its id, or by the value that names it on the way back from a payment company's own page, and by
- * nothing else: a checkout another browser started is not here, so no page and no route of the checkout
- * reaches it, whatever id the address names. The browser never holds a checkout's secret.
+ * The checkouts this browser's session started, kept in the session store on the frontend's own server and
+ * encrypted (SEC-19).
+ *
+ * A checkout is found here by its id, or by the value that names it on the way back from a payment
+ * company's own page, and by nothing else: a checkout another browser started is not here, so no page and
+ * no route of the checkout reaches it, whatever id the address names. The browser never holds a checkout's
+ * secret.
  */
 final readonly class CheckoutSessions
 {
@@ -21,16 +23,10 @@ final readonly class CheckoutSessions
     /** The most checkouts one browser keeps at once; the oldest goes first. */
     public const int MOST = 10;
 
-    /**
-     * @param  Session  $session  The session store.
-     */
+    /** Keeps in the session store. */
     public function __construct(private Session $session) {}
 
-    /**
-     * Keep a checkout, in place of the one of the same id.
-     *
-     * @param  KeptCheckout  $checkout  The checkout.
-     */
+    /** Keep a checkout, in place of the one of the same id. */
     public function keep(KeptCheckout $checkout): void
     {
         $kept = $this->stored();
@@ -73,11 +69,7 @@ final readonly class CheckoutSessions
         return null;
     }
 
-    /**
-     * Forget a checkout, once it is done.
-     *
-     * @param  string  $checkoutId  The checkout's id.
-     */
+    /** Forget a checkout, once it is done. */
     public function forget(string $checkoutId): void
     {
         $kept = $this->stored();

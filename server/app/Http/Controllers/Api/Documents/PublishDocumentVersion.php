@@ -23,11 +23,7 @@ use App\Support\Refusal;
  */
 final readonly class PublishDocumentVersion
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents.
-     * @param  DocumentAuthors  $authors  Who is publishing it.
-     * @param  DocumentResources  $resources  The answer.
-     */
+    /** The documents, who is publishing, and the answer. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentAuthors $authors,

@@ -13,9 +13,11 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * A picture of the review a link is for, as the thumbnail of the page that link opens draws it (docs/design.md
- * EVT-47, SEC-32, SEC-62): read with the link's token, since its reader holds no person's credentials, while
- * the link works; kept by no one, and not found once the link no longer works.
+ * A picture of the review a link is for, as the thumbnail of the page that link opens draws it (EVT-47, SEC-32,
+ * SEC-62).
+ *
+ * It is read with the link's token, since its reader holds no person's credentials, while the link works; kept by
+ * no one, and not found once the link has stopped working.
  */
 final readonly class ShowSessionReviewLinkPicture
 {
@@ -32,9 +34,6 @@ final readonly class ShowSessionReviewLinkPicture
 
     /**
      * The picture.
-     *
-     * @param  string  $sessionReviewId  The review the link is for.
-     * @param  string  $sessionReviewPictureId  The picture, from the path.
      */
     public function __invoke(string $sessionReviewId, string $sessionReviewPictureId): Response
     {

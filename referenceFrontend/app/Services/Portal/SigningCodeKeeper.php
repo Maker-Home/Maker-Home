@@ -23,7 +23,6 @@ final readonly class SigningCodeKeeper
     private const int MOST_KEPT = 3;
 
     /**
-     * @param  Session  $session  Where the codes are kept.
      * @param  ClockInterface  $clock  Now, against when each code runs out.
      */
     public function __construct(
@@ -50,7 +49,7 @@ final readonly class SigningCodeKeeper
      * Forget the code kept by an id.
      *
      * @param  string  $store  The session key of the store.
-     * @param  string  $by  What the code is kept by.
+     * @param  string  $by  What the code is kept by: the class or the person.
      */
     public function forget(string $store, string $by): void
     {

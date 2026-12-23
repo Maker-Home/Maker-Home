@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * The groups of the admin menu (ADM-22). An entry says its group in its own service provider
- * ({@see AdminMenuEntry::in()}), and whether the group marks it ({@see AdminMenuEntry::marked()}). The home
- * page stands alone above every group, with no heading. The groups stand in alphabetical order by their
- * heading as drawn, whatever order the cases are declared in, except Developer, which is last and grey
- * (ADM-20), and More, which follows it: an entry that names no group falls under More, so a part that has
- * not yet learned of groups loses nothing. The groups of the parts still to come are here already, so each
- * finds its place without moving another: a group with no entry is not drawn.
+ * The groups of the admin menu (ADM-22, ADM-20): the home page stands alone above every group, with no
+ * heading; the groups stand in alphabetical order by their heading as drawn, whatever order the cases are
+ * declared in, except Developer, which is last and grey, and More, which follows it and holds every entry
+ * that names no group. A group with no entry is not drawn.
  */
 enum AdminMenuGroup: string
 {

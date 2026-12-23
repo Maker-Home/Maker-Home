@@ -29,28 +29,24 @@ use App\Support\Portal\VersionBody;
 use App\Support\Sessions\PricingLevelChoices;
 
 /**
- * What one session's page shows (EVT-2, EVT-12, EVT-28), put in words from what readSession
- * answers, for public/sessions/panel.blade.php to draw. It works nothing out that the answer does not
- * hold but its length, from its start and its end: the seats are the server's limit and
- * seats left, the prices are the server's, and which price the caller pays is the server's `priceFor`. It
- * holds the words and decides nothing else.
+ * What one session's page shows, put in words from what readSession answers, for public/sessions/panel.blade.php to
+ * draw (EVT-2, EVT-12, EVT-28).
  *
- * The first mark says how the session stands: "Drop-in" for one nobody registers for; otherwise its first
- * category, or its type where it names none. Its other
- * categories follow as plain marks, two at most, then who can come, as the program's page says it: for a
- * session for members "Members" first, in the teaching colour, as its program's page marks it. A program
- * is the definition of a class, so the mark says Class and never Program.
- *
- * Under the top, the panel draws the two sides only where people register here and the session is neither
- * canceled nor over; one line in place of them for a session nobody registers for; and nothing for one that is canceled or over, whose sentence stands in the top. What the
- * nonmember's side holds for a visitor is {@see NonmemberSide}; what the member's side holds for a person
- * signed in is {@see MemberSide}.
- *
- * A session for members is read whole by every caller (EVT-2). To a caller outside its
- * audience, a visitor or a person the server says it is not for (`yours.missing` with the code
- * `audienceExcludes`), the panel is the same with no Price among the facts, since they do not pay it, and in
- * place of the two sides, wherever it is neither canceled nor over, the side that offers joining
- * ({@see JoinSide}), for a visitor beside the member's price with "For members" and the sign-in.
+ * It works nothing out that the answer does not hold but its length, from its start and its end: the seats are the
+ * server's limit and seats left, the prices are the server's, and which price the caller pays is the server's
+ * `priceFor`. It holds the words and decides nothing else. The first mark says how the session stands: "Drop-in"
+ * for one nobody registers for; otherwise its first category, or its type where it names none. Its other categories
+ * follow as plain marks, two at most, then who can come, as the program's page says it: for a session for members
+ * "Members" first, in the teaching colour, as its program's page marks it. A program is the definition of a class,
+ * so the mark says Class and never Program. Under the top, the panel draws the two sides only where people register
+ * here and the session is neither canceled nor over; one line in place of them for a session nobody registers for;
+ * and nothing for one that is canceled or over, whose sentence stands in the top. What the nonmember's side holds
+ * for a visitor is {@see NonmemberSide}; what the member's side holds for a person signed in is {@see MemberSide}.
+ * A session for members is read whole by every caller (EVT-2). To a caller outside its audience, a visitor or a
+ * person the server says it is not for (`yours.missing` with the code `audienceExcludes`), the panel is the same
+ * with no Price among the facts, since they do not pay it, and in place of the two sides, wherever it is neither
+ * canceled nor over, the side that offers joining ({@see JoinSide}), for a visitor beside the member's price with
+ * "For members" and the sign-in.
  */
 final readonly class SessionPanel
 {
@@ -125,7 +121,6 @@ final readonly class SessionPanel
     /**
      * The page's words for a session as readSession answers it.
      *
-     * @param  Session  $session  The answer.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which every time is shown.
      */
     public static function of(Session $session, \DateTimeZone $zone): self
@@ -168,8 +163,6 @@ final readonly class SessionPanel
     /**
      * Whether the caller is outside the audience of a session for members: a visitor, whom the server
      * prices as a nonmember, or a person signed in whom the server says it is not for.
-     *
-     * @param  Session  $session  The answer.
      */
     public static function outside(Session $session): bool
     {
@@ -185,7 +178,6 @@ final readonly class SessionPanel
     /**
      * Who can come, as plain marks: as the program's page says it, "Members" first for a session for members.
      *
-     * @param  Session  $session  The answer.
      * @return list<string>
      */
     private static function who(Session $session): array
@@ -207,7 +199,6 @@ final readonly class SessionPanel
      * one drawn beside the person's side, the nonmember's and their own, "Free" for nothing. Where the
      * price cannot be said, no amount is drawn on either and nothing is called free.
      *
-     * @param  Session  $session  The answer.
      * @param  ?Money  $seat  What the code's read says its seat costs this person, 0 for nothing; null
      *                        where the read gives no session, so the prices drawn are the session's own.
      * @param  bool  $unknown  Whether the read gives the session and no price that can be shown.
@@ -234,7 +225,6 @@ final readonly class SessionPanel
      * for a seat open, nothing, since the member's side says it; to anyone else, where a seat open is for the
      * waiting list alone for a while, until when.
      *
-     * @param  Session  $session  The answer.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which the time is shown.
      */
     private static function waitlist(Session $session, \DateTimeZone $zone): ?string
@@ -261,8 +251,6 @@ final readonly class SessionPanel
     /**
      * Words the server gives as a short mark ("Ages 16 and up") made a sentence, so that several read in a
      * row: a full stop where they end with none.
-     *
-     * @param  string  $words  The server's words.
      */
     private static function sentence(string $words): string
     {
@@ -275,7 +263,6 @@ final readonly class SessionPanel
      * One of the prices of a session that offers several pricing levels, as "From" the least of them; null
      * where no level states it (EVT-43).
      *
-     * @param  Session  $session  The answer.
      * @param  string  $which  `memberPrice` or `nonmemberPrice`.
      */
     public static function fromLeast(Session $session, string $which): ?string
@@ -306,7 +293,6 @@ final readonly class SessionPanel
     /**
      * The first mark, its colour, and the categories that follow it.
      *
-     * @param  Session  $session  The answer.
      * @return array{0: string, 1: CalendarTone, 2: list<string>}
      */
     private static function marks(Session $session): array
@@ -331,7 +317,6 @@ final readonly class SessionPanel
      * page can draw the photo they gave, the seats and the materials fee, each where the answer holds it. No
      * Price for a caller outside the audience of a session for members, who does not pay it.
      *
-     * @param  Session  $session  The answer.
      * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $times  Its start and its end, in the organization's zone.
      * @param  bool  $outside  Whether the caller is outside the audience of a session for members.
      * @return list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<SessionInstructor>}>
@@ -424,7 +409,6 @@ final readonly class SessionPanel
      * The line that says which areas it books and for which times (EVT-25), where it books more than one or
      * one for a part of it; null otherwise, where the place says it all.
      *
-     * @param  Session  $session  The answer.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which every time is shown.
      */
     public static function areas(Session $session, \DateTimeZone $zone): ?string
@@ -439,7 +423,6 @@ final readonly class SessionPanel
      * Where the session is, as plain text: its area's name with, under it, the address the area takes, its own
      * or that of the area it is inside; online; or the words of a place elsewhere.
      *
-     * @param  Session  $session  The answer.
      * @return string|list<string>|null Null where the answer names no place.
      */
     private static function where(Session $session): string|array|null
@@ -464,8 +447,6 @@ final readonly class SessionPanel
     /**
      * A canceling or a move as one sentence, with the reason the admin gave where the answer gives it; or
      * that it is over.
-     *
-     * @param  Session  $session  The answer.
      */
     private static function notice(Session $session): ?string
     {

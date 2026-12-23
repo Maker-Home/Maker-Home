@@ -16,7 +16,7 @@ use Illuminate\View\View as BladeView;
 /**
  * Onboarding (MEM-22, POR-12), at `/portal/onboarding` (routes/web/portalOnboarding.php). It is
  * no entry of the member's menu, and its pages mark none: Orientation in the Utilities card of the home opens
- * it (POR-22, {@see PortalTeachingServiceProvider}), for a person who holds any of the permissions the steps
+ * it (POR-22), for a person who holds any of the permissions the steps
  * act with ({@see OnboardingPermissions}), however limited. Each of its
  * views is given what its last form left ({@see FormFaults}). A class of an Onboarding program draws its
  * people as the tool's rows, by the screen it adds for the roster type `onboarding` ({@see RosterScreens}).

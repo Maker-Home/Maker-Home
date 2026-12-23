@@ -30,7 +30,6 @@ final readonly class EndRecurringItem
     public const string ITEM = 'recurringItemId';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The pages.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */

@@ -15,10 +15,11 @@ use App\Support\Search\GoToLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * The group "Go to" of a search (D212): the entries of the area's own menu that the
- * person is offered, as the menu itself decides it, whose words match the words typed. It asks the
- * server nothing of its own, beyond what the area's menu already reads for its frame, so it works when
- * the server's search does not.
+ * The group "Go to" of a search (ADM-13): the entries of the area's own menu that the person is offered, as
+ * the menu itself decides it, whose words match the words typed.
+ *
+ * It asks the server nothing of its own, beyond what the area's menu already reads for its frame, so it
+ * works when the server's search does not.
  */
 final readonly class GoToEntries
 {
@@ -26,11 +27,8 @@ final readonly class GoToEntries
     public const int MOST = 3;
 
     /**
-     * @param  AdminMenu  $adminMenu  The admin area's menu.
-     * @param  PortalMenu  $portalMenu  The member's area's menu.
      * @param  CurrentPerson  $caller  What the person may do, for the admin menu.
      * @param  PortalPerson  $member  The person, for the member's menu.
-     * @param  UrlGenerator  $urls  Each entry's address.
      */
     public function __construct(
         private AdminMenu $adminMenu,
@@ -43,8 +41,6 @@ final readonly class GoToEntries
     /**
      * The lines for words typed in an area, in the menu's own order.
      *
-     * @param  SearchArea  $area  The area searched in.
-     * @param  string  $words  The words typed.
      * @return list<GoToLine> At most {@see MOST}.
      */
     public function for(SearchArea $area, string $words): array

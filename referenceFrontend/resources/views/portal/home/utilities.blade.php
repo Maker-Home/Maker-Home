@@ -6,8 +6,7 @@
     - My QR code, on a phone only (under 62rem, as the header's badge button), filled with the main colour:
       it leads to the badge page, which opens the badge's dialog over the page where script runs
       (public/assets/portal/badge.js). Its longer words, "Show my membership QR code. Works with no
-      signal.", are its title, which a screen reader reads as its description. It is drawn once the badge
-      page exists, that is once the route `portal.badge` is defined.
+      signal.", are its title, which a screen reader reads as its description. It is drawn where the route `portal.badge` is defined.
     - Orientation opens onboarding (MEM-22), for a person who holds any of the permissions its steps act
       with (App\Support\Portal\OnboardingPermissions); else it is drawn disabled with the kit's sentence.
     - Roster opens a class's roster (POR-12), for an instructor (App\Services\Portal\TeachingSessions::offered());

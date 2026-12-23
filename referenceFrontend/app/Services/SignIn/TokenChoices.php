@@ -9,21 +9,15 @@ use App\ApiClient\Refusal;
 use App\Support\SignIn\TokenChoiceWords;
 
 /**
- * The server's list of what a person may choose for a personal token (API-18,
- * `listPersonalTokenScopes`), read for the form that makes one and for the words of what each token can do.
+ * The server's list of what a person may choose for a personal token (API-18, `listPersonalTokenScopes`),
+ * read for the form that makes one and for the words of what each token can do.
  */
 final readonly class TokenChoices
 {
-    /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     */
+    /** Reads in the request's pool. */
     public function __construct(private ApiPool $pool) {}
 
-    /**
-     * The choices of a person, which the form draws, whether each can be used now.
-     *
-     * @param  string  $personId  The person the token would be for.
-     */
+    /** The choices of the person the token would be for, which the form draws, whether each can be used now. */
     public function of(string $personId): TokenChoiceWords|Refusal
     {
         $list = $this->pool->listPersonalTokenScopes($personId)->answer();

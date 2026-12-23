@@ -12,7 +12,8 @@ use App\ApiClient\PendingCall;
  * The read beside a list that answers a record's neighbors in it (ADM-1, API-5), such as
  * readPersonNeighbors: given the list's query, as its reader kept it, it asks the API with the same
  * filters and order, and no cursor. The read is added to the request's pool ({@see ApiPool}),
- * so a page sends it with its other reads, and its answer is sent for when it is asked where it was not.
+ * so a page sends it with its other reads, and its answer is sent for when it is asked, where the pool has not
+ * sent it already.
  */
 interface NeighborsRead
 {

@@ -24,7 +24,6 @@ final readonly class ListQuery
     /**
      * A field's value.
      *
-     * @param  string  $field  The field.
      * @return ?string Null where it is not set.
      */
     public function get(string $field): ?string
@@ -35,7 +34,6 @@ final readonly class ListQuery
     /**
      * A yes-or-no field as the operation takes it.
      *
-     * @param  string  $field  The field.
      * @return ?bool Null where it is not set.
      */
     public function bool(string $field): ?bool

@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * Why an answer of the dialog that confirms it is you was not given (SEC-59, SEC-21,
- * R91), each drawn as a page of its own (App\Services\Admin\ConfirmResponses). Nothing was sent for any
- * of them.
+ * Why an answer of the dialog that confirms it is you was not given (SEC-59, SEC-21), each drawn as a page
+ * of its own. Nothing was sent for any of them.
  */
 enum ConfirmOutcome: string
 {

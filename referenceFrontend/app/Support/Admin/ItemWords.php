@@ -125,8 +125,6 @@ final class ItemWords
 
     /**
      * How many units of an item are free: `3 of 10 free`; null for an item with no numbered units.
-     *
-     * @param  Item  $item  The item.
      */
     public static function freeUnits(Item $item): ?string
     {
@@ -139,8 +137,6 @@ final class ItemWords
 
     /**
      * Whether a numbered item has no unit free now.
-     *
-     * @param  Item  $item  The item.
      */
     public static function noneFree(Item $item): bool
     {
@@ -167,7 +163,7 @@ final class ItemWords
 
     /**
      * Which notice to a holder a message was (SVC-15): the take, the unit assigned, the end coming, the
-     * expiry, no longer included, or the unit to be cleared.
+     * expiry, the end of its inclusion, or the unit to be cleared.
      *
      * @param  ?string  $notificationKey  The message's notification, as the API gives it.
      */
@@ -205,8 +201,6 @@ final class ItemWords
     /**
      * What a holding comes to next: the day it is next charged, the day it ends where its ending was
      * asked, or nothing more.
-     *
-     * @param  RecurringItem  $holding  The holding.
      */
     public static function next(RecurringItem $holding): string
     {
@@ -225,8 +219,6 @@ final class ItemWords
 
     /**
      * Whether a holding still runs and may be asked to end.
-     *
-     * @param  RecurringItem  $holding  The holding.
      */
     public static function mayEnd(RecurringItem $holding): bool
     {
@@ -234,10 +226,8 @@ final class ItemWords
     }
 
     /**
-     * Whether a holding's unit waits for an admin to find it empty: the holding no longer runs and its
-     * unit was not found empty yet.
-     *
-     * @param  RecurringItem  $holding  The holding.
+     * Whether a holding's unit waits for an admin to find it empty: the holding has ended and its unit
+     * was not found empty yet.
      */
     public static function waitsToBeEmptied(RecurringItem $holding): bool
     {

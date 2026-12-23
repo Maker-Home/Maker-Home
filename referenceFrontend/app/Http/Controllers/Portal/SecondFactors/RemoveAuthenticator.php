@@ -27,7 +27,6 @@ final readonly class RemoveAuthenticator
     public const string FORM = 'authenticators';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose app it is.
      * @param  FormOutcome  $outcome  Back to How you sign in, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  How you sign in.
@@ -42,7 +41,6 @@ final readonly class RemoveAuthenticator
     /**
      * Remove the app.
      *
-     * @param  Request  $request  The press.
      * @param  string  $authenticatorId  The app's id.
      */
     public function __invoke(Request $request, string $authenticatorId): RedirectResponse

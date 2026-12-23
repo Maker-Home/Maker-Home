@@ -10,8 +10,8 @@ namespace App\Support\Admin\Lists;
  * record before and after, each with its link and its name, or none at either end; the place, as "12 of
  * 143", where the list answers one; whether the record is still in the list; and the words of where Back
  * leads, which the stepping says to a screen reader and as Back's hover text, the word drawn staying Back.
- * A record's page opened any other way, or that no list holds, has the way back alone
- * ({@see self::backAlone()}), with the words of where it leads.
+ * A record's page opened any other way, or that no list holds, has the way back alone, with the words of
+ * where it leads.
  */
 final readonly class Steps
 {

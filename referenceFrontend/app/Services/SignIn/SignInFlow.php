@@ -30,48 +30,38 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * The frontend's half of signing a person in and out, on its own pages (API-13, API-14,
- * SEC-19, D199).
+ * The frontend's half of signing a person in and out, on its own pages (API-13, API-14, API-17, SEC-19,
+ * SEC-70).
  *
  * The frontend decides nothing about a sign-in. What a person typed is passed on to the server's
- * first-party operations in the body of a call, under the frontend's key and the browser's handle, and
- * the server's flow answers where the sign-in stands. Nothing typed is kept, logged or put back.
- *
- * A passkey alone signs a person in too (SEC-70): the sign-in page asks the server for a challenge each
- * time it is drawn (`beginPasskeySignIn`), and the browser's answer is passed on as it came
- * (`signInWithPasskey`); signed in, the sign-in is finished as a password's is, with no second factor's
- * step after it.
- *
- * Finishing a sign-in is one request: for a browser the server says is signed in, the frontend makes a
- * PKCE secret, asks for the one-time code with its challenge (`issueSignInCode`) and exchanges the code
- * at the token address with the secret, as any client does. The token and its renewal value go into
- * the session store under a new session id and never to the browser. It then goes to the path kept
- * under `signIn.returnTo`, or to the member's home ({@see HOME}) where none was kept, or, where the server says a person who holds a role is to set up a second
- * factor first, keeps that path under `signIn.afterSetUp` and goes to the set-up page. The same finish
- * runs at `/sign-in/finish`, which the link's pages and the second factor's step send a browser to, and
- * silently when a page of a signed-in face is asked for by a browser with a handle and no token here.
- * A browser that holds no handle has nothing the server could have signed in, so the finish asks
- * nothing for it (SEC-7, SEC-55). And a handle the server has answered as not signed in is not asked
- * about silently again: its digest is kept in the session, so a visitor's every page does not spend a
- * call of the server's sign-in limits; a sign-in gives the browser a new handle, which is asked about.
- *
- * The return address stated to the server, for the code and its exchange, is built here and nowhere
- * else: the frontend's own address the browser used where MH_FRONTEND_ORIGINS lists it, and else the
- * first listed ({@see FrontendWiring::addressToState()}), joined to {@see RETURN_PATH}. So a request's
- * Host is never stated as it came (API-17).
- *
- * A password sent whose answer was lost (`unexpected`, which a write that may have gone through is
- * answered as) is not looked for: a sign-in it made gave the browser a new handle in that lost answer,
- * and the handle the browser still holds is never signed in to it, so the person is told to sign in
- * again, and the sign-in nobody holds ends by its idle time at the server. Only an answer that arrived,
- * with the new handle it gave, and could not be read is finished once under that handle, which is the
- * one a sign-in it made is held by. Signing out asks the server
- * to sign the handle's browser out, every time, and forgets this browser's session whatever it said;
- * where the server could not be told, the handle is forgotten too, so no silent finish follows from a
- * sign-in that may live on there.
- *
- * Every path to go to is a path on the frontend ({@see LocalPath}), so a sign-in cannot be made to send a
- * person to another site.
+ * first-party operations in the body of a call, under the frontend's key and the browser's handle, and the
+ * server's flow answers where the sign-in stands. Nothing typed is kept, logged or put back. A passkey
+ * alone signs a person in too: the sign-in page asks the server for a challenge each time it is drawn
+ * (`beginPasskeySignIn`), and the browser's answer is passed on as it came (`signInWithPasskey`); signed
+ * in, the sign-in is finished as a password's is, with no second factor's step after it. Finishing a
+ * sign-in is one request: for a browser the server says is signed in, the frontend makes a PKCE secret,
+ * asks for the one-time code with its challenge (`issueSignInCode`) and exchanges the code at the token
+ * address with the secret, as any client does. The token and its renewal value go into the session store
+ * under a new session id and never to the browser. It then goes to the path kept under `signIn.returnTo`,
+ * or to the member's home where none was kept, or, where the server says a person who holds a role is to
+ * set up a second factor first, keeps that path under `signIn.afterSetUp` and goes to the set-up page. The
+ * same finish runs at `/sign-in/finish` and silently when a page of a signed-in face is asked for by a
+ * browser with a handle and no token here. A browser that holds no handle has nothing the server could
+ * have signed in, so the finish asks nothing for it (SEC-7, SEC-55). And a handle the server has answered
+ * as not signed in is not asked about silently again: its digest is kept in the session, so a visitor's
+ * every page does not spend a call of the server's sign-in limits; a sign-in gives the browser a new
+ * handle, which is asked about. The return address stated to the server, for the code and its exchange,
+ * is made here and nowhere else: the frontend's own address the browser used where MH_FRONTEND_ORIGINS
+ * lists it, and else the first listed, joined to {@see RETURN_PATH}, so a request's Host is never stated
+ * as it came. A password sent whose answer was lost (`unexpected`, which a write that may have gone
+ * through is answered as) is not looked for: a sign-in it made gave the browser a new handle in that lost
+ * answer, and the handle the browser still holds is never signed in to it, so the person is told to sign
+ * in again, and the sign-in nobody holds ends by its idle time at the server. Only an answer that arrived,
+ * with the new handle it gave, and could not be read is finished once under that handle, which is the one
+ * a sign-in it made is held by. Signing out asks the server to sign the handle's browser out, every time,
+ * and forgets this browser's session whatever it said; where the server could not be told, the handle is
+ * forgotten too, so no silent finish follows from a sign-in that may live on there. Every path to go to is
+ * a path on the frontend ({@see LocalPath}), so a sign-in cannot be made to send a person to another site.
  */
 final readonly class SignInFlow
 {
@@ -94,14 +84,8 @@ final readonly class SignInFlow
     public const string RETURN_PATH = '/sign-in/return';
 
     /**
-     * @param  SignInStore  $store  Where the token and the page to go back to are kept.
-     * @param  AuthorizationServer  $server  The token address.
-     * @param  RandomSource  $random  Where the secret comes from.
-     * @param  ApiClient  $api  The server's sign-in operations.
-     * @param  BrowserHandle  $handle  The browser's handle, forgotten when a sign-out could not be told.
-     * @param  RefusalsForPeople  $refusals  A refusal as the form shows it.
-     * @param  FrontendWiring  $wiring  The frontend's key, named by its id in the log when the key may not pass sign-ins on.
-     * @param  LoggerInterface  $log  Where a step that did not finish is told.
+     * @param  RandomSource  $random  Where the PKCE secret comes from.
+     * @param  FrontendWiring  $wiring  The frontend's addresses, and its key, named by its id in the log when the key may not pass sign-ins on.
      * @param  Request  $request  The request to the frontend, for the address the browser used.
      */
     public function __construct(
@@ -149,10 +133,8 @@ final readonly class SignInFlow
     }
 
     /**
-     * Pass on the address and the password a person typed.
+     * Pass on the address and the password a person typed, as typed.
      *
-     * @param  string  $address  The address typed, as typed.
-     * @param  string  $password  The password typed.
      * @param  string|Omitted  $challengeAnswer  The answer to the check the form drew, as {@see ChallengePages::answer()} reads it; omitted for none.
      * @return string|OpenedSignInLink|ShownRefusal|SignInRefusal The path to go to next: the page asked for once signed
      *                                                            in, or the second factor's step. The link a temporary password
@@ -297,9 +279,9 @@ final readonly class SignInFlow
 
     /**
      * Sign out: where a token is held here, end the sign-in session that token belongs to first, as any
-     * client signs a person out (`readCurrentToken`, then `endSignInSession`), since the handle may no
-     * longer name the browser that session was made in, as after the frontend's key was replaced or the
-     * handle's cookie was lost; then ask the server to sign the handle's browser out, which ends its
+     * client signs a person out (`readCurrentToken`, then `endSignInSession`), since the handle may not
+     * name the browser that session was made in, as after the frontend's key was replaced or the handle's
+     * cookie was lost; then ask the server to sign the handle's browser out, which ends its
      * sign-in session and every token issued under it and answers a new handle, and forget this
      * browser's session whatever the server said (SEC-21). The handle's browser is asked every time,
      * whether or not anyone is signed in here.
@@ -379,8 +361,6 @@ final readonly class SignInFlow
     /**
      * The server answered that the browser of this handle is not signed in: note it, so no silent finish
      * asks about it again.
-     *
-     * @param  string  $handle  The handle the code was asked for.
      */
     private function notSignedIn(#[\SensitiveParameter] string $handle): SignInRefusal
     {
@@ -389,11 +369,7 @@ final readonly class SignInFlow
         return SignInRefusal::NotSignedIn;
     }
 
-    /**
-     * The digest of a handle as the session keeps it, which gives nothing of the handle away.
-     *
-     * @param  string  $handle  The handle.
-     */
+    /** The digest of a handle as the session keeps it, which gives nothing of the handle away. */
     private static function digestOf(#[\SensitiveParameter] string $handle): string
     {
         return hash('sha256', $handle);
@@ -417,8 +393,6 @@ final readonly class SignInFlow
     /**
      * The code was not issued for a reason a person cannot act on: the return address refused, the
      * server unavailable, or anything else.
-     *
-     * @param  Refusal  $refusal  The server's refusal.
      */
     private function notIssued(Refusal $refusal): SignInRefusal
     {
@@ -427,11 +401,7 @@ final readonly class SignInFlow
         return SignInRefusal::Unavailable;
     }
 
-    /**
-     * A state of a sign-in this frontend does not know, which a newer server may answer.
-     *
-     * @param  string  $state  The state.
-     */
+    /** A state of a sign-in this frontend does not know, which a newer server may answer. */
     private function unknownState(string $state): SignInRefusal
     {
         $this->log->warning('The server answered a sign-in state this frontend does not know', ['state' => $state]);

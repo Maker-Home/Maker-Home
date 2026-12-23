@@ -26,7 +26,6 @@ final readonly class RevokeEnrollment
     public const string FORM = 'badgeEnrollments';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose phone it is.
      * @param  FormOutcome  $outcome  Back to the security page.
      * @param  UrlGenerator  $urls  The security page.

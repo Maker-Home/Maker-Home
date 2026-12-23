@@ -6,11 +6,10 @@ namespace App\Enums;
 
 /**
  * The approved sketches the kit draws whole, each a page of the component page's own
- * (/components/sketches/{sketch}, App\Http\Controllers\Kit\ShowSketch): the visitor's home, the
- * session's panel as a visitor sees it, the panel as a signed-in member sees it, the member's home with
- * the badge button and the badge tile, and the badge page. Each is drawn from the kit's parts with
- * placeholder words, so the look can be held to the sketch's pictures before a screen is built on the
- * parts.
+ * (/components/sketches/{sketch}): the visitor's home, the session's panel as a visitor sees it, the
+ * panel as a signed-in member sees it, the member's home with the badge button and the badge tile, and
+ * the badge page. Each is drawn from the kit's parts with placeholder words, so the look is held to the
+ * sketch's pictures apart from any screen.
  */
 enum KitSketch: string
 {

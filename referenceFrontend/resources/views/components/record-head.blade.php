@@ -69,7 +69,7 @@
     More still fits a narrow screen.
 
     A new record's page, and an act's, is a head over a form with Back alone (`steps`, Steps::backAlone(),
-    to where it was opened from), its `save`, and neither More nor Discard: it is given no `actions` and no
+    to the page it was opened from), its `save`, and neither More nor Discard: it is given no `actions` and no
     `discard`, and Back is its way out. Its button can be pressed from the start, since such a page is often
     right as drawn, and the page still asks before it is left with changes not saved. Its form's answer is
     another address, so the form is sent as a page (data-mh-page). A page of one section is given no

@@ -30,59 +30,48 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /sessions/{sessionId}/{words?}`: one session's own page (EVT-2, EVT-12, EVT-28, POR-24), from readSession,
- * a page of its own, which a line of the calendar, on the home and on the member's home, and a coming
- * class of a program's page lead to. A visitor sees it in the public layout, a person signed in in the
- * member's.
+ * `GET /sessions/{sessionId}/{words?}`: one session's own page, from readSession, in the public layout for a
+ * visitor and in the member's for a person signed in (EVT-2, EVT-12, EVT-28, POR-24).
  *
- * It is laid out as a program's page is (POR-8): the head, the way back to the home, whose calendar it is,
- * the title, and the marks; then one column, the picture, the facts, what it asks in the server's words, a
- * move or a canceling, and the description with the session's note; and below them, the column's width, the
- * card of registering, then the documents. Every caller reads the session whole, a session for members
- * among them (EVT-2). The card, for a visitor where people register here, holds the
- * two sides: the nonmember's, with its price, its short form and the steps after it, as the seats this
- * browser holds stand ({@see NonmemberSides}), and the member's price with the frontend's own sign-in
- * form, which comes back to this page (SEC-16, SEC-19); under both, the closing line. For a person signed in, one side with the price the server says
- * they pay, and what registering takes, or that they are registered with the way to cancel, as the server
- * answers it ({@see MemberSides}); the refusal of the last press, or what it did, is drawn on that side.
- *
- * The words after the id are its program's name and its day ({@see Addresses}); an address whose words
- * differ, or that has none, as the server's link in a message has none, is answered with a permanent
- * redirect to the address with the right words, the query kept. The head carries the page's canonical
- * address and a sentence of its description, its Open Graph tags and, for a session anyone may register
- * for, its Event markup ({@see EventMarkup}, POR-24).
- *
- * An id that names nothing is the not-found page. A draft or a private session, which the server refuses a
- * caller without the permission to view every session, is the refused page in the server's words: in the
- * public layout for a visitor, with its sign-in that comes back here, in the member's for a person
- * signed in. Any other refusal is drawn in the server's words.
- *
- * A session for members is drawn whole to a caller outside its audience ({@see SessionPanel::outside()}),
- * with its side in place of registering wherever it is neither canceled nor over (POR-18, D299): for a
- * visitor, the organization's reasons to join as readOrganization gives them, where it has written them,
- * the plans joined online, as listPlans gives them, with the way to the join page ({@see JoinSide}), and
- * the member's price with "for members" under it and the member's sign-in, which comes back to this page;
- * for a person signed in, the plans alone. The refusal the last press left is drawn at the top of that
- * side: a refusal of a session walk-in code forgets the code, and the page is then drawn so.
- *
- * Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), the code is read
- * again with its secret (EVT-40). Where the read gives the session, which it does while the
- * code is open, or paying or used by this person, the page is drawn from that read alone: the session whole,
- * a session for members among them, and the price of its seat as the read gives it, on both sides
- * ({@see SessionPanel::forWalkIn()}); the member's side takes what the code is to them from the same read. A
- * visitor, whom the read never gives a code paying or used, keeps theirs while this browser holds the
- * purchase they made with it, and the page is drawn from readSession as before. While the code is open or a
- * payment with it goes through, one line above the page's head says until when the person may register and pay.
- * Once the person holds a registration of the session, the line says they are on the roster, and the code is
- * forgotten once that page is drawn. A code the server says is not there, or that is neither open nor
- * this person's, is forgotten and the page drawn as it is for anybody. Where the read fails for any other
- * reason the code stays kept, and the page says it could not be loaded.
- *
+ * It is laid out as a program's page is (POR-8): the head, the way back to the home, whose calendar it is, the
+ * title, and the marks; then one column, the picture, the facts, what it asks in the server's words, a move or a
+ * canceling, and the description with the session's note; and below them, the column's width, the card of
+ * registering, then the documents. Every caller reads the session whole, a session for members among them (EVT-2).
+ * The card, for a visitor where people register here, holds the two sides: the nonmember's, with its price, its
+ * short form and the steps after it, as the seats this browser holds stand ({@see NonmemberSides}), and the
+ * member's price with the frontend's own sign-in form, which comes back to this page (SEC-16, SEC-19); under both,
+ * the closing line. For a person signed in, one side with the price the server says they pay, and what registering
+ * takes, or that they are registered with the way to cancel, as the server answers it ({@see MemberSides}); the
+ * refusal of the last press, or what it did, is drawn on that side. The words after the id are its program's name
+ * and its day ({@see Addresses}); an address whose words differ, or that has none, as the server's link in a
+ * message has none, is answered with a permanent redirect to the address with the right words, the query kept. The
+ * head carries the page's canonical address and a sentence of its description, its Open Graph tags and, for a
+ * session anyone may register for, its Event markup ({@see EventMarkup}, POR-24). An id that names nothing is the
+ * not-found page. A draft or a private session, which the server refuses a caller without the permission to view
+ * every session, is the refused page in the server's words: in the public layout for a visitor, with its sign-in
+ * that comes back here, in the member's for a person signed in. Any other refusal is drawn in the server's words. A
+ * session for members is drawn whole to a caller outside its audience ({@see SessionPanel::outside()}), with its
+ * side in place of registering wherever it is neither canceled nor over (POR-18): for a visitor, the organization's
+ * reasons to join as readOrganization gives them, where it has written them, the plans joined online, as listPlans
+ * gives them, with the way to the join page ({@see JoinSide}), and the member's price with "for members" under it
+ * and the member's sign-in, which comes back to this page; for a person signed in, the plans alone. The refusal the
+ * last press left is drawn at the top of that side: a refusal of a session walk-in code forgets the code, and the
+ * page is then drawn so. Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), the
+ * code is read again with its secret (EVT-40). Where the read gives the session, which it does while the code is
+ * open, or paying or used by this person, the page is drawn from that read alone: the session whole, a session for
+ * members among them, and the price of its seat as the read gives it, on both sides ({@see
+ * SessionPanel::forWalkIn()}); the member's side takes what the code is to them from the same read. A visitor, whom
+ * the read never gives a code paying or used, keeps theirs while this browser holds the purchase they made with it,
+ * and the page is drawn from readSession. While the code is open or a payment with it goes through, one line above
+ * the page's head says until when the person may register and pay. Once the person holds a registration of the
+ * session, the line says they are on the roster, and the code is forgotten once that page is drawn. A code the
+ * server says is not there, or that is neither open nor this person's, is forgotten and the page drawn as it is for
+ * anybody. Where the read fails for any other reason the code stays kept, and the page says it could not be loaded.
  * A press on the page that is a step of registering or paying loads it again. The others act in place
- * (public/assets/parts.js): the member's Join and Leave of the waiting list redraw the member's side and
- * the facts ({@see self::WAITLIST}), a visitor's Join the nonmember's side ({@see self::NONMEMBER_WAITLIST}),
- * the discount code and the donation the side they stand on, and signing an agreement from the member's
- * side, in the modal over the page, redraws that side and the documents ({@see self::SIGNED}).
+ * (public/assets/parts.js): the member's Join and Leave of the waiting list redraw the member's side and the facts
+ * ({@see self::WAITLIST}), a visitor's Join the nonmember's side ({@see self::NONMEMBER_WAITLIST}), the discount
+ * code and the donation the side they stand on, and signing an agreement from the member's side, in the modal over
+ * the page, redraws that side and the documents ({@see self::SIGNED}).
  */
 final readonly class ShowSession
 {
@@ -152,9 +141,6 @@ final readonly class ShowSession
 
     /**
      * The page.
-     *
-     * @param  Request  $request  The request.
-     * @param  string  $sessionId  The session's id, from the path.
      *
      * @throws NotFoundHttpException When the API answers that there is no such session.
      */
@@ -239,8 +225,6 @@ final readonly class ShowSession
      * (EVT-43, `readWalkInCode`'s `pricingLevelId`).
      *
      * @param  Request  $request  The page's request, for the level the last press chose.
-     * @param  string  $sessionId  The session.
-     * @param  bool  $signedIn  Whether a person is signed in here.
      */
     private function walkInCode(Request $request, string $sessionId, bool $signedIn): WalkInCode|ShownRefusal|null
     {

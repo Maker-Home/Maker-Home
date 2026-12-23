@@ -41,7 +41,6 @@ final readonly class PracticeResets
     /**
      * `POST /portal/teaching/{sessionId}/reset`: Start over, everything pressed forgotten.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The practice class.
      */
     public function startOver(Request $request, string $sessionId): RedirectResponse
@@ -57,7 +56,6 @@ final readonly class PracticeResets
     /**
      * `GET /portal/teaching/{sessionId}/tour`: Take the tour, the class set for it and the tour started on its card.
      *
-     * @param  Request  $request  The request.
      * @param  string  $sessionId  The practice class.
      */
     public function tour(Request $request, string $sessionId): RedirectResponse

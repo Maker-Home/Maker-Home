@@ -12,16 +12,16 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/tour`: the guided tour's parts (<x-tour>, <x-tour.start>), in the member's layout,
- * over the kit's sample form: a sample tour of six steps, one with no target, three on the form's
- * controls, one whose target is not on the page and one whose target is drawn hidden, so the tour
- * shows four. It starts by itself the
- * first time a browser opens the page, and Take the tour starts it again. Its version is 2, so a browser
- * that took version 1 is offered it again. The form sends to the kit's sample form, which keeps
- * nothing. So the tour can be seen at a phone's width and a desktop's, and held by the browser tests to
- * the accessibility check, 360 pixels, the keys and the policy, before a page is built on it. The
- * component page offers it (<x-tour.offer>, {@see self::tour()}). It is served where the component page is,
- * and nowhere else (routes/web/kit.php).
+ * `GET /components/tour`: the guided tour's parts (<x-tour>, <x-tour.start>), in the member's layout, over the
+ * kit's sample form.
+ *
+ * A sample tour of six steps, one with no target, three on the form's controls, one whose target is not on the page
+ * and one whose target is drawn hidden, so the tour shows four. It starts by itself the first time a browser opens
+ * the page, and Take the tour starts it again. Its version is 2, so a browser that took version 1 is offered it
+ * again. The form sends to the kit's sample form, which keeps nothing. So the tour can be seen at a phone's width
+ * and a desktop's, and checked for accessibility, at 360 pixels, with the keys and under the policy, with no page
+ * on it. The component page offers it too (<x-tour.offer>). It is served where the component page is, and nowhere
+ * else (routes/web/kit.php).
  */
 final readonly class ShowTourParts
 {

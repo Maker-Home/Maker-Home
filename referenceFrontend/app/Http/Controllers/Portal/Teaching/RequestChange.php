@@ -30,11 +30,10 @@ use Illuminate\Http\Request;
  * differs from what stands the server refuses it in its own words. Where the form shows the end and asks
  * none, as where the program states its length, none is sent, and the server works it out. A cancel
  * sends the reason alone. Move anyway sends the move with the double booking allowed.
- *
  * Where it lands follows the server's answer, never what the form's words said, since somebody may have
  * signed up between the page and the press. A change made at once (`automatic`): a move lands on the
- * class's card, which says "Class moved" once; a cancel lands on the Teaching page, since the person no longer
- * teaches the class, which says "Class canceled" once. A request that waits for an admin lands on the
+ * class's card, which says "Class moved" once; a cancel lands on the Teaching page, since the class is not the
+ * person's to teach now, which says "Class canceled" once. A request that waits for an admin lands on the
  * card, which says "Request sent" once, or, where the form was drawn as one that changes the class at
  * once (its field `mayMoveOrCancel`), that somebody has signed up so the request went to an admin. A
  * refusal goes back to the form in the server's words, at its field, what was typed kept, a double
@@ -59,7 +58,6 @@ final readonly class RequestChange
     public const string SENT = 'Request sent';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  Reads the dates and the times typed.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The forms' pages and the class's card.
@@ -74,7 +72,6 @@ final readonly class RequestChange
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The class.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
@@ -103,8 +100,6 @@ final readonly class RequestChange
 
     /**
      * What Ask to cancel asks the server: the reason.
-     *
-     * @param  Request  $request  The form's request.
      */
     private static function cancel(Request $request): RequestSessionChangeRequest|Refusal
     {
@@ -119,8 +114,6 @@ final readonly class RequestChange
     /**
      * What Ask to move asks the server, the double booking allowed where Move anyway was pressed, or the
      * fields it cannot send yet, each marked.
-     *
-     * @param  Request  $request  The form's request.
      */
     private function move(Request $request): RequestSessionChangeRequest|Refusal
     {

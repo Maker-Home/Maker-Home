@@ -48,7 +48,7 @@
     - blocked from registering for missed classes: "Register" drawn disabled, and the server's words under
       it, unless the refusal at the top of the side already says them;
     - a certification the class's program requires that they neither hold nor have on its way: "Register"
-      drawn disabled, and the server's words under it, which say where a seat of theirs meets too late (D312);
+      drawn disabled, and the server's words under it, which say where a seat of theirs meets too late (`codingStandards.md`, Pages);
     - otherwise one sentence: what is missing in the server's words, or that it cannot be told now; and no button. The wait covers the payment of a seat held for another card
       too, while the checkout's charge is settled.
 

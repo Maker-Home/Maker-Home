@@ -289,7 +289,7 @@ final class SessionWords
 
     /**
      * A moment's day as a record page's head says it, where the organization is: "Sat 14 Feb",
-     * with its year where it falls in another year than now, "Sat 14 Feb 2026".
+     * with its year where it falls in another year than now.
      *
      * @param  \DateTimeInterface  $moment  The moment.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -306,7 +306,6 @@ final class SessionWords
      * A session's day and times, where the organization is, as the head of its page says them: "Sat 14 Feb,
      * 10:00 am to 1:00 pm".
      *
-     * @param  Session  $session  The session.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
@@ -331,7 +330,6 @@ final class SessionWords
     /**
      * How often a recurrence repeats, the unit of "Repeat every", said with the number it follows.
      *
-     * @param  RecurrenceFrequency  $frequency  How often.
      * @param  int  $interval  The number before it.
      */
     public static function unit(RecurrenceFrequency $frequency, int $interval): string
@@ -442,8 +440,6 @@ final class SessionWords
     /**
      * One of the three choices of which sessions of a run a cancel or a move reaches, as a calendar names
      * it.
-     *
-     * @param  SessionRange  $range  The choice.
      */
     public static function range(SessionRange $range): string
     {
@@ -497,8 +493,6 @@ final class SessionWords
     /**
      * A day the API answers as `Y-m-d`, as a page shows a day. It is a day on the organization's
      * calendar already, so no zone is applied.
-     *
-     * @param  string  $day  The day.
      */
     public static function day(string $day): string
     {

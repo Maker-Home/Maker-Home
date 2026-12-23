@@ -18,12 +18,12 @@ use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StoreWords;
 
 /**
- * What the card Recurring draws (resources/views/features/billing/recurring.blade.php, POR-20):
- * the signed-in person's recurring items not ended, from `listPersonRecurringItems`, or the API's refusal
- * in its own words. The Store, the Membership page and the Payments page draw the card, and the Store's
- * controller asks for it as its page opens. A page that reads the person's record with the items included
- * ({@see PortalPerson::draws()}) draws them from the record and makes no call of the list. One instance serves one request, so the list is asked for once
- * in a request and never kept past it.
+ * What the card Recurring draws (POR-20): the signed-in person's recurring items not ended, from
+ * `listPersonRecurringItems`, or the API's refusal in its own words.
+ *
+ * A page that reads the person's record with the items included draws them from the record and makes no
+ * call of the list. One instance serves one request, so the list is asked for once in a request and never
+ * kept past it.
  */
 final class PortalRecurring implements PooledReader
 {
@@ -43,9 +43,7 @@ final class PortalRecurring implements PooledReader
     private ?PendingCall $asked = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose recurring items these are.
-     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      */
     public function __construct(
         private readonly ApiPool $pool,
@@ -55,7 +53,7 @@ final class PortalRecurring implements PooledReader
 
     /**
      * Say, before the person's record is asked for, that the items are read with it, so no call of the
-     * list is made ({@see PortalPerson::draws()}).
+     * list is made.
      */
     public function askWithRecord(): void
     {
@@ -87,9 +85,7 @@ final class PortalRecurring implements PooledReader
         return $this->items;
     }
 
-    /**
-     * The refusal of the list in the API's words, or null where it was answered.
-     */
+    /** The refusal of the list in the API's words; null for a list answered. */
     public function refused(): ?ShownRefusal
     {
         $this->read();
@@ -97,9 +93,7 @@ final class PortalRecurring implements PooledReader
         return $this->refused;
     }
 
-    /**
-     * Ask for the list, once in a request.
-     */
+    /** Ask for the list, once in a request. */
     private function read(): void
     {
         if ($this->read) {

@@ -11,10 +11,11 @@ use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
 
 /**
- * The words of a session's waiting list (EVT-6, EVT-31), for the session's panel, the person's
- * page of registrations and the admins' page of the session. It says what the server answered and decides
- * nothing: a place in line is the server's `position`, an offer and its time are the place's own, and
- * whether the session is full is how its seats stand.
+ * The words of a session's waiting list, for the session's panel, the person's page of registrations and the
+ * admins' page of the session (EVT-6, EVT-31).
+ *
+ * It says what the server answered and decides nothing: a place in line is the server's `position`, an offer and
+ * its time are the place's own, and whether the session is full is how its seats stand.
  */
 final class WaitlistWords
 {
@@ -59,8 +60,6 @@ final class WaitlistWords
 
     /**
      * The button that joins one pricing level's waiting list: "Join the waiting list for VIP".
-     *
-     * @param  string  $level  The level's name.
      */
     public static function joinLevel(string $level): string
     {
@@ -79,8 +78,6 @@ final class WaitlistWords
 
     /**
      * Whether a seat is offered to the place now.
-     *
-     * @param  WaitlistEntry  $entry  The place.
      */
     public static function offered(WaitlistEntry $entry): bool
     {
@@ -110,9 +107,7 @@ final class WaitlistWords
     /**
      * A moment as the waiting list says it: the time of day where it is today, else the day and the time.
      *
-     * @param  \DateTimeImmutable  $moment  The moment.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @param  \DateTimeImmutable  $now  Now.
      */
     public static function until(\DateTimeImmutable $moment, \DateTimeZone $zone, \DateTimeImmutable $now): string
     {

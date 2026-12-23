@@ -16,12 +16,14 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The page of one person's code to sign on a roster (POR-12, AGR-6), which Show code on their row
- * or their sheet opens in the kit's modal, and which is a page of its own with script off: the teaching card's
- * and the admin's attendance page's, each with its own routes and layout. The roster is read for the person
- * (a registration that is not a confirmed one of the session is not found, as one that does not exist), and
- * the code is drawn, or made, as {@see TeachingSignatureRequests::page()} says, for the document the press
- * names in the query ({@see TeachingSignatureRequests::DOCUMENT}).
+ * The page of one person's code to sign on a roster (POR-12, AGR-6), which Show code on their row or their
+ * sheet opens in the kit's modal, and which is a page of its own with script off, in the routes and layout
+ * of the roster it was opened from.
+ *
+ * The roster is read for the person (a registration that is not a confirmed one of the session is not
+ * found, as one that does not exist), and the code is drawn, or made, as
+ * {@see TeachingSignatureRequests::page()} says, for the document the press names in the query
+ * ({@see TeachingSignatureRequests::DOCUMENT}).
  */
 final readonly class SigningCodePage
 {
@@ -29,10 +31,7 @@ final readonly class SigningCodePage
     public const string TITLE = 'Code to sign';
 
     /**
-     * @param  RosterReader  $roster  The roster.
-     * @param  TeachingSignatureRequests  $signing  The code.
      * @param  SessionStore  $sessionStore  A refusal of New code.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private RosterReader $roster,
@@ -42,11 +41,10 @@ final readonly class SigningCodePage
     ) {}
 
     /**
-     * The page.
+     * The page of the registration's code.
      *
      * @param  Request  $request  The request, with the document asked and what the last press left.
      * @param  Session  $session  The class, as the page's controller read it.
-     * @param  string  $registrationId  The registration.
      * @param  \Closure(string): string  $requestAt  Where New code sends, by the person's check-in.
      * @param  string  $close  Where Close sends.
      * @param  string  $back  The roster, where Close of the page's own box leads.

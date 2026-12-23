@@ -1,5 +1,5 @@
 {{--
-    The page for a donation this browser did not start, or that the server no longer has
+    The page for a donation this browser did not start, or that the server does not have
     (App\Http\Controllers\Public\Donations\ShowDonation): what is so, and the way back to Donate.
 --}}
 <x-layouts.public title="Donation" width="reading">

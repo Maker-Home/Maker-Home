@@ -21,7 +21,6 @@ final readonly class ShowMarkNotCompleted
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  RosterCompletion  $completion  The form.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
@@ -35,7 +34,6 @@ final readonly class ShowMarkNotCompleted
      *
      * @param  Request  $request  The page's request, with what the last sending of its form left.
      * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class.
      */

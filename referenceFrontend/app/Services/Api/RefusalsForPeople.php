@@ -11,11 +11,12 @@ use App\Support\Api\ShownRefusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Turns the API's refusal into what a page shows (API-3). The developer's message is
- * for whoever wrote the call, so it goes to the log, with the code, and never to a person. A refusal is
- * an expected answer, so it is logged at `info`. One is not: `ifMatchNeeded` says a form sent no version
- * of the record it was drawn from, which a form of the kit always sends (App\Support\Admin\RecordTags),
- * so it is a fault of the page, logged at `error`, and so is a form that arrives without the field.
+ * Turns the API's refusal into what a page shows (API-3).
+ *
+ * The developer's message is for whoever wrote the call, so it goes to the log, with the code, and never to
+ * a person. A refusal is an expected answer, so it is logged at `info`. One is not: `ifMatchNeeded` says a
+ * form sent no version of the record it was drawn from, which a form of the kit always sends, so it is a
+ * fault of the page, logged at `error`, and so is a form that arrives without the field.
  */
 final readonly class RefusalsForPeople
 {
@@ -30,7 +31,6 @@ final readonly class RefusalsForPeople
     /**
      * The refusal as a page may show it.
      *
-     * @param  Refusal  $refusal  The API's refusal.
      * @param  string  $operation  The operation that was called, for the log.
      */
     public function forPerson(Refusal $refusal, string $operation): ShownRefusal

@@ -22,11 +22,12 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * What the session forms offer to choose from, as the API answers it now (EVT-1, EVT-25,
- * EVT-29, D305, CERT-5): the areas a session can be held in, the categories, the programs in use, the
+ * EVT-29, CERT-5): the areas a session can be held in, the categories, the programs in use, the
  * certifications a program can grant or require and the roster types a program can choose, each the
  * first page of its list, the largest the API gives. The areas come from the sessions part's own list, so
- * that whoever manages sessions chooses one without being able to see areas. Nothing is kept: a form asks again each time it is drawn, so an area retired a
- * minute ago is no longer offered. A list the API refuses is offered empty, beside the refusal.
+ * that whoever manages sessions chooses one without being able to see areas. Nothing is kept: a form asks
+ * again each time it is drawn, so an area retired a minute ago is not offered. A list the API refuses is
+ * offered empty, beside the refusal.
  */
 final readonly class SessionChoices
 {

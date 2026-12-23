@@ -28,9 +28,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * document is pending is read as it was: there the audience is the newest version's, each new version carries
  * it on, and every document is listed ({@see DocumentInMenuColumn}). A version keeps its files whole: each names
  * the stored file that holds its bytes, which stays for as long as a version lists it, so a file since replaced
- * or removed is still read through every version that held it. A version is written by the document's own writers, {@see DocumentRepository} and
- * {@see DocumentFiles}, under the lock on its document that each takes, so two changes at once are numbered one
- * after the other and neither is lost.
+ * or removed is still read through every version that held it. A version is written under the lock on its
+ * document that every change takes, so two changes at once are numbered one after the other and neither is lost.
  */
 final readonly class DocumentVersions
 {
@@ -75,8 +74,7 @@ final readonly class DocumentVersions
     }
 
     /**
-     * Whether a document is listed on the portal's Resources list; every document is while the migration is
-     * pending.
+     * Whether a document is listed in the menu (POR-15); every document is while the migration is pending.
      *
      * @param  Document  $document  The document.
      */
@@ -127,8 +125,8 @@ final readonly class DocumentVersions
      *                                      document becomes readable by everyone; null for everyone.
      * @param  ?string  $signAgainBy  The day by which everyone signs an agreement's version again, `Y-m-d`, which
      *                                its operation lets through only once the version keeps it; null for none.
-     * @param  DocumentBodyFormat  $format  How it is drawn: as Markdown, as every text published now is,
-     *                                      given as a PDF, with an empty body and no document files, whose file
+     * @param  DocumentBodyFormat  $format  How it is drawn: as Markdown, as every text published is, the format
+     *                                      of the version before, for a change of files, given as a PDF, with an empty body and no document files, whose file
      *                                      the caller keeps in the same transaction, or a link, whose writing
      *                                      names its address.
      *
@@ -145,7 +143,6 @@ final readonly class DocumentVersions
             'number' => $number,
             'title' => $writing->title,
             'body' => $writing->body,
-            // Every text published now is Markdown; an older one keeps its marks, and one moved from an agreement is plain.
             'body_format' => $format,
             'link_url' => $writing->linkUrl,
             ...$this->keyColumns->columns($by, 'document_versions', 'made'),

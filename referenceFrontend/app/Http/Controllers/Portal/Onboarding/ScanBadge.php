@@ -23,7 +23,6 @@ use Illuminate\Http\Request;
  * `POST /portal/onboarding/{personId}/badge-scans`: Scan badge on the step of a credential requirement that
  * accepts a badge, which reads the member's badge with the camera and uses the code once, so a use of the
  * badge goes on record, the use the requirement asks (MEM-22, CERT-15, ACC-5).
- *
  * Where the badge is this person's, the step reads as done; where it is another person's, the panel says so; a
  * code the server refuses is said in the server's words. Each answer is kept for the person's page in the tone
  * of the kit's scan panel, and a refusal that asks for the second factor, a reauthentication or a new sign-in

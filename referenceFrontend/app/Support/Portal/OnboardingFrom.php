@@ -26,10 +26,9 @@ final readonly class OnboardingFrom
     private const string ID = Ids::REGEX;
 
     /**
-     * The fields of the request's address that say where it was opened from, each an id, to add to the
-     * parameters of a route.
+     * The fields of the request's address that name the place the page was opened from, each an id, to add
+     * to the parameters of a route.
      *
-     * @param  Request  $request  The request.
      * @return array<string, string>
      */
     public static function query(Request $request): array

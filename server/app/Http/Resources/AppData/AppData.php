@@ -33,8 +33,6 @@ final readonly class AppData implements PersonRecordResource
     /**
      * The answer for what an app keeps about a person.
      *
-     * @param  Person  $person  The person.
-     * @param  Client  $client  The app.
      * @param  \stdClass  $data  The object kept.
      */
     public static function of(Person $person, Client $client, \stdClass $data): self

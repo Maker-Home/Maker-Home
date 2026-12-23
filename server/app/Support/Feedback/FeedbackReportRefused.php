@@ -13,7 +13,7 @@ use App\Support\Refusal;
 final class FeedbackReportRefused extends \RuntimeException
 {
     /**
-     * @param  Refusal  $refusal  The refusal.
+     * Holds the refusal to answer.
      */
     public function __construct(public readonly Refusal $refusal)
     {

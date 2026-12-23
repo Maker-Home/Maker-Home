@@ -7,15 +7,14 @@ namespace App\Services\Checkout;
 use App\ApiClient\CheckoutsPresentation;
 
 /**
- * A checkout this browser's session started, as the frontend keeps it (decisions 23 and 58 of the phase 2
- * plan): its id, its secret, which is its credential and which the browser never holds, how it is shown,
- * which the API gives only when it starts and when it is tried again, the value that names it on the way
- * back from a payment company's own page, and where the person goes once it is done.
+ * A checkout this browser's session started, as the frontend keeps it.
+ *
+ * Its secret is its credential, and the browser never holds it. How it is shown is kept because the API
+ * gives it only when the checkout starts and when it is tried again.
  */
 final readonly class KeptCheckout
 {
     /**
-     * @param  string  $id  The checkout's id.
      * @param  string  $secret  Its secret, given once when it started.
      * @param  ?CheckoutsPresentation  $presentation  How it is shown; null where the API gave none.
      * @param  ?string  $returnState  The value that names it on the way back from a payment company's own
@@ -35,11 +34,7 @@ final readonly class KeptCheckout
         public ?string $linkRecordId = null,
     ) {}
 
-    /**
-     * The same checkout shown another way, as a retry answers it.
-     *
-     * @param  ?CheckoutsPresentation  $presentation  How it is shown now.
-     */
+    /** The same checkout shown another way, as a retry answers it. */
     public function shownAs(?CheckoutsPresentation $presentation): self
     {
         return new self($this->id, $this->secret, $presentation, $this->returnState, $this->backTo, $this->backLabel, $this->linkRecordId);
@@ -66,7 +61,7 @@ final readonly class KeptCheckout
     /**
      * It from what the session keeps.
      *
-     * @param  array<mixed>  $kept  What was kept.
+     * @param  array<mixed>  $kept
      * @return ?self Null when what was kept is not of its form.
      */
     public static function fromArray(array $kept): ?self

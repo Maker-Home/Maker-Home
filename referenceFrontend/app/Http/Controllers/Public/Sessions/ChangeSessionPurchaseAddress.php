@@ -15,14 +15,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/purchases/{purchaseId}/address`: "Change it", beside the email address the held
- * step of the nonmember's side shows back (EVT-4, SEC-32, `cancelPurchase`). The server lets
- * the seats go, this browser forgets the purchase, and the session's page draws the form again with the
- * address put back, to be corrected. A refusal, a payment under way among them, is drawn on the side in
- * the server's words, and the purchase is kept. Where this browser holds no such purchase, or it is no
- * longer open, the page is drawn as it stands.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `POST /sessions/{sessionId}/purchases/{purchaseId}/address`: "Change it", beside the email address the held step
+ * of the nonmember's side shows back (EVT-4, SEC-32, `cancelPurchase`).
+ *
+ * The server lets the seats go, this browser forgets the purchase, and the session's page draws the form again with
+ * the address put back, to be corrected. A refusal, a payment under way among them, is drawn on the side in the
+ * server's words, and the purchase is kept. Where this browser holds no such purchase, or it is not open any more,
+ * the page is drawn as it stands. The press goes with the version tag of the record the form was drawn from ({@see
+ * RecordTags}), and a change made since is refused in the server's words.
  */
 final readonly class ChangeSessionPurchaseAddress
 {
@@ -41,10 +41,6 @@ final readonly class ChangeSessionPurchaseAddress
 
     /**
      * Let the seats go, and draw the form with the address.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {

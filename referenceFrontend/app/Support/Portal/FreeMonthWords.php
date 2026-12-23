@@ -22,7 +22,7 @@ final class FreeMonthWords
      * renews where the server gives it. Where the plan's term was not read, the count alone.
      *
      * @param  int  $left  The free months left, more than none.
-     * @param  PlanTerm|string|null  $term  The plan's term; null where it was not read.
+     * @param  PlanTerm|string|null  $term  The plan's term; null where the term is not read.
      * @param  ?string  $renewsOn  The day the membership is next charged its price (`nextChargedOn`); null where not given.
      * @param  string  $whose  Whose renewal, as the page speaks of the person: "your" or "their".
      */

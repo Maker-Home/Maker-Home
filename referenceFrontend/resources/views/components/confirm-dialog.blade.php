@@ -1,5 +1,5 @@
 {{--
-    The one dialog that asks a person to confirm it is them (SEC-59, SEC-21, D200), drawn
+    The one dialog that asks a person to confirm it is them (SEC-59, SEC-21), drawn
     by the server open over the page it belongs to (App\Support\Admin\ConfirmDialog). It says in the
     server's own words what is about to be done, and offers the ways the API answered, each an ordinary
     form that sends the state, the way and the answer to the kept form's own address with its method, or

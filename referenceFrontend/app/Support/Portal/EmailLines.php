@@ -13,9 +13,6 @@ use App\ApiClient\Person;
  * drawn on a second line, Email for messages, marked Not confirmed until the link sent to it is opened,
  * since their messages go to the address they sign in with until then. A person with no sign-in, or one
  * whose sign-in this caller is not given, has the one line Email, from `email`.
- *
- * Kept apart from the pages that draw it, so the admin's page of a person can draw the same lines with the
- * same words.
  */
 final class EmailLines
 {

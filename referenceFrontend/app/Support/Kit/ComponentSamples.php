@@ -25,8 +25,8 @@ use App\Support\Portal\ProgramCard;
 use Psr\Clock\ClockInterface;
 
 /**
- * The sample words the kit's pages draw their parts with (App\Http\Controllers\Kit\ShowComponentGroup and
- * the kit's other pages), each page asking only for what its parts need: a refusal of the type the API
+ * The sample words the kit's pages draw their parts with, each page asking only for what its parts need: a
+ * refusal of the type the API
  * gives, a list's bar, two items of the Store, and a few lines of the calendar, each at a time counted
  * from today, so the page shows the calendar full on any day. None of it is a record, and no page but the
  * kit's draws a sample.
@@ -34,7 +34,6 @@ use Psr\Clock\ClockInterface;
 final readonly class ComponentSamples
 {
     /**
-     * @param  ClockInterface  $clock  The clock.
      * @param  OrganizationTime  $organization  The organization's time zone, in which the calendar is drawn.
      */
     public function __construct(

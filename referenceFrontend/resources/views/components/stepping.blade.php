@@ -4,7 +4,7 @@
     (`steps`, an App\Support\Admin\Lists\Steps). One small group of buttons: Back, an arrow and the word,
     then Previous and Next, each a chevron named for a screen reader with the neighbor's name; the place,
     as "12 of 143", stands beside the group. At either end the missing button is drawn disabled. A record
-    no longer in the list says so in the place's stead. A page not opened from the list draws Back alone,
+    that is out of the list says so in the place's stead. A page not opened from the list draws Back alone,
     to the list with nothing set, or to where the page leads back to. Where Back leads (`backTo`, as "Back
     to Programs") is said to a screen reader, as the name of a group of Back alone, and is Back's hover
     text; the word drawn stays Back. Every link is drawn by the server and carries the list's address, so

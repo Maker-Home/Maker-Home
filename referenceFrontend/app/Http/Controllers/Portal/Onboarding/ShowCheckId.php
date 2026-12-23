@@ -20,8 +20,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/onboarding/{personId}/identity-checks/new`: Check ID, step 2 of onboarding (docs/design.md
- * MEM-22, MEM-13, MEM-18, recordIdentityCheck), a form's own page that the person's page opens in the
+ * `GET /portal/onboarding/{personId}/identity-checks/new`: Check ID, step 2 of onboarding
+ * (MEM-22, MEM-13, MEM-18, recordIdentityCheck), a form's own page that the person's page opens in the
  * modal. The person is read with their ID checks, for their legal name, whether it is locked and the day
  * the check that locked it was made. Legal name stands above Document type, filled in, for the person
  * checking the ID to compare with it and correct; where it is locked it is drawn disabled with the day.

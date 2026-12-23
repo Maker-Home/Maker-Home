@@ -17,7 +17,6 @@ use App\Support\Refusal;
 final readonly class FileRefused
 {
     /**
-     * @param  FileRefusalReason  $reason  Why.
      * @param  string  $message  Why, in words for the person who sent it.
      */
     public function __construct(
@@ -65,8 +64,6 @@ final readonly class FileRefused
 
     /**
      * A size in words.
-     *
-     * @param  int  $bytes  The size.
      */
     private static function size(int $bytes): string
     {

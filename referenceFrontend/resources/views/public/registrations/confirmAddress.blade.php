@@ -4,7 +4,7 @@
     confirmed, and what the server answered it gave ($outcome): a sign-in by a link sent to it, the
     registration on the account already there, or the link in the confirmation email. Where the browser holds
     no token for the registration, it says to open the button in the email again. A refusal of the press,
-    the address no longer the registration's among them, is drawn above the button.
+    an address that is not the registration's among them, is drawn above the button.
 --}}
 @use('App\Http\Controllers\Public\Registrations\ShowConfirmAddress')
 @use('App\Http\Controllers\Public\Registrations\ConfirmAddress')

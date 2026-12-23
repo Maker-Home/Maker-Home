@@ -14,19 +14,20 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /sessions/{sessionId}/discount-code`: "Apply" on the member's side of a session's panel (docs/design.md
- * PAY-17, `quotePrice`). The code typed is quoted with the same lines the side quotes ({@see MemberSides::quote()}),
- * for the people the form carries back and with the donation kept; where the quote is answered, the code
- * is kept for the session ({@see PanelChoices}) and the side is drawn again from a fresh quote. Where it is
- * refused (`codeRefused`, `overLimit` and any other), nothing is kept, and the server's words are drawn
- * under the field with what was typed, the old total standing. It charges nothing and claims nothing. It
- * acts in place, redrawing the side ({@see ShowSession::YOURS}). The panel of a person let in with a session
- * walk-in code offers no code, so a press from it sends nothing.
+ * `PUT /sessions/{sessionId}/discount-code`: "Apply" on the member's side of a session's panel (PAY-17,
+ * `quotePrice`).
+ *
+ * The code typed is quoted with the same lines the side quotes ({@see MemberSides::quote()}), for the people the
+ * form carries back and with the donation kept; where the quote is answered, the code is kept for the session
+ * ({@see PanelChoices}) and the side is drawn again from a fresh quote. Where it is refused (`codeRefused`,
+ * `overLimit` and any other), nothing is kept, and the server's words are drawn under the field with what was
+ * typed, the old total standing. It charges nothing and claims nothing. It acts in place, redrawing the side ({@see
+ * ShowSession::YOURS}). The panel of a person let in with a session walk-in code offers no code, so a press from it
+ * sends nothing.
  */
 final readonly class ApplyPanelCode
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  MemberSides  $sides  The quote the side draws.
      * @param  PanelChoices  $choices  The code and the donation kept for the session.
      * @param  WalkInCodes  $walkIns  The session walk-in code kept for the session.
@@ -46,7 +47,6 @@ final readonly class ApplyPanelCode
      * Apply the code.
      *
      * @param  Request  $request  The form, with the code typed and who was ticked.
-     * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {

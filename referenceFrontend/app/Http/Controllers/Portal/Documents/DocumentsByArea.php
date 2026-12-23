@@ -16,21 +16,19 @@ use App\Services\Sessions\SessionDocumentsToSign;
 use App\Support\Admin\CertificationWords;
 
 /**
- * The Resources page's one list, grouped by area (POR-15, CNT-2, CNT-7, EVT-11), from
- * the three answers the page reads and nothing else:
+ * The Resources page's one list, grouped by area (POR-15, CNT-2, CNT-7, EVT-11), from the three answers the
+ * page reads and nothing else.
  *
- * - A menu document the person is in the audience of (`yours.inAudience`) goes in the organization's group. One
- *   they are not in the audience of is left out, whatever they may read.
- * - A document a held certification carries goes in the certification's area, or the organization's group for a
- *   certification of none.
- * - A program's documents, its links and a session's links, from a registration not canceled, go in the first of
- *   the session's `areas`, or the organization's group for a session held at none.
- *
- * The groups are the organization's first, headed as the admin's list of certifications heads it, then each area
- * by its name; an area is drawn only where it has rows. A document reached two ways is drawn once, in the first
- * group it falls in; a link is one by its address. Under a heading the documents come by title, then the links by
- * title. A search term narrows every group to what has it in its title, without regard to case. Nothing is
- * counted or decided here that the server did not answer.
+ * A menu document the person is in the audience of (`yours.inAudience`) goes in the organization's group,
+ * and one they are not in the audience of is left out, whatever they may read; a document a held
+ * certification carries goes in the certification's area, or the organization's group for a certification
+ * of none; a program's documents, its links and a session's links, from a registration not canceled, go in
+ * the first of the session's `areas`, or the organization's group for a session held at none. The groups
+ * are the organization's first, headed as the admin's list of certifications heads it, then each area by
+ * its name; an area is drawn only where it has rows. A document reached two ways is drawn once, in the first
+ * group it falls in; a link is one by its address. Under a heading the documents come by title, then the
+ * links by title. A search term narrows every group to what has it in its title, without regard to case.
+ * Nothing is counted or decided here that the server did not answer.
  */
 final readonly class DocumentsByArea
 {
@@ -158,9 +156,6 @@ final readonly class DocumentsByArea
 
     /**
      * Whether a title has the term in it, without regard to case; every title has the empty term.
-     *
-     * @param  string  $title  The title.
-     * @param  string  $term  The term.
      */
     public static function has(string $title, string $term): bool
     {

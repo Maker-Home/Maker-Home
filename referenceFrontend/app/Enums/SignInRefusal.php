@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Why a sign-in could not be finished here, or a person's token could not be had (docs/design.md
- * API-14, API-15, D199). Each case carries the sentence a person is shown; what the server said is
+ * Why a sign-in could not be finished here, or a person's token could not be had (API-13, API-14,
+ * API-15). Each case carries the sentence a person is shown; what the server said is
  * logged, never shown. A refusal the server words for the person, such as a password that does not go
  * with the address, is not one of these: the form shows the server's own words.
  */

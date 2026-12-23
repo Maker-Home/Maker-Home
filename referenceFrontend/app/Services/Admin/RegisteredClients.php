@@ -9,10 +9,9 @@ use App\ApiClient\Client;
 use App\ApiClient\Refusal;
 
 /**
- * The registered clients, as `listClients` answers them (API-14, API-17), for the keys
- * screens: the clients a key that passes on sign-ins may be made for, and the names of the clients that
- * keys already serve. Clients are few, so they are read in pages of the largest size until the API says
- * there are no more.
+ * The registered clients, as `listClients` answers them (API-14, API-17): the clients a key that passes on
+ * sign-ins may be made for, and the names of the clients that keys already serve. Clients are few, so they
+ * are read in pages of the largest size until the API says there are no more.
  */
 final readonly class RegisteredClients
 {
@@ -22,9 +21,7 @@ final readonly class RegisteredClients
     /** The most pages read. */
     private const int MOST_PAGES = 10;
 
-    /**
-     * @param  ApiClient  $api  The API.
-     */
+    /** The API the clients are read from. */
     public function __construct(private ApiClient $api) {}
 
     /**
@@ -53,7 +50,7 @@ final readonly class RegisteredClients
 
     /**
      * The names of the clients keys serve, by the client's id. A client the caller may not list, or one
-     * no longer registered, has no entry, and the screen shows its id.
+     * not registered now, has no entry, so its id stands for it.
      *
      * @param  list<?string>  $clientIds  The `clientId` of each key; null for a key that serves none.
      * @return array<string, string> Each client's name, by its id. Empty where no key serves a client,

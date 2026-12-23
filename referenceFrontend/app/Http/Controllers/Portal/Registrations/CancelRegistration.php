@@ -23,8 +23,6 @@ final readonly class CancelRegistration
 
     /**
      * The name of one registration's cancel box, as its refusal names it.
-     *
-     * @param  string  $registrationId  The registration's id.
      */
     public static function form(string $registrationId): string
     {

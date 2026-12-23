@@ -14,12 +14,13 @@ use App\Contracts\Pause;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * Waits for the charge that registering ordered (PAY-16, EVT-3): the server orders it and
- * a worker carries it out, so the panel reads it (`readCharge`) until it is settled and only then says
- * what came of it. The press that registered reads it a few times, a short pause apart, before it
- * answers the browser. A charge still not settled by then is remembered in the browser's session for its
- * session, and the session's page reads it once on each showing until it is, then says the result and
- * forgets it. Nothing here orders anything: a read or a reload never charges again.
+ * Waits for the charge that registering ordered: the server orders it and a worker carries it out, so the panel
+ * reads it (`readCharge`) until it is settled and only then says what came of it (PAY-16, EVT-3).
+ *
+ * The press that registered reads it a few times, a short pause apart, before it answers the browser. A charge
+ * still not settled by then is remembered in the browser's session for its session, and the session's page reads it
+ * once on each showing until it is, then says the result and forgets it. Nothing here orders anything: a read or a
+ * reload never charges again.
  */
 final readonly class ChargeWait
 {
@@ -61,8 +62,6 @@ final readonly class ChargeWait
 
     /**
      * Read a charge once.
-     *
-     * @param  string  $chargeId  The charge.
      */
     public function check(string $chargeId): ChargeOutcome
     {
@@ -76,9 +75,6 @@ final readonly class ChargeWait
 
     /**
      * Keep a charge still being settled for its session's page.
-     *
-     * @param  string  $sessionId  The session.
-     * @param  string  $chargeId  The charge.
      */
     public function remember(string $sessionId, string $chargeId): void
     {
@@ -87,8 +83,6 @@ final readonly class ChargeWait
 
     /**
      * The charge still being settled for a session's page; null for none.
-     *
-     * @param  string  $sessionId  The session.
      */
     public function remembered(string $sessionId): ?string
     {
@@ -99,8 +93,6 @@ final readonly class ChargeWait
 
     /**
      * Forget the charge kept for a session's page.
-     *
-     * @param  string  $sessionId  The session.
      */
     public function forget(string $sessionId): void
     {
@@ -109,8 +101,6 @@ final readonly class ChargeWait
 
     /**
      * What a charge as the server answers it comes to.
-     *
-     * @param  PaymentsCharge  $charge  The charge.
      */
     private static function outcomeOf(PaymentsCharge $charge): ChargeOutcome
     {

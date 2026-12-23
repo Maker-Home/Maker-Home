@@ -30,7 +30,6 @@ final readonly class SubmitAttendance
     /**
      * The press.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The class.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse

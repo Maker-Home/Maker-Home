@@ -18,7 +18,6 @@ use Illuminate\Http\Request;
  * (`postalAddress[city]`), so a field the API finds at fault is marked on its input. A part of the contact
  * details left empty is sent as none; nothing is checked here that the API checks, so a value at fault is
  * answered in the API's words.
- *
  * The form carries under {@see DRAWN} the value of each field it offers as its page was drawn with it, and a
  * field is read only where what is sent carries that entry. The page draws none for the legal name where an
  * ID check accepted it or the old member system keeps it (MIG-25), for the email address and the phone where
@@ -26,10 +25,10 @@ use Illuminate\Http\Request;
  * whose sign-in address and address for messages each save apart ({@see SetMessageEmail}). The entry is what
  * was sent, not what the frontend knows of the person: a post made by hand that carries one is read, and the
  * field is sent on, where the API refuses it (a locked legal name, a detail the old member system keeps). A
- * name is sent only where it was typed otherwise than drawn. Use my Gravatar is sent, ticked or clear, only on
+ * name is sent only where the typed name differs from the drawn one. Use my Gravatar is sent, ticked or clear, only on
  * one's own form, which the controller says and not the post, and only where the form drew it. A form sent
  * with nothing typed otherwise makes no call ({@see self::change()} answers null); where anything differs,
- * the change holds every part as the form holds it, as it always has.
+ * the change holds every part as the form holds it.
  */
 final readonly class DetailsInput
 {
@@ -46,7 +45,6 @@ final readonly class DetailsInput
     public const string USE_GRAVATAR = 'useGravatar';
 
     /**
-     * @param  Request  $request  The form's request.
      * @param  bool  $own  Whether it is the person's own form, the one that offers Use my Gravatar; a
      *                     child's form never sends it, whatever is posted.
      */

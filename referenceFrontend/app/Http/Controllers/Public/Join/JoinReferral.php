@@ -8,13 +8,13 @@ use App\Services\Admin\OrganizationTime;
 use Illuminate\Http\Request;
 
 /**
- * The referral code a join carries (REF-1): from a member's link (`/join?referral=CODE`),
- * kept on each plan's link to the details step, where the field "Referral code (optional)" holds it and it
- * may be typed by hand or changed. It is sent as `referralCode` of `startMembershipPurchase` where it is not
- * empty. Nothing here checks it: no page says whether a code is known or whose it is, and the join never
- * waits on it. While the organization does not offer referrals (`referralsOn`, as readOrganization answers
- * it) the field is not drawn and a code is dropped. A code longer than the server takes is dropped too, so a
- * join is never refused for it.
+ * The referral code a join carries: from a member's link (`/join?referral=CODE`), kept on each plan's link to the
+ * details step, where the field "Referral code (optional)" holds it and it may be typed by hand or changed (REF-1).
+ *
+ * It is sent as `referralCode` of `startMembershipPurchase` where it is not empty. Nothing here checks it: no page
+ * says whether a code is known or whose it is, and the join never waits on it. While the organization does not
+ * offer referrals (`referralsOn`, as readOrganization answers it) the field is not drawn and a code is dropped. A
+ * code longer than the server takes is dropped too, so a join is never refused for it.
  */
 final readonly class JoinReferral
 {
@@ -68,7 +68,6 @@ final readonly class JoinReferral
     /**
      * A plan's address, carrying the code where there is one.
      *
-     * @param  string  $planId  The plan.
      * @param  ?string  $code  The code; null for none.
      * @return array<string, string> The route's parameters.
      */
@@ -78,7 +77,7 @@ final readonly class JoinReferral
     }
 
     /**
-     * A code as it may be sent: trimmed, not empty and no longer than the server takes.
+     * A code as it may be sent: trimmed, not empty and not longer than the server takes.
      *
      * @param  ?string  $value  What the address or the form gave; null where it gave no text.
      */

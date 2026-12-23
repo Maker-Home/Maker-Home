@@ -13,14 +13,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/discount-code`: "Remove" under a discount code applied
- * on the held step of the nonmember's side (PAY-17, `clearPurchaseDiscountCode`), with the
- * purchase's secret this browser keeps. The server prices every line again without the code, and the side
- * draws the total it answered. It acts in place, as Apply does ({@see NonmemberSide::PART}); a refusal is
- * drawn beside the press in the server's words. A purchase this browser does not hold sends nothing and
- * goes back to the session's page.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/discount-code`: "Remove" under a discount code applied on
+ * the held step of the nonmember's side, with the purchase's secret this browser keeps (PAY-17,
+ * `clearPurchaseDiscountCode`).
+ *
+ * The server prices every line again without the code, and the side draws the total it answered. It acts in place,
+ * as Apply does ({@see NonmemberSide::PART}); a refusal is drawn beside the press in the server's words. A purchase
+ * this browser does not hold sends nothing and goes back to the session's page. The press goes with the version tag
+ * of the record the form was drawn from ({@see RecordTags}), and a change made since is refused in the server's
+ * words.
  */
 final readonly class RemoveSessionPurchaseCode
 {
@@ -39,10 +40,6 @@ final readonly class RemoveSessionPurchaseCode
 
     /**
      * Remove the code.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {

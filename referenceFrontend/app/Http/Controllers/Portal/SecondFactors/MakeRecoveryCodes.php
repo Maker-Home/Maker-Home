@@ -30,7 +30,6 @@ final readonly class MakeRecoveryCodes
     public const string FORM = 'recoveryCodes';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose codes they are.
      * @param  FormOutcome  $outcome  Back to How you sign in, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  How you sign in.
@@ -46,8 +45,6 @@ final readonly class MakeRecoveryCodes
 
     /**
      * Make the codes and show them, once.
-     *
-     * @param  Request  $request  The press.
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {

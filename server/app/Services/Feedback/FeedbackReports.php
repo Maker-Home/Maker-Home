@@ -28,15 +28,15 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Feedback reports (ADM-19): the one place a report is stored, closed, reopened and deleted,
- * and its files deleted once it has been closed long enough. Every change runs in one transaction and goes
- * through the audit path.
+ * The one writer of `feedback_reports` (ADM-19): stores, closes, reopens and deletes a report, and deletes its
+ * files once it has been closed long enough.
  *
- * A report is stored under the lock of its sender's reports, so the id the page gave it is stored once for
- * each sender: a report sent again under that id stores nothing and is answered as the one stored, whoever
- * sent it first being the same person. Each report stored is counted against its sender's number an hour
- * ({@see RateLimitClass::FeedbackReport}). Its screenshot and recording are kept in the same transaction, so a
- * file refused for its type or size stores nothing at all.
+ * Every change runs in one transaction and goes through the audit path. A report is stored under the lock of
+ * its sender's reports, so the id the page gave it is stored once for each sender: a report sent again under
+ * that id stores nothing and is answered as the one stored, whoever sent it first being the same person. Each
+ * report stored is counted against its sender's number an hour ({@see RateLimitClass::FeedbackReport}). Its
+ * screenshot and recording are kept in the same transaction, so a file refused for its type or size stores
+ * nothing at all.
  */
 final readonly class FeedbackReports
 {
@@ -47,14 +47,14 @@ final readonly class FeedbackReports
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
+     * Holds what a report needs.
+     *
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  StoredFiles  $files  Keeps and deletes the screenshots and recordings.
      * @param  NamedLock  $locks  The lock of one sender's reports.
      * @param  MadeLimit  $made  Counts each report stored against its sender's number an hour.
      * @param  KeyColumns  $keyColumns  Writes who closed it.
      * @param  CheckoutVersion  $version  The commit the server runs.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -71,7 +71,6 @@ final readonly class FeedbackReports
      * Store a report a person sent, with its screenshot and recording; or answer the one stored already under
      * the id the page gave it.
      *
-     * @param  Person  $sender  Who sent it.
      * @param  SentReport  $report  The report as the page sent it.
      * @param  ?\SplFileObject  $screenshot  The screenshot; null for none.
      * @param  ?\SplFileObject  $video  The recording; null for none.
@@ -135,9 +134,6 @@ final readonly class FeedbackReports
     /**
      * Close a report as done or declined. One closed the same way already is answered as it stands.
      *
-     * @param  FeedbackReport  $report  The report.
-     * @param  FeedbackClose  $as  How.
-     * @param  ActedBy  $by  Who closes it.
      * @return FeedbackReport|Refusal A refusal with code `reportClosed` for one closed the other way.
      */
     public function close(FeedbackReport $report, FeedbackClose $as, ActedBy $by): FeedbackReport|Refusal
@@ -162,8 +158,6 @@ final readonly class FeedbackReports
 
     /**
      * Reopen a closed report, so it is new again. One that is new is answered as it stands.
-     *
-     * @param  FeedbackReport  $report  The report.
      */
     public function reopen(FeedbackReport $report): FeedbackReport
     {
@@ -185,8 +179,6 @@ final readonly class FeedbackReports
 
     /**
      * Delete a report with its screenshot and recording.
-     *
-     * @param  FeedbackReport  $report  The report.
      */
     public function delete(FeedbackReport $report): void
     {
@@ -206,7 +198,6 @@ final readonly class FeedbackReports
      * Delete the screenshot and the recording of every report closed before a moment, each report in a
      * transaction of its own, asked again under its lock. The reports stay.
      *
-     * @param  \DateTimeImmutable  $closedBefore  The moment.
      * @return int How many files were deleted.
      */
     public function deleteFilesClosedBefore(\DateTimeImmutable $closedBefore): int
@@ -237,7 +228,6 @@ final readonly class FeedbackReports
     /**
      * Keep one file of a report, inside the transaction that stores it; a file refused undoes the whole of it.
      *
-     * @param  string  $purpose  The file's purpose.
      * @param  string  $part  The part of the request it came in, as a refusal names it.
      * @param  FeedbackReport  $report  The report, saved.
      * @param  ?\SplFileObject  $file  The file; null for none.
@@ -262,7 +252,6 @@ final readonly class FeedbackReports
      * The refusal of a file refused for its size or its type.
      *
      * @param  string  $part  `screenshot` or `video`.
-     * @param  FileRefused  $refused  Why.
      */
     private static function fileRefusal(string $part, FileRefused $refused): Refusal
     {

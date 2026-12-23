@@ -29,8 +29,6 @@ final readonly class TypedWords
 
     /**
      * The words a request carries.
-     *
-     * @param  Request  $request  The request.
      */
     public static function from(Request $request): self
     {
@@ -39,8 +37,6 @@ final readonly class TypedWords
 
     /**
      * The words a request carries in its address, or in its body where it is a POST.
-     *
-     * @param  Request  $request  The request.
      */
     public static function sent(Request $request): self
     {

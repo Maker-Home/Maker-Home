@@ -6,7 +6,7 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The Access workflows are in `access.md` and the Store's in `store.md`. Every other workflow is in `../workflows.md` until its area moves.
+The Access workflows are in `access.md`, the Store's in `store.md` and the Sign-in, website directory and pages workflows in `portal.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
@@ -124,15 +124,16 @@ The Access workflows are in `access.md` and the Store's in `store.md`. Every oth
 | W-141 | An admin messages a person | Admin |
 | W-142 | An admin reads what was sent | Admin |
 | **Sign-in, website directory and pages** |  |  |
-| W-107 | Signing in | Member, admin |
-| W-108 | An action that asks for a reauthentication | Member, admin |
-| W-109 | Setting up, losing and resetting a second factor | Member, admin, system admin |
-| W-110 | Changing a sign-in address | Member, admin |
-| W-111 | A member makes a personal token for a script | Member |
-| W-79 | Signing in to a connected service through the member system (*Future*) | Member |
-| W-80 | Registering a connected service (*Future*) | System admin |
-| W-81 | The website directory: being listed, and finding someone | Member |
-| W-82 | Publishing a members-only document | Admins |
+| [W-107](portal.md#w-107-signing-in) | Signing in | Member, admin |
+| [W-108](portal.md#w-108-an-action-that-asks-for-a-reauthentication) | An action that asks for a reauthentication | Member, admin |
+| [W-109](portal.md#w-109-setting-up-losing-and-resetting-a-second-factor) | Setting up, losing and resetting a second factor | Member, admin, system admin |
+| [W-145](portal.md#w-145-an-admin-gives-a-person-a-temporary-password) | An admin gives a person a temporary password | Admin, member |
+| [W-110](portal.md#w-110-changing-a-sign-in-address) | Changing a sign-in address | Member, admin |
+| [W-111](portal.md#w-111-a-member-makes-a-personal-token-for-a-script) | A member makes a personal token for a script | Member |
+| [W-79](portal.md#w-79-signing-in-to-a-connected-service-through-the-member-system-future) | Signing in to a connected service through the member system (*Future*) | Member |
+| [W-80](portal.md#w-80-registering-a-connected-service-future) | Registering a connected service (*Future*) | System admin |
+| [W-81](portal.md#w-81-the-website-directory-being-listed-and-finding-someone) | The website directory: being listed, and finding someone | Member |
+| [W-82](portal.md#w-82-publishing-a-members-only-document) | Publishing a members-only document | Admins |
 | **Admins** |  |  |
 | W-62 | An admin sits down to work | Any admin role |
 | W-63 | The monthly board summary | Board |

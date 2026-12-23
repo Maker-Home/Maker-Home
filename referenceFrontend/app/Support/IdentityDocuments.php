@@ -59,8 +59,6 @@ final readonly class IdentityDocuments
 
     /**
      * Whether a document type is a government ID, which may carry the legal name as it shows it.
-     *
-     * @param  IdentityDocumentType  $type  The type.
      */
     public static function isGovernmentId(IdentityDocumentType $type): bool
     {

@@ -14,11 +14,11 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 
 /**
- * The lists the Hardware page and its forms read: the pieces and the releases, each a page at a time up to a
- * limit of pages, saying where more were left unread (ADM-16, HW-15).
+ * The lists of hardware the admin pages read (ADM-16, HW-15): the pieces and the releases, each a page at a
+ * time up to a limit of pages, saying where more were left unread.
  *
- * A page that reads both, or one with other things, asks for each first page first and gives it to the read,
- * so the first pages go in one round.
+ * A page that reads both, or one with other things, asks for each first page first and gives it to the
+ * read, so the first pages go in one round.
  */
 final readonly class HardwareReads
 {
@@ -28,13 +28,11 @@ final readonly class HardwareReads
     /** The items on one page read. */
     private const int PAGE_SIZE = 200;
 
-    /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     */
+    /** Reads in the request's pool. */
     public function __construct(private ApiPool $pool) {}
 
     /**
-     * The first page of the pieces, added to the request's pool, as {@see Hardware()} reads it.
+     * The first page of the pieces, added to the request's pool.
      *
      * @return PendingCall<HardwareList>
      */
@@ -44,7 +42,7 @@ final readonly class HardwareReads
     }
 
     /**
-     * The first page of the releases, added to the request's pool, as {@see releases()} reads it.
+     * The first page of the releases, added to the request's pool.
      *
      * @param  ?HardwareType  $type  Only this type's; null for every type's.
      * @return PendingCall<HardwareReleaseList>

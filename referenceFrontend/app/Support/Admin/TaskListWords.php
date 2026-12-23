@@ -23,8 +23,8 @@ use App\ApiClient\TaskUnitToClear;
 use App\ApiClient\TaskViolationReview;
 
 /**
- * What each task list is called on a page (QUE-1, QUE-3): one table, which the admin's home
- * and a task list's own page both read, with the words for one task and for several. A task list with no words
+ * What each task list is called on a page (QUE-1, QUE-3): one table, with the words for one task and for
+ * several. A task list with no words
  * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
  * words ({@see Words::of()}). A task about a program or a class is called by what its task list says of it.
  * A payment's task whose refund for a canceled session was not made says why, with the amount owed back.
@@ -171,7 +171,7 @@ final class TaskListWords
 
     /**
      * Whether a payment's task whose refund was not made can be refunded through the payment company
-     * from here: not where it was paid outside this site.
+     * from here: not where the payment was made outside this site.
      *
      * @param  TaskRefundNotMade  $owed  The task's refund not made.
      */

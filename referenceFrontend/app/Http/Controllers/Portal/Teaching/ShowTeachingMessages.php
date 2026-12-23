@@ -77,7 +77,6 @@ final readonly class ShowTeachingMessages
      *
      * @param  Request  $request  The request, for the key the form carries.
      * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      */
     public function __invoke(Request $request, string $sessionId, string $registrationId): Response
     {

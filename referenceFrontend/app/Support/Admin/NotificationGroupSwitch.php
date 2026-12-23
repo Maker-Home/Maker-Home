@@ -40,8 +40,8 @@ final readonly class NotificationGroupSwitch
 
     /**
      * @param  NotificationGroup  $group  The group.
-     * @param  ?int  $on  How many of its notifications that have a switch are on; null where it was not read.
-     * @param  ?int  $switched  How many of its notifications have a switch; null where it was not read.
+     * @param  ?int  $on  How many of its notifications that have a switch are on; null where the read was refused.
+     * @param  ?int  $switched  How many of its notifications have a switch; null where the read was refused.
      */
     public function __construct(
         public NotificationGroup $group,
@@ -53,7 +53,6 @@ final readonly class NotificationGroupSwitch
      * A group as the list of its notifications reads: each one that is not always enabled counted, and
      * counted on where it is enabled.
      *
-     * @param  NotificationGroup  $group  The group.
      * @param  ?list<Notification>  $notifications  Its notifications; null where the read was refused.
      */
     public static function of(NotificationGroup $group, ?array $notifications): self
@@ -80,8 +79,6 @@ final readonly class NotificationGroupSwitch
 
     /**
      * What the catalogue says of a notification's state: On, Off, or Always on for one that is always enabled.
-     *
-     * @param  Notification  $notification  The notification.
      */
     public static function statusOf(Notification $notification): string
     {
@@ -94,7 +91,7 @@ final readonly class NotificationGroupSwitch
 
     /**
      * What the group's state says: On where every notification of it that has a switch is on, the off line
-     * where none is, and "N of M on" otherwise; null where it was not read.
+     * where none is, and "N of M on" otherwise; null where the read was refused.
      */
     public function status(): ?string
     {

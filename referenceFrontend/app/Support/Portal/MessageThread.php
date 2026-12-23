@@ -12,14 +12,14 @@ use App\ApiClient\SessionRequestMessageWrittenAs;
 use App\Support\Admin\RecoveryWords;
 
 /**
- * The words of a registration's thread of messages (EVT-46), as its pages draw it: each message
- * newest first, with who wrote it, when, its words, and how many attachments a reply carried that were not
- * kept. The writer is "You" for the person reading, their name where the server gives it, and else what they
- * were to the registration: "Instructor", "Student", "Guardian", "Registered by" or "Admin". Neither side is
- * ever given an address. Where the server gives whom each message went to, as it does an admin who reads every
- * registration, each delivery is a line: the recipient, the channel and where it stands.
+ * The words of a registration's thread of messages (EVT-46), as its pages draw it: each message newest
+ * first, with who wrote it, when, its words, and how many attachments a reply carried that were not kept.
  *
- * A class suggestion's thread (EVT-17), which the stewards of its area write to the person who suggested it, is
+ * The writer is "You" for the person reading, their name where the server gives it, and else what they
+ * were to the registration: "Instructor", "Student", "Guardian", "Registered by" or "Admin". Neither side is
+ * ever given an address. Where the server gives whom each message went to, as it does an admin who reads
+ * every registration, each delivery is a line: the recipient, the channel and where it stands. A class
+ * suggestion's thread (EVT-17), which the stewards of its area write to the person who suggested it, is
  * drawn the same way: its writer is "You", their name, or "Member", "Steward" or "Admin".
  */
 final readonly class MessageThread
@@ -125,7 +125,6 @@ final readonly class MessageThread
     /**
      * Who wrote a message, for the person reading.
      *
-     * @param  RegistrationMessage  $message  The message.
      * @param  ?string  $readerId  The id of the person reading.
      */
     private static function who(RegistrationMessage $message, ?string $readerId): string
@@ -160,8 +159,6 @@ final readonly class MessageThread
 
     /**
      * The line of the attachments a reply carried that were not kept; null for none.
-     *
-     * @param  int  $count  How many.
      */
     private static function dropped(int $count): ?string
     {

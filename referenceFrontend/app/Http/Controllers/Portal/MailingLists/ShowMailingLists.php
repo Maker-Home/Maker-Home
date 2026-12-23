@@ -36,7 +36,6 @@ final readonly class ShowMailingLists
     public const string LISTS = 'yourLists';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose lists they are.
      * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.

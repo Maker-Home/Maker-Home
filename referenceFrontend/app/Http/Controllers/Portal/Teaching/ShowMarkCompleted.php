@@ -16,8 +16,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/completion`:
- * Mark completed on a class's roster where its program grants more than one certification (docs/design.md
- * POR-12, EVT-10, CERT-3): which of them the person earned, every one ticked to start with
+ * Mark completed on a class's roster where its program grants more than one certification
+ * (POR-12, EVT-10, CERT-3): which of them the person earned, every one ticked to start with
  * ({@see RosterCompletion}). It is sent to {@see MarkCompleted}. The class is read as the roster reads it
  * (`readSession`).
  */
@@ -26,7 +26,6 @@ final readonly class ShowMarkCompleted
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  RosterCompletion  $completion  The form.
      * @param  PortalResponses  $responses  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
@@ -43,7 +42,6 @@ final readonly class ShowMarkCompleted
      *
      * @param  Request  $request  The page's request, with what the last sending of its form left.
      * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class.
      */

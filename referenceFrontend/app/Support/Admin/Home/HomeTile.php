@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Home;
 
 /**
- * One tile of the numbers to watch, as the admin's home draws it (QUE-1, REP-1, D262):
+ * One tile of the numbers to watch, as the admin's home draws it (QUE-1, REP-1):
  * the metric's name, its number in words, a second line where its tile has one, the part and the whole
  * of a metric that counts a part of one, and where it leads.
  */

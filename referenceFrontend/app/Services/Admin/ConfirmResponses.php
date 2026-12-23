@@ -10,16 +10,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * What the browser is answered when the dialog's answer was not given (SEC-59, R91): a
- * page that says it was already sent, that nothing waits, or that the member system cannot be reached
- * now; or, where the server says the browser must sign in again, the frontend's sign-in ended and the
- * person sent to sign in, the form kept for them across it ({@see Reauthentications::signInAgain()})
- * and asked again at `GET /confirm`.
+ * What the browser is answered when the dialog's answer was not given (SEC-59): a page that says it was
+ * already sent, that nothing waits, or that the member system cannot be reached now; or, where the server
+ * says the browser must sign in again, the frontend's sign-in ended and the person sent to sign in, the
+ * form kept for them across it and asked again at `GET /confirm`.
  */
 final readonly class ConfirmResponses
 {
     /**
-     * @param  Factory  $views  Blade.
      * @param  Reauthentications  $reauthentications  The form kept across a new sign-in, and the sign-in ended.
      */
     public function __construct(
@@ -27,11 +25,7 @@ final readonly class ConfirmResponses
         private Reauthentications $reauthentications,
     ) {}
 
-    /**
-     * The answer for an outcome.
-     *
-     * @param  ConfirmOutcome  $outcome  Why nothing was given.
-     */
+    /** The answer for why nothing was given. */
     public function to(ConfirmOutcome $outcome): Response|RedirectResponse
     {
         return match ($outcome) {

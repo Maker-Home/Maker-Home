@@ -21,7 +21,7 @@ final readonly class EditableFieldWords
     /** What a list that names no field says. */
     public const string NONE = 'None';
 
-    /** What a field of the organization's no longer in use is called, where its name can't be read. */
+    /** What a field of the organization's out of use is called, where its name can't be read. */
     public const string NOT_IN_USE = 'A field no longer in use';
 
     /** The built-in fields, by value, with their names, in the order offered. */
@@ -49,7 +49,6 @@ final readonly class EditableFieldWords
     /**
      * The token a form carries for a field it read back ({@see fromToken()}).
      *
-     * @param  InstructorEditableField  $field  The field.
      * @param  ?string  $profileFieldKey  The organization's field's key, for `profileField`.
      */
     public static function tokenOf(InstructorEditableField $field, ?string $profileFieldKey): string
@@ -97,7 +96,6 @@ final readonly class EditableFieldWords
     /**
      * The name of the field a token names.
      *
-     * @param  string  $token  The token.
      * @param  array<string, string>  $choices  Every field a program can list ({@see choices()}).
      */
     public static function name(string $token, array $choices): string
@@ -137,8 +135,6 @@ final readonly class EditableFieldWords
     /**
      * The operation that sets the field a token names for everyone, whose permission a person must hold to
      * add the field to a program's list, as the server asks it.
-     *
-     * @param  string  $token  The token.
      */
     public static function operation(string $token): string
     {

@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of tools and areas (ACC-29, ACC-12, D126, D284): their menu entries in
+ * The admin screens of tools and areas (ACC-29, ACC-12, ACC-7): their menu entries in
  * the Access group, each shown to a person who may view them, and the lists of
  * tools and of areas among the registered lists ({@see ToolList}, {@see AreaList}). The routes are routes/web/adminPlaces.php.
  */

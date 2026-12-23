@@ -19,8 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/security/sign-in`: everything about how the person signs in, on one page (docs/design.md
- * POR-16, SEC-2, API-13, D199): their sign-in address and password as `readSignInSecurity` answers them,
+ * `GET /portal/security/sign-in`: everything about how the person signs in, on one page (POR-16, SEC-2,
+ * API-13): their sign-in address and password as `readSignInSecurity` answers them,
  * each with the way to the page that changes it; every second factor they have as `readSecondFactors`
  * answers them, authenticator apps and passkeys and security keys in one list, each with Remove, and the
  * buttons that add each type; how many recovery codes are left, with the button that makes new ones; and
@@ -28,7 +28,6 @@ use Illuminate\Http\Response;
  * page to go on to once the set-up is done, Continue is offered, which goes on to it
  * ({@see FinishSecondFactors}). A change made from here comes back here and says so. No secret and no code
  * is ever on this page: each is on the page that answers the press that makes it.
- *
  * A browser refuses passkeys at an address that is a number, as a development machine may be reached, so
  * the page says so beside the button that adds one where the request came to one.
  */
@@ -50,7 +49,6 @@ final readonly class ShowSignInSecurity
     public const string RECOVERY_CODES = 'signInRecoveryCodes';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sign-in it is.
      * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last form left.

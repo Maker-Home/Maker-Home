@@ -1,6 +1,6 @@
 {{--
     The page a waiting list's link answers with when it does not work
-    (App\Http\Controllers\Public\Waitlist\ShowWaitlistLinkNotWorking): that it no longer works, the API's
+    (App\Http\Controllers\Public\Waitlist\ShowWaitlistLinkNotWorking): that it does not work, the API's
     own words where it gave them, and the way to the sessions.
 --}}
 @use('App\Http\Controllers\Public\Waitlist\ShowWaitlistLinkNotWorking')

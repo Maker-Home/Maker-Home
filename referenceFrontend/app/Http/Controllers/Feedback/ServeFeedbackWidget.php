@@ -9,10 +9,11 @@ use App\Support\FeedbackWidget;
 use Illuminate\Http\Response;
 
 /**
- * `GET /feedback-widget/{file}`: one of the Feedback widget's two script files (ADM-19), read
- * from the package's folder and served from the frontend's own address, so the page's policy allows it as
- * any script of the frontend. Any other name is not found. Its address carries its version, so it is kept
- * for a year. The route stands outside the steps of the web group: it starts and reads no session.
+ * `GET /feedback-widget/{file}`: one of the feedback widget's two script files, read from the package's folder and
+ * served from the frontend's own address, so the page's policy allows it as any script of the frontend (ADM-19).
+ *
+ * Any other name is not found. Its address carries its version, so it is kept for a year. The route stands outside
+ * the steps of the web group: it starts and reads no session.
  */
 final readonly class ServeFeedbackWidget
 {

@@ -12,16 +12,15 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /.well-known/security.txt`: the frontend's own security contact (SEC-31, RFC
- * 9116), so a person who finds a problem with the security of the site they are on finds where to report
- * it at the address the standard names. The contact is the organization's `securityContact` as
- * readOrganization gives it, already in the form a Contact line takes (`mailto:` and an address, or an
- * https address).
+ * `GET /.well-known/security.txt`: the frontend's own security contact, so a person who finds a problem with the
+ * security of the site they are on finds where to report it at the address the standard names (SEC-31, RFC 9116).
  *
- * The file is made from the answer each time it is asked for, so it says `Expires` a fixed time ahead of
- * the moment it is read, and a visitor's copy may be kept for an hour. While no contact is set the
- * address is not found, since a file with no contact is not one the standard allows; while the API does
- * not answer, or answers what cannot be read, it is unavailable for now and kept by nobody.
+ * The contact is the organization's `securityContact` as readOrganization gives it, already in the form a Contact
+ * line takes (`mailto:` and an address, or an https address). The file is made from the answer each time it is
+ * asked for, so it says `Expires` a fixed time ahead of the moment it is read, and a visitor's copy may be kept for
+ * an hour. While no contact is set the address is not found, since a file with no contact is not one the standard
+ * allows; while the API does not answer, or answers what cannot be read, it is unavailable for now and kept by
+ * nobody.
  */
 final readonly class ShowSecurityContact
 {

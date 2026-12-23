@@ -1,6 +1,6 @@
 {{--
     A form's own page, which public/assets/modal.js also shows in a modal over the page it was opened from
-    (the kit's modal, `.mh-modal`). The page of its own is the form as it always was, so with script off a
+    (the kit's modal, `.mh-modal`). The page of its own is the whole form, so with script off a
     link to it opens it, and it works; the modal is only an enhancement of it.
 
     It writes one element marked data-mh-modal-body, the part the script takes: the page's notice

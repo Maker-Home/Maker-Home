@@ -17,14 +17,12 @@ use App\Support\Refusal;
 final readonly class AppDataReferenceHolder implements PersonReferenceHolder
 {
     /**
-     * @param  AppDataService  $appData  What apps keep, the one place it is read and written.
+     * Holds what apps keep.
      */
     public function __construct(private AppDataService $appData) {}
 
     /**
      * Nothing of this stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -34,8 +32,6 @@ final readonly class AppDataReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move, or remove where the kept person has one for the same app, each object of the merged person.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

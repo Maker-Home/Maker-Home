@@ -9,8 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/teaching/{sessionId}/start`: Start class, on a class's card (docs/design.md
- * POR-12, INS-2): records when the signed-in person started the class (`startTimeEntry`), and goes back to the
+ * `PUT /portal/teaching/{sessionId}/start`: Start class, on a class's card
+ * (POR-12, INS-2): records when the signed-in person started the class (`startTimeEntry`), and goes back to the
  * card ({@see TeachingTime}).
  */
 final readonly class StartSession
@@ -25,7 +25,6 @@ final readonly class StartSession
     /**
      * The press.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The class.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse

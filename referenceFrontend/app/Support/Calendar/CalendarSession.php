@@ -9,9 +9,8 @@ use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 
 /**
- * One line of the calendar, as `<x-calendar.session>` draws it: everything a person needs to choose an
- * session, and the one link to it. Every word comes from what the API answers for the session
- * ({@see CalendarLines}); this holds them and decides nothing.
+ * One line of the calendar: everything a person needs to choose a session, and the one link to it. Every
+ * word comes from what the API answers for the session; this holds them and decides nothing.
  */
 final readonly class CalendarSession
 {
@@ -28,7 +27,6 @@ final readonly class CalendarSession
      * @param  string  $href  The session's own page.
      * @param  string  $type  The first mark: "Drop-in", the organization's own category, or "Class".
      * @param  CalendarTone  $typeTone  The colour of the first mark.
-     * @param  string  $title  Its title.
      * @param  \DateTimeImmutable  $starts  When it starts, in the organization's time zone.
      * @param  \DateTimeImmutable  $ends  When it ends, in the organization's time zone.
      * @param  string  $place  Where it is: an area's name, "Online", or the words of a place elsewhere;

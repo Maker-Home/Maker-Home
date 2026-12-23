@@ -5,7 +5,7 @@
     data: address the page's policy allows), small, or "No photo.", or the API's refusal of its read
     ($photoRefused); the kit's one picture field (<x-field :picture=...>), a file chosen or a picture taken with the
     device's camera, with the refusal of the photo beside it; Remove my photo wherever they have a picture
-    ($photoRemovable), ticked again after a refusal where it was ticked; and, where the organization looks
+    ($photoRemovable), kept ticked after a refusal; and, where the organization looks
     pictures up from Gravatar ($gravatarOffered), the box Use my Gravatar, ticked as the record has it, which
     the form marks as drawn with its value so it is sent ticked or clear where it changed. Under them, where
     the organization has one, their private photo ($privatePhoto, a data: address alike), labeled, to look at

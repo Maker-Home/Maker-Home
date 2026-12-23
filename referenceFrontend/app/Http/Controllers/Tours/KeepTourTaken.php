@@ -12,16 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /tours/taken`: keep, with the signed-in person, that they took a guided tour (docs/design.md
- * POR-21, API-27). The page's script (public/assets/tour.js) sends it as the tour starts, as Not now is
- * pressed, and once where the browser's own note is higher than what the person's app data says, as
- * JSON: `{"name": <a tour's name>, "version": <its version>}`. It takes nothing else.
+ * `POST /tours/taken`: keep, with the signed-in person, that they took a guided tour, as JSON `{"name": <a tour's
+ * name>, "version": <its version>}` and nothing else (POR-21, API-27).
  *
- * It sends `changeAppData` naming that one tour alone ({@see ToursTaken::keepTaken()}). A name no tour of
- * the frontend has, or a version that tour never had ({@see DeclaredTours}), is refused and sends
- * nothing. It answers nothing the page needs: 204 where the server kept it, and otherwise a status that
- * says it did not, the browser's note then standing in its place. The script sends it from the page's own
- * origin, so it passes the forgery check by the browser's own mark, as the badge's enrollment does.
+ * It is sent as a tour starts, as Not now is pressed, and once where the browser's own note is higher than what the
+ * person's app data says. It sends `changeAppData` naming that one tour alone ({@see ToursTaken::keepTaken()}). A
+ * name no tour of the frontend has, or a version that tour never had ({@see DeclaredTours}), is refused and sends
+ * nothing. It answers nothing the page needs: 204 where the server kept it, and otherwise a status that says it did
+ * not, the browser's note then standing in its place. Sent from the page's own origin, it passes the forgery check
+ * by the browser's own mark.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class KeepTourTaken
@@ -58,8 +57,6 @@ final readonly class KeepTourTaken
 
     /**
      * An empty answer, never stored.
-     *
-     * @param  int  $status  Its status.
      */
     public static function respond(int $status): Response
     {

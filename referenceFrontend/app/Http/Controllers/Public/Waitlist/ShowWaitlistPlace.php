@@ -31,29 +31,28 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /waitlist/{sessionWaitlistEntryId}`: the page the link in a waiting list's message opens, for a place
- * joined without signing in (EVT-31, SEC-32). It reads that one place with the link's token
- * (`readSessionWaitlistEntry`), never with the token of whoever is signed in through this browser, and says
- * what the server answered and decides nothing: the session's title, with a link to its page; how many seats
- * the place is for; and where it stands, by the server's state alone. Waiting, its place in line and
- * "Leave the list". A seat offered to it alone, until when it is held, with "Take the seat" and "No
- * thanks"; a seat offered to everyone waiting, that the first to take it has it, with "Take the seat" and
- * "Leave the list". Ended, what the state says, and nothing to press.
+ * `GET /waitlist/{sessionWaitlistEntryId}`: the page the link in a waiting list's message opens, for a place joined
+ * without signing in (EVT-31, SEC-32).
  *
- * A place in a pricing level's list names its level, and its seat is taken at that level; a place in the
- * session's own list, at a session with several levels, chooses one for each seat as the seat is taken.
- *
- * Take the seat asks the buyer's name, as the server asks it of a place joined without signing in, and
- * their date of birth where the session asks it, and goes on to the purchase's own pages ({@see
- * TakeOfferedSeat}); it is a page of its own. Where the session has a price and public checkout asks this
- * visitor a check, Take the seat starts a public checkout, so its form draws the check and the button is
+ * It reads that one place with the link's token (`readSessionWaitlistEntry`), never with the token of whoever is
+ * signed in through this browser, and says what the server answered and decides nothing: the session's title, with
+ * a link to its page; how many seats the place is for; and where it stands, by the server's state alone. Waiting,
+ * its place in line and "Leave the list". A seat offered to it alone, until when it is held, with "Take the seat"
+ * and "No thanks"; a seat offered to everyone waiting, that the first to take it has it, with "Take the seat" and
+ * "Leave the list". Ended, what the state says, and nothing to press. A place in a pricing level's list names its
+ * level, and its seat is taken at that level; a place in the session's own list, at a session with several levels,
+ * chooses one for each seat as the seat is taken. Take the seat asks the buyer's name, as the server asks it of a
+ * place joined without signing in, and their date of birth where the session asks it, and goes on to the purchase's
+ * own pages ({@see TakeOfferedSeat}); it is a page of its own. Where the session has a price and public checkout
+ * asks this visitor a check, Take the seat starts a public checkout, so its form draws the check and the button is
  * disabled until it answers ({@see ChallengePages}). Where the seat costs something, its form draws the ways to pay
- * offered for the seat's checkout, as the session says it asks, where there is more than one ({@see SessionPaymentChoice}). No thanks and Leave the list are behind the kit's "are you
- * sure" box and act in place, drawing the place's part again ({@see PART}). A place taken says what the
- * server answers of its purchase: the server ends the place as taken when the purchase opens, before it is
- * paid, so the seat is said to be the person's only once the purchase is paid, the place waits on the
- * registration while it is open, and says the seat was offered on where it ended unpaid. Where this browser holds no token
- * for the place, or the API no longer takes it, the page says the link no longer works.
+ * offered for the seat's checkout, as the session says it asks, where there is more than one ({@see
+ * SessionPaymentChoice}). No thanks and Leave the list are behind the kit's "are you sure" box and act in place,
+ * drawing the place's part again ({@see PART}). A place taken says what the server answers of its purchase: the
+ * server ends the place as taken when the purchase opens, before it is paid, so the seat is said to be the person's
+ * only once the purchase is paid, the place waits on the registration while it is open, and says the seat was
+ * offered on where it ended unpaid. Where this browser holds no token for the place, or the API does not take it,
+ * the page says the link does not work.
  */
 final readonly class ShowWaitlistPlace
 {
@@ -96,7 +95,7 @@ final readonly class ShowWaitlistPlace
     /** What a place taken says where its purchase ended unpaid. */
     public const string ENDED_UNPAID = 'The registration was not finished, so the seat was offered to the next person.';
 
-    /** What a place says whose session no longer takes registrations. */
+    /** What a place says whose session has stopped taking registrations. */
     public const string CLOSED = 'This session is no longer taking registrations.';
 
     /** What the page says where the link's token is gone or refused. */
@@ -129,7 +128,6 @@ final readonly class ShowWaitlistPlace
      * The page.
      *
      * @param  Request  $request  The request, for the key of a press refused.
-     * @param  string  $sessionWaitlistEntryId  The place the link is for.
      */
     public function __invoke(Request $request, string $sessionWaitlistEntryId): Response
     {
@@ -214,7 +212,6 @@ final readonly class ShowWaitlistPlace
      * Where the place stands, in words, by the server's state alone, and for a place taken by where its
      * purchase stands.
      *
-     * @param  WaitlistEntry  $entry  The place.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which a time is shown.
      * @param  \DateTimeImmutable  $now  Now, for whether a time is today.
      */
@@ -245,8 +242,6 @@ final readonly class ShowWaitlistPlace
     /**
      * The button that leaves the list, as the place stands: "No thanks" for a seat held for it alone,
      * "Leave the list" while it waits or where everyone waiting is told; null for a place ended or closed.
-     *
-     * @param  WaitlistEntry  $entry  The place.
      */
     private static function leave(WaitlistEntry $entry): ?string
     {

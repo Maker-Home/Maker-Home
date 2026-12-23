@@ -15,19 +15,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /sessions/{sessionId}/donation`: a choice of the donation line on the member's side of a session's panel
- * (PAY-18, `quotePrice`): a donation item's price with an amount of its own, or "Other
- * amount" with the amount typed. It is quoted with the same lines the side quotes ({@see MemberSides::quote()}),
- * for the people the form carries back and with the code kept; where the quote is answered, the choice is
- * kept for the session ({@see PanelChoices}) in place of one kept before, and the side is drawn again from a
- * fresh quote. Where it is refused, nothing is kept and the server's words are drawn under the line. An
- * amount that cannot be read is sent to nobody. It acts in place ({@see ShowSession::YOURS}). The panel of a
- * person let in with a session walk-in code offers no donation, so a press from it sends nothing.
+ * `PUT /sessions/{sessionId}/donation`: a choice of the donation line on the member's side of a session's panel, a
+ * donation item's price with an amount of its own, or "Other amount" with the amount typed (PAY-18, `quotePrice`).
+ *
+ * It is quoted with the same lines the side quotes ({@see MemberSides::quote()}), for the people the form carries
+ * back and with the code kept; where the quote is answered, the choice is kept for the session ({@see
+ * PanelChoices}) in place of one kept before, and the side is drawn again from a fresh quote. Where it is refused,
+ * nothing is kept and the server's words are drawn under the line. An amount that cannot be read is sent to nobody.
+ * It acts in place ({@see ShowSession::YOURS}). The panel of a person let in with a session walk-in code offers no
+ * donation, so a press from it sends nothing.
  */
 final readonly class SetPanelDonation
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  MemberSides  $sides  The quote the side draws.
      * @param  PanelChoices  $choices  The code and the donation kept for the session.
      * @param  DonationLine  $donations  What the press chose.
@@ -49,7 +49,6 @@ final readonly class SetPanelDonation
      * Choose the donation.
      *
      * @param  Request  $request  The form: the price, the amount typed for "Other amount", and who was ticked.
-     * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {

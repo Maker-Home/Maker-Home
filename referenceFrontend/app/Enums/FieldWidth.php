@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * How wide a field of a form is drawn, as wide as what goes in it (docs/codingStandards.md, Pages): the one
+ * How wide a field of a form is drawn, as wide as what goes in it (`codingStandards.md`, Pages): the one
  * word a view gives `<x-field>`, never a measurement. The stylesheet holds the measurements
  * (public/assets/app.css, the field widths), and below the kit's small breakpoint every field takes the whole
  * width of its form.

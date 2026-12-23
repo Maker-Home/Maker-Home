@@ -20,8 +20,6 @@ final class ReimbursementWords
 {
     /**
      * Where a request stands, in a word.
-     *
-     * @param  ReimbursementRequest  $request  The request.
      */
     public static function state(ReimbursementRequest $request): string
     {
@@ -38,8 +36,6 @@ final class ReimbursementWords
     /**
      * The tone a request's state is drawn in: waiting as a warning, approved as a success, declined as a
      * danger, and withdrawn or voided as neutral.
-     *
-     * @param  ReimbursementRequest  $request  The request.
      */
     public static function tone(ReimbursementRequest $request): Tone
     {
@@ -53,8 +49,6 @@ final class ReimbursementWords
 
     /**
      * What was asked, and what was approved where it differs.
-     *
-     * @param  ReimbursementRequest  $request  The request.
      */
     public static function amount(ReimbursementRequest $request): string
     {
@@ -69,8 +63,6 @@ final class ReimbursementWords
 
     /**
      * The way a request is paid back, as approved once it is approved and as asked before.
-     *
-     * @param  ReimbursementRequest  $request  The request.
      */
     public static function method(ReimbursementRequest $request): string
     {
@@ -83,8 +75,6 @@ final class ReimbursementWords
 
     /**
      * What a request is for, with the class it names where it names one, for a line about it.
-     *
-     * @param  ReimbursementRequest  $request  The request.
      */
     public static function about(ReimbursementRequest $request): string
     {

@@ -53,7 +53,6 @@ final readonly class AgreementReturn
     /**
      * The address it comes back to.
      *
-     * @param  UrlGenerator  $urls  The routes.
      * @param  Addresses  $addresses  The session's page, by its id.
      */
     public function url(UrlGenerator $urls, Addresses $addresses): string

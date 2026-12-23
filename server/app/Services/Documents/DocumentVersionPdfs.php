@@ -15,16 +15,17 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 
 /**
- * The PDF of a version of an agreement given as one (AGR-1, AGR-2, SEC-17): the one stored file a
- * version of format `pdf` holds, kept by the files part under the purpose {@see PURPOSE} with the version as its
- * owner, kept, read and given through {@see StoredFiles} alone. The version is kept as written, so the files part
- * never removes its file, and it stands as long as the version does: what was signed can always be read. It goes
- * only with a version nobody signed that is deleted by its own rule (AGR-1, {@see removeWithVersion()}).
+ * The PDF of a version of an agreement given as one (AGR-1, AGR-2, SEC-17): the one stored file a version of
+ * format `pdf` holds, kept by the files part under the purpose {@see PURPOSE} with the version as its owner,
+ * kept, read and given through {@see StoredFiles} alone.
  *
- * The PDF is sent in base64 inside the publish, and every request, JSON included, is held to
- * `requestSizeLimitBytes` (25 MiB by default, by the middleware that limits a request's size); the base64 of
- * {@see MAX_BYTES} bytes is {@see BASE64_MAX} characters, 6,666,668, well inside it. The file is not kept encrypted, since an agreement holds no person's data,
- * so its record keeps the SHA-256 of its plain bytes: the digest of exactly what was signed.
+ * The version is kept as written, so the files part never removes its file, and it stands as long as the version
+ * does: what was signed can always be read. It goes only with a version nobody signed that is deleted by its own
+ * rule. The PDF is sent in base64 inside the publish, and every request, JSON
+ * included, is held to `requestSizeLimitBytes` (25 MiB by default, by the middleware that limits a request's
+ * size); the base64 of {@see MAX_BYTES} bytes is {@see BASE64_MAX} characters, 6,666,668, well inside it. The
+ * file is not kept encrypted, since an agreement holds no person's data, so its record keeps the SHA-256 of its
+ * plain bytes: the digest of exactly what was signed.
  */
 final readonly class DocumentVersionPdfs
 {

@@ -14,7 +14,7 @@ use App\Enums\Tone;
 /**
  * A block from registering for missed classes, and the no-shows behind it, in the words the admin's pages
  * use (EVT-21): a block's status as a short label with the kit's colour for it, a day as
- * the organization writes it (`Friday, December 18`), and a no-show's step and whether an excuse stands
+ * the organization writes it, the weekday, the month and the day, and a no-show's step and whether an excuse stands
  * on it. A value a newer server sends that this frontend's client does not know reads as its own words
  * ({@see Words}).
  */
@@ -91,8 +91,6 @@ final class NoShowWords
 
     /**
      * Whether a no-show has an appeal that waits (EVT-22), which its row reads as "Appealed".
-     *
-     * @param  RegistrationNoShow  $noShow  The no-show.
      */
     public static function appealWaits(RegistrationNoShow $noShow): bool
     {
@@ -124,7 +122,7 @@ final class NoShowWords
     }
 
     /**
-     * A moment as the day it falls on where the organization is: `Friday, December 18`.
+     * A moment as the day it falls on where the organization is: the weekday, the month and the day.
      *
      * @param  ?\DateTimeImmutable  $moment  The moment, or null where there is none.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -135,7 +133,7 @@ final class NoShowWords
     }
 
     /**
-     * A day the API gives (year-month-day) as the organization writes it: `Friday, December 18`.
+     * A day the API gives (year-month-day) as the organization writes it: the weekday, the month and the day.
      *
      * @param  ?string  $day  The day, or null where there is none.
      * @return string The day in words; the text as given where it is not a day.
@@ -152,8 +150,6 @@ final class NoShowWords
 
     /**
      * A block's length in words: `60 days`.
-     *
-     * @param  RegistrationBlock  $block  The block.
      */
     public static function length(RegistrationBlock $block): string
     {
@@ -162,8 +158,6 @@ final class NoShowWords
 
     /**
      * Why a block was declined or ended, where it says.
-     *
-     * @param  RegistrationBlock  $block  The block.
      */
     public static function reason(RegistrationBlock $block): string
     {
@@ -173,8 +167,6 @@ final class NoShowWords
     /**
      * Whether a no-show counts, in words: `No-show 2` with its step on the ladder where it counts, else
      * `Does not count`.
-     *
-     * @param  RegistrationNoShow  $noShow  The no-show.
      */
     public static function counts(RegistrationNoShow $noShow): string
     {

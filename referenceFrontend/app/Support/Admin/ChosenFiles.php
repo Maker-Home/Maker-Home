@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 /**
  * The files a form had chosen when a call of its save asked the dialog that confirms it is you
  * ({@see Reauthentications}). The form waits for the dialog from its fields alone, never a file's bytes, and
- * is sent again after it with no file. So each file chosen is noted among the form's fields as it is read
- * ({@see note()}): the note waits with the other fields, and the form sent again after the dialog knows which
+ * is sent again after it with no file. So each file chosen is noted among the form's fields as it is read:
+ * the note waits with the other fields, and the form sent again after the dialog knows which
  * file it had and has no more. Its save then asks for that file again beside its field, and never says it
  * was saved. A note posted with a form that no dialog sent again is not read.
  */

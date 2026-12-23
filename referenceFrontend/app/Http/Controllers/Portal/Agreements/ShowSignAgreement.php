@@ -35,24 +35,23 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/agreements/{documentId}/versions/{versionNumber}`: the page of its own that signs an
- * agreement, a document that must be signed (AGR-1, AGR-2,
- * AGR-5, CNT-7, `readDocument`, `readDocumentVersion`, `listPersonAgreements`): its title, the whole text of
- * the version the address names, as long as it is, drawn as that version is drawn ({@see VersionBody}),
- * and at its foot the name the person types as they sign it and one button; the signature names that same
- * version. It says that it is signed once and kept on their profile. Where the person is current in it
- * already it says so, with the day, and draws no form; where the document stands at a newer version than
- * the address names, it opens that one. A person current by an earlier version, whom the current one asks
- * to sign again by a day (AGR-3), is drawn the current version's text and form, with the day they signed
- * and the day they must sign by, so that they can sign ahead of it. It comes back to where it was opened
- * from ({@see AgreementReturn}). A person under 18 signs their own part here, and the page says a parent or
- * guardian signs it too (AGR-8, {@see MinorSignatures}); where their own part is signed and only the parent
- * or guardian's is left, it says so and draws no form.
+ * agreement, a document that must be signed (AGR-1, AGR-2, AGR-5, CNT-7, `readDocument`,
+ * `readDocumentVersion`, `listPersonAgreements`).
  *
- * A link sent before agreements were documents names a key in place of the document's id, and a key is no
- * id the server knows: an address that names no document the server has, or one that need not be signed,
- * goes to the profile, which lists the person's agreements with anything to sign, with the notice
- * {@see self::MOVED}. A version that is not there is the not-found page; any other refusal, a document or version the person
- * may not view among them, is drawn in the
+ * It draws the title, the whole text of the version the address names, as long as it is, as that version
+ * is drawn ({@see VersionBody}), and at its foot the name the person types as they sign it and one button;
+ * the signature names that same version. It says that it is signed once and kept on their profile. Where
+ * the person is current in it already it says so, with the day, and draws no form; where the document
+ * stands at a newer version than the address names, it opens that one. A person current by an earlier
+ * version, whom the current one asks to sign again by a day (AGR-3), is drawn the current version's text
+ * and form, with the day they signed and the day they must sign by, so that they can sign ahead of it. It
+ * comes back to the page it was opened from ({@see AgreementReturn}). A person under 18 signs their own
+ * part here, and the page says a parent or guardian signs it too (AGR-8, {@see MinorSignatures}); where
+ * their own part is signed and only the parent or guardian's is left, it says so and draws no form. An
+ * address that names a key in place of the document's id, which is no id the server knows, a document the
+ * server has not, or one that need not be signed goes to the profile, which lists the person's agreements
+ * with anything to sign, with the notice {@see self::MOVED}. A version that is not there is the not-found
+ * page; any other refusal, a document or version the person may not view among them, is drawn in the
  * server's words.
  */
 final readonly class ShowSignAgreement
@@ -63,7 +62,7 @@ final readonly class ShowSignAgreement
     /** What the profile says where a link names no agreement the server gives. */
     public const string MOVED = 'Agreement link moved';
 
-    /** What a document's id looks like; a link sent before names a key, which never does. */
+    /** What a document's id looks like; a key, which some links name in its place, never does. */
     public const string DOCUMENT_ID = Ids::REGEX;
 
     /** What the page of a person under 18 adds. */
@@ -103,8 +102,7 @@ final readonly class ShowSignAgreement
      * The page.
      *
      * @param  Request  $request  The page's request, which may name the session to come back to.
-     * @param  string  $documentId  The agreement's document id; a key, in a link sent before.
-     * @param  string  $versionNumber  The version's number.
+     * @param  string  $documentId  The agreement's document id, or a key, which some links name.
      *
      * @throws NotFoundHttpException When the server has no such version to give.
      */
@@ -161,10 +159,8 @@ final readonly class ShowSignAgreement
     }
 
     /**
-     * The profile, with the notice that the link no longer works, for an address that names no agreement
+     * The profile, with the notice that the link does not work, for an address that names no agreement
      * the server gives.
-     *
-     * @param  Request  $request  The request.
      */
     private function moved(Request $request): RedirectResponse
     {

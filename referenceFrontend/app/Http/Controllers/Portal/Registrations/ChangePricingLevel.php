@@ -32,7 +32,6 @@ use Illuminate\Http\Request;
  * an instructor's goes on to the page that shows the code the person scans to pay on their own phone
  * ({@see ShowOptionPaymentCode}). Until it is paid the registration keeps its option. The form's key is sent
  * once, and a refusal goes back to the form in the server's words.
- *
  * Where the form chose the saved card, a person's own or, by an admin, the payer's (PAY-19), the press sends
  * the amount the page drew for that option as `expectedTotal`, so the card is charged only that, and the
  * server charges it at once and answers the charge: the press waits for it a few reads ({@see ChargeWait}),
@@ -55,7 +54,6 @@ final readonly class ChangePricingLevel
     public const string BACK_LABEL = 'Back to your registrations';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  PurchaseCheckouts  $checkouts  The start of the checkout of a dearer option.
      * @param  OptionPayments  $payments  The secret of a purchase whose code the person scans.

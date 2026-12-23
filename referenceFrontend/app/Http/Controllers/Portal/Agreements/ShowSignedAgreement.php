@@ -25,8 +25,8 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/profile/agreements/{signatureId}`: one agreement the person signed, opened from their
- * profile to read (POR-9, AGR-1, AGR-2, D297): the title of the version they signed, its
+ * `GET /portal/profile/agreements/{signatureId}`: one agreement the person signed, to read (POR-9, AGR-1,
+ * AGR-2): the title of the version they signed, its
  * number, the day and time they signed it in the organization's time, the name they typed, and the whole
  * text of that version, drawn as that version is drawn ({@see VersionBody}), whether or not it is still
  * the current one. A signature that does not count, typed before the email address was confirmed, says so. It
@@ -67,8 +67,6 @@ final readonly class ShowSignedAgreement
     /**
      * The page.
      *
-     * @param  string  $signatureId  The signature's id.
-     *
      * @throws NotFoundHttpException When the signature is not the person's, or its version is not there.
      */
     public function __invoke(string $signatureId): Response
@@ -107,7 +105,6 @@ final readonly class ShowSignedAgreement
      * The agreement and the signature of it that the id names, among the person's own; null where none is.
      *
      * @param  PersonAgreementList  $agreements  The person's agreements.
-     * @param  string  $signatureId  The signature's id.
      * @return array{0: PersonAgreement, 1: AgreementSignature}|null
      */
     private static function find(PersonAgreementList $agreements, string $signatureId): ?array

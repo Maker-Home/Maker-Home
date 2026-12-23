@@ -30,7 +30,6 @@ final readonly class WithdrawInstructorApplication
     public const string WITHDRAWN = 'Application withdrawn';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The Teaching page.
      */
@@ -43,7 +42,6 @@ final readonly class WithdrawInstructorApplication
     /**
      * The press.
      *
-     * @param  Request  $request  The form.
      * @param  string  $instructorApplicationId  The application.
      */
     public function __invoke(Request $request, string $instructorApplicationId): RedirectResponse

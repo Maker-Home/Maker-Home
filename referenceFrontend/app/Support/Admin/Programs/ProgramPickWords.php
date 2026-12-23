@@ -9,8 +9,7 @@ use App\ApiClient\ProgramType;
 use App\Support\Admin\SystemWords;
 
 /**
- * The words a row of the field Program says of a program (EVT-1;
- * App\Http\Controllers\Admin\Picks\SearchPrograms): its type, and the line that tells two alike apart, its
+ * The words a row of the field Program says of a program (EVT-1): its type, and the line that tells two alike apart, its
  * next session and, for a class, how many instructors it has; and the words of the row New program….
  */
 final readonly class ProgramPickWords

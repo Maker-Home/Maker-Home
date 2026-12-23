@@ -8,10 +8,10 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The page a no-show's appeal link answers with, at its own address, when it no longer stands
- * (EVT-22, SEC-32), whatever the cause: an appeal was sent with it, its last day passed, the
- * no-show was excused, or it was never one. It calls nothing, says that a person who already appealed will
- * be told, and offers to sign in to see it.
+ * The page a no-show's appeal link answers with, at its own address, when it does not stand, whatever the cause: an
+ * appeal was sent with it, its last day passed, the no-show was excused, or it was never one (EVT-22, SEC-32).
+ *
+ * It calls nothing, says that a person who already appealed will be told, and offers to sign in to see it.
  */
 final readonly class ShowNoShowAppealLinkNotWorking
 {

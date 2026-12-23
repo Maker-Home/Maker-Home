@@ -46,7 +46,6 @@ final readonly class ScheduleSession
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who schedules it.
      * @param  OrganizationTime  $time  Reads the date and the times typed.
      * @param  FormOutcome  $outcome  Where the browser goes next.
@@ -62,8 +61,6 @@ final readonly class ScheduleSession
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -109,7 +106,6 @@ final readonly class ScheduleSession
     /**
      * What the form asks the server, or the fields it cannot send yet, each marked.
      *
-     * @param  Request  $request  The form's request.
      * @param  ?SchedulableProgram  $program  The program chosen; null where none the person teaches was.
      */
     private function body(Request $request, ?SchedulableProgram $program): CreateSessionRequest|Refusal

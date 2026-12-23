@@ -191,8 +191,6 @@ final class OnItsWayWords
     /**
      * A day the server sends as `Y-m-d`, as a line says it: "Tuesday, March 3". A day this frontend cannot
      * read is said as it came.
-     *
-     * @param  string  $day  The day.
      */
     public static function day(string $day): string
     {

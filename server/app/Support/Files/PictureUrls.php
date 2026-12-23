@@ -28,7 +28,6 @@ final readonly class PictureUrls
     /**
      * The address of `readPersonPhoto`: the picture a person is shown by.
      *
-     * @param  PublicId  $personId  The person.
      * @param  \DateTimeInterface  $keptAt  When the picture on file now was kept.
      */
     public function ofPerson(PublicId $personId, \DateTimeInterface $keptAt): string
@@ -39,7 +38,6 @@ final readonly class PictureUrls
     /**
      * The address of `readPersonPrivatePhoto`: the private photo on record.
      *
-     * @param  PublicId  $personId  The person.
      * @param  \DateTimeInterface  $takenAt  When the picture on record now was taken.
      */
     public function ofPrivatePhoto(PublicId $personId, \DateTimeInterface $takenAt): string
@@ -50,7 +48,6 @@ final readonly class PictureUrls
     /**
      * The address of `readSessionInstructorPhoto`: the photo an instructor of a session gave.
      *
-     * @param  PublicId  $sessionId  The session.
      * @param  PublicId  $personId  The instructor.
      * @param  \DateTimeInterface  $keptAt  When the picture on file now was kept.
      */
@@ -62,7 +59,6 @@ final readonly class PictureUrls
     /**
      * The address of `readRegistrationPhoto`: the photo a roster shows of a person registered.
      *
-     * @param  PublicId  $registrationId  The registration.
      * @param  \DateTimeInterface  $keptAt  When the picture the roster gives was kept.
      */
     public function ofRegistration(PublicId $registrationId, \DateTimeInterface $keptAt): string
@@ -84,7 +80,6 @@ final readonly class PictureUrls
     /**
      * The address of the website directory's photo of a person.
      *
-     * @param  PublicId  $personId  The person.
      * @param  \DateTimeInterface  $keptAt  When the picture on file now was kept.
      */
     public function ofWebsiteDirectoryListing(PublicId $personId, \DateTimeInterface $keptAt): string
@@ -96,7 +91,6 @@ final readonly class PictureUrls
      * The address of `readProgramPicture`: a program's picture.
      *
      * @param  string  $programId  The program's public id.
-     * @param  PublicId  $pictureId  The picture.
      */
     public function ofProgramPicture(string $programId, PublicId $pictureId): string
     {
@@ -105,9 +99,6 @@ final readonly class PictureUrls
 
     /**
      * The address of `readItemPicture`: a picture of an item.
-     *
-     * @param  PublicId  $itemId  The item.
-     * @param  PublicId  $pictureId  The picture.
      */
     public function ofItemPicture(PublicId $itemId, PublicId $pictureId): string
     {
@@ -117,9 +108,6 @@ final readonly class PictureUrls
     /**
      * The address of `readReimbursementReceipt`: a picture of a reimbursement request's receipt. A receipt is
      * never replaced, so its address changes by its path alone.
-     *
-     * @param  PublicId  $requestId  The request.
-     * @param  PublicId  $receiptId  The receipt.
      */
     public function ofReimbursementReceipt(PublicId $requestId, PublicId $receiptId): string
     {
@@ -129,8 +117,6 @@ final readonly class PictureUrls
     /**
      * The address of `readSessionReviewPicture`: a picture added to a session review, read under its own collection,
      * so its address names no review.
-     *
-     * @param  PublicId  $pictureId  The picture.
      */
     public function ofSessionReviewPicture(PublicId $pictureId): string
     {
@@ -139,9 +125,6 @@ final readonly class PictureUrls
 
     /**
      * The address of `readProgramReviewPicture`: an approved picture of a review of a session of a program.
-     *
-     * @param  PublicId  $programId  The program.
-     * @param  PublicId  $pictureId  The picture.
      */
     public function ofProgramReviewPicture(PublicId $programId, PublicId $pictureId): string
     {
@@ -152,7 +135,6 @@ final readonly class PictureUrls
      * The path of a program's picture, under the API or the reference frontend's address alike.
      *
      * @param  string  $programId  The program's public id.
-     * @param  PublicId  $pictureId  The picture.
      */
     public static function programPicturePath(string $programId, PublicId $pictureId): string
     {

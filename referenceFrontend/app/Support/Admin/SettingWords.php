@@ -163,7 +163,7 @@ final class SettingWords
      * sent on it until one is. Null for any other setting.
      *
      * @param  string  $key  The setting's key.
-     * @param  ?Organization  $organization  The organization as the API answers it, which names each channel's transport; null where it was not read.
+     * @param  ?Organization  $organization  The organization as the API answers it, which names each channel's transport; null where the read was refused.
      */
     public static function transport(string $key, ?Organization $organization): ?string
     {

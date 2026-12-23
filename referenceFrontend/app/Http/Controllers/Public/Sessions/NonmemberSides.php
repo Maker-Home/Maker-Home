@@ -36,31 +36,28 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Reads what the nonmember's side of a session's panel draws for a visitor ({@see NonmemberSide}), from
- * the session as readSession answered it and, where this browser holds seats at the session
- * ({@see HeldPurchases}), from the purchase as readPurchase answers it. Every fact is the server's:
+ * Reads what the nonmember's side of a session's panel draws for a visitor ({@see NonmemberSide}), from the session
+ * as readSession answered it and, where this browser holds seats at the session ({@see HeldPurchases}), from the
+ * purchase as readPurchase answers it.
  *
- * - **The form:** what the session asks of a person who registers without signing in, `dateOfBirthAsked`,
- *   and whether children may come, which its age lines say: some band under 18 that may come at all.
- *   Nothing of a child is drawn until "Add a child" is pressed; the date of birth is then asked of the
- *   parent too, since a guardian is an adult.
- * - **The held seats:** how many, until when (`expiresAt`, in the organization's time), each agreement
- *   the purchase asks, for whom and whether it is signed, the total it was priced at, and each line a
- *   rule changed with its adjustments, and a donation added. While no payment is under way, the donation line
- *   under the code (PAY-18), where a donation is offered, and the discount code, applied or not
- *   as `discountCodeApplied` says, with the refusal of its last press beside it; where it is not drawn,
- *   or the seats are no longer held, that refusal is drawn at the top of the side.
- * - **How it stands:** an open purchase whose time is past is one whose payment is still going through; a
- *   completed one is the confirmation, and one paid and not given says the server's words, each drawn so
- *   for a while and then forgotten ({@see HeldPurchases::stillShown()}); one that ran out or was let go is
- *   forgotten and the form drawn again, saying so where it ran out.
- * - **The address:** the held step shows back the email address typed, where the confirmation goes.
- * - **The waiting list:** where the session's seats say its waiting list is open (`seats.waitlistOpen`),
- *   the form joins it in place of registering (EVT-31).
- * - **A session walk-in** (EVT-40): for a person an instructor lets in with a code, the form registers
- *   whatever the waiting list says, and brings no guest; it offers "Add a child" and its rows as without a
- *   code, and the held step shows the total before Pay. Whether there is something to pay is the code's
- *   read's own amount ({@see WalkInCodes::amount()}).
+ * Every fact is the server's: - The form: what the session asks of a person who registers without signing in,
+ * `dateOfBirthAsked`, and whether children may come, which its age lines say: some band under 18 that may come at
+ * all. Nothing of a child is drawn until "Add a child" is pressed; the date of birth is then asked of the parent
+ * too, since a guardian is an adult. - The held seats: how many, until when (`expiresAt`, in the organization's
+ * time), each agreement the purchase asks, for whom and whether it is signed, the total it was priced at, and each
+ * line a rule changed with its adjustments, and a donation added. While no payment is under way, the donation line
+ * under the code (PAY-18), where a donation is offered, and the discount code, applied or not as
+ * `discountCodeApplied` says, with the refusal of its last press beside it; where it is not drawn, or the seats are
+ * not held any more, that refusal is drawn at the top of the side. - How it stands: an open purchase whose time is
+ * past is one whose payment is still going through; a completed one is the confirmation, and one paid and not given
+ * says the server's words, each drawn so for a while and then forgotten ({@see HeldPurchases::stillShown()}); one
+ * that ran out or was let go is forgotten and the form drawn again, saying so where it ran out. - The address: the
+ * held step shows back the email address typed, where the confirmation goes. - The waiting list: where the
+ * session's seats say its waiting list is open (`seats.waitlistOpen`), the form joins it in place of registering
+ * (EVT-31). - A session walk-in (EVT-40): for a person an instructor lets in with a code, the form registers
+ * whatever the waiting list says, and brings no guest; it offers "Add a child" and its rows as without a code, and
+ * the held step shows the total before Pay. Whether there is something to pay is the code's read's own amount
+ * ({@see WalkInCodes::amount()}).
  */
 final readonly class NonmemberSides
 {
@@ -149,9 +146,6 @@ final readonly class NonmemberSides
 
     /**
      * Forget the purchase of a session, which is over, and give the side.
-     *
-     * @param  Session  $session  The session.
-     * @param  NonmemberSide  $side  The side to draw.
      */
     private function ended(Session $session, NonmemberSide $side): NonmemberSide
     {
@@ -166,7 +160,6 @@ final readonly class NonmemberSides
      * joins it, with that the session is full where its seats stand full.
      *
      * @param  Request  $request  The page's request.
-     * @param  Session  $session  The session.
      * @param  string  $closing  The closing line.
      * @param  ?ShownRefusal  $refusal  The refusal of the last press.
      * @param  ?string  $done  What the last press did.
@@ -211,7 +204,6 @@ final readonly class NonmemberSides
      * The held step.
      *
      * @param  Request  $request  The page's request.
-     * @param  Session  $session  The session.
      * @param  Purchase  $purchase  The purchase, open and within its time.
      * @param  ?string  $email  The email address typed, which the confirmation goes to.
      * @param  string  $closing  The closing line.
@@ -337,8 +329,6 @@ final readonly class NonmemberSides
 
     /**
      * Whether children may come: some band of the session's age lines under 18 may come at all.
-     *
-     * @param  Session  $session  The session.
      */
     public static function takesChildren(Session $session): bool
     {
@@ -383,8 +373,6 @@ final readonly class NonmemberSides
     /**
      * Whether a nonmember has anything to pay: of any pricing level the session offers, the nonmember's
      * price or the materials fee is more than nothing.
-     *
-     * @param  Session  $session  The session.
      */
     public static function paid(Session $session): bool
     {

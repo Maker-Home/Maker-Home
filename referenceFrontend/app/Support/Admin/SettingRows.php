@@ -7,8 +7,8 @@ namespace App\Support\Admin;
 /**
  * A structured setting whose value is a list of objects of named fields, as its page draws it: a list of
  * like rows the admin adds to and removes from (<x-repeater>), each row one object, each field a text
- * field, a whole number or a choice, in place of the JSON field (OPS-16,
- * docs/codingStandards.md, Pages). Rows whose order is the setting's are put in order too (`ordered`), each
+ * field, a whole number or a choice, in place of the JSON field (OPS-16, codingStandards.md, Pages). Rows
+ * whose order is the setting's are put in order too (`ordered`), each
  * a block of its fields; rows whose order is not are a table (`columns`), a field to a column. Save sends
  * the rows as the setting's whole value, ordered rows in the order of their positions, a row left wholly
  * empty left out, and a whole number as a number where it reads as one; the server checks the value against
@@ -21,7 +21,7 @@ final readonly class SettingRows
     /** The rows' field in the form, each `rows[<place>][<field>]`. */
     public const string FIELD = 'rows';
 
-    /** Each row's field of position, which sets the order with script off (public/assets/orderRows.js). */
+    /** Each row's field of position, which sets the order with script off. */
     public const string POSITION = 'position';
 
     /**

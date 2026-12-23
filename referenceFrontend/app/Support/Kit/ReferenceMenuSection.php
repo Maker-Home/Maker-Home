@@ -6,14 +6,14 @@ namespace App\Support\Kit;
 
 /**
  * One section of the menu of Frontend components ({@see ReferenceMenu}): its heading and its entries, in the
- * order the menu shows them. The layout draws it as a group of the menu (<x-menu.group>).
+ * order the menu shows them.
  */
 final readonly class ReferenceMenuSection
 {
     /**
      * @param  string  $key  The section's key, which its test id carries.
      * @param  string  $label  Its heading.
-     * @param  list<ReferenceMenuEntry>  $entries  Its entries.
+     * @param  list<ReferenceMenuEntry>  $entries
      */
     public function __construct(
         public string $key,

@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/payments/invoices/{invoiceId}/saved-method-charges`: pay one of the member's own invoices
- * with their saved card (POR-6, PAY-16, PAY-32, D222, `payInvoiceWithSavedMethod`). Their
+ * with their saved card (POR-6, PAY-16, PAY-32, `payInvoiceWithSavedMethod`). Their
  * credit is spent first, and the form carries back the amount the page drew for the card, the invoice's
  * `amountDue`, as `expectedTotal` ({@see AmountShown}), which every press sends, so the card is charged only what the page showed: where
  * the server's figure has changed, it is refused in its words and nothing is charged. The charge is
@@ -45,7 +45,6 @@ final readonly class PayWithSavedMethod
     public const string PAID_WITH_CREDIT = 'Invoice paid';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is paying.
      * @param  FormOutcome  $outcome  Back to the Billing page with a refusal.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
@@ -61,9 +60,6 @@ final readonly class PayWithSavedMethod
 
     /**
      * Order the charge.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $invoiceId  The invoice's id.
      */
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {

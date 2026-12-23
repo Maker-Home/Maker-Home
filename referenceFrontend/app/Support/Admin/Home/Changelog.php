@@ -19,7 +19,6 @@ use Psr\Log\LoggerInterface;
 final readonly class Changelog
 {
     /**
-     * @param  string  $path  The file.
      * @param  ClockInterface  $clock  The time now, against which an entry is too old.
      * @param  LoggerInterface  $log  Where a file that cannot be read is logged.
      */

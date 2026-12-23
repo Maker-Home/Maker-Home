@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * What a field of the kit takes (<x-field>, docs/codingStandards.md, Pages): a line typed in one of the
+ * What a field of the kit takes (<x-field>, `codingStandards.md`, Pages): a line typed in one of the
  * browser's input types, a box of lines, a choice from a list, a box ticked or a switch, or a file.
  */
 enum FieldType: string

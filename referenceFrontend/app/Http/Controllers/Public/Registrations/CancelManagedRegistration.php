@@ -15,13 +15,14 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /registrations/{registrationId}/cancellation`: the press on the page the link that manages a
- * registration opens (EVT-7, SEC-32, `cancelRegistration`). With the link's token, and
- * the form's idempotency key so a second press cancels once, it cancels that one registration, and the
- * server gives back what the session's terms say. It goes back to the page, which says it is canceled and
- * what is given back; a refusal goes back there in the server's words. Later registrations that rest on
- * this one are canceled with it as the person's own page cancels them ({@see Cancellations}). Where the
- * browser holds no token for the registration, the page says to open the link again.
+ * `POST /registrations/{registrationId}/cancellation`: the press on the page the link that manages a registration
+ * opens (EVT-7, SEC-32, `cancelRegistration`).
+ *
+ * With the link's token, and the form's idempotency key so a second press cancels once, it cancels that one
+ * registration, and the server gives back what the session's terms say. It goes back to the page, which says it is
+ * canceled and what is given back; a refusal goes back there in the server's words. Later registrations that rest
+ * on this one are canceled with it as the person's own page cancels them ({@see Cancellations}). Where the browser
+ * holds no token for the registration, the page says to open the link again.
  */
 final readonly class CancelManagedRegistration
 {
@@ -46,7 +47,6 @@ final readonly class CancelManagedRegistration
      * Cancel.
      *
      * @param  Request  $request  The form: its idempotency key.
-     * @param  string  $registrationId  The registration the link is for.
      */
     public function __invoke(Request $request, string $registrationId): RedirectResponse
     {

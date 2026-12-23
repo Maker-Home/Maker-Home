@@ -12,18 +12,18 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * A stored file as an answer (SEC-17, SEC-62, decision 51 of the plan): sent as an
+ * A stored file as an answer (SEC-17, SEC-62): sent as an
  * attachment, never shown as a page, and marked as something nothing along the way may keep. It carries
  * its type as its bytes decided it, tells the browser not to guess another (`nosniff`), and puts it in a
  * sandbox with no source of its own, so a file opened in place anyway runs nothing. Its bytes are
- * streamed as they are read, decrypted where it was kept encrypted; a file found damaged part way is cut
+ * streamed as they are read, decrypted where the file is kept encrypted; a file found damaged part way is cut
  * off before its last part, never sent whole. A file of a person's record names that person and the
  * class its purpose declares, so the API layer decides whether the caller is given it (SEC-10).
  *
  * A file asked for from a byte inside it to its end, as a download that was cut is taken up, is answered
  * 206 with those bytes and their `Content-Range` (RFC 9110, section 14.4); the whole file is still read
  * and proved from its first byte ({@see OpenedFile::parts()}). Which ranges an operation answers so is its
- * own to decide (section 14.2).
+ * own to decide (RFC 9110, section 14.2).
  */
 final readonly class StoredFileDownload implements Responsable
 {
@@ -31,7 +31,6 @@ final readonly class StoredFileDownload implements Responsable
     public const string CACHE_CONTROL = 'no-store';
 
     /**
-     * @param  OpenedFile  $file  The file.
      * @param  string  $name  The name it is saved under, without its extension, which its type gives.
      * @param  ?PublicId  $personId  The person its record belongs to; null for a record that is no person's.
      * @param  ?VisibilityClass  $visibility  The class a caller must see of that person to be answered
@@ -64,7 +63,6 @@ final readonly class StoredFileDownload implements Responsable
         $file = $this->file;
         $from = $this->from;
         $response = new StreamedResponse(static function () use ($file, $from): void {
-            // The answer's body is the file itself, written to the output as it is read.
             $output = fopen('php://output', 'wb');
             if ($output === false) {
                 throw new \RuntimeException('The answer\'s output could not be opened.');

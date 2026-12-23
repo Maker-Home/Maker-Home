@@ -10,22 +10,21 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use Illuminate\Http\Request;
 
 /**
- * The content security policy of a checkout page (SEC-18, SEC-19, PAY-2, decision 58 of the
- * phase 2 plan): the strict policy every page carries, with the outside hosts the checkout's payment
- * plugin names added, each under the directive it is for: scripts, frames, connections, images, styles and
- * fonts. The checkout page names the hosts on its own request ({@see allow()}), and the one middleware that
- * writes the policy ({@see ContentSecurityHeaders}) asks for it here, for a page under `/checkout` alone:
- * every other page keeps the strict policy whatever its request carries. A host comes as the server gives
- * it, a host's name in lower case such as `js.example.com`, with a wildcard only as its first label and
- * only before two labels or more, and is allowed over HTTPS alone, written `https://js.example.com`: so
- * nothing a plugin names can open the policy wider than that host, or the hosts under one domain, over
- * HTTPS. Anything else, such as an address with a scheme or a path, is left out.
+ * The content security policy of a checkout page (SEC-18, SEC-19, PAY-2): the strict policy every page
+ * carries, with the outside hosts the checkout's payment plugin names added, each under the directive it is
+ * for: scripts, frames, connections, images, styles and fonts.
  *
- * Where the checkout's presentation names the attribute its company's script reads a nonce from, the page
- * makes a nonce for its one answer ({@see makeNonce()}) and keeps it here ({@see allowNonce()}), and the
+ * The hosts are named on the page's own request, and the one middleware that writes the policy
+ * ({@see ContentSecurityHeaders}) asks for it here, for a page under `/checkout` alone: every other page
+ * keeps the strict policy whatever its request carries. A host comes as the server gives it, a host's name
+ * in lower case such as `js.example.com`, with a wildcard only as its first label and only before two labels
+ * or more, and is allowed over HTTPS alone, written `https://js.example.com`: so nothing a plugin names can
+ * open the policy wider than that host, or the hosts under one domain, over HTTPS. Anything else, such as
+ * an address with a scheme or a path, is left out. Where the checkout's presentation names the attribute its
+ * company's script reads a nonce from, the page makes a nonce for its one answer and keeps it here, and the
  * policy names it in `script-src` and `style-src`, so the elements that script writes into the page run.
- * The nonce is never logged. A page that keeps none has its policy exactly as before, and the policy never
- * allows inline script or style by any other means.
+ * The nonce is never logged. A page that keeps none has the strict policy, and the policy never allows
+ * inline script or style by any other means.
  */
 final class CheckoutPageHosts
 {
@@ -73,7 +72,6 @@ final class CheckoutPageHosts
     /**
      * Let the answer to this request allow the hosts given, in addition to any named already.
      *
-     * @param  Request  $request  The checkout page's request.
      * @param  CheckoutsHosts  ...$hosts  The hosts the checkout's presentation and its plugin's script name.
      */
     public static function allow(Request $request, CheckoutsHosts ...$hosts): void
@@ -97,19 +95,13 @@ final class CheckoutPageHosts
      * where it is one the page may write: `data-` and then lower-case letters, digits and hyphens, at most
      * 64 characters. Null where none is given or the name is not of that form, and the page then makes no
      * nonce.
-     *
-     * @param  ?string  $given  The name the presentation gives.
      */
     public static function nonceAttribute(?string $given): ?string
     {
         return $given !== null && strlen($given) <= self::NONCE_ATTRIBUTE_MAX_LENGTH && preg_match(self::NONCE_ATTRIBUTE, $given) === 1 ? $given : null;
     }
 
-    /**
-     * A new nonce, for one answer alone: 128 bits from the random source, in base 64.
-     *
-     * @param  RandomSource  $random  The operating system's random source.
-     */
+    /** A new nonce, for one answer alone: 128 bits from the random source, in base 64. */
     public static function makeNonce(RandomSource $random): string
     {
         return base64_encode($random->bytes(self::NONCE_BYTES));
@@ -118,9 +110,6 @@ final class CheckoutPageHosts
     /**
      * Let the answer to this request allow the nonce given in its scripts and its styles. A value that is
      * not of a nonce's form is not kept.
-     *
-     * @param  Request  $request  The checkout page's request.
-     * @param  string  $nonce  The nonce made for this answer.
      */
     public static function allowNonce(Request $request, #[\SensitiveParameter] string $nonce): void
     {
@@ -132,8 +121,6 @@ final class CheckoutPageHosts
     /**
      * The policy for the answer to a request: the strict one, with the hosts a checkout page allowed and
      * the nonce it made.
-     *
-     * @param  Request  $request  The request answered.
      */
     public static function for(Request $request): string
     {
@@ -170,7 +157,6 @@ final class CheckoutPageHosts
     /**
      * The hosts the request allows so far, by the API's name of each list.
      *
-     * @param  Request  $request  The request.
      * @return array<string, list<string>>
      */
     private static function allowed(Request $request): array

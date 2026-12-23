@@ -12,7 +12,7 @@ use App\ApiClient\Money;
  * decimals (`$1,000.00`, `$15.00`, `€12.50`); a currency with no symbol here is written with its code after
  * the amount (`1,000.00 CHF`, `2,500 JPY`). This is the one formatter of the frontend for an amount a
  * person reads. In a form's field, an amount is its whole units with the currency's decimals and nothing
- * else (`1000.00`). The API counts every amount in minor units (docs/codingStandards.md, API). How many
+ * else (`1000.00`). The API counts every amount in minor units (codingStandards.md, API). How many
  * minor units make a whole is ISO 4217's: two for most currencies, and the exceptions are listed here, a
  * copy of the server's table, which is the one truth; a test of the server holds the two the same.
  * Text is turned into minor units by its digits alone, never through a float, so no amount is rounded on
@@ -102,7 +102,6 @@ final class MoneyAmount
      * One amount less another of the same currency: the frontend's one subtraction of money, for a figure
      * a page shows that its answer does not give.
      *
-     * @param  Money  $amount  The amount.
      * @param  Money  $taken  What is taken from it.
      *
      * @throws \InvalidArgumentException When the two are of different currencies.
@@ -121,7 +120,6 @@ final class MoneyAmount
      * the same currency: `1 - amount / (times * than)`, for a saving a page shows that its answer does not
      * give. Below zero where it is more; null where what it is set against is nothing.
      *
-     * @param  Money  $amount  The amount.
      * @param  Money  $than  The amount it is set against, once.
      * @param  int  $times  How many times of it, at least 1.
      *

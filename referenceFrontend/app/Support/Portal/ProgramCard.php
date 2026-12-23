@@ -9,16 +9,16 @@ use App\ApiClient\SessionNamed;
 use App\Enums\CalendarSeats;
 
 /**
- * One program's card on the member's page of classes (EVT-17, POR-8), from the program as
- * listPrograms answers it to the person: its first category as the mark, or "Class"; its name; who can come
- * ({@see SessionRequestWords::whoCanCome()}); one line with its dot; and what its one button says; with its
- * categories and whether a class of it is coming, by which the catalog groups and keeps it
- * ({@see ClassCatalog}). Every fact is the server's; this chooses only the words.
+ * One program's card on the member's page of classes (EVT-17, POR-8), from the program as listPrograms
+ * answers it to the person.
  *
- * - **The line:** green, "Next class" and its day, where the server names a class coming; else amber,
- *   "You're interested", where the person has an open request for it; else grey, "Nothing scheduled".
- * - **The button:** "Details" where a class is coming or the person has asked; "I'm interested!", as
- *   the main type of button, where the server's `yours` says they may ask now; "Details" otherwise.
+ * It holds the program's first category as the mark, or "Class"; its name; who can come
+ * ({@see SessionRequestWords::whoCanCome()}); one line with its dot; what its one button says; and its
+ * categories and whether a class of it is coming. Every fact is the server's; this chooses only the words.
+ * The line is green, "Next class" and its day, where the server names a class coming; else amber, "You're
+ * interested", where the person has an open request for it; else grey, "Nothing scheduled". The button says
+ * "Details" where a class is coming or the person has asked; "I'm interested!", as the main type of button,
+ * where the server's `yours` says they may ask now; "Details" otherwise.
  */
 final readonly class ProgramCard
 {

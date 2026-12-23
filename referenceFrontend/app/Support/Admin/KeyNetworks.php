@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 /**
  * A key's allowed networks on the admin's pages (API-22, SEC-60): in words, as the
  * Hardware page and a key's page say them, and as the fields of a key's form send them. The form has a
- * box, Building network ({@see BUILDING_FIELD}), and a box of text with one IP address or range on each
- * line ({@see RANGES_FIELD}). Both left blank mean the key is used from any network.
+ * box, Building network, and a box of text with one IP address or range on each line. Both left blank mean
+ * the key is used from any network.
  */
 final readonly class KeyNetworks
 {
@@ -39,8 +39,6 @@ final readonly class KeyNetworks
 
     /**
      * What a key's form sent: each line trimmed, the empty ones left out.
-     *
-     * @param  Request  $request  The form.
      */
     public static function sent(Request $request): self
     {
@@ -87,8 +85,6 @@ final readonly class KeyNetworks
 
     /**
      * Whether another names the same networks, in the same order.
-     *
-     * @param  self  $other  The other.
      */
     public function same(self $other): bool
     {

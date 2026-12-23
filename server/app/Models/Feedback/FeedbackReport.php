@@ -22,13 +22,13 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A feedback report (ADM-19): what a signed-in person sent with the Feedback button. The
- * person, when it arrived and the release the server ran are the server's own facts; everything else is what
- * the page said, kept as the page's claim. Whether it is new is worked out from how it was closed, never
- * stored apart. Its screenshot and recording are stored files of it. Written only through
- * {@see FeedbackReports}.
+ * A feedback report (ADM-19): what a signed-in person sent about a page.
  *
- * It belongs to the person who sent it, whose relationship to a caller the permission function reads.
+ * The person, when it arrived and the release the server ran are the server's own facts; everything else is
+ * what the page said, kept as the page's claim. Whether it is new is worked out from how it was closed, never
+ * stored apart. Its screenshot and recording are stored files of it. Written only through
+ * {@see FeedbackReports}. It belongs to the person who sent it, whose relationship to a caller the permission
+ * function reads.
  *
  * @property int $id
  * @property string $public_id

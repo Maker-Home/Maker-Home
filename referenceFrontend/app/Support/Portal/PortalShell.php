@@ -6,7 +6,7 @@ namespace App\Support\Portal;
 
 /**
  * The files of the portal's installable, offline shell (POR-2, POR-3, ACC-28;
- * docs/codingStandards.md, JavaScript): the portal's own script, the badge's script and the QR code
+ * `codingStandards.md`, JavaScript): the portal's own script, the badge's script and the QR code
  * encoder it draws with, the service worker's source, the generic icons, and the version that ties the
  * service worker to what it keeps.
  *

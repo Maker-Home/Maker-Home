@@ -15,8 +15,8 @@ use App\Support\Feedback\SentReport;
 use App\Support\Refusal;
 
 /**
- * Send a feedback report (ADM-19): what a signed-in person sends with the Feedback button on a
- * page of a frontend, which passes the Feedback widget's request on as the person. The report is the
+ * Send a feedback report (ADM-19): what a signed-in person sends from a page of a frontend, which passes the
+ * Feedback widget's request on as the person. The report is the
  * widget's JSON text and is read here, held to the protocol's caps; its screenshot and recording are kept with
  * it, each refused for a type or a size a report does not take, and then nothing is stored. The sender, the
  * time it arrived and the release the server runs are the server's own; the rest is the page's claim. The id
@@ -26,9 +26,7 @@ use App\Support\Refusal;
 final readonly class SendFeedbackReport
 {
     /**
-     * @param  PersonRepository  $people  The person who sends it.
-     * @param  FeedbackReports  $reports  Stores it.
-     * @param  FeedbackReportResources  $resources  The answer.
+     * Holds the people, the reports and their answers.
      */
     public function __construct(
         private PersonRepository $people,

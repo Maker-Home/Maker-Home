@@ -21,13 +21,13 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/agreements/{documentId}/versions/{versionNumber}/signature`: the person signed in signs
- * an agreement for themselves on its own page (AGR-2, AGR-5, D282, `signAgreement`), with
+ * an agreement for themselves on its own page (AGR-2, AGR-5, `signAgreement`), with
  * the full name they typed, the version the page drew and the form's idempotency key, so a second press
  * signs once. The box that says they agree must be ticked: without it nothing is sent, and the page says
  * so ({@see AgreementTick}).
- * The server records where it was signed. Signed, it goes back to where the page was opened from, the
+ * The server records the place of the signing. Signed, it goes back to the page it was opened from, the
  * session's panel or the profile, which then shows it signed; refused, back to the page, with the server's
- * words and the name typed put back. Refused because the document no longer asks to be signed
+ * words and the name typed put back. Refused because the document does not ask to be signed now
  * ({@see NoLongerAsked}), it goes on to where it would have come back to, with the server's words drawn as a refusal.
  */
 final readonly class SignAgreement
@@ -39,10 +39,9 @@ final readonly class SignAgreement
     public const string DONE = 'Agreement signed';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who signs.
      * @param  FormOutcome  $outcome  Back to where it came from, or to the page.
-     * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
+     * @param  NoLongerAsked  $gone  Whether a refusal says the document asks no signature now.
      * @param  UrlGenerator  $urls  The page, and the way back.
      * @param  Addresses  $addresses  The pages of a program and of a session.
      */

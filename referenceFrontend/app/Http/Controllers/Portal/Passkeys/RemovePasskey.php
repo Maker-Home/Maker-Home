@@ -27,7 +27,6 @@ final readonly class RemovePasskey
     public const string FORM = 'removePasskey';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose passkey it is.
      * @param  FormOutcome  $outcome  Back to How you sign in, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  How you sign in.
@@ -41,9 +40,6 @@ final readonly class RemovePasskey
 
     /**
      * Remove the passkey.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $passkeyId  The passkey's id.
      */
     public function __invoke(Request $request, string $passkeyId): RedirectResponse
     {

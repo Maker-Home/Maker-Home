@@ -22,9 +22,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The frontend's page for the step after the first factor (SEC-2, SEC-59, SEC-61, D199):
- * a sign-in whose password was right, or a link that was pressed, waits there for a code from an
- * authenticator app, a recovery code or a passkey of this address.
+ * The frontend's page for the step after the first factor (SEC-2, SEC-59, SEC-61, API-13): a sign-in
+ * whose password was right, or a link that was pressed, waits there for a code from an authenticator app,
+ * a recovery code or a passkey of this address.
  *
  * The page decides nothing. It begins the step (`beginSecondFactorStep`) each time it is drawn, so a
  * passkey has a challenge good for one answer, draws the ways the answer gives, the passkey first and
@@ -52,11 +52,7 @@ final readonly class SecondFactorStepPage
     /** The ways the page draws a form for; the page's view sets where each stands. */
     private const array DRAWN = [AuthenticationWay::PasskeyOrSecurityKey, AuthenticationWay::AuthenticatorCode, AuthenticationWay::RecoveryCode];
 
-    /**
-     * @param  ApiClient  $api  The API.
-     * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
-     * @param  Factory  $views  Blade.
-     */
+    /** Reads the API as the browser's sign-in reaches it. */
     public function __construct(
         private ApiClient $api,
         private RefusalsForPeople $refusals,
@@ -69,7 +65,6 @@ final readonly class SecondFactorStepPage
      * @param  Request  $request  The request, for the address the browser used, and the query that says
      *                            which form is open: `way=recoveryCode` for the recovery code's, and `lost=1`
      *                            for what to do about a lost factor.
-     * @param  SecondFactorStepType  $step  Which step.
      * @param  ?ShownRefusal  $refused  A refusal of the answer just sent, shown above the ways, the page
      *                                  then answering with its status; null for none.
      * @param  ?AuthenticationWay  $answeredWith  The way the answer just sent came, whose form is drawn open again; null for none.
@@ -114,10 +109,10 @@ final readonly class SecondFactorStepPage
     }
 
     /**
-     * The page for a step that cannot go on: a sign-in that waited too long or whose person may no
-     * longer sign in, a link that no longer works, or any other refusal, in the API's words, with the
-     * way to start again. Where this site's key may not pass sign-ins on, it is the sign-in form's page
-     * for that ({@see SignInWithPassword::refused()}).
+     * The page for a step that cannot go on: a sign-in that waited too long or whose person may not sign in
+     * now, a link that does not work, or any other refusal, in the API's words, with the way to start
+     * again. Where this site's key may not pass sign-ins on, it is the sign-in form's page for that
+     * ({@see SignInWithPassword::refused()}).
      *
      * @param  ShownRefusal  $refusal  Why, as the API said it.
      * @param  SecondFactorStepType  $step  Which step, so that a wait can be tried again.
@@ -137,11 +132,7 @@ final readonly class SecondFactorStepPage
         ])->render(), self::statusOf($refusal)));
     }
 
-    /**
-     * The status a page of a refusal answers with, as the API answered it.
-     *
-     * @param  ShownRefusal  $refusal  The refusal.
-     */
+    /** The status a page of a refusal answers with, as the API answered it. */
     public static function statusOf(ShownRefusal $refusal): int
     {
         return match ($refusal->knownCode()) {
@@ -196,7 +187,7 @@ final readonly class SecondFactorStepPage
      *
      * @template TAnswer of Response|RedirectResponse
      *
-     * @param  TAnswer  $response  The answer.
+     * @param  TAnswer  $response
      * @return TAnswer
      */
     private static function unstored(Response|RedirectResponse $response): Response|RedirectResponse

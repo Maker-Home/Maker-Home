@@ -21,11 +21,13 @@ use App\Support\SignIn\CurrentAccessToken;
 use Illuminate\Routing\Router;
 
 /**
- * What the calling app keeps about the person as an include of the read of who is calling (API-25,
- * API-27, R577): the one JSON object readAppData answers for that app, an empty object where nothing is kept, so a
- * frontend draws its frame from one call. The app is the one the token in use was issued through. A token issued
- * through no app, a personal token, calls through none: it is not given the include, which is left out of
- * everything with no fault ({@see isGrantedTo()}), and readAppData, which names its app, reads it instead.
+ * What the calling app keeps about the person, as an include of the read of who is calling (API-25, API-27):
+ * the one JSON object readAppData answers for that app, an empty object where nothing is kept, so a frontend
+ * draws its frame from one call.
+ *
+ * The app is the one the token in use was issued through. A token issued through no app, a personal token,
+ * calls through none: it is not given the include, which is left out of everything with no fault, and
+ * readAppData, which names its app, reads it instead.
  */
 final readonly class AppDataInclude implements GrantedToSome, RecordInclude
 {
@@ -33,7 +35,8 @@ final readonly class AppDataInclude implements GrantedToSome, RecordInclude
     private const int STATEMENTS = 2;
 
     /**
-     * @param  AppDataService  $appData  What apps keep.
+     * Holds what apps keep, the apps and the router.
+     *
      * @param  ClientService  $clients  The app the token was issued through.
      * @param  Router  $router  The call being answered, which carries its token.
      */
@@ -134,7 +137,6 @@ final readonly class AppDataInclude implements GrantedToSome, RecordInclude
      * Whether the token in use was issued through an app, whose data it is given.
      *
      * @param  object  $record  The person who is calling.
-     * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
     public function isGrantedTo(object $record, Caller $caller): bool
@@ -146,7 +148,6 @@ final readonly class AppDataInclude implements GrantedToSome, RecordInclude
      * What the calling app keeps about the person.
      *
      * @param  object  $record  The person who is calling, a {@see Person}.
-     * @param  Caller  $caller  Who is calling.
      * @return AppData|Refusal A refusal with code `notFound` where the app was removed meanwhile, which leaves it out.
      *
      * @throws \LogicException When the record is not a person.

@@ -47,7 +47,6 @@ final readonly class WaitlistsReader
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  ClockInterface  $clock  Now.
@@ -99,7 +98,6 @@ final readonly class WaitlistsReader
         $offers = $this->starts->offered($this->api);
         $rows = [];
         $standing = array_filter($list->items, static fn (WaitlistEntry $entry): bool => WaitlistWords::standing($entry));
-        // Each entry's session, asked together.
         $sessions = [];
         foreach ($standing as $entry) {
             $sessions[$entry->id] = $this->pool->readSession($entry->session->id);

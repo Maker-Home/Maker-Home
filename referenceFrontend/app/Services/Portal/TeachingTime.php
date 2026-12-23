@@ -21,17 +21,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The signed-in person's own time at a class they teach, on the class's card (POR-12,
- * INS-2): the line the card draws above the scan panel, read from the class's time entries as the read of the
- * class includes them (`timeEntries`, the first page of `listSessionTimeEntries`), which the server gives only for a class that is timed, and Start class and End
- * class, each calling its one operation for this person and this class and going back to the card. End
- * class is offered only where attendance cannot be submitted yet: where it can, submitting the attendance
- * ends the class. The server takes
- * its own moment and decides when a press is allowed; a refusal goes back with the server's words, kept
- * under the press's name, or with the dialog that confirms it is you where the second factor is needed
- * again ({@see FormOutcome}). Start class too early is answered `tooEarly`, and the card draws the confirm
- * box that sends it again with `allowEarly` ({@see EarlyCheckIns}); once so taken, the class is
- * remembered as confirmed early, as a check-in confirmed early is. Nothing here undoes a press.
+ * The signed-in person's own time at a class they teach, on the class's card (POR-12, INS-2): the line the
+ * card draws above the scan panel, read from the class's time entries as the read of the class includes
+ * them (`timeEntries`, the first page of `listSessionTimeEntries`), and Start class and End class, each
+ * calling its one operation for this person and this class and going back to the card.
+ *
+ * The server gives the entries only for a class that is timed. End class is offered only while attendance
+ * cannot be submitted: where it can, submitting the attendance ends the class. The server takes its own
+ * moment and decides when a press is allowed; a refusal goes back with the server's words, kept under the
+ * press's name, or with the dialog that confirms it is you where the second factor is needed again. Start
+ * class too early is answered `tooEarly`, and the card draws the confirm box that sends it again with
+ * `allowEarly`; once so taken, the class is remembered as confirmed early, as a check-in confirmed early
+ * is. Nothing here undoes a press.
  */
 final readonly class TeachingTime
 {
@@ -51,12 +52,8 @@ final readonly class TeachingTime
     private const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  Who is signed in, read once a request.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
-     * @param  UrlGenerator  $urls  The card's routes.
-     * @param  FormOutcome  $outcome  Back to the card, with a refusal or the dialog.
-     * @param  EarlyCheckIns  $early  Whether the class was confirmed early.
      */
     public function __construct(
         private ApiClient $api,
@@ -68,14 +65,13 @@ final readonly class TeachingTime
     ) {}
 
     /**
-     * The person's own time at the class: whether the class is timed, which is whether the list gives
-     * any entry at all, and the line about the person's own entry: what is recorded, Start class while
-     * attendance is not submitted and nothing is recorded yet, and End class once started where attendance
-     * cannot be submitted yet: where it can, the combined submit button ends the class in its place.
+     * The person's own time at the class: whether the class is timed, which is whether the list gives any
+     * entry at all, and the line about the person's own entry: what is recorded, Start class while
+     * attendance is not submitted and nothing is recorded, and End class once started while attendance
+     * cannot be submitted: where it can, the combined submit button ends the class in its place.
      *
-     * @param  Session  $session  The class.
      * @param  bool  $submittable  Whether attendance can be submitted now.
-     * @return array{timed: bool, line: ?array{words: ?string, start: ?string, end: ?string, startedAt: ?\DateTimeImmutable, endedAt: ?\DateTimeImmutable}} The line null where the list gives no entry for the person, or cannot be read; with when Start class and End class were pressed, null for not yet.
+     * @return array{timed: bool, line: ?array{words: ?string, start: ?string, end: ?string, startedAt: ?\DateTimeImmutable, endedAt: ?\DateTimeImmutable}} The line null where the list gives no entry for the person, or cannot be read; with when Start class and End class were pressed, null for a press still to come.
      */
     public function of(Session $session, bool $submittable): array
     {
@@ -99,9 +95,6 @@ final readonly class TeachingTime
     /**
      * Start class (`startTimeEntry`), for the signed-in person, with `allowEarly` where the form
      * confirms it or the class was confirmed early already.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The class.
      */
     public function start(Request $request, string $sessionId): RedirectResponse
     {
@@ -115,12 +108,7 @@ final readonly class TeachingTime
         return $this->after($request, $result, 'startTimeEntry', self::START_FORM, $sessionId, self::STARTED);
     }
 
-    /**
-     * End class (`endTimeEntry`), for the signed-in person.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $sessionId  The class.
-     */
+    /** End class (`endTimeEntry`), for the signed-in person. */
     public function end(Request $request, string $sessionId): RedirectResponse
     {
         $token = $this->person->token();
@@ -133,7 +121,6 @@ final readonly class TeachingTime
      * The class's entries, the first page of them, as the read of the class gives them in its include
      * `timeEntries`; none where it is not given, as for a class that is not timed or a caller nobody signed in.
      *
-     * @param  Session  $session  The class, read with the include.
      * @return list<TimeEntry>
      */
     private function entries(Session $session): array
@@ -144,7 +131,7 @@ final readonly class TeachingTime
     /**
      * The person's own entry among the class's, where there is one.
      *
-     * @param  list<TimeEntry>  $entries  The class's entries.
+     * @param  list<TimeEntry>  $entries
      */
     private function entry(array $entries): ?TimeEntry
     {
@@ -162,7 +149,6 @@ final readonly class TeachingTime
      * What the line says of the times: each recorded, and once attendance is submitted, each missing as
      * not recorded. A stop with no start says the start was not recorded.
      *
-     * @param  TimeEntry  $entry  The person's entry.
      * @param  bool  $submitted  Whether the class's attendance is submitted.
      */
     private function words(TimeEntry $entry, bool $submitted): ?string
@@ -174,8 +160,8 @@ final readonly class TeachingTime
      * What the line says of a start and a stop: each recorded, and once attendance is submitted, each
      * missing as not recorded.
      *
-     * @param  ?\DateTimeImmutable  $startedAt  The start recorded; null for none.
-     * @param  ?\DateTimeImmutable  $stoppedAt  The stop recorded; null for none.
+     * @param  ?\DateTimeImmutable  $startedAt  Null for no start recorded.
+     * @param  ?\DateTimeImmutable  $stoppedAt  Null for no stop recorded.
      * @param  bool  $submitted  Whether the class's attendance is submitted.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
@@ -202,11 +188,8 @@ final readonly class TeachingTime
     /**
      * Back to the card: with the refusal where there is one, and otherwise with what was done.
      *
-     * @param  Request  $request  The form.
-     * @param  TimeEntry|Refusal  $result  The operation's answer.
      * @param  string  $operation  The operation, for the log.
      * @param  string  $form  The press's name.
-     * @param  string  $sessionId  The class.
      * @param  string  $done  What the card says once it is taken.
      */
     private function after(Request $request, TimeEntry|Refusal $result, string $operation, string $form, string $sessionId, string $done): RedirectResponse

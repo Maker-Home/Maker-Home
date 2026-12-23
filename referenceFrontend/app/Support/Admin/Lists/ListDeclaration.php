@@ -11,9 +11,8 @@ use App\Enums\ListFilterType;
  * What an admin list declares about itself, once, where its screen registers it
  * in its own service provider (ADM-1): its route, its operation, the read of a record's
  * neighbors and the report where it has them; the search box; its filters, in the order the bar draws
- * them; its orders, each a value of the operation's `sort`; and its built-in views. The list's reader
- * ({@see ListReader}), its bar ({@see ListBars}) and stepping from a record ({@see Stepping}) all read it,
- * and nothing of it is built for one list alone.
+ * them; its orders, each a value of the operation's `sort`; and its built-in views. Nothing of it belongs
+ * to one list alone.
  */
 final readonly class ListDeclaration
 {
@@ -100,7 +99,6 @@ final readonly class ListDeclaration
     /**
      * The order of a value of `sort`.
      *
-     * @param  string  $value  The value.
      * @return ?ListOrder Null where the list declares none so.
      */
     public function order(string $value): ?ListOrder
@@ -117,7 +115,6 @@ final readonly class ListDeclaration
     /**
      * The filter that reads a field of the address, the search's included.
      *
-     * @param  string  $field  The field.
      * @return ?ListFilter Null where no filter reads it.
      */
     public function filterOf(string $field): ?ListFilter

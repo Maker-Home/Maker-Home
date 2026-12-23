@@ -22,15 +22,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /confirm/link-request`: the press of "Email me a link" in the dialog that asks a person to confirm
- * it is them, for a person whose only reauthentication is an emailed link (SEC-59, `sendReauthenticationLink`).
- * The API sends the link to the person's sign-in address; it lands on this frontend at `/confirm/link`,
- * to be opened in this browser. The page that answers says so, and offers to send another.
+ * `POST /confirm/link-request`: the press of "Email me a link" in the dialog that asks a person to confirm it is
+ * them, for a person whose only reauthentication is an emailed link (SEC-59, `sendReauthenticationLink`).
  *
- * The dialog sends the reauthentication's id alone. What it is for, the kept form's state, method and address, is
- * derived from the form the dialog keeps for that reauthentication and that person ({@see Reauthentications::waitingForReauthentication()}),
- * never read from what the browser sends, so the page the link opens, which may be in another tab, finds
- * it the same way. A reauthentication nothing of the person's waits for is sent no link.
+ * The API sends the link to the person's sign-in address; it lands on this frontend at `/confirm/link`, to be
+ * opened in this browser, and the page that answers says so and offers to send another. The press carries the
+ * reauthentication's id alone: the kept form's state, method and address are derived from the form kept for that
+ * reauthentication and that person ({@see Reauthentications::waitingForReauthentication()}), never read from what
+ * the browser sends, so the page the link opens, which may be in another tab, finds it the same way. A
+ * reauthentication nothing of the person's waits for is sent no link.
  */
 #[RespondsWith(PageReason::ConfirmItIsYou)]
 final readonly class RequestReauthenticationLink
@@ -81,7 +81,6 @@ final readonly class RequestReauthenticationLink
      * The page that shows a refusal to send the link, in the API's words.
      *
      * @param  Face  $face  The face of the kept form, whose layout the page is drawn in.
-     * @param  ShownRefusal  $refusal  The refusal.
      */
     private function refused(Face $face, ShownRefusal $refusal): Response
     {

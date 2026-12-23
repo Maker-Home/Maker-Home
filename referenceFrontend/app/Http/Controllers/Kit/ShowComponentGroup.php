@@ -14,13 +14,14 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Response;
 
 /**
- * `GET /components/{group}`: one group's page of the kit's components (App\Enums\KitGroup), in the
- * reference's own layout (<x-layouts.reference>), one view for each group under resources/views/kit/groups/. Each entry stands in the same order: its tag and name, its line, its usage,
- * its sample and where it stands in the app (<x-kit.part>). The page asks the samples (ComponentSamples)
- * only for what its own entries draw: the forms a refusal, the lists a list's bar, the cards the Store's
- * items, whose prices need the organization's currency, and the calendar its lines. It calls no API but
- * the reads every page makes. It is served where the overview is, and nowhere else
- * (routes/web/kit.php).
+ * `GET /components/{group}`: one group's page of the kit's components (App\Enums\KitGroup), in the reference's own
+ * layout (<x-layouts.reference>), one view for each group under resources/views/kit/groups/.
+ *
+ * Each entry stands in the same order: its tag and name, its line, its usage, its sample and where it stands in the
+ * app (<x-kit.part>). The page asks the samples (ComponentSamples) only for what its own entries draw: the forms a
+ * refusal, the lists a list's bar, the cards the Store's items, whose prices need the organization's currency, and
+ * the calendar its lines. It calls no API but the reads every page makes. It is served where the overview is, and
+ * nowhere else (routes/web/kit.php).
  */
 final readonly class ShowComponentGroup
 {

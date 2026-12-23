@@ -15,8 +15,8 @@ use App\Services\Admin\CurrentPerson;
 /**
  * What the signed-in person is to a record a page has read (PRM-15): the relationships an
  * operation may be built in for, worked out from the record alone, so a control the server would answer
- * them is drawn enabled ({@see CurrentPerson::mayCallAs()}). Only what the read shows is
- * counted; the API still refuses what the person may not do.
+ * them is drawn enabled. Only what the read shows is counted; the API still refuses what the person may
+ * not do.
  */
 final class Relationships
 {

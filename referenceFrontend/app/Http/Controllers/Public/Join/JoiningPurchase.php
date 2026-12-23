@@ -16,16 +16,16 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * What every page of a purchase being joined shares: the purchase as this browser's session keeps it,
- * read with its secret, and the page that says it cannot be found here. A purchase another browser
- * started, or one the server no longer has, is that page: it says joining is finished in the browser it
- * was started in, and offers to start again. Any other refusal of the read is answered for the page to
- * draw in the server's words.
+ * What every page of a purchase being joined shares: the purchase as this browser's session keeps it, read with its
+ * secret, and the page that says it cannot be found here.
+ *
+ * A purchase another browser started, or one the server does not have, is that page: it says joining is finished in
+ * the browser it was started in, and offers to start again. Any other refusal of the read is answered for the page
+ * to draw in the server's words.
  */
 final readonly class JoiningPurchase
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PurchaseSessions  $purchases  The purchases this session started.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
@@ -40,8 +40,6 @@ final readonly class JoiningPurchase
     /**
      * Whether the purchase's page shows back the email address its confirmation goes to, with the way to
      * change it: for a visitor who typed one.
-     *
-     * @param  KeptPurchase  $kept  The purchase.
      */
     public static function showsAddress(KeptPurchase $kept): bool
     {

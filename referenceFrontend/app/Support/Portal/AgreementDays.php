@@ -31,7 +31,7 @@ final readonly class AgreementDays
 
     /**
      * The day of the newest signature not voided, whether it counts or not, as a person reads a day: the day an
-     * agreement no longer asked of them was signed; null where none is on record.
+     * agreement not asked of them now was signed; null where none is on record.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in the agreement.
      * @param  \DateTimeZone  $zone  The organization's time zone.

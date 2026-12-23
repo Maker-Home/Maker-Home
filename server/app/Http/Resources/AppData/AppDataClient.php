@@ -8,8 +8,8 @@ use App\Models\SignIn\Client;
 use App\Support\PublicId;
 
 /**
- * The app an object of app data belongs to, as the API gives it beside the object (docs/design.md
- * API-27, API-14): the registered client's id and name.
+ * The app an object of app data belongs to, as the API gives it beside the object (API-27,
+ * API-14): the registered client's id and name.
  */
 final readonly class AppDataClient
 {
@@ -24,8 +24,6 @@ final readonly class AppDataClient
 
     /**
      * The answer for a client.
-     *
-     * @param  Client  $client  The client.
      */
     public static function of(Client $client): self
     {

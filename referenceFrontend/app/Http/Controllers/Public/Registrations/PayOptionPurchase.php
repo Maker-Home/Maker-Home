@@ -18,10 +18,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /option-payment/{purchaseId}/checkouts`: Pay, on the page that pays for a dearer option
- * (EVT-44, PAY-24, `startPurchaseCheckout`). It starts the checkout of the purchase for the
- * total the page drew, with the press's idempotency key, and sends the browser to the checkout page, which
- * comes back to the purchase's page once it is paid. A refusal goes back to that page in the server's words.
+ * `POST /option-payment/{purchaseId}/checkouts`: Pay, on the page that pays for a dearer option (EVT-44, PAY-24,
+ * `startPurchaseCheckout`).
+ *
+ * It starts the checkout of the purchase for the total the page drew, with the press's idempotency key, and sends
+ * the browser to the checkout page, which comes back to the purchase's page once it is paid. A refusal goes back to
+ * that page in the server's words.
  */
 final readonly class PayOptionPurchase
 {
@@ -29,7 +31,6 @@ final readonly class PayOptionPurchase
     public const string BACK_LABEL = 'Back to the change';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  OptionPayments  $payments  The purchase's secret.
      * @param  PurchaseCheckouts  $checkouts  The start of the checkout.
      * @param  FormOutcome  $outcome  Back to the page with a refusal.
@@ -47,7 +48,6 @@ final readonly class PayOptionPurchase
      * Start the checkout.
      *
      * @param  Request  $request  The press: the total drawn and its idempotency key.
-     * @param  string  $purchaseId  The purchase, from the path.
      */
     public function __invoke(Request $request, string $purchaseId): RedirectResponse
     {

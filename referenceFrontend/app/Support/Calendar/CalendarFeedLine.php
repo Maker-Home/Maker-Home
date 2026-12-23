@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Support\Calendar;
 
 /**
- * The address the line "Add to your calendar" under the visitor's calendar leads to (EVT-14,
- * view public.calendarFeedLine): the address of the public calendar feed as the organization's read gives
- * it (`calendarFeedUrl`), which any calendar program subscribes to, with the one category chosen on the
- * calendar where one is chosen. The line is a link and nothing here calls it. The address is the server's
- * whole, never built from the frontend's own host or the address it reaches the server by (D138).
+ * The address the line "Add to your calendar" under the visitor's calendar leads to (EVT-14): the address
+ * of the public calendar feed as the organization's read gives it (`calendarFeedUrl`), which any calendar
+ * program subscribes to, with the one category chosen on the calendar where one is chosen. The line is a
+ * link and nothing here calls it. The address is the server's whole, never built from the frontend's own
+ * host or the address it reaches the server by (SEC-19).
  */
 final readonly class CalendarFeedLine
 {

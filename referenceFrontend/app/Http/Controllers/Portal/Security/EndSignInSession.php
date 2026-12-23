@@ -34,7 +34,6 @@ final readonly class EndSignInSession
     public const string FORM = 'sessions';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose session it is, and which is this browser's.
      * @param  AccessTokens  $tokens  Signs this browser out when its own session ends.
      * @param  FormOutcome  $outcome  Back to the security page.
@@ -53,7 +52,6 @@ final readonly class EndSignInSession
     /**
      * End the session.
      *
-     * @param  Request  $request  The form.
      * @param  string  $signInSessionId  The session's id.
      */
     public function __invoke(Request $request, string $signInSessionId): RedirectResponse

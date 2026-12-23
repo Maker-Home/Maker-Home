@@ -9,16 +9,14 @@ use App\Support\Tours\Tour;
 use App\Support\Tours\TourStep;
 
 /**
- * The guided tour of the instructor's card (POR-21, POR-12), in the card's order. It runs
- * on the practice class alone (EVT-48), never over a real class: the practice class's card draws it, and Take
- * the tour first has the server put the class in the one state in which every step's control is on the page
- * ({@see PracticeResets::tour()}). A real class's card offers it once, and then keeps a link to it.
- * Each step names a control of the card by its `data-mh-tour-target`; the first stands in the middle of
- * the page.
+ * The guided tour of the instructor's card (POR-21, POR-12), in the card's order.
  *
- * Scan, Walk-in and Show code open their panels in the kit's modal, so the steps of the scan, of the
- * walk-in and of its code light the bar's Scan and Walk-in, which name the steps they stand for, and say
- * what each opens.
+ * It runs on the practice class alone (EVT-48), never over a real class: Take the tour first has the server
+ * put the practice class in the one state in which every step's control is on the page
+ * ({@see PracticeResets::tour()}), and a real class's card offers it once, then keeps a link to it. Each step
+ * names a control of the card by its `data-mh-tour-target`; the first stands in the middle of the page. Scan,
+ * Walk-in and Show code open their panels in the kit's modal, so the steps of the scan, of the walk-in and
+ * of its code light the bar's Scan and Walk-in, which name the steps they stand for, and say what each opens.
  */
 final readonly class TeachingCardTour
 {

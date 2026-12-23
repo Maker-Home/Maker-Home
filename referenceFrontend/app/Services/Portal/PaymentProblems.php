@@ -16,17 +16,14 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The signed-in person's payments that failed and are still due, for the banner at the top of every
- * portal page (PAY-23, POR-6): their cases of a failed payment that are open, as
- * `listPersonRecoveryCases` answers them to this person with the open standings, the newest first, the
- * first page of {@see self::SHOWN}. Which cases are open, what each owes and what it is for are the
- * server's answers; nothing is worked out here.
+ * portal page (PAY-23, POR-6): their cases of a failed payment that are open, as `listPersonRecoveryCases`
+ * answers them to this person with the open standings, the newest first, one page.
  *
- * It costs a page one call, made only for a person signed in, whose id the read of who is calling
- * already gives ({@see CurrentPerson}). It never stops a page: a refusal, or an answer the client cannot
- * read, is answered as nothing to show, and the second is told in the log.
- *
- * The call is added to the request's pool by {@see ask()}, so the home sends it with its other reads;
- * it is bound for the request, so the banner reads the call that was asked.
+ * Which cases are open, what each owes and what it is for are the server's answers; nothing is worked out
+ * here. It costs a page one call, made only for a person signed in, whose id the read of who is calling
+ * already gives. It never stops a page: a refusal, or an answer the client cannot read, is answered as
+ * nothing to show, and the second is told in the log. The call is added to the request's pool, so a page
+ * sends it with its other reads; it is bound for the request, so the banner reads the call that was asked.
  */
 final class PaymentProblems implements PooledReader
 {
@@ -40,7 +37,6 @@ final class PaymentProblems implements PooledReader
     private ?PendingCall $cases = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $current  Who the token in use belongs to.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      */
@@ -50,9 +46,7 @@ final class PaymentProblems implements PooledReader
         private readonly LoggerInterface $log,
     ) {}
 
-    /**
-     * Ask for the person's open cases, once, for a person signed in.
-     */
+    /** Ask for the person's open cases, once, for a person signed in. */
     #[\Override]
     public function ask(): void
     {
@@ -85,9 +79,7 @@ final class PaymentProblems implements PooledReader
         return $cases instanceof Refusal || $cases->items === [] ? null : $cases;
     }
 
-    /**
-     * The open standings as the operation takes them: their values with a comma between.
-     */
+    /** The open standings as the operation takes them: their values with a comma between. */
     public static function standings(): string
     {
         return implode(',', array_map(static fn (RecoveryCaseStatus $standing): string => $standing->value, self::OPEN));

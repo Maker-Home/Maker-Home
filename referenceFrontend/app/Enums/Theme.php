@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The site's theme a person chooses (docs/design.md section 5.4): the kit's light theme, its dark theme,
- * or Auto, which follows the browser's own setting (`prefers-color-scheme`). Dark is the start, for anyone
- * who has never chosen. The value is what the theme's cookie and the frontend's app data for the person
- * hold (App\Services\Theme\ThemeChoice), and what the page shell writes on the root element as
- * data-mh-theme for public/assets/theme.js.
+ * The site's theme a person chooses: the kit's light theme, its dark theme, or Auto, which follows the
+ * browser's own setting (`prefers-color-scheme`). Dark is the start, for anyone who has never chosen. The
+ * value is what the theme's cookie and the frontend's app data for the person hold, and what the page
+ * shell writes on the root element as data-mh-theme for public/assets/theme.js.
  */
 enum Theme: string
 {

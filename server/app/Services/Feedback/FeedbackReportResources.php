@@ -28,7 +28,7 @@ use App\Services\Files\StoredFiles;
 final readonly class FeedbackReportResources
 {
     /**
-     * @param  StoredFiles  $files  The screenshots and recordings.
+     * Holds the stored files service, which keeps the screenshots and recordings.
      */
     public function __construct(private StoredFiles $files) {}
 

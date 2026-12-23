@@ -10,9 +10,8 @@ use App\Support\Admin\Lists\ListBarTour;
 use App\Support\Portal\TeachingCardTour;
 
 /**
- * Every guided tour the frontend declares (POR-21), by name, with its version now. The
- * route that keeps a tour as taken ({@see KeepTourTaken}) keeps only a tour
- * named here, at a version from 1 to this one. A new tour adds its line.
+ * Every guided tour the frontend declares (POR-21), by name, with its version now. A tour kept as taken
+ * ({@see KeepTourTaken}) is one named here, at a version from 1 to this one. A new tour adds its line.
  */
 final readonly class DeclaredTours
 {
@@ -27,7 +26,6 @@ final readonly class DeclaredTours
      * Whether a tour of that name is declared, and that version is one it has had.
      *
      * @param  string  $name  The tour's name.
-     * @param  int  $version  The version.
      */
     public static function has(string $name, int $version): bool
     {

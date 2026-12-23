@@ -10,11 +10,12 @@ use App\Services\Links\LinkTokens;
 use Psr\Clock\ClockInterface;
 
 /**
- * What this browser keeps to read and sign one signature request (AGR-6, SEC-32): the
- * code's secret ({@see SigningCodes}), or the token the emailed link was exchanged for ({@see LinkTokens}).
- * A code's calls carry its secret and no token at all; a link's calls carry its token alone. Neither ever
- * carries the token of a person signed in through this browser ({@see LinkApi}). Where both are kept for
- * one request, the code's is used.
+ * What this browser keeps to read and sign one signature request: the code's secret ({@see SigningCodes}), or the
+ * token the emailed link was exchanged for ({@see LinkTokens}) (AGR-6, SEC-32).
+ *
+ * A code's calls carry its secret and no token at all; a link's calls carry its token alone. Neither ever carries
+ * the token of a person signed in through this browser ({@see LinkApi}). Where both are kept for one request, the
+ * code's is used.
  */
 final readonly class SigningCredentials implements SigningKeeper
 {
@@ -51,8 +52,6 @@ final readonly class SigningCredentials implements SigningKeeper
 
     /**
      * Forget every credential kept for a request: once it is signed, or once the server refuses it.
-     *
-     * @param  string  $signatureRequestId  The request's id.
      */
     #[\Override]
     public function forget(string $signatureRequestId): void

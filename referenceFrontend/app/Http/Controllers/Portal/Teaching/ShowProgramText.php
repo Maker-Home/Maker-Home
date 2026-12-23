@@ -78,7 +78,6 @@ final readonly class ShowProgramText
      * The page.
      *
      * @param  Request  $request  The request, with the class it was opened from in its query.
-     * @param  string  $programId  The program.
      */
     public function __invoke(Request $request, string $programId): Response
     {

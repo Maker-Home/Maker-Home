@@ -33,7 +33,6 @@ final readonly class ShowRosterPhoto
      * The page.
      *
      * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class, or a person with no photo.
      */

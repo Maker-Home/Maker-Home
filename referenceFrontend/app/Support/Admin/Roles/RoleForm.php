@@ -23,7 +23,7 @@ final class RoleForm
 
     /**
      * Whether a list of permissions carries All permissions: the global admin permission, which the server
-     * answers as every permission, any added later included (D295).
+     * answers as every permission, any added later included (PRM-3).
      *
      * @param  list<string>  $permissions  The keys.
      */

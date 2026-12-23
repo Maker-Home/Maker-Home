@@ -24,41 +24,37 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The server's token address, reached as the contract's `x-signInPages` describes it: the exchange of
- * an authorization code with PKCE and the renewal of a token (RFC 6749 sections 4.1.3 and 6, RFC 7636;
- * API-14). The code comes from an operation of the API, for a browser signed in on the
- * frontend's own pages, and never back through a browser (D199).
+ * The server's token address, reached as the contract's `x-signInPages` describes it: the exchange of an
+ * authorization code with PKCE and the renewal of a token (RFC 6749 sections 4.1.3 and 6, RFC 7636;
+ * API-13, API-14, API-17).
  *
- * The frontend calls the token address on the API's address, form-encoded, with its client id
- * and secret, and presents its integration key there too and states the browser's address, as on every
- * call to the API, so the server counts its limit there for each browser and not for the frontend as a
- * whole (API-17, R109). A refusal there is OAuth's (`error`) and is logged. Only `invalid_grant` (the
- * code or the renewal value is no longer good) is answered as Refused, which ends the sign-in. The
- * server's limit (status 429) is OverLimit, which signs nobody out. `invalid_client`, the refusal of the
- * frontend's own credentials, says nothing about the person's sign-in: it is logged as an error that
- * names the client and the key by their ids, never their secrets, and is Unavailable, so a renewal it
- * refuses ends nobody's sign-in, as while a key is being replaced. Every other error, a call that fails, and an answer that is not a token are
- * Unavailable, which keeps the token while it lasts.
- * A redirect is never followed, so the client secret, the code and the renewal value go only to the
- * token address (SEC-65): it is Unavailable, with its status in the log. No token, code or renewal value is ever logged.
- *
- * A call to the token address waits longer than the server lets a request run (config/frontend.php), so
- * it is answered with the tokens or with the server's rollback, and never cut off after the server has
- * spent the renewal value. It is made only while the request's deadline leaves that whole wait
- * ({@see RequestDeadline}); with less left it is not made and is Unavailable, which ends nothing.
- *
- * A renewal is a call of the development bar's (docs/design.md section 5.4), written to the request's log
- * of calls as a call sent alone is ({@see ApiCallLog::recordAlone()}): the operation `renewToken`, its
- * status, time and the server's account of it, and what the bar opens of it, masked. A renewal that was not
- * asked or not answered is written with status 0, failed. The sign-in's own exchange of a code is not
- * written.
+ * The code comes from an operation of the API, for a browser signed in on the frontend's own pages, and
+ * never back through a browser. The frontend calls the token address on the API's address, form-encoded,
+ * with its client id and secret, and presents its integration key there too and states the browser's
+ * address, as on every call to the API, so the server counts its limit there for each browser and not for
+ * the frontend as a whole. A refusal there is OAuth's (`error`) and is logged. Only `invalid_grant` (the
+ * code or the renewal value is spent or ended) is answered as Refused, which ends the sign-in. The server's
+ * limit (status 429) is OverLimit, which signs nobody out. `invalid_client`, the refusal of the frontend's
+ * own credentials, says nothing about the person's sign-in: it is logged as an error that names the client
+ * and the key by their ids, never their secrets, and is Unavailable, so a renewal it refuses ends nobody's
+ * sign-in, as while a key is being replaced. Every other error, a call that fails, and an answer that is
+ * not a token are Unavailable, which keeps the token while it lasts. A redirect is never followed, so the
+ * client secret, the code and the renewal value go only to the token address (SEC-65): it is Unavailable,
+ * with its status in the log. No token, code or renewal value is ever logged. A call to the token address
+ * waits longer than the server lets a request run (config/frontend.php), so it is answered with the tokens
+ * or with the server's rollback, and never cut off after the server has spent the renewal value; it is
+ * made only while the request's deadline leaves that whole wait, and with less left it is not made and is
+ * Unavailable, which ends nothing. A renewal is a call of the development bar's (SEC-19), written to the
+ * request's log of calls as a call sent alone is: the operation `renewToken`, its status, time and the
+ * server's account of it, and what the bar opens of it, masked. A renewal that was not asked or not
+ * answered is written with status 0, failed. The sign-in's own exchange of a code is not written.
  */
 final readonly class OAuthAuthorizationServer implements AuthorizationServer
 {
     /** The token address's path. */
     public const string TOKEN_PATH = '/oauth/token';
 
-    /** OAuth's errors that mean the grant is no longer good, which end the sign-in. */
+    /** OAuth's errors that mean the grant is spent or ended, which end the sign-in. */
     private const array ENDING_ERRORS = ['invalid_grant'];
 
     /** OAuth's refusal of the client's own credentials (RFC 6749 section 5.2). */
@@ -71,16 +67,9 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     public const string RENEWAL_OPERATION = 'renewToken';
 
     /**
-     * @param  Factory  $http  Laravel's HTTP client.
-     * @param  FrontendWiring  $wiring  The server's addresses, the client's id and secret, and the frontend's key.
      * @param  ClockInterface  $clock  When an answer came, from which a token's end is reckoned.
      * @param  Repository  $context  Laravel's context, which holds the request's id.
-     * @param  LoggerInterface  $log  Where a refusal or a failure is told.
-     * @param  CallerAddress  $addresses  The function for the browser's address.
-     * @param  Request  $request  The browser's request to the frontend that the call serves.
-     * @param  RequestDeadline  $deadline  The deadline of the request's calls.
      * @param  int  $waitSeconds  How long a call to the token address may wait, in seconds.
-     * @param  ApiCallLog  $calls  The request's log of calls, where a renewal is written.
      */
     public function __construct(
         private Factory $http,
@@ -128,10 +117,9 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     }
 
     /**
-     * One call to the token address.
+     * One call to the token address, with OAuth's `grant_type` and the grant's own fields.
      *
-     * @param  string  $grantType  OAuth's `grant_type`.
-     * @param  array<string, string>  $fields  The grant's own fields.
+     * @param  array<string, string>  $fields
      */
     private function askForToken(string $grantType, #[\SensitiveParameter] array $fields): TokenGrant|SignInRefusal
     {
@@ -188,7 +176,6 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     /**
      * What the token address answered.
      *
-     * @param  Response  $response  Its answer.
      * @param  string  $grantType  The grant that was asked for, for the log.
      */
     private function read(Response $response, string $grantType): TokenGrant|SignInRefusal

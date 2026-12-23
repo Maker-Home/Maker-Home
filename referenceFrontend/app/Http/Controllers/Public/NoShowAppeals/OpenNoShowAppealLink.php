@@ -17,15 +17,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /no-show-appeals/open?secret=…`: where the link in a no-show's notice lands (EVT-22,
- * SEC-32). The link's secret is exchanged at once, in the body of a call that carries no person's token, and
- * the browser is sent on to the appeal's page, whose address holds no secret; this address is never kept and
- * sends no referrer (App\Support\SecretFields). The token the exchange gives is kept in this browser's
- * session, apart from a signed-in person's. Opening the link appeals nothing: Send appeal is a press on that
- * page. A secret that does not work, a refusal that ends the link, or a link of another type, is answered at
- * this address with the page that says the link can't be used any more, which calls nothing. Any other refusal
- * of the exchange (a server that is down, too many requests) is drawn on the appeal's page in the server's
- * words, and the link may be opened again.
+ * `GET /no-show-appeals/open?secret=…`: where the link in a no-show's notice lands (EVT-22, SEC-32).
+ *
+ * The link's secret is exchanged at once, in the body of a call that carries no person's token, and the browser is
+ * sent on to the appeal's page, whose address holds no secret; this address is never kept and sends no referrer
+ * (App\Support\SecretFields). The token the exchange gives is kept in this browser's session, apart from a
+ * signed-in person's. Opening the link appeals nothing: Send appeal is a press on that page. A secret that does not
+ * work, a refusal that ends the link, or a link of another type, is answered at this address with the page that
+ * says the link does not work, which calls nothing. Any other refusal of the exchange (a server that is
+ * down, too many requests) is drawn on the appeal's page in the server's words, and the link may be opened again.
  */
 final readonly class OpenNoShowAppealLink
 {
@@ -39,7 +39,7 @@ final readonly class OpenNoShowAppealLink
      * @param  LinkApi  $links  The API with no token, for the exchange.
      * @param  LinkTokens  $tokens  Where the token is kept.
      * @param  UrlGenerator  $urls  The pages it leads to.
-     * @param  ShowNoShowAppealLinkNotWorking  $notWorking  The page that says it no longer works, drawn at this address.
+     * @param  ShowNoShowAppealLinkNotWorking  $notWorking  The page that says the link does not work, drawn at this address.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      */

@@ -10,14 +10,14 @@ use App\ApiClient\Refusal;
 use App\Support\Admin\MembershipWords;
 
 /**
- * The side of a session for members that offers joining (POR-18, D299), for
- * public/sessions/joinSide.blade.php: headed "Not a member yet?", one sentence that is true of any
- * organization, then, for a person who is not signed in, the organization's own reasons to join, a setting
- * an admin writes (readOrganization's `reasonsToJoin`), drawn as plain text with each line break kept;
- * then each plan joined online by its name and its price as `listPlans` gives them, and "See membership",
- * which leads to the join page. While no reasons are written, the side shows the plans alone. Where the
- * plans cannot be read, the side shows none and still leads to the join page, which says why in the
- * server's words.
+ * The side of a session for members that offers joining, for public/sessions/joinSide.blade.php (POR-18).
+ *
+ * Headed "Not a member yet?", one sentence that is true of any organization, then, for a person who is not signed
+ * in, the organization's own reasons to join, a setting an admin writes (readOrganization's `reasonsToJoin`), drawn
+ * as plain text with each line break kept; then each plan joined online by its name and its price as `listPlans`
+ * gives them, and "See membership", which leads to the join page. While no reasons are written, the side shows the
+ * plans alone. Where the plans cannot be read, the side shows none and still leads to the join page, which says why
+ * in the server's words.
  */
 final readonly class JoinSide
 {

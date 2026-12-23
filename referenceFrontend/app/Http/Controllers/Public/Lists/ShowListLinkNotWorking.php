@@ -9,9 +9,10 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The page a mailing list's link answers with, at the link's own address, when it does not work (docs/design.md
- * SEC-32, MSG-5): it ran out, the sign-up it confirmed is confirmed already, or it was never one. It says
- * so in the API's own words where the API gave them, and offers to sign in, where a member chooses their
+ * The page a mailing list's link answers with, at the link's own address, when it does not work: it ran out, the
+ * sign-up it confirmed is confirmed already, or it was never one (SEC-32, MSG-5).
+ *
+ * It says so in the API's own words where the API gave them, and offers to sign in, where a member chooses their
  * lists on the Mailing lists page.
  */
 final readonly class ShowListLinkNotWorking

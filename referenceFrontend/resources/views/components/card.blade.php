@@ -6,7 +6,7 @@
     card a part of its page that a press redraws in place (public/assets/parts.js): the card is drawn with
     that id and marked data-mh-part, and nothing more is drawn where none is given. `actions`, a slot, is
     what stands in the card's head beside its title: Add *thing*, which opens the form for a thing attached
-    to the record in the modal (docs/codingStandards.md, Pages), drawn only where it holds something.
+    to the record in the modal (`codingStandards.md`, Pages), drawn only where it holds something.
     `subtitle` is a line under the title, in the kit's muted words of a card's subtitle, drawn only where
     one is given: what the card holds in a few words, as how many directory syncs a program has.
 

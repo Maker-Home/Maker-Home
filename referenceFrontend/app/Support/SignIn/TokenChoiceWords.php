@@ -12,7 +12,7 @@ use App\Support\Admin\Words;
 /**
  * What a personal token can do, in words, from the server's list of the choices (API-18,
  * `listPersonalTokenScopes`): everything its person can do, or the areas chosen in the server's order, each
- * read or read and changed, ending with the admin work where it was chosen. The page keeps no list of areas
+ * read or read and changed, ending with the admin work where that is chosen. The page keeps no list of areas
  * or scopes of its own: an entry is an area's where the server gives it an area, and an entry with no area
  * that is not everything is a choice on its own, as the admin work is. So a scope the server adds later is
  * drawn without a change here. A value the list does not hold, where the list could not be read, is put in
@@ -24,7 +24,7 @@ final readonly class TokenChoiceWords
     public const string EVERYTHING = 'everything';
 
     /**
-     * @param  list<PersonalTokenScope>  $choices  The server's list, in its order: empty where it was not read.
+     * @param  list<PersonalTokenScope>  $choices  The server's list, in its order: empty where the list could not be read.
      */
     public function __construct(private array $choices) {}
 
@@ -166,8 +166,8 @@ final readonly class TokenChoiceWords
     }
 
     /**
-     * An entry that stands alone, in words: the admin work, or the entry's name for one the page does not
-     * yet say.
+     * An entry that stands alone, in words: the admin work, or the entry's name for one the page has no
+     * words of its own for.
      *
      * @param  PersonalTokenScope  $choice  The entry.
      * @param  bool  $own  Whether the person reading made the token.

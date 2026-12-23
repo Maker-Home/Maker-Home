@@ -21,7 +21,8 @@ use Illuminate\Http\Request;
 final readonly class ReadAppData
 {
     /**
-     * @param  AppDataService  $appData  What apps keep.
+     * Holds what apps keep and the check of whose data a call reaches.
+     *
      * @param  AppDataCaller  $callers  Whose app data the call reaches.
      */
     public function __construct(

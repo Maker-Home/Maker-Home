@@ -15,12 +15,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign/open?secret=…`: where the emailed link to sign lands (AGR-6,
- * SEC-32). The link's secret is exchanged at once, in the body of a call that carries no person's token,
- * and the token it gives is kept in this browser's session ({@see LinkTokens}), apart from a signed-in
- * person's; the browser goes on to the request's page, whose address holds no secret. This address is
- * never kept and sends no referrer (App\Support\SecretFields). A secret that does not work, or a link of
- * another type, is answered at this address with the page that says it no longer works.
+ * `GET /sign/open?secret=…`: where the emailed link to sign lands (AGR-6, SEC-32).
+ *
+ * The link's secret is exchanged at once, in the body of a call that carries no person's token, and the token it
+ * gives is kept in this browser's session ({@see LinkTokens}), apart from a signed-in person's; the browser goes on
+ * to the request's page, whose address holds no secret. This address is never kept and sends no referrer
+ * (App\Support\SecretFields). A secret that does not work, or a link of another type, is answered at this address
+ * with the page that says it does not work.
  */
 final readonly class OpenSigningLink
 {
@@ -34,7 +35,7 @@ final readonly class OpenSigningLink
      * @param  LinkApi  $links  The API with no token, for the exchange.
      * @param  LinkTokens  $tokens  Where the token is kept.
      * @param  UrlGenerator  $urls  The pages it leads to.
-     * @param  ShowSigningNotWorking  $notWorking  The page that says it no longer works, drawn at this address.
+     * @param  ShowSigningNotWorking  $notWorking  The page that says the link does not work, drawn at this address.
      */
     public function __construct(
         private LinkApi $links,

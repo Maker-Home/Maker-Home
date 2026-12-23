@@ -7,16 +7,16 @@ namespace App\Support\Admin\Home;
 use App\Support\Admin\AdminMenu;
 
 /**
- * The shortcuts of the admin's home (QUE-1, D262), fed by service providers as the
+ * The shortcuts of the admin's home (QUE-1), fed by service providers as the
  * menu is ({@see AdminMenu}): each area's service provider adds its own, and nobody edits the page.
  *
  *     $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
  *         $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, 'createPerson', 'user'));
  *     });
  *
- * One instance lives for the application. The home draws {@see all()}, every shortcut, and one whose
- * permission the person does not hold, as the read of who is calling answers, disabled (docs/codingStandards.md,
- * Pages), so a shortcut costs no call. Two shortcuts may not open the same route.
+ * One instance lives for the application. Every shortcut is drawn, and one whose permission the person does not
+ * hold, as the read of who is calling answers, is drawn disabled (`codingStandards.md`, Pages), so a shortcut
+ * costs no call. Two shortcuts may not open the same route.
  */
 final class HomeShortcuts
 {
@@ -25,8 +25,6 @@ final class HomeShortcuts
 
     /**
      * Add a shortcut.
-     *
-     * @param  HomeShortcut  $shortcut  The shortcut.
      *
      * @throws \LogicException When another shortcut already opens its route.
      */

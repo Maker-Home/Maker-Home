@@ -13,12 +13,12 @@ use App\Services\Feedback\FeedbackReportReader;
 /**
  * Read where a feedback report stands in the list of feedback reports (ADM-1, ADM-19): the
  * reports before and after it under the list's own filters and order, the newest first, its place and the
- * total, so that a report's page can step through the list it was opened from. The list shows every caller
- * who may read it every report, so the read asks the list's permission and nothing about the report's sender,
- * as reading the report asks nothing more. A report the filters no longer keep keeps its place by its own
- * order; a sender's id that names nobody lists nothing. Each neighbor is named by the start of its message, its first 120 characters with its
- * spaces and line breaks folded, as the list's row leads with it. The list is worked out afresh and nothing is
- * kept.
+ * total, so that a client steps through the list a report was opened from. The list shows every caller who
+ * may read it every report, so the read asks the list's permission and nothing about the report's sender, as
+ * reading the report asks nothing more. A report the filters do not keep keeps its place by its own order; a
+ * sender's id that names nobody lists nothing. Each neighbor is named by the start of its message, its first
+ * 120 characters with its spaces and line breaks folded, as the list's row leads with it. The list is worked
+ * out afresh and nothing is kept.
  */
 final readonly class ReadFeedbackReportNeighbors
 {
@@ -26,7 +26,7 @@ final readonly class ReadFeedbackReportNeighbors
     private const int NAME_MAX = 120;
 
     /**
-     * @param  FeedbackReportReader  $reader  The list.
+     * Holds what the operation needs.
      */
     public function __construct(private FeedbackReportReader $reader) {}
 
@@ -46,8 +46,6 @@ final readonly class ReadFeedbackReportNeighbors
     /**
      * The start of a message, as the report's neighbor is named: its spaces and line breaks folded to one
      * space, cut with an ellipsis where it is longer than a name is given.
-     *
-     * @param  string  $message  What the person typed.
      */
     private static function nameOf(string $message): string
     {

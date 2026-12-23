@@ -35,8 +35,8 @@ final class PaymentWords
     }
 
     /**
-     * An invoice's status, in the words the invoice document and the admin's screens use (docs/design.md
-     * PAY-13), so an invoice reads the same wherever it is seen.
+     * An invoice's status, in the words the invoice document and the admin's screens use
+     * (PAY-13), so an invoice reads the same wherever it is seen.
      *
      * @param  LedgerInvoiceState|string  $state  Where it stands.
      */

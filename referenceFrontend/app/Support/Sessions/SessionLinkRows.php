@@ -105,10 +105,9 @@ final class SessionLinkRows
     }
 
     /**
-     * One field of a row sent, as text, or empty where it was not sent as text.
+     * One field of a row sent, as text; empty where none was sent as text.
      *
      * @param  array<array-key, mixed>  $row  The row's fields as sent.
-     * @param  string  $field  The field.
      */
     private static function text(array $row, string $field): string
     {

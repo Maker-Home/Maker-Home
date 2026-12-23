@@ -1,5 +1,5 @@
 {{--
-    The page a session review's link leads to when it no longer stands
+    The page a session review's link leads to when it does not stand
     (App\Http\Controllers\Public\Reviews\ShowSessionReviewLinkNotWorking, EVT-47, SEC-32): that the link
     can't be used any more, and the way to sign in to the person's registrations, where a review they sent
     is read back.

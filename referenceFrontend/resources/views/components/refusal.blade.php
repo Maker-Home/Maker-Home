@@ -2,8 +2,7 @@
     An API refusal as a page shows it: the person's sentence, and under it what is wrong with each field
     the refusal names (App\Support\Api\ShownRefusal), leaving out a field's words that only repeat the
     sentence. For a missing permission, one line names the
-    permission the API says was missing and that a system admin can give a role that holds it (PRM-8,
-    R238), to a person who holds a role (App\Services\Admin\CurrentPerson::hasRolePermission()); a member who
+    permission the API says was missing and that a system admin can give a role that holds it (PRM-8), to a person who holds a role (App\Services\Admin\CurrentPerson::hasRolePermission()); a member who
     holds none reads the sentence alone, and the key stays in the development bar and the log. The developer's
     message is never here. Every value came from the API, so each is escaped.
 
@@ -13,7 +12,7 @@
     offers instead to sign out and in again, and the way to the portal's security pages, where a second
     factor is set up.
 
-    A refusal because the server no longer knows the browser's sign-in (`signInNeeded`) offers one button
+    A refusal because the server does not know the browser's sign-in (`signInNeeded`) offers one button
     that ends the frontend's sign-in and goes to the sign-in form, coming back to this page by its path
     (App\Http\Controllers\SignIn\SignOut::RETURN_TO), never by an address that holds a link's secret.
 

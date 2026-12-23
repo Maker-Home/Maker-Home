@@ -30,7 +30,6 @@ final readonly class SaveOnboardingDateOfBirth
     public const string FIELD = 'dateOfBirth';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the person's page.
      * @param  UrlGenerator  $urls  The person's page.
      */

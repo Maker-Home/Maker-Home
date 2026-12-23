@@ -56,7 +56,6 @@ final readonly class ShowBuyItem
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is buying it.
      * @param  PortalResponses  $responses  The page when the API refuses the item or who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.

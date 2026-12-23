@@ -41,7 +41,6 @@ final class PayWords
      * A class's words: its day, when it was scheduled, and when this instructor started and ended it,
      * each with its day where it falls on another than the class's.
      *
-     * @param  TaughtSession  $class  The class.
      * @param  \DateTimeZone  $zone  The organization's zone.
      * @return array{day: string, scheduled: string, started: string, ended: string}
      */

@@ -8,13 +8,13 @@ use Dom\HTMLDocument;
 
 /**
  * What `<x-table>` does to the rows a page gives it, so that on a phone each row reads as a block of
- * "heading: value" lines: every cell is given its column's heading, as `data-label`, which the
- * stylesheet writes before the value. A cell that already says its heading keeps it. A cell of the
- * actions column is marked `data-actions`, so the stylesheet sets its buttons apart and writes no
- * heading before them.
+ * "heading: value" lines: every cell is given its column's heading, as `data-label`, which the stylesheet
+ * writes before the value.
  *
- * The rows are the page's own markup, which Blade has already escaped; they are read with PHP's HTML5
- * parser and written out again by it, so nothing is pasted together from text.
+ * A cell that already says its heading keeps it. A cell of the actions column is marked `data-actions`, so
+ * the stylesheet sets its buttons apart and writes no heading before them. The rows are the page's own
+ * markup, which Blade has already escaped; they are read with PHP's HTML5 parser and written out again by
+ * it, so nothing is pasted together from text.
  */
 final readonly class TableCells
 {

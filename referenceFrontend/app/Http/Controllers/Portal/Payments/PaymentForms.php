@@ -22,16 +22,14 @@ final class PaymentForms
     /** The back link's words on a checkout begun from an invoice's own page. */
     public const string BACK_TO_INVOICE = 'Back to the invoice';
 
-    /** The field a form that pays an invoice carries where it was sent from the invoice's own page. */
+    /** The field a form that pays an invoice carries when sent from the invoice's own page. */
     public const string FROM_INVOICE = 'fromInvoice';
 
     /**
-     * The page a form that pays an invoice leads back to: the invoice's own page where it was sent from
+     * The page a form that pays an invoice leads back to: the invoice's own page where the form came from
      * there, and the Billing page otherwise.
      *
-     * @param  Request  $request  The form.
      * @param  UrlGenerator  $urls  The pages.
-     * @param  string  $invoiceId  The invoice's id.
      */
     public static function backTo(Request $request, UrlGenerator $urls, string $invoiceId): string
     {
@@ -40,8 +38,6 @@ final class PaymentForms
 
     /**
      * Whether the form was sent from the invoice's own page.
-     *
-     * @param  Request  $request  The form.
      */
     public static function fromInvoice(Request $request): bool
     {
@@ -51,7 +47,6 @@ final class PaymentForms
     /**
      * The key the form sent, where it is one of the forms' own, and otherwise a fresh one.
      *
-     * @param  Request  $request  The form.
      * @param  IdempotencyKeys  $keys  A fresh key.
      */
     public static function keyOf(Request $request, IdempotencyKeys $keys): string

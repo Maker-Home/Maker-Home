@@ -36,27 +36,23 @@ use App\Support\Portal\PortalRefusals;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the person signed in is registered for (POR-8, EVT-7), as the server answers it,
- * for their page of registrations and the card "Yours" on their home:
+ * What the person signed in is registered for (POR-8, EVT-7), as the server answers it, for their page of
+ * registrations and the card "Yours" on their home.
  *
- * - **Coming up:** the sessions the server lists as theirs (`listSessions` with `mine`) that are not over,
- *   from today through the longest span the server lists at once, each with when and where, how the
- *   registration stands and whether it may be canceled now from `yours`, and what canceling now gives
- *   back, from the session's terms, what the registration rests on and what rests on it, and the
- *   documents its class's program carries, as the session's `documents` give them, and what of them is
- *   still theirs to sign, as `yours.toSign` names it, and the Store items it lists, as the session's `itemIds`
- *   give them (EVT-45). The card "Yours" draws the next of them.
- * - **Every registration:** their registrations as the server lists them (`listPersonRegistrations`),
- *   canceled ones included, a page at a time, each with the documents its class's program carries, as
- *   the registration's `documents` give them, and the Store items its session lists, as its `itemIds` give them; and, the same way, a child's, for their guardian's page of
- *   them ({@see ShowChildRegistrations}).
- *
- * Nothing is counted or decided here: a state is the server's, and what canceling gives back is said
- * from the terms the server states.
- *
- * On the home, the card asks for its own list with the page's other reads ({@see self::ask()}), beside
- * the calendar's, for every person: it is never read alone after them. It is bound for the request, so
- * the card reads the call the home asked.
+ * Coming up is the sessions the server lists as theirs (`listSessions` with `mine`) that are not over, from
+ * today through the longest span the server lists at once, each with when and where, how the registration
+ * stands and whether it may be canceled now from `yours`, and what canceling now gives back, from the
+ * session's terms, what the registration rests on and what rests on it, and the documents its class's
+ * program carries, as the session's `documents` give them, and what of them is still theirs to sign, as
+ * `yours.toSign` names it, and the Store items it lists, as the session's `itemIds` give them (EVT-45); the
+ * card "Yours" draws the next of them. Every registration is their registrations as the server lists them
+ * (`listPersonRegistrations`), canceled ones included, a page at a time, each with the documents its class's
+ * program carries, as the registration's `documents` give them, and the Store items its session lists, as
+ * its `itemIds` give them; and, the same way, a child's, for their guardian's page of them
+ * ({@see ShowChildRegistrations}). Nothing is counted or decided here: a state is the server's, and what
+ * canceling gives back is said from the terms the server states. On the home, the card asks for its own
+ * list with the page's other reads ({@see self::ask()}), beside the calendar's, for every person: it is
+ * never read alone after them. It is bound for the request, so the card reads the call the home asked.
  */
 final class RegistrationsReader implements PooledReader
 {
@@ -281,8 +277,6 @@ final class RegistrationsReader implements PooledReader
      * What a registration canceled with its session says of the money paid for it that is not refunded
      * yet (EVT-8): "$25.00 not refunded yet. The treasurer will refund it."; null where
      * nothing is owed back, or the server does not say.
-     *
-     * @param  Registration  $registration  The registration.
      */
     public static function refundOwedWords(Registration $registration): ?string
     {
@@ -292,7 +286,6 @@ final class RegistrationsReader implements PooledReader
     /**
      * When it starts, as a line says it: "Sat 21 November, 10:00 am".
      *
-     * @param  Session  $session  The session.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function when(Session $session, \DateTimeZone $zone): string
@@ -302,8 +295,6 @@ final class RegistrationsReader implements PooledReader
 
     /**
      * Where it is: its area's name, online, or the words of a place elsewhere.
-     *
-     * @param  Session  $session  The session.
      */
     private static function where(Session $session): ?string
     {

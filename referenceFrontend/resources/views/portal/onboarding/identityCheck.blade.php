@@ -2,7 +2,7 @@
     Check ID, step 2 of onboarding (App\Http\Controllers\Portal\Onboarding\ShowCheckId, MEM-22, MEM-13,
     MEM-18), a form's own page (<x-modal-page>) that the person's page opens in the modal, made for a
     phone. Legal name stands first, filled with the name on record, with $hint under it: compare it with
-    the ID and correct it. The form carries it as it was drawn, so a name is sent only where it was
+    the ID and correct it. The form carries it as it was drawn, so a name is sent only where it
     changed; where it is locked ($locked) it is drawn disabled with its value, the hint says when an ID
     accepted it, and it is not sent. Document type is the shared list of the types a check is made on
     ($types). $idempotencyKey is the key the form sends, so a second press records no second check. A

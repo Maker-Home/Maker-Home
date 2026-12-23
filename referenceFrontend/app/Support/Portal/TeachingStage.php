@@ -13,8 +13,7 @@ use App\ApiClient\Session;
  * in early, confirmed as too early, has opened it. At the door: check-in is open and the class has not started.
  * In progress: it has started, by Start class pressed, or, for a class with no Start class, by its start
  * passing, and it has not ended. Ended: End class was pressed, or its end passed, and its attendance is not
- * submitted. Submitted: its attendance is submitted. The card orders its groups, chooses each row's button and
- * the bar's primary act, and words its chip by it.
+ * submitted. Submitted: its attendance is submitted.
  */
 enum TeachingStage: string
 {
@@ -38,9 +37,8 @@ enum TeachingStage: string
      *
      * @param  Session  $session  The class.
      * @param  bool  $startOffered  Whether the person's time at the class gives Start class or has it pressed: a timed class.
-     * @param  ?\DateTimeImmutable  $startedAt  When Start class was pressed; null for not yet.
-     * @param  ?\DateTimeImmutable  $endedAt  When End class was pressed; null for not yet.
-     * @param  \DateTimeImmutable  $now  Now.
+     * @param  ?\DateTimeImmutable  $startedAt  When Start class was pressed; null while it is unpressed.
+     * @param  ?\DateTimeImmutable  $endedAt  When End class was pressed; null while it is unpressed.
      * @param  bool  $arrived  Whether anyone on the roster has arrived or is checked in.
      */
     public static function of(Session $session, bool $startOffered, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $endedAt, \DateTimeImmutable $now, bool $arrived = false): self
@@ -59,9 +57,8 @@ enum TeachingStage: string
      * 2:03", "Ended 4:02 · attendance due", "Attendance submitted"; "Canceled" for a canceled class.
      *
      * @param  Session  $session  The class.
-     * @param  ?\DateTimeImmutable  $startedAt  When Start class was pressed; null for not yet.
-     * @param  ?\DateTimeImmutable  $endedAt  When End class was pressed; null for not yet.
-     * @param  \DateTimeImmutable  $now  Now.
+     * @param  ?\DateTimeImmutable  $startedAt  When Start class was pressed; null while it is unpressed.
+     * @param  ?\DateTimeImmutable  $endedAt  When End class was pressed; null while it is unpressed.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public function words(Session $session, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $endedAt, \DateTimeImmutable $now, \DateTimeZone $zone): string
@@ -83,7 +80,6 @@ enum TeachingStage: string
      * How long until a moment, in the words of the chip: "in 25 min", "in 3 hours", "tomorrow", "in 2 days".
      *
      * @param  \DateTimeImmutable  $at  The moment, in the future.
-     * @param  \DateTimeImmutable  $now  Now.
      * @param  \DateTimeZone  $zone  The organization's time zone, whose days are counted.
      */
     private static function until(\DateTimeImmutable $at, \DateTimeImmutable $now, \DateTimeZone $zone): string

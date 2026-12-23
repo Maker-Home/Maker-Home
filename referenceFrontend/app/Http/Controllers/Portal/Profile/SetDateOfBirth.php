@@ -36,7 +36,6 @@ final readonly class SetDateOfBirth
     public const string SAVED = 'Date of birth saved';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose date of birth it is.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The profile and the form's own page.
@@ -50,8 +49,6 @@ final readonly class SetDateOfBirth
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {

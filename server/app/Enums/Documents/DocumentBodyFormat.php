@@ -19,12 +19,12 @@ enum DocumentBodyFormat: string
     case Markdown = 'markdown';
 
     /**
-     * Drawn with the marks of a page: headings, lists, emphasis and links. A version of a document's text
-     * published before its text was written in Markdown is, and is drawn so still.
+     * Drawn with the marks of a page: headings, lists, emphasis and links. A text published is Markdown, and a
+     * change of files carries a version's format on.
      */
     case Marks = 'marks';
 
-    /** Drawn exactly as typed, with no mark drawn: an agreement's versions from before agreements were documents. */
+    /** Drawn exactly as typed, with no mark drawn. A text published is Markdown, and a change of files carries a version's format on. */
     case Plain = 'plain';
 
     /**

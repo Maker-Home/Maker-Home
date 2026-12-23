@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * The words and the size of a person's two name fields on every form that asks them (docs/design.md
- * MEM-13): the legal name, as the person's government ID shows it, and the display name, which other
+ * The words and the size of a person's two name fields on every form that asks them (MEM-13): the
+ * legal name, as the person's government ID shows it, and the display name, which other
  * people see. Each is one line of free text, never split into a first and a last name.
  */
 final readonly class PersonNames

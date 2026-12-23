@@ -12,13 +12,13 @@ use App\Support\Admin\Closures\PeriodSession;
 use App\Support\Admin\Sessions\SessionStates;
 
 /**
- * The sessions in a closure's period (EVT-27), read with the operation that lists sessions,
- * `listSessions`, in every state, as it lists them to an admin who reads every session, over a span of days,
- * page after page. A session is in the period where it starts before the period ends and ends after it
- * starts, as the server reads it. The span asked starts the day before the period's first day, where the
- * organization is, so a session that began the evening before is found too. The whole span is one list,
- * however long the period: the list holds an admin who reads every session to its page alone. The sessions
- * are in the order of their start.
+ * The sessions in a closure's period (EVT-27), read with `listSessions` in every state, as it lists them to
+ * an admin who reads every session, over a span of days, page after page, in the order of their start.
+ *
+ * A session is in the period where it starts before the period ends and ends after it starts, as the
+ * server reads it. The span asked starts the day before the period's first day, where the organization
+ * is, so a session that began the evening before is found too. The whole span is one list, however long
+ * the period: the list holds an admin who reads every session to its page alone.
  */
 final readonly class PeriodSessions
 {
@@ -29,7 +29,6 @@ final readonly class PeriodSessions
     private const int MOST_PAGES = 5;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's zone, in which the span's days are given.
      */
     public function __construct(
@@ -40,8 +39,6 @@ final readonly class PeriodSessions
     /**
      * The sessions in the period in these states.
      *
-     * @param  \DateTimeImmutable  $startsAt  When the period starts.
-     * @param  \DateTimeImmutable  $endsAt  When it ends.
      * @param  list<SessionState>  $states  The states kept: published alone while declaring, and canceled
      *                                      beside it on a closure's own page.
      * @return list<PeriodSession>|Refusal The sessions, or the list's refusal.

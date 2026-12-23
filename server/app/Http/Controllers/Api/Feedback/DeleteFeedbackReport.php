@@ -14,7 +14,7 @@ use App\Services\Feedback\FeedbackReports;
 final readonly class DeleteFeedbackReport
 {
     /**
-     * @param  FeedbackReports  $reports  Deletes it.
+     * Holds what the operation needs.
      */
     public function __construct(private FeedbackReports $reports) {}
 

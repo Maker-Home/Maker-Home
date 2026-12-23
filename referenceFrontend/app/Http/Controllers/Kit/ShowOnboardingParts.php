@@ -10,14 +10,14 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/onboarding`: the list of onboarding's steps (<x-feature::onboarding.onboarding>, <x-feature::onboarding.onboarding.step>), in
- * the member's layout, with sample words: one card, two of five steps done, whose rows show between them
- * every state of a step, each mark, a row with no button, a working button, a button disabled
- * for want of the permission, one that waits on another step, and a refusal. Each working button opens
- * the kit's sample form, as there is no step's form to open here. So the card can be seen at a phone's
- * width and a desktop's, and held by the browser tests to 390 pixels and the policy, before a page is built
- * on it. The page calls no API. It is served where the component page is, and nowhere else
- * (routes/web/kit.php).
+ * `GET /components/onboarding`: the list of onboarding's steps (<x-feature::onboarding.onboarding>,
+ * <x-feature::onboarding.onboarding.step>), in the member's layout, with sample words.
+ *
+ * One card, two of five steps done, whose rows show between them every state of a step, each mark, a row with no
+ * button, a working button, a button disabled for want of the permission, one that waits on another step, and a
+ * refusal. Each working button opens the kit's sample form, as there is no step's form to open here. So the card
+ * can be seen at a phone's width and a desktop's, and checked at 390 pixels and under the policy, with no page on
+ * it. The page calls no API. It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowOnboardingParts
 {

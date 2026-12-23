@@ -47,14 +47,15 @@ use Psr\Clock\ClockInterface;
  * `GET /portal/teaching/{sessionId}`: a class's roster, on the member's side, laid out in the order an instructor
  * works and read by where the class stands ({@see TeachingStage}: before check-in opens, at the door, in
  * progress, ended, submitted) (POR-12, EVT-9, EVT-10, EVT-11, EVT-40, EVT-46, INS-2, AGR-6), for a
- * phone first. The class as the server answers it, in the card's one read of it (`readSession` with the includes
+ * phone first.
+ *
+ * The class is as the server answers it, in the card's one read of it (`readSession` with the includes
  * {@see self::INCLUDE}: its roster with each person's check-in, the person's time entry, the walk-in codes and the
  * signature requests, and under `yours` the person's own reimbursement requests), beside the frame's own reads;
  * a roster past the include's first page goes on from its cursor. It is drawn by the screen of its roster type
  * (`rosterType`, EVT-1, {@see RosterScreens}), and by the standard roster's for a type that has none or a session
  * that answers none: the screen says what each row gives beyond the card's own, how Submit's box counts, and
  * whether the card's guided tour is offered. Everything below is the same on every screen.
- *
  * The head: the title, one line of when the class is and where ({@see self::whenWhere()}), the chip of its stage,
  * and Class options, which opens the class's sheet ({@see ShowClassOptions}). The summary ({@see self::summary()}):
  * how many of the roster are here, or how many are registered before check-in opens, the guests, how many wait
@@ -62,7 +63,6 @@ use Psr\Clock\ClockInterface;
  * ({@see TeachingTime}), the pricing levels' counts, and where the server gives counts of messages, how many there
  * are and how many are unread to the person, which opens the class's threads ({@see ShowClassMessages}); once
  * attendance is submitted, "Attendance submitted" with the counts in its place.
- *
  * The bar (<x-action-bar>), under the thumb on a phone: Scan, which opens the scan page ({@see ShowScan}) in the
  * kit's modal, with the camera's view and the answer to each scan; the stage's primary act
  * ({@see self::primary()}): Start class for a timed class until it is pressed, End class once started while
@@ -71,7 +71,6 @@ use Psr\Clock\ClockInterface;
  * submitting ends it; and Walk-in, which opens the walk-in's page ({@see ShowWalkIn}) in the modal, making a
  * session walk-in code ({@see TeachingWalkIns}); the line of people paying stands under the summary. None of them
  * once attendance is submitted. Each modal redraws the card's parts when it closes.
- *
  * Then the roster ({@see RosterReader}) in groups, each a heading with its count, in the stage's order, the group
  * the instructor works next first ({@see self::groups()}). Each person is a row of the kit: the badge of their
  * messages, filled while any is unread to the person, which opens their thread ({@see ShowTeachingMessages}); one
@@ -86,26 +85,22 @@ use Psr\Clock\ClockInterface;
  * of this page and comes back to the roster ({@see RosterActions}). A refusal of one is shown beside it, in the
  * server's words; a check-in or Start class answered as too early opens the kit's confirm box with the server's
  * words and one button that sends it again confirmed ({@see EarlyCheckIns}).
- *
  * Under the roster, the person's own reimbursement requests on the class (`yours.reimbursementRequests`,
  * PAY-74, PAY-78), each with its amount, what it was for and where it stands, the treasurer's reason beside one
  * declined or voided, and Withdraw behind the kit's "are you sure" beside one that waits
  * ({@see WithdrawReimbursement}). Its presses redraw that part alone ({@see self::REIMBURSEMENTS}).
- *
  * Where the server says why the person's reach over the class is closed (`teachingClosedReason`, EVT-11: a draft,
  * or one that ended more than the organization's days ago), the card is drawn read-only: that sentence at the
  * top, the roster's rows as words where it can be read and nothing in its place where it cannot, and no Scan,
  * Walk-in, primary act or Show code, so nothing is drawn disabled by hand.
- *
  * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`), since an
  * instructor holds that permission for their own class alone and no read of what the person holds can say so.
  * Where it says they may not, each control that taking the attendance needs is drawn disabled with the kit's
- * sentence (docs/codingStandards.md, Pages), in place of being left out: each row's one button and each act of
+ * sentence (`codingStandards.md`, Pages), in place of being left out: each row's one button and each act of
  * its sheet, Scan, Walk-in while the class is not canceled and its attendance not submitted, Submit attendance
  * once it can be submitted, and Show code. Once the attendance is submitted, a person who may not take it is
  * shown the marks in words with no button: the class's instructors take nothing more once it is submitted
  * (EVT-11).
- *
  * The walk-in codes, the time entries and the signature requests cost the card no call of their own; each read of
  * the card drops the secret of a code kept past the
  * moment it runs out ({@see TeachingWalkIns::dropRunOut()}, {@see TeachingSignatureRequests::dropRunOut()}). Every
@@ -114,7 +109,6 @@ use Psr\Clock\ClockInterface;
  * drawn beside it ({@see self::refusals()}). The card shows the roster and the people paying as they were when it
  * was loaded, and the browser's reload, or the close of a modal it opened, shows them as they now are. While the person's second factor is not live the
  * server refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
- *
  * The practice class (EVT-48, POR-21) is drawn as any class, since the server answers it as one,
  * marked by its id ({@see PracticeId}). Above it stands a banner that says it is practice, with Take the tour and
  * Start over ({@see PracticeResets}), and its guided tour ({@see TeachingCardTour}), which starts by itself the
@@ -193,7 +187,6 @@ final readonly class ShowTeachingCard
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  RosterReader  $roster  The roster.
      * @param  PortalResponses  $responses  The page when the class cannot be read.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
@@ -238,8 +231,6 @@ final readonly class ShowTeachingCard
         $this->access->token();
         $this->walkIns->dropRunOut();
         $this->signing->dropRunOut();
-        // The one read of the card: the class with its roster, the person's time entry, the walk-in codes and the
-        // signature requests, and under `yours` the person's own reimbursement requests on it.
         $session = $this->pool->readSession($sessionId, self::INCLUDE)->answer();
         if ($session instanceof Refusal) {
             return $this->responses->refusedPage($session, 'readSession', self::TITLE);
@@ -250,7 +241,6 @@ final readonly class ShowTeachingCard
         $submittable = RosterActions::submittable($session, $now);
         $lines = $this->roster->ofSession($session);
         $permitted = $session->yours?->mayTakeAttendance === true;
-        // Where the server says why the person's reach over the class is closed, the card is drawn read-only, with that sentence.
         $closed = $session->teachingClosedReason;
         $open = $closed === null;
         $time = $this->time->of($session, $submittable);
@@ -377,7 +367,7 @@ final readonly class ShowTeachingCard
 
     /**
      * Where the refusal of the last press is drawn: beside the control that was pressed, inside the part
-     * its press redraws (docs/codingStandards.md, Pages), by the name of the form it refused. A row's own
+     * its press redraws (`codingStandards.md`, Pages), by the name of the form it refused. A row's own
      * press, Check in, Mark completed or Completed, in that person's row (`rows`, by the registration); Start
      * class and End class over the summary, above the bar that holds them (`time`); Submit attendance over the
      * summary (`submit`); Withdraw of a request,

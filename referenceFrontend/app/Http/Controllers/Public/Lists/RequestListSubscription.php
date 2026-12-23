@@ -17,14 +17,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /lists/join`: Subscribe on the card a visitor joins a mailing list from (MSG-3,
- * SEC-14, SEC-16, `requestListSubscription`), sent once under the form's idempotency key. Nothing is added:
- * the server sends the address's owner the email that confirms. The browser goes back to the page the
- * card was pressed on, the visitor's home or the page of its own ({@see JoinCard::FROM}), where the card
- * then says only {@see JoinCard::SENT}, the same for any address; where the press acts in place
- * (public/assets/parts.js) the card alone is redrawn. A refusal is drawn under the field in the server's
- * words, with what was typed put back, which is drawn in that form and nowhere else. Where several lists
- * are open and none is chosen, the frontend says so and sends nothing.
+ * `POST /lists/join`: Subscribe on the card a visitor joins a mailing list from, sent once under the form's
+ * idempotency key (MSG-3, SEC-14, SEC-16, `requestListSubscription`).
+ *
+ * Nothing is added: the server sends the address's owner the email that confirms. The browser goes back to the page
+ * the card was pressed on, the visitor's home or the page of its own ({@see JoinCard::FROM}), where the card then
+ * says only {@see JoinCard::SENT}, the same for any address; where the press acts in place (public/assets/parts.js)
+ * the card alone is redrawn. A refusal is drawn under the field in the server's words, with what was typed put
+ * back, which is drawn in that form and nowhere else. Where several lists are open and none is chosen, the frontend
+ * says so and sends nothing.
  */
 final readonly class RequestListSubscription
 {
@@ -32,7 +33,6 @@ final readonly class RequestListSubscription
     public const string CHOOSE = 'Choose a list.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page with a refusal.
      * @param  UrlGenerator  $urls  The pages.
      */

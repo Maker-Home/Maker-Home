@@ -31,7 +31,6 @@ final class NoShowAppealWords
      * to appeal has not passed.
      *
      * @param  ?RegistrationNoShow  $noShow  The registration's no-show; null where it is none.
-     * @param  \DateTimeImmutable  $now  Now.
      */
     public static function offered(?RegistrationNoShow $noShow, \DateTimeImmutable $now): bool
     {
@@ -80,7 +79,6 @@ final class NoShowAppealWords
     /**
      * A day the API gives (year-month-day) in words: `Friday, December 18`.
      *
-     * @param  string  $day  The day.
      * @return string The day in words; the text as given where it is not a day.
      */
     public static function day(string $day): string

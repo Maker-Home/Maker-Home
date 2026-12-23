@@ -8,19 +8,18 @@ use App\ApiClient\DocumentBodyFormat;
 use App\Support\Admin\AgreementWords;
 
 /**
- * The body of one version of a document, ready to be drawn as that version is drawn (AGR-1,
- * CNT-7; the contract's `bodyFormat`), which <x-feature::documents.version-body> draws on every page that shows a version's
- * text, an agreement's above all, so a version always reads as it did when it was published and signed.
+ * The body of one version of a document, ready to be drawn as that version is drawn, by the contract's
+ * `bodyFormat` (AGR-1, AGR-2, CNT-7), so a version always reads as it did when it was published and signed.
+ *
  * A version of the format `markdown` is read into a tree of nodes as CommonMark ({@see DocumentMarkdown}); one
- * of the format `marks` is read into blocks by the server's marks ({@see DocumentMarks}); a
- * version of the format `plain` is kept as typed, one paragraph a line, the empty lines left out, and
- * nothing in it is read as a mark ({@see AgreementWords::paragraphs()}). A format this frontend does not
- * know is drawn as typed too, so no mark is ever drawn that its writer did not mean. A body whose format
- * the API leaves out is a document's read with no version named, or an announcement, and is drawn with the
- * marks: an announcement keeps its marks. A program's or a session's description is Markdown with no
- * files ({@see self::description()}). A version of the format `pdf`, given its file ({@see VersionPdf}), is a PDF: it
- * has no blocks and no paragraphs, is not empty, and is drawn as a link that opens the whole file in the
- * device's own viewer, never inside the page (AGR-1, AGR-2).
+ * of the format `marks` is read into blocks by the server's marks ({@see DocumentMarks}); a version of the
+ * format `plain` is kept as typed, one paragraph a line, the empty lines left out, and nothing in it is read
+ * as a mark ({@see AgreementWords::paragraphs()}). A format this frontend does not know is drawn as typed
+ * too, so no mark is ever drawn that its writer did not mean. A body whose format the API leaves out is a
+ * document's read with no version named, or an announcement, and is drawn with the marks: an announcement
+ * keeps its marks. A program's or a session's description is Markdown with no files. A version of the
+ * format `pdf`, given its file ({@see VersionPdf}), is a PDF: it has no blocks and no paragraphs, is not
+ * empty, and is drawn as a link that opens the whole file in the device's own viewer, never inside the page.
  */
 final readonly class VersionBody
 {

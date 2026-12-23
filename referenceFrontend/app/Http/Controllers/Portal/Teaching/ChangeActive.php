@@ -38,7 +38,6 @@ final readonly class ChangeActive
     public const string ACTIVE = 'active';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, the instructor marked.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The Teaching page.

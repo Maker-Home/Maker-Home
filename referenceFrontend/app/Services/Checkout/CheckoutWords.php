@@ -13,10 +13,11 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 
 /**
- * The plain words a paying page says about a payment (PAY-16, D222, SEC-12): why one did
- * not go through, said as what to do about it, and the two ways public checkout can stand that stop a
- * payment before it starts, paused and asking one more check. A failure reason is the system's own word,
- * and a person reads these sentences in its place.
+ * The plain words a paying page says about a payment (PAY-16, SEC-12): why one did not go through, said as
+ * what to do about it, and the two ways public checkout can stand that stop a payment before it starts,
+ * paused and asking one more check.
+ *
+ * A failure reason is the system's own word, and a person reads these sentences in its place.
  */
 final class CheckoutWords
 {
@@ -32,7 +33,7 @@ final class CheckoutWords
     /** The sentence when nobody can be paid through here. */
     public const string NO_WAY_TO_PAY = 'No way to pay is set up here yet, so this cannot be paid online. Please ask an admin.';
 
-    /** The sentence when the way to pay chosen is no longer offered for this payment. */
+    /** The sentence when the way to pay chosen is not offered now for this payment. */
     public const string NOT_OFFERED = 'That way to pay is no longer offered here. Nothing was charged. Choose a way to pay and try again.';
 
     /** The sentence when more than one way to pay is offered for this payment and the press chose none. */
@@ -60,10 +61,9 @@ final class CheckoutWords
 
     /**
      * What to do next where a purchase's checkout was refused because of where the purchase stands (its
-     * discount code no longer holds, or what it costs changed since the checkout began, which the API
-     * answers `nothingOwed` for a purchase), said
-     * under the API's own sentence, beside the way back to the purchase's page; null for a refusal the
-     * API's sentence says all of, or that is not about the purchase.
+     * discount code does not hold now, or what it costs changed since the checkout began, which the API
+     * answers `nothingOwed` for a purchase), said under the API's own sentence, beside the way back to the
+     * purchase's page; null for a refusal the API's sentence says all of, or that is not about the purchase.
      *
      * @param  ?RefusalCode  $code  The refusal's code; null for one this frontend does not know.
      */
@@ -81,21 +81,13 @@ final class CheckoutWords
         };
     }
 
-    /**
-     * Whether a checkout is still waiting on the payment company: its entry is in, and it is not settled.
-     *
-     * @param  CheckoutsCheckout  $checkout  The checkout as it was read.
-     */
+    /** Whether a checkout is still waiting on the payment company: its entry is in, and it is not settled. */
     public static function waiting(CheckoutsCheckout $checkout): bool
     {
         return $checkout->state === CheckoutsState::Pending;
     }
 
-    /**
-     * Whether a charge is still waiting on the payment company.
-     *
-     * @param  PaymentsChargeState|string  $state  The charge's state as it was read.
-     */
+    /** Whether a charge is still waiting on the payment company. */
     public static function chargeWaiting(PaymentsChargeState|string $state): bool
     {
         return in_array($state, [PaymentsChargeState::Ordered, PaymentsChargeState::Sending, PaymentsChargeState::Pending], true);
@@ -125,7 +117,7 @@ final class CheckoutWords
     }
 
     /**
-     * The refusal a paying page shows where the way to pay the person chose is no longer offered for the
+     * The refusal a paying page shows where the way to pay the person chose is not offered now for the
      * checkout's use, in the form of the API's own refusals: nothing is started, and the page draws the
      * ways offered now.
      */

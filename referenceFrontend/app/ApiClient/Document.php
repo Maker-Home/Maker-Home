@@ -21,13 +21,13 @@ final readonly class Document
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  \DateTimeImmutable  $changedAt  When that version was made.
      * @param  DocumentAudience|null  $audience  Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version.
-     * @param  bool  $inMenu  Whether the document is listed on the portal's Resources list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. False for a retired document, which is listed nowhere.
+     * @param  bool  $inMenu  Whether the document is listed in the menu, for the people who may read it (POR-15). A document not listed is still read at its address. False for a retired document, which is listed nowhere.
      * @param  DocumentSigning|null  $signing  Whether the document must be signed, and on what terms: null where it need not be. A document that must be signed is an agreement.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is shown.
      * @param  DocumentYours  $yours  What the document is to the caller.
-     * @param  bool|null  $audienceInUse  Whether its audience can still be chosen: false where it names a role since retired or a plan no longer on record, so the document is shown to nobody until its audience is changed. Given only to a caller who holds the permission to read every document or to manage documents.
+     * @param  bool|null  $audienceInUse  Whether its audience can still be chosen: false where it names a role since retired or a plan not on record, so the document is shown to nobody until its audience is changed. Given only to a caller who holds the permission to read every document or to manage documents.
      * @param  string|null  $linkUrl  The web address of a document that is a link, at the version it stands at: http or https, written in ASCII; null for every other document. Nothing fetches it.
-     * @param  DocumentBodyFormat|string  $bodyFormat  How its body is drawn, at the version it stands at: `markdown`, as Markdown, which every text published now is, `marks`, with the marks of a page, `plain`, exactly as typed, as a version of an agreement from before agreements were documents is, or `pdf`, a version given as a PDF, whose body is empty, or `link`, a link, whose body is empty.
+     * @param  DocumentBodyFormat|string  $bodyFormat  How its body is drawn, at the version it stands at: `markdown`, as Markdown, which every text published is, `marks`, with the marks of a page, `plain`, exactly as typed, `pdf`, a version given as a PDF, whose body is empty, or `link`, a link, whose body is empty.
      * @param  string|null  $body  Its body, in its format, every line ended by a line feed. Given by the read alone.
      * @param  DocumentVersionPdf|null  $pdf  The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone.
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.

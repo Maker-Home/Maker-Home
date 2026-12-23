@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Calendar;
 
 /**
- * A time an area is taken by a private session, as `<x-calendar.busy>` draws it in the month and the week
- * (EVT-26): the area's name and the times, and nothing else, since the server answers
- * nothing else of it. It is no session of the calendar and links to nothing.
+ * A time an area is taken by a private session, as the calendar's month and week draw it (EVT-26): the
+ * area's name and the times, and nothing else, since the server answers nothing else of it. It is no
+ * session of the calendar and links to nothing.
  */
 final readonly class CalendarBusyTime
 {

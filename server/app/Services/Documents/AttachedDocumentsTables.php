@@ -9,10 +9,10 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a program and a certification can carry documents yet (CNT-7;
- * docs/codingStandards.md, Code survives a pending migration), by asking for `program_documents` and
+ * `codingStandards.md`, Code survives a pending migration), by asking for `program_documents` and
  * `certification_documents`, which one migration adds, and keeps the answer once it is yes: a migration is never
  * taken back, so the tables stay. Until the migration has run, nothing carries a document: each list is empty, no
- * document is written by a steward, a list sent is refused, and every document may be retired as before.
+ * document is written by a steward, a list sent is refused, and no carrier keeps a document from being retired.
  */
 final class AttachedDocumentsTables
 {

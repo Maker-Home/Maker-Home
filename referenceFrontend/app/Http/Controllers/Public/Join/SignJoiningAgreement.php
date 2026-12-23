@@ -26,17 +26,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/signature`: the
- * person signs one agreement of a joining with the full name they typed (D243, D282, AGR-2),
- * sent once under the form's idempotency key. The box that says they agree must be ticked: without it
- * nothing is sent, and the page says so ({@see AgreementTick}). A visitor signs on the purchase (`signPurchaseAgreement`), and the
- * signature becomes theirs when the payment makes them. A person who was signed in when they started
- * signs on their own record (`signAgreement`), which the purchase then reads. Signed, the browser goes on
- * to the next agreement, or to the purchase's own page to pay; refused, back to the agreement's page in
- * the server's words, with the name typed put back. Signed on the person's record and refused because the
- * document no longer asks to be signed ({@see NoLongerAsked}), the browser goes on to the purchase's own
- * page, with the server's words drawn there as its refusal. A purchase this session did not start is the
- * page that says so.
+ * `POST /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/signature`: the person signs
+ * one agreement of a joining with the full name they typed, sent once under the form's idempotency key (AGR-2).
+ *
+ * The box that says they agree must be ticked: without it nothing is sent, and the page says so ({@see
+ * AgreementTick}). A visitor signs on the purchase (`signPurchaseAgreement`), and the signature becomes theirs when
+ * the payment makes them. A person who was signed in when they started signs on their own record (`signAgreement`),
+ * which the purchase then reads. Signed, the browser goes on to the next agreement, or to the purchase's own page
+ * to pay; refused, back to the agreement's page in the server's words, with the name typed put back. Signed on the
+ * person's record and refused because the document does not ask to be signed now ({@see NoLongerAsked}), the
+ * browser goes on to the purchase's own page, with the server's words drawn there as its refusal. A purchase this
+ * session did not start is the page that says so.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class SignJoiningAgreement
@@ -49,7 +49,7 @@ final readonly class SignJoiningAgreement
      * @param  JoiningPurchase  $joining  The purchase, read with its secret.
      * @param  PortalPerson  $person  Who signs, for a person signed in.
      * @param  FormOutcome  $outcome  On to the next step, or back to the page with a refusal.
-     * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
+     * @param  NoLongerAsked  $gone  Whether a refusal says the document does not ask to be signed now.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
@@ -65,9 +65,6 @@ final readonly class SignJoiningAgreement
      * Sign.
      *
      * @param  Request  $request  The form: its idempotency key, the tick box and the name as signed.
-     * @param  string  $purchaseId  The purchase's id.
-     * @param  string  $documentId  The agreement's document id.
-     * @param  string  $versionNumber  The version's number.
      */
     public function __invoke(Request $request, string $purchaseId, string $documentId, string $versionNumber): RedirectResponse|Response
     {
@@ -99,9 +96,6 @@ final readonly class SignJoiningAgreement
     /**
      * Sign on the record of the person signed in.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $documentId  The agreement's document id.
-     * @param  int  $versionNumber  The version's number.
      * @return true|Refusal True once signed; the refusal of the read of who is signed in, or of the signature.
      */
     private function signOnRecord(Request $request, string $documentId, int $versionNumber): true|Refusal

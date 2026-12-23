@@ -56,7 +56,7 @@ final class ProfileFieldWords
     /** The choice of a select that holds no value, which clears it. */
     public const string NO_ANSWER = 'No answer';
 
-    /** After a choice a person holds that the field no longer offers. */
+    /** After a choice a person holds that the field offers no more. */
     public const string NO_LONGER_OFFERED = ' (no longer offered)';
 
     /** Who sees a person's value, by the field's visibility, in the list and on each form's choices. */
@@ -159,7 +159,7 @@ final class ProfileFieldWords
 
     /**
      * A person's value of a field, as a card or a step shows it, by the field's type: the text; the number
-     * as the API gives it; the day as the frontend writes days ("January 15, 2030"); Yes or No; the
+     * as the API gives it; the day as the frontend writes days, the month, the day and the year; Yes or No; the
      * choice; the choices, joined with commas. Empty for no value.
      *
      * @param  ProfileFieldValue  $value  The value, as the API answered it.

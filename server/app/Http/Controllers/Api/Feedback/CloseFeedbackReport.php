@@ -22,8 +22,8 @@ use App\Support\Refusal;
 final readonly class CloseFeedbackReport
 {
     /**
-     * @param  FeedbackReports  $reports  Closes it.
-     * @param  FeedbackReportResources  $resources  The answer.
+     * Holds the reports, their answers and who acts.
+     *
      * @param  ActedByCaller  $actors  Who closes it: the caller's person, or an integration key.
      */
     public function __construct(
@@ -35,7 +35,6 @@ final readonly class CloseFeedbackReport
     /**
      * Close it.
      *
-     * @param  CloseFeedbackReportRequest  $request  How.
      * @param  FeedbackReportRecord  $feedbackReportId  The report the path names.
      * @return FeedbackReport|Refusal A refusal with code `reportClosed` for one closed the other way.
      */

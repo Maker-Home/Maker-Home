@@ -10,12 +10,13 @@ use App\Services\Checkout\OfferedPlugins;
 use App\Services\Checkout\PaymentChoice;
 
 /**
- * The ways to pay a form that opens a purchase of seats at a session and starts its checkout in one press
- * draws (PAY-4): the member's "Another card", the visitor's first step, and "Take the seat"
- * of a waiting list. They are the plugins offered for the use the session's whole answer names for that
- * purchase (`checkoutUse` and `savesMethod`), read before the purchase exists. Where the session gives
- * neither, no purchase of seats at it asks a checkout, and nothing is drawn. The press reads the choice
- * against the purchase it opened ({@see CheckoutStarts::plugin()}).
+ * The ways to pay a form that opens a purchase of seats at a session and starts its checkout in one press draws:
+ * the member's "Another card", the visitor's first step, and "Take the seat" of a waiting list (PAY-4).
+ *
+ * They are the plugins offered for the use the session's whole answer names for that purchase (`checkoutUse` and
+ * `savesMethod`), read before the purchase exists. Where the session gives neither, no purchase of seats at it asks
+ * a checkout, and nothing is drawn. The press reads the choice against the purchase it opened ({@see
+ * CheckoutStarts::plugin()}).
  */
 final class SessionPaymentChoice
 {

@@ -22,7 +22,6 @@ use Illuminate\Http\Request;
 final readonly class CancelMembershipInvitation
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PlanPeoplePages  $pages  The page it came from.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */

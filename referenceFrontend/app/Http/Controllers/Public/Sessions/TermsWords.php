@@ -10,14 +10,17 @@ use App\ApiClient\Session;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * A session's terms for canceling a registration, as the server states them (EVT-7), put
- * in the words a person reads: the closing line under the button ("Cancel up to two days before for a
- * full refund.", or for a seat that costs nothing "Cancel up to two days before."), and, before a person cancels, what is given back if they cancel now. Every figure is the
- * server's: the hours before the start until which everything is given back, the moment that ends
- * (`fullRefundUntil`), and the cancellation fee after it, the share of what was paid that is kept. The session's terms are its own, which a move
- * changes nothing of; to a person who holds a registration, the moment is the one the server gives for that
- * registration, which a move puts at the start where their seat was taken before it (EVT-8). Nothing here
- * decides what is given back: canceling answers that, and its answer is what the page says afterwards.
+ * A session's terms for canceling a registration, as the server states them, put in the words a person reads: the
+ * closing line under the button ("Cancel up to two days before for a full refund.", or for a seat that costs
+ * nothing "Cancel up to two days before."), and, before a person cancels, what is given back if they cancel now
+ * (EVT-7).
+ *
+ * Every figure is the server's: the hours before the start until which everything is given back, the moment that
+ * ends (`fullRefundUntil`), and the cancellation fee after it, the share of what was paid that is kept. The
+ * session's terms are its own, which a move changes nothing of; to a person who holds a registration, the moment is
+ * the one the server gives for that registration, which a move puts at the start where their seat was taken before
+ * it (EVT-8). Nothing here decides what is given back: canceling answers that, and its answer is what the page says
+ * afterwards.
  */
 final class TermsWords
 {
@@ -76,7 +79,6 @@ final class TermsWords
      * the person who paid (EVT-7).
      *
      * @param  EffectiveTerms  $terms  The session's terms.
-     * @param  \DateTimeImmutable  $now  Now.
      * @param  bool  $paid  Whether the registration has anything to pay; a free one gives nothing back.
      * @param  ?string  $whose  The name of the person whose seat it is, where it is not the reader's; null for their own.
      */
@@ -97,15 +99,12 @@ final class TermsWords
     }
 
     /**
-     * What a cancel keeps of the materials fee, said before the press after what it gives back (docs/design.md
-     * EVT-7): "The materials fee of $12.00 is not refunded after Thursday, December 3.", or, from then on,
+     * What a cancel keeps of the materials fee, said before the press after what it gives back (EVT-7): "The materials fee of $12.00 is not refunded after Thursday, December 3.", or, from then on,
      * "The materials fee of $12.00 is not refunded." Every figure is the server's: the moment the
      * registration says the fee is kept from (`materialsFeeKeptFrom`), and the fee of its level as the session
      * states it. Null where the server says the fee goes back as the seat does, or the level has no fee.
      *
-     * @param  Registration  $registration  The registration, as the server answered it.
-     * @param  ?Session  $session  Its session, which names its level's fee; null where it was not read.
-     * @param  \DateTimeImmutable  $now  Now.
+     * @param  ?Session  $session  Its session, which names its level's fee; null where it is not read.
      * @param  \DateTimeZone  $zone  The organization's time zone, the day is said in.
      */
     public static function feeKept(Registration $registration, ?Session $session, \DateTimeImmutable $now, \DateTimeZone $zone): ?string
@@ -138,8 +137,6 @@ final class TermsWords
     /**
      * Hours before a start as a record's page and a form's hint say them, with the same span as the closing
      * line: "Five hours before", "Two days before", "A day before", and "At the start" for none.
-     *
-     * @param  int  $hours  The hours.
      */
     public static function hoursBefore(int $hours): string
     {

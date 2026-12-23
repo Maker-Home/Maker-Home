@@ -1,5 +1,5 @@
 {{--
-    The admin screens' layout (docs/design.md section 13), in the kit's shell (x-layouts.page, the admin
+    The admin screens' layout, in the kit's shell (x-layouts.page, the admin
     area): the header across the top with the brand, which is the organization's name as the API answers it
     (OPS-9) and leads to the admin home; the switch to the member's pages; and the account menu, with who is
     signed in, their profile, the one way to their sign-in and security (SEC-2, POR-16) and the sign-out

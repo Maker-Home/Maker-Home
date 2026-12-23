@@ -17,7 +17,7 @@ use App\Support\Portal\MembershipChoices;
  * A plan and a membership in the words a treasurer would use, as the admin screens show them: what a plan
  * costs and how often (`$25.00 a month`), how it renews, how many it covers, how long its grace lasts,
  * who may join on it and the lines of its description; a membership's standing as a short label with the kit's colour for it; and a
- * day as a person reads one (`4 Nov 2026`). Every figure is the API's; these only say it. A value a newer
+ * day as a person reads one, the day, the short month and the year. Every figure is the API's; these only say it. A value a newer
  * server sends that this frontend's client does not know reads as its own words ({@see Words}).
  */
 final class MembershipWords
@@ -42,7 +42,7 @@ final class MembershipWords
     }
 
     /**
-     * A day the API gives (year-month-day) as a person reads it: `4 Nov 2026`.
+     * A day the API gives (year-month-day) as a person reads it: the day, the short month and the year.
      *
      * @param  ?string  $day  The day, or null where there is none.
      * @param  string  $none  What is shown for no day.
@@ -103,8 +103,8 @@ final class MembershipWords
 
     /**
      * When a membership whose first term waits for a program starts, for its member (MEM-24): `Your membership
-     * starts when you complete Orientation, or on 4 Nov 2026 at the latest.`, the day only where a limit is
-     * set. Empty for one whose first term does not wait.
+     * starts when you complete Orientation, or on … at the latest.` with the day, the day only where a limit
+     * is set. Empty for one whose first term does not wait.
      *
      * @param  Membership  $membership  The membership as the API answered it.
      */
@@ -136,9 +136,9 @@ final class MembershipWords
     }
 
     /**
-     * The days a line pays for, as a line of an invoice or a bill says them: `4 Nov 2026 to 3 Dec 2026`, or
-     * `From 4 Nov 2026` for a membership's first term that waits for a program, whose last day is not fixed
-     * yet (MEM-24). Null for a line that pays for no days.
+     * The days a line pays for, as a line of an invoice or a bill says them: the first day `to` the last, or
+     * `From` the first day alone for a membership's first term that waits for a program, whose last day is not
+     * fixed yet (MEM-24). Null for a line that pays for no days.
      *
      * @param  ?string  $startsOn  Its first day.
      * @param  ?string  $endsOn  Its last day, or null for none yet.

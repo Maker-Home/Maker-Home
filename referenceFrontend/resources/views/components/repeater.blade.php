@@ -1,5 +1,5 @@
 {{--
-    A list of like rows a person adds to and removes from, inside a form (docs/codingStandards.md, Pages):
+    A list of like rows a person adds to and removes from, inside a form (`codingStandards.md`, Pages):
     an item's prices, a plan's terms. It draws the rows the record has, none where it has none, and under
     them one button, "+ Add" with the thing's name (`thing`, "price"), that adds one empty row in place.
     Each row has Remove, a button. public/assets/repeater.js, which every page loads, does both in place:

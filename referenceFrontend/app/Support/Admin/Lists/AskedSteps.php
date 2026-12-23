@@ -8,8 +8,8 @@ use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 
 /**
- * The read of a record's neighbors that {@see Stepping::ask()} added to the request's pool, with what
- * drawing the way to step from its answer needs ({@see Stepping::drawn()}).
+ * The read of a record's neighbors, added to the request's pool with its other reads, with what drawing the way
+ * to step from its answer needs.
  */
 final readonly class AskedSteps
 {

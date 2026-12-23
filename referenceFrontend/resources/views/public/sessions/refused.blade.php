@@ -1,5 +1,5 @@
 {{--
-    One session's page when the API refused to read it for a reason other than its not being there or its
+    One session's page when the API refused the read for a reason other than its not being there or its
     audience (App\Http\Controllers\Public\Sessions\ShowSession): a draft or a private session the caller may not
     view, a limit, or the server unable to answer now. The refusal is the server's own words, in the member's
     layout for a person signed in and in the public layout for a visitor, whose header offers sign-in that

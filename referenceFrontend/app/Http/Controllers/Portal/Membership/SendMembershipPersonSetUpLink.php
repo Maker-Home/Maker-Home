@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/memberships/{membershipId}/people/{personId}/set-up-links`, and the admin's at the same address under
- * `/admin`: Send again beside a person who has not signed in (MEM-2, D273,
+ * `/admin`: Send again beside a person who has not signed in (MEM-2,
  * `sendMembershipPersonSetUpLink`), with an email address where one is typed, to give a child added with none
  * one, from the form that asks it ({@see ShowSendSetUpLink}), which a refusal goes back to. The form sends its key
  * once. The API asks an admin for a recent reauthentication. Back to the page it came from, whose notice says the
@@ -28,7 +28,6 @@ use Illuminate\Http\Request;
 final readonly class SendMembershipPersonSetUpLink
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PlanPeoplePages  $pages  The page it came from.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The form's own page, where a refusal of a press sent from it is drawn.

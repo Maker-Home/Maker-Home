@@ -70,7 +70,6 @@ final class DocumentMarks
     /**
      * One line in pieces.
      *
-     * @param  string  $line  The line.
      * @param  list<string>  $fileIds  The ids of the document's own files.
      * @return list<DocumentPiece>
      */

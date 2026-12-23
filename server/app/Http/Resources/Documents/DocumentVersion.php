@@ -28,11 +28,10 @@ final readonly class DocumentVersion implements ShownForRecord
      * @param  string  $title  The title it gave the document.
      * @param  string  $body  The body it gave the document, exactly as written; empty for a version given as a PDF.
      * @param  DocumentBodyFormat  $bodyFormat  How the body is drawn: `markdown`, as Markdown, which every text
-     *                                          published now is, `marks`, with the marks of a page, `plain`,
-     *                                          exactly as typed, as a version of an agreement from before agreements
-     *                                          were documents is, or `pdf`, a version of an agreement given as a PDF,
-     *                                          whose body is empty and whose whole is its PDF, or `link`, a link,
-     *                                          whose body is empty. A version is always drawn as it was published.
+     *                                          published is, `marks`, with the marks of a page, `plain`, exactly as
+     *                                          typed, `pdf`, a version of an agreement given as a PDF, whose body is
+     *                                          empty and whose whole is its PDF, or `link`, a link, whose body is
+     *                                          empty. A version is always drawn as it was published.
      * @param  ?string  $linkUrl  The web address a link sends a person to, written in ASCII; null for every
      *                            other version.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of a version given as one, its size and digest; null for text.
@@ -46,7 +45,7 @@ final readonly class DocumentVersion implements ShownForRecord
      *                                            integration keys.
      * @param  ?string  $signAgainBy  The day by which everyone who signed an earlier version of the document must
      *                                sign this one. From that day, in the organization's time zone, a signature of
-     *                                an earlier version no longer counts. Null where earlier signatures still count.
+     *                                an earlier version does not count. Null where earlier signatures still count.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  bool  $signed  Whether anyone has signed it, whatever has become of the signature since. A signed
      *                        version is never deleted, and one nobody signed may be, but for the current one

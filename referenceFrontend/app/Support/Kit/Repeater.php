@@ -8,7 +8,7 @@ use App\Services\Admin\FormOutcome;
 use Illuminate\Support\Arr;
 
 /**
- * A list of like rows a person adds to and removes from (<x-repeater>, docs/codingStandards.md, Pages):
+ * A list of like rows a person adds to and removes from (<x-repeater>, `codingStandards.md`, Pages):
  * "+ Add <thing>" under the rows and Remove on each are buttons of the form, which public/assets/repeater.js
  * acts on in place. With script off either one sends the form back, with this field naming what was
  * pressed, and the form's controller saves nothing: it draws the form again with what was typed and one
@@ -38,7 +38,7 @@ final readonly class Repeater
      * last, or the row pressed taken out.
      *
      * @param  array<array-key, mixed>  $input  What the form sent, without the forgery token.
-     * @param  ?string  $pressed  The field {@see FIELD} as it was sent; null where it was not.
+     * @param  ?string  $pressed  The field {@see FIELD} as it was sent; null where none was sent.
      * @return ?array<array-key, mixed> Null where it names no press of a list's button.
      */
     public static function changed(array $input, ?string $pressed): ?array

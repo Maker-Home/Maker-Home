@@ -20,7 +20,7 @@
     in the modal the sheet stays open and is drawn again with the new count, so 3 to 1 is two presses; the
     parts its opener names are redrawn when it closes. Every other act closes the sheet and has them redrawn.
     Attendance: for a person not here yet, Check in (`arrive`: its `action` and `key`), a POST as the row's,
-    and where it was answered too early (`arrive['early']`, the server's question, EVT-9) the kit's confirm drawn
+    and where the server answered it too early (`arrive['early']`, the server's question, EVT-9) the kit's confirm drawn
     open in its place, the question with Check in anyway, which sends it again with
     {@see \App\Services\Sessions\EarlyCheckIns::FIELD}, and Cancel;
     then the acts (`acts`) of the section `attendance`, those marked `pair` (Late and Left early) two up as

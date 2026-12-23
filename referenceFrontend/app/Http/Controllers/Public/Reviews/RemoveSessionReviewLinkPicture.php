@@ -16,9 +16,11 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Remove on a picture of the page a review's link opens (EVT-47, SEC-32), behind the kit's
- * "are you sure" box, with the link's token, while the review is open and unsent. The card is drawn again in
- * place; a refusal is drawn in it. A link that no longer works goes back to the review's page, which says so.
+ * Remove on a picture of the page a review's link opens, behind the kit's "are you sure" box, with the link's
+ * token, while the review is open and unsent (EVT-47, SEC-32).
+ *
+ * The card is drawn again in place; a refusal is drawn in it. A link that has stopped working goes back to the
+ * review's page, which says so.
  */
 final readonly class RemoveSessionReviewLinkPicture
 {
@@ -39,10 +41,6 @@ final readonly class RemoveSessionReviewLinkPicture
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $sessionReviewId  The review the link is for.
-     * @param  string  $sessionReviewPictureId  The picture, from the path.
      */
     public function __invoke(Request $request, string $sessionReviewId, string $sessionReviewPictureId): RedirectResponse
     {

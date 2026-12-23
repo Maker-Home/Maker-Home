@@ -17,11 +17,12 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /lists/confirmations/{requestId}`: the press that confirms a sign-up to a mailing list
- * (MSG-5, SEC-32, `confirmListSubscription`), with the link's token and never a signed-in
- * person's. The address is on the list from then on, the link's work is done and its token is dropped
- * here. Back to the link's page, which says which list it is, or shows the API's refusal. Where this
- * browser holds no token for the sign-up, the page says to open the link again.
+ * `POST /lists/confirmations/{requestId}`: the press that confirms a sign-up to a mailing list, with the link's
+ * token and never a signed-in person's (MSG-5, SEC-32, `confirmListSubscription`).
+ *
+ * The address is on the list from then on, the link's work is done and its token is dropped here. Back to the
+ * link's page, which says which list it is, or shows the API's refusal. Where this browser holds no token for the
+ * sign-up, the page says to open the link again.
  */
 final readonly class ConfirmListSubscription
 {
@@ -44,9 +45,6 @@ final readonly class ConfirmListSubscription
 
     /**
      * Confirm it.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $requestId  The sign-up the link is for.
      */
     public function __invoke(Request $request, string $requestId): RedirectResponse
     {

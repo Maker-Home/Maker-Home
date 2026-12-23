@@ -13,22 +13,22 @@ use App\Support\Sessions\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * The Onboarding screen (MEM-22, POR-12, EVT-9): a class of an Onboarding program drawn as
- * the onboarding tool's rows, under the card's own top. A person not here yet has the line "Onboarded"
- * where they are; a person here has Onboard, the link to their page of steps opened from this class
- * (`class` in its address, so it leads back), or the quiet Open in its place once they are
- * onboarded. Onboard and Open ask what Orientation in the home's Utilities card asks, any of the permissions the steps act
- * with ({@see OnboardingPermissions}), read from who is calling, and are drawn disabled for anyone else.
- * The page draws no Mark completed: the steps' last grants what the program grants. Whether a person is onboarded is the roster's own answer
- * (`programCompleted`); where the server does not show it, no row says it and no
- * button changes. Submit's box reads "{n} here, {n} did not come, {n} onboarded.", the last only where
- * the server shows it. The card's guided tour is not offered.
+ * The Onboarding screen (MEM-22, POR-12, EVT-9): a class of an Onboarding program drawn as the onboarding
+ * tool's rows, under the card's own top.
+ *
+ * A person not here yet has the line "Onboarded" where they are; a person here has Onboard, the link to
+ * their page of steps opened from this class (`class` in its address, so it leads back), or the quiet Open
+ * in its place once they are onboarded. Onboard and Open ask what Orientation in the home's Utilities card
+ * asks, any of the permissions the steps act with, read from who is calling, and are drawn disabled for
+ * anyone else. The page draws no Mark completed: the steps' last grants what the program grants. Whether a
+ * person is onboarded is the roster's own answer (`programCompleted`); where the server does not show it,
+ * no row says it and no button changes. Submit's box reads "{n} here, {n} did not come, {n} onboarded.",
+ * the last only where the server shows it. The card's guided tour is not offered.
  */
 final readonly class OnboardingRosterScreen implements RosterScreen
 {
     /**
      * @param  CurrentPerson  $caller  What the person may do.
-     * @param  UrlGenerator  $urls  The page's routes.
      */
     public function __construct(
         private CurrentPerson $caller,
@@ -38,8 +38,6 @@ final readonly class OnboardingRosterScreen implements RosterScreen
     /**
      * The line's "Onboarded", and for a person here, Onboard or Open.
      *
-     * @param  Session  $session  The class.
-     * @param  RosterLine  $line  The person.
      * @return array{onboard: ?array{href: string, permitted: bool, onboarded: bool}, onboarded: bool}
      */
     #[\Override]
@@ -62,7 +60,7 @@ final readonly class OnboardingRosterScreen implements RosterScreen
      * "{n} here, {n} did not come, {n} onboarded.": here counts whoever checked in, and
      * onboarded is said only where the server shows it for anyone.
      *
-     * @param  list<RosterLine>  $lines  The roster.
+     * @param  list<RosterLine>  $lines
      */
     #[\Override]
     public function counts(array $lines): string

@@ -11,7 +11,7 @@ use App\ApiClient\MembershipPerson;
 use App\ApiClient\MembershipPersonState;
 
 /**
- * The words of a plan's other people (MEM-2, D271, D273), for the member's Billing page and
+ * The words of a plan's other people (MEM-2, ACC-18), for the member's Billing page and
  * the admin's membership page, read from what the API answers: the count of places taken, each person's age
  * group and status, each invitation's status, and the age groups a person is added in, from the organization's
  * age groups as set. A group runs from the age it starts at to the year before the next one starts; one that
@@ -69,7 +69,7 @@ final class PlanPeopleWords
     }
 
     /**
-     * One age group in words; empty for none, and the age it starts at for a group no longer set.
+     * One age group in words; empty for none, and the age it starts at for a group not among those set.
      *
      * @param  ?int  $from  The age the group starts at.
      * @param  list<int>  $bands  The age each group starts at.
@@ -130,8 +130,6 @@ final class PlanPeopleWords
 
     /**
      * An invitation's status.
-     *
-     * @param  MembershipInvitation  $invitation  The invitation.
      */
     public static function invitationStatus(MembershipInvitation $invitation): string
     {

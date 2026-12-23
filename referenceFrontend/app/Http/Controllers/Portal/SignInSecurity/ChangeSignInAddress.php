@@ -18,11 +18,10 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/security/sign-in-address`: ask to change the address the person signs in with
- * (POR-16, SEC-59, SEC-20, D200, `requestOwnSignInAddressChange`). The one post gives the
+ * (POR-16, SEC-59, SEC-20, `requestOwnSignInAddressChange`). The one post gives the
  * reauthentication the page began and then asks the change, as {@see ChangePassword} does. The server sends a
  * link to the new address and answers the same for any address, so the sentence that follows says only
  * that a link was sent and what opening it does, and never whether the address is someone's.
- *
  * A refusal goes back to the form in the server's words, with the field at fault marked and only the
  * address typed put back: the password in use and the answer are secrets and are kept nowhere. A form
  * opened from the profile's Change carries {@see FROM_FIELD}, and goes back to its page and on to the
@@ -49,7 +48,6 @@ final readonly class ChangeSignInAddress
     public const string SENT = 'Link sent';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose address it is.
      * @param  SecurityForms  $forms  Gives the reauthentication, and where the browser goes next.
      * @param  UrlGenerator  $urls  The pages.
@@ -63,8 +61,6 @@ final readonly class ChangeSignInAddress
 
     /**
      * Give the reauthentication, then ask the change.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

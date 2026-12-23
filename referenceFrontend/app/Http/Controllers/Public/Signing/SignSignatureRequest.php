@@ -22,21 +22,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sign/{signatureRequestId}/signature`: the press of Sign on the page a code or a link to sign
- * opens (AGR-2, AGR-6, AGR-8, `signSignatureRequestAgreement`). With what this
- * browser keeps for that request alone ({@see SigningCredentials}), the version the page drew, whose part
- * it signs (`signer`: the person's own, or for a person under 18 a parent or guardian's), the name typed
- * and the form's idempotency key, so a second press signs once. Each part is a form of its own on the
- * page, by its name ({@see self::FORM}, {@see self::GUARDIAN_FORM}), so a refusal is drawn beside it. The box that says the person agrees
- * must be ticked and the name typed: without either nothing is sent, and the page says so at that field,
- * with what was typed kept. Signed, and the request signed with it, the code or the link is forgotten and
- * the page says it is signed. Where the first of a minor's two parts was signed, the request stays open:
- * what is kept stays, and the page says who signed and who signs now.
- * Refused, it goes back to the page in the server's words; a refusal that says the request no longer
- * works for this browser forgets the code or the link, so the page draws no form, and so does a refusal
- * that says the document no longer asks to be signed ({@see NoLongerAsked}), whose words the page draws as
- * its refusal, with nothing to press again. Where the browser keeps
- * nothing for the request, the page that says it no longer works.
+ * `POST /sign/{signatureRequestId}/signature`: the press of Sign on the page a code or a link to sign opens (AGR-2,
+ * AGR-6, AGR-8, `signSignatureRequestAgreement`).
+ *
+ * With what this browser keeps for that request alone ({@see SigningCredentials}), the version the page drew, whose
+ * part it signs (`signer`: the person's own, or for a person under 18 a parent or guardian's), the name typed and
+ * the form's idempotency key, so a second press signs once. Each part is a form of its own on the page, by its name
+ * ({@see self::FORM}, {@see self::GUARDIAN_FORM}), so a refusal is drawn beside it. The box that says the person
+ * agrees must be ticked and the name typed: without either nothing is sent, and the page says so at that field,
+ * with what was typed kept. Signed, and the request signed with it, the code or the link is forgotten and the page
+ * says it is signed. Where the first of a minor's two parts was signed, the request stays open: what is kept stays,
+ * and the page says who signed and who signs now. Refused, it goes back to the page in the server's words; a
+ * refusal that says the request does not work for this browser forgets the code or the link, so the page draws no
+ * form, and so does a refusal that says the document does not ask to be signed now ({@see NoLongerAsked}), whose
+ * words the page draws as its refusal, with nothing to press again. Where the browser keeps nothing for the
+ * request, the page that says it does not work.
  */
 final readonly class SignSignatureRequest
 {
@@ -58,7 +58,7 @@ final readonly class SignSignatureRequest
     /** The field of the version the page drew. */
     public const string VERSION_FIELD = 'versionNumber';
 
-    /** What the page says at the box where it was not ticked. */
+    /** What the page says at the box left unticked. */
     public const string NOT_TICKED = 'Tick the box to agree.';
 
     /** What the page says at the name where none was typed. */
@@ -73,15 +73,15 @@ final readonly class SignSignatureRequest
     /** The name under which the request's words are kept for the page that says it is signed. */
     public const string SIGNED = 'signing.signed';
 
-    /** The refusals after which this browser's code or link no longer works for the request. */
+    /** The refusals after which this browser's code or link does not work for the request. */
     private const array FORGOTTEN_ON = [RefusalCode::SignatureRequestRefused, RefusalCode::NotFound, RefusalCode::OverLimit];
 
     /**
      * @param  SigningCredentials  $credentials  What this browser keeps for the request.
      * @param  FormOutcome  $outcome  Back to the page, with the server's words.
-     * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
+     * @param  NoLongerAsked  $gone  Whether a refusal says the document does not ask to be signed now.
      * @param  OrganizationTime  $time  The class's day on the person's own phone, in the organization's time zone.
-     * @param  UrlGenerator  $urls  The page, and the page that says it no longer works.
+     * @param  UrlGenerator  $urls  The page, and the page that says it does not work.
      */
     public function __construct(
         private SigningCredentials $credentials,
@@ -95,7 +95,6 @@ final readonly class SignSignatureRequest
      * Sign.
      *
      * @param  Request  $request  The form: its idempotency key, the tick box, the name typed, and the agreement's document id and version the page drew.
-     * @param  string  $signatureRequestId  The request, from the path.
      */
     public function __invoke(Request $request, string $signatureRequestId): RedirectResponse
     {
@@ -107,8 +106,6 @@ final readonly class SignSignatureRequest
      * page, and once the last part is signed to where that place says.
      *
      * @param  Request  $request  The form: its idempotency key, the tick box, the name typed, and the agreement's document id and version the page drew.
-     * @param  string  $signatureRequestId  The request, from the path.
-     * @param  SigningPlace  $place  Where it is signed.
      */
     public function sign(Request $request, string $signatureRequestId, SigningPlace $place): RedirectResponse
     {

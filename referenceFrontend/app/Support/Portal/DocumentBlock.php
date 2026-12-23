@@ -13,7 +13,6 @@ use App\Enums\DocumentBlockType;
 final readonly class DocumentBlock
 {
     /**
-     * @param  DocumentBlockType  $type  What it is.
      * @param  list<list<DocumentPiece>>  $lines  Its lines, each in pieces.
      * @param  int  $level  A heading's level, 1 to 3, as its # marks give it; 0 for any other block.
      */

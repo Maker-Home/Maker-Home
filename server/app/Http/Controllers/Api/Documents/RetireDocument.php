@@ -21,11 +21,7 @@ use Illuminate\Http\Request;
  */
 final readonly class RetireDocument
 {
-    /**
-     * @param  DocumentRepository  $repository  The documents.
-     * @param  DocumentResources  $resources  The answer.
-     * @param  DocumentAuthors  $authors  Who is retiring it.
-     */
+    /** The documents, the answer, and who is retiring one. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentResources $resources,

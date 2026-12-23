@@ -17,8 +17,6 @@ final class Base64Files
 
     /**
      * The length of the base64 of some bytes, padded.
-     *
-     * @param  int  $bytes  How many bytes.
      */
     public static function length(int $bytes): int
     {

@@ -1,5 +1,5 @@
 {{--
-    The site's theme, chosen by the signed-in person (docs/design.md section 5.4): a row of Preferences'
+    The site's theme, chosen by the signed-in person: a row of Preferences'
     Appearance (preferences/show.blade.php), "Theme", then Light, Dark and Auto, three buttons of one form,
     the present choice pressed (aria-pressed), or Dark for one who has never chosen
     (App\Services\Theme\ThemeChoice). A page for nobody signed in is light and offers no control.

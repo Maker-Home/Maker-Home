@@ -10,8 +10,8 @@ use App\ApiClient\RefusalCode;
 /**
  * An API refusal as a page shows it (API-3): the code, which a page may act on, the
  * message for the person, the message for each form field at fault, and for a missing permission the
- * permission's key (PRM-8, R238), which a page shows under the message. The developer's message is not
- * here, so no page can show it: App\Services\Api\RefusalsForPeople logs it.
+ * permission's key (PRM-8), which a page shows under the message. The developer's message is not
+ * here, so no page can show it.
  */
 final readonly class ShownRefusal
 {
@@ -31,8 +31,6 @@ final readonly class ShownRefusal
 
     /**
      * The refusal as a person may see it.
-     *
-     * @param  Refusal  $refusal  The API's refusal.
      */
     public static function of(Refusal $refusal): self
     {

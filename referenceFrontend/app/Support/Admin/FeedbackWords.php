@@ -33,8 +33,6 @@ final class FeedbackWords
 
     /**
      * A report's type.
-     *
-     * @param  FeedbackType|string  $type  The type.
      */
     public static function type(FeedbackType|string $type): string
     {
@@ -48,8 +46,6 @@ final class FeedbackWords
 
     /**
      * A report's status.
-     *
-     * @param  FeedbackStatus|string  $status  The status.
      */
     public static function status(FeedbackStatus|string $status): string
     {
@@ -63,8 +59,6 @@ final class FeedbackWords
 
     /**
      * The tone of a status: info while new, green once done, grey once declined.
-     *
-     * @param  FeedbackStatus|string  $status  The status.
      */
     public static function statusTone(FeedbackStatus|string $status): Tone
     {
@@ -77,8 +71,6 @@ final class FeedbackWords
 
     /**
      * An error's type.
-     *
-     * @param  FeedbackErrorType|string  $type  The type.
      */
     public static function errorType(FeedbackErrorType|string $type): string
     {
@@ -95,8 +87,6 @@ final class FeedbackWords
 
     /**
      * What a screenshot or a recording shows, as the browser told the page; null where it did not.
-     *
-     * @param  FeedbackCaptureSurface|string|null  $surface  What it shows.
      */
     public static function surface(FeedbackCaptureSurface|string|null $surface): ?string
     {
@@ -111,8 +101,6 @@ final class FeedbackWords
 
     /**
      * A message cut to the length a row shows.
-     *
-     * @param  string  $message  The message.
      */
     public static function excerpt(string $message): string
     {
@@ -123,8 +111,6 @@ final class FeedbackWords
 
     /**
      * A size in bytes, in the unit that reads best.
-     *
-     * @param  int  $bytes  The size.
      */
     public static function bytes(int $bytes): string
     {

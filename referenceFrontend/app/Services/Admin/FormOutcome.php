@@ -24,7 +24,7 @@ use Illuminate\Support\Arr;
  * page with the dialog that confirms it is you instead, and its one answer sends the form again
  * ({@see Reauthentications::roundTrip()}). Every answer is a 303, so a reload never sends the form twice.
  *
- * It is the one path a write is answered by (docs/codingStandards.md, Pages): a controller, or a service its
+ * It is the one path a write is answered by (codingStandards.md, Pages): a controller, or a service its
  * constructor takes, answers through it, and nothing else writes AdminFeedback. What was typed goes back with
  * a refusal as it was sent, the form's idempotency key and version tag with it, so a press sent again is the
  * same press and a change made meanwhile is still refused.
@@ -48,7 +48,7 @@ final readonly class FormOutcome
     /**
      * Go on to another page, with nothing said, where the page is the whole answer: a step of a flow, such
      * as the checkout page a press opens, or the page of a code to scan; the new record's page after a
-     * Create; the list after a Delete. The controller says why with `#[RespondsWith]`.
+     * Create; the list after a Delete.
      *
      * @param  string  $to  The page's address.
      */
@@ -61,7 +61,7 @@ final readonly class FormOutcome
      * The action was done and its result is in view: back to the page, with nothing said, where the part
      * that holds the control pressed is drawn again and shows the result, as a switch that now reads
      * Enabled, a mark that now reads Checked in, or a row added to or taken from a card
-     * (docs/codingStandards.md, Pages: a write that succeeds is answered once, where the person is looking).
+     * (codingStandards.md, Pages: a write that succeeds is answered once, where the person is looking).
      *
      * @param  Request  $request  The press's request.
      * @param  string  $to  The page the press was made on.
@@ -82,7 +82,7 @@ final readonly class FormOutcome
     /**
      * The action was done and the page looks as it did before, as after a Save of a form, or an act whose
      * effect is elsewhere, as a message sent or a refund recorded: back to a page whose notice says so, in
-     * one short line, the thing then what happened, as "Item saved" (docs/codingStandards.md, Pages).
+     * one short line, the thing then what happened, as "Item saved" (codingStandards.md, Pages).
      *
      * @param  Request  $request  The form's request.
      * @param  string  $to  The page's address.
@@ -101,8 +101,7 @@ final readonly class FormOutcome
      * or one row less. A press of a pill's remove mark or of a line's add control, sent with script off
      * (App\Support\Kit\Pills), saves nothing either: the remove mark draws the form again without its
      * pill, and the add control keeps what was typed and opens the line's search page, which leads back to
-     * the form with the thing picked added (App\Http\Controllers\Admin\Picks\AddPick). The form's
-     * controller asks this first.
+     * the form with the thing picked added (App\Http\Controllers\Admin\Picks\AddPick).
      *
      * @param  Request  $request  The form's request.
      * @param  string  $form  The form's name on its page.
@@ -320,7 +319,7 @@ final readonly class FormOutcome
 
     /**
      * A save of several calls where a later call was refused after an earlier one went through
-     * (docs/codingStandards.md, Pages: a save of several calls says what it left unsent): back to the form
+     * (codingStandards.md, Pages: a save of several calls says what it left unsent): back to the form
      * with the refusal at its field and, above it, what was saved, kept under {@see PARTLY_DONE}.
      *
      * @param  Request  $request  The form's request.

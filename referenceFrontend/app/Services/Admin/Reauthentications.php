@@ -19,7 +19,6 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\SecondFactorAgain;
 use App\ApiClient\SecondFactorAgainState;
 use App\Contracts\RandomSource;
-use App\Http\Middleware\ConfirmAndResume;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\ConfirmLink\ReauthenticationLinks;
 use App\Services\SignIn\SessionSignInStore;
@@ -46,57 +45,39 @@ use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Confirming it is you, in one dialog asked once (SEC-59, SEC-21, D200), for the two
- * refusals a person answers: `reauthenticationNeeded`, a reauthentication for one operation and one record, and
- * `secondFactorNeeded`, the second factor again once a role's powers have lapsed. {@see roundTrip()} is
- * the one place that decides, for every screen, whether a refused call asks the dialog or is shown as
- * refused.
+ * Confirming it is you, in one dialog asked once (SEC-59, SEC-21), for the two refusals a person answers:
+ * `reauthenticationNeeded`, a reauthentication for one operation and one record, and `secondFactorNeeded`,
+ * the second factor again once a role's powers have lapsed; the one place that decides, for every screen,
+ * whether a refused call asks the dialog or is shown as refused.
  *
- * The person presses the action's button. The API refuses before it does anything; the form is kept in
- * the session store under a random state, the reauthentication is begun at the API (`beginReauthentication`, or
- * `beginSecondFactorAgain`), and the browser goes back to the page the form came from with the dialog
- * drawn over it ({@see ConfirmDialog}). A page that only reads is kept the same way and drawn refused with
- * the dialog over it. The answer is posted with the state to the kept form's own address, where
- * {@see ConfirmAndResume} gives it ({@see answer()}) and, once it is given, puts the kept fields back and
- * lets the screen send the form, so the action goes through on that one press; a page's answer goes to
- * `/confirm`, which gives it and opens the page again. Where the refusal is `secondFactorNeeded` and the
- * operation also asks a reauthentication ({@see OperationReauthentications}), the reauthentication is asked at once: one answer with a
- * second factor does both. A call still refused for the same reason after that is shown as refused, and
- * never asked again; one refused for the other reason is asked once for it. The form or page carries the
- * dialogs it went through ({@see PendingReauthentication::tripsMade()}), on the request it is sent as and on the
- * page opened again.
- *
- * What the person typed never goes back to the browser through the dialog: the dialog carries only the
- * state, and the kept fields are put back on the frontend's own server. The session entry holds what waits without its
- * fields, which are kept apart, encrypted, each for the form's own life ({@see KeptFields}), so a browser
- * that never comes back leaves nothing typed past the form's end. A kept form never holds a sign-in
- * secret ({@see SecretFields::neverKept()}): a form that takes one asks its reauthentication on its own page, and a
- * refused call whose form holds one, or a page whose address holds a link's secret, is shown refused and
- * kept nowhere. The dialog's own answer is taken off the request before any screen reads it, and is
- * never kept. A second press of Confirm finds the state marked and is answered as already sent, with no
- * call, also when it waited behind the first on the session the reauthentication replaced: the old session is left
- * holding that mark and nothing else, and its answer sets no cookie, so the browser stays on the new one.
- * A wrong answer draws the dialog again with the server's words and fresh options, under the reauthentication the
- * server answers then; the form still waits. Nothing is begun or kept where the API cannot say who is
- * signed in. Who is signed in is asked before a kept form is taken: where the API cannot say, the form
- * waits on, after a new sign-in too. Where the server says the browser is not signed in to the session that asked (`signInNeeded`), as
- * it does to a browser signed in before its handle was kept, whether at the answer or when the reauthentication is
- * begun or begun again, the frontend's sign-in is ended, the form or page is kept across a new sign-in for
- * the same person only, for the time the second factor is waited for, and asked again at `GET /confirm`.
- * A role holder with no second factor to give is led to set one up, and nothing is kept.
- *
- * The dialog of a form is drawn over the page the form was sent from, when the frontend opens that page
- * by its address; a form sent from a page that is itself the answer to a form, as the review of a role's
- * change is, is drawn over the page at the form's own address instead, its query kept, and over the
- * face's home when there is none. The dialog is kept with what waits, not for one page draw: a reload, Back or another
- * page first draws it again over its page while the form waits there for the person signed in, and its
- * Cancel still drops the form: a form whose refusal comes back to the page the dialog is drawn over (a
- * record's page that is its form) is drawn there again with what was typed, and nothing is sent.
- *
- * A few forms wait at most, the oldest forgotten first; beside them a few pages that ask their own reauthentication
- * and wait for its emailed link, and one page under a dialog, a newer one replacing the older. A form
- * waits as long as its reauthentication, or a while for the second factor, and one that has run out is dropped from
- * the store on every request through the browser's session ({@see prune()}).
+ * The form is kept in the session store under a random state while the reauthentication is begun at the
+ * API (`beginReauthentication`, or `beginSecondFactorAgain`), and the browser goes back to the form's page
+ * with the dialog drawn over it; the one answer puts the kept fields back and sends the form again, so the
+ * action goes through on that one press, and a page that only reads is kept and opened again the same
+ * way. Where the refusal is `secondFactorNeeded` and the operation also asks a reauthentication, one
+ * answer with a second factor does both; a call still refused for the same reason after a dialog is shown
+ * as refused and never asked again, and one refused for the other reason is asked once for it, the form
+ * or page carrying the dialogs it went through. What the person typed never goes back to the browser
+ * through the dialog: the dialog carries only the state, and the kept fields are put back on the
+ * frontend's own server, kept apart and encrypted for the form's own life, so a browser that never comes
+ * back leaves nothing typed past the form's end. A kept form never holds a sign-in secret: a form that
+ * takes one asks its reauthentication on its own page, and a refused call whose form holds one, or a page
+ * whose address holds a link's secret, is shown refused and kept nowhere. The dialog's own answer is taken
+ * off the request before any screen reads it, and is never kept. A second press of Confirm finds the
+ * state marked and is answered as already sent, with no call, also where it waited behind the first on
+ * the session the reauthentication replaced, which is left holding that mark and nothing else and whose
+ * answer sets no cookie. A wrong answer draws the dialog again with the server's words and fresh options,
+ * and the form still waits. Nothing is begun or kept where the API cannot say who is signed in, and a
+ * kept form is taken only for the person it was kept for; where the server answers `signInNeeded`, the
+ * frontend's sign-in is ended and the form or page is kept across a new sign-in for the same person only,
+ * for the time the second factor is waited for, and asked again at `GET /confirm`. A role holder with no
+ * second factor to give is led to set one up, and nothing is kept. The dialog is drawn over the page the
+ * form was sent from, over the form's own address where that page is itself a form's answer, and over the
+ * face's home where there is none; it is kept with what waits, so a reload or Back draws it again, and its
+ * Cancel drops the form, drawing a record's page that is its form again with what was typed. A few forms
+ * wait at most, the oldest forgotten first, beside a few pages that wait for an emailed link and one page
+ * under a dialog; a form waits as long as its reauthentication, or a while for the second factor, and one
+ * that has run out is dropped from the store on every request through the browser's session.
  */
 final readonly class Reauthentications
 {
@@ -183,7 +164,7 @@ final readonly class Reauthentications
      * @param  SignedInSession  $signedIn  Whether anyone is signed in here.
      * @param  AdminFeedback  $feedback  A refusal carried to the page the browser goes back to.
      * @param  Router  $router  Which addresses the frontend opens as a page.
-     * @param  SignInFlow  $signIn  Ends the sign-in when the server no longer knows it.
+     * @param  SignInFlow  $signIn  Ends the sign-in when the server does not know it.
      * @param  KeptFields  $fields  The fields of each kept form, apart from the session entry.
      * @param  ReauthenticationLinks  $links  The link that last landed in this browser, which a press by link must name.
      * @param  Repository  $config  Whether the server asks a reauthentication at all, `frontend.ask_reauthentication`.
@@ -224,7 +205,7 @@ final readonly class Reauthentications
      *                           drawn over, a Cancel of the dialog draws the form there again with what was typed
      *                           ({@see cancel()}); null where none is given.
      * @return RedirectResponse|ShownRefusal Back to the form's page with the dialog, or to sign in again
-     *                                       where the server no longer knows the browser's sign-in; or the
+     *                                       where the server does not know the browser's sign-in; or the
      *                                       refusal to show: the call's own, which a page is drawn with
      *                                       under the dialog, the API's refusal to begin a reauthentication, or, where
      *                                       the API cannot say who is signed in, words that say so.
@@ -614,8 +595,8 @@ final readonly class Reauthentications
      * Drop from the session store whatever has run out: a waiting form or page, a sent state past the
      * time it is remembered, and the form kept across a new sign-in; and remove the fields of every
      * browser's kept form whose end has come ({@see KeptFields::sweep()}). Run on every request through
-     * a browser's session ({@see ConfirmAndResume}), so a kept form's fields are gone at its end whether
-     * or not the person comes back for it.
+     * a browser's session, so a kept form's fields are gone at its end whether or not the person comes
+     * back for it.
      */
     public function prune(): void
     {
@@ -676,7 +657,7 @@ final readonly class Reauthentications
      * for the page it is drawn on, for as long as it waits. For a role holder who has no second factor to
      * give, the dialog that leads them to set one up is drawn once instead, and nothing is kept: for a
      * form refused for the second factor whose operation also asks a reauthentication, that is asked of the API
-     * where the reauthentication begun offers no second factor (R273).
+     * where the reauthentication begun offers no second factor (SEC-59).
      *
      * @param  PendingReauthentication  $draft  The form or page.
      * @param  ReauthenticationType  $type  What it waits for.
@@ -853,7 +834,7 @@ final readonly class Reauthentications
      * Draw the dialog again after a wrong answer, with the server's words and the reauthentication begun again for
      * fresh options. Where the server answers another reauthentication, as when the first was given from another tab
      * or ran out by its clock, the form waits on under the same state for that one, so the next answer
-     * gives it. Where the browser is no longer signed in at the server, the form is kept across a new
+     * gives it. Where the browser is not signed in at the server now, the form is kept across a new
      * sign-in. Where the reauthentication cannot be begun again for another reason, the form waits no more, and the
      * page says why.
      *
@@ -1078,7 +1059,7 @@ final readonly class Reauthentications
 
     /**
      * Where the dialog of a form or page is drawn: over the page the form was sent from, or the page
-     * itself; the home of the form's face when the browser did not say where it was.
+     * itself; the home of the form's face when the browser did not name the page it came from.
      *
      * @param  PendingReauthentication  $pending  The form or page.
      */

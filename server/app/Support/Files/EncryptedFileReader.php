@@ -70,7 +70,6 @@ final readonly class EncryptedFileReader
     /**
      * Exactly so many bytes from the stream, or null when it ends first.
      *
-     * @param  \SplFileObject  $in  The stream.
      * @param  int  $length  How many, from 1.
      */
     private static function exactly(\SplFileObject $in, int $length): ?string

@@ -1,5 +1,5 @@
 {{--
-    The file chooser of an Add on a card of attached records (docs/codingStandards.md, Pages: a thing that is
+    The file chooser of an Add on a card of attached records (`codingStandards.md`, Pages: a thing that is
     a record of its own is added on its card; where there is nothing to fill in but the file, Add acts at
     once). It is a <template>, drawn beside the Add it serves, holding what the press sends: the session's
     token, the idempotency key ($key) and the file field ($field), a picture field where $picture is given

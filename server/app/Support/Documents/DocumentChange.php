@@ -16,8 +16,8 @@ final readonly class DocumentChange
     /**
      * @param  bool  $setsAudience  Whether an audience was sent.
      * @param  ?PeopleSetChoice  $audience  The audience sent; null for everyone, or where none was sent.
-     * @param  ?bool  $inMenu  Whether it is listed in the menu from now; null where it was not sent.
-     * @param  ?string  $description  Its description from now, as kept, empty for none; null where it was not sent.
+     * @param  ?bool  $inMenu  Whether it is listed in the menu from now; null for one not sent.
+     * @param  ?string  $description  Its description from now, as kept, empty for none; null for one not sent.
      */
     public function __construct(
         public bool $setsAudience = false,

@@ -11,27 +11,23 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * A portal page whose operation the API refused (API-3): the refusal in the API's own
- * words, in the portal's layout, under the status that fits it, as an admin page shows one
- * ({@see AdminResponses::statusOf()}). The developer's message goes to the log and never to the page.
+ * A portal page whose operation the API refused (API-3): the refusal in the API's own words, in the
+ * portal's layout, under the status that fits it, as an admin page shows one.
+ *
+ * The developer's message goes to the log and never to the page.
  */
 final readonly class PortalResponses
 {
-    /**
-     * @param  Factory  $views  Blade.
-     * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
-     */
+    /** Draws with Blade. */
     public function __construct(
         private Factory $views,
         private RefusalsForPeople $refusals,
     ) {}
 
     /**
-     * The page.
+     * The page of a refusal, the API's or the portal's own.
      *
-     * @param  Refusal  $refusal  The API's refusal, or the portal's own.
      * @param  string  $operationId  The operation that refused, for the log.
-     * @param  string  $title  The page's title.
      */
     public function refusedPage(Refusal $refusal, string $operationId, string $title): Response
     {

@@ -15,14 +15,13 @@ use App\Support\Settings\SettingValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What apps keep about people (API-27): the one place their objects are read, changed and
- * removed. An object belongs to one app and one person. The server reads no meaning into it: nothing here
- * looks inside it but to merge a change into it and to measure it, and nothing of it is logged, put in an
- * error or kept in the trail (its column is of the audit class Secret).
+ * The one writer of what apps keep about people (API-27): reads, changes and removes their objects.
  *
- * A change is applied by JSON Merge Patch (RFC 7396), under a lock on the person's row, so two changes sent
- * at once both land, one after the other, and a change for a person merged away while it waited is
- * answered not found. An object left empty is no row at all.
+ * An object belongs to one app and one person. The server reads no meaning into it: nothing here looks inside
+ * it but to merge a change into it and to measure it, and nothing of it is logged, put in an error or kept in
+ * the trail (its column is of the audit class Secret). A change is applied by JSON Merge Patch (RFC 7396),
+ * under a lock on the person's row, so two changes sent at once both land, one after the other, and a change
+ * for a person merged away while it waited is answered not found. An object left empty is no row at all.
  */
 final readonly class AppDataService
 {
@@ -30,15 +29,14 @@ final readonly class AppDataService
     private const int JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
 
     /**
+     * Holds the connections.
+     *
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      */
     public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
      * What an app keeps about a person: the object, or an empty one where nothing is kept.
-     *
-     * @param  Person  $person  The person.
-     * @param  Client  $client  The app.
      */
     public function read(Person $person, Client $client): \stdClass
     {
@@ -59,8 +57,6 @@ final readonly class AppDataService
      * alone before the rows of app data, and the change takes it before its row of app data, so neither
      * waits on the other in a circle.
      *
-     * @param  Person  $person  The person.
-     * @param  Client  $client  The app.
      * @param  \stdClass  $patch  What to change, as a JSON tree.
      * @return \stdClass|Refusal The object as now kept; a refusal with code `invalidArgument` on `data` where the
      *                           object once changed would be more than {@see ChangeAppDataRequest::MOST_BYTES}

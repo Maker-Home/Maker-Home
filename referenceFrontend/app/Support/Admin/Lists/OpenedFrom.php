@@ -12,19 +12,19 @@ use Illuminate\Session\Store;
 
 /**
  * Where a record's page was opened from, where that is no list it steps through (ADM-1,
- * docs/codingStandards.md, Pages): another page of the admin screens, as a person's page or an invoice,
- * whose address, its query included, is the page's way back (<x-stepping>, Back alone). The page's query
- * carries it in the same field as a list's address ({@see ListUrl::FIELD}), so every link and press of
- * the page that keeps that field keeps the way back, as it keeps a list's. A press made on another page that
- * leads to the record's page names that page itself ({@see self::on()}). A link from another page carries
- * nothing: the page, opened with a Referer that is another page of the admin screens, answers with its own
- * address carrying the Referer's ({@see self::redirect()}), what the last press flashed kept across it, so
- * the way back stands in the address and a press that redraws the page in place keeps it.
+ * `codingStandards.md`, Pages): another page of the admin screens, as a person's page or an invoice,
+ * whose address, its query included, is the page's way back (<x-stepping>, Back alone).
  *
- * Only a page of the admin screens is a way back ({@see self::believed()}): a path of this site that
- * {@see ListUrl::parts()} reads, under `/admin/`. The Referer is believed only as {@see RefererPage}
- * believes it. A Referer that is the page itself, or a page under its path (its own forms), is no place it
- * was opened from. A way back that is not believed draws the page's own Back, and is never followed.
+ * The page's query carries it in the same field as a list's address ({@see ListUrl::FIELD}), so every link
+ * and press of the page that keeps that field keeps the way back, as it keeps a list's. A press made on
+ * another page that leads to the record's page names that page itself. A link from another page carries
+ * nothing: the page, opened with a Referer that is another page of the admin screens, answers with its own
+ * address carrying the Referer's, what the last press flashed kept across it, so the way back stands in
+ * the address and a press that redraws the page in place keeps it. Only a page of the admin screens is a
+ * way back: a path of this site that {@see ListUrl::parts()} reads, under `/admin/`. The Referer is
+ * believed only as {@see RefererPage} believes it. A Referer that is the page itself, or a page under its
+ * path (its own forms), is no place it was opened from. A way back that is not believed draws the page's
+ * own Back, and is never followed.
  */
 final class OpenedFrom
 {

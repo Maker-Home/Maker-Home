@@ -6,9 +6,8 @@ namespace App\Enums;
 
 /**
  * Why a write answers with a page, or to a script, and not through FormOutcome with the notice
- * (docs/codingStandards.md, Pages: a write's answer, rule 4, and the forms marked data-mh-page). The list
- * is fixed: a write that answers with a page for any other reason answers through FormOutcome. A
- * controller names its reason with App\Support\Admin\RespondsWith.
+ * (`codingStandards.md`, Pages). The list is fixed: a write that answers with a page for any other reason
+ * answers through FormOutcome.
  */
 enum PageReason: string
 {

@@ -73,8 +73,6 @@ final readonly class CheckoutVersion
 
     /**
      * A small file's text, trimmed; null when it cannot be read.
-     *
-     * @param  string  $path  The file.
      */
     private static function read(string $path): ?string
     {
@@ -90,7 +88,6 @@ final readonly class CheckoutVersion
      * A path as a git file gives it, relative to a folder or absolute.
      *
      * @param  string  $from  The folder it is relative to.
-     * @param  string  $path  The path.
      */
     private static function resolve(string $from, string $path): string
     {

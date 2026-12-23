@@ -29,26 +29,22 @@ use Illuminate\Http\Response;
 use Psr\Log\LoggerInterface;
 
 /**
- * `GET /classes`: the visitor's Classes page (POR-8, EVT-17, EVT-41), in the public layout,
- * beside the calendar: every program the organization teaches, grouped by category.
+ * `GET /classes`: the visitor's Classes page, in the public layout, beside the calendar: every program the
+ * organization teaches, grouped by category (POR-8, EVT-17, EVT-41).
  *
- * It reads, in one round, listPrograms with no token, every page by its cursor, as the server answers a
- * visitor: every class program not retired, whole; and listSessions, the published
- * classes for everyone still to come, as the calendar's list reads it, for the seats of each program's next
- * class. A program is a card ({@see PublicProgramCard}) under every category it names, the groups A to Z by
- * name and "Other classes", the programs that name none, last; the page counts each program once. A program
- * that needs more instructors and has no class coming stands in the fold at the end, "Programs looking for
- * an instructor", with the one button Interested in teaching, which signs the visitor in and comes back to
- * the member's form (EVT-41), and in no group.
- *
- * The groups, the address's three words (the view, the words searched for and the group chosen by its chip)
- * and the chips are the catalog's ({@see ClassCatalog}), as the member's Classes page has them. A chip, a
- * view and the search each redraw the part of the page that holds the groups in place ({@see self::LIST}).
- * A group with nothing coming says so under its heading.
- *
- * A person signed in is sent on to their own Classes page. Where the programs cannot be read the page says
- * so, never that there are none; where the classes alone cannot, the cards say nothing of seats. Like the
- * home, it may be kept for a minute.
+ * It reads, in one round, listPrograms with no token, every page by its cursor, as the server answers a visitor:
+ * every class program not retired, whole; and listSessions, the published classes for everyone still to come, as
+ * the calendar's list reads it, for the seats of each program's next class. A program is a card ({@see
+ * PublicProgramCard}) under every category it names, the groups A to Z by name and "Other classes", the programs
+ * that name none, last; the page counts each program once. A program that needs more instructors and has no class
+ * coming stands in the fold at the end, "Programs looking for an instructor", with the one button Interested in
+ * teaching, which signs the visitor in and comes back to the member's form (EVT-41), and in no group. The groups,
+ * the address's three words (the view, the words searched for and the group chosen by its chip) and the chips are
+ * the catalog's ({@see ClassCatalog}), as the member's Classes page has them; a chip, a view and the search each
+ * redraw the part of the page that holds the groups in place. A group with nothing coming says so under its
+ * heading. A person signed in is sent on to their own Classes page. Where the programs cannot be read the page says
+ * so, never that there are none; where the classes alone cannot, the cards say nothing of seats. Like the home, it
+ * may be kept for a minute.
  */
 final readonly class ShowClasses
 {
@@ -81,8 +77,6 @@ final readonly class ShowClasses
 
     /**
      * The page, or the person's own Classes page for a person signed in.
-     *
-     * @param  Request  $request  The request.
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
@@ -120,8 +114,6 @@ final readonly class ShowClasses
     /**
      * Whether a card stands in the fold of the programs looking for an instructor: it needs more instructors
      * and has no class coming (EVT-41).
-     *
-     * @param  PublicProgramCard  $card  The card.
      */
     private static function inFold(PublicProgramCard $card): bool
     {

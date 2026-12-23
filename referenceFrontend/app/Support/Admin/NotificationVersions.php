@@ -8,8 +8,8 @@ use App\ApiClient\Channel;
 use App\ApiClient\WordingVersion;
 
 /**
- * The words the notifications screens use for a notification's two versions (NTF-1,
- * D201): what each is called, the field of the form and of the API it is sent under, and which channels
+ * The words the notifications screens use for a notification's two versions (NTF-1): what each is
+ * called, the field of the form and of the API it is sent under, and which channels
  * carry it, said in words. A channel carries one version as a fact of the channel, so a screen says which
  * and never asks.
  */
@@ -31,8 +31,6 @@ final class NotificationVersions
 
     /**
      * The field a version's wording is sent under, in the form as in the API (`longVersion`).
-     *
-     * @param  WordingVersion  $version  The version.
      */
     public static function field(WordingVersion $version): string
     {

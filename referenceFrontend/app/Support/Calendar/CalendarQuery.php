@@ -67,8 +67,6 @@ final readonly class CalendarQuery
 
     /**
      * Whether a word of the filter is set.
-     *
-     * @param  CalendarShow  $word  The word.
      */
     public function shows(CalendarShow $word): bool
     {
@@ -85,8 +83,6 @@ final readonly class CalendarQuery
 
     /**
      * The same with one word of the filter added, or dropped where it is set.
-     *
-     * @param  CalendarShow  $word  The word.
      */
     public function toggled(CalendarShow $word): self
     {
@@ -100,8 +96,6 @@ final readonly class CalendarQuery
     /**
      * The same with one word of the filter dropped, where it is set: for a visitor's address that names
      * the signed-in person's own.
-     *
-     * @param  CalendarShow  $word  The word.
      */
     public function without(CalendarShow $word): self
     {
@@ -137,8 +131,6 @@ final readonly class CalendarQuery
 
     /**
      * The same in another view.
-     *
-     * @param  CalendarView  $view  The view.
      */
     public function inView(CalendarView $view): self
     {

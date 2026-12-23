@@ -5,7 +5,7 @@
     `faults` is what the last press left as the page's controller built it, said in place of what the
     session holds. `everyRefusal` marks a page of rows whose
     presses each name their form and draw their refusal in their row, so the notice says a refusal that
-    names a form the page did not draw: a row's that is no longer on the page.
+    names a form the page did not draw: the refusal of a row that is gone from the page.
 --}}
 @props(['faults' => null, 'everyRefusal' => false])
 @php

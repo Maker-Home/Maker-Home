@@ -29,7 +29,6 @@ final readonly class RemoveMessageEmail
     public const string FORM = 'removeMessageEmail';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose address it is.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The profile.
@@ -43,8 +42,6 @@ final readonly class RemoveMessageEmail
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The press.
      */
     public function __invoke(Request $request): RedirectResponse
     {

@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 /**
- * One call to the API as the development bar opens it (D275, R665): the request as it was
- * sent and the response as it came back, each with its headers and its body, after masking, so that it
- * holds no credential ({@see ApiCallMasking}). It is kept on the frontend's own server for the session
- * that made the call (App\Services\Api\KeptApiCalls) and never reaches a page but the one that opens it.
+ * One call to the API as the development bar opens it (SEC-19, LOG-3): the request as it was sent and the
+ * response as it came back, each with its headers and its body, after masking, so that it holds no
+ * credential ({@see ApiCallMasking}). It is kept on the frontend's own server for the session that made
+ * the call and never reaches a page but the one that opens it.
  */
 final readonly class ApiCallDetail
 {
     /**
      * @param  string  $operation  The operation's id as the contract names it; empty where it is not known.
-     * @param  string  $method  The HTTP method.
      * @param  string  $url  The path with its query and the query's values, masked.
      * @param  list<array{name: string, value: string}>  $requestHeaders  The request's headers, masked, one line for each value.
      * @param  ?ApiCallBody  $requestBody  The request's body; null where it had none.
-     * @param  int  $status  The status of the response.
      * @param  int  $milliseconds  How long the call took, in whole milliseconds.
      * @param  list<array{name: string, value: string}>  $responseHeaders  The response's headers, masked, one line for each value.
      * @param  ApiCallBody  $responseBody  The response's body.

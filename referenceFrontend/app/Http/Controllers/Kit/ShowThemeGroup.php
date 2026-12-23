@@ -10,8 +10,10 @@ use Illuminate\Contracts\View\View;
 
 /**
  * `GET /components/theme/{group}`: one group's page of the theme's elements (App\Enums\ThemeGroup), in the
- * reference's own layout (<x-layouts.reference>), one view for each group under resources/views/kit/theme/. Each element is drawn with the theme's own markup (<x-kit.element>). It
- * calls no API but the reads every page makes, and is served where the overview is (routes/web/kit.php).
+ * reference's own layout (<x-layouts.reference>), one view for each group under resources/views/kit/theme/.
+ *
+ * Each element is drawn with the theme's own markup (<x-kit.element>). It calls no API but the reads every page
+ * makes, and is served where the overview is (routes/web/kit.php).
  */
 final readonly class ShowThemeGroup
 {

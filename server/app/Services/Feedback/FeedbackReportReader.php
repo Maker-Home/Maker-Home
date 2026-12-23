@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class FeedbackReportReader
 {
     /**
+     * Holds the pager and the people.
+     *
      * @param  CursorPager  $pager  Pages the list.
      * @param  PersonRepository  $people  The sender a filter names.
      */
@@ -30,8 +32,6 @@ final readonly class FeedbackReportReader
 
     /**
      * A report by its public id; null for none.
-     *
-     * @param  string  $publicId  Its public id.
      */
     public function find(string $publicId): ?FeedbackReport
     {
@@ -55,7 +55,6 @@ final readonly class FeedbackReportReader
      * @param  ?FeedbackStatus  $status  Only reports that stand so; null for any.
      * @param  ?string  $page  Only reports sent from a page whose address holds this text, in any case; null for any.
      * @param  ?string  $senderId  Only reports this person sent, by public id, none where it names nobody; null for anyone's.
-     * @param  PageRequest  $request  The page.
      * @return Page<FeedbackReport>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?FeedbackType $type, ?FeedbackStatus $status, ?string $page, ?string $senderId, PageRequest $request): Page|Refusal
@@ -72,7 +71,6 @@ final readonly class FeedbackReportReader
      * ({@see self::page()}): the reports on either side of it, its place and the total. A report the filters
      * do not keep keeps its place by its row key and is answered as not in the list.
      *
-     * @param  FeedbackReport  $report  The report.
      * @param  ?FeedbackType  $type  Only reports of this type; null for any.
      * @param  ?FeedbackStatus  $status  Only reports that stand so; null for any.
      * @param  ?string  $page  Only reports sent from a page whose address holds this text, in any case; null for any.

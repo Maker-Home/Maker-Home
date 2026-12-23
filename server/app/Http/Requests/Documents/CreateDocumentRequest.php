@@ -101,7 +101,7 @@ final class CreateDocumentRequest extends ApiRequest
     }
 
     /**
-     * Whether it is listed in the menu: true where it was not sent.
+     * Whether it is listed in the menu: true for one not sent.
      */
     public function inMenu(): bool
     {

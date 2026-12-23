@@ -1,6 +1,6 @@
 {{--
     The footer of every page: the offer of the source that the license asks a copy run over a network
-    to make (POR-17, D181). The address is MH_SOURCE_URL, never written in a template.
+    to make (POR-17). The address is MH_SOURCE_URL, never written in a template.
     It stands at the page's own width and edge (mh-page), past a rule as wide as the page's block, so it
     lines up with the page above it (.mh-footer, .mh-footer__in).
 --}}

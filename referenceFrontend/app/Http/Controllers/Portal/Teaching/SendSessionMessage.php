@@ -30,7 +30,6 @@ final readonly class SendSessionMessage
     public const string SENT = 'Message sent';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The form's page and the class's card.
      */
@@ -43,7 +42,6 @@ final readonly class SendSessionMessage
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The class.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse

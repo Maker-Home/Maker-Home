@@ -90,8 +90,6 @@ final class ClosureWords
 
     /**
      * The line that counts the sessions whose instructors are asked.
-     *
-     * @param  int  $sessions  How many.
      */
     public static function asked(int $sessions): string
     {
@@ -101,7 +99,6 @@ final class ClosureWords
     /**
      * A number with its noun.
      *
-     * @param  int  $number  The number.
      * @param  string  $one  The noun for one.
      * @param  string  $many  The noun for any other number.
      */

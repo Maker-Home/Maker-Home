@@ -19,16 +19,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/waitlist-entries`: "Join the waiting list" on a full session's panel (docs/design.md
- * EVT-6, EVT-31, `joinSessionWaitlist`). Nothing is paid to join. At a session that waits by pricing level the
- * press names the sold-out level whose list it joins, which is sent as its `pricingLevelId`. A person signed in joins as themselves
- * and sends nothing more; the panel then reads their place from the server. A visitor joins with the
- * email address the place's messages go to, typed twice as registering asks it, which is checked here and
- * sent once, at a full session or under the form that registers where a level is sold out; the server gives
- * a visitor no place in line, so the side says once that they are on it. Either
- * way what was done is said ("You are on the waiting list."), as a notice where the press acts in place
- * (public/assets/parts.js). The form carries its idempotency key, so a second press joins once, and every
- * answer goes back to the session's page, a refusal drawn on the side in the server's words.
+ * `POST /sessions/{sessionId}/waitlist-entries`: "Join the waiting list" on a full session's panel (EVT-6, EVT-31,
+ * `joinSessionWaitlist`).
+ *
+ * Nothing is paid to join. At a session that waits by pricing level the press names the sold-out level whose list
+ * it joins, which is sent as its `pricingLevelId`. A person signed in joins as themselves and sends nothing more;
+ * the panel then reads their place from the server. A visitor joins with the email address the place's messages go
+ * to, typed twice as registering asks it, which is checked here and sent once, at a full session or under the form
+ * that registers where a level is sold out; the server gives a visitor no place in line, so the side says once that
+ * they are on it. Either way what was done is said ("You are on the waiting list."), as a notice where the press
+ * acts in place (public/assets/parts.js). The form carries its idempotency key, so a second press joins once, and
+ * every answer goes back to the session's page, a refusal drawn on the side in the server's words.
  */
 final readonly class JoinSessionWaitlist
 {
@@ -49,7 +50,6 @@ final readonly class JoinSessionWaitlist
      * Join.
      *
      * @param  Request  $request  The form: its idempotency key, and for a visitor the email address twice.
-     * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {

@@ -18,15 +18,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /sessions/{sessionId}/purchases/{purchaseId}/donation`: a choice of the donation line on the held step
- * of the nonmember's side (PAY-18, `setPurchaseDonation`): a donation item's price with an
- * amount of its own, or "Other amount" with the amount typed, sent once with the purchase's secret this
- * browser keeps ({@see HeldPurchases::secretOf()}), never from the request. The server prices every line
- * again, and the side then draws the total it answered, its Pay button's amount with it. It acts in place
- * ({@see NonmemberSide::PART}). A refusal is drawn under the line in the server's words; an amount that
- * cannot be read is sent to nobody. A purchase this browser does not hold sends nothing.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `PUT /sessions/{sessionId}/purchases/{purchaseId}/donation`: a choice of the donation line on the held step of
+ * the nonmember's side, a donation item's price with an amount of its own, or "Other amount" with the amount typed
+ * (PAY-18, `setPurchaseDonation`).
+ *
+ * It is sent once with the purchase's secret this browser keeps ({@see HeldPurchases::secretOf()}), never from the
+ * request. The server prices every line again, and the side then draws the total it answered, its Pay button's
+ * amount with it. It acts in place ({@see NonmemberSide::PART}). A refusal is drawn under the line in the server's
+ * words; an amount that cannot be read is sent to nobody. A purchase this browser does not hold sends nothing. The
+ * press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a change made
+ * since is refused in the server's words.
  */
 final readonly class SetSessionPurchaseDonation
 {
@@ -49,8 +50,6 @@ final readonly class SetSessionPurchaseDonation
      * Add the donation.
      *
      * @param  Request  $request  The form: the price, and the amount typed for "Other amount".
-     * @param  string  $sessionId  The session's id, from the path.
-     * @param  string  $purchaseId  The purchase's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {

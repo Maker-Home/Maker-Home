@@ -18,22 +18,20 @@ use App\ApiClient\Tool;
 use App\Support\Admin\PlaceShown;
 
 /**
- * What a tool or an area requires, as the Requires card on its page sets it (CERT-2,
- * setToolRequirements, setAreaRequirements): the operations take the place's own list whole, so Add and
+ * What a tool or an area requires, set whole (CERT-2, setToolRequirements, setAreaRequirements): the
+ * operations take the place's own list whole, so Add and
  * Remove each send the list the place's read gave with one certification added or taken away. A tool's
  * own certifications are each asked of everyone who uses it; an area's own each say whether the area
  * marks it as required. One from an area above is that area's to set, and is never sent. An area's
- * agreements and ID check (ACC-30) go in the same call, whole, where its Requirements form sends them, and
- * are left out, and so unchanged, where Add and Remove send the certifications alone.
+ * agreements and ID check (ACC-30) go in the same call, whole, where they are sent, and are left out, and
+ * so unchanged, where Add and Remove send the certifications alone.
  */
 final readonly class PlaceRequirements
 {
     /** How many certifications a place lists of its own at most, as the operations allow. */
     public const int MOST = 10;
 
-    /**
-     * @param  ApiClient  $api  The API.
-     */
+    /** The API the place's lists are set through. */
     public function __construct(private ApiClient $api) {}
 
     /**

@@ -14,14 +14,13 @@ use App\Models\Feedback\FeedbackReport;
 final readonly class FeedbackReportPathResolver implements PathRecordResolver
 {
     /**
-     * @param  FeedbackReportReader  $reader  The reports.
+     * Holds the reader of reports.
      */
     public function __construct(private FeedbackReportReader $reader) {}
 
     /**
      * The report an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]

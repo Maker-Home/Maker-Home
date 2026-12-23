@@ -13,8 +13,8 @@ use App\ApiClient\ServerPart;
 use Illuminate\Support\HtmlString;
 
 /**
- * The words and the markup the Plugin interfaces pages draw around what the server answers (docs/design.md
- * INT-19): the part of the server and the use of an object in plain words, a doc comment's paragraphs and
+ * The words and the markup the Plugin interfaces pages draw around what the server answers (INT-19): the
+ * part of the server and the use of an object in plain words, a doc comment's paragraphs and
  * its first sentence, a signature whose typed objects each lead to the object's card on the page, and the
  * objects the page of one interface draws.
  */
@@ -28,8 +28,6 @@ final readonly class PluginInterfaceWords
 
     /**
      * The part of the server, in plain words.
-     *
-     * @param  ServerPart  $part  The part.
      */
     public static function part(ServerPart $part): string
     {
@@ -49,8 +47,6 @@ final readonly class PluginInterfaceWords
 
     /**
      * How an object is used, in a word.
-     *
-     * @param  PluginObjectType  $type  Its use.
      */
     public static function objectType(PluginObjectType $type): string
     {
@@ -74,8 +70,6 @@ final readonly class PluginInterfaceWords
 
     /**
      * A doc comment's first sentence: up to the first full stop that ends a sentence of its first paragraph.
-     *
-     * @param  string  $summary  The text.
      */
     public static function firstSentence(string $summary): string
     {

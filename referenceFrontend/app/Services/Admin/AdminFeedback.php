@@ -9,16 +9,14 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * What a form says on the page it sends the browser back to: the API's refusal, in its own words and
- * with each field at fault, or a sentence that the change was made. Each is flashed in the session for
- * the next request and gone after it. A secret is never put here: a form's secret fields are not kept as
- * old input either (each controller leaves them out).
+ * What a form says on the page it sends the browser back to: the API's refusal, in its own words and with
+ * each field at fault, or a sentence that the change was made.
  *
- * It is the one place these are kept and read, for every screen of every face: the two session keys
- * below are the only ones, every answer helper writes through {@see refused()} and {@see done()}, and
- * every page reads through {@see refusal()} and {@see notice()}, or {@see FormFaults}
- * for a page of several forms, which reads the same keys. A refusal may name the form it answered, so a
- * page of several forms shows it beside that one.
+ * Each is flashed in the session for the next request and gone after it. A secret is never put here: a
+ * form's secret fields are not kept as old input either. It is the one place these are kept and read, for
+ * every screen of every face: the session keys below are the only ones, and a page of several forms reads
+ * the same keys through {@see FormFaults}. A refusal may name the form it answered, so a page of several
+ * forms shows it beside that one.
  */
 final readonly class AdminFeedback
 {
@@ -31,18 +29,15 @@ final readonly class AdminFeedback
     /** The session key under which an answer is kept for the next page, by its name. */
     public const string KEPT = 'admin.kept';
 
-    /** The session key of a form sent back to add or remove a row (App\Support\Kit\Repeater), by its name. */
+    /** The session key of a form sent back to add or remove a row of a repeater, by its name. */
     public const string SENT_BACK = 'admin.sentBack';
 
-    /**
-     * @param  Session  $session  The browser's session.
-     */
+    /** Flashes in the browser's session. */
     public function __construct(private Session $session) {}
 
     /**
      * Show a refusal on the next page.
      *
-     * @param  ShownRefusal  $refusal  The refusal as a person may see it.
      * @param  ?string  $form  The form it answered, on a page of several; null for the page's one.
      */
     public function refused(ShownRefusal $refusal, ?string $form = null): void
@@ -51,8 +46,8 @@ final readonly class AdminFeedback
     }
 
     /**
-     * Draw a form again on the next page with what was typed, after a press of Add or Remove that saved
-     * nothing (App\Support\Kit\Repeater), as a refusal draws it but with no refusal.
+     * Draw a form again on the next page with what was typed, after a press of Add or Remove of a repeater
+     * that saved nothing, as a refusal draws it but with no refusal.
      *
      * @param  string  $form  The form's name on its page.
      */
@@ -84,7 +79,7 @@ final readonly class AdminFeedback
     }
 
     /**
-     * A refusal as {@see refused()} flashes it, read back.
+     * A refusal as it is flashed, read back.
      *
      * @param  ?array<array-key, mixed>  $kept  What the session holds under {@see REFUSAL}, when it holds an
      *                                          array: `code`, `message`, `fields`, and `permission` and `form` where given.
@@ -140,9 +135,8 @@ final readonly class AdminFeedback
     }
 
     /**
-     * An answer kept for this page.
+     * The answer kept for this page under that name.
      *
-     * @param  string  $name  What it is.
      * @return ?array<string, string|null> Null when none was kept.
      */
     public function kept(string $name): ?array

@@ -10,14 +10,13 @@ use App\Services\Admin\AdminFeedback;
 use Illuminate\Http\Request;
 
 /**
- * The idempotency key a form carries to an operation that takes one (API-4, R64): drawn
+ * The idempotency key a form carries to an operation that takes one (API-4): drawn
  * anew for each view of the page, but for the view after a sending whose outcome is not known
  * (`unavailable`, `unexpected`, `idempotencyKeyInFlight`), or that was refused because the key was used
  * already with other details (`idempotencyKeyReused`), which proves the first sending reached the
  * server. There the key that was sent is put back, so that pressing again repeats that sending and is
- * answered as the first was, and a second press never makes a second record. The form sends it in the
- * field {@see FIELD}. These refusals are named here alone ({@see keepsKey()}), and every page that keeps
- * a key, or a record's tag with it, reads them from here.
+ * answered as the first was, and a second press never makes a second record. These refusals are named here
+ * alone, and every page that keeps a key, or a record's tag with it, reads them from here.
  */
 final readonly class IdempotencyKeys
 {

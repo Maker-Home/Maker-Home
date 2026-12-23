@@ -31,21 +31,21 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/household/people/{personId}`: one person on the signed-in person's family account, as an
- * adult on it sees them (PRM-15, D142): their standing, plan and last paid day from their
- * record (`readPerson`), read with two includes (API-25): what recurs for them now, the first page of
+ * adult on it sees them (PRM-15, MEM-2): their standing, plan and last paid day from their record
+ * (`readPerson`), read with two includes (API-25), what recurs for them now, the first page of
  * `listPersonRecurringItems`, and their registrations, the first page of `listPersonRegistrations`, from
- * which the registrations they have coming are drawn. The page is offered only for a person the
- * signed-in person's own record names on their household; anyone else is refused as the API refuses a
- * person not reached, and the API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
- * the account is refused to anyone but themselves, and the page is that refusal.
+ * which the registrations they have coming are drawn.
  *
- * A registration is coming while it is not canceled and its session has not started. Every page of the registrations is read, newest first, up to {@see self::MOST_PAGES}: the
- * first from the record's include, and the others from the list, from the include's cursor.
- *
- * A registration the signed-in person made for this person (`registeredBy`) offers Cancel while the server
- * says it may be canceled (`mayCancel`) and it is not waiting for its payment (EVT-7,
- * PRM-15): behind a box that says what is given back, from the session's terms, which its read gives
- * (`readSession`, once for each such session). Whether the cancel goes through is the server's
+ * The page is offered only for a person the signed-in person's own record names on their household;
+ * anyone else is refused as the API refuses a person not reached, and the API is not asked (SEC-10).
+ * Whether the caller may see the person is the API's alone: a person under 18 on the account is refused to
+ * anyone but themselves, and the page is that refusal. A registration is coming while it is not canceled
+ * and its session has not started. Every page of the registrations is read, newest first, up to
+ * {@see self::MOST_PAGES}: the first from the record's include, and the others from the list, from the
+ * include's cursor. A registration the signed-in person made for this person (`registeredBy`) offers
+ * Cancel while the server says it may be canceled (`mayCancel`) and it is not waiting for its payment
+ * (EVT-7, PRM-15): behind a box that says what is given back, from the session's terms, which its read
+ * gives (`readSession`, once for each such session). Whether the cancel goes through is the server's
  * ({@see CancelHouseholdRegistration}); where the session cannot be read, no Cancel is offered.
  */
 final readonly class ShowHouseholdPerson
@@ -121,7 +121,6 @@ final readonly class ShowHouseholdPerson
      * be canceled now and that is not waiting for its payment, with what canceling now gives back from its
      * session's terms and the key its box carries. Each session is read once.
      *
-     * @param  Request  $request  The page's request.
      * @param  list<Registration>  $registrations  The registrations drawn.
      * @param  string  $ownId  The signed-in person.
      * @param  ?string  $whose  The name of the person whose page it is; null where it is the signed-in person's own.
@@ -169,8 +168,7 @@ final readonly class ShowHouseholdPerson
     /**
      * The person's registrations that are coming, the soonest first.
      *
-     * @param  string  $personId  The person.
-     * @param  ?RegistrationList  $first  The first page, as the person's read gave it; null where it was not given.
+     * @param  ?RegistrationList  $first  The first page, as the person's read gave it; null where the read gave none.
      * @return list<Registration>|ShownRefusal
      */
     private function coming(string $personId, ?RegistrationList $first): array|ShownRefusal
@@ -200,8 +198,6 @@ final readonly class ShowHouseholdPerson
 
     /**
      * Whether a holding is one that recurs for the person now: it has not ended.
-     *
-     * @param  RecurringItem  $holding  The holding.
      */
     private static function recurs(RecurringItem $holding): bool
     {

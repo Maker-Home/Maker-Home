@@ -21,20 +21,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The documents a program and a certification carry (CNT-7): the one place each list is written and
- * read. A list is in the order it is shown, at most {@see MOST}, each document once and none retired, sent whole and
+ * The documents a program and a certification carry (CNT-7, PRM-5): the one place each list is written and
+ * read.
+ *
+ * A list is in the order it is shown, at most {@see MOST}, each document once and none retired, sent whole and
  * replacing the record's own; a record starts with none, and one document may go with a program and with a
- * certification. Each row goes through the audit path, as a change of the record it belongs to. A document a
- * program or a certification carries is not retired.
- *
- * A document that goes with certifications and with no program, need not be signed and is not in the menu is written by those
- * certifications' stewards as well: whoever holds the permission to manage every one of them (PRM-5). Which they
- * are is read here, when the permission function first asks the document ({@see readLater()}), or for a list at
- * once ({@see readStewards()}), and never kept. A caller who does not manage documents names on a certification
- * only the documents it carries already and those they write, so choosing a document never gives a steward the
- * power to write it.
- *
- * Until the migration that adds the two tables has run, nothing carries a document and nothing is written.
+ * certification. Each row goes through the audit path, as a change of the record it belongs to, and each
+ * document named is read again under a shared lock, the one its retirement waits on, so a document a program or
+ * a certification carries is never retired. A document that goes with certifications and with no program, need
+ * not be signed and is not in the menu is written by those certifications' stewards as well, whoever holds the
+ * permission to manage every one of them; which they are is read when the permission function first asks the
+ * document, or for a list at once, and never kept. A caller who does not manage documents names on a
+ * certification only the documents it carries already and those they write, so choosing a document never gives
+ * a steward the power to write it. Until the migration that adds the two tables has run, nothing carries a
+ * document and nothing is written.
  */
 final readonly class AttachedDocuments
 {
@@ -139,7 +139,7 @@ final readonly class AttachedDocuments
      *
      * @param  Program  $program  The program, saved.
      * @param  list<Document>  $documents  The list, as {@see checked()} answered it.
-     * @return ?Refusal What {@see set()} refuses; null where it was written.
+     * @return ?Refusal What {@see set()} refuses; null for a list written.
      */
     public function setOnProgram(Program $program, array $documents): ?Refusal
     {
@@ -151,7 +151,7 @@ final readonly class AttachedDocuments
      *
      * @param  Certification  $certification  The certification, saved.
      * @param  list<Document>  $documents  The list, as {@see checked()} answered it.
-     * @return ?Refusal What {@see set()} refuses; null where it was written.
+     * @return ?Refusal What {@see set()} refuses; null for a list written.
      */
     public function setOnCertification(Certification $certification, array $documents): ?Refusal
     {
@@ -165,7 +165,7 @@ final readonly class AttachedDocuments
      * @param  Certification  $certification  The certification, saved.
      * @param  Document  $document  The document, saved, which it does not carry.
      * @return ?Refusal A refusal with code `unknownReference` naming `certificationId` for a certification that
-     *                  carries as many as it may, or `unavailable` while the migration is pending; null where it was added.
+     *                  carries as many as it may, or `unavailable` while the migration is pending; null for a document added.
      */
     public function addLast(Certification $certification, Document $document): ?Refusal
     {

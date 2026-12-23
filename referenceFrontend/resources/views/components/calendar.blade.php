@@ -1,5 +1,5 @@
 {{--
-    The calendar (docs/design.md section 5.1, EVT-2): the centre of the visitor's home and the member's,
+    The calendar (EVT-2): the centre of the visitor's home and the member's,
     and the whole of the sessions page. One component draws all three.
 
     On a wide screen, the coming weeks as a list, with the month beside it; on a phone, a list by day,

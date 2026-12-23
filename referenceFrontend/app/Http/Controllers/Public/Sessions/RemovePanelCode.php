@@ -10,10 +10,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /sessions/{sessionId}/discount-code`: "Remove" under the discount code applied on the member's side of
- * a session's panel (PAY-17): the code kept for the session is forgotten ({@see PanelChoices}),
- * and the side is drawn again from a fresh quote without it, for the people the form carries back. It asks
- * the server nothing, since nothing was claimed. It acts in place, as Apply does ({@see ShowSession::YOURS}).
+ * `DELETE /sessions/{sessionId}/discount-code`: "Remove" under the discount code applied on the member's side of a
+ * session's panel (PAY-17).
+ *
+ * The code kept for the session is forgotten ({@see PanelChoices}), and the side is drawn again from a fresh quote
+ * without it, for the people the form carries back. It asks the server nothing, since nothing was claimed. It acts
+ * in place, as Apply does ({@see ShowSession::YOURS}).
  */
 final readonly class RemovePanelCode
 {
@@ -32,7 +34,6 @@ final readonly class RemovePanelCode
      * Remove the code.
      *
      * @param  Request  $request  The form, with who was ticked.
-     * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {

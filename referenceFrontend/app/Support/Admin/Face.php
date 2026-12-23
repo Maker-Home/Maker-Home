@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * The faces the frontend serves (docs/design.md sections 5.4, 12 and 13), each with its own layout and
+ * The faces the frontend serves, each with its own layout and
  * its own way home. A page shared by every face, such as the reauthentication's, is drawn in the face of the
  * form or page it serves, known by that request's path (POR-16), and in the public face where it serves
  * none.

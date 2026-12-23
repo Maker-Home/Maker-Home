@@ -1,6 +1,6 @@
 {{--
     What a press said beyond its one-line notice, drawn in the part the press redraws on the page it leads
-    back to (docs/codingStandards.md, Pages: a write that succeeds is answered once): the words the press
+    back to (`codingStandards.md`, Pages: a write that succeeds is answered once): the words the press
     kept for the next page under the name $of (App\Services\Admin\FormOutcome::keep(), with `words`), as
     the amounts a cancel gave back. Nothing is drawn where the press kept none. In a flush card ($card) it
     stands in a card body of its own.

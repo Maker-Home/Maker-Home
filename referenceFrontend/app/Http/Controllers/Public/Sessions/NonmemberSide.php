@@ -14,42 +14,34 @@ use App\Support\Payments\AmountShown;
 use App\Support\Payments\ShownChallenge;
 
 /**
- * What the nonmember's side of a session's panel draws for a visitor (EVT-4, EVT-6, D214,
- * D243), as {@see NonmemberSides} read it, for public/sessions/nonmemberSide.blade.php. It holds words and
- * decides nothing: the price is the server's, how long the seats are held is the purchase's `expiresAt`,
- * and which agreements each person is asked to sign is the purchase's own list.
+ * What the nonmember's side of a session's panel draws for a visitor, as {@see NonmemberSides} read it, for
+ * public/sessions/nonmemberSide.blade.php (EVT-4, EVT-6, AGR-2).
  *
- * The side is in one of these states:
- *
- * - {@see FORM}: the short form for exactly what the session asks: name and the email address typed twice,
- *   which must match; the date of
- *   birth where the session asks it; how many people the buyer brings where the session takes them; one wide
- *   button. Where the session takes a child, one line offers "Add a child", and only once it is pressed are
- *   the buyer asked whether they attend too, their date of birth where it is not asked already, and each
- *   child's name and date of birth, with "Remove" and "+ Add child" (D287). Where the hold of an
- *   earlier press ran out, one sentence above it says so. The press goes straight to the checkout page,
- *   or completes the purchase where nothing is owed, unless the purchase asks an agreement that is not
- *   signed, which the held step offers. At a session that waits by pricing level with a level sold out,
- *   the form that joins that level's waiting list stands under it ({@see WAITLIST_FORM}), so a visitor
- *   waits for that level while another still has seats (EVT-31).
- * - {@see HELD}: the seats are held, as a buyer who comes back without having paid sees them: until when, the email address the confirmation goes to with "Change
- *   it", each agreement asked with the offer to sign it now on its own page or later (never a tick), the
- *   total, each priced line a rule changed with its discounts, and, while no payment is under way, the
- *   discount code (<x-feature::billing.discount-code>), whose Apply and Remove act in place and redraw the side
- *   ({@see PART}); then one button that pays, or finishes where there is nothing to pay; and a way to let
- *   the seats go.
- * - {@see PAYING}: the hold's time is past and the purchase is still open, since its payment is still
- *   going through: so, and a link that checks again.
- * - {@see DONE}: the purchase is completed: they are registered, and an email was sent with a link to
- *   manage the registration and a button to confirm the address; and "Register someone else".
- * - {@see UNFULFILLED}: it was paid and what it bought could not be given: the server's words, where the
- *   money is as the server says it ({@see RefundWords}), and "Done".
- * - {@see UNKNOWN}: the seats held could not be read just now: the server's words, and a link that
- *   checks again.
- * - {@see WAITLIST}: the session's waiting list is open (EVT-31): "This class is full." where
- *   its seats stand full, the email address typed twice, as registering asks it, which the place's
- *   messages go to, and "Join the waiting list"; nothing is paid to join. Once joined, the side says so
- *   once, since the server gives a visitor no place in line.
+ * It holds words and decides nothing: the price is the server's, how long the seats are held is the purchase's
+ * `expiresAt`, and which agreements each person is asked to sign is the purchase's own list. The side is in one of
+ * these states: - {@see FORM}: the short form for exactly what the session asks: name and the email address typed
+ * twice, which must match; the date of birth where the session asks it; how many people the buyer brings where the
+ * session takes them; one wide button. Where the session takes a child, one line offers "Add a child", and only
+ * once it is pressed are the buyer asked whether they attend too, their date of birth where it is not asked
+ * already, and each child's name and date of birth, with "Remove" and "+ Add child". Where the hold of an earlier
+ * press ran out, one sentence above it says so. The press goes straight to the checkout page, or completes the
+ * purchase where nothing is owed, unless the purchase asks an agreement that is not signed, which the held step
+ * offers. At a session that waits by pricing level with a level sold out, the form that joins that level's waiting
+ * list stands under it ({@see WAITLIST_FORM}), so a visitor waits for that level while another still has seats
+ * (EVT-31). - {@see HELD}: the seats are held, as a buyer who comes back without having paid sees them: until when,
+ * the email address the confirmation goes to with "Change it", each agreement asked with the offer to sign it now
+ * on its own page or later (never a tick), the total, each priced line a rule changed with its discounts, and,
+ * while no payment is under way, the discount code (<x-feature::billing.discount-code>), whose Apply and Remove act
+ * in place and redraw the side ({@see PART}); then one button that pays, or finishes where there is nothing to pay;
+ * and a way to let the seats go. - {@see PAYING}: the hold's time is past and the purchase is still open, since its
+ * payment is still going through: so, and a link that checks again. - {@see DONE}: the purchase is completed: they
+ * are registered, and an email was sent with a link to manage the registration and a button to confirm the address;
+ * and "Register someone else". - {@see UNFULFILLED}: it was paid and what it bought could not be given: the
+ * server's words, where the money is as the server says it ({@see RefundWords}), and "Done". - {@see UNKNOWN}: the
+ * seats held could not be read just now: the server's words, and a link that checks again. - {@see WAITLIST}: the
+ * session's waiting list is open (EVT-31): "This class is full." where its seats stand full, the email address
+ * typed twice, as registering asks it, which the place's messages go to, and "Join the waiting list"; nothing is
+ * paid to join. Once joined, the side says so once, since the server gives a visitor no place in line.
  */
 final readonly class NonmemberSide
 {
@@ -77,7 +69,7 @@ final readonly class NonmemberSide
     /** The side as a part of the session's page, which its presses in place redraw. */
     public const string PART = 'eventNonmember';
 
-    /** The side's title (D214: never "guest"). */
+    /** The side's title, which never says "guest". */
     public const string TITLE = 'Not a member? Register here';
 
     /** The line under the title. */
@@ -155,7 +147,7 @@ final readonly class NonmemberSide
     /** What the side says once registered. */
     public const string DONE_WORDS = 'It has a link to manage your registration, and a button that confirms your email address so you can sign in later.';
 
-    /** What the side says where it was paid and could not be given, where the server gives no words. */
+    /** What the side says of a purchase paid and not given, where the server gives no words. */
     public const string UNFULFILLED_WORDS = 'You were charged, but your registration could not be created.';
 
     /** The button that finishes where there is nothing to pay. */
@@ -296,7 +288,7 @@ final readonly class NonmemberSide
      * What an agreement's row says where a parent or guardian signs it for the buyer: by the agreement's
      * title, or, where the server gives none, that they sign each agreement with the buyer.
      *
-     * @param  array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool, title?: string}  $agreement  The agreement.
+     * @param  array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool, title?: string}  $agreement  The agreement's row.
      */
     public static function guardianSignsWords(array $agreement): string
     {

@@ -34,7 +34,6 @@ final readonly class WithdrawSessionRequest
     private const string ID = Ids::REGEX;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The page it was pressed on.
      * @param  Addresses  $addresses  The pages of a program and of a session.
@@ -49,7 +48,6 @@ final readonly class WithdrawSessionRequest
     /**
      * Remove the interest.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionRequestId  The request, from the path.
      */
     public function __invoke(Request $request, string $sessionRequestId): RedirectResponse

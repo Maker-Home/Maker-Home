@@ -8,8 +8,9 @@ use App\Services\Checkout\CheckoutSessions;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The purchases this browser's session started, kept in the session store on the frontend's own server
- * and encrypted (SEC-19), as the checkouts are ({@see CheckoutSessions}).
+ * The purchases this browser's session started, kept in the session store on the frontend's own server and
+ * encrypted (SEC-19), as the checkouts are.
+ *
  * A purchase is found here by its id and by nothing else: one another browser started is not here, so no
  * page of this frontend reaches it, whatever id the address names. The browser never holds its secret.
  */
@@ -22,16 +23,11 @@ final readonly class PurchaseSessions
     public const int MOST = 10;
 
     /**
-     * @param  Session  $session  The session store.
      * @param  CheckoutSessions  $checkouts  The checkouts this session started, which go with their purchase.
      */
     public function __construct(private Session $session, private CheckoutSessions $checkouts) {}
 
-    /**
-     * Keep a purchase, in place of the one of the same id.
-     *
-     * @param  KeptPurchase  $purchase  The purchase.
-     */
+    /** Keep a purchase, in place of the one of the same id. */
     public function keep(KeptPurchase $purchase): void
     {
         $kept = $this->stored();
@@ -57,7 +53,6 @@ final readonly class PurchaseSessions
      * The newest purchase of a plan that this session started for a buyer not signed in, which starting
      * again on that plan replaces.
      *
-     * @param  string  $planId  The plan.
      * @return ?KeptPurchase Null where it keeps none.
      */
     public function latestOfPlan(string $planId): ?KeptPurchase
@@ -76,7 +71,6 @@ final readonly class PurchaseSessions
     /**
      * Forget a purchase, and the checkouts that go back to its page.
      *
-     * @param  string  $purchaseId  The purchase's id.
      * @param  ?string  $page  Its page, which its checkouts go back to; null where none was begun from here.
      */
     public function forget(string $purchaseId, ?string $page = null): void

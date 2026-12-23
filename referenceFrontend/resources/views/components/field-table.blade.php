@@ -1,5 +1,5 @@
 {{--
-    A group of fields read as the rows of a table (docs/codingStandards.md, Pages): a legend heads it, one
+    A group of fields read as the rows of a table (`codingStandards.md`, Pages): a legend heads it, one
     line of words stands under the legend, and a table (<x-table>) names each row in its first column and
     holds the row's field in its second, as the deadlines before a start each stand on a row of their own.
     `label` is the legend, read to a screen reader alone with `hideLabel`, as where the card's title says the same words; `line` the words under it, and `headings` the two columns' headings. The slot
@@ -8,7 +8,7 @@
     field stands under it in its row. The `top` slot, where given, stands under the line and above the
     table, as a switch that decides whether the rows can be typed in. `noPermission` draws the whole group disabled, with the kit's one
     sentence under the line, so nothing in it is sent; `disabled` draws it disabled with no sentence, as
-    a record that may no longer change it. `shownWhen` and `current` are <x-fits>'s `when` and `current`,
+    a record whose state forbids the change. `shownWhen` and `current` are <x-fits>'s `when` and `current`,
     where the group stands only while a choice of its form fits it. On a phone the table stacks as the
     kit's tables do, each row a block headed by its name. `testid` names the group for the tests.
 

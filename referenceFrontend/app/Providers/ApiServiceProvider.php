@@ -26,23 +26,21 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The API as the frontend reaches it: the generated client over {@see HttpApiTransport}, and the
- * frontend's own caller-address function with the front's header from the wiring. The transport is
- * made for the request it serves, so it states that request's address and id, and keeps to that
- * request's deadline and gives a write the whole wait config/frontend.php sets for it. The client reaches
- * the transport through {@see RecordingApiTransport}, which writes each call of a request that began the
- * log to the request's {@see ApiCallLog} for the development bar (D236, R571), which a signed-in person
- * may have drawn on any site (docs/design.md section 5.4). The transport notes when each call of a round
- * went out in the one {@see ApiCallStarts}, where the recorder reads it. Where the bar is drawn, what the bar
- * opens of a call is kept for the browser's session by {@see KeptApiCalls}, within the bounds
- * config/frontend.php sets.
+ * frontend's own caller-address function with the front's header from the wiring.
  *
- * The pool of reads sent together ({@see ApiPool}) is one for each request, bound scoped, so every reader
- * of a page adds its reads to the same round. It reaches the API through the client's own transport, the
- * recorder included, and sends at most the number of calls at once that config/frontend.php sets.
- *
- * That number, MH_FRONTEND_CONCURRENCY, is the host's, written at install (production/serverWorkers.sh),
- * and has no built-in value: one that is not a whole number above nought stops every request at boot,
- * naming the variable, as the server stops for a setting it must be given.
+ * The transport is made for the request it serves, so it states that request's address and id, and keeps
+ * to that request's deadline and gives a write the whole wait config/frontend.php sets for it. The client
+ * reaches the transport through {@see RecordingApiTransport}, which writes each call of a request that
+ * began the log to the request's {@see ApiCallLog} for the development bar (SEC-19, LOG-3), which a
+ * signed-in person may have drawn on any site. The transport notes when each call of a round went out in
+ * the one {@see ApiCallStarts}, where the recorder reads it. Where the bar is drawn, what the bar opens of
+ * a call is kept for the browser's session by {@see KeptApiCalls}, within the bounds config/frontend.php
+ * sets. The pool of reads sent together ({@see ApiPool}) is one for each request, bound scoped, so every
+ * reader of a page adds its reads to the same round; it reaches the API through the client's own
+ * transport, the recorder included, and sends at most the number of calls at once that
+ * config/frontend.php sets. That number, MH_FRONTEND_CONCURRENCY, is the host's, written at install
+ * (production/serverWorkers.sh), and has no built-in value: one that is not a whole number above nought
+ * stops every request at boot, naming the variable, as the server stops for a setting it must be given.
  */
 final class ApiServiceProvider extends ServiceProvider
 {
@@ -80,9 +78,6 @@ final class ApiServiceProvider extends ServiceProvider
     /**
      * The transport the client and the pool reach the API through: through the recorder of the
      * development bar, and the note of a refusal for a rate limit, which the page shell says once.
-     *
-     * @param  Application  $app  The application.
-     * @param  ApiTransport  $transport  The transport that makes the calls.
      */
     private static function recorded(Application $app, ApiTransport $transport): ApiTransport
     {
@@ -91,8 +86,6 @@ final class ApiServiceProvider extends ServiceProvider
 
     /**
      * A number of seconds the frontend's configuration sets.
-     *
-     * @param  string  $key  Its configuration key.
      *
      * @throws \LogicException When the configuration does not hold a whole number there.
      */
@@ -135,8 +128,6 @@ final class ApiServiceProvider extends ServiceProvider
     /**
      * A whole number the frontend's configuration sets.
      *
-     * @param  string  $key  Its configuration key.
-     *
      * @throws \LogicException When the configuration does not hold a whole number there.
      */
     private static function number(string $key): int
@@ -148,8 +139,6 @@ final class ApiServiceProvider extends ServiceProvider
 
     /**
      * A text the frontend's configuration sets.
-     *
-     * @param  string  $key  Its configuration key.
      *
      * @throws \LogicException When the configuration does not hold a text there.
      */

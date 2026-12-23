@@ -12,14 +12,13 @@ use App\ApiClient\Weekday;
 use Illuminate\Http\Request;
 
 /**
- * The rows of the form that sets weekly hours (ACC-16, MEM-3;
- * resources/views/admin/shared/hoursRows.blade.php), a plan's and an area's alike: one row for each
- * period, each with its day, when it opens and when it closes as typed, under `hours` by the row's place
- * on the form; a row removed is not sent. Saving sends every row not left blank, whole, as the server
- * takes them (a plan's field `hours`, setAreaHours). The frontend checks no time: what was typed is
- * sent as it is,
- * and the server's refusal, which names a period by its place in what was sent, is drawn beside the row
- * on the form it came from ({@see self::byRow()}).
+ * The rows of the form that sets weekly hours (ACC-16, MEM-3), a plan's and an area's alike: one row for
+ * each period, each with its day, when it opens and when it closes as typed, under `hours` by the row's
+ * place on the form; a row removed is not sent.
+ *
+ * Saving sends every row not left blank, whole, as the server takes them. The frontend checks no time: what
+ * was typed is sent as it is, and the server's refusal, which names a period by its place in what was sent,
+ * is drawn beside the row on the form it came from.
  */
 final class HoursInput
 {
@@ -45,7 +44,7 @@ final class HoursInput
      * name. None where there are none.
      *
      * @param  list<HoursPeriod>  $periods  The periods as the API answered them.
-     * @param  ?array<mixed>  $sent  What the last sending of the form put back, its rows by their place on the form; null where it was not this form's.
+     * @param  ?array<mixed>  $sent  What the last sending of the form put back, its rows by their place on the form; null where that sending was another form's.
      * @return array<int, array{dayOfWeek: string, opens: string, closes: string}>
      */
     public static function rows(array $periods, ?array $sent): array
@@ -73,7 +72,6 @@ final class HoursInput
      * from; or a refusal for the page where a row names a day that is none of the seven. A row with
      * neither time typed is not sent.
      *
-     * @param  Request  $request  The form.
      * @return array{periods: list<array{dayOfWeek: Weekday, opens: string, closes: string}>, rows: list<int>}|Refusal
      */
     public static function read(Request $request): array|Refusal
@@ -113,7 +111,6 @@ final class HoursInput
      * nothing, not even the hours it was drawn with, so it is never sent; the order of the rows is no change,
      * since the server keeps none.
      *
-     * @param  Request  $request  The form.
      * @param  string  $drawnField  The form's field that carries the hours the group was drawn with, as {@see signature()} writes them.
      * @return array{periods: list<array{dayOfWeek: Weekday, opens: string, closes: string}>, rows: list<int>}|Refusal|null `invalidArgument`, on its row, for a day that is none of the seven; null where there is nothing to send.
      */
@@ -185,7 +182,6 @@ final class HoursInput
      * One field of a row as text; empty where it is not text.
      *
      * @param  array<mixed>  $row  The row as sent.
-     * @param  string  $field  The field.
      */
     private static function text(array $row, string $field): string
     {

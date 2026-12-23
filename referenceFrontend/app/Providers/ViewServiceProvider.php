@@ -10,7 +10,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Where the views find their components: the kit's are Blade's own folder, resources/views/components,
  * written `<x-button>`; a feature's own parts are resources/views/features/<feature>/, written
- * `<x-feature::billing.pay-with>` (docs/codingStandards.md, Pages, the kit and the features' parts).
+ * `<x-feature::billing.pay-with>` (`codingStandards.md`, Pages).
  */
 final class ViewServiceProvider extends ServiceProvider
 {

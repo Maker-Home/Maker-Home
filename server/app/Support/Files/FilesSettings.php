@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of stored files (docs/design.md section 6.2, SEC-17): which storage plugin new files go
+ * The settings of stored files (SEC-17): which storage plugin new files go
  * to, and how long a call that moves a whole file may take.
  */
 final readonly class FilesSettings

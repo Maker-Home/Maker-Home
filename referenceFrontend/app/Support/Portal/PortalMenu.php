@@ -10,15 +10,14 @@ use App\Services\Portal\PortalPerson;
 /**
  * The member's menu, fed by service providers: each portal package adds its own entries in its own
  * service provider, at the position the build gives it and in the place it says, and nobody edits the
- * layout or a list (docs/design.md section 12).
+ * layout or a list.
  *
  *     $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
  *         $menu->add((new PortalMenuEntry('Profile', 'portal.profile', 10))->in(PortalMenuPlace::Account));
  *     });
  *
- * One instance lives for the application. The member's layout reads {@see barFor()}, the entries along
- * the top with the bar's groups, and {@see accountFor()}, the entries of the account menu; each leaves
- * out an entry whose page is not for the person. Two entries may not open the same route.
+ * One instance lives for the application. An entry whose page is not for the person is left out of what
+ * they are given. Two entries may not open the same route.
  */
 final class PortalMenu
 {
@@ -27,8 +26,6 @@ final class PortalMenu
 
     /**
      * Add an entry.
-     *
-     * @param  PortalMenuEntry  $entry  The entry.
      *
      * @throws \LogicException When another entry already opens its route.
      */

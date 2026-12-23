@@ -108,7 +108,6 @@ final readonly class NoShowAppealForm
      * child's registrations, or the person's registrations.
      *
      * @param  Request  $request  The page's request, or its form's.
-     * @param  UrlGenerator  $urls  The routes.
      * @param  Addresses  $addresses  The session's page, by its id.
      */
     public static function backTo(Request $request, UrlGenerator $urls, Addresses $addresses): string

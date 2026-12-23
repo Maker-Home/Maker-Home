@@ -100,7 +100,6 @@ final readonly class ShowInvoice
      * The ways to pay of Pay with a new card: those offered for the invoice's `checkoutUse`, and, where the
      * form offers to save the card, those offered for recurring charges that save, shown while its box is ticked.
      *
-     * @param  LedgerInvoice  $invoice  The invoice.
      * @param  bool  $offersSave  Whether the form offers to save the card: no card is saved, as the read says.
      */
     private function payChoice(LedgerInvoice $invoice, bool $offersSave): PaymentChoice

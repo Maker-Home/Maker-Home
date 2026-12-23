@@ -14,18 +14,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `DELETE /join/purchases/{purchaseId}/discount-code`: "Remove" under a discount code applied to a joining
- * (PAY-17, `clearPurchaseDiscountCode`), with the purchase's secret from the joining this
- * browser keeps. The server prices every line again without the code, and the join page draws the total it
- * answered. It acts in place, as Apply does ({@see ShowJoining::PRICE}); a refusal is drawn beside the
- * press in the server's words. A purchase this session did not start is the page that says so.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `DELETE /join/purchases/{purchaseId}/discount-code`: "Remove" under a discount code applied to a joining, with
+ * the purchase's secret from the joining this browser keeps (PAY-17, `clearPurchaseDiscountCode`).
+ *
+ * The server prices every line again without the code, and the join page draws the total it answered. It acts in
+ * place, as Apply does ({@see ShowJoining::PRICE}); a refusal is drawn beside the press in the server's words. A
+ * purchase this session did not start is the page that says so. The press goes with the version tag of the record
+ * the form was drawn from ({@see RecordTags}), and a change made since is refused in the server's words.
  */
 final readonly class RemoveJoiningCode
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  JoiningPurchase  $joining  The purchase this session keeps.
      * @param  FormOutcome  $outcome  Back to the purchase's page.
      * @param  UrlGenerator  $urls  The pages.
@@ -39,9 +38,6 @@ final readonly class RemoveJoiningCode
 
     /**
      * Remove the code.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): RedirectResponse|Response
     {

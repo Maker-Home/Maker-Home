@@ -30,7 +30,6 @@ final readonly class WithdrawTeachingOffer
     public const string WITHDRAWN = 'Offer withdrawn';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The Teaching page.
      */
@@ -43,7 +42,6 @@ final readonly class WithdrawTeachingOffer
     /**
      * The press.
      *
-     * @param  Request  $request  The form.
      * @param  string  $teachingOfferId  The offer.
      */
     public function __invoke(Request $request, string $teachingOfferId): RedirectResponse

@@ -11,11 +11,10 @@ use Illuminate\Routing\Router;
  * The admin lists the screens registered, one for the application (ADM-1): a screen adds
  * its list's declaration in its own service provider, as it adds its menu entry. A list is kept by its
  * route's name and its operation, since one page may hold more than one list, as an item's page holds its
- * units and the people who hold it, and is named by both ({@see named()}). A record's page reads the address
- * it was given as the address of its own list, by both, and only where that list is registered to step
- * through ({@see steppable()}). A form of a list's bar finds the lists of its address here too, a list on a
- * record's page among them ({@see allAt()}): one route holds one list with a report at most, so a saved
- * view's form finds its list among them by its report.
+ * units and the people who hold it, and is named by both. An address is read as a list's only where that
+ * list is registered, and as one to step through only where the list is registered with a read of its
+ * neighbors. One route holds one list with a report at most, so a saved view's form finds its list among
+ * those of its address by its report.
  */
 final class ListRegistry
 {

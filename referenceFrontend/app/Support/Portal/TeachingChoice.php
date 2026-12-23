@@ -10,21 +10,19 @@ use App\ApiClient\TeachingOffer;
 use App\Support\Ids;
 
 /**
- * One line of the dropdown of "Interested in teaching a class" (EVT-18, EVT-41, POR-12),
- * and what choosing it makes. The dropdown has two groups.
+ * One line of the dropdown of "Interested in teaching a class" (EVT-18, EVT-41, POR-12), and what choosing
+ * it makes.
  *
- * - **Needs a teacher:** each program that needs more instructors (`needsMoreInstructors`, EVT-41's rule),
- *   by name, then each coming class
- *   with no instructor, by its start, named with its day. A program or class of a program the person is certified to teach, being on its
- *   list of instructors, makes an offer to teach ({@see self::OFFER_PROGRAM}, {@see self::OFFER_CLASS});
- *   any other makes an instructor application for its program ({@see self::APPLY}).
- * - **All classes:** every other program the person may be offered, by name: no program they are on the
- *   list of instructors of, and none whose application stands in the first group.
- *
- * A program applied for reads "(applied)" and one offered for "(offered)", and each is drawn disabled, as is
- * a program the server's `yours` says the person may not apply for now. A line's value names what it makes
- * and its record: `apply-{programId}`, with `-{sessionId}` for a class, `offerProgram-{programId}` or
- * `offerClass-{sessionId}`.
+ * The dropdown has two groups. Needs a teacher holds each program that needs more instructors
+ * (`needsMoreInstructors`, EVT-41's rule), by name, then each coming class with no instructor, by its start,
+ * named with its day; a program or class of a program the person is certified to teach, being on its list of
+ * instructors, makes an offer to teach ({@see self::OFFER_PROGRAM}, {@see self::OFFER_CLASS}), and any
+ * other makes an instructor application for its program ({@see self::APPLY}). All classes holds every other
+ * program the person may be offered, by name: no program they are on the list of instructors of, and none
+ * whose application stands in the first group. A program applied for reads "(applied)" and one offered for
+ * "(offered)", and each is drawn disabled, as is a program the server's `yours` says the person may not
+ * apply for now. A line's value names what it makes and its record: `apply-{programId}`, with
+ * `-{sessionId}` for a class, `offerProgram-{programId}` or `offerClass-{sessionId}`.
  */
 final readonly class TeachingChoice
 {
@@ -139,8 +137,6 @@ final readonly class TeachingChoice
 
     /**
      * Whether the person is on the program's list of instructors, so certified to teach it (CERT-11).
-     *
-     * @param  Program  $program  The program.
      */
     private static function instructorOf(Program $program): bool
     {
@@ -150,7 +146,6 @@ final readonly class TeachingChoice
     /**
      * A line that makes an instructor application for a program.
      *
-     * @param  Program  $program  The program.
      * @param  string  $label  The program's name, or the class's title with its day.
      * @param  string  $class  `-{sessionId}` for a class; empty for the program.
      * @param  bool  $needsTeacher  Whether it stands in the first group.

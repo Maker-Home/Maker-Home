@@ -28,9 +28,7 @@ final readonly class CheckIn
     /**
      * The press.
      *
-     * @param  Request  $request  The form.
      * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
      */
     public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {

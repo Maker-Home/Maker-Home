@@ -19346,7 +19346,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the feedback reports, newest first.
+     * List the feedback reports, newest first, filtered by type, status, the page they were sent from and their sender.
      *
      * `GET /api/v1/feedbackReports`, permission system.feedbackReport.view.
      *

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Sessions;
 
 /**
- * What a charge the panel waits on came to ({@see ChargeWait}): taken, not taken with what the person is
- * told, still being settled, or no longer one the server gives.
+ * What a charge the panel waits on came to: taken, not taken with what the person is told, still being settled, or
+ * one the server does not give any more.
  */
 final readonly class ChargeOutcome
 {
@@ -19,7 +19,7 @@ final readonly class ChargeOutcome
     /** The charge is not settled yet. */
     public const string WAITING_STATE = 'waiting';
 
-    /** The server no longer gives the charge. */
+    /** The server does not give the charge any more. */
     public const string GONE_STATE = 'gone';
 
     /** What the person is told where nothing was taken and the server gives no reason to say more. */
@@ -59,7 +59,7 @@ final readonly class ChargeOutcome
     /**
      * Nothing was taken.
      *
-     * @param  string  $words  What the person is told.
+     * @param  string  $words  What the person is told of why.
      */
     public static function notTaken(string $words): self
     {
@@ -68,8 +68,6 @@ final readonly class ChargeOutcome
 
     /**
      * The charge is not settled yet.
-     *
-     * @param  string  $chargeId  The charge.
      */
     public static function waitingOn(string $chargeId): self
     {
@@ -77,7 +75,7 @@ final readonly class ChargeOutcome
     }
 
     /**
-     * The server no longer gives the charge.
+     * The server does not give the charge any more.
      */
     public static function gone(): self
     {

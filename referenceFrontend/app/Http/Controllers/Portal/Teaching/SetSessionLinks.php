@@ -43,7 +43,6 @@ final readonly class SetSessionLinks
     public const string SAVED = 'Links saved';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The form's page and the class's card.
      */
@@ -56,7 +55,6 @@ final readonly class SetSessionLinks
     /**
      * Save them.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $sessionId  The class.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse

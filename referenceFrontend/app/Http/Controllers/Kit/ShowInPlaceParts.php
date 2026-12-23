@@ -28,22 +28,23 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /components/in-place`: the kit's parts that act in place (public/assets/parts.js), in the member's
- * layout, each pattern a press of the page makes with sample words: a press in a long list, whose row
- * moves to its group and keeps its place on the screen, with the count beside the list redrawn with it;
- * a modal whose save redraws a card; a sheet whose Fewer and More are steps that keep it open, and whose
- * card is redrawn when it closes; a confirm box whose Delete removes a row; a list with the list's bar,
- * a range of days with its presets among its filters, its order and its pages, whose address follows; a refusal drawn beside
- * the press; a press whose answer can be lost on its way back; a press answered with a fault, with how
- * many times its route was reached; a part whose answer holds a script, an inline handler, an address
- * of javascript: and a refresh, none of which may run; and three forms with a target that the script
- * must leave alone or send where their button says: one with a password, one marked for a passkey, and
- * one whose second button names a route of its own; a press that takes its own button away, whose set
- * of parts begins with one that draws nothing, so the focus goes to the part that held the button; and
- * a press that opens a panel to look at, which is scrolled to below the page's header. Every form sends to the kit's own
- * address (SendInPlaceSample), which keeps what the samples hold in the session (InPlaceSamples) and
- * comes back here, so with script off each press draws this page whole. It calls no API. It is served
- * where the component page is, and nowhere else (routes/web/kit.php).
+ * `GET /components/in-place`: the kit's parts that act in place (public/assets/parts.js), in the member's layout,
+ * each pattern a press of the page makes with sample words.
+ *
+ * The patterns: a press in a long list, whose row moves to its group and keeps its place on the screen, with the
+ * count beside the list redrawn with it; a modal whose save redraws a card; a sheet whose Fewer and More are steps
+ * that keep it open, and whose card is redrawn when it closes; a confirm box whose Delete removes a row; a list
+ * with the list's bar, a range of days with its presets among its filters, its order and its pages, whose address
+ * follows; a refusal drawn beside the press; a press whose answer can be lost on its way back; a press answered
+ * with a fault, with how many times its route was reached; a part whose answer holds a script, an inline handler,
+ * an address of javascript: and a refresh, none of which may run; three forms with a target that the script must
+ * leave alone or send where their button says: one with a password, one marked for a passkey, and one whose second
+ * button names a route of its own; a press that takes its own button away, whose set of parts begins with one that
+ * draws nothing, so the focus goes to the part that held the button; and a press that opens a panel to look at,
+ * which is scrolled to below the page's header. Every form sends to the kit's own address (SendInPlaceSample),
+ * which keeps what the samples hold in the session (InPlaceSamples) and comes back here, so with script off each
+ * press draws this page whole. It calls no API. It is served where the component page is, and nowhere else
+ * (routes/web/kit.php).
  */
 final readonly class ShowInPlaceParts
 {
@@ -166,9 +167,7 @@ final readonly class ShowInPlaceParts
      * Its bar offers one built-in view, Here, the people checked in, open while the address is exactly its
      * own, and no saved views.
      *
-     * @param  Request  $request  The page's address.
      * @param  list<array{number: int, name: string, here: bool, key: string}>  $people  The sample people.
-     * @param  string  $path  The page's path.
      * @return array{bar: ListBar, rows: list<array{number: int, name: string, here: bool, key: string}>, firstPage: ?string, previousPage: ?string, nextPage: ?string}
      */
     private function list(Request $request, array $people, string $path): array
@@ -235,7 +234,6 @@ final readonly class ShowInPlaceParts
      * The day a sample person joined: {@see JOINED_EVERY} days apart, counted back from today.
      *
      * @param  int  $number  The person's number.
-     * @param  \DateTimeImmutable  $today  Today.
      * @return string The day, `Y-m-d`.
      */
     private static function joinedOn(int $number, \DateTimeImmutable $today): string
@@ -246,8 +244,6 @@ final readonly class ShowInPlaceParts
     /**
      * A pill of the sample list's bar: a radio for each choice, the list's own first.
      *
-     * @param  string  $field  The query field.
-     * @param  string  $label  What the pill is called.
      * @param  array<string, string>  $choices  The words of each value.
      * @param  string  $value  The value the address holds.
      */

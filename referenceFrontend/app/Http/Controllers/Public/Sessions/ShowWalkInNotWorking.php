@@ -8,8 +8,10 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The page a session walk-in code answers with, at its own address, when it no longer works
- * (EVT-40): it ran out, another person used it, it was never one. It calls nothing.
+ * The page a session walk-in code answers with, at its own address, when it does not work: it ran out, another
+ * person used it, it was never one (EVT-40).
+ *
+ * It calls nothing.
  */
 final readonly class ShowWalkInNotWorking
 {

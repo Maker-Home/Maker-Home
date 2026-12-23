@@ -28,8 +28,6 @@ final class PlanChangeWords
     /**
      * What a review's Confirm carries back as the amount the change charges: what is due, the preview's total
      * above nothing less the payer's credit that comes off, which is nothing for a move down, as the API asks.
-     *
-     * @param  MembershipPlanChangePreview  $preview  The preview.
      */
     public static function shownTotal(MembershipPlanChangePreview $preview): string
     {
@@ -38,8 +36,6 @@ final class PlanChangeWords
 
     /**
      * Whether the preview is of a move down, which an admin alone makes, choosing how it takes effect.
-     *
-     * @param  MembershipPlanChangePreview  $preview  The preview.
      */
     public static function isDown(MembershipPlanChangePreview $preview): bool
     {
@@ -49,8 +45,6 @@ final class PlanChangeWords
     /**
      * Whether the API holds the change for the end of the present term whatever way is chosen, as it does while
      * a free month covers that term: it charges and gives back nothing, and its price has no lines.
-     *
-     * @param  MembershipPlanChangePreview  $preview  The preview.
      */
     public static function waitsForTermEnd(MembershipPlanChangePreview $preview): bool
     {
@@ -70,7 +64,6 @@ final class PlanChangeWords
     /**
      * What a change made at once charges the card today, its credit taken off, or that it charges nothing.
      *
-     * @param  MembershipPlanChangePreview  $preview  The preview.
      * @param  bool  $own  Whether the member reads it about their own plan, or an admin about another's.
      */
     public static function dueNow(MembershipPlanChangePreview $preview, bool $own = true): string
@@ -153,8 +146,6 @@ final class PlanChangeWords
 
     /**
      * The next renewal and its price.
-     *
-     * @param  MembershipPlanChangePreview  $preview  The preview.
      */
     public static function renewal(MembershipPlanChangePreview $preview): string
     {
@@ -164,7 +155,6 @@ final class PlanChangeWords
     /**
      * A change that waits: scheduled for the end of the paid term, or pending its payment.
      *
-     * @param  MembershipPlanChange  $change  The change.
      * @param  bool  $own  Whether the member reads it about their own plan.
      */
     public static function waiting(MembershipPlanChange $change, bool $own = true): string

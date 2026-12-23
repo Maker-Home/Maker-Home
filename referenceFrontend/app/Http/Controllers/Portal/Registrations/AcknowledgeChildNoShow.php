@@ -29,8 +29,6 @@ final readonly class AcknowledgeChildNoShow
 
     /**
      * The name of one row's form, as its refusal names it.
-     *
-     * @param  string  $registrationId  The registration's id.
      */
     public static function form(string $registrationId): string
     {
@@ -38,7 +36,6 @@ final readonly class AcknowledgeChildNoShow
     }
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page.
      * @param  UrlGenerator  $urls  The page of the child's registrations.
      */
@@ -51,7 +48,6 @@ final readonly class AcknowledgeChildNoShow
     /**
      * Acknowledge it.
      *
-     * @param  Request  $request  The form.
      * @param  string  $personId  The child, from the path, whose page it goes back to.
      * @param  string  $registrationId  The registration that is the no-show, from the path.
      */

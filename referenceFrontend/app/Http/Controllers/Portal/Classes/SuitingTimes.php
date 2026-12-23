@@ -25,7 +25,6 @@ final class SuitingTimes
     /**
      * The days ticked.
      *
-     * @param  Request  $request  The form.
      * @return list<Weekday>
      */
     public static function weekdays(Request $request): array
@@ -38,7 +37,6 @@ final class SuitingTimes
     /**
      * The times of day ticked.
      *
-     * @param  Request  $request  The form.
      * @return list<TimeOfDay>
      */
     public static function timesOfDay(Request $request): array

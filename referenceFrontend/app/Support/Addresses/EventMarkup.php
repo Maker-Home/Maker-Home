@@ -19,20 +19,14 @@ use App\Support\Sessions\PricingLevelChoices;
 use Illuminate\Support\HtmlString;
 
 /**
- * A session's Event markup (POR-24; docs/codingStandards.md, Pages, the page shell), the
- * schema.org Event that a search engine reads from the session's own page, built as Google's guidance for
- * events lists its properties (docs/design.md section 21).
+ * A session's Event markup (POR-24; `codingStandards.md`, Pages, the page shell), the schema.org Event that
+ * a search engine reads from the session's own page, built as Google's guidance for events lists its
+ * properties (`sources.md`).
  *
- * Only a session anyone may come to has it: one for everyone, not private, at a place, where
- * people register here or simply come. A session for members, which needs a membership before a seat is
- * bought, is not eligible, nor is one held online, since the guidance takes only events at a physical place.
- *
- * Its properties: the name; the start and the end in the organization's time zone with their offset from UTC; the status, scheduled or
- * canceled, a canceled session keeping its start; the place, the organization's name and its postal address
- * for a session in one of its areas, or the place the session names; the description as plain text; the
- * picture where it has one; the offer, its price as the least a visitor pays for a seat with its materials,
- * nothing for a session people simply come to, its currency, the session's canonical address and whether
- * seats are left; and the organizer, the organization's name and the frontend's home.
+ * Only a session anyone may come to has it: one for everyone, not private, at a place, where people register
+ * here or simply come. A session for members, which needs a membership before a seat is bought, is not
+ * eligible, nor is one held online, since the guidance takes only events at a physical place. A canceled
+ * session keeps its start, and the price is the least a visitor pays for a seat with its materials.
  */
 final class EventMarkup
 {
@@ -43,7 +37,8 @@ final class EventMarkup
      * The markup, or null where the session is not eligible.
      *
      * @param  Session  $session  The session, as readSession answers a visitor.
-     * @param  Organization|null  $organization  The organization, as readOrganization answers it; null where it could not be read, when the session has no markup.
+     * @param  Organization|null  $organization  The organization, as readOrganization answers it; null
+     *                                           where it could not be read, when the session has no markup.
      * @param  string  $url  The session's canonical address.
      * @param  string  $home  The frontend's home, whole, which a picture's path is joined to.
      * @return array<string, mixed>|null
@@ -92,8 +87,6 @@ final class EventMarkup
 
     /**
      * Whether anyone may come: for everyone, not private, and registering here or simply coming.
-     *
-     * @param  Session  $session  The session.
      */
     private static function eligible(Session $session): bool
     {
@@ -107,8 +100,6 @@ final class EventMarkup
      * elsewhere, its words alone standing as the address where it has no structured one; null for one held online or
      * with no place.
      *
-     * @param  Session  $session  The session.
-     * @param  Organization  $organization  The organization.
      * @return array<string, mixed>|null
      */
     private static function location(Session $session, Organization $organization): ?array
@@ -132,7 +123,6 @@ final class EventMarkup
     /**
      * A postal address with its parts.
      *
-     * @param  PostalAddress  $address  The address.
      * @return array<string, string>
      */
     private static function address(PostalAddress $address): array
@@ -151,7 +141,6 @@ final class EventMarkup
      * The price and its currency: the least a visitor pays for a seat with its materials, or nothing for a
      * session people simply come to.
      *
-     * @param  Session  $session  The session.
      * @param  Organization  $organization  The organization, whose currency a free session is counted in.
      * @return array{price: string, priceCurrency: string}
      */
@@ -165,8 +154,6 @@ final class EventMarkup
 
     /**
      * Whether no seat is left: the seats say it is full, or every level is sold out.
-     *
-     * @param  Session  $session  The session.
      */
     private static function full(Session $session): bool
     {
@@ -178,8 +165,6 @@ final class EventMarkup
 
     /**
      * The organization's time zone, or UTC where its name is not one.
-     *
-     * @param  Organization  $organization  The organization.
      */
     private static function zone(Organization $organization): \DateTimeZone
     {

@@ -9,11 +9,11 @@ use App\ApiClient\AgreementSigner;
 use App\ApiClient\PersonAgreement;
 
 /**
- * The two parts of a person under 18's agreement, a parent or guardian's and their own (docs/design.md
- * AGR-8), as a page says them, read from the server's answer alone: the parts the agreement takes for its
- * person now (`signers`), those still to sign (`stillToSign`), and, for the guardian's name, the guardian's
- * signature that counts (`counts`). An agreement is a minor's where `signers` holds the guardian's part;
- * an adult's is said as it always was. Nothing here works out an age or which signature counts.
+ * The two parts of a person under 18's agreement, a parent or guardian's and their own (AGR-8), as a page
+ * says them, read from the server's answer alone: the parts the agreement takes for its person now
+ * (`signers`), those still to sign (`stillToSign`), and, for the guardian's name, the guardian's signature
+ * that counts (`counts`). An agreement is a minor's where `signers` holds the guardian's part; an adult's
+ * has the one part. Nothing here works out an age or which signature counts.
  */
 final readonly class MinorSignatures
 {
@@ -43,7 +43,6 @@ final readonly class MinorSignatures
      * Whether one part is still to sign.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
-     * @param  AgreementSigner  $part  The part.
      */
     public static function stillToSign(PersonAgreement $agreement, AgreementSigner $part): bool
     {
@@ -128,8 +127,7 @@ final readonly class MinorSignatures
     /**
      * Whether a list of parts, as the answer gives it, holds one part.
      *
-     * @param  list<AgreementSigner|string>  $parts  The parts.
-     * @param  AgreementSigner  $part  The part.
+     * @param  list<AgreementSigner|string>  $parts
      */
     private static function holds(array $parts, AgreementSigner $part): bool
     {

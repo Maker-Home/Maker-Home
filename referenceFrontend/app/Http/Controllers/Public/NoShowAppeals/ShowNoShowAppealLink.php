@@ -22,16 +22,16 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /no-show-appeals/{registrationId}`: the page a no-show's appeal link opens (EVT-22,
- * SEC-32). With the link's token, never a signed-in person's, it reads that one registration
- * (`readRegistration`), and the class as anyone may read it (`readSession`), and shows the class, the day it
- * ended and the last day to appeal, and nothing else of the person or the registration; then the field Reason
- * and Send appeal, with the form's own idempotency key. After Send it says the appeal was sent, from what the
- * press left in this browser's session, since the link then no longer works. Where this browser holds no token
- * for the registration, a refusal of the read ends the link, or the no-show can no longer be appealed, it
- * draws at this address the page that says the link can't be used any more. Any other refusal (a server that
- * is down, too many requests) is drawn on the page in the server's words, and the token is kept, as the page
- * of the link that manages a registration draws it.
+ * `GET /no-show-appeals/{registrationId}`: the page a no-show's appeal link opens (EVT-22, SEC-32).
+ *
+ * With the link's token, never a signed-in person's, it reads that one registration (`readRegistration`), and the
+ * class as anyone may read it (`readSession`), and shows the class, the day it ended and the last day to appeal,
+ * and nothing else of the person or the registration; then the field Reason and Send appeal, with the form's own
+ * idempotency key. After Send it says the appeal was sent, from what the press left in this browser's session,
+ * since the link then stops working. Where this browser holds no token for the registration, a refusal of the read
+ * ends the link, or the no-show cannot be appealed any more, it draws at this address the page that says the link
+ * can't be used any more. Any other refusal (a server that is down, too many requests) is drawn on the page in the
+ * server's words, and the token is kept, as the page of the link that manages a registration draws it.
  */
 final readonly class ShowNoShowAppealLink
 {
@@ -41,7 +41,7 @@ final readonly class ShowNoShowAppealLink
     /** The name of the page's form, for a refusal shown above it. */
     public const string FORM = 'noShowAppealLink';
 
-    /** Where the press keeps the registration whose appeal it sent, for this page once the link no longer works. */
+    /** Where the press keeps the registration whose appeal it sent, for this page once the link has stopped working. */
     public const string SENT = 'noShowAppealLink.sent';
 
     /** What the page says once the appeal is sent. */

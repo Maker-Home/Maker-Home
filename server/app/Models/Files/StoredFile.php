@@ -19,17 +19,17 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One file the system keeps (SEC-17, CNT-3, decision 51 of the plan): what it is for, the
- * record it belongs to, its type as its bytes decided it, its size and fingerprint, and where it is kept,
- * at which storage plugin and in that plugin's terms. A file kept encrypted carries its own key,
- * itself encrypted under the keyring, so a replaced master key encrypts again only that key (SEC-64), and
- * no fingerprint of its plain bytes: the sealed stream proves them, and a fingerprint kept in clear here
- * and in the audit trail would let anyone who reads either confirm a guessed document (SEC-4, AUD-9).
+ * One file the system keeps (SEC-17, CNT-3): what it is for, the record it belongs to, its type as its bytes
+ * decided it, its size and fingerprint, and where it is kept, at which storage plugin and in that plugin's
+ * terms.
  *
- * The record it belongs to is named by its purpose, which says the type of record, and the row of that
- * record; nothing reaches a file but through that record. A row is made when a file is kept, its owner
- * moves only when two people are merged, and it is removed when the file is; nothing else about it ever
- * changes. Written and read only through {@see StoredFiles}.
+ * A file kept encrypted carries its own key, itself encrypted under the keyring, so a replaced master key
+ * encrypts again only that key (SEC-64), and no fingerprint of its plain bytes: the sealed stream proves them,
+ * and a fingerprint kept in clear here and in the audit trail would let anyone who reads either confirm a
+ * guessed document (SEC-4, AUD-9). The record it belongs to is named by its purpose, which says the type of
+ * record, and the row of that record; nothing reaches a file but through that record. A row is made when a
+ * file is kept, its owner moves only when two people are merged, and it is removed when the file is; nothing
+ * else about it ever changes. Written and read only through {@see StoredFiles}.
  *
  * @property int $id
  * @property string $public_id

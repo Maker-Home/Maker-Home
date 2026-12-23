@@ -19,8 +19,6 @@ final readonly class FeedbackReportReferenceHolder implements PersonReferenceHol
 {
     /**
      * A merge is never refused for a feedback report.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -30,8 +28,6 @@ final readonly class FeedbackReportReferenceHolder implements PersonReferenceHol
 
     /**
      * Move each column that names the person merged.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

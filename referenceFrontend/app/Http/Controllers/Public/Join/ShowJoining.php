@@ -26,31 +26,29 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /join/purchases/{purchaseId}`: the page of one joining this browser started (MEM-4,
- * MEM-5, D243), drawn by where the purchase stands as `readPurchase` answers it:
+ * `GET /join/purchases/{purchaseId}`: the page of one joining this browser started, drawn by where the purchase
+ * stands as `readPurchase` answers it (MEM-4, MEM-5, AGR-2).
  *
- * - **Open:** what is paid, line by line with each line's discounts and taxes by the server's words, and
- *   the total; while no payment is under way, the discount code (<x-feature::billing.discount-code>), whose Apply and Remove
- *   act in place and redraw what is paid and the button that pays ({@see self::PRICE}, {@see ApplyJoiningCode},
- *   {@see RemoveJoiningCode}); by when it must be finished, each agreement it
- *   asks, signed or with the way to its own page, and once all are signed one button that goes on to the
- *   checkout page, or, where nothing is to pay, one that finishes it. For a visitor it shows back the
- *   address the confirmation goes to, with
- *   "Change it", which lets this joining go and draws the form with the address put back
- *   ({@see ChangeJoiningAddress}). While payments ask a check, the button's form draws the check's
- *   widget ({@see ChallengePages}); while they cannot be taken, or ask a check this page cannot draw, it
- *   says so and draws no button. "Choose another plan" lets this
- *   joining go and goes back to the plans ({@see CancelJoining}).
- * - **Completed:** that they are a member now, that a link to set up their sign-in was sent where they
- *   were not signed in, to the address they typed, and what comes next: orientation, where the access card is given.
- * - **Expired or canceled:** that nothing was charged, and the way to start again on the same plan.
- * - **Unfulfilled:** that the payment was taken and the membership could not be started, in the server's
- *   words, and that the money is kept and an admin will be in touch.
- *
- * Completed or unfulfilled, it is drawn so for {@see self::DONE_SECONDS} from the first time it was,
- * and then forgotten with its checkouts, so the next person at a shared computer does not open it; "Done"
- * forgets it at once ({@see FinishWithJoining}). A purchase this session did not start is the page that
- * says so ({@see JoiningPurchase::notHere()}).
+ * - Open: what is paid, line by line with each line's discounts and taxes by the server's words, and the
+ *   total; while no payment is under way, the discount code (<x-feature::billing.discount-code>), whose Apply
+ *   and Remove act in place and redraw what is paid and the button that pays ({@see self::PRICE},
+ *   {@see ApplyJoiningCode}, {@see RemoveJoiningCode}); by when it must be finished, each agreement it asks,
+ *   signed or with the way to its own page, and once all are signed one button that goes on to the checkout
+ *   page, or, where nothing is to pay, one that finishes it. For a visitor it shows back the address the
+ *   confirmation goes to, with "Change it", which lets this joining go and draws the form with the address
+ *   put back ({@see ChangeJoiningAddress}). While payments ask a check, the button's form draws the check's
+ *   widget ({@see ChallengePages}); while they cannot be taken, or ask a check this page cannot draw, it says
+ *   so and draws no button. "Choose another plan" lets this joining go and goes back to the plans
+ *   ({@see CancelJoining}).
+ * - Completed: that they are a member now, that a link to set up their sign-in was sent where they were not
+ *   signed in, to the address they typed, and what comes next: orientation, where the access card is given.
+ * - Expired or canceled: that nothing was charged, and the way to start again on the same plan.
+ * - Unfulfilled: that the payment was taken and the membership could not be started, in the server's words,
+ *   and that the money is kept and an admin will be in touch.
+ * - Completed or unfulfilled, it is drawn so for {@see self::DONE_SECONDS} from the first time it was, and
+ *   then forgotten with its checkouts, so the next person at a shared computer does not open it; "Done"
+ *   forgets it at once ({@see FinishWithJoining}). A purchase this session did not start is the page that says
+ *   so ({@see JoiningPurchase::notHere()}).
  */
 final readonly class ShowJoining
 {
@@ -104,7 +102,6 @@ final readonly class ShowJoining
      * The page.
      *
      * @param  Request  $request  The request, for the key of a press refused.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): Response
     {

@@ -16,7 +16,6 @@ final readonly class OpenInstructorApplication
      * @param  string  $note  What the person wrote they know about it.
      * @param  string  $applied  The day they applied, in words.
      * @param  string  $withdraw  The address Withdraw sends to.
-     * @param  string  $id  The application's id.
      * @param  string  $etag  The application's version tag, as the list read it.
      */
     public function __construct(

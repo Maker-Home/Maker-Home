@@ -14,24 +14,19 @@ use Illuminate\Http\Request;
 
 /**
  * The save of a record's one Edit that calls several operations of the API, one after another
- * (docs/codingStandards.md, Pages: a record's page has one Edit). The form decides which calls it makes and
- * sends only what differs from what was drawn; this keeps the rest the same for every such form:
+ * (codingStandards.md, Pages: a record's page has one Edit), keeping the same rules for every such form
+ * while the form decides which calls it makes and sends only what differs from what was drawn.
  *
- * - The calls go in the order the form makes them: an operation that asks a reauthentication first, so
- *   nothing is saved before its dialog, then the record's change, then its files.
- * - The first call goes with the version tag the form was drawn with ({@see RecordTags::sent()}), and each
- *   call after it with the tag the call before it answered. Nothing is read again for a tag.
- * - Where a call is refused after an earlier one saved, the form is drawn again with the refusal at its field
- *   and, above it, {@see OTHERS_SAVED} where nothing else was left to send, or {@see SOME_SAVED} where a call
- *   or a file was still to come, so part of what was typed was never sent ({@see refusedAfterSaving()}), and
- *   only its first sentence where the refusal is of a version changed since.
- *   Where what was typed was not all sent (the refused call was one of {@see call()}, the last among them
- *   too, or a call was still to come) and the refusal is not of a version changed since, what was typed is
- *   kept, so nothing typed is dropped unsent;
- *   the values it was drawn with and its tag are read afresh, so a second press sends only what still
- *   differs. Otherwise (a file refused after every call saved, or a version changed since) it is drawn from
- *   the record as it now stands. Where nothing was saved yet, the form answers the refusal as any refusal,
- *   with what was typed.
+ * The calls go in the order the form makes them: an operation that asks a reauthentication first, so nothing
+ * is saved before its dialog, then the record's change, then its files. The first call goes with the version
+ * tag the form was drawn with and each call after it with the tag the call before it answered; nothing is
+ * read again for a tag. Where a call is refused after an earlier one saved, the form is drawn again with the
+ * refusal at its field and, above it, that the other changes were saved where nothing else was left to send,
+ * or that some were where a call or a file was still to come, so part of what was typed was never sent. Where
+ * what was typed was not all sent and the refusal is not of a version changed since, what was typed is kept,
+ * so nothing typed is dropped unsent, and the values it was drawn with and its tag are read afresh, so a
+ * second press sends only what still differs; otherwise it is drawn from the record as it now stands. Where
+ * nothing was saved yet, the form answers the refusal as any refusal, with what was typed.
  */
 final class SeveralCallSave
 {
@@ -197,7 +192,7 @@ final class SeveralCallSave
      * What the form's page says above its fields where it is drawn after a later call was refused and earlier
      * ones saved: {@see OTHERS_SAVED}, {@see SOME_SAVED} or {@see SOME_SAVED_STALE}; null where it is not.
      *
-     * @param  AdminFeedback  $feedback  Where it was kept.
+     * @param  AdminFeedback  $feedback  The feedback the last sending flashed for the page.
      */
     public static function othersSaved(AdminFeedback $feedback): ?string
     {

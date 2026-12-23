@@ -8,7 +8,7 @@ namespace App\Support\Api;
  * What the server says of its own time on one answer, read from the answer's `Server-Timing` header
  * (https://www.w3.org/TR/server-timing/), as the server writes it: `boot` and `app`, its time before and
  * inside the API's steps; `db`, the time of the statements it ran, with their count as `"<n> statements"`;
- * and `mem`, which the bar does not show. Any other metric is passed over.
+ * and `mem`, which is passed over with any other metric.
  */
 final readonly class ServerTiming
 {

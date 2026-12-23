@@ -28,8 +28,6 @@ final class ChangeRequestWords
 
     /**
      * The verb of what is asked: "move" or "cancel".
-     *
-     * @param  SessionChangeRequestType|string  $type  The type.
      */
     public static function verb(SessionChangeRequestType|string $type): ?string
     {
@@ -42,8 +40,6 @@ final class ChangeRequestWords
 
     /**
      * The notice on the instructor's card: "You asked to move this class."
-     *
-     * @param  SessionChangeRequestType|string  $type  The type.
      */
     public static function yours(SessionChangeRequestType|string $type): ?string
     {
@@ -54,8 +50,6 @@ final class ChangeRequestWords
 
     /**
      * The line on a session's admin page: "An instructor asked to move this class."
-     *
-     * @param  SessionChangeRequestType|string  $type  The type.
      */
     public static function anInstructors(SessionChangeRequestType|string $type): ?string
     {
@@ -66,8 +60,6 @@ final class ChangeRequestWords
 
     /**
      * The mark on Classes you teach: "Move requested" or "Cancel requested".
-     *
-     * @param  SessionChangeRequestType|string  $type  The type.
      */
     public static function mark(SessionChangeRequestType|string $type): ?string
     {
@@ -97,8 +89,8 @@ final class ChangeRequestWords
     }
 
     /**
-     * The tone of a decided request: success where it was approved, danger where it was declined, neutral
-     * for the rest.
+     * The tone of a decided request: success for one approved, danger for one declined, neutral for the
+     * rest.
      *
      * @param  SessionChangeRequestState|string  $state  The state, as the server answered it.
      */

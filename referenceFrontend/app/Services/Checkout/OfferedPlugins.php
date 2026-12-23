@@ -10,20 +10,19 @@ use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 
 /**
- * The payment plugins the server offers for each use, the columns of the payment settings
- * (PAY-4), as one page or one press reads them: `listPaymentPlugins` is asked once for each
- * use, and its order is kept. The use is always the server's own: an invoice's or a purchase's
- * `checkoutUse`, or `recurringCharges` for a checkout that saves the method entered. A use this frontend
- * does not know offers nothing, since it cannot be asked for.
+ * The payment plugins the server offers for each use, the columns of the payment settings (PAY-4), as one
+ * page or one press reads them: `listPaymentPlugins` is asked once for each use, and its order is kept.
+ *
+ * The use is always the server's own: an invoice's or a purchase's `checkoutUse`, or `recurringCharges` for
+ * a checkout that saves the method entered. A use this frontend does not know offers nothing, since it
+ * cannot be asked for.
  */
 final class OfferedPlugins
 {
     /** @var array<string, list<CheckoutsPlugin>|Refusal> What each use was answered, by its value. */
     private array $read = [];
 
-    /**
-     * @param  ApiClient  $api  The API, as the page's caller reaches it.
-     */
+    /** Reads through the API as the page's caller reaches it. */
     public function __construct(private readonly ApiClient $api) {}
 
     /**
@@ -82,7 +81,6 @@ final class OfferedPlugins
     /**
      * One set of a choice; a refused list draws none, and its press shows the refusal.
      *
-     * @param  string  $key  The set's key.
      * @param  PaymentPluginUse|string  $use  The use it was read for, as the server gave it.
      * @param  list<CheckoutsPlugin>|Refusal  $plugins  The plugins offered, or the refusal of the list.
      * @param  ?string  $shownWhen  The rule of the box it is shown under; null for always.

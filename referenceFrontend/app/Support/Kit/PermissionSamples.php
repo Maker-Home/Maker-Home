@@ -10,7 +10,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The catalogues the kit's page of the permissions draws (/components/permissions), cut from the
- * catalogue as it will be generated and written in the contract's shape: `resources/kit/permissionsSample.json`.
+ * generated catalogue and written in the contract's shape: `resources/kit/permissionsSample.json`.
  * It holds the Members card's People, with its ticks, and Profile fields, the Money card's Invoices,
  * Invoice adjustments and Payments, and the Events card whole; the built-in permissions of People and of
  * Registrations; All permissions; the titles of the relationships and of the other built-in holders, the
@@ -70,8 +70,7 @@ final readonly class PermissionSamples
     /**
      * One part of the sample: a list or a map; empty where it holds no such part.
      *
-     * @param  array<array-key, mixed>  $sample  The sample.
-     * @param  string  $part  The part.
+     * @param  array<array-key, mixed>  $sample
      * @return array<array-key, mixed>
      */
     private static function part(array $sample, string $part): array

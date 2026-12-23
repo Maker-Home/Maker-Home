@@ -12,8 +12,8 @@ use App\ApiClient\RequirementType;
 use App\ApiClient\UnmetRequirement;
 
 /**
- * What a certification requires before it is granted, in the words the admin screens show (docs/design.md
- * CERT-15): a requirement's type, which credential meets one, and a requirement as one short line of the
+ * What a certification requires before it is granted, in the words the admin screens show (CERT-15): a
+ * requirement's type, which credential meets one, and a requirement as one short line of the
  * certification's page; and what an area's requirements ask, and where (ACC-30); and what a person
  * does not have, said as a thing they have, as the server says it, with what asks it, for the warning of a
  * grant by hand and the record of one made past them. A value a newer server sends that this frontend's

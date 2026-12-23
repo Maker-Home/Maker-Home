@@ -45,8 +45,6 @@ final class CertificationWords
 
     /**
      * The area a certification belongs to, by name, or the whole organization.
-     *
-     * @param  Certification  $certification  The certification.
      */
     public static function area(Certification $certification): string
     {
@@ -77,8 +75,6 @@ final class CertificationWords
 
     /**
      * A count of days as a sentence's part: `60 days`, `1 day`.
-     *
-     * @param  int  $days  The days.
      */
     public static function days(int $days): string
     {
@@ -150,8 +146,6 @@ final class CertificationWords
 
     /**
      * How a grant was made; null for a way this frontend's client does not know.
-     *
-     * @param  CertificationGrant  $grant  The grant.
      */
     public static function method(CertificationGrant $grant): ?CertificationGrantMethod
     {
@@ -160,8 +154,6 @@ final class CertificationWords
 
     /**
      * How a grant was made, in words: `Granted by hand`.
-     *
-     * @param  CertificationGrant  $grant  The grant.
      */
     public static function methodWords(CertificationGrant $grant): string
     {
@@ -169,9 +161,8 @@ final class CertificationWords
     }
 
     /**
-     * The day a grant was made, in the organization's time zone, as the API writes a day (2030-01-31).
+     * The day a grant was made, in the organization's time zone, as the API writes a day, year-month-day.
      *
-     * @param  CertificationGrant  $grant  The grant.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function grantedOn(CertificationGrant $grant, \DateTimeZone $zone): string
@@ -181,10 +172,8 @@ final class CertificationWords
 
     /**
      * What a row says of a grant beyond its way and day, on one line: its note, then what it was granted
-     * without (`Granted without: Shop rules signed`), where it was granted past requirements; null where it
+     * without (`Granted without: Shop rules signed`), for a grant past requirements; null where it
      * has neither. A view gives the whole of it as the title of the line cut short ({@see noteShown()}).
-     *
-     * @param  CertificationGrant  $grant  The grant.
      */
     public static function note(CertificationGrant $grant): ?string
     {
@@ -200,8 +189,6 @@ final class CertificationWords
 
     /**
      * A grant's note as a row shows it ({@see note()}), cut short where it is long; null where it has none.
-     *
-     * @param  CertificationGrant  $grant  The grant.
      */
     public static function noteShown(CertificationGrant $grant): ?string
     {
@@ -212,8 +199,6 @@ final class CertificationWords
 
     /**
      * Whether a holding may still be revoked: one revoked already may not.
-     *
-     * @param  CertificationHolding  $holding  The holding.
      */
     public static function revocable(CertificationHolding $holding): bool
     {

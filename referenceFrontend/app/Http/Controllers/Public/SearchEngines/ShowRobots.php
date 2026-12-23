@@ -8,11 +8,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
 /**
- * `GET /robots.txt`: the frontend's robots file (POR-24; docs/codingStandards.md, Pages),
- * drawn here: it allows the public pages, disallows the prefixes of the sign-in, the portal, the admin
- * screens, the hardware's pages, the component pages and every page that acts on a link from a message or
- * holds one person's purchase, with the public pages under one of them allowed, and names the sitemap ({@see ShowSitemap}). It keeps a crawler from those
- * pages; it does not keep a page out of search, which the shell's `noindex` does (section 21). It reads
+ * `GET /robots.txt`: the frontend's robots file (POR-24; `codingStandards.md`, Pages).
+ *
+ * It allows the public pages, disallows the prefixes of the sign-in, the portal, the admin screens, the hardware's
+ * pages, the component pages and every page that acts on a link from a message or holds one person's purchase, with
+ * the public pages under one of them allowed, and names the sitemap ({@see ShowSitemap}). It keeps a crawler from
+ * those pages; it does not keep a page out of search, which the shell's `noindex` does (`sources.md`). It reads
  * nothing and opens no session, so anyone may keep it for an hour.
  */
 final readonly class ShowRobots

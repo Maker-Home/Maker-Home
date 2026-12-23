@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/membership/plan/{planId}`: Review a change of plan before it is made (MEM-7,
- * PAY-39, D306, `previewMembershipPlanChange`, which writes nothing): "You pay $8.00 today" with the credit for
+ * PAY-39, `previewMembershipPlanChange`, which writes nothing): "You pay $8.00 today" with the credit for
  * the days left on the plan they are on and the charge for the new plan, or that nothing is charged for a plan
  * of the same price; then the next renewal. Confirm sends the change as it was shown
  * ({@see ChangeMembershipPlan}), with an idempotency key, so a second press makes it once. Where the API refuses
@@ -39,7 +39,6 @@ final readonly class ShowReviewPlanChange
     public const string FORM = 'planChange';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
      * @param  PortalResponses  $responses  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.

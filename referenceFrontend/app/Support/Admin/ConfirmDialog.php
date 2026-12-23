@@ -12,8 +12,8 @@ use App\Support\Api\ShownRefusal;
 use App\Support\LocalPath;
 
 /**
- * The one dialog that asks a person to confirm it is them, as a page draws it over itself (docs/design.md
- * SEC-59, SEC-21, D200): what is about to be done in the server's own words, the ways the API offered,
+ * The one dialog that asks a person to confirm it is them, as a page draws it over itself (SEC-59,
+ * SEC-21): what is about to be done in the server's own words, the ways the API offered,
  * and where the answer is sent. It is made from what `beginReauthentication` or `beginSecondFactorAgain`
  * answered and kept in the session for the page it is drawn on, as long as what it asks for waits there
  * (App\Services\Admin\Reauthentications). It
@@ -120,8 +120,6 @@ final readonly class ConfirmDialog
 
     /**
      * Whether a way is offered.
-     *
-     * @param  AuthenticationWay  $way  The way.
      */
     public function offers(AuthenticationWay $way): bool
     {

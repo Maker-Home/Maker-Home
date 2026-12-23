@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/{sessionId}/note`: Note, the form with which a session's instructor or host writes its
- * note (EVT-11; answer 7 of the shape), a page of its own that opens in the modal from the
+ * note (EVT-11), a page of its own that opens in the modal from the
  * card's foot ({@see ShowTeachingCard}), as Links does. The note is shown beneath the program's description,
  * for this session alone; the description and the picture are the program's, which only an admin changes.
  * Save sends the note alone ({@see SetSessionNote}). Where the person may not change the session's note now
@@ -53,7 +53,6 @@ final readonly class ShowSessionNote
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $sessionId  The session.
      */
     public function __invoke(Request $request, string $sessionId): Response
     {
@@ -77,7 +76,7 @@ final readonly class ShowSessionNote
 
     /**
      * Whether the person may change a session's note: as one the session's read names among its instructors
-     * or hosts, for whom it is built in (`events.session.mine.edit`), or as one who may change every session.
+     * or hosts, who hold it as such (`events.session.mine.edit`), or as one who may change every session.
      *
      * @param  CurrentPerson  $access  Who is calling.
      * @param  Session  $session  The session, as readSession answered it.

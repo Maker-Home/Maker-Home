@@ -20,10 +20,7 @@ use Illuminate\Http\Request;
  */
 final readonly class ReadDocumentVersion
 {
-    /**
-     * @param  DocumentRepository  $repository  Whether the caller may read the version.
-     * @param  DocumentResources  $resources  The answer.
-     */
+    /** Whether the caller may read the version, and the answer. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentResources $resources,

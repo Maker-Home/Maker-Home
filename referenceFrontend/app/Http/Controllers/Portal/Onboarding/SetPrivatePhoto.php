@@ -34,7 +34,6 @@ final readonly class SetPrivatePhoto
     public const string FILE_FIELD = 'photo';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      * @param  FileUploads  $uploads  The picture, as it arrived.

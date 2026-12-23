@@ -9,12 +9,13 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * The component pages' overview drawn in the kit's own shell, in one area (/components/shell/public,
- * member or admin): the header with the brand, the menu with its groups, the switch and the account menu,
- * all with sample words, around the overview of the kit's groups (ShowComponents). So the shell can be
- * seen, and held by the browser tests to the accessibility check, 360 pixels and the policy, at every
- * width and in every area, without a sign-in and before any layout is built on it. It is served where the
- * component pages are, and nowhere else (routes/web/kit.php).
+ * The component pages' overview drawn in the kit's own shell, in one area (/components/shell/public, member or
+ * admin): the header with the brand, the menu with its groups, the switch and the account menu, all with sample
+ * words, around the overview of the kit's groups.
+ *
+ * So the shell can be seen on its own, and checked for accessibility, at 360 pixels and under the policy, at every
+ * width and in every area, without a sign-in and with no layout on it. It is served where the component pages are,
+ * and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowComponentShell
 {

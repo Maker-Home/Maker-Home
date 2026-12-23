@@ -16,13 +16,13 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The message transports as a form of an announcement's fields draws them (MSG-12): each
- * transport that is on, by its name, as `listMessageTransports` answers, with a tick for email and for
- * text under the first transport that carries each, and for one that posts to destinations a tick for
- * each destination `listDestinations` lists now, every page of them ({@see TransportDestinations}), and, under Pinned destinations, a tick for each of those it lists
- * with a `pinMaxLength` ({@see AnnouncementTransport}). Where one transport's destinations cannot be read, it
- * says so in the server's words in their destination. The New announcement form and the closure's forms read
- * them here.
+ * The message transports as a form of an announcement's fields draws them (MSG-12): each transport that is
+ * on, by its name, as `listMessageTransports` answers, with a tick for email and for text under the first
+ * transport that carries each, and for one that posts to destinations a tick for each destination
+ * `listDestinations` lists now, every page of them, and, under Pinned destinations, a tick for each of
+ * those it lists with a `pinMaxLength`.
+ *
+ * Where one transport's destinations cannot be read, it says so in the server's words in their place.
  */
 final readonly class AnnouncementTransports
 {
@@ -30,8 +30,6 @@ final readonly class AnnouncementTransports
     private const int MOST = 200;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  RefusalsForPeople  $refusals  A refusal as the form shows it.
      * @param  TransportDestinations  $destinations  Every destination a transport lists, page after page.
      */
     public function __construct(

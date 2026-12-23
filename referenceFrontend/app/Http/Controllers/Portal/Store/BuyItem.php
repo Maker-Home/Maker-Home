@@ -35,7 +35,6 @@ use Illuminate\Http\Request;
 final readonly class BuyItem
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is buying it.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.

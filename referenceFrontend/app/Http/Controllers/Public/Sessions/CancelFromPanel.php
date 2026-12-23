@@ -10,9 +10,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/registrations/{registrationId}/cancellation`: the person signed in cancels
- * their registration from the session's panel (EVT-7), and the panel then says it is
- * canceled and what is given back, or draws the server's refusal ({@see Cancellations}).
+ * `POST /sessions/{sessionId}/registrations/{registrationId}/cancellation`: the person signed in cancels their
+ * registration from the session's panel (EVT-7).
+ *
+ * The panel then says it is canceled and what is given back, or draws the server's refusal ({@see Cancellations}).
  */
 final readonly class CancelFromPanel
 {
@@ -30,7 +31,6 @@ final readonly class CancelFromPanel
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $sessionId  The session's id, from the path, whose page the browser goes back to.
-     * @param  string  $registrationId  The registration's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {

@@ -13,7 +13,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
  * Removes a file from the storage plugin that keeps it, once the change that removed its record has
- * committed (SEC-17, docs/design.md section 5.5): pushed in that change's transaction, so a change that
+ * committed (SEC-17): pushed in that change's transaction, so a change that
  * rolls back pushes nothing and the file stays with its record. A file already gone is removed; a
  * plugin that cannot remove it now fails the try, which the queue tries again and, after its last
  * try, keeps as a failed job a person can see and try again.
@@ -46,7 +46,6 @@ final class RemoveKeptFile extends QueuedJob
     /**
      * Remove it, or, while backup work runs, push it again for later.
      *
-     * @param  StoredFiles  $files  The stored files.
      * @param  BackupWork  $work  Whether backup work runs now.
      * @param  Dispatcher  $jobs  Pushes it again.
      *

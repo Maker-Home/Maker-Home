@@ -30,7 +30,6 @@ final readonly class OnboardingRequirements
     /**
      * The requirements of some certifications, each once, in the order the server answers them.
      *
-     * @param  ApiClient  $api  The API.
      * @param  string  $personId  The person.
      * @param  list<string>  $certificationIds  The certifications, in the order Grant grants them.
      * @return list<PersonRequirement>|Refusal The first refusal of a read.
@@ -60,7 +59,6 @@ final readonly class OnboardingRequirements
      * The onboarding tool's read, which names no certification: the certifications it grants, each by id and
      * name in its order, and their requirements, each once.
      *
-     * @param  ApiClient  $api  The API.
      * @param  string  $personId  The person.
      * @param  ?string  $programId  The program the tool is opened for; null for none.
      * @return array{granted: list<array{id: string, name: string}>, requirements: list<PersonRequirement>}|Refusal
@@ -99,8 +97,6 @@ final readonly class OnboardingRequirements
     /**
      * What makes two requirements the same step: the type, and the document of an agreement or what a
      * credential accepts.
-     *
-     * @param  PersonRequirement  $requirement  The requirement.
      */
     public static function identity(PersonRequirement $requirement): string
     {
@@ -113,8 +109,6 @@ final readonly class OnboardingRequirements
 
     /**
      * The requirement's type; null for one this frontend does not know.
-     *
-     * @param  PersonRequirement  $requirement  The requirement.
      */
     public static function type(PersonRequirement $requirement): ?RequirementType
     {
@@ -123,8 +117,6 @@ final readonly class OnboardingRequirements
 
     /**
      * What a credential accepts; null for another type, or a value this frontend does not know.
-     *
-     * @param  PersonRequirement  $requirement  The requirement.
      */
     public static function accepts(PersonRequirement $requirement): ?CredentialAccepts
     {
@@ -134,8 +126,6 @@ final readonly class OnboardingRequirements
     /**
      * The requirement's name, as its step is titled and as Grant names what is still needed: the agreement's
      * title, "ID check", or what the credential accepts: "Access card", "QR badge", "Access card or QR badge".
-     *
-     * @param  PersonRequirement  $requirement  The requirement.
      */
     public static function name(PersonRequirement $requirement): string
     {
@@ -155,7 +145,7 @@ final readonly class OnboardingRequirements
      * The names of those the server says are not met, in order; one whose state the caller is not shown is not
      * named.
      *
-     * @param  list<PersonRequirement>  $requirements  The requirements.
+     * @param  list<PersonRequirement>  $requirements
      * @return list<string>
      */
     public static function unmet(array $requirements): array

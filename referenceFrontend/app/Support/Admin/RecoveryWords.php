@@ -43,8 +43,8 @@ final class RecoveryWords
     }
 
     /**
-     * The next step of an open case with its day: "Retry, 18 Jan 2030", "Contact the payer, 22 Jan
-     * 2030"; "None" where nothing comes.
+     * The next step of an open case with its day: "Retry" or "Contact the payer", then the day; "None"
+     * where nothing comes.
      *
      * @param  ?RecoveryCaseNextStep  $step  The step as the API gives it; null for none.
      */
@@ -66,8 +66,6 @@ final class RecoveryWords
 
     /**
      * A message's notification, by its key's dotted parts in words; a dash where it has none.
-     *
-     * @param  ?string  $notificationKey  The notification's key.
      */
     public static function notification(?string $notificationKey): string
     {
@@ -76,8 +74,6 @@ final class RecoveryWords
 
     /**
      * The channel a message went on.
-     *
-     * @param  Channel|string  $channel  The channel.
      */
     public static function channel(Channel|string $channel): string
     {
@@ -92,8 +88,6 @@ final class RecoveryWords
 
     /**
      * Where a message stands.
-     *
-     * @param  MessageState|string  $state  The status.
      */
     public static function messageState(MessageState|string $state): string
     {
@@ -109,9 +103,9 @@ final class RecoveryWords
     }
 
     /**
-     * An admin's extension of a membership's grace: "Extended to 20 Feb 2030 by Sample Treasurer: Lost
-     * their job.", the name left out where the answer gives none, and a full stop added where the reason
-     * ends without one.
+     * An admin's extension of a membership's grace: "Extended to", the day, "by", the admin's name and the
+     * reason after a colon, the name left out where the answer gives none, and a full stop added where the
+     * reason ends without one.
      *
      * @param  MembershipGraceExtension  $extension  The extension as the API gives it.
      */

@@ -1,5 +1,5 @@
 {{--
-    The search box in the header of the admin's and the member's areas (D212), drawn after
+    The search box in the header of the admin's and the member's areas (ADM-13), drawn after
     the brand and the menu: the kit's combobox (<x-combobox>) with its list laid over the page under the
     box (`float`). Its source is the area's results page (`action`), so with script off Enter opens that
     page. With script, public/assets/combobox.js asks that same page by POST as a person types, from two

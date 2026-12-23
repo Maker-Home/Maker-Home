@@ -61,7 +61,6 @@ final class StoreWords
     /**
      * An item's type.
      *
-     * @param  Item  $item  The item.
      * @return string "Donation" or "Item".
      */
     public static function type(Item $item): string
@@ -72,7 +71,6 @@ final class StoreWords
     /**
      * Whether the Store shows an item (SVC-13).
      *
-     * @param  Item  $item  The item.
      * @return string "Yes" or "No".
      */
     public static function shown(Item $item): string
@@ -83,7 +81,6 @@ final class StoreWords
     /**
      * Whether an item is offered in the Store.
      *
-     * @param  Item  $item  The item.
      * @return string "Offered" or "Not offered".
      */
     public static function status(Item $item): string
@@ -129,7 +126,6 @@ final class StoreWords
     /**
      * How often a price is paid, as the form names it.
      *
-     * @param  ItemPriceTerm  $term  The term.
      * @return string "One time", "Monthly" or "Yearly".
      */
     public static function term(ItemPriceTerm $term): string
@@ -184,8 +180,6 @@ final class StoreWords
 
     /**
      * How many units of an item are free: `3 of 20 free`; a dash for an item with no numbered units.
-     *
-     * @param  Item  $item  The item.
      */
     public static function units(Item $item): string
     {

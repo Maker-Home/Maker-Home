@@ -12,10 +12,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/in-place/note`: the sample note's form, a form's own page (<x-modal-page>), which the
- * kit's parts that act in place open in the modal (ShowInPlaceParts). An empty note is refused in it,
- * with what was typed put back; a saved note closes the modal and the card of the page under it is
- * redrawn. It is served where the component page is, and nowhere else (routes/web/kit.php).
+ * `GET /components/in-place/note`: the sample note's form, a form's own page (<x-modal-page>), opened in the modal
+ * from the kit's parts that act in place.
+ *
+ * An empty note is refused in it, with what was typed put back; a saved note closes the modal and the card of the
+ * page under it is redrawn. It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowInPlaceNote
 {

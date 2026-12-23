@@ -36,8 +36,6 @@ final readonly class ReissuePass
 
     /**
      * The name of one registration's box, as its refusal names it.
-     *
-     * @param  string  $registrationId  The registration's id.
      */
     public static function form(string $registrationId): string
     {
@@ -53,7 +51,6 @@ final readonly class ReissuePass
     }
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page.
      * @param  UrlGenerator  $urls  The page of registrations.
      */

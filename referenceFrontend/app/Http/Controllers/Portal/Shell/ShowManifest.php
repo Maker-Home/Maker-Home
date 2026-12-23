@@ -25,7 +25,6 @@ use Psr\Log\LoggerInterface;
  * description, the language, and one shortcut, to the badge page, which a long press on the icon offers
  * (POR-4). The splash screen and the status bar take the kit's light surface colour; every page's head
  * names the dark one beside it, which the status bar takes in the dark theme.
- *
  * A browser fetches the manifest with no cookie, so it is answered to anyone and reads nothing of a
  * person; it is a route of the frontend, not a site file, so it carries the policy headers.
  */
@@ -85,7 +84,6 @@ final readonly class ShowManifest
      * The icons made from the organization's logo, as a web manifest lists them: the 192 first, which the
      * badge's shortcut names too.
      *
-     * @param  OrganizationLogo  $logo  The logo.
      * @return list<array{src: string, sizes: string, type: string, purpose: string}>
      */
     private function logoIcons(OrganizationLogo $logo): array

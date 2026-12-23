@@ -68,7 +68,7 @@ enum PictureField: string
     /**
      * Whether every picture chosen in the field is drawn again before it is sent, where the browser can draw
      * it, so none is sent with the metadata its camera wrote (`data-mh-picture-reencode`): a picture bound for
-     * the public page, whose metadata may tell where it was taken.
+     * the public page, whose metadata may hold the place it was taken at.
      */
     public function reencodes(): bool
     {

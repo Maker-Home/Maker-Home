@@ -1,5 +1,5 @@
 {{--
-    The kit's field (docs/codingStandards.md, Pages): a view writes it, never the markup. Its label is
+    The kit's field (`codingStandards.md`, Pages): a view writes it, never the markup. Its label is
     tied to its input; a hint stands under it; where the API's refusal of its form names it, the error
     stands under it in the server's words, and the input carries aria-invalid and names its hint and its
     error by aria-describedby (WCAG 2.1 SC 3.3.1, 4.1.3).
@@ -51,7 +51,7 @@
     or a button.
 
     `width` is a case of App\Enums\FieldWidth or its value, how wide the control is drawn: as wide as what
-    goes in it, short, medium or long, or the form's whole width, the default (docs/codingStandards.md,
+    goes in it, short, medium or long, or the form's whole width, the default (`codingStandards.md`,
     Pages). Its hint and its error wrap under it. Below the kit's small breakpoint every width is the whole.
 
         <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" :value="$place?->name" />

@@ -14,7 +14,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * Who can come, as the one section of an admin's form draws and sends it (R570, AGE-4):
+ * Who can come, as the one section of an admin's form draws and sends it (EVT-1, AGE-4):
  * the program's form and a session's form alike, through <x-feature::sessions.who-can-come>. It is sent whole, as the
  * operations take it (`whoCanCome`): who it is for, and the line for each age band the form drew. The form
  * also carries what the section was drawn with, under {@see DRAWN}, so a change sends the group only where
@@ -35,7 +35,7 @@ final readonly class WhoCanComeForm
     ];
 
     /**
-     * The section as it was sent; null where it was not sent at all.
+     * The section as it was sent; null for a form that did not send it.
      *
      * @param  Request  $request  The form.
      * @param  array<string, string>  $faults  The fields at fault, which a choice that cannot be sent joins.

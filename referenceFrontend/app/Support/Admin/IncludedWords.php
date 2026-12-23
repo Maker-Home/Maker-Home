@@ -12,11 +12,11 @@ use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
 
 /**
- * The words the admin's and the member's pages write for units included without charge (docs/design.md
- * SVC-11): what an item includes its units with, what a holding is included with, and what a holding no
- * longer included says, each for a plan, a role or a certification. Every line reads the record its answer
- * names by `type` ({@see self::name()}), and a type this client does not know is drawn by nothing, never as
- * the value. It also words each type in the item form's choice of Type.
+ * The words the admin's and the member's pages write for units included without charge (SVC-11): what an
+ * item includes its units with, what a holding is included with, and what a holding whose inclusion ended
+ * says, each for a plan, a role or a certification. Every line reads the record its answer names by `type`,
+ * and a type this client does not know is drawn by nothing, never as the value. It also words each type in
+ * the item form's choice of Type.
  */
 final class IncludedWords
 {
@@ -28,8 +28,6 @@ final class IncludedWords
 
     /**
      * A type as the item form's choice of Type writes it.
-     *
-     * @param  IncludedUnitType  $type  The type.
      */
     public static function typeLabel(IncludedUnitType $type): string
     {
@@ -42,8 +40,6 @@ final class IncludedWords
 
     /**
      * What the item form says of a type whose records the person may not list, its choice drawn disabled.
-     *
-     * @param  IncludedUnitType  $type  The type.
      */
     public static function cannotSee(IncludedUnitType $type): string
     {
@@ -58,7 +54,6 @@ final class IncludedWords
      * The name of a row's record as the item's page lists it: a plan's by its name alone, a role's and a
      * certification's with their type, `Shop steward (role)`.
      *
-     * @param  ItemIncludedUnit  $row  The row.
      * @return ?string Null where its record is not given.
      */
     public static function rowName(ItemIncludedUnit $row): ?string
@@ -94,8 +89,6 @@ final class IncludedWords
     /**
      * What the item's page says under Units: `Included with: Supporting, 2 units; Shop steward (role), 1 unit.`, or that
      * no plan includes them; null where the answer gives the person no rows.
-     *
-     * @param  Item  $item  The item.
      */
     public static function itemLine(Item $item): ?string
     {
@@ -115,8 +108,6 @@ final class IncludedWords
 
     /**
      * A count of units: `1 unit`, `2 units`.
-     *
-     * @param  int  $units  How many.
      */
     public static function units(int $units): string
     {
@@ -125,8 +116,6 @@ final class IncludedWords
 
     /**
      * Whether a holding is included now: the server names what it is included with, and it is active.
-     *
-     * @param  RecurringItem  $holding  The holding.
      */
     public static function includedNow(RecurringItem $holding): bool
     {
@@ -134,10 +123,8 @@ final class IncludedWords
     }
 
     /**
-     * Whether a holding was included and is no longer: the server names what it was included with, and it is
+     * Whether a holding was included and is not now: the server names what it was included with, and it is
      * in grace or expired.
-     *
-     * @param  RecurringItem  $holding  The holding.
      */
     public static function noLongerIncluded(RecurringItem $holding): bool
     {
@@ -146,8 +133,6 @@ final class IncludedWords
 
     /**
      * What a holding's Amount says: `Included` while it is included, its amount otherwise.
-     *
-     * @param  RecurringItem  $holding  The holding.
      */
     public static function amount(RecurringItem $holding): string
     {
@@ -156,11 +141,9 @@ final class IncludedWords
 
     /**
      * The admin's line of a holding: `Included with Supporting`, `Included with the role Shop steward` or
-     * `Included with the certification Laser engraver` while it is included; `No longer included.
-     * Kept until …` while it is in grace, and `No longer included. Expired after …` once it expired, its last day
-     * before it expired being past; null where it was never included.
-     *
-     * @param  RecurringItem  $holding  The holding.
+     * `Included with the certification Laser engraver` while it is included; that it is included no more,
+     * then `Kept until …` while it is in grace and `Expired after …` once it expired, its last day before it
+     * expired being past; null for a holding never included.
      */
     public static function adminLine(RecurringItem $holding): ?string
     {
@@ -182,10 +165,8 @@ final class IncludedWords
     }
 
     /**
-     * The member's line of a holding no longer included: `No longer included. Yours until …` while it is in
-     * grace, and `No longer included. It was yours until …` once it expired.
-     *
-     * @param  RecurringItem  $holding  The holding.
+     * The member's line of a holding whose inclusion ended: that it is included no more, then `Yours until …`
+     * while it is in grace and `It was yours until …` once it expired.
      */
     public static function memberLine(RecurringItem $holding): string
     {

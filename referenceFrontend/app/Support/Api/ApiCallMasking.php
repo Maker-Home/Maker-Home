@@ -11,26 +11,22 @@ use Illuminate\Http\Client\Response;
 
 /**
  * What the development bar keeps of a call that can be opened, made from the call as it was sent and
- * answered, so that it never holds a credential (D275, R665).
+ * answered, so that it never holds a credential (SEC-19, LOG-3).
  *
- * - The headers that carry the caller's token or key, and every cookie, are kept as their name and the
- *   word "hidden" ({@see HIDDEN_HEADERS}); an `Authorization` header keeps its scheme readable, as does
- *   `Proxy-Authorization`.
- * - In a body or a query, the value of a field that holds a credential is masked: the field is kept, and
- *   its value is the word "hidden". Three things find such a field. The names that are a secret
- *   wherever they stand ({@see SECRET_FIELDS}), matched whole and without regard to case. The fields
- *   the contract marks secret on a request, as the generated client carries the mark (a parameter or a
- *   field marked sensitive). And the fields of a response that the contract describes as a one-time code
- *   or a credential shown once, by the schema they stand in ({@see CREDENTIAL_FIELDS}): a `code` or a
- *   `key` is masked there and nowhere else, so a refusal's code, a discount code and a setting's,
- *   a notice's or a profile field's key show. A body is walked with the generated client's class for
- *   it, the operation's request or its answer, so each nested object is read by its own schema. A form's
- *   body is read field by field the same way.
- * - A value that is true or false or a number is never masked: it is no credential. A refusal, the
- *   `error` of an answer that failed, is never masked: its code, its message and its fields show.
- * - A body that is not text (a file, a photo), or that says it is JSON and cannot be read as JSON, is
- *   not kept: its type and its size are.
- * - A body is kept up to a bound in bytes, and one cut there says by how much.
+ * The headers that carry the caller's token or key, and every cookie, are kept as their name and the word
+ * "hidden" ({@see HIDDEN_HEADERS}); an `Authorization` header keeps its scheme readable, as does
+ * `Proxy-Authorization`. In a body or a query, the value of a field that holds a credential is masked: the
+ * field is kept, and its value is the word "hidden". Three things find such a field: the names that are a
+ * secret wherever they stand ({@see SECRET_FIELDS}), matched whole and without regard to case; the fields
+ * the contract marks secret on a request, as the generated client carries the mark; and the fields of a
+ * response that the contract describes as a one-time code or a credential shown once, by the schema they
+ * stand in ({@see CREDENTIAL_FIELDS}), so a `code` or a `key` is masked there and nowhere else, and a
+ * refusal's code, a discount code and a setting's, a notice's or a profile field's key show. A body is
+ * walked with the generated client's class for it, the operation's request or its answer, so each nested
+ * object is read by its own schema, and a form's body is read field by field the same way. A value that is
+ * true or false or a number is never masked, and nor is a refusal, the `error` of an answer that failed.
+ * A body that is not text, or that says it is JSON and cannot be read as JSON, is not kept: its type and
+ * its size are. A body is kept up to a bound in bytes, and one cut there says by how much.
  */
 final class ApiCallMasking
 {
@@ -109,13 +105,10 @@ final class ApiCallMasking
      * The call as the development bar opens it, masked.
      *
      * @param  string  $operation  The operation's id; empty where it is not known.
-     * @param  string  $method  The HTTP method.
      * @param  string  $path  The path, with each id in place.
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body as its fields, an opaque body, or null for none.
      * @param  array<string, string>  $headers  The operation's own headers and markers, as the client gave them.
-     * @param  Response  $response  The answer.
-     * @param  int  $milliseconds  How long the call took.
      * @param  int  $mostBytes  The bound on a body that is kept, in bytes.
      */
     public static function detail(
@@ -268,7 +261,6 @@ final class ApiCallMasking
     /**
      * The generated client's classes for an operation's request body: the parts its method takes.
      *
-     * @param  string  $operation  The operation's id.
      * @return list<class-string> Empty where the client has no such method.
      */
     public static function requestClasses(string $operation): array
@@ -284,7 +276,6 @@ final class ApiCallMasking
     /**
      * The generated client's classes for an operation's answer: what its method returns, but a refusal.
      *
-     * @param  string  $operation  The operation's id.
      * @return list<class-string> Empty where the client has no such method.
      */
     public static function getResourceClasses(string $operation): array
@@ -322,8 +313,8 @@ final class ApiCallMasking
      * An object's fields masked by the shape of its classes.
      *
      * @param  array<array-key, mixed>  $fields  The fields.
-     * @param  list<class-string>  $classes  Its classes.
      * @param  bool  $failed  Whether it is the body of an answer that failed, whose refusal is shown whole.
+     * @param  list<class-string>  $classes  Its classes.
      * @return array<array-key, mixed>
      */
     private static function object(#[\SensitiveParameter] array $fields, array $classes, bool $failed): array
@@ -418,8 +409,6 @@ final class ApiCallMasking
 
     /**
      * The generated client's method for an operation.
-     *
-     * @param  string  $operation  The operation's id.
      */
     private static function method(string $operation): ?\ReflectionMethod
     {
@@ -490,7 +479,6 @@ final class ApiCallMasking
      * Whether a name is a class of the generated client that holds fields: not an enum, whose value is
      * the field's own.
      *
-     * @param  string  $class  The class's name.
      *
      * @phpstan-assert-if-true class-string $class
      */
@@ -502,7 +490,6 @@ final class ApiCallMasking
     /**
      * A header's value as it is kept.
      *
-     * @param  string  $name  The header's name.
      * @param  string  $value  Its value as sent.
      */
     private static function headerValue(string $name, #[\SensitiveParameter] string $value): string
@@ -539,9 +526,7 @@ final class ApiCallMasking
     /**
      * A masked text cut at the bound, saying by how much.
      *
-     * @param  string  $type  The body's media type.
      * @param  int  $bytes  Its size as sent.
-     * @param  string  $text  The masked text.
      * @param  int  $mostBytes  The bound, in bytes.
      */
     private static function cut(string $type, int $bytes, string $text, int $mostBytes): ApiCallBody
@@ -557,7 +542,6 @@ final class ApiCallMasking
     /**
      * Whether a field's name is one whose value is masked: always a secret, or among those given.
      *
-     * @param  string  $name  The field's name.
      * @param  list<string>  $names  The names masked beside those, in any case.
      */
     private static function secret(string $name, array $names): bool

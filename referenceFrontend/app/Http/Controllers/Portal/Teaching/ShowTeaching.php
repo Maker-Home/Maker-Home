@@ -20,7 +20,6 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/teaching`: the Teaching page (POR-12, EVT-18, EVT-41, CERT-11, INS-7), for every
  * person signed in, an entry of the member's menu after Classes.
- *
  * An instructor is a person to whom the read of who is calling offers teaching
  * ({@see TeachingSessions::offered()}), or one whose list of programs holds any. For an instructor the main
  * column holds, in the order they work: "Sessions you teach", the sessions they teach, today's first, then by
@@ -32,18 +31,15 @@ use Illuminate\Http\Response;
  * EVT-18). The head offers Your pay ({@see ShowPay}, INS-7), Schedule a session to a person who may schedule
  * one of a class they teach ({@see ShowScheduleSession}, EVT-11), and Interested in teaching a class
  * ({@see ShowApplyToTeach}).
- *
  * For everyone else the main column holds the organization's About teaching, Markdown drawn as a
  * document's text is ({@see TeachingBoard::aboutTeaching()}), where it wrote some, and under it the one
  * button Interested in teaching a class. Either way the side holds "Your applications", each open
  * application to teach with Withdraw ({@see WithdrawInstructorApplication}). Interested in teaching a class
  * is drawn for every person whose own record can be read: it is where they apply to teach a class or offer
  * to teach what needs a teacher (EVT-18, EVT-41).
- *
  * Whether the person did the practice session is what their app data holds ({@see ToursTaken::practiceDone()}),
  * and public/assets/portal/practice.js goes by the browser's own note beside it. Reading the page drops
  * the secret of a session walk-in code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
- *
  * Every press and form of teaching acts in place (public/assets/parts.js) and redraws the parts of teaching
  * ({@see self::BOARD}), with its refusal drawn in them.
  */
@@ -80,7 +76,6 @@ final readonly class ShowTeaching
     public function __invoke(): Response
     {
         $this->walkIns->dropRunOut();
-        // The board asks who is calling first, alone; then its reads go with the sessions the person teaches.
         $this->board->ask();
         $taught = $this->sessions->classes();
         $cards = $this->board->cards();

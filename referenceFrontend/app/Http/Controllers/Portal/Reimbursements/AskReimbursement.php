@@ -58,7 +58,6 @@ final readonly class AskReimbursement
 
     /**
      * @param  CurrentPerson  $access  Who asks, for themselves.
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The form's page, Billing and the class's card.
      * @param  FileUploads  $uploads  The pictures, as they arrived.
@@ -178,7 +177,6 @@ final readonly class AskReimbursement
      * A refusal whose fault of a receipt, named by its place among the receipts sent, is put beside the field the
      * receipt was chosen in, since a field left empty sends nothing and the places close up.
      *
-     * @param  ShownRefusal  $refusal  The refusal.
      * @param  list<string>  $sentFrom  The field each receipt sent was chosen in, in the order sent.
      */
     private static function besideTheirFields(ShownRefusal $refusal, array $sentFrom): ShownRefusal

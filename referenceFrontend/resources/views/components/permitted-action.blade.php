@@ -1,5 +1,5 @@
 {{--
-    A control that acts, for a person who may lack the permission for it (docs/codingStandards.md, Pages).
+    A control that acts, for a person who may lack the permission for it (`codingStandards.md`, Pages).
     `operation` names the call of the API the control makes, by its id: the control works where the person
     may make that call, as the generated client states its permission, and nowhere else, so no page keys a
     control by hand; several, as `mergePeople|mergePeopleWithSignIn`, where the control makes whichever of

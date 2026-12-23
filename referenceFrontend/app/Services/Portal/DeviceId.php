@@ -14,14 +14,13 @@ use Illuminate\Container\Attributes\Scoped;
  * (ACC-26).
  *
  * It is kept in the cookie `__Host-mhDevice`, which the server side of the frontend sets, since a browser
- * may forget what a page's script stored and still keeps a cookie: HttpOnly, Secure, SameSite=Lax, for
- * the exact host with no Domain and the path `/`, kept a year and written again with each answer of the
- * portal so it does not lapse, and encrypted with the frontend's key by the web group's cookie step. A
- * sign-out leaves it. A middleware ({@see KeepDeviceId}) reads it before the request and writes it after.
- *
- * An id is 22 letters and digits. Anything else in the cookie is taken for none and replaced. It is no
- * secret: it reaches only the caller's own enrollments, so it may appear in the log of the API's calls at
- * detail level. One instance serves one request.
+ * may forget what a page's script stored and still keeps a cookie: HttpOnly, Secure, SameSite=Lax, for the
+ * exact host with no Domain and the path `/`, kept a year and written again with each answer of the portal
+ * so it does not lapse, and encrypted with the frontend's key by the web group's cookie step. A sign-out
+ * leaves it. A middleware ({@see KeepDeviceId}) reads it before the request and writes it after. An id is
+ * 22 letters and digits. Anything else in the cookie is taken for none and replaced. It is no secret: it
+ * reaches only the caller's own enrollments, so it may appear in the log of the API's calls at detail
+ * level. One instance serves one request.
  */
 #[Scoped]
 final class DeviceId
@@ -47,9 +46,7 @@ final class DeviceId
     /** The id the browser's cookie held when the request arrived; null for none. */
     private ?string $arrived = null;
 
-    /**
-     * @param  RandomSource  $random  Where a new id comes from.
-     */
+    /** Draws a new id from the random source. */
     public function __construct(private readonly RandomSource $random) {}
 
     /**
@@ -66,8 +63,8 @@ final class DeviceId
     /**
      * The id the browser arrived with, which an enrollment sends.
      *
-     * @return ?string Null where the browser holds none yet: the answer that makes one is the first to
-     *                 carry it.
+     * @return ?string Null where the browser holds none: the answer that makes one is the first to carry
+     *                 it.
      */
     public function held(): ?string
     {

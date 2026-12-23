@@ -8,19 +8,18 @@ use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * The one reader of a file a form sends, which every controller that takes a file uses and no other
- * reads by itself (tests/Unit/Support/Kit/FileUploadsTest). It answers one of three things: the file's
- * bytes; that nothing was chosen, in the form's own sentence; or that a file was chosen and did not
- * arrive whole (larger than PHP reads, cut off on the way, or not a whole upload for any other reason),
- * in {@see notArrived()}, which says what the person can do and the largest file the frontend reads, as
- * the running PHP gives it in `upload_max_filesize`. A form that sends a file carries the same sentence
- * (data-mh-file-not-arrived), for the in-place script to draw where the web server refused the whole
- * request (public/assets/parts.js).
+ * The one reader of a file a form sends, which a test holds every controller that takes a file to
+ * (tests/Unit/Support/Kit/FileUploadsTest).
  *
- * The file is known by the class the request itself holds, Symfony's: `$request->files->get()` gives that
- * one and never the framework's own, which only `$request->file()` makes. A reader that asked for the
- * framework's class took every file a browser sent for none chosen, while every test, whose made-up files
- * are of the framework's class, passed.
+ * It answers one of three things: the file's bytes; that nothing was chosen, in the form's own sentence; or
+ * that a file was chosen and did not arrive whole (larger than PHP reads, cut off on the way, or not a
+ * whole upload for any other reason), in a sentence that says what the person can do and the largest file
+ * the frontend reads, as the running PHP gives it in `upload_max_filesize`. A form that sends a file
+ * carries the same sentence (data-mh-file-not-arrived), for the in-place script to draw where the web
+ * server refused the whole request (public/assets/parts.js). The file is known by the class the request
+ * itself holds, Symfony's: `$request->files->get()` gives that one and never the framework's own, which
+ * only `$request->file()` makes. A reader that asks for the framework's class takes every file a browser
+ * sends for none chosen, while a test, whose made-up files are of the framework's class, passes.
  *
  *     $upload = $this->uploads->read($request->files->get('photo'), 'Take a photo, or choose one.');
  */

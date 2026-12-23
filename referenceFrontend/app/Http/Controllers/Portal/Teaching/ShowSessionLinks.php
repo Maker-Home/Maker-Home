@@ -30,7 +30,6 @@ use Illuminate\Http\Response;
  * leads with the three choices: This session, This and following sessions, All sessions. Where the class's answer
  * says the person may not set its links now (`yours.maySetLinks`), the page says only that, with the way
  * back, and draws no field.
- *
  * A refusal comes back in the server's words: at the row's field it names, under the rows where it names
  * the list, at the choice where it names `range` or refuses a range the person does not teach all of, and
  * above the form otherwise, with what was typed kept and the tag it was sent with ({@see RecordTags}).

@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The files part (SEC-17, SEC-62, CNT-3, docs/design.md section 6.2): every file the system keeps, kept
+ * The files part (SEC-17, SEC-62, CNT-3): every file the system keeps, kept
  * and opened through {@see StoredFiles} alone, each for a purpose a part declares in {@see FilePurposes}
  * and belonging to one record of that purpose's type. The part declares no purpose and no operation of
  * its own: each part that keeps files declares its purposes, and the operations that take or give them.
@@ -49,7 +49,7 @@ final class FilesServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        // A record that holds a file is never deleted: its part removes the files first (decision 51).
+        // A record that holds a file is never deleted: its part removes the files first.
         $this->app->singleton(FilePurposes::class, fn (Application $app): FilePurposes => new FilePurposes(function (string $owner) use ($app): void {
             $app->make(DeleteGuards::class)->add($owner, function (Model $record) use ($app): void {
                 $app->make(StoredFiles::class)->refuseOwnerDelete($record);
@@ -79,7 +79,7 @@ final class FilesServiceProvider extends ServiceProvider
         }
 
         $dependents = $this->app->make(PluginDependents::class);
-        // New files go to the plugin the setting names, or the one that is on (INT-15, R213).
+        // New files go to the plugin the setting names, or the one that is on (INT-15).
         $dependents->namedBySetting(
             FilesSettings::PLUGIN,
             static fn (InstalledPlugin $plugin): bool => $plugin->manifest->capability === Capability::StorageInterface,

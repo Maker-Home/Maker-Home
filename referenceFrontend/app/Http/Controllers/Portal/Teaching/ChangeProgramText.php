@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/teaching/programs/{programId}/text`: Save, on Edit the program ({@see ShowProgramText}). The
- * description goes first, through `changeProgramText`, and only where it was typed otherwise than the page
+ * description goes first, through `changeProgramText`, and only where the typed text differs from what the page
  * was drawn with (its field `drawn`); then the picture ({@see ProgramPictureInput}): a file chosen is set,
  * the tick removes it. A file that did not arrive, or a file with the tick, is refused before anything is
  * sent. A refusal of the description sends no picture and comes back to the page in the server's words,
@@ -41,7 +41,6 @@ final readonly class ChangeProgramText
     public const string DRAWN = 'drawn';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The page, and where a save lands.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
@@ -58,7 +57,6 @@ final readonly class ChangeProgramText
     /**
      * Save it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $programId  The program, from the path.
      */
     public function __invoke(Request $request, string $programId): RedirectResponse

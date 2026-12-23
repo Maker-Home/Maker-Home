@@ -25,13 +25,12 @@ use Illuminate\Container\Attributes\Scoped;
 use Psr\Log\LoggerInterface;
 
 /**
- * The catalogue of permissions, whole, as `listPermissions` answers it (PRM-1, PRM-8), and
- * the grid every screen that shows or sets permissions draws it in: the permissions read from the API, and
- * the rows, the tags, the areas and the holders of built-in permissions as the generated client carries
- * them. No call reads the contract. The catalogue caps the list, so its largest page holds every permission and it is
- * read in one call; it reads on from a cursor only where the API gives one. A page that reads it with other things asks for the
- * first page of each list it draws ({@see askAll()}, {@see askRoles()}, {@see askGranted()}), which is then
- * sent with the page's other reads and read from that call; one instance serves the request.
+ * The catalogue of permissions, whole, as `listPermissions` answers it (PRM-1, PRM-8), and the grid the
+ * permissions component draws it in: the permissions read from the API, and the rows, the tags, the areas
+ * and the holders of built-in permissions as the generated client carries them. No call reads the
+ * contract. The catalogue caps the list, so its largest page holds every permission and it is read in one
+ * call; it reads on from a cursor only where the API gives one. One instance serves the request, so a list
+ * asked for in the request's pool is read from that call.
  */
 #[Scoped]
 final class PermissionCatalogue
@@ -42,17 +41,16 @@ final class PermissionCatalogue
     /** The most pages read. */
     private const int MOST_PAGES = 10;
 
-    /** @var ?PendingCall<PermissionList> The catalogue's first page, asked in the request's pool; null where it was not. */
+    /** @var ?PendingCall<PermissionList> The catalogue's first page, asked in the request's pool; null where none was asked. */
     private ?PendingCall $askedPermissions = null;
 
-    /** @var ?PendingCall<RoleList> The roles' first page, asked in the request's pool; null where it was not. */
+    /** @var ?PendingCall<RoleList> The roles' first page, asked in the request's pool; null where none was asked. */
     private ?PendingCall $askedRoles = null;
 
     /** @var array<string, PendingCall<PersonPermissionList>> The first page of what a person holds, asked in the request's pool, by the person's id. */
     private array $askedGranted = [];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  LoggerInterface  $log  Where the grid logs what it leaves out.
      * @param  ?ApiPool  $pool  The request's reads sent together; null for one made by hand over a client
      *                          of its own, which reads each page alone.
@@ -157,8 +155,7 @@ final class PermissionCatalogue
     }
 
     /**
-     * Every role, each with the permissions it holds, read a page at a time: a role's form shows beside
-     * each permission the other roles that hold it.
+     * Every role, each with the permissions it holds, read a page at a time.
      *
      * @return list<Role>|Refusal
      */

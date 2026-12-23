@@ -15,8 +15,6 @@ final class QueryText
     /**
      * The field's text.
      *
-     * @param  Request  $request  The request.
-     * @param  string  $name  The field.
      * @return ?string Null when the field is missing, empty or not text.
      */
     public static function of(Request $request, string $name): ?string
@@ -29,7 +27,6 @@ final class QueryText
     /**
      * The fields of the query that carry text, by name, for a link that keeps the filters.
      *
-     * @param  Request  $request  The request.
      * @param  list<string>  $names  The fields.
      * @return array<string, string>
      */

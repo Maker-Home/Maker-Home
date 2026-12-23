@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/notifications/texts/confirmations`: ask for a code texted to the person's own phone
- * number (MSG-9, D230, `beginPhoneConfirmation`), from Continue on the form's first step
+ * number (MSG-9, `beginPhoneConfirmation`), from Continue on the form's first step
  * and from "Send a new code" on its second. A number the API answers as confirmed already goes straight
  * to the wording, and nothing is texted; otherwise the form asks for the code. The form carries the
  * idempotency key its page drew, so a press repeated after an unsure answer texts no second code. A
@@ -37,7 +37,6 @@ final readonly class BeginPhoneConfirmation
     public const string AGAIN_FIELD = 'again';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose number it is.
      * @param  TextConsentSteps  $steps  Which step the form is at.
      * @param  FormOutcome  $outcome  Where the browser goes next.

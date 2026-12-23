@@ -13,20 +13,19 @@ use App\Enums\ListFilterType;
  * offers, by the value the address holds; for a record, where its choices are read; whether the bar
  * shows it from the start, not set, or only under Add filter; and what shows its field, as the contract
  * names it (`x-shownWith`), any one of which is enough: by the id of an operation that asks the permission
- * the contract names, or, where a part still names it so, by the permission itself. A filter whose field the
- * caller is not shown is drawn on the bar disabled, where it would stand, saying that they do not have
- * permission for it, and sends nothing; the API still refuses it. A filter of a person holds the person's
- * id, chosen by the kit's search of the roll ({@see person()}); it may offer Me, the signed-in person, and
- * fixed choices the operation takes beside an id, as `none` for nobody ({@see withMe()}, {@see withChoices()}). A range of days may be one the
- * operation takes as moments, each day's start in the organization's time zone ({@see asMoments()}), and
- * one whose second day is the last it includes ({@see throughLastDay()}), and one the operation also takes
- * by a preset, a range named in place of its days and worked out by the server ({@see withPreset()}). A
- * filter another page sets
- * ({@see setElsewhere()}) has no pill and is not under Add filter: the list keeps it, and its page says it
- * in a line of its own. A filter offered only beside another ({@see onlyWith()}) is drawn disabled, saying
- * why in its own words, while the address does not set the field it waits on, and the list's reader drops
- * its value without that field. A choice may hold one of its choices while the address sets none ({@see byDefault()}),
- * and may be the address's own, sending the operation and the report another field ({@see sentAs()}).
+ * the contract names, or, where a part still names it so, by the permission itself.
+ *
+ * A filter whose field the caller is not shown is drawn on the bar disabled, where it would stand, saying
+ * that they do not have permission for it, and sends nothing; the API still refuses it. A filter of a
+ * person holds the person's id, chosen by the kit's search of the roll, and may offer Me, the signed-in
+ * person, and fixed choices the operation takes beside an id, as `none` for nobody. A range of days may be
+ * one the operation takes as moments, each day's start in the organization's time zone, one whose second
+ * day is the last it includes, and one the operation also takes by a preset, a range named in place of its
+ * days and worked out by the server. A filter another page sets has no pill and is not under Add filter:
+ * the list keeps it, and its page says it in a line of its own. A filter offered only beside another is
+ * drawn disabled, saying why in its own words, while the address does not set the field it waits on, and
+ * the list's reader drops its value without that field. A choice may hold one of its choices while the
+ * address sets none, and may be the address's own, sending the operation and the report another field.
  */
 final readonly class ListFilter
 {

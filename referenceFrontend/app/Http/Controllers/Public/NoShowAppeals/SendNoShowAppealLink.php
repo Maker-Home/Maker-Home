@@ -22,18 +22,19 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /no-show-appeals/{registrationId}`: Send appeal on the page a no-show's appeal link opens
- * (EVT-22, SEC-32, `appealNoShow`), with the link's token, the reason and the form's
- * idempotency key, so a second press appeals once. The appeal spends the link, so once it is sent the token is
- * forgotten and this browser's session keeps that it was sent, for the page. A refusal goes back to the page
- * in the server's words with the reason typed. A refusal after which the link does not work goes back to the
- * page, which then says it can't be used any more: among them the 401 a second Send is answered after the
- * first one's answer was lost, since the first spent the link. Where this browser holds no token for the
- * registration, the page says the same.
+ * `POST /no-show-appeals/{registrationId}`: Send appeal on the page a no-show's appeal link opens, with the link's
+ * token, the reason and the form's idempotency key, so a second press appeals once (EVT-22, SEC-32,
+ * `appealNoShow`).
+ *
+ * The appeal spends the link, so once it is sent the token is forgotten and this browser's session keeps that it
+ * was sent, for the page. A refusal goes back to the page in the server's words with the reason typed. A refusal
+ * after which the link does not work goes back to the page, which then says it can't be used any more: among them
+ * the 401 a second Send is answered after the first one's answer was lost, since the first spent the link. Where
+ * this browser holds no token for the registration, the page says the same.
  */
 final readonly class SendNoShowAppealLink
 {
-    /** The refusals that end the link: spent, expired, revoked or never one, and the 401 of a token it no longer gives. */
+    /** The refusals that end the link: spent, expired, revoked or never one, and the 401 of a token it has stopped giving. */
     private const array SPENT = [RefusalCode::NoCredential, RefusalCode::LinkRefused, RefusalCode::LinkNotWorking, RefusalCode::NotFound, RefusalCode::PermissionMissing];
 
     /**
@@ -70,7 +71,6 @@ final readonly class SendNoShowAppealLink
      * Send it.
      *
      * @param  Request  $request  The form: the reason and its idempotency key.
-     * @param  string  $registrationId  The no-show's registration the link is for.
      */
     public function __invoke(Request $request, string $registrationId): RedirectResponse
     {

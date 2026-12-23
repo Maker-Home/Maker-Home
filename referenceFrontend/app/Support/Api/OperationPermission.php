@@ -7,21 +7,18 @@ namespace App\Support\Api;
 use App\ApiClient\BuiltInHolder;
 use App\ApiClient\OperationPermissions;
 use App\ApiClient\Relationship;
-use App\Services\Admin\CurrentPerson;
 use Closure;
 use LogicException;
 use OutOfBoundsException;
 
 /**
- * The permission an operation of the API asks, as the generated client carries it (PRM-1,
- * PRM-15, API-10): the one place a control learns what the person must hold, or be, to make the call it
- * makes. A page names the operation a control calls, by its id, and never a permission key, so a control is
- * enabled exactly where its call is allowed.
+ * The permission an operation of the API asks, as the generated client carries it (PRM-1, PRM-15,
+ * API-10): the one place a control learns what the person must hold, or be, to make the call it makes.
  *
- * It reads {@see OperationPermissions}, which the contract generates: the key an operation asks for every
- * record, or that it is public, and who it is built in for. An operation the client does not have is a
- * fault of the page that names it: it is thrown here, and the person's question
- * ({@see CurrentPerson::mayCall()}) answers no.
+ * A page names the operation a control calls, by its id, and never a permission key, so a control is
+ * enabled exactly where its call is allowed. It reads {@see OperationPermissions}, which the contract
+ * generates: the key an operation asks for every record, or that it is public, and its built-in holders.
+ * An operation the client does not have is a fault of the page that names it, and is thrown.
  */
 final class OperationPermission
 {
@@ -54,7 +51,7 @@ final class OperationPermission
     }
 
     /**
-     * Who an operation is built in for, beside the holders of its key or alone: any one of them is answered.
+     * An operation's built-in holders, beside the holders of its key or alone: any one of them is answered.
      *
      * @param  string  $operationId  The operation's id, as the client names its method.
      * @return list<Relationship|BuiltInHolder>
@@ -71,7 +68,7 @@ final class OperationPermission
      * answered an operation built in by record.
      *
      * @param  string  $operationId  The operation's id, as the client names its method.
-     * @return list<Relationship> Empty where it is not built in by record.
+     * @return list<Relationship> Empty where none of its built-in holders stands by record.
      *
      * @throws LogicException When the client has no such operation.
      */
@@ -82,8 +79,6 @@ final class OperationPermission
 
     /**
      * Whether the client has an operation of this id.
-     *
-     * @param  string  $operationId  The id.
      */
     public static function exists(string $operationId): bool
     {
@@ -102,7 +97,6 @@ final class OperationPermission
      * @template T
      *
      * @param  Closure(): T  $detail  Reads the fact.
-     * @param  string  $operationId  The operation's id.
      * @return T
      *
      * @throws LogicException When the client has no such operation.

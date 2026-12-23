@@ -11,8 +11,7 @@ use App\ApiClient\Refusal;
 /**
  * Every destination a message transport lists (MSG-12, SLK-1), as `listDestinations` answers
  * them, read page after page in pages of the largest size until a page carries no next cursor, up to the
- * 2,000 a transport lists: one call a page, in the request that draws the form or the page. A plugin's page
- * and each form that offers the destinations as ticks read them here.
+ * 2,000 a transport lists: one call a page, in the request that draws the form or the page.
  */
 final readonly class TransportDestinations
 {

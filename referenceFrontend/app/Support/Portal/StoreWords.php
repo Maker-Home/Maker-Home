@@ -86,8 +86,6 @@ final class StoreWords
 
     /**
      * Whether the Store offers an item: one offered that a member buys themselves, or that anyone may.
-     *
-     * @param  Item  $item  The item.
      */
     public static function offered(Item $item): bool
     {
@@ -97,7 +95,6 @@ final class StoreWords
     /**
      * The prices of an item that have a button of their own: those offered with an amount set.
      *
-     * @param  Item  $item  The item.
      * @return list<ItemPrice>
      */
     public static function setPrices(Item $item): array
@@ -109,8 +106,6 @@ final class StoreWords
      * The one line of price an item's tile shows: the price where it is offered at one, `$5.00 a month`,
      * `$25.00`; `From $1.00`, its smallest amount, where it is offered at several; `Any amount` for a
      * donation whose every price leaves the amount to the giver; a dash where it is offered at none.
-     *
-     * @param  Item  $item  The item.
      */
     public static function priceLine(Item $item): string
     {
@@ -134,8 +129,6 @@ final class StoreWords
 
     /**
      * The picture the Store shows for an item: its first; null where it has none.
-     *
-     * @param  Item  $item  The item.
      */
     public static function firstPicture(Item $item): ?ItemPicture
     {
@@ -146,7 +139,6 @@ final class StoreWords
      * Where the giver chooses the amount: what each offered term with no amount set says, by the term's
      * value, in the order the API lists them. Only a donation has such a price.
      *
-     * @param  Item  $item  The item.
      * @return array<string, string> `once` => "One time", `monthly` => "Monthly".
      */
     public static function chosenTerms(Item $item): array
@@ -165,7 +157,6 @@ final class StoreWords
      * The words of one price's button: `Buy for $10.00 a month`, `Buy for $25.00` for a price paid once;
      * for a donation `Give $5.00`, `Give $5.00 monthly`.
      *
-     * @param  Item  $item  The item.
      * @param  ItemPrice  $price  One of its prices, with an amount set.
      */
     public static function button(Item $item, ItemPrice $price): string
@@ -246,8 +237,6 @@ final class StoreWords
     /**
      * When a recurring item is next charged: the day; "Ends after" its last paid day where its ending was
      * asked; a dash where it is not charged again.
-     *
-     * @param  RecurringItem  $recurring  The recurring item.
      */
     public static function nextCharge(RecurringItem $recurring): string
     {
@@ -260,8 +249,6 @@ final class StoreWords
 
     /**
      * Whether the card Recurring lists a recurring item: every one not ended.
-     *
-     * @param  RecurringItem  $recurring  The recurring item.
      */
     public static function listed(RecurringItem $recurring): bool
     {
@@ -270,8 +257,6 @@ final class StoreWords
 
     /**
      * The words of the press that ends a recurring item: "Stop" for a donation, "End" for any other.
-     *
-     * @param  RecurringItem  $recurring  The recurring item.
      */
     public static function end(RecurringItem $recurring): string
     {
@@ -280,8 +265,6 @@ final class StoreWords
 
     /**
      * What the box that asks to end it says will happen.
-     *
-     * @param  RecurringItem  $recurring  The recurring item.
      */
     public static function endWarning(RecurringItem $recurring): string
     {
@@ -310,8 +293,6 @@ final class StoreWords
 
     /**
      * Whether a recurring item still runs and may be ended.
-     *
-     * @param  RecurringItem  $recurring  The recurring item.
      */
     public static function mayEnd(RecurringItem $recurring): bool
     {
@@ -350,8 +331,6 @@ final class StoreWords
 
     /**
      * Whether the server says an entry holds a unit offered to its person.
-     *
-     * @param  ItemWaitlistEntry  $entry  The entry.
      */
     public static function isOffered(ItemWaitlistEntry $entry): bool
     {
@@ -360,8 +339,6 @@ final class StoreWords
 
     /**
      * Whether the server says an entry stands: waiting, or with a unit offered.
-     *
-     * @param  ItemWaitlistEntry  $entry  The entry.
      */
     public static function stands(ItemWaitlistEntry $entry): bool
     {

@@ -1,6 +1,6 @@
 {{--
     The page an invitation to take a place on a plan opens (App\Http\Controllers\Public\MembershipInvitation\ShowMembershipInvitation,
-    MEM-2, D271): who invited the person to which plan, and that the adults on a plan see each other's payments,
+    MEM-2): who invited the person to which plan, and that the adults on a plan see each other's payments,
     classes and visits. Where the person pays for a membership of their own, it says above Accept, from the read
     alone, that accepting ends it and what of it goes back to the payment method or is kept as their credit, and
     the form carries the refund it showed, and the invitation's version tag as read (App\Support\Admin\RecordTags);

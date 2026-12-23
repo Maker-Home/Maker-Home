@@ -24,14 +24,15 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /pay/{recoveryCaseId}`: the page a pay link opens (PAY-24, SEC-32, D130). It shows
- * only what SEC-32 lets it: what is owed on that one case, and for what, read with the link's token
- * (`readRecoveryCase`), never with the token of whoever is signed in through this browser. Paying is one
- * press, which starts the checkout of what is owed; the card entered becomes the saved one. Before the
- * press it asks how public checkout stands (`readCheckoutState`): while it asks a check, the page draws the
- * check's widget in the form ({@see ChallengePages}); while it is paused, or asks a check this page cannot
- * draw, the page says so and draws no button. Where this browser holds no token for the
- * case, or the API no longer takes it, the page says to open the link from the message again.
+ * `GET /pay/{recoveryCaseId}`: the page a pay link opens (PAY-24, SEC-32).
+ *
+ * It shows only what SEC-32 lets it: what is owed on that one case, and for what, read with the link's token
+ * (`readRecoveryCase`), never with the token of whoever is signed in through this browser. Paying is one press,
+ * which starts the checkout of what is owed; the card entered becomes the saved one. Before the press it asks how
+ * public checkout stands (`readCheckoutState`): while it asks a check, the page draws the check's widget in the
+ * form ({@see ChallengePages}); while it is paused, or asks a check this page cannot draw, the page says so and
+ * draws no button. Where this browser holds no token for the case, or the API does not take it, the page says to
+ * open the link from the message again.
  */
 final readonly class ShowPayLink
 {
@@ -101,8 +102,6 @@ final readonly class ShowPayLink
 
     /**
      * Whether something is still owed on the case, to be paid here.
-     *
-     * @param  RecoveryCaseDetail  $case  The case.
      */
     public static function owes(RecoveryCaseDetail $case): bool
     {

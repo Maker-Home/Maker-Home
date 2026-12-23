@@ -45,8 +45,6 @@ final readonly class ShowSuggestProgram
 
     /**
      * The page.
-     *
-     * @param  Request  $request  The request.
      */
     public function __invoke(Request $request): Response
     {

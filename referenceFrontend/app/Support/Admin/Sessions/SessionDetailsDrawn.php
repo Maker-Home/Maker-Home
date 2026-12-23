@@ -12,12 +12,10 @@ use App\Support\Admin\FormFaults;
 use Illuminate\Http\Request;
 
 /**
- * What the views of a session's fields share as they are drawn (admin/sessions/facts.blade.php, with
- * admin/sessions/whoCanAttend.blade.php and admin/sessions/registrationAndPrices.blade.php): the value a field
- * stands at, as typed after a refusal or as the record holds it ({@see now()}). A view that draws one
- * section alone takes it from here, so it draws its fields as the form that draws every section does. It
- * also says which sessions of a run the choice of range is drawn with ({@see rangeChosen()}), which the
- * buttons and lines that follow that choice are drawn by.
+ * What the views of a session's fields share as they are drawn: the value a field stands at, as typed after
+ * a refusal or as the record holds it, and which sessions of a run the choice of range is drawn with, which
+ * the buttons and lines that follow that choice are drawn by. A view that draws one section alone takes
+ * them from here, so it draws its fields as the form that draws every section does.
  */
 final class SessionDetailsDrawn
 {

@@ -29,17 +29,18 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /sessions/{sessionId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}`:
- * the page of its own that signs an agreement a held purchase asks, for
- * a person who registers without signing in (D243, AGR-2, AGR-8, `readPurchase`,
- * `readDocumentVersion`). The whole text of the version it asks, drawn as that version is drawn, and at its foot the name
- * typed as it is signed and one button. The buyer signs for themselves, and for each child as their
- * parent or guardian, so the page says for whom. Where it is signed already it says so and draws no form.
- * It comes back to the session's own page, over which it opens in the dialog.
+ * `GET
+ * /sessions/{sessionId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}`:
+ * the page of its own that signs an agreement a held purchase asks, for a person who registers without signing in
+ * (AGR-2, AGR-8, `readPurchase`, `readDocumentVersion`).
  *
- * Where this browser holds no such purchase, or the purchase is no longer open, it goes back to the
- * session's page, which says how it stands. An agreement the purchase does not ask, and a version that is
- * not there, are the not-found page; any other refusal of the text is drawn in the server's words.
+ * The whole text of the version it asks, drawn as that version is drawn, and at its foot the name typed as it is
+ * signed and one button. The buyer signs for themselves, and for each child as their parent or guardian, so the
+ * page says for whom. Where it is signed already it says so and draws no form. It comes back to the session's own
+ * page, over which it opens in the dialog. Where this browser holds no such purchase, or the purchase is not open
+ * any more, it goes back to the session's page, which says how it stands. An agreement the purchase does not ask,
+ * and a version that is not there, are the not-found page; any other refusal of the text is drawn in the server's
+ * words.
  */
 final readonly class ShowPurchaseAgreement
 {
@@ -75,11 +76,6 @@ final readonly class ShowPurchaseAgreement
     /**
      * The page.
      *
-     * @param  Request  $request  The page's request.
-     * @param  string  $sessionId  The session, from the path.
-     * @param  string  $purchaseId  The purchase, from the path.
-     * @param  string  $documentId  The agreement's document id, from the path.
-     * @param  string  $versionNumber  The version's number, from the path.
      * @param  string  $attendee  Who signs it: 0 the buyer, 1 on each child in the order sent.
      *
      * @throws NotFoundHttpException When the purchase does not ask it, or the server has no such version.
@@ -116,10 +112,6 @@ final readonly class ShowPurchaseAgreement
     /**
      * The agreement the purchase asks, by its document id, version and attendee.
      *
-     * @param  Purchase  $purchase  The purchase.
-     * @param  string  $documentId  The agreement's document id.
-     * @param  int  $versionNumber  The version's number.
-     * @param  int  $attendee  Who signs it.
      * @return ?PurchaseAgreement Null where it asks no such agreement.
      */
     private static function asked(Purchase $purchase, string $documentId, int $versionNumber, int $attendee): ?PurchaseAgreement
@@ -136,14 +128,10 @@ final readonly class ShowPurchaseAgreement
     /**
      * The page, which keeps nothing.
      *
-     * @param  Request  $request  The page's request.
-     * @param  string  $sessionId  The session.
-     * @param  string  $purchaseId  The purchase.
-     * @param  PurchaseAgreement  $asked  The agreement asked.
      * @param  list<PurchaseAgreement>  $agreements  Every agreement the purchase asks, which place the attendee among them.
      * @param  ?VersionBody  $text  The version's text, drawn as that version is drawn; null where it could not be read.
      * @param  string  $back  The session's page.
-     * @param  ?ShownRefusal  $readRefusal  Why the text could not be read; null where it was.
+     * @param  ?ShownRefusal  $readRefusal  Why the text could not be read; null where it could.
      * @param  ?DocumentVersion  $version  The version, whose files its text draws; null where it could not be read.
      */
     private function page(Request $request, string $sessionId, string $purchaseId, PurchaseAgreement $asked, array $agreements, ?VersionBody $text, string $back, ?ShownRefusal $readRefusal, ?DocumentVersion $version): Response

@@ -29,7 +29,6 @@ final readonly class SendEmailConfirmationLink
     public const string DONE = 'Confirmation link sent';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose address it is.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The home's address.

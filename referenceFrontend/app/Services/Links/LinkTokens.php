@@ -8,11 +8,13 @@ use App\ApiClient\ExchangedLinkToken;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * Where the frontend keeps the tokens single-purpose links were exchanged for (SEC-32,
- * SEC-19, decision 57 of the phase 2 plan): in the session store, on the frontend's own server and
- * encrypted, under a key of their own and apart from a signed-in person's token, each by its link's type
- * and the record it is for together, so two links of one record are each kept. The browser holds only the cookie that names the entry. A token is kept until it ends,
- * until its one thing is done, or until the browser's session ends, whichever comes first.
+ * Where the frontend keeps the tokens single-purpose links were exchanged for (SEC-32, SEC-19): in the
+ * session store, on the frontend's own server and encrypted, under a key of their own and apart from a
+ * signed-in person's token.
+ *
+ * Each is kept by its link's type and the record it is for together, so two links of one record are each
+ * kept. The browser holds only the cookie that names the entry. A token is kept until it ends, until its
+ * one thing is done, or until the browser's session ends, whichever comes first.
  */
 final readonly class LinkTokens
 {
@@ -22,16 +24,10 @@ final readonly class LinkTokens
     /** The most tokens one browser keeps at once, the oldest going first: one purchase sends up to nine links that manage a registration and one that proves its address. */
     public const int MOST = 12;
 
-    /**
-     * @param  Session  $session  The session store.
-     */
+    /** Keeps in the session store. */
     public function __construct(private Session $session) {}
 
-    /**
-     * Keep a token, in place of one kept before for the same type and record.
-     *
-     * @param  ExchangedLinkToken  $exchanged  The exchange's answer.
-     */
+    /** Keep the token an exchange answered, in place of one kept before for the same type and record. */
     public function keep(#[\SensitiveParameter] ExchangedLinkToken $exchanged): void
     {
         $type = is_string($exchanged->type) ? $exchanged->type : $exchanged->type->value;
@@ -50,8 +46,7 @@ final readonly class LinkTokens
     /**
      * The token kept for a record, of a link of the type given.
      *
-     * @param  string  $recordId  The record the link is for.
-     * @param  string  $type  The link's type, a value of the catalogue of single-purpose links.
+     * @param  string  $type  A value of the catalogue of single-purpose links.
      * @param  int  $now  Now, in seconds since the Unix epoch: a token past its end is not given.
      * @return ?string Null when none is kept for the record and type, or it has ended.
      */
@@ -65,12 +60,7 @@ final readonly class LinkTokens
         return $kept['token'];
     }
 
-    /**
-     * Forget the token kept for a record, of a link of the type given.
-     *
-     * @param  string  $recordId  The record.
-     * @param  string  $type  The link's type.
-     */
+    /** Forget the token kept for a record, of a link of the type given. */
     public function forget(string $recordId, string $type): void
     {
         $kept = $this->all();
@@ -78,12 +68,7 @@ final readonly class LinkTokens
         $this->session->put(self::SESSION, $kept);
     }
 
-    /**
-     * The key a token is kept under: its link's type and its record together.
-     *
-     * @param  string  $type  The link's type.
-     * @param  string  $recordId  The record.
-     */
+    /** The key a token is kept under: its link's type and its record together. */
     private static function key(string $type, string $recordId): string
     {
         return $type.' '.$recordId;

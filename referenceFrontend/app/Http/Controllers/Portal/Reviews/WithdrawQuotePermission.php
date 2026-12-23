@@ -23,7 +23,6 @@ use Illuminate\Http\Request;
 final readonly class WithdrawQuotePermission
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  How the write is answered.
      * @param  UrlGenerator  $urls  The page.
      */

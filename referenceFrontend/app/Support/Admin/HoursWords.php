@@ -113,8 +113,6 @@ final class HoursWords
 
     /**
      * When a period opens and closes, without its day.
-     *
-     * @param  HoursPeriod  $period  The period.
      */
     private static function span(HoursPeriod $period): string
     {
@@ -139,8 +137,6 @@ final class HoursWords
 
     /**
      * A day's value.
-     *
-     * @param  Weekday|string  $day  The day.
      */
     private static function dayValue(Weekday|string $day): string
     {

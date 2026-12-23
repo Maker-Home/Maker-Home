@@ -4,32 +4,25 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Services\Api\ApiCallStarts;
-
 /**
- * One call a page made to the API, as the development bar shows it (D236, R571): the
- * operation, the method and path, the status, a refusal's code, the time it took and the server's id for
- * it. It holds nothing secret and no body: the path's own ids, the query's names without their values,
- * and no header's value but the server's request id. Where the call can be opened (D275, R665), it holds
- * the id it is kept under for the session that made it, and nothing more of it.
+ * One call a page made to the API, as the development bar shows it (SEC-19, LOG-3): the operation, the
+ * method and path, the status, a refusal's code, the time it took and the server's id for it.
  *
- * A call sent with others in one round (App\ApiClient\ApiPool) holds its round's number in the request,
- * how many calls the round sent, and how long the page waited for the round: its own time is then the
- * call's own transfer, and the page waited for the round once, not for the sum of its calls.
- *
- * Where the answer said how the server spent its time ({@see ServerTiming}), it holds the server's time
- * whole and before its API's steps began, the time of its statements and their count; each is null where
- * the answer said nothing of it, as one the frontend made itself.
- *
- * It holds when the call went out, measured from the start of the request that made it, so the bar can
- * place it on the request's timeline: a call sent alone when the client sent it, and a call of a round
- * when the pool sent it ({@see ApiCallStarts}).
+ * It holds nothing secret and no body: the path's own ids, the query's names without their values, and no
+ * header's value but the server's request id. Where the call can be opened, it holds the id it is kept
+ * under for the session that made it, and nothing more of it. A call sent with others in one round holds
+ * its round's number in the request, how many calls the round sent, and how long the page waited for the
+ * round: its own time is then the call's own transfer, and the page waited for the round once, not for the
+ * sum of its calls. Where the answer said how the server spent its time ({@see ServerTiming}), it holds the
+ * server's time whole and before its API's steps began, the time of its statements and their count; each
+ * is null where the answer said nothing of it, as one the frontend made itself. When the call went out is
+ * measured from the start of the request that made it: a call sent alone when the client sent it, and a
+ * call of a round when the round was sent.
  */
 final readonly class ApiCallRecord
 {
     /**
      * @param  string  $operation  The operation's id as the contract names it; empty where it is not known.
-     * @param  string  $method  The HTTP method.
      * @param  string  $path  The path, with each id in place and no query.
      * @param  list<string>  $queryNames  The names of the query's fields, in the order sent.
      * @param  int  $status  The status of the answer the page was given.
@@ -38,8 +31,7 @@ final readonly class ApiCallRecord
      * @param  ?string  $requestId  The server's id for the call, which its log lines carry; null where the
      *                              answer gave none (a call the frontend did not make, or answered itself).
      * @param  bool  $beforeRedirect  Whether it was made by the request that sent the browser to this page.
-     * @param  ?string  $keptId  The id the call is kept under, to be opened (App\Services\Api\KeptApiCalls);
-     *                           null where it is not kept.
+     * @param  ?string  $keptId  The id the call is kept under, to be opened; null where it is not kept.
      * @param  ?int  $round  The number in its request of the round it was sent in with others; null for a
      *                       call sent alone through the client.
      * @param  int  $roundSize  How many calls its round sent together, as one sliding window of which at most the

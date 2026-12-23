@@ -21,16 +21,16 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /membership-invitation/{membershipInvitationId}`: the page an invitation's link opens (docs/design.md
- * MEM-2, D271). With the link's token it reads the invitation (`readMembershipInvitation`), and says who
- * invited the person to which plan, and that the adults on a plan see each other's payments, classes and
- * visits. Where the person pays for a membership of their own, it says, from the read alone, that accepting
- * ends it, how much of what is left of it goes back to the payment method that paid and how much is kept as
- * their credit; there is nothing to choose between the two. It asks their date of birth, and offers Accept and
- * Decline. After an answer it says what became of it, from what the press left in this browser's session,
- * since the link then no longer works. Where this browser holds no token for the invitation, it says to open
- * the link from the message again; one that no longer waits, or a press that found so, draws at this address
- * the page that says the invitation no longer works.
+ * `GET /membership-invitation/{membershipInvitationId}`: the page an invitation's link opens (MEM-2).
+ *
+ * With the link's token it reads the invitation (`readMembershipInvitation`), and says who invited the person to
+ * which plan, and that the adults on a plan see each other's payments, classes and visits. Where the person pays
+ * for a membership of their own, it says, from the read alone, that accepting ends it, how much of what is left of
+ * it goes back to the payment method that paid and how much is kept as their credit; there is nothing to choose
+ * between the two. It asks their date of birth, and offers Accept and Decline. After an answer it says what became
+ * of it, from what the press left in this browser's session, since the link then stops working. Where this browser
+ * holds no token for the invitation, it says to open the link from the message again; one that does not wait any
+ * more, or a press that found so, draws at this address the page that says the invitation does not work.
  */
 final readonly class ShowMembershipInvitation
 {
@@ -40,10 +40,10 @@ final readonly class ShowMembershipInvitation
     /** The name of the page's form, for a refusal shown above it. */
     public const string FORM = 'membershipInvitation';
 
-    /** What a press that found the invitation no longer works keeps for this page, which then says so. */
+    /** What a press that found the invitation does not work keeps for this page, which then says so. */
     public const string NOT_WORKING = 'membershipInvitation.notWorking';
 
-    /** Where the press keeps what became of the answer, for this page once the link no longer works. */
+    /** Where the press keeps what became of the answer, for this page once the link has stopped working. */
     public const string ANSWERED = 'membershipInvitation.answered';
 
     /**
@@ -52,8 +52,8 @@ final readonly class ShowMembershipInvitation
      * @param  OrganizationTime  $organization  The organization's name.
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $session  What the last press left.
-     * @param  AdminFeedback  $feedback  Whether the last press found the invitation no longer works.
-     * @param  ShowMembershipInvitationNotWorking  $notWorking  The page that says the invitation no longer works, drawn at this address.
+     * @param  AdminFeedback  $feedback  Whether the last press found the invitation does not work.
+     * @param  ShowMembershipInvitationNotWorking  $notWorking  The page that says the invitation does not work, drawn at this address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -113,7 +113,6 @@ final readonly class ShowMembershipInvitation
      * goes back to the payment method that paid, what is kept as their credit, what goes back to another
      * person who paid part of the term, or that nothing is left.
      *
-     * @param  OwnMembershipEnding  $own  The membership of their own.
      * @return list<string>
      */
     public static function givenBackLines(OwnMembershipEnding $own): array

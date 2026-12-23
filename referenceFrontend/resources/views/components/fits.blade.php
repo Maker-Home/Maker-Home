@@ -1,5 +1,5 @@
 {{--
-    A part of a form that stands only while a choice of that form fits it (docs/codingStandards.md, Pages;
+    A part of a form that stands only while a choice of that form fits it (`codingStandards.md`, Pages;
     App\Support\Kit\Fits). The server decides how it is drawn from the choice's current value, and
     public/assets/formFits.js keeps it in step as the person changes the choice. It takes one rule:
     `when`, `name:value other`, hidden while the choice does not fit it; `filled`, the name of a field,
@@ -8,7 +8,7 @@
     fit it, for a fieldset or an option that is to be seen and not hidden. `current` is the value the form
     is drawn with, as the view fills the field: a string, a list of the values ticked for several check
     boxes, or null where none is chosen. With no rule it is drawn as it stands. `disabled` draws it disabled
-    whatever the choice, as a record that may no longer change it. Inside a part of `enabledWhen`, the few
+    whatever the choice, as a record whose state forbids the change. Inside a part of `enabledWhen`, the few
     words that say why it is disabled are <x-fits.words>, shown only while it is.
 
     `as` is the element drawn, a div by default; any other attribute is written on it as given, a bare one

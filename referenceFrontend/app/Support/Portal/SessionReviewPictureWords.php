@@ -8,9 +8,8 @@ use App\ApiClient\SessionReview;
 use App\ApiClient\SessionReviewPicture;
 
 /**
- * The words and the rules of the card Pictures from the class (EVT-47), which the person's page
- * of their review in the portal and the page its link opens share: the title, the person's grant under it, the
- * limit, and when a picture may still be added. The server still decides every press.
+ * The words and the rules of the card Pictures from the class (EVT-47): the title, the person's grant under
+ * it, the limit, and when a picture may still be added. The server still decides every press.
  */
 final class SessionReviewPictureWords
 {
@@ -56,9 +55,6 @@ final class SessionReviewPictureWords
 
     /**
      * Whether the review takes another picture now: it is not closed and holds fewer than five.
-     *
-     * @param  SessionReview  $review  The review.
-     * @param  \DateTimeInterface  $now  Now.
      */
     public static function roomFor(SessionReview $review, \DateTimeInterface $now): bool
     {
@@ -67,9 +63,6 @@ final class SessionReviewPictureWords
 
     /**
      * Whether the review is still open to pictures, answered or not.
-     *
-     * @param  SessionReview  $review  The review.
-     * @param  \DateTimeInterface  $now  Now.
      */
     public static function stillOpen(SessionReview $review, \DateTimeInterface $now): bool
     {
@@ -88,8 +81,6 @@ final class SessionReviewPictureWords
 
     /**
      * Whether a picture is shown on the program's page.
-     *
-     * @param  SessionReviewPicture  $picture  The picture.
      */
     public static function approved(SessionReviewPicture $picture): bool
     {

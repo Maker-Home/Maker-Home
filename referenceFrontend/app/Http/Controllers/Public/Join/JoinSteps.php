@@ -11,12 +11,13 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The steps of joining online and their words (MEM-4, D243): the details and the
- * agreements, one step, then the payment. Each agreement the purchase asks is still signed on a page of
- * its own after the details (D282). A person is sent on to the first agreement still to sign, and once none
- * is left, to the purchase's own page, which pays it. The first step names the agreements only where the
- * joining asks one: the purchase's own list once it is started, and before that whether any agreement
- * holds a membership that begins today.
+ * The steps of joining online and their words: the details and the agreements, one step, then the payment (MEM-4,
+ * AGR-2).
+ *
+ * Each agreement the purchase asks is signed on a page of its own after the details. A person is sent on to the
+ * first agreement still to sign, and once none is left, to the purchase's own page, which pays it. The first step
+ * names the agreements only where the joining asks one: the purchase's own list once it is started, and before that
+ * whether any agreement holds a membership that begins today.
  */
 final class JoinSteps
 {
@@ -76,8 +77,6 @@ final class JoinSteps
 
     /**
      * Whether a purchase asks any agreement, signed or not.
-     *
-     * @param  Purchase  $purchase  The purchase as read.
      */
     public static function purchaseAsks(Purchase $purchase): bool
     {
@@ -86,8 +85,6 @@ final class JoinSteps
 
     /**
      * The first agreement the purchase still needs signed before it is paid.
-     *
-     * @param  Purchase  $purchase  The purchase as read.
      */
     public static function nextAgreement(Purchase $purchase): ?PurchaseAgreement
     {
@@ -102,9 +99,6 @@ final class JoinSteps
 
     /**
      * Where a person goes on to: the first agreement still to sign, or else the purchase's own page.
-     *
-     * @param  UrlGenerator  $urls  The routes.
-     * @param  Purchase  $purchase  The purchase as read.
      */
     public static function next(UrlGenerator $urls, Purchase $purchase): string
     {
@@ -117,9 +111,6 @@ final class JoinSteps
 
     /**
      * The purchase's own page.
-     *
-     * @param  UrlGenerator  $urls  The routes.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public static function purchasePage(UrlGenerator $urls, string $purchaseId): string
     {

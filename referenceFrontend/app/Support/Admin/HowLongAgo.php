@@ -14,7 +14,6 @@ final readonly class HowLongAgo
     /**
      * The words for a moment, seen from another.
      *
-     * @param  \DateTimeInterface  $then  The moment.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
     public static function of(\DateTimeInterface $then, \DateTimeInterface $now): string

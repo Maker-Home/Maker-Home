@@ -40,7 +40,6 @@ final readonly class SaveCardToBuy
     public const string BACK_LABEL = 'Back to the Store';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose card it is.
      * @param  CheckoutStarts  $starts  The plugin, and the checkout kept for its page.
      * @param  FormOutcome  $outcome  Back with a refusal.

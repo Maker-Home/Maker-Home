@@ -80,7 +80,7 @@ trait DocumentListFields
     }
 
     /**
-     * A filter that keeps the records that say yes, or those that say no, as validated; null where it was not sent.
+     * A filter that keeps the records that say yes, or those that say no, as validated; null for one not sent.
      *
      * @param  'inMenu'|'signing'  $field  The filter.
      */

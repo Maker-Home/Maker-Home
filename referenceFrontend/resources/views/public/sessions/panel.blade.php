@@ -39,7 +39,7 @@
     place or the seat offered on the member's side (public/sessions/waitlistButtons.blade.php); one line in
     place of the sides for a session nobody registers for. A session canceled or over has no card. To a
     caller outside the audience of a session for members ($panel->outside), the sides offer joining
-    (POR-18, D299), the refusal the last press left at their top: for a visitor, "Become a member or sign in",
+    (POR-18), the refusal the last press left at their top: for a visitor, "Become a member or sign in",
     the side that offers joining (public/sessions/joinSide.blade.php, $join) and the member's side with the
     member's price, "for members" under it, and the frontend's own sign-in, which comes back here; for a
     person signed in, "Become a member", the side that offers joining alone.

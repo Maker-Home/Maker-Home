@@ -87,7 +87,6 @@ final readonly class ShowDocuments
         $documents = $this->pool->listDocuments(inMenu: true, limit: self::PAGE_SIZE);
         $token = $this->person->token();
         if ($token instanceof CurrentToken) {
-            // The three are sent together.
             $holdings = $this->pool->listPersonCertificationHoldings($token->person->id, limit: self::PAGE_SIZE);
             $first = $this->pool->listPersonRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, limit: self::PAGE_SIZE);
             $holdings = $holdings->answer();
@@ -116,11 +115,10 @@ final readonly class ShowDocuments
 
     /**
      * The person's registrations from the first page on, following the cursor as many pages on as asked, one call
-     * after another; whether they go on past the last page read; and the refusal of the first page, where it was
-     * refused. A later page refused ends the reading there.
+     * after another; whether they go on past the last page read; and the refusal of the first page, where that
+     * page was refused. A later page refused ends the reading there.
      *
      * @param  RegistrationList|Refusal  $first  The first page, as answered.
-     * @param  string  $personId  The person's id.
      * @param  int  $older  How many pages past the first to read.
      * @return array{0: list<Registration>, 1: bool, 2: ?Refusal}
      */

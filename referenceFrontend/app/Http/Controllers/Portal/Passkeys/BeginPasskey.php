@@ -19,8 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /portal/security/passkey-set-ups`: begin a passkey's set-up in this browser (docs/design.md
- * POR-16, SEC-2, `beginPasskeySetUp`), from the button on How you sign in
+ * `POST /portal/security/passkey-set-ups`: begin a passkey's set-up in this browser
+ * (POR-16, SEC-2, `beginPasskeySetUp`), from the button on How you sign in
  * (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity). It asks a reauthentication each time,
  * asked as for any portal form ({@see FormOutcome}), and the press is sent again once it is given; a
  * refusal goes back to How you sign in, at the top of its card of second factors. The answer is the one
@@ -39,7 +39,6 @@ final readonly class BeginPasskey
     public const int LONGEST_NAME = 100;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose passkey it is.
      * @param  FormOutcome  $outcome  Back to How you sign in on a refusal, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  How you sign in.
@@ -81,8 +80,6 @@ final readonly class BeginPasskey
 
     /**
      * Whether the browser reached the frontend by a number address, where it refuses passkeys.
-     *
-     * @param  Request  $request  The request.
      */
     public static function isNumberAddress(Request $request): bool
     {
@@ -92,8 +89,6 @@ final readonly class BeginPasskey
     /**
      * The name the field is filled in with: the one the press carries, or else the short name of the
      * browser that sent it, or nothing where the browser does not say what it is.
-     *
-     * @param  Request  $request  The press.
      */
     private static function nameFor(Request $request): string
     {

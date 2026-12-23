@@ -23,24 +23,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /confirm/link?secret=…`: where a reauthentication's emailed link lands on the frontend
- * (SEC-59, SEC-20, R91, `openReauthenticationLink`). The link's secret arrives in the query
- * once, is passed on to the API in the body of the call, and the browser is sent on at once, whatever
- * became of it, to this address with no query, which holds no secret and draws what became of it
- * ({@see ShowOpenedReauthenticationLink}). So no page is ever drawn at the address with the secret and no
- * link on a page can carry it on as a referrer; the session never keeps that address
- * (App\Support\SecretFields), and what the landing found is kept for the next page with no secret in it
- * ({@see ReauthenticationLinks::keepLanding()}). Opening gives nothing: the press on the next page gives
- * the reauthentication.
+ * `GET /confirm/link?secret=…`: where a reauthentication's emailed link lands, for the person signed in to the
+ * session that asked (SEC-59, SEC-20, `openReauthenticationLink`).
  *
- * No failure draws a page at the address with the secret either: a page drawn there would hold it, in the
- * way back to it that a layout offers. An answer the client cannot read, or any other failure of the call,
- * is reported as any failure is and lands as a refusal the next page shows.
- *
- * It stands outside the signed-in door, which would keep the whole address to come back to, and answers for
- * itself a browser that is not signed in: the link is to be opened where the person is signed in, and
- * nothing is asked of the API. A browser signed in to another session than the one that asked is told the
- * same (`signInNeeded`), and its own sign-in is left as it is.
+ * The link's secret arrives in the query once, is passed to the API in the body of the call, and the browser is
+ * sent on at once, whatever became of it, to this address with no query, which holds no secret and draws what
+ * became of it ({@see ShowOpenedReauthenticationLink}). No page is drawn at the address with the secret, on success
+ * or on any failure, so no link on a page can carry it on as a referrer and the session never keeps that address
+ * (App\Support\SecretFields); what the landing found is kept for the next page ({@see
+ * ReauthenticationLinks::keepLanding()}), and a failure of the call is reported as any failure is and lands as a
+ * refusal that page shows. Opening gives nothing: the press on the next page gives the reauthentication. It stands
+ * outside the signed-in door, which would keep the whole address to come back to, and answers for itself a browser
+ * that is not signed in, or signed in to another session than the one that asked (`signInNeeded`): the link is to
+ * be opened where the person is signed in, nothing is asked of the API and the browser's own sign-in is left as it
+ * is.
  */
 final readonly class OpenReauthenticationLink
 {

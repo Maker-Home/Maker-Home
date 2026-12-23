@@ -1,6 +1,6 @@
 {{--
     A confirmation by emailed link with nothing waiting for it in this browser: no link landed, the action
-    that asked for it is no longer kept here, or what the dialog sent was not whole
+    that asked for it is not kept here, or what the dialog sent was not whole
     (App\Http\Controllers\ConfirmLink). Nothing was done.
 --}}
 <x-layouts.public title="Nothing to confirm">

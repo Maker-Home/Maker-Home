@@ -13,19 +13,17 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Deletes the screenshot and the recording of each feedback report closed longer ago than the setting keeps
- * them (ADM-19); the reports stay. The feedback part's service provider schedules it daily;
- * it carries no data, so a run is the same whenever it comes. It is not a queued job: the scheduler runs it in
- * the tick, so the run row the tick writes is its own.
+ * them (ADM-19); the reports stay.
+ *
+ * It is scheduled daily and carries no data, so a run is the same whenever it comes. It is not a queued job: the
+ * scheduler runs it in the tick, so the run row the tick writes is its own.
  */
 final readonly class DeleteClosedFeedbackFiles
 {
     /**
      * Delete them.
      *
-     * @param  FeedbackReports  $reports  The reports.
      * @param  SettingsReader  $settings  How many days a closed report keeps its files.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  LoggerInterface  $log  The log.
      *
      * @throws \InvalidArgumentException When the setting holds fewer than one day, which its check refuses.
      */

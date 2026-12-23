@@ -14,9 +14,7 @@ use App\Http\Controllers\Kit\ShowTabParts;
  * The menu of Frontend components, as one list (ADM-20): Kit, the kit's groups
  * (App\Enums\KitGroup); Theme, the theme's (App\Enums\ThemeGroup); Sample pages, the pages drawn in an
  * app's layout; and The faces, the kit's shell in each area and the approved sketches. An entry whose
- * page is drawn in a layout other than the reference's says which, in two words. The reference's layout
- * (<x-layouts.reference>) draws it down the side, and the overview's two indexes read the kit's and the
- * theme's sections from it (kit/overview.blade.php).
+ * page is drawn in a layout other than the reference's says which, in two words.
  */
 final readonly class ReferenceMenu
 {
@@ -105,8 +103,6 @@ final readonly class ReferenceMenu
 
     /**
      * What the menu says for an approved sketch.
-     *
-     * @param  KitSketch  $sketch  The sketch.
      */
     private static function sketchLabel(KitSketch $sketch): string
     {
@@ -121,8 +117,6 @@ final readonly class ReferenceMenu
 
     /**
      * The layout an approved sketch is drawn in, in two words: the badge page's own, or its area's.
-     *
-     * @param  KitSketch  $sketch  The sketch.
      */
     private static function sketchLayout(KitSketch $sketch): string
     {

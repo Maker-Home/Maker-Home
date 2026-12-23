@@ -11,13 +11,14 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The fields a person typed into a form that waits for the dialog that confirms it is them, kept apart
- * from the browser's session entry, each in an entry whose own life is the form's end (docs/design.md
- * SEC-19, SEC-59). The session entry lasts as long as the browser's session; a form's fields, a typed
- * secret of a plugin among them, last only the minutes a reauthentication waits. So each is a file of its own on
- * the frontend's own server, encrypted with the frontend's own key as the session store is, whose name
- * holds its end and a digest of the key it is kept under, never the key. A run-out entry is never read,
- * and every one that has run out is removed on the next request of any browser ({@see sweep()}), so a
- * browser that never comes back leaves nothing past its form's end but until someone uses the site.
+ * from the browser's session entry, each in an entry whose own life is the form's end (SEC-19, SEC-59).
+ *
+ * The session entry lasts as long as the browser's session; a form's fields, a typed secret of a plugin
+ * among them, last only the minutes a reauthentication waits. So each is a file of its own on the
+ * frontend's own server, encrypted with the frontend's own key as the session store is, whose name holds
+ * its end and a digest of the key it is kept under, never the key. A run-out entry is never read, and
+ * every one that has run out is removed on the next request of any browser, so a browser that never comes
+ * back leaves nothing past its form's end but until someone uses the site.
  */
 final readonly class KeptFields
 {
@@ -26,7 +27,6 @@ final readonly class KeptFields
 
     /**
      * @param  Encrypter  $encrypter  The frontend's own key, which the session store encrypts with too.
-     * @param  ClockInterface  $clock  Whether an entry has run out.
      * @param  string  $directory  Where the entries are kept, on the frontend's own storage volume.
      */
     public function __construct(
@@ -59,8 +59,7 @@ final readonly class KeptFields
     /**
      * The fields kept under a key, while their end has not come.
      *
-     * @param  string  $key  The key.
-     * @return ?array<array-key, mixed> Null when nothing is kept under it, it has run out, or it no longer reads.
+     * @return ?array<array-key, mixed> Null when nothing is kept under it, it has run out, or it cannot be read.
      */
     public function read(string $key): ?array
     {
@@ -84,11 +83,7 @@ final readonly class KeptFields
         return null;
     }
 
-    /**
-     * Forget what is kept under a key.
-     *
-     * @param  string  $key  The key.
-     */
+    /** Forget what is kept under a key. */
     public function forget(string $key): void
     {
         foreach (array_keys($this->filesOf($key)) as $path) {
@@ -96,9 +91,7 @@ final readonly class KeptFields
         }
     }
 
-    /**
-     * Remove every entry whose end has come, whoever it was kept for.
-     */
+    /** Remove every entry whose end has come, whoever it was kept for. */
     public function sweep(): void
     {
         $now = $this->clock->now()->getTimestamp();
@@ -113,7 +106,6 @@ final readonly class KeptFields
     /**
      * The files kept under a key, each with its end.
      *
-     * @param  string  $key  The key.
      * @return array<string, int>
      */
     private function filesOf(string $key): array
@@ -132,7 +124,6 @@ final readonly class KeptFields
     /**
      * The end an entry's file name holds.
      *
-     * @param  string  $path  The file.
      * @return ?int Null for a file that is not an entry.
      */
     private static function untilOf(string $path): ?int
@@ -140,11 +131,7 @@ final readonly class KeptFields
         return preg_match('/^(\d+)-[0-9a-f]{64}\.kept$/', basename($path), $found) === 1 ? (int) $found[1] : null;
     }
 
-    /**
-     * The digest a key is named by on disk.
-     *
-     * @param  string  $key  The key.
-     */
+    /** The digest a key is named by on disk. */
     private static function digest(string $key): string
     {
         return hash('sha256', $key);

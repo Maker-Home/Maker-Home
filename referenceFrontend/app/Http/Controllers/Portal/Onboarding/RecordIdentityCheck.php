@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/onboarding/{personId}/identity-checks`: record a check of the person's ID at onboarding
  * (MEM-22, MEM-13, MEM-18, recordIdentityCheck): the document type, and the legal name as
- * the ID shows it only where it was typed otherwise than the form was drawn with and the document is a
+ * the ID shows it only where the typed name differs from what the form was drawn with and the document is a
  * government ID; a locked legal name is drawn disabled and never sent. A form with no document type
  * chosen is sent back before anything is recorded. The check is sent with the idempotency key the form's
  * page drew, so a second press records no second check (API-4). Saved, the browser goes to the person's
@@ -36,7 +36,6 @@ final readonly class RecordIdentityCheck
     public const string FORM = 'onboardingIdentityCheck';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      */
@@ -49,7 +48,6 @@ final readonly class RecordIdentityCheck
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse

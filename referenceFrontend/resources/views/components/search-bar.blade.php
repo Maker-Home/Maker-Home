@@ -1,6 +1,6 @@
 {{--
     The search bar that stands in the header for the search box where the box has no room, below 77.5rem
-    (ADM-13, D212), in the admin's and the member's areas alike. It is a <details> element:
+    (ADM-13), in the admin's and the member's areas alike. It is a <details> element:
     its <summary> is the magnifier, drawn before the account menu, and pressing it opens a bar the full
     width of the window directly under the header, holding the same combobox as the box (<x-search-box>),
     whose list opens under its field. It opens and closes with script off, and Enter in its field opens the

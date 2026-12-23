@@ -6,8 +6,7 @@ namespace App\Support\Kit;
 
 /**
  * What a control says of itself where the person lacks the permission for it, and is drawn disabled in
- * place of being left out (docs/codingStandards.md, Pages): one sentence, the same on every page, as the
- * menu's entries, the tabs, `<x-permitted-action>` and `<x-field>` draw it.
+ * place of being left out (`codingStandards.md`, Pages): one sentence, the same on every page.
  *
  *     NoPermission::tabs(['admin.demand.offers' => 'listTeachingOffers'], $mayCall)
  */

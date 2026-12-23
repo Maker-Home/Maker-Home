@@ -10,10 +10,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /sessions/{sessionId}/donation`: "No donation" on the member's side of a session's panel
- * (PAY-18): the donation kept for the session is forgotten ({@see PanelChoices}), and the side
- * is drawn again from a fresh quote without it, for the people the form carries back, with the code kept.
- * It asks the server nothing. It acts in place ({@see ShowSession::YOURS}).
+ * `DELETE /sessions/{sessionId}/donation`: "No donation" on the member's side of a session's panel (PAY-18).
+ *
+ * The donation kept for the session is forgotten ({@see PanelChoices}), and the side is drawn again from a fresh
+ * quote without it, for the people the form carries back, with the code kept. It asks the server nothing. It acts
+ * in place ({@see ShowSession::YOURS}).
  */
 final readonly class ClearPanelDonation
 {
@@ -32,7 +33,6 @@ final readonly class ClearPanelDonation
      * Take the donation off.
      *
      * @param  Request  $request  The form, with who was ticked.
-     * @param  string  $sessionId  The session's id, from the path.
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {

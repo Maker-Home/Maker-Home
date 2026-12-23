@@ -14,7 +14,6 @@ use App\Enums\DocumentPieceType;
 final readonly class DocumentPiece
 {
     /**
-     * @param  DocumentPieceType  $type  What it is.
      * @param  string  $text  Its text: what is shown, or a picture's description.
      * @param  ?string  $url  A link's address; null for any other piece.
      * @param  ?string  $fileId  A file's or a picture's id among the document's files; null for any other piece.

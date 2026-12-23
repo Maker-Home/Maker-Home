@@ -48,44 +48,27 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The documents and their versions (CNT-1, CNT-2, CNT-4, CNT-6, CNT-7): the one place a document
- * is made, published, changed, retired, found and listed, and the one place it is asked who may read one
- * ({@see refusalToRead()}). Who may change one is the permission function's; each change is audited. The documents there were before are entered by hand through the same operations, since
- * the system they come from gives no way to read them (CNT-6).
+ * The documents and their versions (CNT-1, CNT-2, CNT-4, CNT-6, CNT-7, AGR-1): the one place a document is made,
+ * published, changed, retired, found and listed, and the one place it is asked who may read one.
+ * A document brought across from another system is entered by hand through the same
+ * operations, since the system it comes from gives no way to read it (CNT-6).
  *
- * A document is made with its first version, so every document has one: the newest is the document as it stands. A
- * new title or body is published as a new version holding them and the document's files as they stand, with
- * who made it, and a text that is the current one again writes nothing ({@see DocumentVersions}). A version of an
- * agreement may be given as a PDF instead ({@see publishPdf()}): an empty body and one PDF file kept with the
- * version, written together or not at all ({@see DocumentVersionPdfs}). A version is
- * written under a lock on its document, the one its files and its retirement take, so two at once are numbered
- * one after the other and neither is lost; one that names the version it was made from is refused once the
- * document has moved past it, so an admin who edited a document that changed meanwhile is told, and
- * overwrites nothing. Who may read a document and whether it is listed in the menu are properties of the
- * document, changed under the same lock and in no version. An audience names a set of people from the registry
- * of sets ({@see PeopleSets}), with the plan or role the set names, which the set must say can be chosen when it
- * is chosen; a document with no set is for everyone.
- *
- * Whether a document must be signed is a property of the document too, with the terms of its signatures, set
- * and cleared under the same lock and in no version (CNT-7, AGR-1). A document that must be signed is an
- * agreement: it is signed by whoever may read it, and its audience and its files change as on any document. Who
- * writes it is the permission function's ({@see mayChange()}). A version of it may name the day by which everyone
- * signs it again, kept on the version.
- *
- * A version of a document is read by whoever may read the document now ({@see refusalToReadVersions()}), and one
- * version by its signer too, for as long as the signature is on record ({@see refusalToReadVersion()}).
- *
- * A document that goes with certifications, need not be signed and is not in the menu is written by those
- * certifications' stewards as well, as the permission function answers it ({@see AttachedDocuments}); they
- * read it as they write it, whoever it is for, and neither retire it nor put it in the menu, which is the
- * admins' who manage documents.
- *
- * A version nobody has signed and that is not current may be deleted, and a signed one never is
- * ({@see deleteVersion()}).
- *
- * Retiring a document removes its files and keeps the document and every version of it: it is shown to nobody
- * then but the admins who read every document, and is changed no more. Where it held files, taking them off is a
- * version of its own. A document retired already is answered as it is.
+ * A document is made with its first version, so every document has one, and the newest is the document as it
+ * stands; a text that is the current one again writes nothing, and a version of an agreement may be given as a
+ * PDF, kept with the version or not at all. Every change to a document, a version, its properties, its signing,
+ * its files and its retirement, runs in one transaction under the lock on the document, which asks the caller
+ * again whether they may write it as it now stands, so two changes at once are numbered one after the other and
+ * neither is lost, and a version that names the version it was made from is refused once the document has moved
+ * past it. Who may read a document, whether it is listed in the menu, and whether it must be signed with the
+ * terms of its signatures are properties of the document and in no version; a document with no audience is for
+ * everyone. A document that must be signed is an agreement, written by whoever manages agreements, signed by
+ * whoever may read it, and a version of it published is announced as `agreement.versionPublished` once it
+ * commits (AGR-3). A document that goes with certifications, need not be signed and is not in the menu is written
+ * by those certifications' stewards as well, who read it as they write it and neither retire it nor put it in the
+ * menu. A version is read by whoever may read the document now, and by its signer for as long as the signature is
+ * on record; a version nobody has signed and that is not current may be deleted, and a signed one never is. A
+ * retired document is kept with every version and shown to nobody but the admins who read every document, its
+ * files taken off as a version of its own; retiring it again changes nothing. Each change is audited.
  */
 final readonly class DocumentRepository
 {
@@ -151,8 +134,8 @@ final readonly class DocumentRepository
      *
      * @param  DocumentWriting  $writing  What it says.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
-     * @param  bool  $inMenu  Whether it is listed on the portal's Resources list; every document is while the
-     *                        migration that keeps it is pending.
+     * @param  bool  $inMenu  Whether it is listed in the menu (POR-15); every document is while the migration
+     *                        that keeps it is pending.
      * @param  ActedBy  $by  Who makes it: a person, an integration key, or the system.
      * @param  string  $description  What it is, as kept: one line without the spaces at its ends; empty for none.
      * @return Document|Refusal A refusal with code `unknownReference` naming `audience` for a set nobody
@@ -741,7 +724,7 @@ final readonly class DocumentRepository
      * in who signed that version, for themselves or as a child's guardian, for as long as the signature is on
      * record, whoever the document is for now. The signer is asked only once the scope check has passed, so a
      * link's or a hand-over's token, which names a person and signs them in to nothing, and a token whose choice
-     * gives nothing of documents, are refused as before.
+     * gives nothing of documents, are refused.
      *
      * @param  Request  $request  The call, which names the caller.
      * @param  Document  $document  The document.
@@ -807,8 +790,8 @@ final readonly class DocumentRepository
     }
 
     /**
-     * Why the caller may not read a document, asked in one order, the one place it is asked (docs/design.md
-     * CNT-1, CNT-2, CNT-3, API-18): null where they may.
+     * Why the caller may not read a document, asked in one order, the one place it is asked (CNT-1,
+     * CNT-2, CNT-3, API-18): null where they may.
      *
      * 1. A retired document is read by a caller who reads every document, and anyone else is refused
      *    `permissionMissing` naming the permission to read every document;
@@ -923,7 +906,7 @@ final readonly class DocumentRepository
      * before and after it under the list's own filters and order, its place and the total, as
      * {@see readableQuery()} keeps them, so nothing is filtered after the rows are read. The caller's list is
      * read as a derived table, so the title and the place a carrier gives, which the list's select names, are
-     * plain columns the pager can compare. A document the list no longer keeps, or never gave the caller, keeps
+     * plain columns the pager can compare. A document the list does not keep, or never gave the caller, keeps
      * its place by its own values of the order and is not in the list. In a list kept to what a program or a
      * certification carries, a document it does not carry has no place, and nothing is beside it.
      *
@@ -956,7 +939,7 @@ final readonly class DocumentRepository
 
     /**
      * One page of every document, retired ones included, in the order of {@see readable()}: the list as a caller
-     * who reads every document is given it, and as the sample set reads it to find what it made before.
+     * who reads every document is given it.
      *
      * @param  PageRequest  $request  The page of the list asked for.
      * @param  ?bool  $inMenu  True for only the documents listed in the menu, false for only those that are
@@ -976,7 +959,7 @@ final readonly class DocumentRepository
     /**
      * Whether a document's audience can still be chosen as it stands: for everyone, or a set whose part says
      * the plan or role it names can be chosen now. A document whose audience names a role since retired, or a
-     * plan no longer on record, is shown to nobody but the admins who manage documents.
+     * plan not on record, is shown to nobody but the admins who manage documents.
      *
      * @param  ?PeopleSetChoice  $audience  The audience; null for everyone.
      */

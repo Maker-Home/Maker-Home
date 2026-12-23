@@ -22,8 +22,6 @@ final class SearchGroupWords
 
     /**
      * The group's heading.
-     *
-     * @param  SearchGroup  $group  The group.
      */
     public static function heading(SearchGroup $group): string
     {
@@ -44,8 +42,6 @@ final class SearchGroupWords
 
     /**
      * The word a past line of the group carries beside it, greyed.
-     *
-     * @param  SearchGroup  $group  The group.
      */
     public static function past(SearchGroup $group): string
     {

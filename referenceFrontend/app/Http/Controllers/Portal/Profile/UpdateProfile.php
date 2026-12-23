@@ -42,7 +42,6 @@ use Illuminate\Http\Request;
  * set is kept: the new photo wins. A form sent with nothing changed makes no call and says so. The form never
  * offers the date of birth, which is given once by its own form ({@see SetDateOfBirth}), nor the private
  * photo, which the person only sees: nothing of either is read from what is sent.
- *
  * The calls go as {@see SeveralCallSave} says: the first with the version tag the page was drawn with
  * ({@see RecordTags}), each after it with the one the call before it answered. A refusal with nothing saved
  * yet goes back to the profile in the API's words, with what was typed, each field at fault marked, and
@@ -78,7 +77,6 @@ final readonly class UpdateProfile
     public const string NOTHING = 'Nothing changed';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose details they are.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The profile page, which is the form.
@@ -96,8 +94,6 @@ final readonly class UpdateProfile
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -155,7 +151,6 @@ final readonly class UpdateProfile
      * made by hand that carries one is sent on, where the API refuses a field its caller may not set. Every one
      * of them where any was typed otherwise than drawn, and none where none was, or the form drew none.
      *
-     * @param  Request  $request  The form.
      * @return list<SetPersonProfileFieldsRequestValues>
      */
     private static function changedValues(Request $request): array
@@ -209,7 +204,6 @@ final readonly class UpdateProfile
      * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal; in both
      * with what was typed, and a file chosen asked for again beside the photo.
      *
-     * @param  Request  $request  The form's request.
      * @param  SeveralCallSave  $save  The calls made so far.
      * @param  ShownRefusal  $shown  The refusal as the person reads it, its fields named as the form names them.
      * @param  string  $profile  The profile, which is the form.
@@ -252,7 +246,6 @@ final readonly class UpdateProfile
      * Send the photo, once the calls before it are saved: keep the file chosen, or remove the photo where the
      * tick was set and no file chosen.
      *
-     * @param  string  $personId  The person.
      * @param  string  $bytes  The file chosen, as it came; empty for none.
      * @param  bool  $remove  Whether Remove my photo was ticked.
      * @param  string  $etag  The version tag the call before answered, or the form's, which goes with the call.

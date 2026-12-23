@@ -9,7 +9,7 @@
     (<x-feature::signIn.challenge>) and the button is disabled until it answers. "No thanks", or "Leave the list", behind the kit's "are you sure" box, acts in place:
     it draws the place's part again (ShowWaitlistPlace::PART), with what was done as the notice. An ended
     place has nothing to press. Where the browser holds no token for the place, or the link has stopped,
-    it says the link no longer works.
+    it says the link does not work.
 --}}
 @use('App\Http\Controllers\Public\Sessions\WaitlistWords')
 @use('App\Http\Controllers\Public\Waitlist\ShowWaitlistPlace')

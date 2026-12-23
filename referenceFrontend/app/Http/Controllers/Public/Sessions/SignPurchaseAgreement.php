@@ -16,13 +16,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}/signature`:
- * a person who registers without signing in signs an agreement their held purchase asks, on its own page
- * (D243, AGR-2, AGR-8, `signPurchaseAgreement`), with the name they typed, the version the
- * page drew, for whom, and the form's idempotency key, so a second press signs once. The signature is
- * kept with the purchase and recorded on the person when they are put on record. Signed, it goes back to
- * the session's panel, which shows it signed; refused, back to the page, with the server's words and the
- * name typed put back. Where this browser holds no such purchase, it goes back to the session's page.
+ * `POST
+ * /sessions/{sessionId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}/signature`:
+ * a person who registers without signing in signs an agreement their held purchase asks, on its own page (AGR-2,
+ * AGR-8, `signPurchaseAgreement`).
+ *
+ * It goes with the name they typed, the version the page drew, for whom, and the form's idempotency key, so a
+ * second press signs once. The signature is kept with the purchase and recorded on the person when they are put on
+ * record. Signed, it goes back to the session's panel, which shows it signed; refused, back to the page, with the
+ * server's words and the name typed put back. Where this browser holds no such purchase, it goes back to the
+ * session's page.
  */
 final readonly class SignPurchaseAgreement
 {
@@ -51,10 +54,6 @@ final readonly class SignPurchaseAgreement
      * Sign.
      *
      * @param  Request  $request  The form: its idempotency key and the name as signed.
-     * @param  string  $sessionId  The session, from the path.
-     * @param  string  $purchaseId  The purchase, from the path.
-     * @param  string  $documentId  The agreement's document id, from the path.
-     * @param  string  $versionNumber  The version's number, from the path.
      * @param  string  $attendee  Who signs it, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId, string $documentId, string $versionNumber, string $attendee): RedirectResponse

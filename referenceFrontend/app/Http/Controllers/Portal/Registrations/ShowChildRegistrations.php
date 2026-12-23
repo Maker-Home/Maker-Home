@@ -49,17 +49,15 @@ use Psr\Clock\ClockInterface;
  * server names something still to sign for the child (the registration's `toSign`), coming up or under
  * way among the past, says "Still to sign:" with each by its title and Sign for {child}, which opens the
  * guardian's page that signs it.
- *
  * Under a no-show, Appeal while its last day to appeal has not passed and no appeal of it is on file,
  * which opens the same modal as Registrations and redraws the page's registrations when it closes
  * ({@see self::LIST}), or the appeal's status in words once one is on file; on a missed class that is the
- * warning (the first counted no-show, not yet acknowledged), Acknowledge ({@see AcknowledgeChildNoShow}),
+ * warning (the first counted no-show, not acknowledged), Acknowledge ({@see AcknowledgeChildNoShow}),
  * acting in place. Cancel, a new pass and the calendar feed are the child's own on their own page and are
  * not drawn here.
- *
  * The page is offered only for a person the guardian's own record names among their children; anyone else,
  * the person signed in among them, is refused as the API refuses a person not
- * reached, and the list is not asked. Where the server answers the list not found or refuses it at the records (the person is no longer their child, or has turned 18), the
+ * reached, and the list is not asked. Where the server answers the list not found or refuses it at the records (the person is not their child now, or has turned 18), the
  * page is answered the same way, with the same words and nothing of the person.
  */
 final readonly class ShowChildRegistrations
@@ -181,7 +179,6 @@ final readonly class ShowChildRegistrations
      * guardian's page that signs it for the child; empty where the server names nothing, or tells the
      * guardian nothing of it.
      *
-     * @param  Registration  $registration  The registration.
      * @param  string  $personId  The child's id.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, programLinks: list<ProgramLink>, links: list<SessionLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
@@ -210,7 +207,6 @@ final readonly class ShowChildRegistrations
     /**
      * Whether a registration is coming up: it is not canceled and its session has not started.
      *
-     * @param  Registration  $registration  The registration.
      * @param  \DateTimeImmutable  $now  Now.
      */
     private static function isComing(Registration $registration, \DateTimeImmutable $now): bool

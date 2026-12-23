@@ -30,12 +30,11 @@ use Illuminate\Http\Request;
  * sent that is still to grant and not held, in the list's order, with the note typed, stopping at the first refusal. An id sent that is
  * neither is left out, so the press grants nothing the tool is not for. Each grant carries a key
  * of its own, the form's key, ".", and the certification's id, so a press sent again grants nothing twice.
- *
  * A grant asks a recent reauthentication: the first call is answered `reauthenticationNeeded` before
  * anything is granted, the dialog that confirms it is you sends the kept form again, and its one
  * reauthentication covers every call. Saved, the browser goes back to where the person's page was opened
  * from, the class's page or the tool's first page, which says "{name} is granted {certification}.": a
- * person who has completed the program is no longer the instructor's to open. Refused, back to the confirm, which says what was granted before the refusal and then the
+ * person who has completed the program is not the instructor's to open any more. Refused, back to the confirm, which says what was granted before the refusal and then the
  * server's words, and names only what is still not held.
  */
 final readonly class Grant implements ProvenAction
@@ -48,7 +47,6 @@ final readonly class Grant implements ProvenAction
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The person's page and the confirm's.

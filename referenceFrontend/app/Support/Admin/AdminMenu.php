@@ -7,22 +7,14 @@ namespace App\Support\Admin;
 use App\ApiClient\PermissionKey;
 
 /**
- * The admin screens' menu, fed by service providers: each admin screen's package adds its own entry, in
- * its group, in its own service provider, and nobody edits the layout or a list (docs/design.md section 13).
+ * The admin screens' menu, one instance for the application, fed by each admin screen's own service provider
+ * and edited by nobody (ADM-22).
  *
- *     $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
- *         $menu->add((new AdminMenuEntry('Sessions', 'admin.sessions.index', 'readSessionNeighbors'))->in(AdminMenuGroup::Programs)->marked());
- *     });
- *
- * The menu stands in one order (ADM-22): the groups in theirs ({@see AdminMenuGroup::order()}),
- * and inside a group the entries its group marks first, then the rest, each part by label, case aside,
- * letter by letter. No entry carries a position.
- *
- * One instance lives for the application; the admin layout reads {@see sectionsFor()}, which gives every
- * entry, in its group, and draws disabled an entry whose operations the person may call none of, as the API
- * answers (App\Services\Admin\CurrentPerson), so they learn the page exists and can ask for it
- * (docs/codingStandards.md, Pages). The search's Go to lines read {@see entriesFor()}, the entries the
- * person is offered. Two entries may not open the same route.
+ * The menu stands in one order: the groups in theirs, and inside a group the entries its group marks first,
+ * then the rest, each part by label, case aside, letter by letter; no entry carries a position. Two entries
+ * may not open the same route. An entry whose operations the person may call none of is drawn disabled, as
+ * the API answers who may call what, so they learn the page exists and can ask for it (codingStandards.md,
+ * Pages).
  */
 final class AdminMenu
 {
@@ -31,8 +23,6 @@ final class AdminMenu
 
     /**
      * Add an entry.
-     *
-     * @param  AdminMenuEntry  $entry  The entry.
      *
      * @throws \LogicException When another entry already opens its route.
      */
@@ -74,10 +64,8 @@ final class AdminMenu
 
     /**
      * The entries of one group that name no operation, in the order the menu shows them: the ones offered
-     * to everyone signed in. It asks nobody anything, so a page that reads nothing from the API draws them,
-     * as the account menu draws the Developer group's (docs/design.md section 5.4).
+     * to everyone signed in. It asks nobody anything, so a page that reads nothing from the API can draw them.
      *
-     * @param  AdminMenuGroup  $group  The group.
      * @return list<AdminMenuEntry>
      */
     public function entriesForEveryoneIn(AdminMenuGroup $group): array
@@ -90,8 +78,8 @@ final class AdminMenu
 
     /**
      * The menu as a person is shown it: every entry, an entry whose operations the person may call none of
-     * drawn disabled ({@see AdminMenuEntry::disabledFor()}) and an entry that names none never; the ones
-     * that stand alone first, then each group in its order with its entries in theirs ({@see entries()}). A group of one
+     * drawn disabled and an entry that names none never; the ones that stand alone first, then each group in
+     * its order with its entries in theirs. A group of one
      * entry is drawn as that entry alone, with no heading. The group that holds the page shown is open;
      * when none does, the group that opens by default is, and the rest are closed.
      *
@@ -131,9 +119,6 @@ final class AdminMenu
     /**
      * The order of two entries in the menu: by group, then the marked one first, then by label, as a
      * person reads it, letter by letter with a space before every letter ({@see strcasecmp()}), so "API keys" stands before "Apps" and "Payment settings" before "Payments".
-     *
-     * @param  AdminMenuEntry  $first  The one entry.
-     * @param  AdminMenuEntry  $second  The other.
      */
     private static function compare(AdminMenuEntry $first, AdminMenuEntry $second): int
     {

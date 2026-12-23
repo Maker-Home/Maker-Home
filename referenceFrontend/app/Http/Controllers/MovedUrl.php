@@ -11,11 +11,12 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * An address that moved: a permanent redirect (301) to the same address with its first part renamed,
- * everything after that part and the whole query kept, so a link kept or sent before still leads where it
- * did. The route names the part it answers at ({@see FROM}) and the part that took its place ({@see TO})
- * as its defaults. It calls nothing: the page it leads to asks for sign-in, and checks what it is given,
- * as it does for any address.
+ * An address that moved: a permanent redirect (301) to the same address with its first part renamed, everything
+ * after that part and the whole query kept, so a link kept or sent still leads where it did.
+ *
+ * The route names the part it answers at ({@see FROM}) and the part that took its place ({@see TO}) as its
+ * defaults. It calls nothing: the page it leads to asks for sign-in and checks what it is given, as it does for any
+ * address.
  */
 final readonly class MovedUrl
 {

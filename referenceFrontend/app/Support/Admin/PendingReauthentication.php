@@ -16,7 +16,7 @@ use App\Support\LocalPath;
  * page (App\Services\Admin\Reauthentications). It names the person who sent it, and is sent for nobody else
  * (SEC-19). It carries the dialogs the same form or page already went through before this one, so a call
  * refused again for one of them is shown refused and never asked again, while the other type is still
- * asked once (R127).
+ * asked once.
  */
 final readonly class PendingReauthentication
 {
@@ -28,8 +28,8 @@ final readonly class PendingReauthentication
      *                                          method; a page's query.
      * @param  ?string  $reauthenticationId  The reauthentication's id, as `beginReauthentication` answered it; null while the second
      *                                       factor is waited for.
-     * @param  ?int  $expiresAt  When it stops waiting, as a Unix time: when the reauthentication can no longer be given,
-     *                           or a while after the second factor was asked; null when nothing named an end.
+     * @param  ?int  $expiresAt  When it stops waiting, as a Unix time: when the reauthentication runs out, or a
+     *                           while after the second factor was asked; null when nothing named an end.
      * @param  ?string  $from  The frontend's page the form was sent from, its path and query, where the dialog
      *                         is drawn and a refusal of the sending goes back to; null when the browser did
      *                         not say.
@@ -138,8 +138,8 @@ final readonly class PendingReauthentication
     }
 
     /**
-     * Whether it waits no more: the reauthentication can no longer be given, or the time a second factor is waited
-     * for has passed.
+     * Whether it waits no more: the reauthentication has run out, or the time a second factor is waited for
+     * has passed.
      *
      * @param  int  $now  The moment, as a Unix time.
      */

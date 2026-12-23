@@ -10,10 +10,10 @@ use App\Support\Admin\AdminMenuGroup;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The Developer group's two entries that belong to no admin screen (ADM-20, docs/design.md section 5.4):
- * Personal access tokens, which opens the person's own tokens on Where you are signed in, and Frontend components,
- * the kit's component page, which every site serves (routes/web/kit.php). Both name no operation, so the
- * account menu draws them beside API documentation ({@see AdminMenu::entriesForEveryoneIn()}).
+ * The Developer group's two entries that belong to no admin screen (ADM-20): Personal access tokens, which
+ * opens the person's own tokens on Where you are signed in, and Frontend components, the kit's component
+ * page, which every site serves (routes/web/kit.php). Both name no operation, so the account menu draws
+ * them beside API documentation.
  */
 final class DeveloperServiceProvider extends ServiceProvider
 {

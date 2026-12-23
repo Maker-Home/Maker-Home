@@ -16,19 +16,17 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Log\Context\Repository;
 
 /**
- * The sign-in kept in Laravel's session store: the frontend's own, encrypted, on its own server
- * (SEC-19). Signing in and signing out each give the browser a new session id and a new
- * forgery secret, so a cookie or a secret seen before either is worth nothing after it.
+ * The sign-in kept in Laravel's session store: the frontend's own, encrypted, on its own server (SEC-19).
  *
- * That a request has served a signed-in person, and that it has asked for a renewal, are noted in
- * Laravel's context, hidden from the log, which lasts as long as the request and is never stored: the
- * sign-in can end during the request, and the session forgets it then.
- *
- * The session is written when the request ends, but for a renewal: its new value is written at once
- * ({@see writeNow()}), since the old one is spent at the server the moment it answers. A sign-in is
- * written at once too, since it destroys the entry under the old id the moment it gives the new one. A renewal that went
- * unanswered is written at once too, so the rest it gives the token address holds for every request of
- * the browser whatever ends this one.
+ * Signing in and signing out each give the browser a new session id and a new forgery secret, so a cookie
+ * or a secret seen before either is worth nothing after it. That a request has served a signed-in person,
+ * and that it has asked for a renewal, are noted in Laravel's context, hidden from the log, which lasts as
+ * long as the request and is never stored: the sign-in can end during the request, and the session
+ * forgets it then. The session is written when the request ends, but for a renewal: its new value is
+ * written at once, since the old one is spent at the server the moment it answers. A sign-in is written
+ * at once too, since it destroys the entry under the old id the moment it gives the new one. A renewal
+ * that went unanswered is written at once too, so the rest it gives the token address holds for every
+ * request of the browser whatever ends this one.
  */
 final readonly class SessionSignInStore implements SignInStore
 {
@@ -72,7 +70,6 @@ final readonly class SessionSignInStore implements SignInStore
     public const string HANDLE_NOT_SIGNED_IN = 'signIn.handleNotSignedIn';
 
     /**
-     * @param  Session  $session  The browser's session.
      * @param  Repository  $context  Laravel's context, for the request.
      */
     public function __construct(
@@ -91,9 +88,7 @@ final readonly class SessionSignInStore implements SignInStore
         $this->session->put(self::RETURN_TO, $path);
     }
 
-    /**
-     * Take the path to go to once signed in.
-     */
+    /** Take the path to go to once signed in. */
     #[\Override]
     public function takeReturnTo(): ?string
     {
@@ -113,20 +108,14 @@ final readonly class SessionSignInStore implements SignInStore
         $this->session->put(self::AFTER_SET_UP, $path);
     }
 
-    /**
-     * Note that the server answered a handle as not signed in.
-     *
-     * @param  string  $handleDigest  The handle's digest.
-     */
+    /** Note that the server answered the handle of that digest as not signed in. */
     #[\Override]
     public function noteHandleNotSignedIn(string $handleDigest): void
     {
         $this->session->put(self::HANDLE_NOT_SIGNED_IN, $handleDigest);
     }
 
-    /**
-     * The digest of the handle the server last answered as not signed in.
-     */
+    /** The digest of the handle the server last answered as not signed in. */
     #[\Override]
     public function handleNotSignedIn(): ?string
     {
@@ -139,10 +128,10 @@ final readonly class SessionSignInStore implements SignInStore
      * Keep the person's token under a new session id and a new forgery secret. What was typed, what a
      * page left for the next one, and the purchases, checkouts and panel choices this browser kept are forgotten, so
      * nothing of whoever used the browser before passes to the person signing in (SEC-19): a seat a
-     * visitor held is never paid by the member who signs in after them; a form kept for a reauthentication names its own person and is offered to
-     * nobody else (App\Services\Admin\Reauthentications). The notes that the theme and the development bar
+     * visitor held is never paid by the member who signs in after them; a form kept for a reauthentication
+     * names its own person and is offered to nobody else. The notes that the theme and the development bar
      * kept for the person were read are forgotten too, so the person's own are read on the first page they
-     * are shown (App\Services\Theme\ThemeChoice, App\Services\DevBar\DevBarChoice).
+     * are shown.
      *
      * @param  TokenGrant  $grant  The token and its renewal value.
      */
@@ -192,9 +181,7 @@ final readonly class SessionSignInStore implements SignInStore
         self::writeNow($this->session);
     }
 
-    /**
-     * When a renewal was last asked for and not answered.
-     */
+    /** When a renewal was last asked for and not answered, in seconds since the Unix epoch; null for never. */
     #[\Override]
     public function renewalUnansweredAt(): ?int
     {
@@ -203,18 +190,14 @@ final readonly class SessionSignInStore implements SignInStore
         return is_int($at) ? $at : null;
     }
 
-    /**
-     * Whether this request has asked for a renewal.
-     */
+    /** Whether this request has asked for a renewal. */
     #[\Override]
     public function renewalTriedThisRequest(): bool
     {
         return $this->context->hasHidden(self::RENEWAL_TRIED);
     }
 
-    /**
-     * Note that this request has asked for a renewal.
-     */
+    /** Note that this request has asked for a renewal. */
     #[\Override]
     public function noteRenewalTried(): void
     {
@@ -227,8 +210,6 @@ final readonly class SessionSignInStore implements SignInStore
      * this request draws is still there for it, and the end of the request ages it once, as always. So a
      * request that dies after a step it cannot undo (a renewal, a kept form sent again) leaves the session
      * as though it had ended there.
-     *
-     * @param  Session  $session  The browser's session.
      */
     public static function writeNow(Session $session): void
     {
@@ -238,9 +219,7 @@ final readonly class SessionSignInStore implements SignInStore
         $session->put($attributes);
     }
 
-    /**
-     * The signed-in person's token.
-     */
+    /** The signed-in person's token; null for nobody signed in. */
     #[\Override]
     public function grant(): ?TokenGrant
     {
@@ -253,9 +232,7 @@ final readonly class SessionSignInStore implements SignInStore
         return $grant;
     }
 
-    /**
-     * Forget everything kept for this browser, under a new session id and a new forgery secret.
-     */
+    /** Forget everything kept for this browser, under a new session id and a new forgery secret. */
     #[\Override]
     public function signOut(): void
     {
@@ -263,9 +240,7 @@ final readonly class SessionSignInStore implements SignInStore
         $this->session->regenerateToken();
     }
 
-    /**
-     * Whether a token is held now, or was earlier in this request.
-     */
+    /** Whether a token is held now, or was earlier in this request. */
     #[\Override]
     public function servedSignedIn(): bool
     {

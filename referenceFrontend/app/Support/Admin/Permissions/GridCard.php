@@ -13,7 +13,6 @@ namespace App\Support\Admin\Permissions;
 final readonly class GridCard
 {
     /**
-     * @param  string  $area  The area.
      * @param  string  $title  The area's title.
      * @param  list<GridRow>  $rows  Its rows.
      * @param  list<BuiltInBlock>  $blocks  The built-in permissions of its groups with no row, each under its group's title.

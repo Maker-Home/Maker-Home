@@ -85,7 +85,6 @@ final class SystemWords
      * A number as a page shows it, with a comma between each three figures: `12,480`, or `1.5` with one
      * decimal. The one way a view writes a number that is no money and no moment.
      *
-     * @param  int|float  $number  The number.
      * @param  int  $decimals  How many figures after the point.
      */
     public static function number(int|float $number, int $decimals = 0): string
@@ -96,7 +95,6 @@ final class SystemWords
     /**
      * A count with its noun, the one form for one and the other for any other number.
      *
-     * @param  int  $count  The count.
      * @param  string  $one  The noun for one.
      * @param  string  $many  The noun for any other number.
      */
@@ -107,8 +105,6 @@ final class SystemWords
 
     /**
      * A size on disk in the units a person reads, as the Backups page shows a backup's size.
-     *
-     * @param  int  $bytes  The size.
      */
     public static function size(int $bytes): string
     {

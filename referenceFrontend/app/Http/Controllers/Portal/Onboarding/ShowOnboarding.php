@@ -36,20 +36,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/onboarding`, and the same by POST: the first page of onboarding (MEM-22,
- * POR-12), for the people who onboard a new member, made for a phone. At the top, Type a name, the kit's
- * combobox (<x-combobox>), whose source is this page, with the words in `search`, and Scan a code beside
+ * `GET /portal/onboarding`, and the same by POST: the first page of onboarding (MEM-22, POR-12), for the
+ * people who onboard a new member, made for a phone.
+ *
+ * At the top, Type a name, the kit's combobox (<x-combobox>), whose source is this page, with the words in
+ * `search`, and Scan a code beside
  * it, which reads the member's badge ({@see IdentifyByScan}). Under it, the people found by the name, from
  * the fewest letters the API takes, those still to onboard first and then those who hold every
  * certification required to enter, marked Onboarded, ten of each at most. The box's script asks this page
  * by POST as a person types and reads those rows alone, so a POST reads no Waiting. Under them, Waiting: the people who do not hold what entering
  * requires, first the new members whose first term waits for a program (MEM-24), then those in good standing, the
  * newest joined first, a page at a time, and More, a link that adds the next page under them.
- *
  * The tool is for a person who holds any of the permissions its steps act with ({@see OnboardingPermissions}),
  * however limited, which Orientation in the Utilities card of the home asks too (POR-22). One who holds none finds the page's title and the kit's
  * sentence, with the field and Scan a code drawn disabled, and the page calls nothing.
- *
  * For a caller who does not list every person, an instructor, the page is drawn by program: it reads the
  * programs they are on the list of instructors of (`listPrograms` with their id) and keeps those whose roster
  * type is Onboarding and whose roster scope shows members who have not completed them. For each, Waiting is
@@ -57,14 +57,12 @@ use Illuminate\Http\Response;
  * searched among those same students; with more than one such program, each has a Waiting of its own,
  * titled "{program} · Waiting", and each person found names the program they were found through. Each row opens the person's page with the program in its address
  * ({@see OnboardingFrom}). Where no program they teach is so set, the page says so in place of Waiting.
- *
  * For a caller who lists every person, whether a person holds what entering requires is a filter of the list of people
  * that asks the permission to view holdings: a caller without it is given one read of the names found,
  * with no row marked Onboarded, and the kit's sentence in place of Waiting. Where no certification is
  * required to enter, the filter is true of everyone, though nobody was onboarded: for a caller who may
  * read certifications, the page reads whether any is required (one row of the list), and where none is,
  * it marks nobody Onboarded and says why Waiting is empty in place of reading it.
- *
  * Each part a press redraws is a part of the page ({@see self::RESULTS}, {@see self::WAITING},
  * {@see self::SCAN}): Search, with the list of rows closed, redraws the results and the address follows,
  * More redraws Waiting with the next rows added, and a scan redraws the panel, whose answer line says why
@@ -111,7 +109,6 @@ final readonly class ShowOnboarding
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $caller  What the person may do.
      * @param  AdminFeedback  $feedback  The answer to the last scan.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -206,7 +203,6 @@ final readonly class ShowOnboarding
      * (`listPrograms` with their id), in its order, whose roster type is Onboarding and whose roster scope
      * shows members who have not completed them. Read once for the first page, and once for a scan.
      *
-     * @param  ApiClient  $api  The API.
      * @param  ?string  $instructorId  The caller's id.
      * @return list<Program>|Refusal The refusal of the list.
      */
@@ -244,7 +240,6 @@ final readonly class ShowOnboarding
     /**
      * The instructor's students who have not completed a program, found by the name, as the list answers an instructor.
      *
-     * @param  string  $programId  The program.
      * @param  ?string  $programName  The program's name, which each row names where the instructor teaches several; null for none.
      * @param  string  $name  The name typed.
      * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal, more: bool}
@@ -262,7 +257,6 @@ final readonly class ShowOnboarding
      * A program's Waiting: the instructor's students who have not completed it, newest first, the first page and
      * each page already shown after it, and the address of More where another page follows.
      *
-     * @param  string  $programId  The program.
      * @param  string  $name  The name typed, kept in More's address.
      * @param  list<string>  $after  The cursors of this program's pages already shown after the first.
      * @param  array<array-key, mixed>  $given  Every program's cursors as the address gives them, kept in More's address.
@@ -379,7 +373,7 @@ final readonly class ShowOnboarding
     /**
      * Whether entering is known to require no certification: read, one row of the list, only for a caller
      * who may read certifications. A refusal, or a caller who may not read them, counts as not known, and
-     * the page reads by holdings as before.
+     * the page reads by holdings.
      */
     private function noneRequired(): bool
     {
@@ -434,7 +428,6 @@ final readonly class ShowOnboarding
      * The cursors of the pages of Waiting already shown after the first, as the query gives them: text
      * alone, at most {@see self::MOST_MORE}.
      *
-     * @param  Request  $request  The request.
      * @return list<string>
      */
     private static function after(Request $request): array

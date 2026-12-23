@@ -54,15 +54,15 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/onboarding/{personId}`: one person's onboarding (MEM-22, MEM-13, MEM-18,
- * AGR-5, AGR-6, CERT-15, ACC-18, ACC-30, EVT-1, POR-12), made for a phone held beside them. It reads the person
- * once with the records the steps can name (`readPerson` with their agreements, their ID checks, their access
- * cards, their certifications and their signature requests), what the step Grant is for and what each of
- * those certifications requires of the person and whether they meet it ({@see self::grantedAndRequired()},
- * `listPersonRequirements`), and their private photo, or their own photo where they have none, drawn inline. A
- * caller who may not grant reads both from the tool's own read, so a caller who may not list certifications is
- * drawn every required step.
+ * `GET /portal/onboarding/{personId}`: one person's onboarding (MEM-22, MEM-13, MEM-18, AGR-5, AGR-6, CERT-15,
+ * ACC-18, ACC-30, EVT-1, POR-12), made for a phone held beside them.
  *
+ * It reads the person once with the records the steps can name (`readPerson` with their agreements, their ID
+ * checks, their access cards, their certifications and their signature requests), what the step Grant is for
+ * and what each of those certifications requires of the person and whether they meet it
+ * ({@see self::grantedAndRequired()}, `listPersonRequirements`), and their private photo, or their own photo
+ * where they have none, drawn inline. A caller who may not grant reads both from the tool's own read, so a
+ * caller who may not list certifications is drawn every required step.
  * The head ({@see self::HEAD}) shows the photo, the display name, the legal name beside it where the two
  * differ, since the ID check compares it with the ID, and the standing; nothing else of the record is
  * drawn. Under it the steps ({@see self::STEPS}), in order: first one step for each requirement of the
@@ -77,7 +77,6 @@ use Psr\Clock\ClockInterface;
  * "ID and legal name", and a credential's by what it accepts. Each step's button opens its form in the modal,
  * naming the parts a save redraws, or presses in place, and is drawn disabled where the person lacks the
  * permission it asks. Where the requirements cannot be read, the server's refusal stands in their place.
- *
  * Opened from a program ({@see OnboardingFrom}: the tool's first page by program, or a class of an
  * Onboarding program, whose program its read names), the page reads the program (`readProgram`) and then the
  * person with it, so the read says which of the program's fields the caller may set for them
@@ -91,7 +90,6 @@ use Psr\Clock\ClockInterface;
  * person gave a photo of their own and, opened from a program, the read names the private photo as one the
  * caller may set. Every step's form and press carries where the page was opened from in its address, so a
  * save redraws the same steps.
- *
  * An agreement's step, while it is not signed, has Show code to sign, which makes a code for the person to
  * scan with their own phone for that agreement, and under More, Email the link and Record paper signature
  * for it. The code's panel ({@see self::CODE}) stands between the head and the steps, empty with no code
@@ -101,18 +99,15 @@ use Psr\Clock\ClockInterface;
  * not met ({@see ScanBadge}), its scanner on the first such step shown and enabled alone, since one scan meets each. Grant opens the confirm,
  * drawn disabled, naming the requirements still needed, until every one is met, and drawn disabled where they
  * could not be read; it never offers to grant past one.
- *
  * Where the program, or the class it was opened from, cannot be read, the server's refusal is drawn in its
  * own words in place of the requirements, the fields' steps and Grant, never the steps of no program; and where
  * the organization's fields a program lists cannot be named because their list is refused, that refusal is
  * drawn in their place. Neither is a step, nor counted.
- *
  * Opened from a class, the page reads that class (`readSession`) and draws "Back to {class}" above the
  * steps, leading to the class's page; opened from the tool's own first page, it draws
  * no such link. Opened by a scan with no program, for an instructor who teaches more than one program the
  * tool is drawn by ({@see IdentifyByScan}), it draws above the steps "Open for {program}" for each, each
  * the same person's page with that program in its address.
- *
  * A person under 18 signs their own part and a parent or guardian theirs (AGR-8). Where no age is on
  * record (no date of birth and no age saved) and the server refused a code for want of one, the agreement's
  * step first asks for the date of birth, read off their ID, saved in place ({@see SaveOnboardingDateOfBirth})
@@ -161,7 +156,6 @@ final readonly class ShowOnboardingPerson
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $caller  What the person may do.
      * @param  PortalResponses  $responses  The page when the person cannot be read.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -280,7 +274,6 @@ final readonly class ShowOnboardingPerson
      * "Open for {program}": for each program a scan kept for the page, the same person's page with that
      * program in its address; empty where none was kept.
      *
-     * @param  string  $personId  The person's id.
      * @return list<array{words: string, href: string}>
      */
     private function openFor(string $personId): array
@@ -429,7 +422,6 @@ final readonly class ShowOnboardingPerson
      *
      * @param  Request  $request  The request, for the key Show code to sign carries.
      * @param  Person  $person  The person, as read.
-     * @param  PersonRequirement  $requirement  The requirement.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  array{sent: ?string, sentAbout: ?string}  $signing  Where the newest open link went, and its agreement.
      * @param  ?FormFaults  $faults  What the last press left, where this step draws it; null where another does.
@@ -513,7 +505,6 @@ final readonly class ShowOnboardingPerson
      * and on which document. Its button checks the ID, with the legal name.
      *
      * @param  Person  $person  The person, as read.
-     * @param  PersonRequirement  $requirement  The requirement.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -712,7 +703,6 @@ final readonly class ShowOnboardingPerson
      * answer to the last scan stands in its panel.
      *
      * @param  Person  $person  The person, as read.
-     * @param  PersonRequirement  $requirement  The requirement.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.

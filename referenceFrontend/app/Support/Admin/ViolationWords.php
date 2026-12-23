@@ -56,8 +56,6 @@ final class ViolationWords
 
     /**
      * A violation's status's colour: amber while it counts, grey otherwise.
-     *
-     * @param  ViolationStatus|string  $status  The status.
      */
     public static function tone(ViolationStatus|string $status): Tone
     {
@@ -66,8 +64,6 @@ final class ViolationWords
 
     /**
      * Whether a violation still counts.
-     *
-     * @param  Violation  $violation  The violation.
      */
     public static function counts(Violation $violation): bool
     {
@@ -76,8 +72,6 @@ final class ViolationWords
 
     /**
      * Whether a violation is withdrawn, so nothing of it changes again.
-     *
-     * @param  Violation  $violation  The violation.
      */
     public static function withdrawn(Violation $violation): bool
     {
@@ -101,8 +95,6 @@ final class ViolationWords
 
     /**
      * How long a violation of a type counts, in days.
-     *
-     * @param  int  $days  The type's days.
      */
     public static function countsFor(int $days): string
     {
@@ -111,8 +103,6 @@ final class ViolationWords
 
     /**
      * A number of points.
-     *
-     * @param  int  $points  The points.
      */
     public static function points(int $points): string
     {
@@ -121,8 +111,6 @@ final class ViolationWords
 
     /**
      * Where a violation happened: its tool, its area, or null where it names neither.
-     *
-     * @param  Violation  $violation  The violation.
      */
     public static function place(Violation $violation): ?string
     {
@@ -131,8 +119,6 @@ final class ViolationWords
 
     /**
      * Who recorded a violation: the person, the key, or null where the answer names neither.
-     *
-     * @param  Violation  $violation  The violation.
      */
     public static function recordedBy(Violation $violation): ?string
     {
@@ -142,7 +128,7 @@ final class ViolationWords
     /**
      * What happened, cut short for a row of a table.
      *
-     * @param  ?string  $happened  What happened, as the API gave it; null where it was not given.
+     * @param  ?string  $happened  What happened, as the API gave it; null where the API gave none.
      */
     public static function shortly(?string $happened): string
     {

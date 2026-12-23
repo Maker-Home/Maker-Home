@@ -17,8 +17,7 @@ use App\Support\Admin\Permissions\PermissionGrid;
 use App\Support\Admin\Roles\PowerWords;
 
 /**
- * What a person can do as an admin, one line for each source of their powers, as the card "What they can
- * do" on their page draws it (PRM-3, PRM-8, CERT-2): each role they hold now, as their
+ * What a person can do as an admin, one line for each source of their powers (PRM-3, PRM-8, CERT-2): each role they hold now, as their
  * record carries it, and each certification they hold that counts now and carries permissions, as the
  * record's include of their holdings answers it (`certificationHoldings`, whose `carries` the API gives a
  * caller who may see the person's roles). Each line names the source, says its powers in words, for each
@@ -30,11 +29,9 @@ use App\Support\Admin\Roles\PowerWords;
  * grid the counts are of from the catalogue (listPermissions), read only where a source is listed. A
  * role's line names who gave it where the record answers the giver (`grantedBy`). A read that is refused
  * leaves a role's powers unsaid, and says a certification's by the short words of each permission its
- * holding carries (`carriedPermissions`).
- *
- * A page that reads several things at once asks for the roles and the certifications with its other
- * reads ({@see self::ask()}), since both need only the record, and draws the lines from those calls
- * ({@see self::drawn()}); the catalogue, which needs their answers, is read as the lines are drawn.
+ * holding carries (`carriedPermissions`). The roles and the certifications need only the record, so they
+ * are asked for in the request's pool; the catalogue, which needs their answers, is read as the lines are
+ * drawn.
  */
 final readonly class PersonPowers
 {
@@ -147,7 +144,7 @@ final readonly class PersonPowers
      * The roles, by their ids, as listRoles answered them.
      *
      * @param  RoleList|Refusal|null  $list  The answer; null where no role was asked for.
-     * @return array<string, Role> None where it was refused or not asked.
+     * @return array<string, Role> None where the list was refused or not asked.
      */
     private static function roles(RoleList|Refusal|null $list): array
     {

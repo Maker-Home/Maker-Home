@@ -26,25 +26,22 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The signature requests of a roster (AGR-6, POR-12, EVT-9): Show code to sign on the row of
- * a person waiting to sign, which opens the page of their code to sign in the kit's modal ({@see self::page()}),
- * and Email the link on their sheet, which makes a signature request (`createSignatureRequest`) and comes back
- * to the roster; the page's code panel of the newest code this browser made for the class, read from the
- * class's requests (`listSessionSignatureRequests`), with its New code, which makes another and comes back to
- * the page; and, for each person waiting, the line that says where their newest link went. The teaching card
- * and the admin's attendance page both draw it, each with its own routes.
+ * The signature requests of a roster (AGR-6, POR-12, EVT-9): Show code to sign on the row of a person
+ * waiting to sign, which opens the page of their code to sign in the kit's modal, and Email the link on
+ * their sheet, which makes a signature request (`createSignatureRequest`) and comes back to the roster; the
+ * page's code panel of the newest code this browser made for the class, read from the class's requests
+ * (`listSessionSignatureRequests`), with its New code, which makes another and comes back to the page; and,
+ * for each person waiting, the line that says where their newest link went.
  *
  * The code's secret, which the server gives once, is kept in the session store on the frontend's own
- * server, encrypted, under {@see self::SESSION} by the session ({@see SigningCodeKeeper}), and nowhere else: never in an address of the
- * roster, a link, a field or the log. The page puts it into the page only inside the address the script
- * draws the QR code from. It is kept while that code is open, with the moment the code runs out beside it,
- * and any read of the keeper past that moment drops it ({@see self::dropRunOut()}). It is forgotten sooner
- * once the code is read as anything else, when another code is made, on Close, and with the rest of the
- * session on a sign-out. The request's id, its check-in and the name it is for, which are no credential,
- * are kept beside it until the panel has shown that the code was signed or ended, or is closed.
- *
- * The class's requests are read only where someone waits to sign or a code is kept, so a roster
- * with nobody waiting costs no call.
+ * server, encrypted, by the session, and nowhere else: never in an address of the roster, a link, a field
+ * or the log. The page puts it into the page only inside the address the script draws the QR code from. It
+ * is kept while that code is open, with the moment the code runs out beside it, and any read of the keeper
+ * past that moment drops it. It is forgotten sooner once the code is read as anything else, when another
+ * code is made, on Close, and with the rest of the session on a sign-out. The request's id, its check-in
+ * and the name it is for, which are no credential, are kept beside it until the panel has shown that the
+ * code was signed or ended, or is closed. The class's requests are read only where someone waits to sign
+ * or a code is kept, so a roster with nobody waiting costs no call.
  */
 final readonly class TeachingSignatureRequests
 {
@@ -79,10 +76,6 @@ final readonly class TeachingSignatureRequests
     private const int MINUTES = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  SigningCodeKeeper  $codes  Where the code is kept.
-     * @param  UrlGenerator  $urls  The address a code opens.
-     * @param  FormOutcome  $outcome  Back to the roster or the sheet with a refusal, or with the sentence that a link was sent.
      * @param  IdempotencyKeys  $keys  The key each press carries.
      * @param  OrganizationTime  $organization  The time zone the time a link was sent is shown in.
      */
@@ -100,7 +93,6 @@ final readonly class TeachingSignatureRequests
      * for: one for each document the row offers a code for, by its id after a space, so each press keeps
      * a key of its own; the row's own name where the press names no document.
      *
-     * @param  string  $registrationId  The registration.
      * @param  ?string  $documentId  The document the code asks; null where the press names none.
      */
     public static function codeForm(string $registrationId, ?string $documentId = null): string
@@ -113,7 +105,6 @@ final readonly class TeachingSignatureRequests
      * for: one for each document the sheet offers a Send for, by its id after a space, so each Send keeps
      * a form and a key of its own; the sheet's own name where the form names no document.
      *
-     * @param  string  $registrationId  The registration.
      * @param  ?string  $documentId  The document the link asks; null where the form names none.
      */
     public static function emailForm(string $registrationId, ?string $documentId = null): string
@@ -127,7 +118,6 @@ final readonly class TeachingSignatureRequests
      * and null where the form refused is not one of this person's.
      *
      * @param  ?string  $form  The form refused; null for none.
-     * @param  string  $registrationId  The registration.
      */
     public static function emailDocumentOf(?string $form, string $registrationId): ?string
     {
@@ -146,7 +136,6 @@ final readonly class TeachingSignatureRequests
      * there, the document by its title, or "it" where none is given, when they are checked in, and whom
      * it is for with how long it lasts.
      *
-     * @param  string  $name  The name it is for.
      * @param  int  $minutes  How long the code lasts.
      * @param  ?string  $title  The title of the document it asks; null where none is given.
      * @param  bool  $more  Whether more than this one is left to sign before they are checked in.
@@ -166,7 +155,6 @@ final readonly class TeachingSignatureRequests
      * What the panel says of a code signed through: that the person is checked in, or, where the roster
      * still has them waiting on more, what they signed and what is left.
      *
-     * @param  string  $name  The name it was for.
      * @param  ?string  $signed  The title of what they signed through it; null for none given.
      * @param  list<string>  $left  What is still left to sign, as the row reads each; empty for nothing.
      */
@@ -179,11 +167,7 @@ final readonly class TeachingSignatureRequests
         return $name.' signed'.($signed === null || $signed === '' ? '' : ' '.$signed).'. Still to sign: '.RosterLine::joined($left).'.';
     }
 
-    /**
-     * What the panel says of a code that ended unsigned.
-     *
-     * @param  string  $name  The name it was for.
-     */
+    /** What the panel says of a code that ended unsigned, for the name it was for. */
     public static function endedWords(string $name): string
     {
         return 'The code ran out. '.$name.' hasn\'t signed.';
@@ -195,7 +179,6 @@ final readonly class TeachingSignatureRequests
      *
      * @param  ?string  $hint  The address, in part; null where none is given.
      * @param  bool  $typed  Whether the sender typed the address.
-     * @param  string  $time  The time it was sent.
      */
     public static function sentLine(?string $hint, bool $typed, string $time): string
     {
@@ -214,7 +197,6 @@ final readonly class TeachingSignatureRequests
      * the sheet it was sent from, with what was typed, or to the roster.
      *
      * @param  Request  $request  The form, with its idempotency key, the document it asks and, for an email, the address typed.
-     * @param  string  $sessionId  The class.
      * @param  string  $registrationId  The registration, which names the form.
      * @param  string  $checkInId  The check-in that waits to sign.
      * @param  string  $backTo  The roster's address.
@@ -256,7 +238,6 @@ final readonly class TeachingSignatureRequests
      * code, {@see self::codeForm()}), is given to be drawn in the page.
      *
      * @param  Request  $request  The request, for the key New code carries and a refusal of it.
-     * @param  Session  $session  The class.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  RosterLine  $line  The person, as the roster reads them now.
      * @param  ?string  $documentId  The document the code asks; null where the press names none.
@@ -311,11 +292,10 @@ final readonly class TeachingSignatureRequests
     }
 
     /**
-     * The refusal the last press of one person's code left, where it was theirs: a code made, or New code,
-     * whichever document it asked ({@see self::codeForm()}); null for none.
+     * The refusal the last press of one person's code left, when that press was theirs: a code made, or New
+     * code, whichever document it asked ({@see self::codeForm()}); null for none.
      *
      * @param  FormFaults  $faults  What the last form left.
-     * @param  string  $registrationId  The registration.
      */
     public static function refusalOf(FormFaults $faults, string $registrationId): ?ShownRefusal
     {
@@ -329,7 +309,6 @@ final readonly class TeachingSignatureRequests
      * Close the panel: forget the code kept for the session, and go back to the roster. It calls nothing:
      * the code runs out by itself.
      *
-     * @param  string  $sessionId  The class.
      * @param  string  $backTo  The roster's address.
      */
     public function close(string $sessionId, string $backTo): RedirectResponse
@@ -339,9 +318,7 @@ final readonly class TeachingSignatureRequests
         return new RedirectResponse($backTo, 303);
     }
 
-    /**
-     * Drop the secret of every code kept past the moment it runs out, whichever page reads the keeper.
-     */
+    /** Drop the secret of every code kept past the moment it runs out, whichever page reads the keeper. */
     public function dropRunOut(): void
     {
         $this->kept();
@@ -355,7 +332,6 @@ final readonly class TeachingSignatureRequests
      * the server names as left, and the check-in is the server's. The class's requests are read only where
      * someone waits, or taken from what the page read already.
      *
-     * @param  Session  $session  The class.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  \Closure(string, ?string): string  $codeAt  The page of a registration's code, asking a document where one is named.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
@@ -418,10 +394,9 @@ final readonly class TeachingSignatureRequests
     }
 
     /**
-     * The person on the roster a check-in is theirs.
+     * The person on the roster whose check-in that is; null where nobody's is.
      *
      * @param  list<RosterLine>  $lines  The roster.
-     * @param  string  $checkInId  The check-in.
      */
     private static function lineOf(array $lines, string $checkInId): ?RosterLine
     {
@@ -437,7 +412,6 @@ final readonly class TeachingSignatureRequests
     /**
      * The class's requests, newest first; null where they cannot be read.
      *
-     * @param  string  $sessionId  The class.
      * @return ?list<SignatureRequest>
      */
     private function requests(string $sessionId): ?array
@@ -453,7 +427,6 @@ final readonly class TeachingSignatureRequests
      * the code once the panel has said it was signed or ended, or once it is not among the class's
      * requests. Nothing is forgotten where the requests cannot be read.
      *
-     * @param  string  $sessionId  The class.
      * @param  ?array{id: string, checkInId: string, name: string, secret: ?string, expiresAt: ?int}  $kept  The code kept; null for none.
      * @param  ?list<SignatureRequest>  $requests  The class's requests, newest first; null where they cannot be read.
      * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string} Null where no panel is drawn, with the document the code asks and its title where the request names it.
@@ -488,11 +461,9 @@ final readonly class TeachingSignatureRequests
 
     /**
      * The open panel, with the address its QR code is drawn from and the minutes the code lasts; none
-     * where the secret is no longer kept.
+     * where the secret has been dropped.
      *
-     * @param  string  $sessionId  The class.
-     * @param  SignatureRequest  $signatureRequest  The request.
-     * @param  ?string  $secret  Its secret, where it is kept.
+     * @param  ?string  $secret  Its secret; null for one dropped.
      * @param  string  $name  The name it is for.
      * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int}
      */
@@ -516,7 +487,6 @@ final readonly class TeachingSignatureRequests
     /**
      * The panel of a code signed or ended, said once: the code is forgotten.
      *
-     * @param  string  $sessionId  The class.
      * @param  CodePanelState  $state  Used or ended.
      * @param  string  $name  The name it was for.
      * @return array{state: CodePanelState, name: string, address: ?string, minutes: int}
@@ -549,13 +519,7 @@ final readonly class TeachingSignatureRequests
         return $lines;
     }
 
-    /**
-     * Keep a code just made for a check-in, where the server gave its secret.
-     *
-     * @param  string  $sessionId  The class.
-     * @param  string  $checkInId  The check-in it waits on.
-     * @param  SignatureRequest  $made  The request made.
-     */
+    /** Keep a code just made for the check-in it waits on, where the server gave its secret. */
     private function keepMade(string $sessionId, string $checkInId, SignatureRequest $made): void
     {
         if ($made->secret !== null && $made->secret !== '') {
@@ -566,7 +530,6 @@ final readonly class TeachingSignatureRequests
     /**
      * Keep a code just made for its session, in place of one kept before for it.
      *
-     * @param  string  $sessionId  The class.
      * @param  array{id: string, checkInId: string, name: string, secret: string, expiresAt: int}  $entry  The request, its check-in, the name it is for, its secret and when it runs out.
      */
     private function keep(string $sessionId, #[\SensitiveParameter] array $entry): void
@@ -574,11 +537,7 @@ final readonly class TeachingSignatureRequests
         $this->codes->keep(self::SESSION, $sessionId, ['id' => $entry['id'], 'about' => $entry['checkInId'], 'name' => $entry['name'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt']]);
     }
 
-    /**
-     * Forget the code kept for a session.
-     *
-     * @param  string  $sessionId  The class.
-     */
+    /** Forget the code kept for a session. */
     private function forget(string $sessionId): void
     {
         $this->codes->forget(self::SESSION, $sessionId);

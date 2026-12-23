@@ -17,8 +17,8 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * Put a file on a document at a name (CNT-1, CNT-3; decision 51 of the plan): a picture, a
- * document or plain text, its bytes the body of the call. Its type is decided from its bytes and it is
+ * Put a file on a document at a name (CNT-1, CNT-3): a picture, a document or plain text, its bytes the body of
+ * the call. Its type is decided from its bytes and it is
  * held to the size a document's file may have. A file put at a name the document has already replaces that file
  * and keeps its id, so the document's body still names it. It is kept for the document, outside the web root, and
  * reached only through the document. Putting a file is a change to the document, so the document stands at its next
@@ -26,10 +26,7 @@ use App\Support\Refusal;
  */
 final readonly class AddDocumentFile
 {
-    /**
-     * @param  DocumentFiles  $files  The documents' files.
-     * @param  DocumentAuthors  $authors  Who is putting it.
-     */
+    /** The documents' files, and who is putting one. */
     public function __construct(
         private DocumentFiles $files,
         private DocumentAuthors $authors,

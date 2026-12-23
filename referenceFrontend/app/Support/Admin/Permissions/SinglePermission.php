@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Permissions;
 
 /**
- * One permission as the catalogue of permissions gives it (`x-catalogues.permissions`, docs/design.md
+ * One permission as the catalogue of permissions gives it (`x-catalogues.permissions`,
  * PRM-1): its key, the words a screen shows for it, its one short sentence where it has one, and the types of record a holding of it can be limited to. A
  * single permission is the one value a role, a certification or a key holds: every tick box a screen
  * sends carries a key and is labelled by that key's words. The catalogue's longer description of it

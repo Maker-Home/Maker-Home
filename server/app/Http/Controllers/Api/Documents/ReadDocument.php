@@ -18,8 +18,7 @@ use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
 /**
- * Read a document (CNT-1, CNT-2, API-25): the portal's page of a document, and the admin's, as it
- * stands, with its body and its files.
+ * Read a document (CNT-1, CNT-2, API-25): the document as it stands, with its body and its files.
  *
  * Anyone may call it, and it answers each caller what they may read. A document for everyone is read by every
  * caller. A document for a set of people is read by the people in the set and by a caller who holds the
@@ -28,19 +27,13 @@ use App\Support\Refusal;
  * `audienceExcludes`, which names the set, since a document is no person's record and its being there is no secret. A retired document is read only by a
  * caller who reads every document, and anyone else is refused naming the permission to read every document.
  * An id that names no document is not found. Whether its audience can still be chosen
- * is given only to a caller who reads every document.
- *
- * A caller names in `include` what to give beside it (API-25, R577, R579): its versions, the first page of
- * listDocumentVersions, given to a caller who reads them. The answer then carries `included`, `includable` and
- * `includeWaiting`; without `include` the document alone is answered.
+ * is given only to a caller who reads every document. A caller names in `include` what to give beside it: its
+ * versions, the first page of listDocumentVersions, given to a caller who reads them. The answer then carries
+ * `included`, `includable` and `includeWaiting`; without `include` the document alone is answered.
  */
 final readonly class ReadDocument
 {
-    /**
-     * @param  DocumentRepository  $repository  Whether the caller may read it.
-     * @param  DocumentResources  $resources  The answer.
-     * @param  IncludeReader  $includes  Gives the includes named.
-     */
+    /** Whether the caller may read it, the answer, and the reader of the includes named. */
     public function __construct(
         private DocumentRepository $repository,
         private DocumentResources $resources,

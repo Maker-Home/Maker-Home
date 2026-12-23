@@ -7,20 +7,19 @@ namespace App\Support\Portal;
 use Illuminate\Http\Request;
 
 /**
- * The catalog of classes as the visitor's Classes page and the member's draw it (POR-8):
- * the programs of type Class grouped by category, and the three words of the address that choose what is
- * shown. Both pages read their own cards; this groups them, keeps what the address chooses, and gives the
- * chips and the views their addresses, so the two pages group and choose alike.
+ * The catalog of classes as the visitor's Classes page and the member's draw it (POR-8): the programs of
+ * type Class grouped by category, and the three words of the address that choose what is shown.
  *
- * - **The groups:** one for each category a card names, A to Z by its name, each with every card that
- *   names it, so a card stands under every category it names; then the cards that name none, as "Other
- *   classes", last.
- * - **The address:** the view ({@see self::VIEW}), All classes or Coming up, which keeps the cards with a
- *   class coming; the words searched for in the name ({@see self::SEARCH}), which the server searches, from
- *   {@see self::FEWEST_LETTERS} letters, on the visitor's page alone, since the member's header has the
- *   search box; and the group chosen by its chip ({@see self::GROUP}), a category's id or {@see self::OTHER}.
- *   The chips are those of every group of the cards the server answered for the search, so a chip stays
- *   while its group has nothing coming.
+ * Both pages read their own cards; this groups them, keeps what the address chooses, and gives the chips
+ * and the views their addresses, so the two pages group and choose alike. The groups are one for each
+ * category a card names, A to Z by its name, each with every card that names it, so a card stands under
+ * every category it names; then the cards that name none, as "Other classes", last. The address holds the
+ * view ({@see self::VIEW}), All classes or Coming up, which keeps the cards with a class coming; the words
+ * searched for in the name ({@see self::SEARCH}), which the server searches, from
+ * {@see self::FEWEST_LETTERS} letters, on the visitor's page alone, since the member's header has the
+ * search box; and the group chosen by its chip ({@see self::GROUP}), a category's id or {@see self::OTHER}.
+ * The chips are those of every group of the cards the server answered for the search, so a chip stays
+ * while its group has nothing coming.
  */
 final readonly class ClassCatalog
 {
@@ -59,7 +58,6 @@ final readonly class ClassCatalog
     /**
      * What the address of a request chooses.
      *
-     * @param  Request  $request  The request.
      * @param  bool  $searched  Whether the page searches by name; where it does not, words in the address are ignored.
      */
     public static function chosen(Request $request, bool $searched = true): self

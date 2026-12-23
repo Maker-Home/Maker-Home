@@ -12,8 +12,8 @@ use App\ApiClient\RegistrationNoShow;
 /**
  * How a person's own registration says they came (POR-8, EVT-9, EVT-10, EVT-21): "Checked
  * in 6:02 PM", "Completed" or "Did not complete", and "No-show", each only where the registration answers it; a no-show an admin
- * excused reads "Excused" in its place. The admin's list of
- * a session's registrations says the same words of each ({@see self::ofRegistrant()}).
+ * excused reads "Excused" in its place. The admin's list of a session's registrations says the same words of
+ * each.
  */
 final class AttendanceWords
 {
@@ -49,8 +49,6 @@ final class AttendanceWords
     /**
      * What a no-show of the person's own says: "No-show", or "Excused" where an admin excused it. The
      * panel of the missed class says the same of the session's `yours.registration.noShow`.
-     *
-     * @param  RegistrationNoShow  $noShow  The no-show.
      */
     public static function noShow(RegistrationNoShow $noShow): string
     {

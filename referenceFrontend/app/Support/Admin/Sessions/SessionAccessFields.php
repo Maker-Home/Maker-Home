@@ -110,7 +110,7 @@ final readonly class SessionAccessFields
 
     /**
      * The group read whole: the areas and tools in the order drawn, each once, and the window in seconds:
-     * the seconds the field was drawn from where it was left as drawn, and otherwise the minutes typed.
+     * the seconds the field was drawn from, for a field left as drawn, and otherwise the minutes typed.
      *
      * @param  Request  $request  The form's request.
      * @param  string  $prefix  What comes before the group's own fields in the operation's body, which a
@@ -340,7 +340,7 @@ final readonly class SessionAccessFields
     /**
      * A field typed as a whole number of minutes from 0 to {@see MOST_MINUTES}.
      *
-     * @param  ?string  $typed  What was typed; null where it was not sent as text.
+     * @param  ?string  $typed  What was typed; null for a field not sent as text.
      * @return ?int Null where it is not one.
      */
     private static function minutes(?string $typed): ?int

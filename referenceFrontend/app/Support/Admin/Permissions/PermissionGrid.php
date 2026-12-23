@@ -16,14 +16,13 @@ use Psr\Log\LoggerInterface;
  *
  * From them it builds, in the catalogues' order and no other: a card for each area that has anything to
  * draw; in a card its rows; in a row its four cells, each holding every permission of the row with that
- * column and on no tick, and its extra ticks; under the last row of each group that
- * has built-in permissions, the block of them, and at the foot of the card a block for each group that has
- * them and no row; and the list "Also" of what a role can be given in the area on no row. All permissions,
- * the one permission of no resource, stands apart. Every word it hands a screen is the catalogues'.
- *
- * A permission whose entry is not as the contract writes one, a row's permission or tick the catalogue of
- * permissions does not place there, a row of an area it does not know, and a holder with no title are left
- * out and logged, never drawn by a guess.
+ * column and on no tick, and its extra ticks; under the last row of each group with built-in
+ * permissions, the block of them, and at the foot of the card a block for each group with them and no
+ * row; and the list "Also" of what a role can be given in the area on no row. All permissions, the one
+ * permission of no resource, stands apart. Every word it hands a screen is the catalogues'. A permission
+ * whose entry is not as the contract writes one, a row's permission or tick the catalogue of permissions
+ * does not place there, a row of an area it does not know, and a holder with no title are left out and
+ * logged, never drawn by a guess.
  *
  *     $grid = PermissionGrid::read($permissions, $rows, $relationships, $tags, $areas, $log);
  *     foreach ($grid->cards() as $card) { ... $grid->countLine($card, $given) ... }
@@ -149,8 +148,6 @@ final readonly class PermissionGrid
 
     /**
      * One permission by its key; null for a key the catalogue does not hold.
-     *
-     * @param  string  $key  The key.
      */
     public function permission(string $key): ?SinglePermission
     {
@@ -172,7 +169,6 @@ final readonly class PermissionGrid
      * How much of a row's four cells a list of permissions gives, which the tick before its name shows; a
      * row whose cells are all dashes reads from its ticks.
      *
-     * @param  GridRow  $row  The row.
      * @param  list<string>  $keys  The permissions given.
      */
     public function givenOfRow(GridRow $row, array $keys): GrantCoverage
@@ -185,7 +181,6 @@ final readonly class PermissionGrid
     /**
      * How many of a card's single permissions a list gives; built-in permissions are in no count.
      *
-     * @param  GridCard  $card  The card.
      * @param  list<string>  $keys  The permissions given.
      */
     public function countOf(GridCard $card, array $keys): int
@@ -198,7 +193,6 @@ final readonly class PermissionGrid
     /**
      * A card's count as its band reads it: "65 of 71".
      *
-     * @param  GridCard  $card  The card.
      * @param  list<string>  $keys  The permissions given.
      */
     public function countLine(GridCard $card, array $keys): string
@@ -298,7 +292,6 @@ final readonly class PermissionGrid
     /**
      * A permission from its entry; null where the entry lacks its area or its words.
      *
-     * @param  string  $key  The key.
      * @param  array<array-key, mixed>  $entry  Its entry in the catalogue.
      */
     private static function single(string $key, array $entry): ?SinglePermission
@@ -518,7 +511,6 @@ final readonly class PermissionGrid
      * A field of an entry that is text, not empty; null otherwise.
      *
      * @param  array<array-key, mixed>  $entry  The entry.
-     * @param  string  $field  The field.
      */
     private static function text(array $entry, string $field): ?string
     {

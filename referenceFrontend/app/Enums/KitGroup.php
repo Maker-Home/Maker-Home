@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The groups of the kit's components on the component pages (ADM-20), in the order the
- * overview and the menu of Frontend components show them (/components, App\Http\Controllers\Kit\ShowComponents,
- * App\Support\Kit\ReferenceMenu). Each group but one has a page of its own, /components/{group}
- * (App\Http\Controllers\Kit\ShowComponentGroup, resources/views/kit/groups/); Acting in place is the kit's page of the parts that act in place
- * (/components/in-place). Each entry is one component of resources/views/components, by its tag without the
- * `x-` (`table`, `pager`), with its name and its one line, which the overview and the group's page
- * both draw (<x-kit.part>). A component under a folder is drawn with the entry of its parent
- * (App\Support\Kit\KitComponents).
+ * The groups of the kit's components on the component pages (ADM-20), in the order the overview and the
+ * menu of Frontend components show them.
+ *
+ * Each group but one has a page of its own, /components/{group}; Acting in place is the kit's page of the
+ * parts that act in place (/components/in-place). Each entry is one component of
+ * resources/views/components, by its tag without the `x-` (`table`, `pager`), with its name and its one
+ * line, which the overview and the group's page both draw (<x-kit.part>). A component under a folder is
+ * drawn with the entry of its parent.
  */
 enum KitGroup: string
 {

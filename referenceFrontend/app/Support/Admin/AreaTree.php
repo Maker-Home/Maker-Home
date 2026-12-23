@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\PostalAddress;
 
 /**
- * The areas drawn as their tree (D285): each area under the area it is inside, by name at
+ * The areas drawn as their tree (ACC-29): each area under the area it is inside, by name at
  * each level, the way the Areas page and every list of areas to choose from draw them. An area whose
  * parent is not among those given, such as the area of a steward whose building they may not see, is
  * drawn at the top.
@@ -112,8 +112,6 @@ final readonly class AreaTree
      * Whether the Areas page draws an area's address: where it differs from the address of the area it is
      * inside, or where that area is not among those drawn, so a room that takes its building's address
      * does not repeat it on every row.
-     *
-     * @param  PlaceShown  $area  The area.
      */
     public function addressShown(PlaceShown $area): bool
     {
@@ -124,9 +122,6 @@ final readonly class AreaTree
 
     /**
      * Whether two addresses in force are the same, line by line; two areas with none are the same.
-     *
-     * @param  ?PostalAddress  $one  The one.
-     * @param  ?PostalAddress  $other  The other.
      */
     private static function sameAddress(?PostalAddress $one, ?PostalAddress $other): bool
     {
@@ -139,8 +134,6 @@ final readonly class AreaTree
 
     /**
      * The area by its id among those drawn; null where it is not.
-     *
-     * @param  string  $id  Its id.
      */
     public function find(string $id): ?PlaceShown
     {

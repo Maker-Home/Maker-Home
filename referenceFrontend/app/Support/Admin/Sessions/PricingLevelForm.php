@@ -22,14 +22,14 @@ use Illuminate\Http\Request;
  * and session operations take them: a row with an id keeps that level, one with none is new, and a level the
  * form drew and the person removed is left out, which retires it. A new row left empty is ignored. A price
  * is typed in whole units of the organization's currency and sent as minor units ({@see MoneyAmount}); an
- * empty one is none, never zero. The change form carries what it drew, as one text ({@see signatureOf()}),
- * so the levels are sent only where the rows were typed otherwise.
+ * empty one is none, never zero. The change form carries what it drew, as one text, so the
+ * levels are sent only where the rows were typed otherwise.
  *
  * Seats are limited in one of two ways, never both (EVT-43): one number for the record, or a number on each
  * level. Each row's Seats cell is a switch No limit ({@see LEVEL_NO_LIMIT}) with the level's number beside
  * it, and with several rows a last row holds the same for the record's number (`seats`, its switch
- * {@see SEATS_NO_LIMIT}). With one row, its number is the record's. {@see keptSeatLimit()} reads the
- * switches before the form is read: a number whose switch says No limit is emptied, and the one row's
+ * {@see SEATS_NO_LIMIT}). With one row, its number is the record's. The switches are read before the
+ * form is read: a number whose switch says No limit is emptied, and the one row's
  * number is sent as the record's.
  */
 final readonly class PricingLevelForm

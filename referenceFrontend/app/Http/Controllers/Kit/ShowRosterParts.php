@@ -12,18 +12,18 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/roster`: the roster's parts, in the member's layout, with sample words: the scan
- * panel closed, open with a stand-in for the camera's view, and open under an answer in each of its
- * three tones; the roster in its groups, its row in each state, not here yet, with guests, with
- * something not signed yet, with a photo, a no-show, waiting to sign, here with guests all or some, late,
- * left early, with Mark completed and Completed, and with marks that can no longer be changed; and a
- * person's sheet, which each row's More opens, taken from this page. Under the samples, a
- * live scan panel: the teaching card's own, with its script, whose form sends to an address of the kit
- * that answers as the card does to a code accepted, or to one too early (SendScanSample). So the parts can be seen at a phone's width and a desktop's, and
- * held by the browser tests to the accessibility check, 360 pixels and the policy, before a page is
- * built on them. The panel's button opens nothing, and each row's forms send to this page's
- * own address, which keeps nothing and comes back here (SendRosterSample). It is served where the
- * component page is, and nowhere else (routes/web/kit.php).
+ * `GET /components/roster`: the roster's parts, in the member's layout, with sample words.
+ *
+ * The scan panel closed, open with a stand-in for the camera's view, and open under an answer in each of its three
+ * tones; the roster in its groups, its row in each state, not here yet, with guests, with something not signed yet,
+ * with a photo, a no-show, waiting to sign, here with guests all or some, late, left early, with Mark completed and
+ * Completed, and with marks that are fixed; and a person's sheet, which each row's More opens, taken from this
+ * page. Under the samples, a live scan panel: the teaching card's own, with its script, whose form sends to an
+ * address of the kit that answers as the card does to a code accepted, or to one too early (SendScanSample). So the
+ * parts can be seen at a phone's width and a desktop's, and checked for accessibility, at 360 pixels and under the
+ * policy, with no page on them. The panel's button opens nothing, and each row's forms send to this page's own
+ * address, which keeps nothing and comes back here (SendRosterSample). It is served where the component page is,
+ * and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowRosterParts
 {

@@ -9,19 +9,16 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the notice of a page says (docs/codingStandards.md, Pages): the sentence a write flashed for what
- * it did, and the refusal it flashed that names no form (App\Support\Admin\FormFaults), drawn once a
- * request by <x-notices>. The first <x-notices> drawn takes them: the box of a form's own page
- * (<x-modal-page>) or of a page that stays in the modal, else the page shell, which is drawn after the
- * page it holds. A refusal the page already drew beside a form (<x-refusal>) is not said again.
+ * What the notice of a page says (`codingStandards.md`, Pages): the sentence a write flashed for what it
+ * did, and the refusal it flashed that names no form (App\Support\Admin\FormFaults), drawn once a request
+ * by <x-notices>.
  *
- * Where a page's controller built what the last press left itself, the page hands it over with
- * {@see given()}, and the notice says that in place of what the session holds.
- *
- * A page of rows whose presses each name their form and draw their refusal in their row declares it with
- * {@see sayEveryRefusal()}, and the notice then says a refusal that names a form the page did not draw: a
- * row's that is no longer on the page.
- *
+ * The first <x-notices> drawn takes them: the box of a form's own page (<x-modal-page>) or of a page that
+ * stays in the modal, else the page shell, which is drawn after the page it holds. A refusal the page
+ * already drew beside a form (<x-refusal>) is not said again. Where a page's controller built what the
+ * last press left itself, the notice says that in place of what the session holds. A page of rows whose
+ * presses each name their form and draw their refusal in their row may ask for every refusal, and the
+ * notice then says a refusal that names a form the page did not draw: a row's that is gone from the page.
  * It keeps what it knows on the request, so it lasts the one request and is never shared.
  */
 final readonly class PageNotices
@@ -99,8 +96,6 @@ final readonly class PageNotices
 
     /**
      * Whether the page drew a refusal already.
-     *
-     * @param  ShownRefusal  $refusal  The refusal.
      */
     private function wasDrawn(ShownRefusal $refusal): bool
     {
@@ -111,9 +106,6 @@ final readonly class PageNotices
 
     /**
      * Whether two refusals say the same.
-     *
-     * @param  ShownRefusal  $one  The one.
-     * @param  ShownRefusal  $other  The other.
      */
     private static function same(ShownRefusal $one, ShownRefusal $other): bool
     {
@@ -122,8 +114,6 @@ final readonly class PageNotices
 
     /**
      * A refusal's code and words, as one string.
-     *
-     * @param  ShownRefusal  $refusal  The refusal.
      */
     private static function keyOf(ShownRefusal $refusal): string
     {

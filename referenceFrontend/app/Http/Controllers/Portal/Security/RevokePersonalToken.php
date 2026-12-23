@@ -26,7 +26,6 @@ final readonly class RevokePersonalToken
     public const string FORM = 'tokens';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose token it is.
      * @param  FormOutcome  $outcome  Back to the security page.
      * @param  UrlGenerator  $urls  The security page.
@@ -41,7 +40,6 @@ final readonly class RevokePersonalToken
     /**
      * Revoke the token.
      *
-     * @param  Request  $request  The form.
      * @param  string  $personalTokenId  The personal token's id.
      */
     public function __invoke(Request $request, string $personalTokenId): RedirectResponse

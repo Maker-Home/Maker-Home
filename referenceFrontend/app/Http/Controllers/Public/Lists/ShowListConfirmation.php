@@ -13,11 +13,13 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /lists/confirmations/{requestId}`: the page the link in a sign-up's email opens (docs/design.md
- * MSG-5, SEC-32, SEC-14), for a person who need not be signed in. Opening it changed nothing: one button
- * confirms the sign-up the email was sent for. It asks the API nothing until then, since the API reads no
- * sign-up before it is confirmed. Once confirmed it says which list the address is on. Where this browser
- * holds no token for the sign-up, or it ran out, the page says to open the link from the email again.
+ * `GET /lists/confirmations/{requestId}`: the page the link in a sign-up's email opens, for a person who need not
+ * be signed in (MSG-5, SEC-32, SEC-14).
+ *
+ * Opening it changes nothing: one button confirms the sign-up the email was sent for. It asks the API nothing until
+ * then, since the API reads no sign-up before it is confirmed. Once confirmed it says which list the address is on.
+ * Where this browser holds no token for the sign-up, or it ran out, the page says to open the link from the email
+ * again.
  */
 final readonly class ShowListConfirmation
 {

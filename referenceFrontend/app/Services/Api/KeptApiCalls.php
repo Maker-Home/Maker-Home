@@ -10,16 +10,16 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The calls the development bar can open, kept for the session that made them (docs/design.md section
- * 5.4), on any site. Each is kept as the frontend keeps every short-lived thing of a
- * session's apart from its entry ({@see KeptFields}): a file of its own on the frontend's own server,
- * encrypted with the frontend's key, whose name holds its end and a digest of its id, in a folder of its
- * own (config/session.php). The session holds the ids of its calls with their ends, and a call is read
- * only by the session that holds its id, so an id another session names is not found.
+ * The calls the development bar can open, kept for the session that made them (SEC-19, LOG-3), on any
+ * site.
  *
- * At most a set number of calls are kept for a session, the oldest dropped first, and each only for a
- * set number of minutes (config/frontend.php). Signing out empties the session, and its calls are then
- * forgotten ({@see forget()}, App\Http\Middleware\CarryApiCalls).
+ * Each is kept as the frontend keeps every short-lived thing of a session's apart from its entry: a file of
+ * its own on the frontend's own server, encrypted with the frontend's key, whose name holds its end and a
+ * digest of its id, in a folder of its own (config/session.php). The session holds the ids of its calls
+ * with their ends, and a call is read only by the session that holds its id, so an id another session names
+ * is not found. At most a set number of calls are kept for a session, the oldest dropped first, and each
+ * only for a set number of minutes (config/frontend.php). Signing out empties the session, and its calls are
+ * then forgotten.
  */
 final readonly class KeptApiCalls
 {
@@ -31,7 +31,6 @@ final readonly class KeptApiCalls
 
     /**
      * @param  KeptFields  $store  The store, in the folder of the kept calls.
-     * @param  ClockInterface  $clock  When a call is kept, and whether it has run out.
      * @param  int  $most  The most calls kept for one session.
      * @param  int  $minutes  How long each is kept, in minutes.
      */
@@ -46,7 +45,6 @@ final readonly class KeptApiCalls
      * Keep the calls a request made for its session, dropping the session's oldest past the most kept,
      * and every call of any session whose end has come.
      *
-     * @param  Session  $session  The session that made them.
      * @param  array<string, ApiCallDetail>  $calls  What the bar opens of each, by its id.
      */
     public function keep(Session $session, array $calls): void
@@ -74,8 +72,6 @@ final readonly class KeptApiCalls
     /**
      * One call the session keeps, while its end has not come.
      *
-     * @param  Session  $session  The session asking.
-     * @param  string  $id  The call's id.
      * @return ?ApiCallDetail Null where the session keeps no call of that id, or it has run out.
      */
     public function read(Session $session, string $id): ?ApiCallDetail
@@ -92,7 +88,6 @@ final readonly class KeptApiCalls
      * The ids of the calls a session keeps, oldest first, each with its end, leaving out those whose end
      * has come.
      *
-     * @param  Session  $session  The session.
      * @return array<string, int>
      */
     public function listed(Session $session): array
@@ -110,9 +105,9 @@ final readonly class KeptApiCalls
     }
 
     /**
-     * Forget calls, whoever kept them: the calls of a session that was signed out.
+     * Forget the calls of those ids, whoever kept them: the calls of a session that was signed out.
      *
-     * @param  list<string>  $ids  Their ids.
+     * @param  list<string>  $ids
      */
     public function forget(array $ids): void
     {

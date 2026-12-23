@@ -42,7 +42,6 @@ final readonly class PayWithNewCard
     public const string SAVE_FIELD = 'saveMethod';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is paying.
      * @param  CheckoutStarts  $starts  The plugin, and the checkout kept for its page.
      * @param  FormOutcome  $outcome  Back to the Billing page with a refusal.
@@ -60,9 +59,6 @@ final readonly class PayWithNewCard
 
     /**
      * Start the checkout.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $invoiceId  The invoice's id.
      */
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {

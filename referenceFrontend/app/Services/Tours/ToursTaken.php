@@ -12,12 +12,11 @@ use Illuminate\Container\Attributes\Scoped;
  * this frontend keeps them in its app data for the person (POR-21, API-27):
  * `{"tours": {"<name>": <version>}, "practiceDone": true}`, beside the other keys the app data holds.
  *
- * It reads the app data through {@see FrontendAppData}, once a request, the first time a tour's component
- * asks, and never on a page that asks nothing. Nobody signed in, a refusal, a server that is away and an
- * answer that cannot be read are each "unknown" (null), and the page's script then goes by the browser's
- * own note. Its writes name one key each (a merge), so two tabs that mark two tours do not undo each
- * other. Nothing here decides what a person may do or see: the object only says whether a tour is
- * offered. One instance serves one request.
+ * It reads the app data once a request, the first time it is asked, and never on a page that asks nothing.
+ * Nobody signed in, a refusal, a server that is away and an answer that cannot be read are each unknown
+ * (null), and the page's script then goes by the browser's own note. Its writes name one key each (a
+ * merge), so two tabs that mark two tours do not undo each other. Nothing here decides what a person may do
+ * or see: the object only says whether a tour is offered. One instance serves one request.
  */
 #[Scoped]
 final readonly class ToursTaken
@@ -28,9 +27,7 @@ final readonly class ToursTaken
     /** The key of the object that says the practice class was done. */
     public const string PRACTICE_DONE = 'practiceDone';
 
-    /**
-     * @param  FrontendAppData  $appData  The frontend's app data for the person.
-     */
+    /** The tours taken, read from the frontend's app data for the person. */
     public function __construct(
         private FrontendAppData $appData,
     ) {}
@@ -38,7 +35,6 @@ final readonly class ToursTaken
     /**
      * The version of the tour of that name the person has taken.
      *
-     * @param  string  $name  The tour's name.
      * @return ?int 0 where they have taken none; null where it is unknown.
      */
     public function version(string $name): ?int

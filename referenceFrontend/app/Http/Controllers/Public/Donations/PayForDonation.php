@@ -22,21 +22,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /donate/{purchaseId}/checkouts`: the press on a donation's page that pays it once more, as the
- * joining's page does (PAY-18, PAY-2): it reads the purchase again, for whether it saves
- * the card entered, starts its checkout ({@see PurchaseCheckouts}) and sends the browser to the checkout
- * page, which comes back to the donation's page once it is paid. Where the giver's credit now covers the
- * whole gift (PAY-32), its `amountDue` is nothing and the press completes it with no card
- * (`completePurchase`), back to the donation's page, which thanks them. A refusal goes back to the donation's
- * page in the server's words. A purchase this session did not start goes to Donate.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * `POST /donate/{purchaseId}/checkouts`: the press on a donation's page that pays it once more, as the joining's
+ * page does (PAY-18, PAY-2).
+ *
+ * It reads the purchase again, for whether it saves the card entered, starts its checkout ({@see
+ * PurchaseCheckouts}) and sends the browser to the checkout page, which comes back to the donation's page once it
+ * is paid. Where the giver's credit now covers the whole gift (PAY-32), its `amountDue` is nothing and the press
+ * completes it with no card (`completePurchase`), back to the donation's page, which thanks them. A refusal goes
+ * back to the donation's page in the server's words. A purchase this session did not start goes to Donate. The
+ * press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a change made
+ * since is refused in the server's words.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class PayForDonation
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PurchaseSessions  $purchases  The purchases this session started.
      * @param  PurchaseCheckouts  $checkouts  The start of its checkout.
      * @param  FormOutcome  $outcome  Back to the donation's page with a refusal.
@@ -52,9 +52,6 @@ final readonly class PayForDonation
 
     /**
      * Start the checkout.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $purchaseId  The purchase's id.
      */
     public function __invoke(Request $request, string $purchaseId): RedirectResponse
     {

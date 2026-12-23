@@ -6,16 +6,16 @@ namespace App\Support\Kit;
 
 /**
  * Whether a part of a form fits a choice of that form, decided on the server as the page is drawn, by the
- * rule public/assets/formFits.js keeps after (`<x-fits>`, docs/codingStandards.md, Pages). A rule is
- * `name:value other`: the part fits while none of that name is chosen or the one chosen is listed. A check
- * box unticked is chosen with no value, so an empty value listed (`name:`) fits it. Several check boxes
- * sharing the name fit while any one whose value is listed is ticked. A part shown while a field is filled
- * fits while that field holds anything, spaces aside. A part shown while a number is not zero fits while
- * that field is empty or holds a number other than 0.
+ * rule public/assets/formFits.js keeps after (`<x-fits>`, `codingStandards.md`, Pages).
  *
- * The current value is what the form is drawn with: a string for a radio button, a select or one check
- * box (empty where it is unticked), a list of the values ticked for several check boxes, and null where
- * none of that name is chosen. True and false stand for one check box of the value 1, ticked and unticked.
+ * A rule is `name:value other`: the part fits while none of that name is chosen or the one chosen is
+ * listed. A check box unticked is chosen with no value, so an empty value listed (`name:`) fits it. Several
+ * check boxes sharing the name fit while any one whose value is listed is ticked. A part shown while a
+ * field is filled fits while that field holds anything, spaces aside. A part shown while a number is not
+ * zero fits while that field is empty or holds a number other than 0. The current value is what the form
+ * is drawn with: a string for a radio button, a select or one check box (empty where it is unticked), a
+ * list of the values ticked for several check boxes, and null where none of that name is chosen. True and
+ * false stand for one check box of the value 1, ticked and unticked.
  */
 final readonly class Fits
 {

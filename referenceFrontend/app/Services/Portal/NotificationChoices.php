@@ -13,23 +13,20 @@ use App\ApiClient\Refusal;
 /**
  * Every one of a person's choices of their notifications (NTF-3, POR-9), as
  * `listPersonNotificationPreferences` gives them: the first page asked for in the request's pool beside the
- * page's other reads, at the list's largest size, which holds every notification there is today, and any
- * later page asked for alone after it.
+ * page's other reads, at the list's largest size, which holds every notification there is, and any later
+ * page asked for alone after it.
  */
 final readonly class NotificationChoices
 {
     /** How many choices one page lists: the list's largest. */
     public const int PAGE_SIZE = 200;
 
-    /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     */
+    /** Reads in the request's pool. */
     public function __construct(private ApiPool $pool) {}
 
     /**
-     * Ask for the first page, to be sent with the page's other reads.
+     * Ask for the person's first page, to be sent with the page's other reads.
      *
-     * @param  string  $personId  The person.
      * @return PendingCall<NotificationPreferenceList>
      */
     public function ask(string $personId): PendingCall
@@ -40,7 +37,6 @@ final readonly class NotificationChoices
     /**
      * Every choice, the first page's and each later page's, in the list's order.
      *
-     * @param  string  $personId  The person.
      * @param  PendingCall<NotificationPreferenceList>  $first  The first page, as {@see ask()} asked for it.
      * @return list<NotificationPreference>|Refusal The list's refusal of any page.
      */

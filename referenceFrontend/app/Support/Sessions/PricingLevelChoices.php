@@ -122,7 +122,6 @@ final readonly class PricingLevelChoices
      * What a person pays for a seat of a level, in words: the seat's price, "Free" where it is nothing,
      * with the materials fee beside it where there is one; null where the level states no price for them.
      *
-     * @param  PricingLevel  $level  The level.
      * @param  ?SessionPriceFor  $for  Which of its prices the person pays.
      */
     public static function price(PricingLevel $level, ?SessionPriceFor $for): ?string
@@ -203,8 +202,6 @@ final readonly class PricingLevelChoices
 
     /**
      * An amount as the pages write it, "Free" for nothing.
-     *
-     * @param  Money  $money  The amount.
      */
     private static function amount(Money $money): string
     {

@@ -7,8 +7,7 @@ namespace App\Http\Resources\Feedback;
 use App\Support\Feedback\FeedbackMoment;
 
 /**
- * A page a recording went through before a feedback report was sent, as the page said (docs/design.md
- * ADM-19).
+ * A page a recording went through before a feedback report was sent, as the page said (ADM-19).
  */
 final readonly class FeedbackPage
 {

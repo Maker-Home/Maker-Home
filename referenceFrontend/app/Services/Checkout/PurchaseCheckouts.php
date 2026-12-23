@@ -16,26 +16,26 @@ use App\Support\Payments\AmountShown;
 use Illuminate\Http\Request;
 
 /**
- * How a page starts the checkout of a purchase this browser's session keeps (PAY-2, PAY-4): it
- * picks the payment plugin of those offered for the purchase's `checkoutUse`, the one the form chose where it
- * drew a choice ({@see PaymentChoice}), only one that saves the card where the purchase saves it, starts the checkout
- * with `startPurchaseCheckout` and the purchase's secret, and keeps it for the checkout page with the
- * page the person goes back to. Once the checkout page reads the checkout paid, it sends the browser
- * straight back there, so that page says what was bought; dropped, or refused, the checkout page offers
- * the same way back. A refusal is answered for the page to show in the API's words. The start sends the
- * total the page drew from the server, as it is ({@see AmountShown}): the server begins
- * the checkout for that total or refuses it `priceChanged`, and the page is then drawn again from a fresh read.
- * Where the press carries the answer to the check public checkout asks, the start sends it
- * ({@see ChallengePages::answer()}); a wrong or missing one is refused, and the page draws a fresh check.
+ * How a page starts the checkout of a purchase this browser's session keeps (PAY-2, PAY-4): it picks the
+ * payment plugin of those offered for the purchase's `checkoutUse`, starts the checkout with
+ * `startPurchaseCheckout` and the purchase's secret, and keeps it for the checkout page with the page the
+ * person goes back to.
+ *
+ * The plugin is the one the form chose where it drew a choice, and only one that saves the card where the
+ * purchase saves it. Once the checkout page reads the checkout paid, it sends the browser straight back to
+ * the purchase's page, so that page says what was bought; dropped, or refused, the checkout page offers the
+ * same way back. A refusal is answered for the page to show in the API's words. The start sends the total
+ * the page drew from the server, as it is ({@see AmountShown}): the server begins the checkout for that
+ * total or refuses it `priceChanged`, and the page is then drawn again from a fresh read. Where the press
+ * carries the answer to the check public checkout asks, the start sends it; a wrong or missing one is
+ * refused, and the page draws a fresh check.
  */
 final readonly class PurchaseCheckouts
 {
     /** The field of a form that pays a purchase that carries back the total its page drew ({@see AmountShown}). */
     public const string SHOWN = 'shownTotal';
 
-    /**
-     * @param  CheckoutStarts  $starts  The plugin, the addresses of a company's own page, and the kept checkout.
-     */
+    /** Starts through the checkout starts of every paying page. */
     public function __construct(private CheckoutStarts $starts) {}
 
     /**
@@ -52,7 +52,7 @@ final readonly class PurchaseCheckouts
      * @param  ?OfferedPlugins  $offered  The plugins the press read before it opened the purchase
      *                                    ({@see CheckoutStarts::checkChoice()}); null to read them here.
      * @return string|Refusal The checkout page's path; the refusal of the list of plugins, of none on
-     *                        offer, of a choice no longer offered or of none, or of the start.
+     *                        offer, of a choice not offered now or of none, or of the start.
      */
     public function start(ApiClient $api, Request $request, KeptPurchase $purchase, MoneyInput $shown, Purchase $read, string $backTo, string $backLabel, string $idempotencyKey, ?OfferedPlugins $offered = null): string|Refusal
     {

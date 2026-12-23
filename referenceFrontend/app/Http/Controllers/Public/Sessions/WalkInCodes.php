@@ -15,17 +15,17 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session walk-in codes this browser was let in with (EVT-40, SEC-19): the code's id, its
- * secret and when it runs out, by the session, kept in the session store on the frontend's own server and
- * encrypted, as a held purchase is ({@see HeldPurchases}). The browser never holds the secret after the
- * landing. A code is kept across a sign-in, since a member scans it and then signs in to register; signing
- * out forgets it with the rest of the session. A code no press has gone through with is kept until the
- * moment it runs out, and any read of the keeper past that moment drops it. Once a press with it has gone
- * through, a registration made or a purchase opened ({@see self::pressed()}), time no longer drops it, so
- * a person who pays or comes back after its minutes is still shown that they are on the roster. Either is
- * forgotten once the person's page has said they are on the roster, once the server refuses it, and once
- * its read says it is not there or not this person's. The oldest goes first where a browser keeps more
- * than a few.
+ * The session walk-in codes this browser was let in with: the code's id, its secret and when it runs out, by the
+ * session, kept in the session store on the frontend's own server and encrypted, as a held purchase is ({@see
+ * HeldPurchases}) (EVT-40, SEC-19).
+ *
+ * The browser never holds the secret after the landing. A code is kept across a sign-in, since a member scans it
+ * and then signs in to register; signing out forgets it with the rest of the session. A code no press has gone
+ * through with is kept until the moment it runs out, and any read of the keeper past that moment drops it. Once a
+ * press with it has gone through, a registration made or a purchase opened, time does not drop it, so a person who
+ * pays or comes back after its minutes is still shown that they are on the roster. Either is forgotten once the
+ * person's page has said they are on the roster, once the server refuses it, and once its read says it is not there
+ * or not this person's. The oldest goes first where a browser keeps more than a few.
  */
 final readonly class WalkInCodes
 {
@@ -47,8 +47,6 @@ final readonly class WalkInCodes
     /**
      * Keep the code just read for its session, in place of one kept before for it.
      *
-     * @param  string  $sessionId  The session.
-     * @param  string  $codeId  The code's id.
      * @param  string  $secret  The code's secret, from the address the card drew.
      * @param  \DateTimeImmutable  $expiresAt  When the code runs out, as its read says.
      */
@@ -62,9 +60,7 @@ final readonly class WalkInCodes
 
     /**
      * Mark the code kept for a session as one a press has gone through with, a registration made or a
-     * purchase opened: time no longer drops it.
-     *
-     * @param  string  $sessionId  The session.
+     * purchase opened: time does not drop it from then on.
      */
     public function pressed(string $sessionId): void
     {
@@ -79,7 +75,6 @@ final readonly class WalkInCodes
     /**
      * The code kept for a session, as a call that registers carries it.
      *
-     * @param  string  $sessionId  The session.
      * @return ?WalkInCodeInput Null where this browser keeps none for it.
      */
     public function find(string $sessionId): ?WalkInCodeInput
@@ -92,7 +87,6 @@ final readonly class WalkInCodes
     /**
      * Forget the code kept for a session where the server refused it.
      *
-     * @param  string  $sessionId  The session.
      * @param  Refusal  $refusal  The server's refusal of a call that carried it.
      */
     public function forgetWhereRefused(string $sessionId, Refusal $refusal): void
@@ -104,8 +98,6 @@ final readonly class WalkInCodes
 
     /**
      * Forget the code kept for a session.
-     *
-     * @param  string  $sessionId  The session.
      */
     public function forget(string $sessionId): void
     {
@@ -158,8 +150,6 @@ final readonly class WalkInCodes
     /**
      * The amount drawn as the server takes it back, `expectedTotal` of a registration with the code; null
      * for an amount in no currency, which no read of the server gave and so is not sent.
-     *
-     * @param  Money  $amount  The amount drawn.
      */
     public static function expected(Money $amount): ?MoneyInput
     {
@@ -168,8 +158,6 @@ final readonly class WalkInCodes
 
     /**
      * An amount as the form of the page that drew it carries it back: "3500 USD", or "0" for nothing to pay.
-     *
-     * @param  Money  $amount  The amount drawn.
      */
     public static function shownAs(Money $amount): string
     {

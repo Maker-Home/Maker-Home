@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/notifications/texts`: the form that confirms the person's phone number and gives consent
- * to texts (MSG-9, D94, D230), a form's own page, which the Notifications page opens in a
+ * to texts (MSG-9), a form's own page, which the Notifications page opens in a
  * modal over itself. Each step is drawn here, at this one address, as {@see TextConsentSteps} keeps it:
  * first the number texts would go to, the person's own phone number from their record (`readPerson`),
  * with Continue, which asks for a code; then the field for the code, with Confirm and "Send a new code";

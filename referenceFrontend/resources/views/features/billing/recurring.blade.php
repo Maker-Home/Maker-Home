@@ -6,7 +6,7 @@
     the list. `from` is the page it is drawn on (App\Http\Controllers\Portal\Store\RecurringPage), where End
     and Stop go back to; drawn anywhere but the Store, the card links to the Store. On a phone the list is a
     stack of blocks. The Amount reads Included while an item is included with the member's plan. A row the
-    server says may be renewed that was included and is no longer says until when it is theirs, with Keep it,
+    server says may be renewed that was included and is not now says until when it is theirs, with Keep it,
     which opens the modal that keeps it (App\Http\Controllers\Portal\Store\ShowKeepRecurringItem) and
     names the same parts End does, so its save redraws the card in place.
 
@@ -14,7 +14,7 @@
     (public/assets/parts.js): each names the parts of that page its answer redraws, which the page gives as
     `target` (the card first, then what else on the page shows what recurs), and keeps its "are you sure",
     since it ends something. Its refusal is drawn in the row of the item it was about, which the form names
-    (EndRecurringItem::ITEM), or above the list where that item is no longer in it. Each End and Stop
+    (EndRecurringItem::ITEM), or above the list where that item is not in it. Each End and Stop
     carries its row's version tag as the list read it, but the one refused carries what the kit keeps for
     it (App\Support\Admin\RecordTags).
 

@@ -4,7 +4,7 @@
     own form and carries the reauthentication's id alone, never a field of the change. No link is offered where the
     reauthentication also asks the password in use: a person who has a password changes it, or their sign-in address,
     only with it (SEC-59). It is a step of signing in, so it is a page of its own and is never sent in place
-    (docs/codingStandards.md, Pages). $reauthentication is the reauthentication, $action where the form posts.
+    (`codingStandards.md`, Pages). $reauthentication is the reauthentication, $action where the form posts.
 --}}
 @php($linkOffered = ! $reauthentication->passwordInUse && (in_array(\App\ApiClient\AuthenticationWay::EmailedLink, $reauthentication->ways, true) || in_array('emailedLink', $reauthentication->ways, true)))
 @if ($linkOffered)

@@ -25,16 +25,18 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /membership-invitation/{membershipInvitationId}/response`: Accept or Decline on the invitation's page
- * (MEM-2, D271): Accept sends `acceptMembershipInvitation` with the date of birth typed, and,
- * where the page said a membership of the person's own ends, the refund the page showed, sent as it is: the
- * server refunds that or refuses it with the refund it would make now, and the page is drawn again from a
- * fresh read with those words at its top. Decline sends `declineMembershipInvitation`, with nothing. With the
- * link's token it first reads the invitation, for who invited them to which plan, then answers it. The answer
- * is kept in this browser's session for the invitation's page, since the link no longer works after it, and
- * the link's token is forgotten. A refusal goes back to the page in plain words with the date typed; one after
- * which the link does not work goes back to the page, which then says so. Where the browser holds no token for
- * the invitation, the page says to open the link again. The press goes with the version tag of the record the
- * form was drawn from ({@see RecordTags}), and a change made since is refused in the server's words.
+ * (MEM-2).
+ *
+ * Accept sends `acceptMembershipInvitation` with the date of birth typed, and, where the page said a membership of
+ * the person's own ends, the refund the page showed, sent as it is: the server refunds that or refuses it with the
+ * refund it would make now, and the page is drawn again from a fresh read with those words at its top. Decline
+ * sends `declineMembershipInvitation`, with nothing. With the link's token it first reads the invitation, for who
+ * invited them to which plan, then answers it. The answer is kept in this browser's session for the invitation's
+ * page, since the link stops working after it, and the link's token is forgotten. A refusal goes back to the page
+ * in plain words with the date typed; one after which the link does not work goes back to the page, which then says
+ * so. Where the browser holds no token for the invitation, the page says to open the link again. The press goes
+ * with the version tag of the record the form was drawn from ({@see RecordTags}), and a change made since is
+ * refused in the server's words.
  */
 final readonly class AnswerMembershipInvitation
 {
@@ -118,8 +120,6 @@ final readonly class AnswerMembershipInvitation
     /**
      * The refund the page showed of the person's own membership, as the form carries it; omitted where the
      * form carries none, as for a person who pays for no membership of their own.
-     *
-     * @param  Request  $request  The form.
      */
     private static function refundShown(Request $request): AcceptMembershipInvitationRequestRefundAmount|Omitted
     {

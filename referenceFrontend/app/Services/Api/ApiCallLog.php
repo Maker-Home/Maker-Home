@@ -13,24 +13,19 @@ use App\Support\Api\ServerTiming;
 use Illuminate\Http\Client\Response;
 
 /**
- * The calls to the API that one request of the frontend made, for the development bar (docs/design.md
- * D236, R571). It is one for the application and is begun again by each request that runs in a browser's
- * session ({@see CarryApiCalls}), with the calls of the request that redirected to it. Only the recording
- * transport writes here, and only once the log is begun, so a request that is not a browser's, or a
- * command, records nothing.
+ * The calls to the API that one request of the frontend made, for the development bar (SEC-19, LOG-3).
  *
- * A request in a browser's session begins it keeping: each call it makes is then given an id
- * that cannot be guessed, and what the bar opens of it ({@see ApiCallDetail}) is held here until the
- * request ends, when {@see CarryApiCalls} keeps it for the session where the person has the bar drawn.
- *
- * It holds when the request started, so a call is placed on the request's timeline from the moment it went
- * out, and the length of the request that redirected here, whose calls it carries, so they are placed on
- * that request's own.
- *
- * A call sent alone is recorded here whole ({@see recordAlone()}), by the recorder of the client's calls
- * and by the renewal of the person's token, so its start, its time, its id and the server's account of its
- * time are worked out in one place. A renewal made while a call waits to go out is a call of its own: the
- * call that waited on it is placed after it and given only its own time, so no time is counted twice.
+ * It is one for the application. The one step that begins it is the middleware of a browser's session
+ * ({@see CarryApiCalls}), with the calls of the request that redirected to it, and only the recording
+ * transport writes to it, only once it is begun, so a request that is not a browser's, or a command, records
+ * nothing. A request in a browser's session begins it keeping: each call it makes is then given an id that
+ * cannot be guessed, and what the bar opens of it is held here until the request ends and is kept for the
+ * session where the person has the bar drawn. It holds when the request started, so a call is placed on the
+ * request's timeline from the moment it went out, and the length of the request that redirected here, whose
+ * calls it carries, so they are placed on that request's own. A call sent alone is recorded here whole, so
+ * its start, its time, its id and the server's account of its time are worked out in one place. A renewal
+ * made while a call waits to go out is a call of its own: the call that waited on it is placed after it and
+ * given only its own time, so no time is counted twice.
  */
 final class ApiCallLog
 {
@@ -103,7 +98,6 @@ final class ApiCallLog
      * Add one call this request made, with what the bar opens of it where the request keeps that; nothing
      * where no request began the log.
      *
-     * @param  ApiCallRecord  $call  The call.
      * @param  ?ApiCallDetail  $detail  What the bar opens of it; null where it is not made.
      */
     public function record(ApiCallRecord $call, ?ApiCallDetail $detail = null): void
@@ -126,7 +120,6 @@ final class ApiCallLog
      * token) was recorded before it: this one is placed after it and its time is its own, without it.
      *
      * @param  string  $operation  The operation's id; empty where it is not known.
-     * @param  string  $method  The HTTP method.
      * @param  string  $path  The path, with each id in place.
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body as its fields, an opaque body, or null for none.
@@ -174,9 +167,7 @@ final class ApiCallLog
             : null);
     }
 
-    /**
-     * How many calls this request has made until now, to tell later which were made while one waited.
-     */
+    /** How many calls this request has made so far, to tell later which were made while one waited. */
     public function madeCount(): int
     {
         return count($this->made);
@@ -196,7 +187,6 @@ final class ApiCallLog
     /**
      * The refusal's code of an answer in the API's envelope.
      *
-     * @param  Response  $response  The answer.
      * @return ?string Null for a success, or an answer that is not the envelope (as OAuth's own refusal).
      */
     public static function refusalCode(Response $response): ?string
@@ -210,9 +200,7 @@ final class ApiCallLog
         return is_string($code) ? $code : null;
     }
 
-    /**
-     * Number a round of calls sent together, the next in this request.
-     */
+    /** Number a round of calls sent together, the next in this request. */
     public function nextRound(): int
     {
         return ++$this->rounds;
@@ -229,17 +217,13 @@ final class ApiCallLog
         return $at === null || $this->startedAt === null ? null : max(0.0, ($at - $this->startedAt) * 1000);
     }
 
-    /**
-     * How long this request has run until now, in milliseconds; null where its start is not known.
-     */
+    /** How long this request has run so far, in milliseconds; null where its start is not known. */
     public function pageMilliseconds(): ?float
     {
         return $this->since(microtime(true));
     }
 
-    /**
-     * How long the request that redirected here took, in milliseconds; null where it is not known.
-     */
+    /** How long the request that redirected here took, in milliseconds; null where it is not known. */
     public function carriedMilliseconds(): ?float
     {
         return $this->carriedMilliseconds;
@@ -267,7 +251,7 @@ final class ApiCallLog
      * How long a page waited for some calls, in whole milliseconds: each call sent alone for its own time,
      * and each round once, for the round's time.
      *
-     * @param  list<ApiCallRecord>  $calls  The calls.
+     * @param  list<ApiCallRecord>  $calls
      */
     private static function waited(array $calls): int
     {
@@ -284,17 +268,13 @@ final class ApiCallLog
         return $waited + array_sum($rounds);
     }
 
-    /**
-     * Whether this request keeps what the bar opens of each call.
-     */
+    /** Whether this request keeps what the bar opens of each call. */
     public function keeping(): bool
     {
         return $this->keeping;
     }
 
-    /**
-     * The bound on a body that is kept, in bytes.
-     */
+    /** The bound on a body that is kept, in bytes. */
     public function bodyMostBytes(): int
     {
         return $this->bodyMostBytes;

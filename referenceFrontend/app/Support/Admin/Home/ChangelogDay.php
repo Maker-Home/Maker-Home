@@ -11,7 +11,7 @@ namespace App\Support\Admin\Home;
 final readonly class ChangelogDay
 {
     /**
-     * @param  string  $day  The day the changes landed, as git's committer date in UTC: `2026-11-04`.
+     * @param  string  $day  The day the changes landed, as git's committer date in UTC, `Y-m-d`.
      * @param  list<ChangelogEntry>  $entries  Its changes, in the order the band draws them.
      */
     public function __construct(

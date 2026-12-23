@@ -22,12 +22,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /portal/security/personal-tokens`: make a personal token for one's own scripts (docs/design.md
- * POR-16, API-18, `makePersonalToken`), which asks for a reauthentication each time: the browser is sent to
+ * `POST /portal/security/personal-tokens`: make a personal token for one's own scripts (POR-16, API-18,
+ * `makePersonalToken`), which asks for a reauthentication each time: the browser is sent to
  * give one and the form is offered to send again once it is given (App\Services\Admin\Reauthentications). The
  * token is shown on the page that answers this request and on no other: it is never put in the session,
  * a log line or a later page, and the page is not stored (SEC-62).
- *
  * What it can do is the form's choice: everything the person can do, which sends no scopes, or only what
  * they choose, which sends the entry each area's select names (a changing entry includes its area's
  * reading, so it is sent alone) and each entry ticked beside them, the admin work. A choice of no area is
@@ -60,7 +59,6 @@ final readonly class MakePersonalToken
     public const string NO_AREA = 'Choose at least one area, or Everything you can do.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose token it is.
      * @param  FormOutcome  $outcome  Back to the security page, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  The security page.
@@ -76,8 +74,6 @@ final readonly class MakePersonalToken
 
     /**
      * Make the token and show it, once.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
@@ -101,7 +97,6 @@ final readonly class MakePersonalToken
     /**
      * What the token may do, as the form chose it: nothing sent for everything, or the entries chosen.
      *
-     * @param  Request  $request  The form.
      * @return list<MakePersonalTokenRequestScopes>|Omitted|ShownRefusal A refusal where no area is chosen or
      *                                                                   a value is not one of the choices.
      */

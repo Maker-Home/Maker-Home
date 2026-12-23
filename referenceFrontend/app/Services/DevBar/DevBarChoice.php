@@ -15,26 +15,22 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * Whether a person has the development bar drawn at the foot of each page (docs/design.md section 5.4,
- * API-27), a choice of Preferences, read and written in one place, and kept as the theme is
- * (App\Services\Theme\ThemeChoice).
+ * Whether a person has the development bar drawn at the foot of each page (SEC-19, API-27), a choice of
+ * Preferences, read and written in one place.
  *
- * It is kept twice. In this browser, in the cookie `__Host-mhDevBar`, which holds `on` or `off` and nothing
- * else, set as the theme's is (HttpOnly, Secure, SameSite=Lax, for the exact host with no Domain and the
- * path `/`, kept a year, and encrypted with the frontend's key by the web group's cookie step). And for a
- * signed-in person, in the frontend's app data for them ({@see FrontendAppData}), under the key `devBar`,
- * written by a merge that names that key alone, so the choice follows the person wherever they sign in.
- *
- * Every page reads the cookie and asks the API nothing for it. The app data comes with the read of who is
- * calling, the one the theme's choice reads on the same page, so one read a sign-in gives both. It is
- * taken on the first page after a sign-in, and the session then notes it was taken, so no later page takes
- * it again. The kept choice there wins over the cookie and is written to the cookie. A sign-in forgets the
- * note (App\Services\SignIn\SessionSignInStore). A read that could not be made notes nothing and is tried
- * on the next page. A value that is not `on` or `off`, in the cookie or the app data, is no choice. With
- * none, the bar is on on a development site and off everywhere else
- * ({@see EnvironmentName::drawsDevelopmentBarFromTheStart()}), and off on any site whose environment sets
- * `MH_DEV_BAR` to `off` ({@see self::OFF_KEY}), as the browser stage does. The choice is a signed-in person's: a page drawn for
- * nobody signed in draws no bar, whatever the cookie says. One instance serves one request.
+ * It is kept twice: in this browser, in the cookie `__Host-mhDevBar`, which holds `on` or `off` and nothing
+ * else, set as the theme's cookie is (HttpOnly, Secure, SameSite=Lax, for the exact host with no Domain and
+ * the path `/`, kept a year, encrypted with the frontend's key by the web group's cookie step), so every
+ * page reads the cookie and asks the API nothing for it; and, for a signed-in person, in the frontend's app
+ * data for them under the key `devBar`, written by a merge that names that key alone, so the choice follows
+ * the person wherever they sign in. The app data comes with the read of who is calling, so one read a
+ * sign-in gives this choice and the theme's. It is taken on the first page after a sign-in, and the
+ * session then notes it was taken; the kept choice wins over the cookie and is written to it. A sign-in
+ * forgets the note. A read that could not be made notes nothing and is tried on the next page. A value
+ * that is not `on` or `off`, in the cookie or the app data, is no choice. With none, the bar is on on a
+ * development site and off everywhere else, and off on any site whose environment sets `MH_DEV_BAR` to
+ * `off`, as the browser stage does. A page drawn for nobody signed in draws no bar, whatever the cookie
+ * says. One instance serves one request.
  */
 #[Scoped]
 final class DevBarChoice
@@ -67,8 +63,6 @@ final class DevBarChoice
     private ?bool $chosen = null;
 
     /**
-     * @param  FrontendAppData  $appData  The frontend's app data for the person.
-     * @param  SignedInSession  $signedIn  Whether someone is signed in.
      * @param  EnvironmentName  $environment  Where the frontend runs, for the start.
      * @param  Request  $request  The request, for its cookie and its session.
      * @param  QueueingFactory  $cookies  Where a cookie is queued for the answer.
@@ -163,7 +157,6 @@ final class DevBarChoice
      * Keep the signed-in person's choice: in this browser's cookie, and in the app data, naming that key
      * alone.
      *
-     * @param  bool  $on  Whether the bar is drawn.
      * @return bool Whether it was kept wherever it is kept: false where the server did not keep it for
      *              the person, the cookie still being written.
      */
@@ -182,11 +175,7 @@ final class DevBarChoice
         return $kept;
     }
 
-    /**
-     * Queue the cookie that keeps the choice in this browser.
-     *
-     * @param  bool  $on  Whether the bar is drawn.
-     */
+    /** Queue the cookie that keeps the choice in this browser. */
     private function queueCookie(bool $on): void
     {
         $this->cookies->queue(Cookie::create(self::COOKIE, $on ? self::ON : self::OFF, $this->clock->now()->getTimestamp() + self::COOKIE_SECONDS, '/', null, true, true, false, Cookie::SAMESITE_LAX));

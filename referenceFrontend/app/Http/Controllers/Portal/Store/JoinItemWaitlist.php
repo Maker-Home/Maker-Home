@@ -32,7 +32,6 @@ final readonly class JoinItemWaitlist
     public const string FORM = 'itemWaitlistJoin';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who joins.
      * @param  FormOutcome  $outcome  Back to the item's page.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.

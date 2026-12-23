@@ -1,5 +1,5 @@
 {{--
-    The page for a purchase this browser did not start, or that the server no longer has
+    The page for a purchase this browser did not start, or that the server does not have
     (App\Http\Controllers\Public\Join\JoiningPurchase::notHere): what is so, that nothing was charged
     unless a receipt came, and the way to start again.
 --}}

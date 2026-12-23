@@ -48,7 +48,6 @@ final readonly class Cancellations
     public const string FEE_KEPT = 'The materials fee is not refunded.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page.
      * @param  LinkedCancels  $linked  The linked registrations a refusal names, for the page drawn next.
      */
@@ -62,7 +61,6 @@ final readonly class Cancellations
      * Cancel, and go back to a page.
      *
      * @param  Request  $request  The form, with its idempotency key and the registration's version tag it was drawn with ({@see RecordTags}).
-     * @param  string  $registrationId  The registration.
      * @param  string  $form  The form's name on that page, as its refusal names it.
      * @param  string  $backTo  The page's address.
      * @param  ?ApiClient  $api  The API to cancel with: the link's, for the page a link opens; null for the person's own.

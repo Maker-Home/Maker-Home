@@ -26,7 +26,6 @@ use Illuminate\Http\Request;
 final readonly class SendNoShowAppeal
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The pages.
      * @param  Addresses  $addresses  The pages of a program and of a session.

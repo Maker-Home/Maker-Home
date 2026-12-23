@@ -8,14 +8,14 @@ use App\Services\Admin\FormOutcome;
 use Illuminate\Support\Arr;
 
 /**
- * A set chosen from many, drawn as a line of pills (<x-pills-field>, docs/codingStandards.md, Pages). Each
- * pill holds the fields that send its thing, by its shape: `name[]` with its id where the line names no
- * other, or the fields a line of its own gives for each type of thing (an area, a tool), each with the id
- * written in for {@see ID}. Beside them each pill carries its words ({@see NAMES}) and its type
+ * A set chosen from many, drawn as a line of pills (<x-pills-field>, `codingStandards.md`, Pages).
+ *
+ * Each pill holds the fields that send its thing, by its shape: `name[]` with its id where the line names
+ * no other, or the fields a line of its own gives for each type of thing (an area, a tool), each with the
+ * id written in for {@see ID}. Beside them each pill carries its words ({@see NAMES}) and its type
  * ({@see TYPES}), which the form's controller never reads, so a form drawn again from what was typed draws
  * its pills by name; and the line carries its shapes ({@see SHAPES}), so a thing picked with script off is
  * sent as one picked with script on.
- *
  * With script off, a pill's remove mark and the line's add control are buttons of the form, which send it
  * with {@see FIELD} naming what was pressed: `remove <line> <id>` draws the form again without that pill,
  * and `add <line> <search>` keeps what was typed and opens the line's search page, `add <line> <search> <id>`

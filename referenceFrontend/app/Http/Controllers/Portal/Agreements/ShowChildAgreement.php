@@ -31,24 +31,22 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/profile/children/{personId}/agreements/{documentId}/versions/{versionNumber}`: the page
- * on which a parent or guardian signs their part of their child's agreement (AGR-1, AGR-8,
- * W-87, CNT-7, `readDocument`, `readDocumentVersion`, `listPersonAgreements`), opened from Sign for {child}
- * on the child's page, from the notice that asks them to sign a new version, and from Still to sign on the
- * child's registrations. It comes back to where it was opened from ({@see ChildAgreementReturn}): the
- * child's registrations where its address names them, and the child's page otherwise. The title and the whole
- * text of the version the address names, drawn as that version is drawn ({@see VersionBody}), and at its
- * foot the guardian's part: the box that says they agree, their full legal
- * name, and Sign. Where the guardian's part is signed already, it says who has signed, in the words of
- * the agreements card ({@see MinorSignatures::sentence()}), and draws no form; where a
- * newer version has taken effect, it opens that one.
+ * on which a parent or guardian signs their part of their child's agreement (AGR-1, AGR-8, W-87, CNT-7,
+ * `readDocument`, `readDocumentVersion`, `listPersonAgreements`).
  *
- * The page is offered only for a person the guardian's own record names among their children: anyone
- * else is refused as the API refuses a person not reached, and the API is not asked (SEC-10). A link sent before agreements were
- * documents names a key in place of the document's id: an address that names no document the server
- * has, or one that need not be signed, goes to the child's page, which lists their agreements, with
- * the notice {@see ShowSignAgreement::MOVED}. A version that is not there is the not-found page; any other refusal, a document or version the person
- * may not view among them, is drawn in the server's words. The page is one element marked data-mh-modal-body, so the child's page
- * shows it in a modal, and signing redraws that page's card of agreements.
+ * It draws the title and the whole text of the version the address names, as that version is drawn
+ * ({@see VersionBody}), and at its foot the guardian's part: the box that says they agree, their full legal
+ * name, and Sign. Where the guardian's part is signed already, it says who has signed, in the words of the
+ * agreements card ({@see MinorSignatures::sentence()}), and draws no form; where a newer version has taken
+ * effect, it opens that one. It comes back to the page it was opened from ({@see ChildAgreementReturn}):
+ * the child's registrations where its address names them, and the child's page otherwise. The page is
+ * offered only for a person the guardian's own record names among their children: anyone else is refused
+ * as the API refuses a person not reached, and the API is not asked (SEC-10). An address that names a key
+ * in place of the document's id, a document the server has not, or one that need not be signed goes to the
+ * child's page, which lists their agreements, with the notice {@see ShowSignAgreement::MOVED}. A version
+ * that is not there is the not-found page; any other refusal, a document or version the person may not
+ * view among them, is drawn in the server's words. The page is one element marked data-mh-modal-body, so
+ * the child's page shows it in a modal, and signing redraws that page's card of agreements.
  */
 final readonly class ShowChildAgreement
 {
@@ -86,8 +84,7 @@ final readonly class ShowChildAgreement
      *
      * @param  Request  $request  The page's request, for the key of a form refused, which may name the child's registrations to come back to.
      * @param  string  $personId  The child's id.
-     * @param  string  $documentId  The agreement's document id; a key, in a link sent before.
-     * @param  string  $versionNumber  The version's number.
+     * @param  string  $documentId  The agreement's document id, or a key, which some links name.
      *
      * @throws NotFoundHttpException When the server has no such version to give.
      */
@@ -143,10 +140,9 @@ final readonly class ShowChildAgreement
     }
 
     /**
-     * The child's page, with the notice that the link no longer works, for an address that names no
+     * The child's page, with the notice that the link does not work, for an address that names no
      * agreement the server gives.
      *
-     * @param  Request  $request  The request.
      * @param  string  $personId  The child's id.
      */
     private function moved(Request $request, string $personId): RedirectResponse

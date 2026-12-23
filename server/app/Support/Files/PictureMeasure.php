@@ -8,8 +8,7 @@ use App\Enums\Files\FileRefusalReason;
 use App\Enums\Files\StoredFileType;
 
 /**
- * A picture's width and height, read from its own header and never by decoding it (docs/design.md
- * SEC-17): the one check of a picture sent, for a person's photo and an item's picture alike. A picture
+ * A picture's width and height, read from its own header and never by decoding it (SEC-17): the one check of a picture sent, for a person's photo and an item's picture alike. A picture
  * whose header gives no width and height of a type taken (PNG, JPEG, WebP), or more than the largest
  * taken, is refused; the stored files then decide its type from its bytes and hold it to its size.
  */
@@ -32,7 +31,6 @@ final readonly class PictureMeasure
     /**
      * Measure a picture, read from its start and left at its start.
      *
-     * @param  \SplFileObject  $picture  The picture.
      * @return array{0: int, 1: int}|FileRefused|null Its width and height; refused where its header gives
      *                                                none of a type taken, or more than the largest; null
      *                                                for one the stored files refuse anyway, empty or too

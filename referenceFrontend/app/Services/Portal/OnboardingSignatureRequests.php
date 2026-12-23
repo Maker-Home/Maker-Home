@@ -22,19 +22,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The signature requests of onboarding's steps of agreements (MEM-22, AGR-5, AGR-6): Show code to sign
- * and New code, each making a code for the person to scan with their own phone
- * (`createPersonSignatureRequest`, delivery `code`) and coming back to the person's page; Email the link,
- * a link sent to the address on record or to one typed (delivery `email`); Close, which forgets the code
- * and calls nothing; and what the page draws of them: the kit's code panel of the code this browser made
- * for the person, read from the person's requests (the include `signatureRequests` of `readPerson`), and the
- * line that says where the newest open link went.
+ * The signature requests of onboarding's steps of agreements (MEM-22, AGR-5, AGR-6): Show code to sign and
+ * New code, each making a code for the person to scan with their own phone (`createPersonSignatureRequest`,
+ * delivery `code`); Email the link, a link sent to the address on record or to one typed (delivery
+ * `email`); Close, which forgets the code and calls nothing; and what the page draws of them, the kit's
+ * code panel of the code this browser made for the person, read from the person's requests (the include
+ * `signatureRequests` of `readPerson`), and the line that says where the newest open link went.
  *
- * The code's secret, which the server gives once, is kept by the keeper the rosters use
- * ({@see SigningCodeKeeper}), under {@see self::SESSION} by the person, beside the agreement it asks, and
- * nowhere else: the page puts it only inside the address the script draws the QR code from. It is forgotten
- * once the code is read as anything else, when another code is made for the person, on Close, and with the
- * rest of the session on a sign-out.
+ * The code's secret, which the server gives once, is kept by the keeper the rosters use, by the person,
+ * beside the agreement it asks, and nowhere else: the page puts it only inside the address the script
+ * draws the QR code from. It is forgotten once the code is read as anything else, when another code is
+ * made for the person, on Close, and with the rest of the session on a sign-out.
  */
 final readonly class OnboardingSignatureRequests
 {
@@ -57,10 +55,6 @@ final readonly class OnboardingSignatureRequests
     private const int MINUTES = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  SigningCodeKeeper  $codes  Where the code is kept.
-     * @param  UrlGenerator  $urls  The person's page, the modal's, and the address a code opens.
-     * @param  FormOutcome  $outcome  Back to the page or the modal with a refusal, or with the sentence that a link was sent.
      * @param  IdempotencyKeys  $keys  The key each press carries.
      */
     public function __construct(
@@ -72,10 +66,8 @@ final readonly class OnboardingSignatureRequests
     ) {}
 
     /**
-     * The lines of the open code panel.
+     * The lines of the open code panel, for the name it is for and the minutes the code lasts.
      *
-     * @param  string  $name  The name it is for.
-     * @param  int  $minutes  How long the code lasts.
      * @return list<string>
      */
     public static function steps(string $name, int $minutes): array
@@ -88,9 +80,8 @@ final readonly class OnboardingSignatureRequests
     }
 
     /**
-     * What the panel says of a code signed through.
+     * What the panel says of a code signed through, for the name it was for.
      *
-     * @param  string  $name  The name it was for.
      * @param  ?string  $agreement  The agreement's title; null where the request names none.
      */
     public static function usedWords(string $name, ?string $agreement): string
@@ -98,11 +89,7 @@ final readonly class OnboardingSignatureRequests
         return $agreement === null || $agreement === '' ? $name.' signed.' : $name.' signed the '.$agreement.'.';
     }
 
-    /**
-     * What the panel says of a code that ended unsigned.
-     *
-     * @param  string  $name  The name it was for.
-     */
+    /** What the panel says of a code that ended unsigned, for the name it was for. */
     public static function endedWords(string $name): string
     {
         return 'The code ran out. '.$name.' hasn\'t signed.';
@@ -115,7 +102,6 @@ final readonly class OnboardingSignatureRequests
      * with what was typed.
      *
      * @param  Request  $request  The form, with the agreement, its idempotency key and, for an email, the address typed.
-     * @param  string  $personId  The person.
      */
     public function make(Request $request, string $personId): RedirectResponse
     {
@@ -146,7 +132,6 @@ final readonly class OnboardingSignatureRequests
      * the code runs out by itself.
      *
      * @param  Request  $request  The press, whose address says where the person's page was opened from.
-     * @param  string  $personId  The person.
      */
     public function close(Request $request, string $personId): RedirectResponse
     {
@@ -161,10 +146,8 @@ final readonly class OnboardingSignatureRequests
      * names that link's agreement, whose step's row says it. New code is drawn only where `permitted`.
      *
      * @param  Request  $request  The request, for the key New code carries.
-     * @param  string  $personId  The person.
      * @param  ?list<SignatureRequest>  $requests  The person's requests, newest first; null where the read gives none.
      * @param  bool  $permitted  Whether the caller may make a request.
-     * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, words: ?array{steps: list<string>, used: string, ended: string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, sent: ?string, sentAbout: ?string}
      */
@@ -202,8 +185,6 @@ final readonly class OnboardingSignatureRequests
      * The line of an emailed link: where it went, in part, or that it went to an address typed, when and
      * by whom. "Link sent to s•••@g•••.com at 9:58 by Sample Admin."
      *
-     * @param  SignatureRequest  $signatureRequest  The emailed request.
-     * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     private static function sentLine(SignatureRequest $signatureRequest, \DateTimeImmutable $now, \DateTimeZone $zone): string
@@ -221,10 +202,9 @@ final readonly class OnboardingSignatureRequests
     /**
      * The panel of the code kept for the person, with its lines: open with the address to draw while its
      * secret is kept, signed, or ended. The code is forgotten once the panel has said it was signed or
-     * ended, once its secret is no longer kept, or once it is not among the person's requests. Nothing is
+     * ended, once its secret has been dropped, or once it is not among the person's requests. Nothing is
      * forgotten where the requests are not given.
      *
-     * @param  string  $personId  The person.
      * @param  ?array{id: string, about: string, name: string, secret: ?string, expiresAt: ?int}  $kept  The code kept; null for none.
      * @param  ?list<SignatureRequest>  $requests  The person's requests; null where they are not given.
      * @return array{?array{state: CodePanelState, name: string, address: ?string, minutes: int}, ?array{steps: list<string>, used: string, ended: string}}

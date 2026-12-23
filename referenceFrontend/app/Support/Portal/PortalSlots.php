@@ -8,7 +8,7 @@ use App\Contracts\PooledReader;
 
 /**
  * The places in the portal that later packages fill without editing a view of this one
- * (docs/design.md section 12, POR-6): the cards of the home page, those that stand first among them, and
+ * (POR-6): the cards of the home page, those that stand first among them, and
  * the banners at the top of every portal page, where a payment problem is told until it is fixed (PAY-23).
  * A first card is one a person works from, as Utilities is: it stands above the calendar on a phone and
  * at the top of the side column on a wide screen, where the other cards stand below the calendar and
@@ -21,7 +21,7 @@ use App\Contracts\PooledReader;
  * A view is included with nothing passed to it; it asks for what it needs with `@inject` and draws
  * nothing when it has nothing for the person. A view that reads the API names the reader it draws from
  * ({@see PooledReader}), bound for the request, and the home asks every reader named before anything is
- * drawn ({@see self::readers()}), so their reads go out together. One instance lives for the application.
+ * drawn, so their reads go out together. One instance lives for the application.
  */
 final class PortalSlots
 {
@@ -163,7 +163,6 @@ final class PortalSlots
     /**
      * Keep the reader a view draws from.
      *
-     * @param  string  $view  The view.
      * @param  ?class-string<PooledReader>  $reader  The reader; null for none.
      *
      * @throws \LogicException When the reader is not a {@see PooledReader}.

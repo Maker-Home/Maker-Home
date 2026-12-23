@@ -23,18 +23,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The card "Check-in tablets" on a class's page (HW-11), in the class's options that the teaching
- * card opens and on the admin's session page alike: every check-in tablet, read from `listSessionCheckInTablets`, by name, with
- * its location and status where the server gives them (only to a person who may see hardware), and Point
- * here on one that is available, Release behind its "are you sure" on one pointed here, with "Pointed
- * here" beside its name, and "In use" on one that is neither. No tablet: "No check-in tablets are set
- * up." Where the person may not point a tablet at the class (the list refused for its permission, or the
- * class not one they may reach), the card stays, with one Point a tablet drawn disabled and "You can't
- * point a tablet at this class." Any other refusal of the list is drawn in the server's words.
+ * The card "Check-in tablets" on a class's page (HW-11): every check-in tablet, read from
+ * `listSessionCheckInTablets`, by name, with its location and status where the server gives them, and the
+ * press each takes.
  *
- * Each press acts in place: it goes back to the page it was pressed on, named by its route
- * ({@see BACK_TO}), and redraws the card, the part {@see PART}. A refusal is drawn in the row of the
- * tablet pressed, or at the top of the card where that row is gone. Neither operation takes an
+ * The location and status are given only to a person who may see hardware. A tablet that is available
+ * takes Point here, one pointed here takes Release behind its "are you sure" and says "Pointed here", and
+ * one that is neither says "In use". No tablet: "No check-in tablets are set up." Where the person may not
+ * point a tablet at the class (the list refused for its permission, or the class not one they may reach),
+ * the card stays, with one Point a tablet drawn disabled and "You can't point a tablet at this class." Any
+ * other refusal of the list is drawn in the server's words. Each press acts in place: it goes back to the
+ * page it was pressed on, named by its route, and redraws the card alone. A refusal is drawn in the row of
+ * the tablet pressed, or at the top of the card where that row is gone. Neither operation takes an
  * idempotency key: pointing a tablet pointed here already, or releasing one already released, changes
  * nothing.
  */
@@ -56,12 +56,7 @@ final readonly class CheckInTabletsCard
     private const string FORM = 'checkInTablet.';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  ApiClient  $api  The API, as the person signed in.
-     * @param  FormOutcome  $outcome  Back to the page, with the sentence or the refusal.
-     * @param  RefusalsForPeople  $refusals  A refusal of the list as a person reads it.
      * @param  Session  $session  What the last press left.
-     * @param  UrlGenerator  $urls  The presses' addresses and the page's.
      */
     public function __construct(
         private ApiPool $pool,
@@ -72,20 +67,15 @@ final readonly class CheckInTabletsCard
         private UrlGenerator $urls,
     ) {}
 
-    /**
-     * The name a tablet's press is refused under, so its refusal is drawn in its row.
-     *
-     * @param  string  $hardwareId  The tablet.
-     */
+    /** The name a tablet's press is refused under, so its refusal is drawn in its row. */
     public static function form(string $hardwareId): string
     {
         return self::FORM.$hardwareId;
     }
 
     /**
-     * The tablets, added to the request's pool, as {@see of()} reads them.
+     * The class's tablets, added to the request's pool.
      *
-     * @param  string  $sessionId  The class.
      * @return PendingCall<CheckInTabletList>
      */
     public function ask(string $sessionId): PendingCall
@@ -94,9 +84,8 @@ final readonly class CheckInTabletsCard
     }
 
     /**
-     * What the card draws.
+     * What the card draws for the class.
      *
-     * @param  string  $sessionId  The class.
      * @param  string  $routes  The prefix of the page's routes, a key of {@see PAGES}.
      * @param  ?PendingCall<CheckInTabletList>  $asked  The tablets, asked ({@see ask()}); null to read them here.
      * @return array{pointRefused: bool, refused: ?ShownRefusal, pressRefused: ?ShownRefusal, tablets: list<array{id: string, name: string, location: ?string, status: ?string, pointedHere: bool, available: bool, point: ?string, release: ?string, refusal: ?ShownRefusal}>}
@@ -139,8 +128,6 @@ final readonly class CheckInTabletsCard
      * Point an available tablet at the class, and go back to the page with what was done.
      *
      * @param  Request  $request  The form, and the route that names the page.
-     * @param  string  $sessionId  The class.
-     * @param  string  $hardwareId  The tablet.
      */
     public function point(Request $request, string $sessionId, string $hardwareId): RedirectResponse
     {
@@ -155,8 +142,6 @@ final readonly class CheckInTabletsCard
      * Release a tablet pointed at the class, and go back to the page with what was done.
      *
      * @param  Request  $request  The form, and the route that names the page.
-     * @param  string  $sessionId  The class.
-     * @param  string  $hardwareId  The tablet.
      */
     public function release(Request $request, string $sessionId, string $hardwareId): RedirectResponse
     {
@@ -167,12 +152,7 @@ final readonly class CheckInTabletsCard
             : $this->outcome->refused($request, $released, 'releaseCheckInTablet', self::form($hardwareId), $this->back($request, $sessionId));
     }
 
-    /**
-     * The page the press was made on, by the route's default.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $sessionId  The class.
-     */
+    /** The page the press was made on, by the route's default. */
     private function back(Request $request, string $sessionId): string
     {
         $page = $request->route(self::BACK_TO);

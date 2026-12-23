@@ -15,7 +15,6 @@ use App\Enums\DocumentNodeType;
 final readonly class DocumentNode
 {
     /**
-     * @param  DocumentNodeType  $type  What it is.
      * @param  list<DocumentNode>  $children  The nodes it holds, in order; none for text, a rule, a line break or a picture.
      * @param  string  $text  Text's own text, or a picture's description; empty for any other node.
      * @param  ?string  $url  A link's address; null for any other node.

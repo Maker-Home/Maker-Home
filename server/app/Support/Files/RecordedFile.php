@@ -7,8 +7,7 @@ namespace App\Support\Files;
 use App\Contracts\Capabilities\StoredObject;
 
 /**
- * One stored file as a database records it, for a backup of the files and its restore (docs/design.md
- * OPS-3, OPS-35): the plugin that keeps it and where, with the size and SHA-256 of what is kept, and the
+ * One stored file as a database records it, for a backup of the files and its restore (OPS-3, OPS-35): the plugin that keeps it and where, with the size and SHA-256 of what is kept, and the
  * file's own id and purpose, by which a person is told which file it is.
  */
 final readonly class RecordedFile

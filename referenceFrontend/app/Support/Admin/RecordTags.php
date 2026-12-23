@@ -9,32 +9,21 @@ use App\Services\Admin\AdminFeedback;
 use Illuminate\Http\Request;
 
 /**
- * The version a form was drawn from (API-26, D314): the `etag` of the record the form changes, as
- * the view that drew the form read it. The form carries it in the field {@see FIELD}, written by the kit
- * (`<x-modal-page>` and `<x-confirm-action>` take it as `etag`, any other form draws `<x-record-tag>`),
- * and the controller sends it back in `If-Match` as it was sent, read by {@see sent()} alone. The frontend
- * decides nothing of it: the server compares it, and refuses a save over a version changed since
- * (`changedSinceRead`), which the page draws in place in the server's words, with what was typed put back.
+ * The version a form was drawn from (API-26): the `etag` of the record the form changes, as the view that
+ * drew the form read it, carried in a field of the form and sent back in `If-Match` as it was sent.
  *
- * A form drawn again from what was sent goes on carrying the tag it was sent with, never the newer one
- * ({@see keptFromSending()}): after any refusal of the form that put back what was typed with its tag (one the
- * frontend made itself before sending, or the server's, `changedSinceRead` and `ifMatchNeeded` among them,
- * or one that keeps the form's idempotency key), and after a press of Add or Remove that sent the form back
- * to add or remove a row ({@see AdminFeedback::sentBack()}). What was typed was written against the version
- * the person opened, so a further press made over a change someone else made meanwhile is refused
- * `changedSinceRead`, and nothing is saved over a version they have not seen, until they open the record again
- * (the link the refusal offers), which draws the form afresh with the record's tag as it now stands. The
- * values a form carries as it was drawn, so that only what was typed otherwise is sent, are put back with the
- * tag where the form draws them from what was sent. Where an earlier call of a save of several calls saved
- * before a later one was refused, nothing of the tag is put back ({@see SeveralCallSave::refusedAfterSaving()}),
- * so the form carries the record's tag, and its values, as it now stands. A form kept while the person
- * confirms it is them keeps the tag with its other fields. A record the person was given no tag of, as for one who may change it and not read it, is drawn
- * with the field empty, and the empty tag is sent: the server asks none of such a caller.
- *
- * A form that saves several records at once, one call each, carries one tag for each, under the record's id
- * (`etag[<id>]`, `<x-record-tag>` given `of`), and the controller sends each record's own back. A form that saves
- * one record of another type beside its own, as a person's form saves the note admins keep on them, carries
- * that record's tag in a field of its own, which {@see sent()} is given.
+ * The frontend decides nothing of it: the server compares it and refuses a save over a version changed
+ * since (`changedSinceRead`), which the page draws in place in the server's words, with what was typed put
+ * back. A form drawn again from what was sent goes on carrying the tag it was sent with, never the newer
+ * one, since what was typed was written against the version the person opened: a further press over a
+ * change someone else made meanwhile is refused `changedSinceRead`, and nothing is saved over a version they
+ * have not seen until they open the record again, which draws the form afresh with the record's tag as it
+ * now stands. Where an earlier call of a save of several calls saved before a later one was refused, nothing
+ * of the tag is put back, so the form carries the record's tag, and its values, as it now stands. A record
+ * the person was given no tag of, as for one who may change it and not read it, is drawn with the field
+ * empty, and the empty tag is sent: the server asks none of such a caller. A form that saves several records
+ * at once carries one tag for each under the record's id (`etag[<id>]`), and one that saves a record of
+ * another type beside its own carries that record's tag in a field of its own.
  */
 final readonly class RecordTags
 {

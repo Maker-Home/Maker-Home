@@ -23,7 +23,6 @@ final readonly class OnboardingAgreements
      * it; empty otherwise.
      *
      * @param  list<PersonAgreement>  $agreements  Where the person stands in each agreement, as read.
-     * @param  Request  $request  The request, whose address names the agreement.
      * @return list<PersonAgreement>
      */
     public static function named(array $agreements, Request $request): array

@@ -21,11 +21,12 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * A donation added to something paid (PAY-18), for the part <x-feature::billing.donation-line> on the
- * member's side of a session's panel, on a session's held seats and on the join page: the donations it
- * offers, which are the donation items given once that the Donate page lists ({@see ShowDonate::given()}),
- * each set amount as a choice and "Other amount" for a price with no amount of its own; what a press
- * chose; and its words. What a donation costs, and whether it may be given, are the server's.
+ * A donation added to something paid (PAY-18), for the part <x-feature::billing.donation-line>: the
+ * donations it offers, what a press chose, and its words.
+ *
+ * The donations offered are the donation items given once that the Donate page lists, each set amount as a
+ * choice and "Other amount" for a price with no amount of its own. What a donation costs, and whether it
+ * may be given, are the server's.
  */
 final readonly class DonationLine
 {
@@ -48,7 +49,6 @@ final readonly class DonationLine
     public const string LINE_WORDS = 'Donation: ';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The currency an amount is typed in.
      */
     public function __construct(
@@ -85,7 +85,6 @@ final readonly class DonationLine
      * units of the organization's currency. A press that names no price, or an amount that cannot be
      * read, is refused with the words of an amount field, and nothing is sent.
      *
-     * @param  Request  $request  The press.
      * @return array{priceId: string, amount: ?int, currency: ?string}|ShownRefusal
      */
     public function chosen(Request $request): array|ShownRefusal
@@ -109,11 +108,7 @@ final readonly class DonationLine
         return ['priceId' => $priceId, 'amount' => $amount, 'currency' => $currency];
     }
 
-    /**
-     * Whether a priced line is a donation, which the line draws as "Donation: {item name}".
-     *
-     * @param  PricingQuoteLine  $line  The line.
-     */
+    /** Whether a priced line is a donation, which the line draws as "Donation: {item name}". */
     public static function isDonation(PricingQuoteLine $line): bool
     {
         return $line->type === InvoiceLineType::Donation;
@@ -122,7 +117,7 @@ final readonly class DonationLine
     /**
      * Whether some line of a price is a donation, so "No donation" is offered.
      *
-     * @param  list<PricingQuoteLine>  $lines  The lines.
+     * @param  list<PricingQuoteLine>  $lines
      */
     public static function given(array $lines): bool
     {
@@ -132,7 +127,6 @@ final readonly class DonationLine
     /**
      * An item's offered prices given once, each a set amount in words or null for "Other amount".
      *
-     * @param  Item  $item  The item.
      * @return list<array{id: string, words: ?string}>
      */
     private static function oncePrices(Item $item): array

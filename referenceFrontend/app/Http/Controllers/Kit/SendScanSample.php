@@ -14,13 +14,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /components/roster/scan`: a code sent by the live scan panel of the roster's parts
- * (ShowRosterParts). It answers as the teaching card does to a code accepted, "Sample Person is checked
- * in.", for any text but one that begins {@see self::EARLY}, which it answers as the card answers a scan
- * too early, with Check in under it (EVT-9); and to that Check in, the confirmation with no code, as the
- * card does, by asking for the code again. Each is kept for the next page as the card keeps its answer,
- * and the browser is sent back to the page. It keeps no code and calls nothing. It is served where
- * the component page is, and nowhere else (routes/web/kit.php).
+ * `POST /components/roster/scan`: a code sent by the live scan panel of the roster's parts.
+ *
+ * It answers as the teaching card does to a code accepted, "Sample Person is checked in.", for any text but one
+ * that begins {@see self::EARLY}, which it answers as the card answers a scan too early, with Check in under it
+ * (EVT-9); and to that Check in, the confirmation with no code, as the card does, by asking for the code again.
+ * Each is kept for the next page as the card keeps its answer, and the browser is sent back to the page. It keeps
+ * no code and calls nothing. It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class SendScanSample
 {

@@ -15,13 +15,14 @@ use Illuminate\Http\Response;
 /**
  * `GET /organization/logos/{organizationLogoId}/icon/{size}.png`: the installed portal's icon made from the
  * organization's logo, at one of the sizes the browsers ask for (POR-2; App\Enums\PortalIconSize).
- * Its route stands beside the logo's, outside the web group's steps, so it starts and reads no session and
- * sets no cookie, and the logo is read as {@see ShowOrganizationLogo} reads it, with the frontend's key and
- * no person's token. Each size is made when it is first asked for ({@see PortalIcon}) and kept in the
- * frontend's storage by the logo's id and the size, so a second request reads the file and asks the API
- * nothing; a logo set in place of another has an id of its own, so a kept icon never goes stale, and the
- * browser and the front may keep it for a year as they keep the logo. An unknown size, a refusal, an
- * earlier logo, and a logo that is no PNG, JPEG or WebP GD can decode are not found, with nothing kept.
+ *
+ * Its route stands beside the logo's, outside the web group's steps, so it starts and reads no session and sets no
+ * cookie, and the logo is read as {@see ShowOrganizationLogo} reads it, with the frontend's key and no person's
+ * token. Each size is made when it is first asked for ({@see PortalIcon}) and kept in the frontend's storage by the
+ * logo's id and the size, so a second request reads the file and asks the API nothing; a logo set in place of
+ * another has an id of its own, so a kept icon never goes stale, and the browser and the front may keep it for a
+ * year as they keep the logo. An unknown size, a refusal, an earlier logo, and a logo that is no PNG, JPEG or WebP
+ * GD can decode are not found, with nothing kept.
  */
 final readonly class ShowOrganizationLogoIcon
 {
@@ -42,7 +43,6 @@ final readonly class ShowOrganizationLogoIcon
     /**
      * The icon.
      *
-     * @param  string  $organizationLogoId  The logo.
      * @param  string  $size  The size, as the address names it (`192`, `512-maskable`).
      */
     public function __invoke(string $organizationLogoId, string $size): Response

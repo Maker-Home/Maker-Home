@@ -31,7 +31,6 @@ final readonly class ShowSendSetUpLink
 
     /**
      * @param  IdempotencyKeys  $keys  The key the form sends, kept across a refusal.
-     * @param  UrlGenerator  $urls  The press.
      * @param  PlanPeoplePages  $pages  The page it leads back to.
      * @param  Factory  $views  Blade.
      */

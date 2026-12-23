@@ -1,5 +1,5 @@
 {{--
-    One menu, for every area (docs/design.md section 13, POR-1): down the side of a wide screen for the
+    One menu, for every area (POR-1): down the side of a wide screen for the
     admin pages (`side`), along the top for the public and member pages (`top`). Its entries are
     <x-menu.entry>, alone or in an <x-menu.group>, which the layout draws from what the API offers the
     person; this draws no entry of its own.

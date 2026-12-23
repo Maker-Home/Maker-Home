@@ -13,8 +13,6 @@ final readonly class LocalPath
 {
     /**
      * Whether an address is a path on the frontend.
-     *
-     * @param  string  $url  The address.
      */
     public static function is(string $url): bool
     {
@@ -23,8 +21,6 @@ final readonly class LocalPath
 
     /**
      * The address when it is a path on the frontend, and the home page for anything else.
-     *
-     * @param  string  $url  The address.
      */
     public static function orHome(string $url): string
     {

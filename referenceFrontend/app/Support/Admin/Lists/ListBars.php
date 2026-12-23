@@ -108,7 +108,6 @@ final readonly class ListBars
      * {@see bar()} then reads each from its call. Who is calling is read first, alone, since every read after
      * it needs it.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  Its query, as its reader kept it.
      */
     public function ask(ListDeclaration $list, ListQuery $query): void
@@ -135,7 +134,6 @@ final readonly class ListBars
     /**
      * The bar over the list as its address stands.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  Its query, as its reader kept it.
      * @param  ?string  $view  The open view the address names (`view`), as the address gives it: a saved
      *                         view's id or a built-in view's key; null for none.
@@ -301,7 +299,6 @@ final readonly class ListBars
      * page included, where it may be carried ({@see ListUrl}), as {@see bar()} gives it to a list that
      * draws one, so the record's page steps through the list and Back leads to the page it was opened from.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  Its query, as its reader kept it.
      * @return array<string, string>
      */
@@ -318,7 +315,6 @@ final readonly class ListBars
      * ({@see ListFilter::onlyWith()}). A field a parameter of the list's route names, the record
      * whose list it is, is never dropped: the API decides, and its refusal is shown above the list.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  Its query, as its reader kept it.
      */
     public function shownOnly(ListDeclaration $list, ListQuery $query): ListQuery
@@ -351,8 +347,6 @@ final readonly class ListBars
     /**
      * Whether the person is shown a filter's field, so may set it: it asks no permission beyond the list's,
      * or they hold one of those it asks.
-     *
-     * @param  ListFilter  $filter  The filter.
      */
     public function shows(ListFilter $filter): bool
     {
@@ -363,9 +357,6 @@ final readonly class ListBars
      * Whether a value of the address's field of the open view ({@see ListDeclaration::VIEW}) can name a
      * view, read without asking the API: the shape of a saved view's id, or the key of a built-in view the
      * person is shown. Whether an id is a saved view the person is listed is known only once the bar is made.
-     *
-     * @param  ListDeclaration  $list  The list.
-     * @param  string  $view  The value.
      */
     public function namesView(ListDeclaration $list, string $view): bool
     {
@@ -385,7 +376,6 @@ final readonly class ListBars
      * Where the browser is sent where the reader had to mend the address: a field it dropped, an empty
      * one, or a value of the open view's field that names no view. The address then shows what is listed.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  array<array-key, mixed>  $asked  The address's query as the request gives it.
      * @param  ListQuery  $query  The query as kept, its fields the person is not shown dropped.
      * @param  ?string  $view  The open view's id or key kept from the address; null for none.
@@ -405,7 +395,6 @@ final readonly class ListBars
     /**
      * The list's address as kept: its query, its page and the open view.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  The query as kept.
      * @param  ?string  $view  The open view's id or key; null for none.
      */
@@ -418,7 +407,6 @@ final readonly class ListBars
      * The values of the parameters of the list's route, the record whose list it is, as its reader took
      * them from the path; none for most lists.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  Its query, as its reader kept it.
      * @return array<string, string>
      */
@@ -453,7 +441,6 @@ final readonly class ListBars
      * The Sort pill: "Sort", or "Sort: " and the order chosen, with a radio for the list's own order and
      * for each order, drawn disabled where the person is not shown it.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  The list's query.
      * @return ?BarPill Null where the list declares no order.
      */
@@ -478,7 +465,6 @@ final readonly class ListBars
     /**
      * One filter's pill.
      *
-     * @param  ListFilter  $filter  The filter.
      * @param  ListQuery  $query  The list's query.
      * @param  \Closure(array<string, ?string>): string  $url  The list's address with some fields changed.
      * @param  string  $here  The list's address as it stands, its path and query without the page, which the search of the roll is given.
@@ -582,7 +568,6 @@ final readonly class ListBars
      * that record: those whose parameter of the record is its id. None where the list has no report, or
      * the API refuses.
      *
-     * @param  ListDeclaration  $list  The list.
      * @param  array<string, string>  $fixed  The record whose list it is, by the parameters of the list's route; none for most lists.
      * @return list<SavedView>
      */
@@ -627,9 +612,6 @@ final readonly class ListBars
 
     /**
      * Whether a built-in view is shown: each field it sets is a filter or an order the person is shown.
-     *
-     * @param  ListDeclaration  $list  The list.
-     * @param  BuiltInView  $view  The view.
      */
     private function viewShown(ListDeclaration $list, BuiltInView $view): bool
     {
@@ -662,7 +644,7 @@ final readonly class ListBars
     }
 
     /**
-     * A range of days' pill, as every list's bar draws it and the kit's sample list too: its two day fields, "From" and "To", or "Before" where the second is the day
+     * A range of days' pill: its two day fields, "From" and "To", or "Before" where the second is the day
      * the range ends before; and where the operation takes a preset, its panel of modes, a preset or Custom
      * range. It says the preset by name ("Raised: Last 14 days", "Quarter to date", "Last quarter"), the
      * quarter where the days are exactly one calendar quarter ("Raised: Q3 2026"), or the days the range

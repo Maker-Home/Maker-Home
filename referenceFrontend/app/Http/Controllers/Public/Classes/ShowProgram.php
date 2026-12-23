@@ -43,49 +43,36 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /programs/{programId}/{words?}`: a program's one page (POR-8, POR-24, EVT-17), from
- * readProgram and listSessions, read in one round, which a card of the Classes page, a card of the member's
- * Classes page and every other link to a program lead to. It is one page for a visitor and a person signed
- * in alike, drawn in the public layout for a visitor and in the member's for a person signed in, as a
- * session's own page is drawn for both, and it is never opened in the modal. The words after the id are the
- * program's name's ({@see Addresses}); an address whose words differ, or that has none, is answered with a
- * permanent redirect to the address with the right words, the query kept. Any program not retired draws
- * whole, a program for members too, since nothing on it is secret.
+ * `GET /programs/{programId}/{words?}`: a program's one page, for a visitor and a person signed in alike, from
+ * readProgram and listSessions read in one round (POR-8, POR-24, EVT-17).
  *
- * The head: "All classes", the way back to the Classes page, the visitor's or the member's; the program's
- * name; and as marks its first category, or "Class", and who can come, "Members" first for a program for
- * members, as its card marks it. Then its picture where it has one, or the plain tile; the facts Length,
- * Who can come, Price and Member price, a fact with nothing to say not drawn, and no Price for a visitor
- * reading a program for members, since no visitor pays it; for a person signed in, Next class, a link to
- * that class's own page; and its description as text.
- *
- * Under it two cards. "Coming classes": each class of it still to come, the soonest first, its day and
- * time, with the seats as the calendar's line says them and Register, which opens the class's own page.
- * For a visitor the card carries the price a visitor pays large and the member's small under it, or "From"
- * the least where several levels are offered, or for a program for members the member's price with "For
- * members" under it, and a class of a program for members offers Sign in, which signs the visitor in and
- * comes back to the class's page. For a person signed in the facts carry the prices, and a person the server
- * says is outside who the program is for (`yours.missing` with the code `audienceExcludes`) sees Register
- * drawn disabled in the server's words (D312). The list is kept to the program alone, with no filter by
- * type, which would leave a class for members out (EVT-2).
- *
- * The second card, for a visitor, is "Request a date" with Sign in to ask, which signs the visitor in and
- * comes back to this page, where they ask (EVT-17): secondary while a class is coming, and primary where none
- * is, since then it is the page's one act. For a person signed in it is "I'm interested!", one of four, by
- * what the server's `yours` answers: the person is interested, and it says "You're interested" with the
- * days and times and Not interested (WithdrawSessionRequest); a class is coming, and it names its day with
- * Details, to the class's page; the person may ask, and it is the form ({@see RequestSession}); or anything
- * else that stops them, in the server's words, and nothing to press. A person outside who the program is
- * for sees "I'm interested!" drawn disabled in the server's words, and on a program for members, with a
- * class coming, its day and Register drawn disabled so, in place of Details. What the last press did, or
- * its refusal, is drawn at the top of that card, and each press redraws it in place ({@see self::SIDE}).
- *
- * For a person the summary of the program's reviews is given to, as an instructor of it or by a role that
- * reads every program's (readProgramReviewSummary, EVT-47), the card Reviews follows; a summary refused draws
- * nothing. Last, for both, the gallery Pictures from classes. For a visitor the head carries the page's
- * canonical address, a sentence of its description and its Open Graph tags (POR-24).
- *
- * A program the server does not have is the not-found page; any other refusal is drawn in the server's
+ * It is drawn in the public layout for a visitor and in the member's for a person signed in, as a session's own
+ * page is drawn for both, and it is never opened in the modal. The words after the id are the program's name's
+ * ({@see Addresses}); an address whose words differ, or that has none, is answered with a permanent redirect to the
+ * address with the right words, the query kept. Any program not retired draws whole, a program for members too,
+ * since nothing on it is secret. The head carries the way back to the Classes page, the visitor's or the member's,
+ * the program's name and its marks, then its picture or the plain tile, the facts Length, Who can come, Price and
+ * Member price, a fact with nothing to say not drawn, and no Price for a visitor reading a program for members,
+ * since no visitor pays it; for a person signed in, Next class, a link to that class's own page; and its
+ * description as text. Under it the card "Coming classes", each class still to come with the seats as the
+ * calendar's line says them and Register, which opens the class's own page: for a visitor the card carries the
+ * prices as the program's card says them, and a class of a program for members offers Sign in, which comes back to
+ * the class's page; for a person signed in the facts carry the prices, and a person the server says is outside who
+ * the program is for (`yours.missing` with the code `audienceExcludes`) sees Register drawn disabled in the
+ * server's words (`codingStandards.md`, Pages). The list is kept to the program alone, with no filter by type,
+ * which would leave a class for members out (EVT-2). The second card, for a visitor, is "Request a date" with Sign
+ * in to ask, which comes back to this page (EVT-17): secondary while a class is coming, and primary where none is,
+ * since then it is the page's one act. For a person signed in it is "I'm interested!", one of four, by what the
+ * server's `yours` answers: the person is interested, with the days and times and Not interested; a class is
+ * coming, with its day and Details; the person may ask, and it is the form ({@see RequestSession}); or anything
+ * else that stops them, in the server's words, and nothing to press. A person outside who the program is for sees
+ * "I'm interested!" drawn disabled in the server's words, and on a program for members, with a class coming, its
+ * day and Register drawn disabled so, in place of Details. What the last press did, or its refusal, is drawn at the
+ * top of that card, and each press redraws it in place. For a person the summary of the program's reviews is given
+ * to, as an instructor of it or by a role that reads every program's (readProgramReviewSummary, EVT-47), the card
+ * Reviews follows; a summary refused draws nothing. Last, for both, the gallery Pictures from classes. For a
+ * visitor the head carries the page's canonical address, a sentence of its description and its Open Graph tags
+ * (POR-24). A program the server does not have is the not-found page; any other refusal is drawn in the server's
  * words, for a visitor with the sign-in that comes back here, for a person signed in in the member's layout.
  */
 final readonly class ShowProgram
@@ -147,7 +134,6 @@ final readonly class ShowProgram
     /**
      * The page, or the redirect to its address with the right words.
      *
-     * @param  Request  $request  The request.
      * @param  string  $programId  The program's id, from the path.
      *
      * @throws NotFoundHttpException When the API answers that there is no such program.
@@ -211,10 +197,6 @@ final readonly class ShowProgram
      * A refusal of readProgram: the not-found page for a program the server does not have, else the
      * refusal in the server's words, in the layout of who is reading.
      *
-     * @param  Request  $request  The request.
-     * @param  Refusal  $refusal  The server's refusal.
-     * @param  bool  $signedIn  Whether a person is signed in.
-     *
      * @throws NotFoundHttpException When the API answers that there is no such program.
      */
     private function refused(Request $request, Refusal $refusal, bool $signedIn): Response
@@ -243,7 +225,6 @@ final readonly class ShowProgram
      * What the page draws for a person signed in alone: Next class, the card "I'm interested!" in one of
      * its four states, and the card Reviews where the summary is given.
      *
-     * @param  Request  $request  The request.
      * @param  Program  $program  The program, as readProgram answers it to the person.
      * @return array<string, mixed>
      */
@@ -290,7 +271,6 @@ final readonly class ShowProgram
     /**
      * The gallery Pictures from classes, each leading to its own page.
      *
-     * @param  Program  $program  The program.
      * @return list<array{picture: ProgramReviewPicture, href: string, alt: string}>
      */
     private function gallery(Program $program): array
@@ -322,7 +302,6 @@ final readonly class ShowProgram
      * no Price for a visitor reading a program for members, since no visitor pays it. Next class, which is a
      * link, is drawn after them for a person signed in.
      *
-     * @param  Program  $program  The program.
      * @param  bool  $signedIn  Whether a person signed in reads it.
      * @return list<array{label: string, value: string|list<string>}>
      */

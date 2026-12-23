@@ -43,7 +43,6 @@ final readonly class LeaveItemWaitlist
     public const string TURNED_DOWN = 'turnedDown';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page the press was made on.
      * @param  UrlGenerator  $urls  The pages.
      */

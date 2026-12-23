@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
  * `POST /portal/registrations/calendar-feed-url`: make the secret address of the person's own calendar
  * feed (EVT-14, API-23, `makeCalendarFeedUrl`), which stops the one before. It asks for
  * a recent reauthentication: the browser is sent back to the registrations page with the dialog, and the
- * form is sent again once it is given (App\Services\Admin\Reauthentications, D200). The address is a
+ * form is sent again once it is given (App\Services\Admin\Reauthentications, SEC-59). The address is a
  * credential: it is drawn in the card "Your calendar" on the page that answers this request and on no
  * other, and is never put in the session, a log line, a page's address or a later page; the page is not
  * stored (SEC-62).
@@ -30,7 +30,6 @@ final readonly class MakeCalendarFeedUrl
     public const string FORM = 'makeCalendarFeedUrl';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose feed it is.
      * @param  FormOutcome  $outcome  Back to the registrations page, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  The registrations page.
@@ -46,8 +45,6 @@ final readonly class MakeCalendarFeedUrl
 
     /**
      * Make the address and show it, once.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {

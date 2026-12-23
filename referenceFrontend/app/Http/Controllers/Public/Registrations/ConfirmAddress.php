@@ -18,16 +18,17 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /registrations/{registrationId}/address-confirmation`: the press on the page the button in a
- * registration's confirmation opens (EVT-4, SEC-32, `confirmRegistrationAddress`). With the
- * link's token, the server marks the address proven on every registration of the same purchase, and says
- * what it did with the account: gave the address as a sign-in address, moved the registrations to the
- * account already on file, or neither. It signs nobody in. It goes back to the page with that answer
- * kept for the next draw, and the page says it; a refusal goes back there in the server's words. Where the
- * server answers that it proved nothing, as for an address no longer the one the purchase was made with, the
- * press is refused beside its button in those words, and never said to be done. Where
- * the browser holds no token for the registration, the page says to open the button in the email again. It
- * sends no version tag: a second press changes nothing and is answered as the first.
+ * `POST /registrations/{registrationId}/address-confirmation`: the press on the page the button in a registration's
+ * confirmation opens (EVT-4, SEC-32, `confirmRegistrationAddress`).
+ *
+ * With the link's token, the server marks the address proven on every registration of the same purchase, and says
+ * what it did with the account: gave the address as a sign-in address, moved the registrations to the account
+ * already on file, or neither. It signs nobody in. It goes back to the page with that answer kept for the next
+ * draw, and the page says it; a refusal goes back there in the server's words. Where the server answers that it
+ * proved nothing, as for an address other than the one the purchase was made with, the press is refused beside its
+ * button in those words, and never said to be done. Where the browser holds no token for the registration, the page
+ * says to open the button in the email again. It sends no version tag: a second press changes nothing and is
+ * answered as the first.
  */
 final readonly class ConfirmAddress
 {
@@ -37,7 +38,7 @@ final readonly class ConfirmAddress
     /** The name the press's answer is kept under for the page's next draw. */
     public const string OUTCOME = 'registrationAddress';
 
-    /** What the page says where the server proved nothing: the address is no longer the registration's. */
+    /** What the page says where the server proved nothing: the address is not the registration's any more. */
     public const string NOT_MATCHED = 'Your email address was not confirmed: it is no longer the address this registration was made with.';
 
     /**
@@ -57,9 +58,6 @@ final readonly class ConfirmAddress
 
     /**
      * Confirm the address.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $registrationId  The registration the link is for.
      */
     public function __invoke(Request $request, string $registrationId): RedirectResponse
     {

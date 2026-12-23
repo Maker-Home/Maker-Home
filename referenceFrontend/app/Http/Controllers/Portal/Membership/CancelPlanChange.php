@@ -22,7 +22,6 @@ use Illuminate\Http\Request;
 final readonly class CancelPlanChange
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  Billing.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */

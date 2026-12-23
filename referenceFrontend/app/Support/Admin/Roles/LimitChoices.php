@@ -29,8 +29,6 @@ final readonly class LimitChoices
 
     /**
      * The name of the record a limit names, where it is among those read; null where it is not.
-     *
-     * @param  RoleGrantLimit  $limit  The limit.
      */
     public function nameOf(RoleGrantLimit $limit): ?string
     {

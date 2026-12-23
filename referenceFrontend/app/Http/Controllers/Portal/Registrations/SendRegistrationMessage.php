@@ -30,7 +30,6 @@ final readonly class SendRegistrationMessage
     public const string SENT = 'Message sent';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The thread.
      */
@@ -42,9 +41,6 @@ final readonly class SendRegistrationMessage
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $registrationId  The registration.
      */
     public function __invoke(Request $request, string $registrationId): RedirectResponse
     {

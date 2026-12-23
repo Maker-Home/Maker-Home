@@ -13,11 +13,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /components/modal`: the sample form sent. It answers as an admin form answers once the API has
- * (App\Services\Admin\FormOutcome), so the modal's answer is seen as a real form's is: with no name, a
- * refusal kept for the form's own page and the browser sent back to it with what was typed; with one,
- * the sentence that it was saved, and the browser sent on to the page of the kit's forms, which opens it. It
- * keeps nothing and calls nothing. It is served where the component pages are, and nowhere else (routes/web/kit.php).
+ * `POST /components/modal`: the kit's sample form sent.
+ *
+ * It answers as an admin form answers once the API has (App\Services\Admin\FormOutcome), so the modal's answer is
+ * seen as a real form's is: with no name, a refusal kept for the form's own page and the browser sent back to it
+ * with what was typed; with one, the sentence that it was saved, and the browser sent on to the page of the kit's
+ * forms, which opens it. It keeps nothing and calls nothing. It is served where the component pages are, and
+ * nowhere else (routes/web/kit.php).
  */
 final readonly class SaveSampleForm
 {
@@ -32,8 +34,6 @@ final readonly class SaveSampleForm
 
     /**
      * Answer the sending.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {

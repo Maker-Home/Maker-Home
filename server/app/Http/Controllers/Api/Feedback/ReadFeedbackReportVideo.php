@@ -14,13 +14,13 @@ use App\Support\Refusal;
 /**
  * Read the recording of a feedback report (ADM-19, CNT-3): its bytes, of the type they were kept
  * as, never to be guessed as another, under a policy that runs nothing, as an attachment that must not be
- * stored along the way. The admin's page of the report shows it. It is reached only through the report, by a
- * caller who may read reports, and is given to every such caller with nothing asked of the report's sender.
+ * stored along the way. It is reached only through the report, by a caller who may read reports, and is given
+ * to every such caller with nothing asked of the report's sender.
  */
 final readonly class ReadFeedbackReportVideo
 {
     /**
-     * @param  StoredFiles  $files  Gives the file.
+     * Holds what the operation needs.
      */
     public function __construct(private StoredFiles $files) {}
 

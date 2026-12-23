@@ -28,22 +28,24 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /registrations/{registrationId}`: the page the link that manages a registration opens
- * (EVT-4, EVT-7, SEC-32). It shows only what SEC-32 lets it: that one registration, read
- * with the link's token (`readRegistration`), never with the token of whoever is signed in through
- * this browser: the session, who is registered, how it stands and what was paid; and when and where, from
- * the session as anyone may read it (`readSession`). Until the address the confirmation went to is confirmed,
- * the server names nobody, and the page says where the name will show. Where the registration says it may still be canceled,
- * "Cancel my registration" opens a box that first says what is given back, by the session's terms. Once the
- * time it may be canceled until has passed, it says so and offers no cancel. The registration says what
- * it rests on and what depends on it (CERT-5), and the cancel box warns of the linked registrations it
- * cancels too ({@see LinkedCancels}), which this link alone does not cancel: the server's refusal says to sign in. Where the session lists Store items, a class its program's, Store items
- * opens the Store kept to them (EVT-45), which asks the person to sign in. Where this browser holds no token for
- * the registration, or the API no longer takes it, the page says to open the link from the email again.
- * Messages (EVT-46), read with the registration as its include `messages`: the thread with the class's
- * instructors newest first, its own person's messages as "You", "Your message" and Send, which acts in place
- * on the section ({@see SendManagedRegistrationMessage}), or "Messages closed {day}." once the class's time for
- * messages has passed; nothing for a session, which has no instructor.
+ * `GET /registrations/{registrationId}`: the page the link that manages a registration opens (EVT-4, EVT-7,
+ * SEC-32).
+ *
+ * It shows only what SEC-32 lets it: that one registration, read with the link's token (`readRegistration`), never
+ * with the token of whoever is signed in through this browser: the session, who is registered, how it stands and
+ * what was paid; and when and where, from the session as anyone may read it (`readSession`). Until the address the
+ * confirmation went to is confirmed, the server names nobody, and the page says where the name will show. Where the
+ * registration says it may still be canceled, "Cancel my registration" opens a box that first says what is given
+ * back, by the session's terms. Once the time it may be canceled until has passed, it says so and offers no cancel.
+ * The registration says what it rests on and what depends on it (CERT-5), and the cancel box warns of the linked
+ * registrations it cancels too ({@see LinkedCancels}), which this link alone does not cancel: the server's refusal
+ * says to sign in. Where the session lists Store items, a class its program's, Store items opens the Store kept to
+ * them (EVT-45), which asks the person to sign in. Where this browser holds no token for the registration, or the
+ * API does not take it, the page says to open the link from the email again. Messages (EVT-46), read with the
+ * registration as its include `messages`: the thread with the class's instructors newest first, its own person's
+ * messages as "You", "Your message" and Send, which acts in place on the section ({@see
+ * SendManagedRegistrationMessage}), or "Messages closed {day}." once the class's time for messages has passed;
+ * nothing for a session, which has no instructor.
  */
 final readonly class ShowManagedRegistration
 {
@@ -135,8 +137,6 @@ final readonly class ShowManagedRegistration
      * What may be done about the registration now, as the server says: cancel it; nothing, since it has
      * started; or nothing to say, for one canceled.
      *
-     * @param  Registration  $registration  The registration.
-     * @param  \DateTimeImmutable  $now  Now.
      * @return string One of `cancel`, `tooLate` and `none`.
      */
     private static function cancel(Registration $registration, \DateTimeImmutable $now): string
@@ -150,8 +150,6 @@ final readonly class ShowManagedRegistration
 
     /**
      * How the registration stands, in words.
-     *
-     * @param  Registration  $registration  The registration.
      */
     private static function stateWords(Registration $registration): string
     {
@@ -166,7 +164,6 @@ final readonly class ShowManagedRegistration
     /**
      * When and where, from the panel's own facts.
      *
-     * @param  SessionPanel  $panel  The session's words.
      * @return list<string>
      */
     private static function whenAndWhere(SessionPanel $panel): array

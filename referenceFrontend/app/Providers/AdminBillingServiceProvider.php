@@ -18,7 +18,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's billing (PAY-6, PAY-33, MIG-27, R636), in routes/web/adminBilling.php:
+ * The admin's billing (PAY-6, PAY-7, PAY-33, MIG-27), in routes/web/adminBilling.php:
  * the billing runs, the upcoming renewals and one payer's renewals. The menu offers Billing runs and
  * Upcoming renewals in the Money group, to a person who may view billing. The two
  * lists register their declarations ({@see UpcomingRenewalList}, {@see BillingRunList}), so their bars are

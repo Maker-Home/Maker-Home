@@ -9,19 +9,18 @@ use App\ApiClient\FrontendSignIn;
 use App\ApiClient\FrontendSignInState;
 
 /**
- * The frontend's addresses of an emailed link's pages, and the page a sign-in step's answer leads to
- * from them (API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199). Every link of the server's
- * sign-in pages lands here, at {@see LANDING}, whatever its type: a sign-in, reset or set-up link, the
- * link that confirms a new sign-in address or undoes a change of it, and the link that confirms an
- * address for messages; the landing sends the browser on to the page of the link's type
- * ({@see pageOf()}), an address that holds no secret. A result has no address of its own: each page
- * draws what its press did, and the page of a link that does not work says so where it stands.
+ * The frontend's addresses of an emailed link's pages, and the page a sign-in step's answer leads to from
+ * them (API-13, SEC-14, SEC-20, SEC-32, MEM-21).
  *
- * The pages of this part are named here once. The pages it leads to that other parts of the frontend
- * draw are named as plain paths, which is how the parts meet: the finish of a sign-in, the second
- * factor's step for a link and the sign-in form. Which page comes next is the server's answer read, never
- * a rule of signing in: `signedIn` finishes, `secondFactorNeeded` asks the factor for the link, and
- * `newPasswordNeeded` asks the password.
+ * Every link of the server's sign-in pages lands at one address, whatever its type: a sign-in, reset or
+ * set-up link, the link that confirms a new sign-in address or undoes a change of it, and the link that
+ * confirms an address for messages; the landing sends the browser on to the page of the link's type, an
+ * address that holds no secret. A result has no address of its own: each page draws what its press did,
+ * and the page of a link that does not work says so where it stands. The pages of this part are named
+ * here once. The pages it leads to that other parts of the frontend draw are named as plain paths, which
+ * is how the parts meet: the finish of a sign-in, the second factor's step for a link and the sign-in
+ * form. Which page comes next is the server's answer read, never a rule of signing in: `signedIn`
+ * finishes, `secondFactorNeeded` asks the factor for the link, and `newPasswordNeeded` asks the password.
  */
 final class LinkPaths
 {

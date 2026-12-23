@@ -18,7 +18,7 @@ final readonly class DocumentAudience
 {
     /**
      * @param  PeopleSetKey  $set  The set of people the document is shown to.
-     * @param  ?PeopleSetRecord  $record  The plan, role or certification the set names; null for a set that names none, or one no longer on record.
+     * @param  ?PeopleSetRecord  $record  The plan, role or certification the set names; null for a set that names none, or one not on record.
      */
     public function __construct(
         public PeopleSetKey $set,

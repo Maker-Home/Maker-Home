@@ -12,27 +12,24 @@ use App\ApiClient\PermissionKey;
  * read also asks a permission no operation asks as its own (`x-alsoAsks`), that permission, as data. The
  * entry is enabled exactly where the page's read answers the person. Whether the person may call one is
  * the permission the generated client states for it, held as the API answers (readCurrentToken, the read
- * of who is calling), asked once a request; the menu decides nothing itself (PRM-11).
- *
- *     (new AdminMenuEntry('Sessions', 'admin.sessions.index', 'readSessionNeighbors'))->in(AdminMenuGroup::Programs)->marked()
- *
- * Inside its group it stands by its label, the marked ones first (ADM-22).
+ * of who is calling), asked once a request; the menu decides nothing itself (PRM-11). Inside its group it
+ * stands by its label, the marked ones first (ADM-22).
  */
 final readonly class AdminMenuEntry
 {
     /** @var list<PermissionKey|string> The entry is offered to a person who may call any of these operations, or holds any of these permissions, and drawn disabled for any other; empty, offered to every signed-in person. */
     public array $operations;
 
-    /** The group it stands in, which {@see in()} names; null for none named, which the menu draws under More. */
+    /** The group it stands in; null for none named, which the menu draws under More. */
     public ?AdminMenuGroup $group;
 
-    /** Whether its group marks it as one most come for: it stands first in the group and is drawn in the kit's marked colour ({@see marked()}). */
+    /** Whether its group marks it as one most come for: it stands first in the group and is drawn in the kit's marked colour. */
     public bool $marked;
 
-    /** The part of its page the entry opens at, which a menu writes after `#` in its address ({@see at()}); null for the top of the page. */
+    /** The part of its page the entry opens at, which a menu writes after `#` in its address; null for the top of the page. */
     public ?string $fragment;
 
-    /** Whether it is drawn disabled for the person the menu is drawn for, as {@see AdminMenu::sectionsFor()} decides. */
+    /** Whether it is drawn disabled for the person the menu is drawn for. */
     public bool $disabled;
 
     /**
@@ -58,8 +55,6 @@ final readonly class AdminMenuEntry
 
     /**
      * The same entry in a group.
-     *
-     * @param  AdminMenuGroup  $group  The group it stands in.
      */
     public function in(AdminMenuGroup $group): self
     {
@@ -89,7 +84,7 @@ final readonly class AdminMenuEntry
 
     /**
      * The same entry as the menu draws it for a person who may call none of its operations: disabled, so
-     * that they learn the page exists and can ask for it (docs/codingStandards.md, Pages).
+     * that they learn the page exists and can ask for it (codingStandards.md, Pages).
      */
     public function disabledFor(): self
     {

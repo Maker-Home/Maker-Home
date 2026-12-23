@@ -23,15 +23,16 @@ use App\Support\Kit\PictureUrl;
 use App\Support\Sessions\RosterLine;
 
 /**
- * A session's roster (POR-12, EVT-9, EVT-10), for any page that takes
- * attendance: the registrations the server lists (`listSessionRegistrations`), the confirmed ones alone,
- * each with the check-in its row carries, by name; a check-in with no moment of
- * being checked in is a person who arrived and waits to sign what the class asks, each document of
- * which is the registration's own `toSign`. A person waiting, held unpaid or
- * canceled is not on it. The teaching card takes it from the read of the class, whose include `registrations`
- * is its first page, and goes on from its cursor where the roster holds more ({@see self::ofSession()}); any
- * other page reads one page, as large as a list gives, which holds every seat of a class. Nothing is worked out
- * here that the server does not answer.
+ * A session's roster (POR-12, EVT-9, EVT-10), for any page that takes attendance: the registrations the
+ * server lists (`listSessionRegistrations`), the confirmed ones alone, each with the check-in its row
+ * carries, by name.
+ *
+ * A check-in with no moment of being checked in is a person who arrived and waits to sign what the class
+ * asks, each document of which is the registration's own `toSign`. A person waiting, held unpaid or
+ * canceled is not on it. The roster is read either from the read of the class, whose include
+ * `registrations` is its first page, going on from its cursor where the roster holds more, or as one page,
+ * as large as a list gives, which holds every seat of a class. Nothing is worked out here that the server
+ * does not answer.
  */
 final readonly class RosterReader
 {
@@ -44,10 +45,7 @@ final readonly class RosterReader
     /** What is said in the roster's place to a person who may not see it. */
     public const string NOT_PERMITTED = 'You do not have permission to see this class\'s roster.';
 
-    /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
-     */
+    /** Reads in the request's pool. */
     public function __construct(
         private ApiPool $pool,
         private RefusalsForPeople $refusals,
@@ -56,7 +54,6 @@ final readonly class RosterReader
     /**
      * The roster's read, asked together with whatever else the page asks before it answers any.
      *
-     * @param  string  $sessionId  The session.
      * @return PendingCall<RegistrantList>
      */
     public function ask(string $sessionId): PendingCall
@@ -65,9 +62,8 @@ final readonly class RosterReader
     }
 
     /**
-     * The roster.
+     * The session's roster.
      *
-     * @param  string  $sessionId  The session.
      * @param  ?PendingCall<RegistrantList>  $asked  Its read, asked already ({@see ask()}); null to ask it now.
      * @return list<RosterLine>|ShownRefusal The lines by name; or the server's refusal of the read,
      *                                       `secondFactorNeeded` among them.
@@ -136,10 +132,8 @@ final readonly class RosterReader
     }
 
     /**
-     * One confirmed person on the roster, as the server lists them.
+     * One confirmed person on the roster, by their registration, as the server lists them.
      *
-     * @param  string  $sessionId  The session.
-     * @param  string  $registrationId  The registration.
      * @return Registrant|ShownRefusal|null The registration; the server's refusal of the read; or null
      *                                      where the roster has no confirmed registration of that id.
      */
@@ -158,11 +152,7 @@ final readonly class RosterReader
         return null;
     }
 
-    /**
-     * One line.
-     *
-     * @param  Registrant  $registrant  The registration, as the roster lists it, with its check-in.
-     */
+    /** One line, from the registration as the roster lists it, with its check-in. */
     private static function line(Registrant $registrant): RosterLine
     {
         $checkIn = $registrant->checkIn;

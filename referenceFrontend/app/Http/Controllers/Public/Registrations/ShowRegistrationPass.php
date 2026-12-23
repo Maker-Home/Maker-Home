@@ -16,19 +16,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /registrations/pass`: the page the session pass's link opens (EVT-33, EVT-35). The
- * link is `/registrations/pass?session=<eventId>#mhp_…`, and the pass is the part after `#`, which a browser
- * sends to no server: this controller never sees it, and the page draws it as a QR code in the browser
- * (public/assets/pass.js), sending it nowhere. The page asks no sign-in and is the same for anyone.
+ * `GET /registrations/pass`: the page the session pass's link opens (EVT-33, EVT-35).
  *
- * The one thing read here is the query's `event`. Where it is an id, the session is read as anyone may read
- * it (`readSession`, with no token, the signed-in person's included), and the page draws its title, its
- * day and time in the organization's time, and where it is held, in the public session page's
- * words ({@see SessionPanel}). Where the session is missing, malformed or refused, the page draws the pass
- * with no facts and says the details are in the confirmation email. Where the server says the class was
- * canceled or is over, the page says the pass no longer opens anything and draws neither the code nor
- * Print. Where it says the class moved, the page says the pass works at the new times. The address is a
- * link's landing ({@see SecretFields::LINK_LANDINGS}): it sends no referrer and is never
+ * The link is `/registrations/pass?session=<eventId>#mhp_…`, and the pass is the part after `#`, which a browser
+ * sends to no server: this controller never sees it, and the page draws it as a QR code in the browser
+ * (public/assets/pass.js), sending it nowhere. The page asks no sign-in and is the same for anyone. The one thing
+ * read here is the query's `event`. Where it is an id, the session is read as anyone may read it (`readSession`,
+ * with no token, the signed-in person's included), and the page draws its title, its day and time in the
+ * organization's time, and where it is held, in the public session page's words ({@see SessionPanel}). Where the
+ * session is missing, malformed or refused, the page draws the pass with no facts and says the details are in the
+ * confirmation email. Where the server says the class was canceled or is over, the page says the pass opens nothing
+ * and draws neither the code nor Print. Where it says the class moved, the page says the pass works at the new
+ * times. The address is a link's landing ({@see SecretFields::LINK_LANDINGS}): it sends no referrer and is never
  * kept as the previous address.
  */
 final readonly class ShowRegistrationPass
@@ -108,8 +107,6 @@ final readonly class ShowRegistrationPass
 
     /**
      * Its day and time, in the organization's time.
-     *
-     * @param  Session  $session  The session.
      */
     private function when(Session $session): string
     {
@@ -123,7 +120,6 @@ final readonly class ShowRegistrationPass
      * Where it is held, in the public session page's words: the area's name and its address, online, or
      * the words of a place elsewhere; nothing where the answer names no place.
      *
-     * @param  Session  $session  The session.
      * @return list<string>
      */
     private function where(Session $session): array

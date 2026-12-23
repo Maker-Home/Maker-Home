@@ -12,12 +12,12 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The form of what a certification carries (PRM-3, PRM-5, CERT-2), as its two steps read
- * it: the single permissions ticked, as a role's form sends them ({@see RoleForm}), and where they reach.
+ * The form of what a certification carries (PRM-3, PRM-5, CERT-2): the single permissions ticked, as a role's
+ * form sends them ({@see RoleForm}), and where they reach.
+ *
  * A form that does not hold a reach this frontend knows is refused here with nothing sent. On a
  * certification's page the group is a part of the page's one form, which draws beside it what it was drawn
- * with ({@see WITHIN_DRAWN}, {@see PERMISSIONS_DRAWN}), so a save sends it only where it changed ({@see changed()}).
- * Its refusals, and the key its save sends, go by the page's one form (CreateCertification::FORM).
+ * with, so a save sends it only where it changed; its refusals, and the key its save sends, go by that form.
  */
 final readonly class CertificationPermissionsForm
 {
@@ -59,7 +59,6 @@ final readonly class CertificationPermissionsForm
      * Of a certification's permissions, those its reach carries, which are all it gives: within an area or
      * a program, those that may be limited to that type; everywhere, all.
      *
-     * @param  PermissionGrid  $grid  The catalogue.
      * @param  list<string>  $permissions  The permissions it holds or is sent.
      * @param  GrantedWithin|string|null  $within  Its reach, as answered or sent.
      * @return list<string>
@@ -77,8 +76,6 @@ final readonly class CertificationPermissionsForm
 
     /**
      * What the form sent, or the refusal of a form that cannot be sent.
-     *
-     * @param  Request  $request  The form.
      */
     public static function read(Request $request): self|ShownRefusal
     {
@@ -94,8 +91,6 @@ final readonly class CertificationPermissionsForm
      * Whether what a certification's page sent of what it carries differs from what the page drew: its reach,
      * or the set of its permissions, in any order. False where the page drew no such group, or drew it
      * closed, so it sent nothing of it.
-     *
-     * @param  Request  $request  The page's form.
      */
     public static function changed(Request $request): bool
     {

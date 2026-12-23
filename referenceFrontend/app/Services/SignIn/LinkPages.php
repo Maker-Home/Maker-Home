@@ -23,30 +23,24 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * What the pages of an emailed link keep between them, and where each sends the browser once the API
- * has answered (API-13, SEC-20, SEC-32, D199).
+ * What the pages of an emailed link keep between them, and where each sends the browser once the API has
+ * answered (API-13, SEC-20, SEC-32).
  *
- * What the server said of the link opened in this browser is kept in the session under one key
- * ({@see OpenedLink}), from its landing until a press signs the browser in or does what the link is
- * for, or the server says the link does not work. No secret is ever kept: a link's secret, a password
- * and an address's answer pass in the body of one call and nowhere else. Every answer is a 303, so a
- * reload sends nothing twice.
- *
- * A result has no address of its own (docs/codingStandards.md, Pages). A press answers a redirect to its
- * form's own page, with what it did kept in the session for that one request, and the page draws it: a
- * link asked for ({@see sent()}), and an address confirmed, put back or confirmed for messages
- * ({@see done()}). A refusal that the link does not work goes back to the form's page too, the link
- * forgotten, and that page draws the one page that says so ({@see notWorking()}); one of this site's own
- * key (`permissionMissing`) is the sign-in form's own page for it, the one page every sign-in page
- * answers it with; any other is shown, in the API's words, on the page the form came from, through the
- * one place a refusal is kept for the next page ({@see AdminFeedback}).
- *
- * The landing draws no page at an address that holds a link's secret: a refusal or a failure is kept for
- * the landing's own address with no query, {@see LinkPaths::LANDING}, which draws the page that says the
- * link does not work with it, a key that may not sign people in included (S-14). A form drawn for another
- * opening than the link open now ({@see OpenedLink::isOpening()}) is sent nowhere: the browser goes to the
- * page of the link that is open, the page of its type, which names it, with a sentence that says nothing
- * was done.
+ * What the server said of the link opened in this browser is kept in the session under one key, from its
+ * landing until a press signs the browser in or does what the link is for, or the server says the link
+ * does not work. No secret is ever kept: a link's secret, a password and an address's answer pass in the
+ * body of one call and nowhere else. Every answer is a 303, so a reload sends nothing twice. A result has
+ * no address of its own (`codingStandards.md`, Pages): a press answers a redirect to its form's own page,
+ * with what it did kept in the session for that one request, and the page draws it. A refusal that the
+ * link does not work goes back to the form's page too, the link forgotten, and that page draws the one
+ * page that says so; one of this site's own key (`permissionMissing`) is the sign-in form's own page for
+ * it, the one page every sign-in page answers it with; any other is shown, in the API's words, on the page
+ * the form came from, through the one place a refusal is kept for the next page. The landing draws no page
+ * at an address that holds a link's secret: a refusal or a failure is kept for the landing's own address
+ * with no query, {@see LinkPaths::LANDING}, which draws the page that says the link does not work with it,
+ * a key that may not sign people in included (S-14). A form drawn for another opening than the link open
+ * now is sent nowhere: the browser goes to the page of the link that is open, the page of its type, which
+ * names it, with a sentence that says nothing was done.
  */
 final readonly class LinkPages
 {
@@ -72,10 +66,6 @@ final readonly class LinkPages
     public const string LANDING_FAILED = 'The member system could not open this link just now. Try again in a minute.';
 
     /**
-     * @param  Session  $session  The browser's session.
-     * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
-     * @param  FormOutcome  $outcome  How a press is answered: the one path.
-     * @param  Request  $request  The request being answered.
      * @param  Factory  $views  Blade, for the page that says a link does not work and the page of a key that may not sign people in.
      */
     public function __construct(
@@ -86,11 +76,7 @@ final readonly class LinkPages
         private Factory $views,
     ) {}
 
-    /**
-     * Keep what the server said of the link this browser opened, in place of any opened before.
-     *
-     * @param  OpenedLink  $opened  What it said.
-     */
+    /** Keep what the server said of the link this browser opened, in place of any opened before. */
     public function keep(OpenedLink $opened): void
     {
         $this->session->put(self::OPENED, $opened->toArray());
@@ -108,9 +94,7 @@ final readonly class LinkPages
         return is_array($kept) ? OpenedLink::fromStored($kept) : null;
     }
 
-    /**
-     * Forget the link this browser opened.
-     */
+    /** Forget the link this browser opened. */
     public function forget(): void
     {
         $this->session->forget(self::OPENED);
@@ -133,33 +117,25 @@ final readonly class LinkPages
         return $this->outcome->showKept($page);
     }
 
-    /**
-     * Whether the page is drawn after a form of another opening was sent, and so says nothing was done.
-     */
+    /** Whether the page is drawn after a form of another opening was sent, and so says nothing was done. */
     public function anotherOpeningWasSent(): bool
     {
         return $this->session->get(self::OTHER_OPENING) === true;
     }
 
-    /**
-     * Whether the page is drawn after a press that did what its link is for, and so says it is done.
-     */
+    /** Whether the page is drawn after a press that did what its link is for, and so says it is done. */
     public function wasDone(): bool
     {
         return $this->session->get(self::DONE) === true;
     }
 
-    /**
-     * Whether the page is drawn after a link was asked for from it, and so says one is on its way.
-     */
+    /** Whether the page is drawn after a link was asked for from it, and so says one is on its way. */
     public function wasSent(): bool
     {
         return $this->session->get(self::SENT) === true;
     }
 
-    /**
-     * Whether the page is drawn after the server said the link does not work, and so says so.
-     */
+    /** Whether the page is drawn after the server said the link does not work, and so says so. */
     public function notWorkingWasSaid(): bool
     {
         return $this->session->get(self::NOT_WORKING) === true;
@@ -224,10 +200,8 @@ final readonly class LinkPages
     }
 
     /**
-     * The page a press of the link or a password set from it leads to. Once the browser is signed in,
-     * the link is forgotten.
-     *
-     * @param  FrontendSignIn  $answer  The answer of the step.
+     * The page a press of the link or a password set from it leads to, by the answer of the step. Once the
+     * browser is signed in, the link is forgotten.
      */
     public function next(FrontendSignIn $answer): RedirectResponse
     {
@@ -272,7 +246,6 @@ final readonly class LinkPages
      * `permissionMissing` ({@see SignInWithPassword::refused()}); else back to the page the form came
      * from, with the refusal shown there.
      *
-     * @param  Refusal  $refusal  The API's refusal.
      * @param  string  $operation  The operation that refused, for the log.
      * @param  string  $backTo  The page the form came from.
      * @param  ?string  $form  The form it answered, on a page of several; null for the page's one.

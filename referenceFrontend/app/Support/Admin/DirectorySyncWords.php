@@ -12,8 +12,8 @@ use App\ApiClient\RefusalCode;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the Directory sync page, its form and a program's Synced program directory card say (docs/design.md
- * SLK-4, SLK-12): the part of the directory a directory sync follows, its channel by the chat service's
+ * What the Directory sync page, its form and a program's Synced program directory card say (SLK-4,
+ * SLK-12): the part of the directory a directory sync follows, its channel by the chat service's
  * own name, whether it removes people, its status, the choice of a program's directory, and the sentences
  * of the page, the form and the card.
  * Every word about a sync is worked out from what the API answered, and decides nothing.
@@ -144,8 +144,7 @@ final readonly class DirectorySyncWords
      * The part of the directory a sync follows: the part's words with its record's name, or with "No
      * longer on record" where the record it names is gone.
      *
-     * @param  DirectorySync  $sync  The directory sync.
-     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gave, by key; empty where it was refused.
+     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gave, by key; empty where the read was refused.
      */
     public static function directory(DirectorySync $sync, array $sets): string
     {
@@ -162,8 +161,6 @@ final readonly class DirectorySyncWords
 
     /**
      * A sync's channel, named with its chat service, as "{chat service}: {channel}".
-     *
-     * @param  DirectorySync  $sync  The directory sync.
      */
     public static function channel(DirectorySync $sync): string
     {
@@ -172,8 +169,6 @@ final readonly class DirectorySyncWords
 
     /**
      * Whether a sync removes the people who leave its part of the directory, in a word.
-     *
-     * @param  DirectorySync  $sync  The directory sync.
      */
     public static function removesPeople(DirectorySync $sync): string
     {
@@ -182,8 +177,6 @@ final readonly class DirectorySyncWords
 
     /**
      * A sync's status: OK, or what stopped its last sync, as the server worded it.
-     *
-     * @param  DirectorySync  $sync  The directory sync.
      */
     public static function status(DirectorySync $sync): string
     {
@@ -192,8 +185,6 @@ final readonly class DirectorySyncWords
 
     /**
      * The title of the confirm that stops a sync.
-     *
-     * @param  DirectorySync  $sync  The directory sync.
      */
     public static function stopTitle(DirectorySync $sync): string
     {
@@ -202,8 +193,6 @@ final readonly class DirectorySyncWords
 
     /**
      * What stopping a sync keeps and stops.
-     *
-     * @param  DirectorySync  $sync  The directory sync.
      */
     public static function stopSays(DirectorySync $sync): string
     {

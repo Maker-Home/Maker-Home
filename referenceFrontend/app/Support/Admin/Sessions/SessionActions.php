@@ -9,7 +9,7 @@ use App\ApiClient\SessionState;
 
 /**
  * What a session's page offers, from the state the API answers and whether it has ended
- * (docs/design.md W-39, W-54, EVT-8, EVT-15; decisions 2, 16, 17 and 25 of the sessions plan). The state
+ * (W-39, W-54, EVT-8, EVT-15). The state
  * is the server's and is never worked out here from the session's moments. It asks no permission: the
  * page draws each action it offers disabled for a person the API does not say may manage sessions.
  *

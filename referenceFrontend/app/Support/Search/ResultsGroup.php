@@ -9,8 +9,8 @@ use App\ApiClient\SearchGroupResults;
 use App\ApiClient\SearchResult;
 
 /**
- * One group as the results page draws it, and so as it shows under the search box (docs/design.md
- * D212): its lines with the past ones after the others, each part in the server's order, cut to the
+ * One group as the results page draws it, and so as it shows under the search box (ADM-13): its lines
+ * with the past ones after the others, each part in the server's order, cut to the
  * group's own limit, and whether there is more of it than is drawn, which "See all" then leads to. The
  * people found are the line most often wanted, so their group draws the most lines; sessions and invoices
  * draw fewer, and every other group fewer again. The server is asked for {@see ASKED} lines of each
@@ -23,7 +23,6 @@ final readonly class ResultsGroup
     public const int ASKED = 8;
 
     /**
-     * @param  SearchGroup  $group  The group.
      * @param  list<SearchResult>  $lines  The lines drawn, past ones last, never more than the group's limit.
      * @param  bool  $more  Whether the group has lines beyond those drawn.
      */
@@ -55,8 +54,6 @@ final readonly class ResultsGroup
 
     /**
      * The most lines a group draws on the results page.
-     *
-     * @param  SearchGroup  $group  The group.
      */
     public static function limitOf(SearchGroup $group): int
     {

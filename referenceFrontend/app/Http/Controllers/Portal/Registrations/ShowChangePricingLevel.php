@@ -35,7 +35,6 @@ use Illuminate\Http\Response;
  * gives back now, a sold-out one drawn disabled; where the server says the caller may not change it now, it
  * says why and draws the press disabled. A registration of someone else's is answered by the API as one that
  * does not exist.
- *
  * Where an option costs more, the page asks how it is paid (EVT-44, PAY-19). A person chooses their saved
  * card, `listPersonPaymentMethods`, which is charged at once, or another card, typed at the checkout; with no
  * saved card, the checkout alone. An admin or an instructor chooses to charge the payer's saved card, drawn

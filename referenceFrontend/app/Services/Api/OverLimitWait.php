@@ -9,13 +9,12 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
 
 /**
- * Whether a call of this request was refused for a rate limit (`overLimit`, SEC-48), and the longest
- * wait the server gave with such a refusal, in seconds, from its `Retry-After` ({@see OverLimitTransport}). The page
- * shell reads it to say once, at the top, that the person made too many requests and how long to wait, and every
- * refusal of the same code drawn in the page then says nothing of its own. Only a page's load is said so: a form sent
- * that is refused for a rate limit says it beside the form in the server's words, as any refusal of it is.
+ * Whether a call of this request was refused for a rate limit (`overLimit`, SEC-48), and the longest wait
+ * the server gave with such a refusal, in seconds, from its `Retry-After`.
  *
- * It is bound for the request.
+ * It is said once, at the top of the page, and every refusal of the same code drawn in the page then says
+ * nothing of its own. Only a page's load is said so: a form sent that is refused for a rate limit says it
+ * beside the form in the server's words, as any refusal of it is. It is bound for the request.
  */
 #[Scoped]
 final class OverLimitWait

@@ -30,7 +30,6 @@ final readonly class ShowNoShowAppeal
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiClient  $api  The API.
      * @param  NoShowAppealSubjects  $subjects  The registration and its class's day.
      * @param  PortalResponses  $responses  The page when the registration cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.

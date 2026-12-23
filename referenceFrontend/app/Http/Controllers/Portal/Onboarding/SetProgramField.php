@@ -49,7 +49,6 @@ final readonly class SetProgramField
     public const string EDIT_FORM = 'onboardingProgramField';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      */
@@ -89,7 +88,6 @@ final readonly class SetProgramField
     /**
      * What the operation takes for the one field named.
      *
-     * @param  Request  $request  The form.
      * @param  ?string  $programId  The program the page was opened from; null for none.
      * @param  string  $token  The field's token.
      * @return SetPersonProgramFieldsRequest|Refusal Malformed for a page opened with no program, or a token that names no field the step sets.
@@ -110,8 +108,6 @@ final readonly class SetProgramField
 
     /**
      * The emergency contact as typed; null where its name and its phone are both empty, which removes it.
-     *
-     * @param  Request  $request  The form.
      */
     private static function contact(Request $request): ?EmergencyContactInput
     {

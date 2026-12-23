@@ -12,7 +12,7 @@ use App\ApiClient\UnexpectedAnswer;
 /**
  * An answer about people the roles screens could not read, shown as the API's `unexpected` refusal is
  * and never as an error page (API-1, SEC-10): a holding or a holder that came without
- * the person it names whole, which the contract never allows (R129). The reason goes to the log with the
+ * the person it names whole, which the contract never allows. The reason goes to the log with the
  * refusal's developer message, through the one page that shows a refusal.
  */
 final class UnreadableResponse

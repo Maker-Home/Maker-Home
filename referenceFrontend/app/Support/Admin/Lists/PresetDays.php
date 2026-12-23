@@ -23,7 +23,6 @@ final readonly class PresetDays
     /**
      * The first and the last day a preset covers, both included, counted from today.
      *
-     * @param  DatePreset  $preset  The preset.
      * @param  \DateTimeImmutable  $today  Today, at its start, in the organization's time zone.
      * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
      */
@@ -45,7 +44,6 @@ final readonly class PresetDays
     /**
      * The days a preset covers today, as the bar says them: "Nov 19" for one day, "Oct 21 – Nov 19" for more.
      *
-     * @param  DatePreset  $preset  The preset.
      * @param  \DateTimeImmutable  $today  Today, at its start, in the organization's time zone.
      */
     public static function words(DatePreset $preset, \DateTimeImmutable $today): string
@@ -109,7 +107,6 @@ final readonly class PresetDays
     /**
      * One day as the bar writes it.
      *
-     * @param  \DateTimeImmutable  $day  The day.
      * @param  \DateTimeImmutable  $today  Today, whose year the day is written without.
      */
     private static function day(\DateTimeImmutable $day, \DateTimeImmutable $today): string
@@ -122,7 +119,6 @@ final readonly class PresetDays
      * the day N months or years before, that month's last day taken where it lacks today's day.
      *
      * @param  DatePreset  $preset  The count.
-     * @param  \DateTimeImmutable  $today  Today.
      */
     private static function countedFrom(DatePreset $preset, \DateTimeImmutable $today): \DateTimeImmutable
     {
@@ -143,7 +139,6 @@ final readonly class PresetDays
      * The first day of the week (from Sunday), month, quarter or year a day is in; the day itself for any
      * other unit.
      *
-     * @param  \DateTimeImmutable  $day  The day.
      * @param  string  $unit  `Week`, `Month`, `Quarter` or `Year`.
      */
     private static function startOf(\DateTimeImmutable $day, string $unit): \DateTimeImmutable

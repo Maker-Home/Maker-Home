@@ -101,7 +101,7 @@
 
     `lead`, a slot, is what leads the page, such as the headline block (<x-hero>): it is drawn first in
     the main region, flush under the header at the full width, and the page's own block follows it. A
-    page with no lead is drawn as it always was.
+    page with no lead starts with its own block.
 
     A layout that still draws its own navigation passes it as `navigation`, and the page is then drawn
     in the kit's own shell around it, with no header of this one's.
@@ -117,8 +117,8 @@
     title is drawn larger, to be read from a step away (.mh-shell--kiosk). A page
     that read the organization with the hardware's own client passes its logo as `organizationLogo`.
 
-    For a signed-in person who has it on, the foot of the page is the development bar (<x-feature::shell.dev-bar>, D236,
-    R571), with its own stylesheet and script: a choice of Preferences, on from the start on a development
+    For a signed-in person who has it on, the foot of the page is the development bar (<x-feature::shell.dev-bar>, SEC-19,
+    LOG-3), with its own stylesheet and script: a choice of Preferences, on from the start on a development
     site and off on any other (App\Services\DevBar\DevBarChoice, read from its cookie as the theme is).
     Where it is off neither is drawn nor loaded. For anyone signed in the bar stands in a part of its own,
     #devBar, empty where it is off, so that the choice of Preferences draws the bar or takes it away in

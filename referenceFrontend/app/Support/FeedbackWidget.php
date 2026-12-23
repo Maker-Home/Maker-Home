@@ -29,8 +29,6 @@ final readonly class FeedbackWidget
 
     /**
      * Where a file of the widget is kept; null for any name but the two.
-     *
-     * @param  string  $file  The file's name.
      */
     public function path(string $file): ?string
     {

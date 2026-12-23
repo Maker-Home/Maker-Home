@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/notifications/texts`: agree to texts (MSG-9, D94, `giveTextConsent`), at
+ * `PUT /portal/notifications/texts`: agree to texts (MSG-9, `giveTextConsent`), at
  * the number and under the version of the words the form showed. A number not confirmed as the person's,
  * or words changed since the form was drawn, are refused by the API; its words go back to the form's own
  * page, which then shows the words as they now stand, or, for a number not confirmed, starts again at
@@ -39,7 +39,6 @@ final readonly class GiveTextConsent
     public const string VERSION_FIELD = 'wordingVersion';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose consent it is.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  TextConsentSteps  $steps  Which step the form is at.
@@ -55,8 +54,6 @@ final readonly class GiveTextConsent
 
     /**
      * Send it.
-     *
-     * @param  Request  $request  The form's request.
      */
     public function __invoke(Request $request): RedirectResponse
     {

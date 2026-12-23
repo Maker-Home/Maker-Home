@@ -54,7 +54,6 @@ final readonly class ShowReferrals
     public const string FOR_MEMBERS = 'Referrals are for members in good standing.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, and their own record.
      * @param  CurrentPerson  $caller  What the read of who is calling says they may do on their own record.
      * @param  OrganizationTime  $organization  Whether the organization offers referrals.

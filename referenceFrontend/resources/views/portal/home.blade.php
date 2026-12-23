@@ -10,7 +10,7 @@
     The Announcements card ($announcements, announcements.card) stands at the top, over the calendar, and
     is not drawn where there is none.
 
-    The cards a person works from stand first with what is left to finish: the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Teaching
+    The cards a person works from stand first with what is left to finish: the first cards the portal's areas add (App\Support\Portal\PortalSlots::firstCards), as Teaching
     is. They are above the calendar on a phone and at the top of the side column on a wide
     screen. The other cards stand below the calendar on a phone and under the month on a wide screen.
 
@@ -23,14 +23,14 @@
     $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
     back to the home. What a person owes is on Billing, never here. $blockedUntil is the day a block from registering for missed classes ends, in words,
     while one holds; the warning at the top of the page says it on a phone and wide alike. $noShowWarning is the
-    warning for a missed class not yet acknowledged, first in To finish, and $noShowMissedOn the day its class
+    warning for a missed class that is not acknowledged, first in To finish, and $noShowMissedOn the day its class
     ended, in words; beside Acknowledge, Appeal where $noShowAppealOffered, which opens the appeal's form in
     the modal (EVT-22), or the appeal's status in words ($noShowAppealStatus) once one is on file.
 
     Every press acts in place (public/assets/parts.js). Keep membership redraws ShowHome::STANDING; To finish is the part ShowHome::TO_FINISH, always
     drawn and empty where nothing is left, which Acknowledge and Send the link again redraw, and Appeal and
     Sign now, which open their pages in the modal, redraw when they close. Each part is drawn as its contents,
-    so the column's gaps are as before. A session of the calendar opens its panel in the modal, which runs no
+    so the part adds no gap to the column. A session of the calendar opens its panel in the modal, which runs no
     script of its own, so the page loads assets/formFits.js, which shows the ways to pay of the member's side
     only while "Another card" is chosen.
 --}}

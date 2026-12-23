@@ -13,7 +13,7 @@ use App\ApiClient\RepeatSessionRequestRecurrence;
  * not repeat": weekly on the session's weekday, daily, every weekday, monthly on its numbered weekday, on the
  * last such weekday or on its day of the month, annually, or a custom rule the form's other fields give.
  * Each but custom is a rule of its own, worked out from the session's start ({@see RepeatStart}).
- * Every choice is drawn in this order, and those that do not fit the start are hidden ({@see fit()}).
+ * Every choice is drawn in this order, and those that do not fit the start are hidden.
  */
 enum RepeatPreset: string
 {

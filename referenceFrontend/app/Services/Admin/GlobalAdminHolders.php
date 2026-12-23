@@ -13,8 +13,9 @@ use App\Support\Admin\Roles\UnreadableResponse;
 
 /**
  * Who holds the global admin permission now, as the person is shown them (PRM-8): every page of
- * listPermissionHolders, up to {@see MOST_PAGES}, read for the card of who has command-line access to the
- * server and for the search its line of pills adds from, so the two offer the same people.
+ * listPermissionHolders, up to a bound of pages.
+ *
+ * It is one read for every place that offers those people, so each offers the same ones.
  */
 final readonly class GlobalAdminHolders
 {
@@ -24,9 +25,7 @@ final readonly class GlobalAdminHolders
     /** The most pages read, so one view's cost is bounded. */
     private const int MOST_PAGES = 20;
 
-    /**
-     * @param  ApiPool  $pool  The request's reads.
-     */
+    /** Reads in the request's pool. */
     public function __construct(private ApiPool $pool) {}
 
     /**

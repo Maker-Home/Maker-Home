@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * One part of the admin menu as a person is shown it ({@see AdminMenu::sectionsFor()}): a group under its
+ * One part of the admin menu as a person is shown it: a group under its
  * heading, drawn as a <details> element that is open or closed, or entries that stand with no heading,
  * such as the home page, a group left with one entry, or the whole of a short menu.
  */

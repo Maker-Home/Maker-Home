@@ -14,26 +14,20 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * The site's theme a person chose (docs/design.md section 5.4, API-27), read and written in one place.
+ * The site's theme a person chose (API-27), read and written in one place.
  *
- * It is kept twice. In this browser, in the cookie `__Host-mhTheme`, which holds one of the three words
- * and nothing else, set as the frontend's other cookies are (HttpOnly, Secure, SameSite=Lax, for the
- * exact host with no Domain and the path `/`, kept a year, and encrypted with the frontend's key by the
- * web group's cookie step): so the server draws each page in the theme at once, a visitor's choice is
- * kept, and so is the choice on a page drawn before the person is known. And for a signed-in person, in
- * the frontend's app data for them ({@see FrontendAppData}), under the key `theme` beside the tours taken,
- * written by a merge that names that key alone: so the choice follows the person wherever they sign in.
- *
- * Every page reads the cookie and asks the API nothing for it. The app data is read once a sign-in: the
- * first page drawn after a person signs in reads it (the one read of the app data a request makes, which
- * a guided tour on that page shares), and the session then notes it was read, so no later page reads it
- * for the theme. The kept choice there wins over the cookie and is written to the cookie. A sign-in
- * forgets the note (App\Services\SignIn\SessionSignInStore), so each person's choice is read at their own
- * sign-in. A read that could not be made notes nothing and is tried on the next page. A value that is not
- * one of the three words, in the cookie or the app data, is no choice; nobody's choice is dark. The choice
- * is a signed-in person's: a page drawn for nobody signed in, the public pages and the sign-in's, is light,
- * whatever the cookie says, and offers no control; the cookie waits for the next sign-in.
- * One instance serves one request.
+ * It is kept twice: in this browser, in the cookie `__Host-mhTheme`, which holds one of the three words and
+ * nothing else, set as the frontend's other cookies are (HttpOnly, Secure, SameSite=Lax, for the exact host
+ * with no Domain and the path `/`, kept a year, encrypted with the frontend's key by the web group's cookie
+ * step), so every page is drawn in the theme at once and asks the API nothing for it; and, for a signed-in
+ * person, in the frontend's app data for them under the key `theme`, written by a merge that names that key
+ * alone, so the choice follows the person wherever they sign in. The app data is read once a sign-in, on the
+ * first page drawn after it, and the session notes that it was read; the kept choice wins over the cookie
+ * and is written to it. A sign-in forgets the note, so each person's choice is read at their own sign-in. A
+ * read that could not be made notes nothing and is tried on the next page. A value that is not one of the
+ * three words, in the cookie or the app data, is no choice, and a person with no choice is shown dark. A
+ * page drawn for nobody signed in is light, whatever the cookie says, and offers no control. One instance
+ * serves one request.
  */
 #[Scoped]
 final class ThemeChoice
@@ -57,8 +51,6 @@ final class ThemeChoice
     private ?Theme $chosen = null;
 
     /**
-     * @param  FrontendAppData  $appData  The frontend's app data for the person.
-     * @param  SignedInSession  $signedIn  Whether someone is signed in.
      * @param  Request  $request  The request, for its cookie and its session.
      * @param  QueueingFactory  $cookies  Where a cookie is queued for the answer.
      * @param  ClockInterface  $clock  The time, for when the cookie runs out.
@@ -124,7 +116,6 @@ final class ThemeChoice
      * Keep the signed-in person's choice: in this browser's cookie, and in the app data, naming that key
      * alone.
      *
-     * @param  Theme  $theme  The theme chosen.
      * @return bool Whether it was kept wherever it is kept: false where the server did not keep it for
      *              the person, the cookie still being written.
      */
@@ -143,11 +134,7 @@ final class ThemeChoice
         return $kept;
     }
 
-    /**
-     * Queue the cookie that keeps the choice in this browser.
-     *
-     * @param  Theme  $theme  The theme.
-     */
+    /** Queue the cookie that keeps the choice in this browser. */
     private function queueCookie(Theme $theme): void
     {
         $this->cookies->queue(Cookie::create(self::COOKIE, $theme->value, $this->clock->now()->getTimestamp() + self::COOKIE_SECONDS, '/', null, true, true, false, Cookie::SAMESITE_LAX));

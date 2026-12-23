@@ -15,16 +15,16 @@ use App\Support\Admin\Roles\PowerWords;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * An area's stewards as holdings of roles (ACC-29, PRM-5): every holding that counts now of a
- * role given limited to the area, read from the list of holdings (listRoleGrants, a page of the largest size
- * at a time, up to {@see MOST_PAGES}), with what each role held there lets its holder do in the area, in the
- * words the Roles page gives a role ({@see PowerWords::of()}), counted over the permissions a holding limited to
- * an area can carry; and the roles a steward can be given, those that hold any such permission. Reading it
- * asks `system.role.view` of the person, which the list of holdings, the roles and the catalogue each ask; for
- * a person without it nothing is asked. The area's page draws its Stewards section from it, and the form that
- * gives a steward offers its roles.
+ * An area's stewards as holdings of roles (ACC-29, PRM-5): every holding that counts now of a role given
+ * limited to the area, with what each role held there lets its holder do in the area, and the roles a
+ * steward can be given.
  *
- * It is bound for the request, and asking it twice asks once.
+ * The holdings are read from the list of holdings (listRoleGrants, a page of the largest size at a time, up
+ * to a few pages). What a role lets a steward do is said in the words the Roles page gives a role, counted
+ * over the permissions a holding limited to an area can carry, and the roles a steward can be given are
+ * those that hold any such permission. Reading it asks `system.role.view` of the person, which the list of
+ * holdings, the roles and the catalogue each ask; for a person without it nothing is asked. It is bound
+ * for the request, and asking it twice asks once.
  */
 #[Scoped]
 final class AreaStewardRoles
@@ -42,7 +42,6 @@ final class AreaStewardRoles
     private bool $asked = false;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the person may read the roles.
      * @param  PermissionCatalogue  $catalogue  The permissions and the roles, in the words the Roles page gives them.
      */
@@ -52,9 +51,7 @@ final class AreaStewardRoles
         private readonly PermissionCatalogue $catalogue,
     ) {}
 
-    /**
-     * Whether the person may read the stewards' holdings.
-     */
+    /** Whether the person may read the stewards' holdings. */
     public function readable(): bool
     {
         return $this->access->mayCall('listRoleGrants');
@@ -81,7 +78,6 @@ final class AreaStewardRoles
      * The holdings of roles limited to an area, each with the words of what its role lets a steward do there,
      * and the roles a steward can be given; null where the person may not read them.
      *
-     * @param  string  $areaId  The area.
      * @return array{holdings: list<RoleGrant>, powers: array<string, string>, roles: list<Role>}|Refusal|null
      */
     public function of(string $areaId): array|Refusal|null
@@ -150,7 +146,6 @@ final class AreaStewardRoles
     /**
      * The holdings that count now limited to one area, up to {@see MOST_PAGES} pages of every holding.
      *
-     * @param  string  $areaId  The area.
      * @return list<RoleGrant>|Refusal
      */
     private function listGrants(string $areaId): array|Refusal

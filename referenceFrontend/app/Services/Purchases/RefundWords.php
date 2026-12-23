@@ -10,17 +10,15 @@ use App\Support\Admin\MoneyAmount;
 
 /**
  * Where the money of a purchase that was paid and could not be given is, as one sentence for the buyer
- * (PAY-24), drawn after the server's reason on the join page, the donation page and both
- * sides of a session. It works out nothing: the state and the amount are the purchase's `refund` as the
- * server answered it.
+ * (PAY-24), drawn after the server's reason.
+ *
+ * It works out nothing: the state and the amount are the purchase's `refund` as the server answered it.
  */
 final class RefundWords
 {
     /**
      * The sentence for the purchase's refund; null where the server gave none, or a state this page does
      * not know, so the page draws the reason alone.
-     *
-     * @param  Purchase  $purchase  The purchase as the server answered it.
      */
     public static function of(Purchase $purchase): ?string
     {

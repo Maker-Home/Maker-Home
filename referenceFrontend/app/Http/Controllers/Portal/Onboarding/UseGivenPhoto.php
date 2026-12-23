@@ -24,7 +24,6 @@ use Illuminate\Http\Request;
 final readonly class UseGivenPhoto
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
      */

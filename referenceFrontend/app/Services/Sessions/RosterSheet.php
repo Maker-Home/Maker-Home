@@ -17,26 +17,27 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * What one person's sheet of a roster draws (<x-feature::sessions.roster.sheet>, POR-12, EVT-9, EVT-24), the
- * page More on their row opens, for any page that takes attendance: the line of their marks and each act on
- * them, by their state at the session, in sections the sheet heads (Attendance, Sign, Completion,
- * Registration). The row's one button stands on the sheet too, in its section: Check in for a person not here
- * yet, Show code for one waiting to sign, Mark completed for one here where the page marks completion. Not here yet: No-show, or Undo no-show once marked. Arrived
- * and not checked in, waiting to sign or with nothing left: Undo arrival, which takes it back. Here: "Guests here" with Fewer and More where they
- * bring guests and the count may still change, Late and Left early, each drawn pressed while set and
- * sending the value it would change to, and Undo check-in; and, where the page marks completion, Did not
- * complete, which opens its form in the same dialog, or its Undo once marked, with the note under the line
- * and the note of an earlier class of the program the person did not complete (EVT-10). For a person waiting, above Undo, Email the link,
- * where the page gives where it sends ({@see self::email()}). Every act is one of the forms the row's marks
- * always posted to ({@see RosterActions}), at the addresses the page gives; this works nothing out of the
- * server's rules. Where the page says the person may not take the attendance, each act and each step of
- * the guests is drawn disabled with the kit's sentence (`permitted` false), in place of being left out
- * (docs/codingStandards.md, Pages). A refusal of one of them comes back to the sheet, in the server's words; a
- * Check in answered as too early (EVT-9) comes back as the server's question, which the sheet asks as the kit's
- * confirm, Check in anyway or Cancel, in place of a refusal.
+ * What one person's sheet of a roster draws (<x-feature::sessions.roster.sheet>, POR-12, EVT-9, EVT-10,
+ * EVT-24), the page More on their row opens, for any page that takes attendance: the line of their marks
+ * and each act on them, by their state at the session, in sections the sheet heads (Attendance, Sign,
+ * Completion, Registration).
  *
- * The page of a real roster ({@see self::page()}) reads the roster as the roster does, and
- * is drawn in the layout of the roster it was opened from, by the view sessions/rosterPerson.
+ * The row's one button stands on the sheet too, in its section: Check in for a person not here yet, Show
+ * code for one waiting to sign, Mark completed for one here where the page marks completion. Not here yet:
+ * No-show, or Undo no-show once marked. Arrived and not checked in, waiting to sign or with nothing left:
+ * Undo arrival, which takes it back. Here: "Guests here" with Fewer and More where they bring guests and
+ * the count may still change, Late and Left early, each drawn pressed while set and sending the value it
+ * would change to, and Undo check-in; and, where the page marks completion, Did not complete, which opens
+ * its form in the same dialog, or its Undo once marked, with the note under the line and the note of an
+ * earlier class of the program the person did not complete. For a person waiting, above Undo, Email the
+ * link, where the page gives where it sends. Every act is one of the forms the row's marks post to, at the
+ * addresses the page gives; this works nothing out of the server's rules. Where the page says the person
+ * may not take the attendance, each act and each step of the guests is drawn disabled with the kit's
+ * sentence (`permitted` false), in place of being left out (`codingStandards.md`, Pages). A refusal of one
+ * of them comes back to the sheet, in the server's words; a Check in answered as too early comes back as
+ * the server's question, which the sheet asks as the kit's confirm, Check in anyway or Cancel, in place of
+ * a refusal. The page of a real roster reads the roster as the roster does, and is drawn in the layout of
+ * the roster it was opened from.
  */
 final readonly class RosterSheet
 {
@@ -45,9 +46,7 @@ final readonly class RosterSheet
 
     /**
      * @param  OrganizationTime  $organization  The time zone the time of a check-in is written in.
-     * @param  RosterReader  $roster  The roster.
      * @param  Session  $sessionStore  A refusal of one of the sheet's acts.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private OrganizationTime $organization,
@@ -59,8 +58,6 @@ final readonly class RosterSheet
     /**
      * The page of one person's sheet on a real roster.
      *
-     * @param  string  $sessionId  The session.
-     * @param  string  $registrationId  The registration.
      * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, codeAt: \Closure(?string): string, permitted: bool}, completion?: ?string, completionForm?: ?string, notCompleted?: ?string, messages?: ?string, arrive?: ?array{action: string, key: string}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it, the key each of its forms carries, by the form's name, and the page of the person's code to sign Show code opens; where the page marks completion, the address Mark completed and Undo of Did not complete send to, the form that names the certifications where the class grants several, and the form of Did not complete; where the page offers it, the thread of messages with the person's side (EVT-46); and where the page offers it, Check in, with its key; a check-in from the sheet answered as too early gives Check in the server's question (`early`), which the sheet asks as the kit's confirm.
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
@@ -114,9 +111,8 @@ final readonly class RosterSheet
     }
 
     /**
-     * The sheet of one person.
+     * The sheet of one person, by their line.
      *
-     * @param  RosterLine  $line  The person.
      * @param  ?string  $checkIn  The address of their check-in, which Late, Left early,
      *                            the guests and each Undo of it send to; null where they have none.
      * @param  string  $noShow  The address No-show and Undo no-show send to.
@@ -164,7 +160,6 @@ final readonly class RosterSheet
      * "Did not complete {day}: {note}", and the latest earlier class's of the program, "Did not complete
      * {class}, {day}: {note}", for whoever teaches them now.
      *
-     * @param  RosterLine  $line  The person.
      * @return list<string>
      */
     private function notes(RosterLine $line): array
@@ -191,7 +186,6 @@ final readonly class RosterSheet
      * names the address, the server's words for it with what was typed and the document of the form it
      * answered (`faulted`, null for the form that names none). Null for a person not waiting.
      *
-     * @param  RosterLine  $line  The person.
      * @param  string  $action  Where Send sends.
      * @param  \Closure(string): string  $keyFor  The key a form carries, by the form's name.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
@@ -226,7 +220,6 @@ final readonly class RosterSheet
      * code to sign, or one for each document where more than one is left, each with its document and its title,
      * and whether the person may ask it. Null for a person not waiting.
      *
-     * @param  RosterLine  $line  The person.
      * @param  \Closure(?string): string  $codeAt  The page of the person's code to sign, asking a document where one is named.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
      * @return ?array{permitted: bool, forms: list<array{documentId: ?string, words: string, href: string}>}
@@ -249,8 +242,6 @@ final readonly class RosterSheet
      * not complete where its note is not given, which says it otherwise ({@see self::notes()}). A
      * person waiting reads what is left ({@see RosterLine::waitingLine()}); one who arrived with nothing
      * left is not here yet, until a second Check in checks them in.
-     *
-     * @param  RosterLine  $line  The person.
      */
     private function line(RosterLine $line): string
     {

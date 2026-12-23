@@ -107,7 +107,6 @@ final readonly class FileIntake
     /**
      * The first binary type of the purpose a file's first bytes are, if any.
      *
-     * @param  FilePurpose  $purpose  The purpose.
      * @param  string  $head  The file's first bytes.
      */
     private static function binaryType(FilePurpose $purpose, string $head): ?StoredFileType

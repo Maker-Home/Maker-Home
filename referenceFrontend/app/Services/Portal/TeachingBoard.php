@@ -28,17 +28,17 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What the instructor's card Classes you teach on the Teaching page reads (POR-12, EVT-18,
- * CERT-11): the programs whose list of instructors the person is on (`listPrograms` with their own id as
- * `instructorId`), each active or not, and, where there is any, their open offers to teach
+ * What the Teaching page reads for the instructor's card Classes you teach and for every person (POR-12,
+ * EVT-18, EVT-41, CERT-11).
+ *
+ * Classes you teach is the programs whose list of instructors the person is on (`listPrograms` with their
+ * own id as `instructorId`), each active or not, and, where there is any, their open offers to teach
  * (`listPersonTeachingOffers`), each under the row of its program with Withdraw. The card is not drawn
  * where the person is on no program's list, or who is calling cannot be read. A refused read of the
- * programs is the card's refusal; a refused read of the offers is drawn over its rows.
- *
- * What every person reads there (EVT-41): the organization's own words about teaching (readOrganization's
- * `aboutTeaching`, Markdown, read as every page reads the organization), and the person's open
- * applications to teach (`listPersonInstructorApplications`). A refused read of the applications is the
- * refusal of its card.
+ * programs is the card's refusal; a refused read of the offers is drawn over its rows. Every person reads
+ * the organization's own words about teaching (readOrganization's `aboutTeaching`, Markdown, read as every
+ * page reads the organization), and their open applications to teach
+ * (`listPersonInstructorApplications`). A refused read of the applications is the refusal of its card.
  */
 #[Scoped]
 final class TeachingBoard
@@ -53,11 +53,7 @@ final class TeachingBoard
     private ?PendingCall $askedApplications = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
-     * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
-     * @param  UrlGenerator  $urls  The rows' forms and presses.
      * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(

@@ -1,5 +1,5 @@
 {{--
-    The public area's layout (docs/design.md section 5.4), in the kit's shell (x-layouts.page): the
+    The public area's layout, in the kit's shell (x-layouts.page): the
     header with the brand, the public pages along the top (the home, whose calendar covers classes and
     sessions, the classes by program, which for a person signed in is their own Classes page, joining, and
     donating), and on the right the way in for a visitor or,

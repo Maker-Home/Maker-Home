@@ -8,11 +8,11 @@ use App\ApiClient\OpenedReauthenticationLink;
 use App\Support\Api\ShownRefusal;
 
 /**
- * A reauthentication's emailed link as it landed (SEC-59, R91): what the landing page found,
- * kept in the browser's session for the page the browser is sent on to, whose address holds no secret.
- * It holds what the API answered and never the link's secret: for a link opened here, the reauthentication it gives,
- * what is about to be done in the server's own words, and who was signed in when it was opened; for a
- * link that could not be opened, why.
+ * A reauthentication's emailed link as it landed (SEC-59): what the landing page found, kept in the
+ * browser's session for the page the browser is sent on to, whose address holds no secret. It holds what
+ * the API answered and never the link's secret: for a link opened here, the reauthentication it gives, what
+ * is about to be done in the server's own words, and who was signed in when it was opened; for a link that
+ * could not be opened, why.
  */
 final readonly class LinkLanding
 {

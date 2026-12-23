@@ -36,7 +36,6 @@ final readonly class ClosureDraft
     /**
      * @param  string  $startsAt  From, as the date-and-time field sent it.
      * @param  string  $endsAt  Until, as the date-and-time field sent it.
-     * @param  string  $reason  The reason.
      * @param  AnnouncementInput  $announcement  The announcement's fields, as typed and ticked; its own period and
      *                                           key are not its own, but the closure's.
      * @param  array<string, string>  $choices  The choice for each session, by its id: keep, cancel or askInstructor.
@@ -74,8 +73,6 @@ final readonly class ClosureDraft
 
     /**
      * The same closure with its announcement in place of the one it carried.
-     *
-     * @param  AnnouncementInput  $announcement  The announcement.
      */
     public function withAnnouncement(AnnouncementInput $announcement): self
     {
@@ -104,8 +101,6 @@ final readonly class ClosureDraft
 
     /**
      * The choice for one session: Keep where none was sent.
-     *
-     * @param  string  $sessionId  The session's id.
      */
     public function choiceFor(string $sessionId): string
     {
@@ -116,7 +111,6 @@ final readonly class ClosureDraft
      * The same closure with each of these sessions set to one choice.
      *
      * @param  list<string>  $sessionIds  The sessions.
-     * @param  string  $choice  The choice.
      */
     public function withAll(array $sessionIds, string $choice): self
     {

@@ -10,11 +10,11 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What a purchase's discount code says and takes on a public page (PAY-17, R622), for the
- * part <x-feature::billing.discount-code> on the join page and on a session's held seats: the field the code is typed in,
- * the two sentences a press leaves, and what is said where a press's outcome is not known. Whether a code
- * can be used, what it takes off and why one is refused are the server's alone: nothing here looks at a
- * code, counts a guess or keeps one.
+ * What a purchase's discount code says and takes on a public page (PAY-17): the field the code is typed in,
+ * the two sentences a press leaves, and what is said where a press's outcome is not known.
+ *
+ * Whether a code can be used, what it takes off and why one is refused are the server's alone: nothing here
+ * looks at a code, counts a guess or keeps one.
  */
 final class DiscountCodeWords
 {
@@ -36,31 +36,22 @@ final class DiscountCodeWords
     /** The refusals after which a press's outcome is not known. */
     private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected];
 
-    /**
-     * The code as typed, without the spaces around it; the server reads it in any case.
-     *
-     * @param  Request  $request  The press.
-     */
+    /** The code as typed in the press, without the spaces around it; the server reads it in any case. */
     public static function typed(Request $request): string
     {
         return trim(FormInput::text($request, self::FIELD));
     }
 
     /**
-     * What the last press left where it was a press of the part: one of its two sentences; null otherwise.
-     *
-     * @param  ?string  $done  What the last press of the page did.
+     * What the last press of the page left, when that press was the part's: one of its two sentences; null
+     * otherwise.
      */
     public static function doneOf(?string $done): ?string
     {
         return in_array($done, [self::APPLIED, self::REMOVED], true) ? $done : null;
     }
 
-    /**
-     * Whether a refusal leaves the press's outcome unknown, so the part says it may have gone through.
-     *
-     * @param  ShownRefusal  $refusal  The refusal.
-     */
+    /** Whether a refusal leaves the press's outcome unknown, so the part says it may have gone through. */
     public static function unsure(ShownRefusal $refusal): bool
     {
         return in_array($refusal->knownCode(), self::UNSURE, true);

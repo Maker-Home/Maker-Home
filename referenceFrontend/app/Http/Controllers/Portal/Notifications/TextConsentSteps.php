@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Notifications;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * Which step of agreeing to texts a browser is at (MSG-9, D230), kept in its session so
+ * Which step of agreeing to texts a browser is at (MSG-9), kept in its session so
  * that every step is drawn at the one address of the form's page, and a modal opened there draws each
  * step in itself. Three steps: the number with Continue, before anything was asked; the code, once one
  * was texted to the number; and the wording, once the API answered that the number is confirmed. A step

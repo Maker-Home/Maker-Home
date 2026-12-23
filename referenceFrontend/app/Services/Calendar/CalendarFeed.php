@@ -32,33 +32,27 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The calendar at the centre of the visitor's home, the member's home and `/sessions` (docs/design.md
- * EVT-2, EVT-28, POR-8), read from the server for one page. The span of days comes from the address and
- * today in the organization's time zone ({@see CalendarSpan}); everything else comes from the answer.
+ * The calendar of one page (EVT-2, EVT-26, EVT-28, POR-8), read from the server: the span of days comes
+ * from the address and today in the organization's time zone, and everything else from the answer.
  *
- * It calls listCategories for the chips, the most used first, then listSessions for the span, with each word of the address
- * passed on as a filter: Classes as the type `class`, "No sign-up needed" as registration `none`, Free as
- * `free`, and one category by its id. The list, which is what is coming, asks the server for only what
- * is not over (`coming`); a month and a week show the whole of their days. The list is never filtered,
+ * It calls listCategories for the chips, the most used first, then listSessions for the span, with each
+ * word of the address passed on as a filter: Classes as the type `class`, "No sign-up needed" as
+ * registration `none`, Free as `free`, and one category by its id. The list view asks the server for only
+ * what is not over (`coming`); a month and a week show the whole of their days. The list is never filtered,
  * counted or priced here. The client carries the signed-in person's token where there is one, so the
- * sessions for members and the member's price come from the server alone, and a visitor's call carries none.
- * For a person signed in, Mine is passed on as `mine`, the sessions they are registered for, and each line
- * takes from the server's `yours` whether they may register and whether they are registered; a visitor's
- * address that names Mine is read without it, so a visitor's calendar is the same with it or without.
- *
- * In every view of a calendar that is not filtered, it also calls listAreaBusyTimes for the
- * same span (EVT-26): the times areas are taken by private sessions, which the calendar draws as blocks that
- * say "Private event". A private session is no class, not free, of no category, needs no sign-up and is
- * nobody's own, so a chip shows none.
- *
- * When the sessions cannot be read, the calendar says it cannot be shown now, never that nothing is on.
- * When the categories cannot be read, the calendar is drawn with no category's chip, and a category the
- * address names is dropped, as one the organization does not offer is. When the busy times cannot be
- * read, the calendar is drawn without them.
- *
- * Its reads go in the request's pool ({@see ApiPool}): the categories beside the organization, then, as
- * those answer, the first page of the sessions with the first of the busy times; a page after the first is
- * read in turn. It is bound for the request, so the calendar a page asked for is the one it draws.
+ * sessions for members and the member's price come from the server alone, and a visitor's call carries
+ * none. For a person signed in, Mine is passed on as `mine`, the sessions they are registered for, and each
+ * line takes from the server's `yours` whether they may register and whether they are registered; a
+ * visitor's address that names Mine is read without it. In every view that is not filtered, it also calls
+ * listAreaBusyTimes for the same span: the times areas are taken by private sessions, drawn as blocks that
+ * say "Private event"; a private session is no class, not free, of no category, needs no sign-up and is
+ * nobody's own, so a chip shows none. When the sessions cannot be read, the calendar says it cannot be
+ * shown now, never that nothing is on; when the categories cannot be read, it is drawn with no category's
+ * chip, and a category the address names is dropped, as one the organization does not offer is; when the
+ * busy times cannot be read, it is drawn without them. Its reads go in the request's pool: the categories
+ * beside the organization, then, as those answer, the first page of the sessions with the first of the
+ * busy times; a page after the first is read in turn. It is bound for the request, so the calendar a page
+ * asked for is the one it draws.
  */
 final class CalendarFeed
 {
@@ -93,10 +87,6 @@ final class CalendarFeed
     private ?PendingCall $busyCall = null;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  OrganizationTime  $organization  The organization's time zone.
-     * @param  ClockInterface  $clock  Today.
-     * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  SignedInSession  $session  Whether a person is signed in, for whom Mine is a filter.
@@ -134,7 +124,7 @@ final class CalendarFeed
      * Ask for the calendar of a page in the request's pool, once: the first page of the sessions of the span
      * the address asks, and of the busy times where the view draws them. The span needs the organization's
      * time zone and the categories, so it reads them, asking for both first; a page that wants them in a
-     * round before asks for them there ({@see OrganizationTime::ask()}, {@see self::askCategories()}).
+     * round before asks for them there.
      *
      * @param  array<array-key, mixed>  $url  The page's query, as the request gives it.
      */
@@ -163,8 +153,8 @@ final class CalendarFeed
     }
 
     /**
-     * The calendar of a page, as its address asks. It is asked for first where it was not
-     * ({@see self::ask()}); a page asks once, for one address.
+     * The calendar of a page, as its address asks. It is asked for first when no ask came before; a page
+     * asks once, for one address.
      *
      * @param  array<array-key, mixed>  $url  The page's query, as the request gives it.
      * @param  string  $page  The page's own address, with no query.
@@ -201,7 +191,6 @@ final class CalendarFeed
      * the first from the call asked, and each after it in turn.
      *
      * @param  PendingCall<AreaBusyTimeList>  $first  The first page's call.
-     * @param  CalendarSpan  $span  The days.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which each is drawn.
      * @return list<CalendarBusyTime> None where they cannot be read.
      */
@@ -264,8 +253,6 @@ final class CalendarFeed
      * The sessions of the span the server answers, every page of them: the first from the call asked, and
      * each after it in turn.
      *
-     * @param  CalendarQuery  $query  The filter's words.
-     * @param  CalendarSpan  $span  The days.
      * @return list<Answer>|string The sessions; where they cannot be read, the server's words for why, or
      *                             empty where it gave none.
      */
@@ -297,8 +284,6 @@ final class CalendarFeed
     /**
      * What listSessions is asked for a page of the span, by the operation's names for its fields.
      *
-     * @param  CalendarQuery  $query  The filter's words.
-     * @param  CalendarSpan  $span  The days.
      * @param  ?string  $cursor  The page's cursor; null for the first.
      * @return array{from: string, until: string, categoryId: ?string, type: ?ProgramType, free: ?bool, registration: ?SessionRegistration, coming: ?bool, mine: ?bool, cursor: ?string, limit: int}
      */

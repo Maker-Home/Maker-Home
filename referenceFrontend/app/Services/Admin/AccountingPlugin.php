@@ -13,12 +13,12 @@ use App\ApiClient\PluginState;
 use App\Contracts\PooledReader;
 
 /**
- * The accounting plugin that is on (PAY-15), as the pages of the books name it: its own name
- * where a page says where a record was posted ("Open in QuickBooks", "Set QuickBooks vendor"), and its id,
- * whose lists a picker searches (the expense accounts of a reimbursement's approval, the vendors of a person).
+ * The accounting plugin that is on (PAY-15), as the pages of the books name it: its own name where a page
+ * says where a record was posted, and its id, whose lists a picker searches.
+ *
  * It is read once, by `listPlugins` for the type of accounting plugins that are on, and only for a person
  * who may list plugins; for anyone else, and where none is on, there is none, and a page says "the books"
- * and draws no picker. It is bound for the request ({@see PooledReader}).
+ * and draws no picker. It is bound for the request.
  */
 final class AccountingPlugin implements PooledReader
 {
@@ -32,7 +32,6 @@ final class AccountingPlugin implements PooledReader
     private bool $done = false;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the person may list plugins.
      */
     public function __construct(
@@ -56,9 +55,7 @@ final class AccountingPlugin implements PooledReader
         }
     }
 
-    /**
-     * The accounting plugin that is on; null where none is, or the person may not list plugins.
-     */
+    /** The accounting plugin that is on; null where none is, or the person may not list plugins. */
     public function plugin(): ?Plugin
     {
         $this->ask();
@@ -67,9 +64,7 @@ final class AccountingPlugin implements PooledReader
         return $answer instanceof PluginList ? ($answer->items[0] ?? null) : null;
     }
 
-    /**
-     * The books' name: the accounting plugin's own, or "the books".
-     */
+    /** The books' name: the accounting plugin's own, or "the books". */
     public function name(): string
     {
         return $this->plugin()->name ?? self::BOOKS;

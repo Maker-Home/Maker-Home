@@ -1,6 +1,6 @@
 {{--
-    The page a code or a link to sign leads to when it no longer works
-    (App\Http\Controllers\Public\Signing\ShowSigningNotWorking): that it no longer works, and to ask the
+    The page a code or a link to sign leads to when it does not work
+    (App\Http\Controllers\Public\Signing\ShowSigningNotWorking): that it does not work, and to ask the
     instructor for a new code.
 --}}
 @use('App\Http\Controllers\Public\Signing\ShowSigningNotWorking')

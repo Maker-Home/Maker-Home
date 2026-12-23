@@ -106,8 +106,6 @@ final readonly class CheckoutGuardWords
 
     /**
      * Whether an alert's source is kept only as a fingerprint, so the page names no value for it.
-     *
-     * @param  CheckoutAlert  $alert  The alert.
      */
     public static function fingerprintOnly(CheckoutAlert $alert): bool
     {

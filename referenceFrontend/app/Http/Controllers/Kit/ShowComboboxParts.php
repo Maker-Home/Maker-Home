@@ -16,17 +16,18 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /components/combobox`, and the same by POST: the kit's combobox (<x-combobox>), in the admin's
- * layout, in each of its states, and the source its samples ask. The page draws a search of a
- * sample roll that offers its rows as a person types, a line of pills that adds several from a sample
- * set (`picks="many"`), a search that draws its results in place as a person types (`live`), a value of
- * a form picked with Clear, one drawn disabled with the kit's sentence, the tablet's large one, and the
- * rows in each state: rows with the typed letters marked, no match, more than are drawn and a source that
- * cannot be read. It draws the roll's rows of the words it was asked with under the first sample, and the
- * live sample's results, which the samples' script reads by POST as a person types, and which a page read
- * with script off shows. Asked by POST it draws too the set's things whose name holds the words, every
- * one for no words, the rows the line of pills reads. It calls no API and keeps nothing. It is served
- * where the component page is, and nowhere else (routes/web/kit.php).
+ * `GET /components/combobox`, and the same by POST: the kit's combobox (<x-combobox>), in the admin's layout, in
+ * each of its states, and the source its samples ask.
+ *
+ * The page draws a search of a sample roll that offers its rows as a person types, a line of pills that adds
+ * several from a sample set (`picks="many"`), a search that draws its results in place as a person types (`live`),
+ * a value of a form picked with Clear, one drawn disabled with the kit's sentence, the tablet's large one, and the
+ * rows in each state: rows with the typed letters marked, no match, more than are drawn and a source that cannot be
+ * read. It draws the roll's rows of the words it was asked with under the first sample, and the live sample's
+ * results, which the samples' script reads by POST as a person types, and which a page read with script off shows.
+ * Asked by POST it draws too the set's things whose name holds the words, every one for no words, the rows the line
+ * of pills reads. It calls no API and keeps nothing. It is served where the component page is, and nowhere else
+ * (routes/web/kit.php).
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class ShowComboboxParts
